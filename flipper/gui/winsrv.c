@@ -1085,7 +1085,7 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 	char c[CMDMAX], *argv[MAXARGS + 1], *p, *note = NULL;
 	struct ses s;
 	struct gui_in in;
-	int evp[2], recp[2], argc = 0, k, fd;
+	int evp[2], recp[2], argc = 0, k, fd, gid;
 
 	strncpy(c, cmd, CMDMAX - 1);
 	c[CMDMAX - 1] = 0;
@@ -1118,9 +1118,13 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 		m.m1_i2 = MI_FGEXEC;
 		(void) _syscall(MM, MEMINFO, &m);
 	}
+	gid = gui_gid();		/* before: the child only execs */
 	if ((s.pid = vfork()) == 0) {	/* the child: ids, fds 3 and 4, exec */
 		if (pw->pw_uid != 0) {
-			if (setgid(pw->pw_gid) < 0 || setuid(pw->pw_uid) < 0)
+			/* group "gui" as for a full-screen app (#512): the
+			 * helpers a window app runs open the devices (root:gui) */
+			if (setgid(gid >= 0 ? (gid_t) gid : pw->pw_gid) < 0
+			    || setuid(pw->pw_uid) < 0)
 				_exit(126);	/* never with root rights */
 		}
 		chdir(pw->pw_dir[0] != 0 ? pw->pw_dir : "/");
