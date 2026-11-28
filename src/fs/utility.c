@@ -82,6 +82,7 @@ int flag;			/* M3 means path may be in message */
  */
 
   register char *rpu, *rpm;
+  char *end;
   int r;
 
   /* Check name length for validity. */
@@ -95,6 +96,7 @@ int flag;			/* M3 means path may be in message */
 	return(EGENERIC);
   }
 
+  end = &user_path[len - 1];	/* the loop below counts 'len' down */
   if (flag == M3 && len <= M3_STRING) {
 	/* Just copy the path from the message to 'user_path'. */
 	rpu = &user_path[0];
@@ -106,6 +108,10 @@ int flag;			/* M3 means path may be in message */
 	r = sys_copy(who, D, (phys_bytes) path,
 		FS_PROC_NR, D, (phys_bytes) user_path, (phys_bytes) len);
   }
+  /* 'len' is the caller's word: a path without its null ran on into what
+   * the path before it had left in user_path[].
+   */
+  *end = '\0';
   return(r);
 }
 

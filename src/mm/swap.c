@@ -784,7 +784,7 @@ PUBLIC void sw_after()
 	if (!sw_pending(rmp) || sw_in(rmp) != OK) continue;
 	/* Back in RAM: deliver what waited. */
 	if (rmp->mp_flags & WAITING) wait_retry(rmp);
-	for (i = 1; i < _NSIG; i++) {
+	for (i = 1; i <= _NSIG; i++) {
 		if (!(rmp->mp_flags & IN_USE) || (rmp->mp_flags & HANGING))
 			break;
 		if (sigismember(&rmp->mp_sigpending, i)

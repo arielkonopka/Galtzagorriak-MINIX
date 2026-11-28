@@ -101,6 +101,7 @@ PUBLIC int do_exec()
   r = sys_copy(who, D, (phys_bytes) src,
 		MM_PROC_NR, D, (phys_bytes) dst, (phys_bytes) exec_len);
   if (r != OK) return(r);	/* file name not in user data segment */
+  name_buf[exec_len - 1] = '\0';	/* exec_len is the caller's word */
   tell_fs(CHDIR, who, FALSE, 0);	/* switch to the user's FS environ. */
   fd = allowed(name_buf, &s_buf, X_BIT);	/* is file executable? */
   if (fd < 0) return(fd);	/* file was not executable */

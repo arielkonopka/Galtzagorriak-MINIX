@@ -82,7 +82,7 @@ struct mproc *rmc;		/* the child: it exec'd or exits */
   rmp = &mproc[rmc->mp_parent];
   rmp->mp_flags &= ~VFORKING;
   reply(rmc->mp_parent, rmc->mp_pid, 0, NIL_PTR);
-  for (i = 1; i < _NSIG; i++)
+  for (i = 1; i <= _NSIG; i++)
 	if (sigismember(&rmp->mp_sigpending, i)
 			&& !sigismember(&rmp->mp_sigmask, i)
 			&& (rmp->mp_flags & IN_USE) && !(rmp->mp_flags & HANGING)) {
@@ -260,8 +260,12 @@ int exit_status;		/* the process' exit status (for parent) */
   blk_end(proc_nr);		/* its block run is free (blk.c, R12.35) */
 #endif
 
-  /* Remember a session leader's process group. */
-  procgrp = (rmp->mp_pid == mp->mp_procgrp) ? mp->mp_procgrp : 0;
+  /* Remember a session leader's process group.  Of the process that ends
+   * ('rmp'), not of the caller ('mp', as it was): a leader killed by a
+   * process of another session, or by the kernel ('mp' is then no process
+   * at all), left its group without the SIGHUP.
+   */
+  procgrp = (rmp->mp_pid == rmp->mp_procgrp) ? rmp->mp_procgrp : 0;
 
   /* If the exited process has a timer pending, kill it. */
   if (rmp->mp_flags & ALARM_ON) set_alarm(proc_nr, (unsigned) 0);
@@ -431,7 +435,10 @@ register struct mproc *child;	/* tells which process is exiting */
   int exitstatus;
 
   /* Wake up the parent. */
-  exitstatus = (child->mp_exitstatus << 8) | (child->mp_sigstatus & 0377);
+  /* & 0377: mp_exitstatus is a (signed) char, exit(128) and up came back
+   * with the sign in the upper half of the status word. */
+  exitstatus = ((child->mp_exitstatus & 0377) << 8)
+				| (child->mp_sigstatus & 0377);
   reply(child->mp_parent, child->mp_pid, exitstatus, NIL_PTR);
   mproc[child->mp_parent].mp_flags &= ~WAITING;	/* parent no longer waiting */
 

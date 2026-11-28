@@ -11,6 +11,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -530,6 +531,163 @@ static void heredoc_tests(void)
 	(void) unlink("/tmp/victim");
 	(void) unlink("/tmp/hd.out");
 	(void) unlink("/tmp/hd.sh");
+}
+
+/* Review of the original MINIX code, 2026-11-28, part 2: errors of FS and
+ * MM that a program without privileges could reach.  Each check fails
+ * (or waits for its alarm) with the code as it was.
+ */
+static void origfs_tests(void)
+{
+	struct stat sb;
+	struct flock fl;
+	struct sigaction sa, osa;
+	sigset_t set, old;
+	message m;
+	char *big, c;
+	int fd, fd2, i, st, ok, pp[2], low;
+	pid_t pid;
+
+	/* lseek: back past the start is EINVAL, not a position near 4 GB */
+	ok = (fd = creat("/tmp/of.f", 0600)) >= 0 && write(fd, "12345", 5) == 5;
+	errno = 0;
+	ok = ok && lseek(fd, (off_t) -10, SEEK_CUR) == (off_t) -1 && errno == EINVAL
+		&& lseek(fd, (off_t) 0, SEEK_CUR) == 5
+		&& lseek(fd, (off_t) -1, SEEK_END) == 4;
+	errno = 0;
+	ok = ok && lseek(fd, (off_t) -6, SEEK_END) == (off_t) -1 && errno == EINVAL
+		&& lseek(fd, (off_t) 3, SEEK_SET) == 3
+		&& lseek(fd, (off_t) 1, SEEK_CUR) == 4;
+	check(ok, "lseek: before the start of the file -> EINVAL");
+
+	/* fcntl locks: F_UNLCK by another process leaves ours; the same
+	 * lock set ten times takes one slot of the table (8) */
+	memset(&fl, 0, sizeof fl);
+	fl.l_type = F_WRLCK; fl.l_whence = SEEK_SET; fl.l_start = 0; fl.l_len = 4;
+	for (i = 0; ok && i < 10; i++) ok = fcntl(fd, F_SETLK, &fl) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		fd2 = open("/tmp/of.f", O_RDWR);
+		fl.l_type = F_UNLCK;
+		(void) fcntl(fd2, F_SETLK, &fl);
+		fl.l_type = F_WRLCK;
+		_exit(fcntl(fd2, F_SETLK, &fl) < 0 && errno == EAGAIN ? 0 : 1);
+	}
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && st == 0;
+	fl.l_type = F_UNLCK;
+	ok = fcntl(fd, F_SETLK, &fl) == 0 && ok;
+	check(ok, "fcntl: locks are unlocked by their owner only, set once");
+	close(fd);
+
+	/* stat: the bytes between the fields are 0, not FS's stack */
+	memset(&sb, 0xAA, sizeof sb);
+	ok = stat("/tmp/of.f", &sb) == 0;
+	for (i = sizeof(sb.st_dev); ok && i < (int) offsetof(struct stat, st_ino); i++)
+		ok = ((unsigned char *) &sb)[i] == 0;
+	for (i = offsetof(struct stat, st_rdev) + sizeof(sb.st_rdev);
+			ok && i < (int) offsetof(struct stat, st_size); i++)
+		ok = ((unsigned char *) &sb)[i] == 0;
+	check(ok, "stat: no bytes of FS's stack between the fields");
+	unlink("/tmp/of.f");
+
+	/* a path whose length says less than it has: cut there ("/etc"),
+	 * not joined with the rest of the path before it */
+	(void) access("/etc/passwd", F_OK);
+	memset(&m, 0, sizeof m);
+	m.m3_i1 = 5;
+	m.m3_i2 = F_OK;
+	m.m3_p1 = "/etcX";
+	strcpy(m.m3_ca1, "/etcX");
+	check(_syscall(FS, ACCESS, &m) == 0, "path: ends where its length says");
+
+	/* open() of a FIFO, interrupted: the descriptor is not left open */
+	low = dup(0);
+	close(low);
+	memset(&sa, 0, sizeof sa);
+	sa.sa_handler = handler;
+	sigaction(SIGALRM, &sa, &osa);
+	ok = mkfifo("/tmp/of.ff", 0600) == 0;
+	got_sig = 0;
+	alarm(1);
+	errno = 0;
+	fd = open("/tmp/of.ff", O_RDONLY);
+	ok = ok && fd < 0 && errno == EINTR && got_sig == SIGALRM;
+	fd = open("/dev/null", O_RDONLY);
+	check(ok && fd == low, "open: a FIFO open ended by a signal leaves no descriptor");
+	close(fd);
+	unlink("/tmp/of.ff");
+
+	/* O_NONBLOCK: a write of the pipe's whole size to a pipe that is
+	 * not empty is EAGAIN (it waited for the reader) */
+	big = malloc(PIPE_BUF);
+	ok = big != NULL && pipe(pp) == 0
+		&& fcntl(pp[1], F_SETFL, O_NONBLOCK) == 0 && write(pp[1], "x", 1) == 1;
+	if (ok) {
+		memset(big, 'p', PIPE_BUF);
+		got_sig = 0;
+		alarm(2);
+		errno = 0;
+		ok = write(pp[1], big, PIPE_BUF) < 0 && errno == EAGAIN;
+		alarm(0);
+		close(pp[0]);
+		close(pp[1]);
+	}
+	free(big);
+	check(ok, "pipe: O_NONBLOCK write of PIPE_BUF bytes, no room -> EAGAIN");
+
+	/* signal 16 (SIGPWR) can be blocked, stays pending, arrives */
+	sa.sa_handler = handler;
+	sigaction(SIGPWR, &sa, NULL);
+	sigemptyset(&set);
+	sigaddset(&set, SIGPWR);
+	got_sig = 0;
+	ok = sigprocmask(SIG_BLOCK, &set, NULL) == 0
+		&& sigprocmask(SIG_BLOCK, NULL, &old) == 0
+		&& sigismember(&old, SIGPWR)
+		&& kill(getpid(), SIGPWR) == 0 && got_sig == 0
+		&& sigprocmask(SIG_UNBLOCK, &set, NULL) == 0 && got_sig == SIGPWR;
+	sigprocmask(SIG_UNBLOCK, &set, NULL);
+	sa.sa_handler = SIG_DFL;
+	sigaction(SIGPWR, &sa, NULL);
+	check(ok, "signals: number 16 is blocked, kept and delivered like the rest");
+
+	/* exit(200): the status word is 200 << 8, without a sign above it */
+	fflush(stdout);
+	if ((pid = fork()) == 0) _exit(200);
+	check(pid > 0 && waitpid(pid, &st, 0) == pid && st == (200 << 8),
+		"wait: exit status 200 comes back as 200 << 8");
+
+	/* a session leader killed from another session: its group gets
+	 * SIGHUP.  The grandchild tells through the pipe how it ended. */
+	ok = pipe(pp) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		setsid();
+		if (fork() == 0) {
+			close(pp[0]);
+			sa.sa_handler = handler;
+			sigaction(SIGHUP, &sa, NULL);
+			sigaction(SIGALRM, &sa, NULL);
+			got_sig = 0;
+			alarm(3);
+			write(pp[1], "r", 1);		/* ready */
+			while (got_sig == 0) pause();
+			write(pp[1], got_sig == SIGHUP ? "H" : "T", 1);
+			_exit(0);
+		}
+		close(pp[1]);
+		for (;;) pause();
+	}
+	c = 0;
+	if (ok) {
+		close(pp[1]);
+		ok = pid > 0 && read(pp[0], &c, 1) == 1 && c == 'r'
+			&& kill(pid, SIGKILL) == 0 && waitpid(pid, &st, 0) == pid
+			&& read(pp[0], &c, 1) == 1;
+		close(pp[0]);
+	}
+	check(ok && c == 'H', "exit: a killed session leader's group gets SIGHUP");
+	sigaction(SIGALRM, &osa, NULL);
 }
 #endif
 
@@ -3984,6 +4142,7 @@ int main(int argc, char **argv)
 	flash_mark();
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
+	origfs_tests();
 	mtpd_test();
 	rpcd_test();
 #endif
