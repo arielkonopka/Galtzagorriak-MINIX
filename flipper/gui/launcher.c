@@ -683,7 +683,7 @@ static void draw(int pg, int sel, int top, const char *note)
 /* The gid of group "gui" in /etc/group, or -1.  Read in small pieces on
  * the stack: getgrnam() would keep 1.3 KB of buffers in .bss for this one
  * number (the room the desktop's tiles take, spec K.6). */
-static int gui_gid(void)
+int gui_gid(void)
 {
 	static const char want[] = "gui";
 	char b[64], ch;
