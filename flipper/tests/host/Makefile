@@ -12,7 +12,7 @@ CFLAGS	:= -O1 -g -Wall -Wno-unused-function $(SAN)
 B	:= build
 
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
-	   spectest pmstattest
+	   spectest pmstattest tztest
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
@@ -219,6 +219,23 @@ $(B)/settimetest: settimetest.c $(SETSRC:%=$(SETDIR)/%) $(SETDIR)/zones.h \
 	$(CC) $(CFLAGS) -Wno-unused-result \
 	    -DTZ_SRC='"$(MROOT)/flipper/rootfs/usr/share/zones"' \
 	    settimetest.c $(SETSRC:%=$(SETDIR)/%) -o $@
+
+# The libc's time zone code (src/lib/ansi/tzcode.c, in the shared libc, and
+# the per-program misc.c, gmtime.c, localtime.c, mktime.c) against the PC's
+# C library, for every rule of /usr/share/zones.  The MINIX functions get
+# other names, so both libraries are in the program.
+TZDIR	:= $(MROOT)/src/lib/ansi
+TZSRC	:= tzcode.c misc.c gmtime.c localtime.c mktime.c
+TZREN	:= -Dgmtime=gz_gmtime -Dlocaltime=gz_localtime -Dmktime=gz_mktime \
+	   -Dtzname=gz_tzname -D_tzset=gz_tzset -D_tz=gz_tz -D_br_time=gz_br_time
+$(B)/tz_%.o: $(TZDIR)/%.c $(TZDIR)/loc_time.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) $(TZREN) -c $< -o $@
+$(B)/tztest: tztest.c $(TZSRC:%.c=$(B)/tz_%.o) \
+		$(MROOT)/flipper/rootfs/usr/share/zones
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -DTZ_SRC='"$(MROOT)/flipper/rootfs/usr/share/zones"' \
+	    tztest.c $(TZSRC:%.c=$(B)/tz_%.o) -o $@
 
 # pmstat.h: the Stop2 counters of /dev/power (T14b, R6.8, #284).
 $(B)/pmstattest: pmstattest.c $(MROOT)/src/kernel/pmstat.h stubs/kernel.h

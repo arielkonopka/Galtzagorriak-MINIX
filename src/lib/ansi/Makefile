@@ -87,6 +87,8 @@ OBJECTS	= \
 	$(LIBRARY)(system.o) \
 	$(LIBRARY)(tolower.o) \
 	$(LIBRARY)(toupper.o) \
+	$(LIBRARY)(tmnames.o) \
+	$(LIBRARY)(tzcode.o) \
 	$(LIBRARY)(tzset.o) \
 	$(LIBRARY)(wcstombs.o) \
 	$(LIBRARY)(wctomb.o) \
@@ -319,6 +321,12 @@ $(LIBRARY)(tolower.o):	tolower.c
 
 $(LIBRARY)(toupper.o):	toupper.c
 	$(CC1) toupper.c
+
+$(LIBRARY)(tmnames.o):	tmnames.c
+	$(CC1) tmnames.c
+
+$(LIBRARY)(tzcode.o):	tzcode.c
+	$(CC1) tzcode.c
 
 $(LIBRARY)(tzset.o):	tzset.c
 	$(CC1) tzset.c

@@ -472,3 +472,9 @@ gm_wait
 gm_win
 gm_win_live
 gm_win_pad
+# The time conversions and the TZ parser (src/lib/ansi/tzcode.c): no state,
+# the zone and the struct tm are the program's (flash savings part 4)
+_tm_tzset
+_tm_gmtime
+_tm_mktime
+_tm_local

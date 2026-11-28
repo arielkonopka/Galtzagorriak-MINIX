@@ -2,7 +2,7 @@
  * tools/mkshlibc.py and <minix/shlibc.h>.
  *
  * The text runs in place at SHLIBC_BASE (a fixed flash address, after the
- * 192 KB system image), starting with the header and the frozen entry
+ * 172 KB system image), starting with the header and the frozen entry
  * table (.shlibc.hdr).  The library is compiled like every user program
  * (-fpic -msingle-pic-base, r9 = GOT base), and its GOT, data and bss are
  * linked at A_DATA_LINK: they become the first bytes of every process's

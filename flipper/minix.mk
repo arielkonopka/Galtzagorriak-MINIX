@@ -98,7 +98,7 @@ $(MB)/user/crtso.o: $(MROOT)/src/lib/arm/rts/crtso.S
 
 # The shared C library in flash (spec Phase 2b, R2b.9; <minix/shlibc.h>,
 # tools/mkshlibc.py).  The libc-pic objects are linked once, at
-# SHLIBC_BASE (after the 176 KB system image, in minix.bin), and programs
+# SHLIBC_BASE (after the 172 KB system image, in minix.bin), and programs
 # call them through 12-byte stubs and the entry table, whose order is
 # frozen in libc.exports (append only; spec J.3).  Members whose
 # per-process data is big (password and group files, mtab, crypt,
@@ -114,14 +114,14 @@ SHB	:= $(MB)/shble
 # GUI program (GUIPROGS) as it did.
 GUI_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/cmd/gui/gui.o)
 BLE_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/blescan/blescan.o)
-SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x0802C000,0x0002C000)
+SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x0802B000,0x0002B000)
 SHLIBC_STATIC := getgrent getpwent mtab crypt misc ext_comp \
 	   getttyent ctermid cuserid getlogin getpass popen fsversion \
 	   setlocale localeconv regexp regsub printk difftime hypot \
 	   asctime ctime ecvt localtime mktime strftime tzset ttyslot \
 	   asynchio termcap lock tmpnam tmpfile ttyname system execlp itoa \
 	   peekpoke putenv freopen cfopen strtok qsort rand \
-	   lrand getopt gmtime bread blk
+	   lrand getopt gmtime bread blk tmnames
 SHLIBC_GCC := __aeabi_uldivmod __aeabi_ldivmod	# R2d.4: once, here
 # libgcc's soft float (single and double: add, sub, mul, single div,
 # compares, conversions), which rfid, subghz, berry, infrared and others
@@ -166,7 +166,7 @@ $(SHL)/libc.bin $(SHL)/libc.json $(SHL)/stubs.S $(SHL)/shlibc-syms.ld &: \
 		$(SHL)/libc.elf libc.exports tools/mkshlibc.py
 	python3 -I tools/mkshlibc.py image $< libc.exports $(SHL)/libc.bin \
 	   $(SHL)/libc.json $(SHL)/stubs.S $(SHL)/shlibc-syms.ld \
-	   --name SHLIBC --slot 0 --max 0x8000
+	   --name SHLIBC --slot 0 --max 0x9000
 $(SHL)/stubs.o: $(SHL)/stubs.S
 	$(CC) $(MCFLAGS) -c $< -o $@
 $(MB)/libc-static.a: $(LIBCP_STATIC) minix.mk
@@ -289,8 +289,8 @@ $(MB)/.init-$(INIT):
 $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$(INIT)
 	$(call link_server,init,$(MB)/fs.elf)
 
-# The system image (176 KB at most), then the library slots of
-# <minix/shlibc.h>: the shared libc at 176 KB (SHLIBC_BASE, 32 KB at most),
+# The system image (172 KB at most), then the library slots of
+# <minix/shlibc.h>: the shared libc at 172 KB (SHLIBC_BASE, 36 KB at most),
 # libfuri + libapp at 208 KB (SHFURI_BASE, 56 KB at most), libble at 264 KB
 # (SHBLE_BASE, 16 KB at most, room for the BLE apps' shared code) and libgui
 # at 280 KB (SHGUI_BASE, 8 KB at most); the installed programs start at
@@ -298,7 +298,7 @@ $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$
 $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
 		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin \
 		 $(SHB)/ble.bin $(SHG)/gui.bin
-	python3 -I tools/mkflash.py --libc=0x2C000,$(SHL)/libc.bin \
+	python3 -I tools/mkflash.py --libc=0x2B000,$(SHL)/libc.bin \
 	   --lib=0x34000,$(SHF)/furi.bin --lib=0x42000,$(SHB)/ble.bin \
 	   --lib=0x46000,$(SHG)/gui.bin \
 	   $(OBJCOPY) $(NM) $@ $(filter %.elf,$^)
