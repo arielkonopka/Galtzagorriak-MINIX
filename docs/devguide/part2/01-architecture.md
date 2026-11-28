@@ -140,8 +140,8 @@ Kernel RAM +8 B.
 
 | Region | Written by | Contents |
 |---|---|---|
-| system image, from `0x08000000`, ≤ 176 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 176 KB |
-| shared libc, from `0x0802C000`, ≤ 32 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
+| system image, from `0x08000000`, ≤ 172 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 172 KB |
+| shared libc, from `0x0802B000`, ≤ 36 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
 | shared libfuri + libapp, from `0x08034000`, ≤ 56 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
 | libble, from `0x08042000`, ≤ 16 KB | DFU only | the BLE code the BLE programs share (`minix.bin`; slot 2 of `<minix/shlibc.h>`) |
 | libgui, from `0x08046000`, ≤ 8 KB | DFU only | `gui/gui.c`: drawing, fonts, keys, for the GUI programs (`minix.bin`; slot 3) |
@@ -183,12 +183,19 @@ kernel accepts the library's flash as the *source* of a copy (its strings passed
 calls), never as a destination.
 
 Members with big per-process data stay static, linked into the programs that use them
-(`SHLIBC_STATIC` in `minix.mk`: password and group files, `mtab`, `crypt`, the time
-zone code, the float tables, `regexp`, `getopt`, `termcap`, math, ...). `SHLIBC=0` builds every
+(`SHLIBC_STATIC` in `minix.mk`: password and group files, `mtab`, `crypt`, the state
+of the time zone, the float tables, `regexp`, `getopt`, `termcap`, math, ...). `SHLIBC=0` builds every
 program static, as before. The `scanf` family left that list on 2026-11-27: its two tables
 (768 B) moved to the stack of `_doscan()` (a number is cut at 63 characters), so it sits in
 the shared libc once (+2.7 KB there, -2.7 KB in each program that used it) and costs no
 `.bss`. A member can follow it when it has no static data or its state fits on the caller's stack.
+The time code followed on 2026-11-28 in another way: the conversions and the `TZ` parser are one
+file without any data (`src/lib/ansi/tzcode.c`: `_tm_gmtime()`, `_tm_local()`, `_tm_mktime()`,
+`_tm_tzset()`, which take the zone and the `struct tm` as arguments), in the shared libc, and
+`gmtime()`, `localtime()`, `mktime()` and `tzset()` are a few instructions in the program around
+its own zone (`struct _tzctx`, 64 B) and `struct tm`. A program that uses the time carries 108 B
+of state instead of 562 B and 2.9 KB less text; a process that does not pays nothing (the libc
+area did not grow). The same pattern fits any member whose state is small and used by few.
 
 **The shared libfuri + libapp** (the "furi" library; `ld/shfuri.ld`, `flipper/furi.exports`,
 `tools/mkshlibc.py image --dep`). `libfuri` (core, GUI, u8g2, fonts) and `libapp` are linked once

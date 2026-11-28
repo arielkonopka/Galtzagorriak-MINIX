@@ -2,7 +2,7 @@
  * R2b.9).
  *
  * One copy of the C library's code runs in place from a fixed flash
- * address, right after the 176 KB system image; minix.bin carries it.  It
+ * address, right after the 172 KB system image; minix.bin carries it.  It
  * starts with this header and the entry table: one word per exported
  * function, the function's address.  The table's order is frozen for an ABI
  * (flipper/libc.exports, append only): a program calls slot n through a
@@ -31,9 +31,9 @@
 #define _MINIX_SHLIBC_H
 
 #ifdef BOARD_FLIPPER
-#define SHLIBC_BASE	0x0802C000UL	/* FLASH_BASE + 176 KB */
+#define SHLIBC_BASE	0x0802B000UL	/* FLASH_BASE + 172 KB */
 #else
-#define SHLIBC_BASE	0x0002C000UL	/* QEMU: flash at 0 */
+#define SHLIBC_BASE	0x0002B000UL	/* QEMU: flash at 0 */
 #endif
 /* The slot table (ABI 4): SHLIB_NSLOT library slots, one after the other
  * from SHLIBC_BASE.  Slot n's header is at SHLIB_BASE(n); a program names
@@ -44,7 +44,7 @@
  * start offsets (each library is linked for one start: the sum of the
  * areas of the libraries it sits on, tools/mkshlibc.py --dep). */
 #define SHLIB_NSLOT	4
-#define SHLIBC_MAX	0x8000UL	/* 32 KB */
+#define SHLIBC_MAX	0x9000UL	/* 36 KB */
 #define SHLIBC_MAGIC	0x434C5A47UL	/* "GZLC" */
 #define SHFURI_BASE	(SHLIBC_BASE + SHLIBC_MAX)	/* + 208 KB */
 #define SHFURI_MAX	0xE000UL	/* 56 KB */

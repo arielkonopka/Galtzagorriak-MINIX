@@ -826,7 +826,7 @@ are a local-agent check):
   free flash after `make base-flash`.
 
 R2b.9 part 3, the library table (ABI 4, flash savings, 2026-11-28): four slots in
-`<minix/shlibc.h>` - 0 libc (0x0802C000, 32 KB), 1 libfuri + libapp (0x08034000, 56 KB),
+`<minix/shlibc.h>` - 0 libc (0x0802B000, 36 KB since part 4; it was 0x0802C000, 32 KB), 1 libfuri + libapp (0x08034000, 56 KB),
 2 libble (0x08042000, 16 KB), 3 libgui (0x08046000, 8 KB) - end at 0x08048000, where the
 installed region starts as before.  A program's long header holds the build id of each
 library it uses (a_tbase slot 0, a_dbase 1, a_trsize 2, a_drsize 3; 0 = unused); MM checks
@@ -837,6 +837,16 @@ below it): libc at 0, libfuri and libble after the libc area, libgui after libbl
 and/or libgui; `elf2mnx.py` refuses a combination whose offsets do not fit.  New library: an
 `.exports` file (append only), `ld/sh<name>.ld` and `ld/user-sh<name>.ld`, the rules in minix.mk,
 a slot in `shlibc.h` and `mkflash` - and one full reload.
+
+R2b.9 part 4 (flash savings, 2026-11-28; same reload): libgm and libgcc's soft float moved
+into the libc (the libc's gm.o is built with `-fno-data-sections -fno-merge-constants`: its
+state then costs two GOT words in the libc area, not one per variable), and so did the time
+code, as `src/lib/ansi/tzcode.c`.  That file must stay free of data: no tables, no string
+constants, no static variables (each would be a GOT word, 4 B, in the libc area of every
+process).  The zone (`struct _tzctx`, `loc_time.h`) and the `struct tm` are in the program
+(misc.c, gmtime.c, in `SHLIBC_STATIC`).  The libc's slot grew to 36 KB for it (from
+0x0802B000; the system image has 172 KB).  `tests/host` `tztest` runs the time code on the PC
+against the PC's C library for every rule of `/usr/share/zones`.
 
 R2b.9 part 2, libfuri + libapp as one shared library (issue #201,
 2026-11-17, QEMU; device numbers are a local-agent check):

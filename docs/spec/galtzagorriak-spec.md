@@ -62,8 +62,9 @@ kernel, the servers and cached user text are in flash and are free, within the f
 below.
 
 **0.2 Flash limits.**
-- The system image (kernel, MM, FS, INIT) must stay under **192 KB** (raised from 128 KB in
-  Phase 2b to fit the drivers of Phases 4b–15; the build fails above it).
+- The system image (kernel, MM, FS, INIT) must stay under **172 KB** (128 KB at first, 192 KB
+  from Phase 2b to fit the drivers of Phases 4b–15, 176 KB and then 172 KB with the flash savings
+  of 2026-11-28, which gave the unused room to the shared libraries; the build fails above it).
 - Programs live in the installed region and the run-time cache (Phase 2b gives the layout).
 - Nothing may be written outside those two regions.
 - The CPU2 secure start (`SFSA`) is read from `FLASH->SFR` at boot, as the stock firmware does.

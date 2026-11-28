@@ -315,11 +315,11 @@ format error`) until you rewrite the card.)
 
 (**One-time full reload (ABI 4, flash savings part 2):** the shared libraries now sit in a table of
 four slots, and two new ones, libgui (the drawing and key code of the GUI apps, once instead of in
-each) and libble (the BLE scanner, more to come), use room that the system image (now 176 KB),
-the libc (32 KB) and libfuri (56 KB) did not need. The installed programs still start at
+each) and libble (the BLE scanner, more to come), use room that the system image (now 172 KB),
+the libc (36 KB) and libfuri (56 KB) did not need. The installed programs still start at
 `0x08048000`, but everything in front of them moved, so nothing built before runs. Coming from an
 older build: flash `minix-base.bin` (not only `minix.bin`), rewrite the card with the base package
-of the same build (6.0), and install again whatever you had put in flash with `pkg flash`.
+of the same build (6.1 or later), and install again whatever you had put in flash with `pkg flash`.
 `pkg` refuses an older package with "needs ABI 3". A build in your own tree needs `make clean`
 once: the program stubs are not rebuilt when only a library's address changes. Do this once, together
 with the first build that has the text cache change (it reaches into the cache's old room).)

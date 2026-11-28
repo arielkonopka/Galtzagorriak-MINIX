@@ -5,7 +5,7 @@ R2b.6, make base-flash).
 Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--rom=rom.img] prog.aout ...
 
 out.bin is system.bin padded to REGION_OFFSET (the installed region, which
-starts after the 176 KB system image and the 112 KB of the shared libraries,
+starts after the 172 KB system image and the 116 KB of the shared libraries,
 libc and libfuri + libapp, R2b.9, on every layout; system.bin = minix.bin,
 which carries them), then the
 region in the format of src/mm/finst.c:

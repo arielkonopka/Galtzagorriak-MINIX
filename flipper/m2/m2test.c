@@ -170,6 +170,17 @@ static void time_tests(void)
 	lt.tm_isdst = -1;
 	check(r && mktime(&lt) == t, "TZ CET-1CEST: 01:59:59 -> 03:00:00 local"
 							" (AC2d.5)");
+	/* The last Sunday on the 31st: a week before it nothing changes yet
+	 * (2019-03-24 12:00 UTC); summer time ends at 01:00 UTC, not an hour
+	 * later (2027-10-31).  The original libc had both wrong. */
+	t = 1553428800L;
+	tm = localtime(&t);
+	r = tm->tm_hour == 13 && tm->tm_isdst == 0;
+	t = 1824944400L;
+	tm = localtime(&t);
+	check(r && tm->tm_mday == 31 && tm->tm_hour == 2 && tm->tm_isdst == 0,
+		"TZ CET-1CEST: a last Sunday on the 31st, the end of summer"
+		" time");
 	putenv(tz_utc);
 
 	/* AC2d.2: files keep 1970-2106 */

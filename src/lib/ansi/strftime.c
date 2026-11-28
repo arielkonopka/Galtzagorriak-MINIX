@@ -150,7 +150,7 @@ strftime(char *s, size_t maxsize,
 			break;
 		case 'Z':
 			s = s_prnt(s, maxsize,
-					_tzname[(timeptr->tm_isdst > 0)], -1);
+					_tz.tz_name[(timeptr->tm_isdst > 0)], -1);
 			maxsize -= s - olds;
 			break;
 		case '%':
