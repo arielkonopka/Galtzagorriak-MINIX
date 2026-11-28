@@ -872,10 +872,17 @@ static void cut_say(const char *s, uint32_t a, uint32_t b)	/* small */
 
 static int cut_here(uint32_t addr, int erase)	/* 1: cut now */
 {
-	uint32_t l[HAL_FL_N];
+	uint32_t l[HAL_FL_N], end;
 
 	hal_flash_layout(l);
-	if (addr < l[HAL_FL_INST] || addr >= l[HAL_FL_INST] + l[HAL_FL_INST_SIZE]
+	/* The installed region's own part: the cache's nominal area, which
+	 * the region now overlaps (#510), has background writes at times of
+	 * its own and would make the operation numbers differ from run to
+	 * run. */
+	end = l[HAL_FL_INST] + l[HAL_FL_INST_SIZE];
+	if (l[HAL_FL_CACHE] > l[HAL_FL_INST] && l[HAL_FL_CACHE] < end)
+		end = l[HAL_FL_CACHE];
+	if (addr < l[HAL_FL_INST] || addr >= end
 			|| CUT_CFG[0] == 0 || CUT_CFG[2] == CUT_DONE)
 		return 0;
 	cut_ops++;
