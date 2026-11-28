@@ -34,7 +34,12 @@ id in a_tbase: exec refuses the program with any other library.
 
 With --furi FURI.json as well (ld/user-shfuri.ld) it also uses the shared
 libfuri + libapp library (R2b.9, R5.2): its area follows the libc area and
-is filled the same way, and a_dbase holds that library's build id.
+is filled the same way, and a_dbase holds that library's build id.  The
+same for --gui (libgui, ld/user-shgui.ld) and --ble: every library a
+program uses has its slot's word in the header (slot 0 a_tbase, 1 a_dbase,
+2 a_trsize, 3 a_drsize; <minix/shlibc.h>), and the areas follow each other
+at the start of the data, each at the offset its library was linked for
+(its description's "start": the sum of the areas below it).
 """
 import argparse
 import json
@@ -80,23 +85,38 @@ def main():
     ap.add_argument("--libc", help="shared libc description (mkshlibc.py)")
     ap.add_argument("--furi", help="shared libfuri + libapp description "
                     "(mkshlibc.py; needs --libc)")
+    ap.add_argument("--gui", help="shared libgui description (needs --libc)")
+    ap.add_argument("--ble", help="shared libble description (needs --libc)")
     ap.add_argument("--secret", action="store_true",
                     help="A_NOSWAP: it holds secrets, never swap it in "
                     "plain mode (Secret: yes, spec R12.28)")
     a = ap.parse_args()
-    a.lib = a.flib = None
+    a.lib = None
+    a.libs = []                   # libc first, then in the order of the areas
     if a.libc:
         with open(a.libc) as f:
             a.lib = json.load(f)
-    if a.furi:
-        if not a.lib:
-            sys.exit("--furi needs --libc")
-        with open(a.furi) as f:
-            a.flib = json.load(f)
-        if a.flib["start"] != a.lib["area"]:
-            sys.exit(f"{a.furi}: built against another libc (its area "
-                     f"starts at {a.flib['start']}, the libc area is "
-                     f"{a.lib['area']} bytes)")
+        a.libs.append(a.lib)
+    extra = []
+    for opt in ("furi", "gui", "ble"):
+        path = getattr(a, opt)
+        if path:
+            if not a.lib:
+                sys.exit(f"--{opt} needs --libc")
+            with open(path) as f:
+                extra.append((path, json.load(f)))
+    extra.sort(key=lambda e: e[1]["start"])
+    end = a.lib["area"] if a.lib else 0
+    for path, lj in extra:
+        if lj["start"] < end:
+            sys.exit(f"{path}: its area starts at +{lj['start']} but the "
+                     f"libraries before it end at +{end} (two libraries "
+                     "sit at the same place: a program uses one of them)")
+        # a library below it that the program does not use (libble under
+        # libgui) leaves its area empty: zeros, no id in the header
+        end = lj["start"] + lj["area"]
+        a.libs.append(lj)
+    a.area = end
     with open(a.elf, "rb") as f:
         elf = f.read()
 
@@ -237,13 +257,11 @@ def separate(a, elf, secs, name, shdrs, e_entry):
     bss = secs.get(".bss")
     a_bss = bss[3] + bss[5] - d_end if bss and bss[5] else 0
     syms = symbols(elf, secs)
-    lib, flib = a.lib, a.flib
-    # The areas at the start of the data: the libc's, then the furi
-    # library's; their contents come from the libraries' descriptions.
-    area = lib["area"] if lib else 0
-    if flib:
-        area += flib["area"]
-    libs = [l for l in (lib, flib) if l]
+    lib = a.lib
+    # The areas at the start of the data: the libc's, then the others' in
+    # order; their contents come from the libraries' descriptions.
+    libs = a.libs
+    area = a.area if lib else 0
 
     def in_lib(v):
         return any(l["base"] <= v < l["base"] + l["size"] for l in libs)
@@ -312,12 +330,15 @@ def separate(a, elf, secs, name, shdrs, e_entry):
                       48 if lib else 32, 0, GZ_ABI, a_text, a_data, a_bss,
                       e_entry, a_total, crc)
     if lib:                       # a_trsize, a_drsize, a_tbase, a_dbase
-        hdr += struct.pack("<IIII", 0, 0, lib["id"], flib["id"] if flib else 0)
+        ids = [0] * 4             # by slot (<minix/shlibc.h>)
+        for l in libs:
+            ids[l["slot"]] = l["id"]
+        hdr += struct.pack("<IIII", ids[2], ids[3], ids[0], ids[1])
     with open(a.out, "wb") as f:
         f.write(hdr + t_bytes + data + reloc_stream(offs))
     print(f"  {a.out}: text {a_text} data {a_data} bss {a_bss} "
           f"total {a_total} (+text), {len(offs)} relocations, PIC"
-          f"{', shared libc' if lib else ''}{' and furi' if flib else ''}")
+          f"{', shared ' + ' + '.join(l['name'][2:].lower() for l in libs) if lib else ''}")
 
 
 if __name__ == "__main__":

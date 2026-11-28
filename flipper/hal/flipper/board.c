@@ -5306,8 +5306,10 @@ void hal_tone(unsigned hz, unsigned vol)
  * secure area starts (SFSA, FLASH->SFR, in 4 KB pages), as the stock
  * firmware does:
  *	0x08000000  system image (kernel, MM, FS, INIT)	HAL_SYS_IMAGE
- *	0x08030000  shared libc (R2b.9, <minix/shlibc.h>)	HAL_LIBC_SIZE
- *	0x0803C000  shared libfuri + libapp (R2b.9)	  (both, 96 KB)
+ *	0x0802C000  shared libc (R2b.9, <minix/shlibc.h>)	HAL_LIBC_SIZE
+ *	0x08034000  shared libfuri + libapp (R2b.9)	  (the four libraries
+ *	0x08042000  libble (16 KB)			   of the slot table
+ *	0x08046000  libgui (8 KB)			   together 112 KB)
  *	0x08048000  installed programs (Phase 2b)	up to the cache
  *	...         run-time text cache			HAL_CACHE_SIZE
  *	SFSA - 4 pages: a margin (it was 16 "for FUS": with a stack swap that
@@ -5315,9 +5317,10 @@ void hal_tone(unsigned hz, unsigned vol)
  *		    keeps none)
  *	SFSA ..     CPU2 wireless stack and FUS, never touched
  */
-#define HAL_SYS_IMAGE	0x30000u	/* 192 KB */
-#define HAL_LIBC_SIZE	0x18000u	/* 96 KB, SHLIBC_MAX + SHFURI_MAX;
-					 * both libraries are in minix.bin */
+#define HAL_SYS_IMAGE	0x2C000u	/* 176 KB */
+#define HAL_LIBC_SIZE	0x1C000u	/* 112 KB, SHLIB_END - SHLIBC_BASE: the
+					 * four library slots (<minix/shlibc.h>);
+					 * the libraries are in minix.bin */
 #define HAL_CACHE_SIZE	0x20000u	/* 128 KB */
 #define GUARD_PAGES	4u
 /* T30b, changing CPU2's stack.  With FUS alone in CPU2's flash (the old

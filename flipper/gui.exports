@@ -1,0 +1,36 @@
+# The libgui entry table (<minix/shlibc.h> slot 3, ABI 4; tools/mkshlibc.py,
+# ld/shgui.ld): the functions of flipper/gui/gui.c, the drawing and input code
+# of the GUI programs, once in flash instead of a copy in each of them.
+#
+# One function per line; the line number (from 0, comments and blank lines
+# not counted) is its slot.  FROZEN while GZ_ABI stays 4: never reorder,
+# insert or remove a name.  New functions go at the END.
+#
+# Started 2026-11-28 with every function of gui/gui.h, in header order.
+gui_open
+gui_open_lcd
+gui_image
+gui_close
+gui_clear
+gui_pixel
+gui_hline
+gui_vline
+gui_fill
+gui_frame
+gui_text
+gui_center
+gui_text_big
+gui_text_seg
+gui_title
+gui_flush
+gui_key
+gui_key_nowait
+gui_input
+gui_wait
+gui_click
+gui_bits8
+gui_glyph_row
+gui_text_font
+gui_font_width
+gui_led
+gui_backlight

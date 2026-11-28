@@ -140,9 +140,11 @@ Kernel RAM +8 B.
 
 | Region | Written by | Contents |
 |---|---|---|
-| system image, from `0x08000000`, ≤ 192 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 192 KB |
-| shared libc, from `0x08030000`, ≤ 48 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
-| shared libfuri + libapp, from `0x0803C000`, ≤ 48 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
+| system image, from `0x08000000`, ≤ 176 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 176 KB |
+| shared libc, from `0x0802C000`, ≤ 32 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
+| shared libfuri + libapp, from `0x08034000`, ≤ 56 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
+| libble, from `0x08042000`, ≤ 16 KB | DFU only | the BLE code the BLE programs share (`minix.bin`; slot 2 of `<minix/shlibc.h>`) |
+| libgui, from `0x08046000`, ≤ 8 KB | DFU only | `gui/gui.c`: drawing, fonts, keys, for the GUI programs (`minix.bin`; slot 3) |
 | installed region, from `0x08048000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
 | run-time text cache, up to 128 KB (at least 32 KB) | MM in the background | texts of programs run often, within a daily erase budget; it starts above the highest installed program and gives way to new installs (`fc_take()`, #510) |
 | guard pages, then the radio stack and FUS | never | the top of flash, from `SFSA` (read from `FLASH->SFR` at boot) |
