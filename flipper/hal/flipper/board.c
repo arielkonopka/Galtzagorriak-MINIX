@@ -5338,7 +5338,8 @@ void hal_flash_layout(uint32_t *l)
 	sfsa = FLASH_BASE + (FLASH->SFR & FLASH_SFR_SFSA) * HAL_FLASH_PAGE;
 	top = sfsa - GUARD_PAGES * HAL_FLASH_PAGE;
 	l[HAL_FL_SFSA] = sfsa;
-	if (sfsa < inst + GUARD_PAGES * HAL_FLASH_PAGE + HAL_CACHE_SIZE) {
+	if (sfsa < inst + GUARD_PAGES * HAL_FLASH_PAGE + HAL_CACHE_MIN
+							+ HAL_INST_MIN) {
 		/* no room: neither region is used */
 		l[HAL_FL_INST] = l[HAL_FL_INST_SIZE] = 0;
 		l[HAL_FL_CACHE] = l[HAL_FL_CACHE_SIZE] = 0;
@@ -5353,10 +5354,15 @@ void hal_flash_layout(uint32_t *l)
 		l[HAL_FL_INST_SIZE] = HAL_RADIO_FLOOR - inst;
 		return;
 	}
-	l[HAL_FL_CACHE] = top - HAL_CACHE_SIZE;
-	l[HAL_FL_CACHE_SIZE] = HAL_CACHE_SIZE;
+	{	/* nominally 128 KB; less where there is no room (#512) */
+		uint32_t cb = top - HAL_CACHE_SIZE;
+
+		if (cb < inst + HAL_INST_MIN) cb = inst + HAL_INST_MIN;
+		l[HAL_FL_CACHE] = cb;
+		l[HAL_FL_CACHE_SIZE] = top - cb;
+	}
 	l[HAL_FL_INST] = inst;
-	l[HAL_FL_INST_SIZE] = top - HAL_CACHE_SIZE - inst;
+	l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - inst;	/* the cache gives way (#512) */
 }
 
 /* Whether [addr, addr+len) is in the radio window (no table: small). */

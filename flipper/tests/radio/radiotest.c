@@ -104,9 +104,9 @@ int main(void)
   /* layout, no slot: as R2b.1 today (stock light stack) */
   T(rd_layout(0x080D7000, 0, &l) == 0);
   T(l.guard == 0x080D3000 && l.cache_end == l.guard);
-  T(l.inst == 0x08048000 && l.inst_end == 0x080B3000 && l.cache == l.inst_end);
+  T(l.inst == 0x08048000 && l.inst_end == 0x080CB000 && l.cache == l.inst_end);
   /* slot above the cache: no change */
-  T(rd_layout(0x080D7000, 0x080D0000, &l) == 0 && l.inst_end == 0x080B3000);
+  T(rd_layout(0x080D7000, 0x080D0000, &l) == 0 && l.inst_end == 0x080CB000);
   /* slot for BLE + Zigbee: installs stop there (pkg install --flash),
    * the cache fills the slot while the light stack runs */
   T(rd_layout(0x080D7000, 0x0807F000, &l) == 0);
@@ -114,8 +114,8 @@ int main(void)
     && l.cache_end == 0x080D3000);
   /* after the swap to BLE + Zigbee: the guard moves under the slot */
   T(rd_layout(0x0807F000, 0x0807F000, &l) == 0);
-  T(l.guard == 0x0807B000 && l.cache_end - l.cache == 0x20000);
-  T(l.inst_end == 0x0805B000);	/* 36 KB above the reserved pages */
+  T(l.guard == 0x0807B000 && l.cache_end - l.cache == 0x8000);
+  T(l.inst_end == 0x08073000);	/* up to the least cache (32 KB) */
   /* records above the new guard are dead; below, alive */
   T(rd_dead(&l, 0x0807C000, 0x1000) && rd_dead(&l, 0x0807A000, 0x2000));
   T(!rd_dead(&l, 0x0807A000, 0x1000));

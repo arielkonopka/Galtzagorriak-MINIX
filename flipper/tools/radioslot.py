@@ -13,9 +13,9 @@ Part 2, `radioslot.py sfsa`: QEMU with a fake SFSA (hal/qemu/board.c
 FAKE_SFSA); the installed region goes from one QEMU run to the next
 through the monitor (pmemsave, then a loader file), as a CPU2 stack swap
 would leave it.  Run 1 today's layout, a program installed at 0x52000;
-run 2 SFSA 0x83000 (programs end at 0x53000): the record is past the
+run 2 SFSA 0x5F000 (programs end at 0x53000): the record is past the
 end, MM marks it dead at boot, sed runs from RAM; run 3 today's
-layout again: the record stays dead.  Run 4 SFSA 0x70000 (no room below
+layout again: the record stays dead.  Run 4 SFSA 0x5D000 (no room below
 the guard): neither region, `pkg flash` refuses, the system runs.
 """
 import importlib.util
@@ -97,9 +97,9 @@ def stop(r):
 
 def sfsa_end(bad):
 	for b in bad:
-		print("radioslot sfsa: FAIL " + b)
+		print("radioslot: FAIL " + b)
 	if not bad:
-		print("radioslot sfsa: pass")
+		print("radioslot: pass")
 	return 1 if bad else 0
 
 
@@ -130,13 +130,13 @@ def sfsa_main():
 		stop(r)
 	if bad:
 		return sfsa_end(bad)
-	r, mon = boot(0x83000, reg1, card, "2")
+	r, mon = boot(0x5F000, reg1, card, "2")
 	try:
 		if not r.login():
 			return sfsa_end(["run 2: no login"])
 		n2, c = installed(r)
-		if c != "00083000" or n2 != n0:
-			bad.append("run 2 (SFSA 0x83000): %r programs, CPU2 %r"
+		if c != "0005f000" or n2 != n0:
+			bad.append("run 2 (SFSA 0x5F000): %r programs, CPU2 %r"
 				% (n2, c))
 		if b"past the region (SFSA moved): dead" not in r.out:
 			bad.append("run 2: no 'dead' line: %r" % re.findall(
@@ -162,14 +162,14 @@ def sfsa_main():
 				% powercut.BAD.search(r.out).group(0))
 	finally:
 		stop(r)
-	r, mon = boot(0x70000, None, card, "4")
+	r, mon = boot(0x5D000, None, card, "4")
 	try:
 		if not r.login():
-			bad.append("run 4 (SFSA 0x70000): no login")
+			bad.append("run 4 (SFSA 0x5D000): no login")
 		else:
 			out = r.output("pkg flash /tmp/p 2>&1; echo rc=$?", 120)
 			if out is None or b"rc=0" in out:
-				bad.append("run 4 (SFSA 0x70000): install: %r" % out)
+				bad.append("run 4 (SFSA 0x5D000): install: %r" % out)
 			if not od_ok(r):
 				bad.append("run 4: od")
 	finally:
@@ -177,7 +177,83 @@ def sfsa_main():
 	return sfsa_end(bad)
 
 
+def cache_line(r):
+	"""(cache base, programs) of `free -v`; the cache line is there once
+	the cache is formatted (idle work: polled for a minute)."""
+	for i in range(30):
+		out = r.output("free -v | grep 'text cache'") or b""
+		m = re.search(rb"at ([0-9a-f]{8})", out)
+		if m:
+			return int(m.group(1), 16)
+		time.sleep(2)
+	return None
+
+
+def cache_main():
+	"""#512: the text cache gives way to installed programs.  Fake SFSA
+	0x7B000: programs may reach 0x6F000, the cache nominally starts at
+	0x57000, so /bin/sed (3 pages from 0x52000) fits below it and /bin/ed
+	(3 pages, 0x55000-0x58000) reaches into the cache's area: the cache
+	moves to 0x58000 and is formatted there.  After a reboot it starts
+	above the programs again, found where it was left."""
+	bad = []
+	keep = tempfile.mkdtemp(prefix="rscache")
+	reg1 = os.path.join(keep, "r1")
+	r, mon = boot(0x7B000, None, None, "1")
+	try:
+		if not r.login():
+			return sfsa_end(["cache run 1: no login"])
+		n0, c = installed(r)
+		b0 = cache_line(r)
+		if b0 != 0x57000:
+			bad.append("run 1: cache starts at %r, not 0x57000" % b0)
+		r.sh("cp /bin/sed /tmp/p; cp /bin/ed /tmp/q; sync")
+		for name in ("p", "q"):
+			for i in range(3):	# /usr may not be mounted yet
+				out = r.output("pkg flash /tmp/%s 2>&1; echo rc=$?"
+						% name, 120)
+				if out is not None and b"is missing" not in out:
+					break
+				time.sleep(5)
+			if out is None or b"rc=0" not in out:
+				bad.append("run 1: install %s: %r" % (name, out))
+		n1, c = installed(r)
+		if n1 != n0 + 2:
+			bad.append("run 1: %r -> %r programs" % (n0, n1))
+		b1 = cache_line(r)
+		if b1 != 0x58000:
+			bad.append("run 1: cache moved to %r, not 0x58000" % b1)
+		if not od_ok(r):
+			bad.append("run 1: sed from flash")
+		if not save_region(r, mon, reg1):
+			bad.append("run 1: no region dump")
+		card = r.dir
+	finally:
+		stop(r)
+	if bad:
+		return sfsa_end(bad)
+	r, mon = boot(0x7B000, reg1, card, "2")
+	try:
+		if not r.login():
+			return sfsa_end(["cache run 2: no login"])
+		n2, c = installed(r)
+		b2 = cache_line(r)
+		if n2 is None or n2 < n1 or b2 != 0x58000:
+			bad.append("run 2 (after reboot): %r programs (run 1: %r, %r), "
+				"cache at %r" % (n2, n0, n1, b2))
+		if not od_ok(r):
+			bad.append("run 2: sed from flash")
+		if powercut.BAD.search(r.out):
+			bad.append("run 2: console: %r"
+				% powercut.BAD.search(r.out).group(0))
+	finally:
+		r.close()
+	return sfsa_end(bad)
+
+
 def main():
+	if sys.argv[1:] == ["cache"]:
+		return cache_main()
 	if sys.argv[1:] == ["sfsa"]:
 		return sfsa_main()
 	r = powercut.Run(0, 0)

@@ -787,7 +787,7 @@ unsigned hal_disk_mhz;
 #define QFL_INST	0x00048000u
 #define QFL_CACHE	0x00020000u
 #define QFL_GUARD	(4u * 4096u)	/* as the Flipper's GUARD_PAGES */
-#define QFL_MIN		(QFL_INST + QFL_GUARD + QFL_CACHE + 0xB000u)	/* dirs, /dev/rom, a page */
+#define QFL_MIN		(QFL_INST + QFL_GUARD + HAL_CACHE_MIN + HAL_INST_MIN)	/* dirs, /dev/rom */
 
 int hal_flash_radio_ok(uint32_t addr, uint32_t len)	/* no CPU2 */
 {
@@ -809,9 +809,11 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 		}
 		top = sfsa - QFL_GUARD;
 		l[HAL_FL_INST] = QFL_INST;
-		l[HAL_FL_INST_SIZE] = top - QFL_CACHE - QFL_INST;
+		l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - QFL_INST;
 		l[HAL_FL_CACHE] = top - QFL_CACHE;
-		l[HAL_FL_CACHE_SIZE] = QFL_CACHE;
+		if (l[HAL_FL_CACHE] < QFL_INST + HAL_INST_MIN)
+			l[HAL_FL_CACHE] = QFL_INST + HAL_INST_MIN;
+		l[HAL_FL_CACHE_SIZE] = top - l[HAL_FL_CACHE];
 		l[HAL_FL_ROM] = QFL_INST + HAL_ROM_OFF;
 		l[HAL_FL_ROM_SIZE] = HAL_ROM_SIZE;
 		return;
@@ -822,7 +824,7 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 						 * libfuri (<minix/shlibc.h>) */
 	/* 416 KB, near the Flipper's (its SFSA is higher still): a
 	 * --flash package as big as subghz (130 KB of text) fits */
-	l[HAL_FL_INST_SIZE] = 0x00068000;
+	l[HAL_FL_INST_SIZE] = 0x00080000;	/* up to 32 KB below the cache's end */
 	l[HAL_FL_CACHE] = 0x000B0000;
 	l[HAL_FL_CACHE_SIZE] = 0x00020000;
 	l[HAL_FL_ROM] = 0x00048000 + HAL_ROM_OFF;

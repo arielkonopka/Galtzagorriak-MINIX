@@ -75,6 +75,8 @@ _PROTOTYPE( void fc_info, (struct fcinfo *fi)				);
 _PROTOTYPE( unsigned long crc32_more, (unsigned long crc,
 			const unsigned char *p, unsigned long n)		);
 _PROTOTYPE( int fc_lend, (void)						);
+_PROTOTYPE( int fc_take, (unsigned long end)				);
+_PROTOTYPE( unsigned long in_top, (void)				);
 _PROTOTYPE( int fc_busy, (void)						);
 /* swap.c */
 _PROTOTYPE( void sw_init, (void)					);

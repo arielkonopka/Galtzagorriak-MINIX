@@ -171,6 +171,15 @@ PUBLIC void fc_init()
 			"cache 0x%lx %lu KB\n", sfsa, ib, is >> 10,
 			base, size >> 10);
   }
+  {	/* #512: programs installed in the cache's nominal area (in_top)
+	 * leave it its tail only */
+	unsigned long top = base + size, t = in_top();
+
+	if (t > base && t < top) {
+		base = (t + PAGE - 1) & ~(PAGE - 1);
+		size = top - base;
+	}
+  }
   if (size < (DIRPAGES + 1) * PAGE) return;
   if (size > MAXPAGES * PAGE) size = MAXPAGES * PAGE;
   fc_base = base;
@@ -649,6 +658,42 @@ PUBLIC int fc_lend()
   return(OK);
 }
 
+
+/*===========================================================================*
+ *				fc_take					     *
+ *===========================================================================*/
+PUBLIC int fc_take(end)
+unsigned long end;		/* an install wants flash up to here */
+{
+/* #512: the installed region reaches into the cache's area, and the cache
+ * gives way: its start moves up to the page after end, and it is formatted
+ * anew (idle work) there.  Nothing the cache holds is lost that is not
+ * made again on a later run: the cache is only a copy.  EBUSY: a program
+ * runs from a cached text in the way; ENOSPC: it would leave less than
+ * HAL_CACHE_MIN (the HAL does not offer such a run).  Called with the job
+ * lent to the install (fc_lend). */
+  struct fcrec *r;
+  unsigned long top;
+  int i;
+
+  if (fc_size == 0 || end <= fc_base) return(OK);
+  top = fc_base + fc_size;
+  end = (end + PAGE - 1) & ~(PAGE - 1);
+  if (end > top || top - end < 3 * PAGE) return(ENOSPC);
+  if (!fc_unformatted) {
+	for (i = 0; i < NREC; i++) {
+		r = RECP(fc_dir, i);
+		if (FREE_SLOT(r)) break;
+		if (r->addr != 0xFFFFFFFFUL && r->addr < end
+					&& fc_running(r->addr)) return(EBUSY);
+	}
+  }
+  fc_base = end;
+  fc_size = top - end;
+  fc_unformatted = TRUE;
+  fc_dir = 0;
+  return(OK);
+}
 
 /*===========================================================================*
  *				fc_return				     *

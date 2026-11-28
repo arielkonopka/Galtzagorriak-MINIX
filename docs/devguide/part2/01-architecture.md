@@ -144,10 +144,16 @@ Kernel RAM +8 B.
 | shared libc, from `0x08030000`, ≤ 48 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
 | shared libfuri + libapp, from `0x0803C000`, ≤ 48 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
 | installed region, from `0x08048000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
-| run-time text cache, 128 KB | MM in the background | texts of programs run often, within a daily erase budget |
+| run-time text cache, up to 128 KB (at least 32 KB) | MM in the background | texts of programs run often, within a daily erase budget; it starts above the highest installed program and gives way to new installs (`fc_take()`, #512) |
 | guard pages, then the radio stack and FUS | never | the top of flash, from `SFSA` (read from `FLASH->SFR` at boot) |
 
-`hal_flash_layout()` computes the regions at boot. The kernel refuses writes outside the two
+`hal_flash_layout()` computes the regions at boot. The installed region reaches up to
+`HAL_CACHE_MIN` (32 KB) below the cache's end, so it overlaps the cache's nominal 128 KB. MM
+settles the overlap: at boot `fc_init()` starts the cache at `max(nominal start, end of the highest
+installed text)` (`in_top()`), and `in_install()` calls `fc_take(end)` before it writes a run that
+reaches into the cache: the cache's start moves to the page after the run and is formatted anew
+(idle work); a cached text that a process is running in the way gives `EBUSY`. Nothing is lost
+that a later run does not make again. `tools/radioslot.py cache` tests it in QEMU. The kernel refuses writes outside the two
 writable regions and inside the ROM image (`EROFS`). Every erase is counted in RTC backup
 registers (`free -v`). Erases run with interrupts enabled; the CPU simply stalls on fetches for
 about 22 ms per page.
