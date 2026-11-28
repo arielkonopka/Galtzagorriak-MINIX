@@ -281,9 +281,10 @@ char *argv[];
 
   /* Get login name and passwd. */
   for (;;initialname= NULL) {
-	if (initialname)
-		strcpy(name, initialname);
-	else {
+	if (initialname) {
+		strncpy(name, initialname, sizeof(name) - 1);
+		name[sizeof(name) - 1] = 0;
+	} else {
 		do {
 			write(1, "login: ", 7);
 			n = read(0, name, 30);
@@ -297,6 +298,17 @@ char *argv[];
 				exit(1);
 			}
 		} while (n < 2);
+		if (n == 30 && name[n - 1] != '\n') {
+			/* A name that fills name[]: the rest of the
+			 * line stayed in the tty's queue and was taken
+			 * as the password.  Drop it, and the name.
+			 */
+			char c;
+
+			while (read(0, &c, 1) == 1 && c != '\n') ;
+			name[0] = '*';
+			n = 2;
+		}
 		name[n - 1] = 0;
 	}
 
@@ -366,11 +378,18 @@ char *argv[];
 			while (*bp && *bp != ' ' && *bp != '\t') bp++;
 			if (*bp == ' ' || *bp == '\t') {
 				*bp++ = '\0';	/* mark end of string */
+				/* The user sets pw_shell with chsh: more
+				 * words than argx[] holds wrote past it,
+				 * on the stack of root's login.  The rest
+				 * of the field is not passed on.
+				 */
+				if (ap >= (int) (sizeof(argx)/sizeof(argx[0])) - 1)
+					break;
 				argx[ap++] = bp;
 			}
 		}
-	} else
-	argx[ap] = NULL;
+	}
+	argx[ap] = NULL;	/* was set only for an empty pw_shell */
 	strcpy(argx0, "-");	/* most shells need it for their .profile */
 	if ((bp= strrchr(sh, '/')) == NULL) bp = sh; else bp++;
 	strncat(argx0, bp, sizeof(argx0) - 2);

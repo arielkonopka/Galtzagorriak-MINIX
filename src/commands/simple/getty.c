@@ -227,7 +227,9 @@ void do_getty(char *name, size_t len, char **args)
 			*np = '\0';
 			break;
 		    default:
-			if (np < name + len) *np++ = ch;
+			/* room for the null: a name of len characters
+			 * or more put it one byte past name[] */
+			if (np < name + len - 1) *np++ = ch;
 		}
 	}
 	if (*name == '\0') ch = ' ';	/* blank line typed! */

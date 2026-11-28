@@ -102,8 +102,11 @@ char *argv[];
   int fd_pwd, fd_tmp;
   FILE *fp_tmp;
   struct passwd *pwd;
-  /* getpass() returns up to 32 characters; these were 9 bytes. */
-  char *name, pwname[9], oldpwd[33], newpwd[33], newcrypted[100], sl[40];
+  /* getpass() returns up to 32 characters; these were 9 bytes.  pwname
+   * too: a user name longer than 8 characters was cut, no line of the
+   * password file matched it and passwd changed nothing, without a word.
+   */
+  char *name, pwname[33], oldpwd[33], newpwd[33], newcrypted[100], sl[40];
   char *argn;
   int shadow = 0;
 
@@ -145,8 +148,8 @@ char *argv[];
 	if (pwd->pw_passwd[0] == '#' && pwd->pw_passwd[1] == '#') {
 		/* The password is found in the shadow password file. */
 		shadow = 1;
-		strncpy(pwname, pwd->pw_passwd + 2, 8);
-		pwname[8] = 0;
+		strncpy(pwname, pwd->pw_passwd + 2, sizeof(pwname) - 1);
+		pwname[sizeof(pwname) - 1] = 0;
 		name = pwname;
 		setpwfile(sh_file);
 		if ((pwd= getpwnam(name)) == NULL) {

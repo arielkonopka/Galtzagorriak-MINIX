@@ -418,9 +418,11 @@ static void phase3_tests(void)
 	r1 = mkdir("/tmp/sticky", 0777) == 0 && chmod("/tmp/sticky", 01777) == 0
 		&& stat("/tmp/sticky", &sb) == 0 && (sb.st_mode & 07777) == 01777;
 	(void) rmdir("/tmp/sticky");
+	fd = creat("/tmp/rootpriv", 0600);
+	if (fd >= 0) close(fd);
 	pid = fork();
 	if (pid == 0) {
-		int rm_no, mv_no, own;
+		int rm_no, mv_no, own, ln;
 
 		setgid(99);
 		setuid(9999);			/* nobody */
@@ -429,15 +431,81 @@ static void phase3_tests(void)
 							&& errno == EPERM;
 		own = (fd = creat("/tmp/nobodys", 0644)) >= 0 && close(fd) == 0
 		    && rename("/tmp/nobodys", "/tmp/nobodys2") == 0
+		    && link("/tmp/nobodys2", "/tmp/nobodys3") == 0
+		    && unlink("/tmp/nobodys3") == 0
 		    && unlink("/tmp/nobodys2") == 0;
-		_exit(rm_no && mv_no && own ? 0 : 1);
+		/* A link to somebody else's file: only one it may read and
+		 * write anyway (0666), not root's 0600 file. */
+		ln = link("/tmp/rootpriv", "/tmp/nlink") == -1 && errno == EPERM
+		    && link("/tmp/rootfile", "/tmp/nlink") == 0;
+		_exit((rm_no && mv_no && own ? 0 : 1) | (ln ? 0 : 2));
 	}
+	r2 = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st);
 	check(stat("/tmp", &sb) == 0 && (sb.st_mode & 01000) != 0 && r1
-		&& pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
-		&& WEXITSTATUS(st) == 0 && unlink("/tmp/rootfile") == 0,
+		&& r2 && !(WEXITSTATUS(st) & 1),
 		"sticky /tmp: nobody cannot rm or mv root's file, "
 		"may its own (AC3.5)");
+	check(r2 && !(WEXITSTATUS(st) & 2) && unlink("/tmp/nlink") == 0
+		&& unlink("/tmp/rootfile") == 0 && unlink("/tmp/rootpriv") == 0,
+		"link: nobody cannot link root's 0600 file, may a 0666 one");
 }
+
+#ifdef BOARD_QEMU
+/* Review of the original code (2026-11-28): the shell made a here
+ * document's temporary file with creat() under a name anybody can work out
+ * (/tmp/shtm, pid * 1000 + count), so it wrote through a link put there
+ * beforehand, into the file it led to.  Links under the next names of a
+ * shell whose pid is known: the file they lead to stays as it was and the
+ * here document still arrives.
+ */
+static void heredoc_tests(void)
+{
+	char name[40], buf[8];
+	int fd, i, st, n, pp[2], ok;
+	pid_t pid;
+
+	static const char script[] = "cat <<E >/tmp/hd.out\nfrom $HOME\nE\n";
+
+	/* A script file: in a -c string this shell reads a here document's
+	 * lines again as commands (as MINIX's always did). */
+	ok = (fd = creat("/tmp/hd.sh", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0
+		&& (fd = creat("/tmp/victim", 0600)) >= 0
+		&& write(fd, "keep\n", 5) == 5 && close(fd) == 0
+		&& pipe(pp) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		close(pp[1]);
+		(void) read(pp[0], buf, 1);	/* until the links are there */
+		execl("/bin/sh", "sh", "/tmp/hd.sh", (char *) NULL);
+		_exit(99);
+	}
+	for (i = 0; ok && i < 3; i++) {
+		sprintf(name, "/tmp/shtm%ld", (long) pid * 1000 + i);
+		ok = link("/tmp/victim", name) == 0;
+	}
+	close(pp[0]);
+	close(pp[1]);
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	n = (fd = open("/tmp/victim", O_RDONLY)) >= 0 ? read(fd, buf, 8) : -1;
+	if (fd >= 0) close(fd);
+	check(ok && n == 5 && memcmp(buf, "keep\n", 5) == 0,
+		"sh: a here document does not write through a link in /tmp");
+	n = (fd = open("/tmp/hd.out", O_RDONLY)) >= 0 ? read(fd, buf, 8) : -1;
+	if (fd >= 0) close(fd);
+	check(n >= 6 && memcmp(buf, "from /", 6) == 0,
+		"sh: the here document arrives, taken names skipped");
+	for (i = 0; i < 3; i++) {
+		sprintf(name, "/tmp/shtm%ld", (long) pid * 1000 + i);
+		(void) unlink(name);
+	}
+	(void) unlink("/tmp/victim");
+	(void) unlink("/tmp/hd.out");
+	(void) unlink("/tmp/hd.sh");
+}
+#endif
 
 /* Phase 7 (issue #389): the infrared app.  /dev/ir is group "ir" (13),
  * infrared is setgid "ir"; a user outside the group cannot open /dev/ir
@@ -3884,6 +3952,7 @@ int main(int argc, char **argv)
 	testop_tests();
 	gzupdate_test();
 	pkg_tests();
+	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	mtpd_test();
 	rpcd_test();
 #endif
