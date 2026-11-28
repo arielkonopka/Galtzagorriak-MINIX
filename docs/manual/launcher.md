@@ -326,6 +326,9 @@ Label:user:/program arg ...          (no icon: the older form, still valid)
 Label:user:icon:=/program arg ...    (a window app, see below)
 ```
 
+Every app, window apps too, runs as the user on its line and in group `gui` (screen, buttons, LED and the
+device nodes that are `root:gui`: Sub-GHz, iButton, GPIO). An app gets the rights it needs to work, no more.
+
 A line `[Label:icon]` starts a **folder** and the app lines after it are inside it, up to the next
 `[]` (or the next `[...]`); one level only. The icon is any of the forms below, or none (`[Games]`).
 End the last folder with `[]`: an app that a package adds later is put at the end of the file, and

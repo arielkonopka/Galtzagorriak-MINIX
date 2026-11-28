@@ -319,7 +319,7 @@ each) and libble (the BLE scanner, more to come), use room that the system image
 the libc (32 KB) and libfuri (56 KB) did not need. The installed programs still start at
 `0x08048000`, but everything in front of them moved, so nothing built before runs. Coming from an
 older build: flash `minix-base.bin` (not only `minix.bin`), rewrite the card with the base package
-of the same build (6.1 or later), and install again whatever you had put in flash with `pkg flash`.
+of the same build (6.0), and install again whatever you had put in flash with `pkg flash`.
 `pkg` refuses an older package with "needs ABI 3". A build in your own tree needs `make clean`
 once: the program stubs are not rebuilt when only a library's address changes. Do this once, together
 with the first build that has the text cache change (it reaches into the cache's old room).)

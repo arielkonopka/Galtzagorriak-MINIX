@@ -121,6 +121,8 @@ example `gmdemo`: 2.5 KB of stack and heap, 16 B of `.bss`, the shared libc's da
 `libfuri` app costs about 15 KB. Use a full-screen app (chapter 4) only when the app has to draw
 something of its own (a waterfall, a game, a picture).
 
+It runs as the user named in `/etc/apps` and in group `gui`, as a full-screen app does, so the helper programs it starts can open the `root:gui` device nodes (`/dev/subghz`, `/dev/ibutton`, `/dev/gpio`). The rule: an app gets the rights it needs to work and no more; a GUI app needs the GUI, so group `gui`, and a device with its own group (`nfc`, `ir`) is reached through a set-gid helper.
+
 **Starting.** The package says `Type: window` (`mkpkg.py --window`), and its postinst writes
 its launcher line with `=` before the program:
 
