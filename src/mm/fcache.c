@@ -13,15 +13,17 @@
  * them all anyway; and exec.c caches only files nobody but their owner can
  * write.  So the text found for /bin/su was put there from a root file.
  *
- * Layout of the region (the board decides where, kernel call FL_INFO):
- *   page 0, 1	directories; the valid one with the higher generation is
+ * Layout of the region (the board decides where, kernel call FL_INFO;
+ * the directories are at its END since #510, so that an install can take
+ * the start of the region without touching them):
+ *   last 2 pages	directories; the valid one with the higher generation is
  *		active.  Header (8 bytes): magic, generation.  Then records
  *		of 32 bytes = four double words, written once each:
  *		  crc, size	- all ones: free slot
  *		  addr, seq	- where the text is, insertion counter
  *		  owner, flags	- uid of the program file; flags unused
  *		  dead		- all ones: live; programmed 0: removed
- *   page 2..	text, whole pages per program.
+ *   before them	text, whole pages per program, from the region's start.
  * Flash bits only go from 1 to 0 without an erase, hence the dead word.
  * When the directory is full, the live records are copied to the other
  * directory page with the next generation, and the old one is erased.
@@ -89,18 +91,22 @@ PRIVATE unsigned long runs[NRUNS];	/* RKEY | count; 0: free.  A rare
 #define fc_unformatted	job.unformatted
 
 PRIVATE unsigned long fc_base, fc_size;	/* region; 0: no cache */
+PRIVATE unsigned long fc_top;		/* its end: the directories are the last
+					 * DIRPAGES pages, the texts before them
+					 * from fc_base (which an install may
+					 * move up, fc_take(), #510) */
 #define fc_dir	job.dir
 #define fc_gen	(((unsigned long *) DIRADDR(fc_dir))[1])	/* from its header */
 PRIVATE unsigned char used[MAXPAGES / 8];
 
-#define DIRADDR(d)	(fc_base + (d) * PAGE)
+#define DIRADDR(d)	(fc_top - (DIRPAGES - (d)) * PAGE)
 #define RECP(d, i)	((struct fcrec *) (DIRADDR(d) + HDR + (i) * REC))
 #define FREE_SLOT(r)	((r)->crc == 0xFFFFFFFFUL && (r)->size == 0xFFFFFFFFUL)
 /* R2b.1a: an entry not wholly inside today's region (it moved with SFSA
  * after a CPU2 stack swap) is dead; nothing is written for it. */
-#define IN_REG(r)	((r)->addr >= fc_base + DIRPAGES * PAGE \
-			 && (r)->addr < fc_base + fc_size \
-			 && (r)->size <= fc_base + fc_size - (r)->addr)
+#define IN_REG(r)	((r)->addr >= fc_base \
+			 && (r)->addr < fc_top - DIRPAGES * PAGE \
+			 && (r)->size <= fc_top - DIRPAGES * PAGE - (r)->addr)
 #define LIVE(r)		(!FREE_SLOT(r) && (r)->dead0 == 0xFFFFFFFFUL && IN_REG(r))
 
 FORWARD _PROTOTYPE( int fc_format, (int d, unsigned long gen)		);
@@ -181,9 +187,13 @@ PUBLIC void fc_init()
 	}
   }
   if (size < (DIRPAGES + 1) * PAGE) return;
-  if (size > MAXPAGES * PAGE) size = MAXPAGES * PAGE;
+  if (size > MAXPAGES * PAGE) {		/* the tail of the region */
+	base += size - MAXPAGES * PAGE;
+	size = MAXPAGES * PAGE;
+  }
   fc_base = base;
   fc_size = size;
+  fc_top = base + size;
 
   h0 = (unsigned long *) DIRADDR(0);
   h1 = (unsigned long *) DIRADDR(1);
@@ -264,7 +274,6 @@ PRIVATE void fc_map()
   int i;
 
   memset(used, 0, sizeof(used));
-  for (p = 0; p < DIRPAGES; p++) used[p / 8] |= 1 << (p % 8);
   for (i = 0; i < NREC; i++) {
 	r = RECP(fc_dir, i);
 	if (FREE_SLOT(r)) break;
@@ -282,9 +291,9 @@ PRIVATE unsigned long fc_find_run(npages)
 unsigned long npages;
 {
 /* First fit: the address of npages free pages in a row, or 0. */
-  unsigned long p, run = 0, total = fc_size / PAGE;
+  unsigned long p, run = 0, total = fc_size / PAGE - DIRPAGES;
 
-  for (p = DIRPAGES; p < total; p++) {
+  for (p = 0; p < total; p++) {
 	if (used[p / 8] & (1 << (p % 8))) { run = 0; continue; }
 	if (++run == npages) return(fc_base + (p + 1 - npages) * PAGE);
   }
@@ -666,20 +675,19 @@ PUBLIC int fc_take(end)
 unsigned long end;		/* an install wants flash up to here */
 {
 /* #510: the installed region reaches into the cache's area, and the cache
- * gives way: its start moves up to the page after end, and it is formatted
- * anew (idle work) there.  Nothing the cache holds is lost that is not
- * made again on a later run: the cache is only a copy.  EBUSY: a program
- * runs from a cached text in the way; ENOSPC: it would leave less than
- * HAL_CACHE_MIN (the HAL does not offer such a run).  Called with the job
- * lent to the install (fc_lend). */
+ * gives way: the start of its text area moves up to the page after end.
+ * The directories are at the region's end, so nothing is erased or
+ * formatted: the records below the new start are simply no longer live
+ * (IN_REG), the ones above stay and keep their texts, running or not.
+ * EBUSY: a program runs from a cached text below end (its pages are about
+ * to be written over); ENOSPC: the cache would be left with no text page.
+ * Called with the job lent to the install (fc_lend). */
   struct fcrec *r;
-  unsigned long top;
   int i;
 
   if (fc_size == 0 || end <= fc_base) return(OK);
-  top = fc_base + fc_size;
   end = (end + PAGE - 1) & ~(PAGE - 1);
-  if (end > top || top - end < 3 * PAGE) return(ENOSPC);
+  if (end + (DIRPAGES + 1) * PAGE > fc_top) return(ENOSPC);
   if (!fc_unformatted) {
 	for (i = 0; i < NREC; i++) {
 		r = RECP(fc_dir, i);
@@ -689,9 +697,7 @@ unsigned long end;		/* an install wants flash up to here */
 	}
   }
   fc_base = end;
-  fc_size = top - end;
-  fc_unformatted = TRUE;
-  fc_dir = 0;
+  fc_size = fc_top - end;
   return(OK);
 }
 

@@ -151,9 +151,10 @@ Kernel RAM +8 B.
 `HAL_CACHE_MIN` (32 KB) below the cache's end, so it overlaps the cache's nominal 128 KB. MM
 settles the overlap: at boot `fc_init()` starts the cache at `max(nominal start, end of the highest
 installed text)` (`in_top()`), and `in_install()` calls `fc_take(end)` before it writes a run that
-reaches into the cache: the cache's start moves to the page after the run and is formatted anew
-(idle work); a cached text that a process is running in the way gives `EBUSY`. Nothing is lost
-that a later run does not make again. `tools/radioslot.py cache` tests it in QEMU. The kernel refuses writes outside the two
+reaches into the cache: the start of the cache's text area moves to the page after the run. The
+cache's two directory pages are at the END of its region (since #510), so nothing is erased or
+formatted, and the records above the new start stay valid; the records below it are no longer live
+(`IN_REG`). A cached text that a process is running below the new start gives `EBUSY`. `tools/radioslot.py cache` tests it in QEMU. The kernel refuses writes outside the two
 writable regions and inside the ROM image (`EROFS`). Every erase is counted in RTC backup
 registers (`free -v`). Erases run with interrupts enabled; the CPU simply stalls on fetches for
 about 22 ms per page.
