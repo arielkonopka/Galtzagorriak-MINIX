@@ -123,6 +123,12 @@ SHLIBC_STATIC := getgrent getpwent mtab crypt misc ext_comp \
 	   peekpoke putenv freopen cfopen strtok qsort rand \
 	   lrand getopt gmtime bread blk
 SHLIBC_GCC := __aeabi_uldivmod __aeabi_ldivmod	# R2d.4: once, here
+# libgcc's soft float (single and double: add, sub, mul, single div,
+# compares, conversions), which rfid, subghz, berry, infrared and others
+# each carried (3.5 KB); no data, so no RAM.  One name per libgcc member.
+SHLIBC_GCC += __aeabi_dadd __aeabi_fadd __aeabi_dmul __aeabi_fmul \
+	   __aeabi_dcmpeq __aeabi_fcmpeq __aeabi_f2iz __aeabi_f2uiz \
+	   __aeabi_d2uiz __aeabi_d2ulz __aeabi_fdiv
 LIBCP_STATIC := $(filter $(MB)/libcp/math/%.o \
 	   $(foreach m,$(SHLIBC_STATIC),%/$(m).o),$(LIBCP_OBJ))
 # _brksize: the library has its own (tab.S), which crtso-sh sets to _end.
@@ -140,12 +146,22 @@ $(SHL)/font4x6.o: hal/common/font4x6.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 FONT_SHARED := $(if $(filter 1,$(SHLIBC)),-DGUI_FONT_SHARED)
-$(SHL)/libc.elf: $(SHL)/tab.o $(LIBCP_SHARED) $(SHL)/font4x6.o ld/shlibc.ld
+# libgm (src/lib/gm, spec K.8), the window client of 17 apps (2.4 KB in
+# each): once, here; its state is 14 B of the libc area.
+$(SHL)/gm.o: $(MROOT)/src/lib/gm/gm.c $(MROOT)/src/lib/gm/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP -c $< -o $@
+# (SHLIBC=0: each program links its own copy, as before)
+GM_O	:= $(if $(filter 1,$(SHLIBC)),,$(MB)/gm/gm.o)
+GM_WIN_O := $(if $(filter 1,$(SHLIBC)),,$(MB)/cmd/win/lib/gm.o)
+GM_SET_O := $(if $(filter 1,$(SHLIBC)),,$(MB)/cmd/settings/gm.o)
+$(SHL)/libc.elf: $(SHL)/tab.o $(LIBCP_SHARED) $(SHL)/font4x6.o $(SHL)/gm.o \
+		ld/shlibc.ld
 	@echo "  LD $@"
 	@$(CC) $(ARCH) -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments \
 	   -Wl,-q -Wl,--defsym=SHLIBC_BASE=$(SHLIBC_BASE) -Tld/shlibc.ld \
 	   -Wl,-Map=$@.map $(SHL)/tab.o $(LIBCP_SHARED) $(SHL)/font4x6.o \
-	   $(SHLIBC_GCC:%=-Wl,-u,%) -lgcc -o $@
+	   $(SHL)/gm.o $(SHLIBC_GCC:%=-Wl,-u,%) -lgcc -o $@
 $(SHL)/libc.bin $(SHL)/libc.json $(SHL)/stubs.S $(SHL)/shlibc-syms.ld &: \
 		$(SHL)/libc.elf libc.exports tools/mkshlibc.py
 	python3 -I tools/mkshlibc.py image $< libc.exports $(SHL)/libc.bin \
@@ -648,7 +664,7 @@ $(MB)/gm/gm.o: $(GM_DIR)/gm.c $(GM_DIR)/gm.h
 $(MB)/cmd/gui/archive.o: gui/archive.c $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -MMD -MP -c $< -o $@
-OBJS_archive = $(MB)/cmd/gui/archive.o $(MB)/gm/gm.o
+OBJS_archive = $(MB)/cmd/gui/archive.o $(GM_O)
 # issue #413: the window apps over subghz, ikey and gpio (gui/runwin.c:
 # the command's output on a pipe, live)
 $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
@@ -656,10 +672,10 @@ $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
 		gui/runwin.h $(GM_DIR)/gm.h $(IBKEY_DIR)/ibkey.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
-OBJS_subghzui = $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/runwin.o $(MB)/gm/gm.o
-OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(MB)/gm/gm.o \
+OBJS_subghzui = $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/runwin.o $(GM_O)
+OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(GM_O) \
 	$(MB)/ibkey/ibkey.o	# the Dallas family table (libibkey)
-OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(MB)/gm/gm.o
+OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(GM_O)
 # issue #424: Snake (gui/snakeui.c over src/lib/snake) and the Sub-GHz
 # Remote (gui/subrem.c, maps a .sub to the pad's buttons and runs the
 # subghz command through runwin.c).
@@ -673,8 +689,8 @@ $(MB)/cmd/gui/snakeui.o: gui/snakeui.c $(GM_DIR)/gm.h $(SNAKE_DIR)/snakecore.h
 $(MB)/cmd/gui/subrem.o: gui/subrem.c gui/runwin.h $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -MMD -MP -c $< -o $@
-OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(MB)/gm/gm.o
-OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(MB)/gm/gm.o
+OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
+OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
 # hand-written libnfc reader (src/lib/libnfc: poller, Crypto-1, the
 # streaming dictionary, the .nfc files), C11 as that library is.
@@ -694,7 +710,7 @@ $(MB)/cmd/gui/nfc.o: gui/nfc.c gui/nfcloop.h $(GM_DIR)/gm.h $(NFCL_HDR) \
 $(MB)/cmd/gui/nfcloop.o: gui/nfcloop.c gui/nfcloop.h $(NFCL_HDR)
 	@mkdir -p $(dir $@)
 	@$(CC) $(NFCL_CFLAGS) -MMD -MP -c $< -o $@
-OBJS_nfc = $(MB)/cmd/gui/nfc.o $(MB)/cmd/gui/nfcloop.o $(MB)/gm/gm.o \
+OBJS_nfc = $(MB)/cmd/gui/nfc.o $(MB)/cmd/gui/nfcloop.o $(GM_O) \
 	   $(NFCL_SRC:%=$(MB)/libnfc/%.o)
 $(MB)/cmd/app/gmdemo.o: apps/gmdemo.c $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
@@ -706,7 +722,7 @@ $(MB)/cmd/app/gmdemo.o: apps/gmdemo.c $(GM_DIR)/gm.h
 # apps' (WIN_CFLAGS below): one GOT word per section, unused rodata in
 # flash.
 SETGROUPS := groups conf display sound led time power region about zones afmt
-SET_OBJ	:= $(SETGROUPS:%=$(MB)/cmd/settings/%.o) $(MB)/cmd/settings/gm.o
+SET_OBJ	:= $(SETGROUPS:%=$(MB)/cmd/settings/%.o) $(GM_SET_O)
 OBJS_settings = $(MB)/cmd/port/settings.o $(SET_OBJ)
 OBJS_setgroup = $(MB)/cmd/settings/win.o $(SET_OBJ)
 SET_CFLAGS = $(UCFLAGS) -fno-data-sections -fno-merge-constants -I$(GM_DIR)
@@ -936,7 +952,7 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 endef
 endif
 $(foreach c,$(APPS),$(eval OBJS_$(c) = $(MB)/cmd/app/$(c).o))
-OBJS_gmdemo += $(MB)/gm/gm.o	# libgm, statically (spec K.8)
+OBJS_gmdemo += $(GM_O)	# libgm, statically (spec K.8)
 # libfuri core (spec R5.1, flipper/lib/furi): the stock furi API for apps
 # rebuilt from source.  In the shared furi library (R2b.9, AC5.3, below);
 # furitest links the core statically.  C99 (the stock headers need it).
@@ -1135,7 +1151,7 @@ $(MB)/cmd/win/lib/hid.o: $(HID_DIR)/hid.c $(HID_DIR)/libhid.h
 $(MB)/cmd/win/lib/nat_core.o: apps/native/nat_core.c apps/native/nat.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
-WIN_LIB	:= $(addprefix $(MB)/cmd/win/lib/,gm.o nat_core.o tspec.o io.o tune.o)
+WIN_LIB	:= $(GM_WIN_O) $(addprefix $(MB)/cmd/win/lib/,nat_core.o tspec.o io.o tune.o)
 OBJS_remind = $(MB)/cmd/win/remind/remind.o $(WIN_LIB)
 CHMEM_remind := 2304	# K.8 (ACK8.3: 4.0 KB open with ~1.8 KB data+bss):
 			# all stack, ~1.7 KB used (nattest memuse).  No heap:
@@ -1152,7 +1168,7 @@ CHMEM_alarm  := 2560	# K.8 (ACK8.3: 4352 B open, <= 4.5 KB): 1008 B
 # no malloc, no stdio, no signal handler, so no MM gap (K.8, #251): the
 # stack holds the 256 B layout and the record and event buffers.
 OBJS_usbremote = $(MB)/cmd/win/usbremote/usbremote.o \
-		 $(addprefix $(MB)/cmd/win/lib/,gm.o hid.o)
+		 $(GM_WIN_O) $(MB)/cmd/win/lib/hid.o
 $(MB)/cmd/win/usbremote/usbremote.o: $(HID_DIR)/libhid.h
 CHMEM_usbremote := 2048	# K.8 / R11.3.5: 2816 B open (nattest, <= 4.5 KB);
 			# 968 B never used (memuse, after typing, Media, pad)
@@ -1176,7 +1192,7 @@ CHMEM_badusb := 2048	# R11.3.3 (<= 3 KB running): the layout (256 B)
 			# and the line (257 B) on the stack, no heap, no
 			# handler (the stop signals are blocked and looked
 			# at), so no MM gap (nattest memuse)
-OBJS_badusb-gui = $(MB)/cmd/bu/badusbgui.o $(MB)/cmd/win/lib/gm.o \
+OBJS_badusb-gui = $(MB)/cmd/bu/badusbgui.o $(GM_WIN_O) \
 	$(MB)/cmd/bu/hid.o
 CHMEM_badusb-gui := 2304	# K.8 (<= 4.5 KB open): no heap, no
 			# handler, so no MM gap (nattest memuse)
@@ -1185,11 +1201,11 @@ CHMEM_badusb-gui := 2304	# K.8 (<= 4.5 KB open): no heap, no
 WINAPPS	+= music clock dice passport
 $(MB)/cmd/win/music/music.o $(MB)/cmd/win/music/fmf.o: apps/music/fmf.h
 OBJS_music = $(MB)/cmd/win/music/music.o $(MB)/cmd/win/music/fmf.o \
-	$(MB)/cmd/win/lib/gm.o
+	$(GM_WIN_O)
 CHMEM_music := 2048	# K.8: no heap, no handler, so no MM gap; the stack
 			# holds the record and event buffers and the path
 $(foreach u,clock dice passport,$(eval OBJS_$(u) = $(MB)/cmd/win/utils/$(u).o \
-	$(MB)/cmd/win/lib/gm.o))
+	$(GM_WIN_O)))
 CHMEM_clock := 1536	# K.8: two 128 B buffers and a line on the stack
 CHMEM_dice := 1536
 CHMEM_passport := 1536	# struct utsname (~200 B) on the stack
@@ -1205,7 +1221,7 @@ $(MB)/cmd/u2f/u2fapp.o: apps/u2f/u2fapp.c $(GM_DIR)/gm.h $(wildcard $(U2F_DIR)/*
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -I$(U2F_DIR) -MMD -MP -c $< -o $@
 OBJS_u2f = $(addprefix $(MB)/cmd/u2f/,u2fapp.o u2f.o sha256.o p256.o u2fstore.o) \
-	$(MB)/cmd/win/lib/gm.o
+	$(GM_WIN_O)
 CHMEM_u2f := 4096	# K.8: P-256 on the stack (micro-ecc, ~1.5 KB at most),
 			# the file text (384 B), the record buffers; no heap,
 			# no handler, so no MM gap
@@ -1458,7 +1474,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.0
+BASE_VER := 6.1
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
