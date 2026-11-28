@@ -5354,7 +5354,7 @@ void hal_flash_layout(uint32_t *l)
 		l[HAL_FL_INST_SIZE] = HAL_RADIO_FLOOR - inst;
 		return;
 	}
-	{	/* nominally 128 KB; less where there is no room (#512) */
+	{	/* nominally 128 KB; less where there is no room (#510) */
 		uint32_t cb = top - HAL_CACHE_SIZE;
 
 		if (cb < inst + HAL_INST_MIN) cb = inst + HAL_INST_MIN;
@@ -5362,7 +5362,7 @@ void hal_flash_layout(uint32_t *l)
 		l[HAL_FL_CACHE_SIZE] = top - cb;
 	}
 	l[HAL_FL_INST] = inst;
-	l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - inst;	/* the cache gives way (#512) */
+	l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - inst;	/* the cache gives way (#510) */
 }
 
 /* Whether [addr, addr+len) is in the radio window (no table: small). */

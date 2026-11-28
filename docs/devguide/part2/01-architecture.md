@@ -144,7 +144,7 @@ Kernel RAM +8 B.
 | shared libc, from `0x08030000`, ≤ 48 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
 | shared libfuri + libapp, from `0x0803C000`, ≤ 48 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
 | installed region, from `0x08048000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
-| run-time text cache, up to 128 KB (at least 32 KB) | MM in the background | texts of programs run often, within a daily erase budget; it starts above the highest installed program and gives way to new installs (`fc_take()`, #512) |
+| run-time text cache, up to 128 KB (at least 32 KB) | MM in the background | texts of programs run often, within a daily erase budget; it starts above the highest installed program and gives way to new installs (`fc_take()`, #510) |
 | guard pages, then the radio stack and FUS | never | the top of flash, from `SFSA` (read from `FLASH->SFR` at boot) |
 
 `hal_flash_layout()` computes the regions at boot. The installed region reaches up to

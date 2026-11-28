@@ -190,7 +190,7 @@ def cache_line(r):
 
 
 def cache_main():
-	"""#512: the text cache gives way to installed programs.  Fake SFSA
+	"""#510: the text cache gives way to installed programs.  Fake SFSA
 	0x7B000: programs may reach 0x6F000, the cache nominally starts at
 	0x57000, so /bin/sed (3 pages from 0x52000) fits below it and /bin/ed
 	(3 pages, 0x55000-0x58000) reaches into the cache's area: the cache

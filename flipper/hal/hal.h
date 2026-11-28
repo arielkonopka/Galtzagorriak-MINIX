@@ -460,7 +460,7 @@ enum { HAL_FL_SFSA, HAL_FL_INST, HAL_FL_INST_SIZE, HAL_FL_CACHE,
 #define HAL_ROM_SIZE	(32 * 1024u)
 /* The installed region reaches up to this far below the cache's end: the
  * cache (nominally HAL_FL_CACHE_SIZE) gives way to programs installed
- * above its start, never below this much (#512, MM fc_take()). */
+ * above its start, never below this much (#510, MM fc_take()). */
 #define HAL_CACHE_MIN	(32 * 1024u)
 #define HAL_INST_MIN	(HAL_ROM_OFF + HAL_ROM_SIZE)	/* the directories and
 					 * /dev/rom: the least region */

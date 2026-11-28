@@ -171,7 +171,7 @@ PUBLIC void fc_init()
 			"cache 0x%lx %lu KB\n", sfsa, ib, is >> 10,
 			base, size >> 10);
   }
-  {	/* #512: programs installed in the cache's nominal area (in_top)
+  {	/* #510: programs installed in the cache's nominal area (in_top)
 	 * leave it its tail only */
 	unsigned long top = base + size, t = in_top();
 
@@ -665,7 +665,7 @@ PUBLIC int fc_lend()
 PUBLIC int fc_take(end)
 unsigned long end;		/* an install wants flash up to here */
 {
-/* #512: the installed region reaches into the cache's area, and the cache
+/* #510: the installed region reaches into the cache's area, and the cache
  * gives way: its start moves up to the page after end, and it is formatted
  * anew (idle work) there.  Nothing the cache holds is lost that is not
  * made again on a later run: the cache is only a copy.  EBUSY: a program
