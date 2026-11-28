@@ -91,10 +91,12 @@ PRIVATE unsigned long runs[NRUNS];	/* RKEY | count; 0: free.  A rare
 #define fc_unformatted	job.unformatted
 
 PRIVATE unsigned long fc_base, fc_size;	/* region; 0: no cache */
-PRIVATE unsigned long fc_top;		/* its end: the directories are the last
+#define fc_top	(fc_base + fc_size)	/* its end, which fc_take() never
+					 * moves: the directories are the last
 					 * DIRPAGES pages, the texts before them
-					 * from fc_base (which an install may
-					 * move up, fc_take(), #510) */
+					 * from fc_base (an install may move
+					 * that up, #510).  No variable of its
+					 * own: MM's .bss is at its budget. */
 #define fc_dir	job.dir
 #define fc_gen	(((unsigned long *) DIRADDR(fc_dir))[1])	/* from its header */
 PRIVATE unsigned char used[MAXPAGES / 8];
@@ -193,7 +195,6 @@ PUBLIC void fc_init()
   }
   fc_base = base;
   fc_size = size;
-  fc_top = base + size;
 
   h0 = (unsigned long *) DIRADDR(0);
   h1 = (unsigned long *) DIRADDR(1);
@@ -696,8 +697,8 @@ unsigned long end;		/* an install wants flash up to here */
 					&& fc_running(r->addr)) return(EBUSY);
 	}
   }
+  fc_size = fc_top - end;		/* (fc_top is fc_base + fc_size) */
   fc_base = end;
-  fc_size = fc_top - end;
   return(OK);
 }
 
