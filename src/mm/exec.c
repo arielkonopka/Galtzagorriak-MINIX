@@ -366,19 +366,27 @@ vir_bytes *pc;			/* program entry point (initial PC) */
    * id is in a_tbase of the long header; the library's header is read in
    * place (XIP).  Refused before anything is allocated. */
   if (hdr.a_flags & A_LIBC) {
+	long lid[SHLIB_NSLOT];
+	int n;
+
 	if ((hdr.a_hdrlen & BYTE) != sizeof(hdr)
 	    || read(fd, (char *) &hdr.a_trsize, sizeof(hdr) - A_MINHDR)
 					!= sizeof(hdr) - A_MINHDR
-	    || SHLIBC_HDR->sh_magic != SHLIBC_MAGIC
-	    || SHLIBC_HDR->sh_id != (unsigned long) hdr.a_tbase
 	    || !(hdr.a_flags & A_SEP))
 		return(ENOEXEC);
-	/* The same for the shared libfuri + libapp (R2b.9, R5.2), whose
-	 * area follows the libc's: a_dbase is its id, 0 when unused. */
-	if (hdr.a_dbase != 0
-	    && (SHFURI_HDR->sh_magic != SHFURI_MAGIC
-		|| SHFURI_HDR->sh_id != (unsigned long) hdr.a_dbase))
-		return(ENOEXEC);
+	/* The build ids of the libraries it uses, slot by slot (the libc's
+	 * is required; <minix/shlibc.h>): each library's header is read in
+	 * place, and its id and magic must be what the program was linked
+	 * with.  0: the slot is not used. */
+	lid[0] = hdr.a_tbase; lid[1] = hdr.a_dbase;
+	lid[2] = hdr.a_trsize; lid[3] = hdr.a_drsize;
+	if (lid[0] == 0) return(ENOEXEC);
+	for (n = 0; n < SHLIB_NSLOT; n++) {
+		if (lid[n] == 0) continue;
+		if (SHLIB_HDR(n)->sh_magic != SHLIB_MAGIC(n)
+		    || SHLIB_HDR(n)->sh_id != (unsigned long) lid[n])
+			return(ENOEXEC);
+	}
   }
   if ((hdr.a_flags & ~(A_NSYM | A_EXEC | A_SEP | A_LIBC | A_NOSWAP)) != 0)
 	return(ENOEXEC);

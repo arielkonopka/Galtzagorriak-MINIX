@@ -819,8 +819,8 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 		return;
 	}
 	l[HAL_FL_SFSA] = 0x000D0000;
-	l[HAL_FL_INST] = 0x00048000;		/* after 192 KB of system and
-						 * 96 KB of shared libc and
+	l[HAL_FL_INST] = 0x00048000;		/* after 176 KB of system and
+						 * 112 KB of shared libs
 						 * libfuri (<minix/shlibc.h>) */
 	/* 416 KB, near the Flipper's (its SFSA is higher still): a
 	 * --flash package as big as subghz (130 KB of text) fits */

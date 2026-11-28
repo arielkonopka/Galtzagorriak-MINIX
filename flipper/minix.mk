@@ -98,7 +98,7 @@ $(MB)/user/crtso.o: $(MROOT)/src/lib/arm/rts/crtso.S
 
 # The shared C library in flash (spec Phase 2b, R2b.9; <minix/shlibc.h>,
 # tools/mkshlibc.py).  The libc-pic objects are linked once, at
-# SHLIBC_BASE (after the 192 KB system image, in minix.bin), and programs
+# SHLIBC_BASE (after the 176 KB system image, in minix.bin), and programs
 # call them through 12-byte stubs and the entry table, whose order is
 # frozen in libc.exports (append only; spec J.3).  Members whose
 # per-process data is big (password and group files, mtab, crypt,
@@ -108,7 +108,13 @@ $(MB)/user/crtso.o: $(MROOT)/src/lib/arm/rts/crtso.S
 SHLIBC	?= 1
 SHL	:= $(MB)/shlibc
 SHF	:= $(MB)/shfuri
-SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x08030000,0x00030000)
+SHG	:= $(MB)/shgui
+SHB	:= $(MB)/shble
+# Without the shared libc nothing is shared: libgui's code goes into each
+# GUI program (GUIPROGS) as it did.
+GUI_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/cmd/gui/gui.o)
+BLE_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/blescan/blescan.o)
+SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x0802C000,0x0002C000)
 SHLIBC_STATIC := getgrent getpwent mtab crypt misc ext_comp \
 	   getttyent ctermid cuserid getlogin getpass popen fsversion \
 	   setlocale localeconv regexp regsub printk difftime hypot \
@@ -144,7 +150,7 @@ $(SHL)/libc.bin $(SHL)/libc.json $(SHL)/stubs.S $(SHL)/shlibc-syms.ld &: \
 		$(SHL)/libc.elf libc.exports tools/mkshlibc.py
 	python3 -I tools/mkshlibc.py image $< libc.exports $(SHL)/libc.bin \
 	   $(SHL)/libc.json $(SHL)/stubs.S $(SHL)/shlibc-syms.ld \
-	   --name SHLIBC --max 0xC000
+	   --name SHLIBC --slot 0 --max 0x8000
 $(SHL)/stubs.o: $(SHL)/stubs.S
 	$(CC) $(MCFLAGS) -c $< -o $@
 $(MB)/libc-static.a: $(LIBCP_STATIC) minix.mk
@@ -267,14 +273,18 @@ $(MB)/.init-$(INIT):
 $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$(INIT)
 	$(call link_server,init,$(MB)/fs.elf)
 
-# The system image (192 KB at most), then the shared libc at 192 KB
-# (SHLIBC_BASE, 48 KB at most) and the shared libfuri + libapp at 240 KB
-# (SHFURI_BASE, 48 KB at most); the installed programs start at 288 KB
-# (hal_flash_layout(), R2b.1; <minix/shlibc.h>).
+# The system image (176 KB at most), then the library slots of
+# <minix/shlibc.h>: the shared libc at 176 KB (SHLIBC_BASE, 32 KB at most),
+# libfuri + libapp at 208 KB (SHFURI_BASE, 56 KB at most), libble at 264 KB
+# (SHBLE_BASE, 16 KB at most, room for the BLE apps' shared code) and libgui
+# at 280 KB (SHGUI_BASE, 8 KB at most); the installed programs start at
+# 288 KB (hal_flash_layout(), R2b.1).
 $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
-		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin
-	python3 -I tools/mkflash.py --libc=0x30000,$(SHL)/libc.bin \
-	   --lib=0x3C000,$(SHF)/furi.bin \
+		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin \
+		 $(SHB)/ble.bin $(SHG)/gui.bin
+	python3 -I tools/mkflash.py --libc=0x2C000,$(SHL)/libc.bin \
+	   --lib=0x34000,$(SHF)/furi.bin --lib=0x42000,$(SHB)/ble.bin \
+	   --lib=0x46000,$(SHG)/gui.bin \
 	   $(OBJCOPY) $(NM) $@ $(filter %.elf,$^)
 	@test $$(stat -c %s $@) -le 294912 || \
 	   { echo "$@ is over 288 KB: it would overlap the installed programs"; \
@@ -551,7 +561,7 @@ OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
-$(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(MB)/cmd/gui/gui.o))
+$(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
 OBJS_launcher += $(MB)/cmd/gui/appline.o $(MB)/cmd/gui/winsrv.o $(MB)/cmd/gui/winrec.o \
 		 $(MB)/cmd/gui/desktop.o $(MB)/cmd/gui/launcher_stock.o
 # the Spectrum app's steps, scale and zoom (issue #157; tests/host spectest)
@@ -860,7 +870,8 @@ $(MB)/pgpenc/pgpenc.o: $(PGPENC_DIR)/pgpenc.c $(PGPENC_DIR)/pgpenc.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(PGPENC_DIR) -MMD -MP -c $< -o $@
 OBJS_pgpenc = $(MB)/cmd/port/pgpenc.o $(MB)/pgpenc/pgpenc.o
-OBJS_blescan = $(MB)/cmd/port/blescan.o $(MB)/blescan/blescan.o
+OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
+BLEPROGS := blescan
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) $(FONT_SHARED) -MMD -MP -c $< -o $@
@@ -889,8 +900,33 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
 	   $(SHF)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
 endef
 ELF2MNX_FURI = $(if $(filter $*,$(FURIPROGS)),--furi $(SHF)/furi.json)
+# Against the shared libc and libgui (GUIPROGS): the gui stubs first.
+define gui_prog
+$(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
+		$(SHG)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a \
+		ld/user-shgui.ld $(SHL)/shlibc-syms.ld $(SHG)/shgui-syms.ld \
+		$(SHB)/shble-syms.ld
+	@mkdir -p $$(dir $$@)
+	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -L$(SHG) -L$(SHB) -Tld/user-shgui.ld \
+	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
+	   $(SHG)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
+endef
+ELF2MNX_GUI = $(if $(filter $*,$(GUIPROGS)),--gui $(SHG)/gui.json)
+# Against the shared libc and libble (BLEPROGS)
+define ble_prog
+$(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
+		$(SHB)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a \
+		ld/user-shble.ld $(SHL)/shlibc-syms.ld $(SHB)/shble-syms.ld
+	@mkdir -p $$(dir $$@)
+	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -L$(SHB) -Tld/user-shble.ld \
+	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
+	   $(SHB)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
+endef
+ELF2MNX_BLE = $(if $(filter $*,$(BLEPROGS)),--ble $(SHB)/ble.json)
 else
 furi_prog = $(call user_prog,$(1))
+gui_prog = $(call user_prog,$(1))
+ble_prog = $(call user_prog,$(1))
 define user_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
@@ -961,7 +997,7 @@ libapp: $(MB)/libapp.a
 # what they reach is linked (--gc-sections).  Its per-process data (the
 # furi area) follows the libc area in the data of the programs that use
 # it (FURIPROGS, ld/user-shfuri.ld); the others do not carry it.
-SHFURI_BASE := $(if $(filter flipper,$(BOARD)),0x0803C000,0x0003C000)
+SHFURI_BASE := $(if $(filter flipper,$(BOARD)),0x08034000,0x00034000)
 SHFURI_LIBOBJ := $(FURI_OBJ) $(FURI_GUI_OBJ) $(APP_OBJ)
 $(SHF)/tab.S: furi.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
 	@mkdir -p $(dir $@)
@@ -980,12 +1016,71 @@ $(SHF)/furi.bin $(SHF)/furi.json $(SHF)/stubs.S $(SHF)/shfuri-syms.ld &: \
 		$(SHF)/furi.elf furi.exports tools/mkshlibc.py $(SHL)/libc.json
 	python3 -I tools/mkshlibc.py image $< furi.exports $(SHF)/furi.bin \
 	   $(SHF)/furi.json $(SHF)/stubs.S $(SHF)/shfuri-syms.ld \
-	   --dep $(SHL)/libc.json --name SHFURI --max 0xC000
+	   --dep $(SHL)/libc.json --name SHFURI --slot 1 --max 0xE000
 $(SHF)/stubs.o: $(SHF)/stubs.S
 	$(CC) $(MCFLAGS) -c $< -o $@
 .PHONY: shfuri
 shfuri: $(SHF)/furi.bin
-# Programs linked against it; with SHLIBC=0 they link both statically.
+# libble (<minix/shlibc.h> slot 2, ABI 4; ld/shble.ld, ble.exports): the BLE
+# code the BLE programs share; so far the scanner core (src/lib/blescan),
+# the HCI parser and tracker kinds.  It sits on the libc, and libgui's area
+# follows its area, so a BLE app with a screen uses both.
+SHBLE_BASE := $(if $(filter flipper,$(BOARD)),0x08042000,0x00042000)
+$(SHB)/tab.S: ble.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkshlibc.py tab $< $@ --ble
+$(SHB)/tab.o: $(SHB)/tab.S
+	$(CC) $(MCFLAGS) -c $< -o $@
+$(SHB)/ble.elf: $(SHB)/tab.o $(MB)/blescan/blescan.o $(SHL)/stubs.o \
+		$(MB)/libc-static.a $(SHL)/shlibc-syms.ld ld/shble.ld
+	@echo "  LD $@"
+	@$(CC) $(ARCH) -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments \
+	   -Wl,--gc-sections -Wl,-q -L$(SHL) \
+	   -Wl,--defsym=SHBLE_BASE=$(SHBLE_BASE) -Tld/shble.ld \
+	   -Wl,-Map=$@.map $(SHB)/tab.o $(MB)/blescan/blescan.o $(SHL)/stubs.o \
+	   $(MB)/libc-static.a -lgcc -o $@
+$(SHB)/ble.bin $(SHB)/ble.json $(SHB)/stubs.S $(SHB)/shble-syms.ld &: \
+		$(SHB)/ble.elf ble.exports tools/mkshlibc.py $(SHL)/libc.json
+	python3 -I tools/mkshlibc.py image $< ble.exports $(SHB)/ble.bin \
+	   $(SHB)/ble.json $(SHB)/stubs.S $(SHB)/shble-syms.ld \
+	   --dep $(SHL)/libc.json --name SHBLE --slot 2 --max 0x4000
+$(SHB)/stubs.o: $(SHB)/stubs.S
+	$(CC) $(MCFLAGS) -c $< -o $@
+.PHONY: shble
+shble: $(SHB)/ble.bin
+# libgui (<minix/shlibc.h> slot 3, ABI 4; ld/shgui.ld, gui.exports): the
+# drawing and input code of the GUI programs (flipper/gui/gui.c, with its
+# fonts and the 1 KB frame buffer, which is in the per-process area) once at
+# SHGUI_BASE instead of in each program.  Its area follows the libc's and
+# libble's (used or not: libble's is small), the furi library's sits at the
+# libble's place, so a program uses the furi library or the others
+# (elf2mnx.py checks the offsets).
+SHGUI_BASE := $(if $(filter flipper,$(BOARD)),0x08046000,0x00046000)
+$(SHG)/tab.S: gui.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkshlibc.py tab $< $@ --gui
+$(SHG)/tab.o: $(SHG)/tab.S
+	$(CC) $(MCFLAGS) -c $< -o $@
+$(SHG)/gui.elf: $(SHG)/tab.o $(MB)/cmd/gui/gui.o $(SHL)/stubs.o \
+		$(MB)/libc-static.a $(SHL)/shlibc-syms.ld $(SHB)/shble-syms.ld \
+		ld/shgui.ld
+	@echo "  LD $@"
+	@$(CC) $(ARCH) -nostdlib -nostartfiles -Wl,--no-warn-rwx-segments \
+	   -Wl,--gc-sections -Wl,-q -L$(SHL) -L$(SHB) \
+	   -Wl,--defsym=SHGUI_BASE=$(SHGUI_BASE) -Tld/shgui.ld \
+	   -Wl,-Map=$@.map $(SHG)/tab.o $(MB)/cmd/gui/gui.o $(SHL)/stubs.o \
+	   $(MB)/libc-static.a -lgcc -o $@
+$(SHG)/gui.bin $(SHG)/gui.json $(SHG)/stubs.S $(SHG)/shgui-syms.ld &: \
+		$(SHG)/gui.elf gui.exports tools/mkshlibc.py $(SHL)/libc.json \
+		$(SHB)/ble.json
+	python3 -I tools/mkshlibc.py image $< gui.exports $(SHG)/gui.bin \
+	   $(SHG)/gui.json $(SHG)/stubs.S $(SHG)/shgui-syms.ld \
+	   --dep $(SHL)/libc.json --dep $(SHB)/ble.json --name SHGUI --slot 3 --max 0x2000
+$(SHG)/stubs.o: $(SHG)/stubs.S
+	$(CC) $(MCFLAGS) -c $< -o $@
+.PHONY: shgui
+shgui: $(SHG)/gui.bin
+# Programs linked against the libraries; with SHLIBC=0 all statically.
 FURIPROGS := furihello timed alert notepost
 FURI_LINK := $(if $(filter 1,$(SHLIBC)),,$(SHFURI_LIBOBJ))
 TIMEDPROGS := timed alert
@@ -1192,7 +1287,10 @@ $(if $(filter $(STPROGS),$(UPROGS) $(LIBPROGS) $(TESTS) $(TIMEDPROGS) $(APPS)),\
 $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Igui -MMD -MP -c $< -o $@
-$(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(MB)/cmd/gui/gui.o))
+$(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
+# The programs that use the shared libgui (alert, which also uses the furi
+# library, keeps its own copy)
+GUIPROGS := $(GUIAPPS) $(STPROGS)
 CHMEM_selftest := 5120	# opendir() mallocs a 1 KB DIR, and MM keeps 1.5 KB
 			# (SAFETY_BYTES) between heap and stack: 3 KB failed on the device
 CHMEM_board := 3072	# 2 x 512 B buffers (static), stdio
@@ -1201,8 +1299,10 @@ CHMEM_av := 2048
 CHMEM_pins := 2048
 CHMEM_memory := 2048
 CHMEM_flash := 4096	# SHA-256 work space, opendir() (1 KB) when naming one
-$(foreach p,$(filter-out $(FURIPROGS) $(STATICPROGS),$(sort $(UPROGS) $(APPS)) $(LIBPROGS) $(TESTS) $(TIMEDPROGS) $(STPROGS) $(NATPROGS) $(WINAPPS) $(BUPROGS) $(SGPROGS) $(BERRYPROGS)),$(eval $(call user_prog,$(p))))
+$(foreach p,$(filter-out $(FURIPROGS) $(GUIPROGS) $(BLEPROGS) $(STATICPROGS),$(sort $(UPROGS) $(APPS)) $(LIBPROGS) $(TESTS) $(TIMEDPROGS) $(STPROGS) $(NATPROGS) $(WINAPPS) $(BUPROGS) $(SGPROGS) $(BERRYPROGS)),$(eval $(call user_prog,$(p))))
 $(foreach p,$(FURIPROGS),$(eval $(call furi_prog,$(p))))
+$(foreach p,$(GUIPROGS),$(eval $(call gui_prog,$(p))))
+$(foreach p,$(BLEPROGS),$(eval $(call ble_prog,$(p))))
 $(foreach p,$(STATICPROGS),$(eval $(call static_prog,$(p))))
 $(MB)/cmd/app/%.o: apps/%.c
 	@mkdir -p $(dir $@)
@@ -1358,7 +1458,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 5.3
+BASE_VER := 6.0
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1446,8 +1546,10 @@ $(MB)/bin/%: $(MB)/user/%.elf tools/elf2mnx.py minix.mk \
 	@python3 -I tools/elf2mnx.py $< $@ $(if $(CHMEM_$*),--stack $(CHMEM_$*)) \
 	   $(if $(filter $*,$(SECRETPROGS)),--secret) \
 	   $(if $(filter $*,$(STATICPROGS)),,$(ELF2MNX_LIBC)) \
-	   $(ELF2MNX_FURI)
+	   $(ELF2MNX_FURI) $(ELF2MNX_GUI) $(ELF2MNX_BLE)
 $(if $(filter 1,$(SHLIBC)),$(FURIPROGS:%=$(MB)/bin/%)): $(SHF)/furi.json
+$(if $(filter 1,$(SHLIBC)),$(GUIPROGS:%=$(MB)/bin/%)): $(SHG)/gui.json
+$(if $(filter 1,$(SHLIBC)),$(BLEPROGS:%=$(MB)/bin/%)): $(SHB)/ble.json
 
 # Root file system: rootfs/proto -> fs.img (dd to the SD card partition)
 # and disk.img (MBR + partition 1, the QEMU "SD card").  @BINFILES@ in the

@@ -2,7 +2,7 @@
  * R2b.9).
  *
  * One copy of the C library's code runs in place from a fixed flash
- * address, right after the 192 KB system image; minix.bin carries it.  It
+ * address, right after the 176 KB system image; minix.bin carries it.  It
  * starts with this header and the entry table: one word per exported
  * function, the function's address.  The table's order is frozen for an ABI
  * (flipper/libc.exports, append only): a program calls slot n through a
@@ -22,23 +22,48 @@
  * header at SHFURI_BASE, right after the libc's slot.  It calls the libc
  * through the libc's stubs, so its per-process data (the "furi area")
  * follows the libc area at r9 and its build id covers the libc's.  Only
- * the GUI apps carry it: a_dbase of their long header holds its id
- * (0: the program does not use it).
+ * the furi apps carry it: a_dbase of their long header holds its id
+ * (0: the program does not use it).  Two more slots (ABI 4): libgui
+ * (flipper/gui/gui.c, the GUI programs' drawing and input code, once
+ * instead of in each of them) and libble (the BLE scanner core so far).
  */
 #ifndef _MINIX_SHLIBC_H
 #define _MINIX_SHLIBC_H
 
 #ifdef BOARD_FLIPPER
-#define SHLIBC_BASE	0x08030000UL	/* FLASH_BASE + 192 KB */
+#define SHLIBC_BASE	0x0802C000UL	/* FLASH_BASE + 176 KB */
 #else
-#define SHLIBC_BASE	0x00030000UL	/* QEMU: flash at 0 */
+#define SHLIBC_BASE	0x0002C000UL	/* QEMU: flash at 0 */
 #endif
-#define SHLIBC_MAX	0xC000UL	/* 48 KB; the furi library follows */
+/* The slot table (ABI 4): SHLIB_NSLOT library slots, one after the other
+ * from SHLIBC_BASE.  Slot n's header is at SHLIB_BASE(n); a program names
+ * the build id of every library it uses in the long a.out header, word n
+ * (hdr.a_tbase slot 0, a_dbase 1, a_trsize 2, a_drsize 3; 0: not used);
+ * only slot 0, the libc, is required.  The per-process areas of the
+ * libraries a program uses follow each other at r9 in the order of their
+ * start offsets (each library is linked for one start: the sum of the
+ * areas of the libraries it sits on, tools/mkshlibc.py --dep). */
+#define SHLIB_NSLOT	4
+#define SHLIBC_MAX	0x8000UL	/* 32 KB */
 #define SHLIBC_MAGIC	0x434C5A47UL	/* "GZLC" */
-#define SHFURI_BASE	(SHLIBC_BASE + SHLIBC_MAX)	/* + 240 KB */
-#define SHFURI_MAX	0xC000UL	/* 48 KB; installed programs follow */
+#define SHFURI_BASE	(SHLIBC_BASE + SHLIBC_MAX)	/* + 208 KB */
+#define SHFURI_MAX	0xE000UL	/* 56 KB */
 #define SHFURI_MAGIC	0x464C5A47UL	/* "GZLF" */
-#define SHLIB_END	(SHFURI_BASE + SHFURI_MAX)	/* + 288 KB */
+#define SHBLE_BASE	(SHFURI_BASE + SHFURI_MAX)	/* + 264 KB */
+#define SHBLE_MAX	0x4000UL	/* 16 KB: libble, the BLE code the
+					 * BLE programs share */
+#define SHBLE_MAGIC	0x424C5A47UL	/* "GZLB" */
+#define SHGUI_BASE	(SHBLE_BASE + SHBLE_MAX)	/* + 280 KB */
+#define SHGUI_MAX	0x2000UL	/* 8 KB */
+#define SHGUI_MAGIC	0x474C5A47UL	/* "GZLG" */
+#define SHLIB_END	(SHGUI_BASE + SHGUI_MAX)	/* + 288 KB */
+
+#define SHLIB_BASE(n)	((n) == 0 ? SHLIBC_BASE : (n) == 1 ? SHFURI_BASE \
+			 : (n) == 2 ? SHBLE_BASE : SHGUI_BASE)
+#define SHLIB_MAX(n)	((n) == 0 ? SHLIBC_MAX : (n) == 1 ? SHFURI_MAX \
+			 : (n) == 2 ? SHBLE_MAX : SHGUI_MAX)
+#define SHLIB_MAGIC(n)	((n) == 0 ? SHLIBC_MAGIC : (n) == 1 ? SHFURI_MAGIC \
+			 : (n) == 2 ? SHBLE_MAGIC : SHGUI_MAGIC)
 
 struct shlibc_hdr {
   unsigned long sh_magic;	/* SHLIBC_MAGIC */
@@ -53,5 +78,8 @@ struct shlibc_hdr {
 
 #define SHLIBC_HDR	((struct shlibc_hdr *) SHLIBC_BASE)
 #define SHFURI_HDR	((struct shlibc_hdr *) SHFURI_BASE)
+#define SHBLE_HDR	((struct shlibc_hdr *) SHBLE_BASE)
+#define SHGUI_HDR	((struct shlibc_hdr *) SHGUI_BASE)
+#define SHLIB_HDR(n)	((struct shlibc_hdr *) SHLIB_BASE(n))
 
 #endif /* _MINIX_SHLIBC_H */

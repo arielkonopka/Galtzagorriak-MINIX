@@ -1447,17 +1447,18 @@ PUBLIC phys_bytes shlibc_src(vir_addr, bytes)
 vir_bytes vir_addr;		/* address in a shared library's flash */
 vir_bytes bytes;		/* # of bytes required */
 {
-/* The shared libraries in flash (spec R2b.9: the libc, and libfuri +
- * libapp) are code and constants that every process may read (MPU region
+/* The shared libraries in flash (spec R2b.9: the libc, libfuri +
+ * libapp, libgui, ...) are code and constants that every process may read (MPU region
  * 0): their strings - error messages, "/bin/sh" of system(), libapp's
  * file names - are passed to system calls like a program's own.  Only
  * ever a source: the flash is never a copy's destination.
  */
-  if (shlib_in(SHLIBC_HDR, SHLIBC_MAGIC, SHLIBC_BASE, SHLIBC_MAX,
-		vir_addr, bytes)
-      || shlib_in(SHFURI_HDR, SHFURI_MAGIC, SHFURI_BASE, SHFURI_MAX,
+  int n;
+
+  for (n = 0; n < SHLIB_NSLOT; n++)
+	if (shlib_in(SHLIB_HDR(n), SHLIB_MAGIC(n), SHLIB_BASE(n), SHLIB_MAX(n),
 		vir_addr, bytes))
-	return((phys_bytes) vir_addr);
+		return((phys_bytes) vir_addr);
   return(0);
 }
 

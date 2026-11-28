@@ -825,6 +825,19 @@ are a local-agent check):
   libc-heavy command (each libc call is a stub and a load from flash),
   free flash after `make base-flash`.
 
+R2b.9 part 3, the library table (ABI 4, flash savings, 2026-11-28): four slots in
+`<minix/shlibc.h>` - 0 libc (0x0802C000, 32 KB), 1 libfuri + libapp (0x08034000, 56 KB),
+2 libble (0x08042000, 16 KB), 3 libgui (0x08046000, 8 KB) - end at 0x08048000, where the
+installed region starts as before.  A program's long header holds the build id of each
+library it uses (a_tbase slot 0, a_dbase 1, a_trsize 2, a_drsize 3; 0 = unused); MM checks
+them (exec.c), `pkg` the control lines `Libc:`, `Furi:`, `Ble:`, `Gui:`.  Each library is linked
+for one start offset of its per-process area at r9 (`mkshlibc.py image --dep` once per library
+below it): libc at 0, libfuri and libble after the libc area, libgui after libble's, used or not
+(libble's area is 56 B).  So a program uses libc, libfuri (alone with libc), or libc with libble
+and/or libgui; `elf2mnx.py` refuses a combination whose offsets do not fit.  New library: an
+`.exports` file (append only), `ld/sh<name>.ld` and `ld/user-sh<name>.ld`, the rules in minix.mk,
+a slot in `shlibc.h` and `mkflash` - and one full reload.
+
 R2b.9 part 2, libfuri + libapp as one shared library (issue #201,
 2026-11-17, QEMU; device numbers are a local-agent check):
 - Layout: the libc's slot shrinks to 48 KB (0x08030000, the library is

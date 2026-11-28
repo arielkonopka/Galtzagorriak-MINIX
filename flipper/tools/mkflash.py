@@ -7,7 +7,7 @@ Usage: mkflash.py [--libc=OFFSET,libc.bin [--lib=OFFSET,lib.bin ...]]
 Each ELF is converted with objcopy -O binary (flash contents only: code,
 read-only data and the load image of .data) and placed at its own flash
 address (_stext; for the kernel that is the start of flash).  With --libc
-the system image must end before OFFSET (192 KB), and the shared C library
+the system image must end before OFFSET (176 KB), and the shared C library
 (spec R2b.9, tools/mkshlibc.py) follows at OFFSET; each --lib (the
 libfuri + libapp library) at its own OFFSET after that."""
 import os

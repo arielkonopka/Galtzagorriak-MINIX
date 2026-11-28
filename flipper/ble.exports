@@ -1,0 +1,14 @@
+# The libble entry table (<minix/shlibc.h> slot 2, ABI 4; tools/mkshlibc.py,
+# ld/shble.ld): the BLE scanner core of src/lib/blescan, the first of what
+# the BLE apps share (HCI parsing, tracker kinds; GATT client, the survey
+# log and its format follow).
+#
+# One function per line; the line number (from 0, comments and blank lines
+# not counted) is its slot.  FROZEN while GZ_ABI stays 4: never reorder,
+# insert or remove a name.  New functions go at the END.
+bs_init
+bs_report
+bs_hci
+bs_order
+bs_kind_name
+bs_bars

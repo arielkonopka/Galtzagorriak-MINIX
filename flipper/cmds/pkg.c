@@ -80,6 +80,8 @@ static int ctl_flash;			/* this package says Flash: yes */
 static char ctl_abi[8];			/* Abi: N or any; none = 1 (J.3) */
 static char ctl_libc[12];		/* Libc: shared libc id (R2b.9) */
 static char ctl_furi[12];		/* Furi: shared libfuri id (R2b.9) */
+static char ctl_ble[12];		/* Ble: shared libble id (slot 2) */
+static char ctl_gui[12];		/* Gui: shared libgui id (slot 3) */
 static char ctl_name[64], ctl_version[32], ctl_depends[LINE];
 
 static void cleanup(void);
@@ -303,17 +305,16 @@ static int copy(const char *from, const char *to)
 	return n < 0 ? -1 : 0;
 }
 
-/* The build id of the shared libc in flash (R2b.9), read in place; 0:
- * none there. */
-static unsigned long libc_id(void)
+/* The build id of the shared library in slot n (<minix/shlibc.h>: 0 the
+ * libc, R2b.9), read in place; 0: none there. */
+static unsigned long lib_id(int n)
 {
-	return SHLIBC_HDR->sh_magic == SHLIBC_MAGIC ? SHLIBC_HDR->sh_id : 0;
+	return SHLIB_HDR(n)->sh_magic == SHLIB_MAGIC(n) ? SHLIB_HDR(n)->sh_id : 0;
 }
 
-/* The same for the shared libfuri + libapp after it. */
-static unsigned long furi_id(void)
+static unsigned long libc_id(void)
 {
-	return SHFURI_HDR->sh_magic == SHFURI_MAGIC ? SHFURI_HDR->sh_id : 0;
+	return lib_id(0);
 }
 
 /* Copy a control field into a buffer of size bytes; 0: it does not fit. */
@@ -335,7 +336,7 @@ static int read_control(const char *path)
 
 	ctl_name[0] = ctl_version[0] = ctl_depends[0] = 0;
 	ctl_flash = 0;
-	ctl_abi[0] = ctl_libc[0] = ctl_furi[0] = 0;
+	ctl_abi[0] = ctl_libc[0] = ctl_furi[0] = ctl_ble[0] = ctl_gui[0] = 0;
 	if ((f = fopen(path, "r")) == NULL) return -1;
 	while (why == NULL && fgets(line, sizeof line, f) != NULL) {
 		if ((n = strlen(line)) > 0 && line[n - 1] == '\n')
@@ -358,6 +359,10 @@ static int read_control(const char *path)
 			if (!field(ctl_libc, sizeof ctl_libc, v)) why = "Libc: too long";
 		} else if (strcmp(line, "Furi") == 0) {
 			if (!field(ctl_furi, sizeof ctl_furi, v)) why = "Furi: too long";
+		} else if (strcmp(line, "Ble") == 0) {
+			if (!field(ctl_ble, sizeof ctl_ble, v)) why = "Ble: too long";
+		} else if (strcmp(line, "Gui") == 0) {
+			if (!field(ctl_gui, sizeof ctl_gui, v)) why = "Gui: too long";
 		} else if (strcmp(line, "Flash") == 0 && strcmp(v, "yes") == 0) {
 			ctl_flash = 1;	/* spec R2b.5 */
 		} else if (strcmp(line, "Timers") == 0
@@ -733,12 +738,22 @@ static int install(const char *file)
 		cleanup();
 		return 1;
 	}
-	if (ctl_furi[0] != 0 && strtoul(ctl_furi, NULL, 16) != furi_id()) {
-		fprintf(stderr, "pkg: %s needs shared libfuri %s, this system has "
-			"%08lx: flash minix-base.bin of the same build\n",
-			ctl_name, ctl_furi, furi_id());
-		cleanup();
-		return 1;
+	{
+		static const char *const lname[] = { "libc", "libfuri", "libble", "libgui" };
+		const char *want[4];
+		int n;
+
+		want[0] = ctl_libc; want[1] = ctl_furi;
+		want[2] = ctl_ble; want[3] = ctl_gui;
+		for (n = 1; n < SHLIB_NSLOT; n++) {
+			if (want[n][0] == 0 || strtoul(want[n], NULL, 16) == lib_id(n))
+				continue;
+			fprintf(stderr, "pkg: %s needs shared %s %s, this system has "
+				"%08lx: flash minix-base.bin of the same build\n",
+				ctl_name, lname[n], want[n], lib_id(n));
+			cleanup();
+			return 1;
+		}
 	}
 
 	for (p = ctl_depends; *p != 0; ) {	/* dependencies installed? */
