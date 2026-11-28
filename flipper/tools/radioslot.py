@@ -189,13 +189,24 @@ def cache_line(r):
 	return None
 
 
+def budget_line(r, cmd):
+	"""(cache pages erased today, installed pages erased in all) of
+	`pkg budget [n]`."""
+	out = r.output(cmd) or b""
+	m = re.search(rb"cache: (\d+) of \d+ pages erased today.*"
+		rb"installed programs: (\d+)", out)
+	return (int(m.group(1)), int(m.group(2))) if m else None
+
+
 def cache_main():
 	"""#510: the text cache gives way to installed programs.  Fake SFSA
 	0x7B000: programs may reach 0x6F000, the cache nominally starts at
 	0x57000, so /bin/sed (3 pages from 0x52000) fits below it and /bin/ed
 	(3 pages, 0x55000-0x58000) reaches into the cache's area: the cache
-	moves to 0x58000 and is formatted there.  After a reboot it starts
-	above the programs again, found where it was left."""
+	moves to 0x58000 and is formatted there.  A third install, with the
+	cache's erase budget at 0, is not held up by that budget (#109) and
+	moves the cache to 0x59000.  After a reboot it starts above the
+	programs again, found where it was left."""
 	bad = []
 	keep = tempfile.mkdtemp(prefix="rscache")
 	reg1 = os.path.join(keep, "r1")
@@ -225,6 +236,24 @@ def cache_main():
 			bad.append("run 1: cache moved to %r, not 0x58000" % b1)
 		if not od_ok(r):
 			bad.append("run 1: sed from flash")
+		# #109: an install is not the cache's erase, also above the
+		# cache's nominal start (0x57000).  With no budget at all
+		# for the cache, /bin/cat (1 page, at 0x58000) still goes
+		# in, the cache's count for today stays and the installed
+		# region's count goes up.
+		r.sh("cp /bin/cat /tmp/s; sync")
+		c0 = budget_line(r, "pkg budget 0")
+		out = r.output("pkg flash /tmp/s 2>&1; echo rc=$?", 120)
+		c1 = budget_line(r, "pkg budget 128")
+		if out is None or b"rc=0" not in out:
+			bad.append("run 1: install with no cache budget: %r" % out)
+		elif c0 is None or c1 is None or c1[0] != c0[0] \
+				or c1[1] <= c0[1]:
+			bad.append("run 1: erases counted for the cache: "
+				"(today, installed) %r -> %r" % (c0, c1))
+		b1 = cache_line(r)
+		if b1 != 0x59000:
+			bad.append("run 1: cache moved to %r, not 0x59000" % b1)
 		if not save_region(r, mon, reg1):
 			bad.append("run 1: no region dump")
 		card = r.dir
@@ -238,7 +267,7 @@ def cache_main():
 			return sfsa_end(["cache run 2: no login"])
 		n2, c = installed(r)
 		b2 = cache_line(r)
-		if n2 is None or n2 < n1 or b2 != 0x58000:
+		if n2 is None or n2 < n1 or b2 != 0x59000:
 			bad.append("run 2 (after reboot): %r programs (run 1: %r, %r), "
 				"cache at %r" % (n2, n0, n1, b2))
 		if not od_ok(r):

@@ -86,7 +86,7 @@ test -f /etc/radio.todo && radio resume
 test -f /etc/gz-tree && gzupdate finish
 
 # Local settings (sh variables), e.g. fcache_budget=8: the run-time text
-# cache may erase at most that many flash pages a day (default 32).  The
+# cache may erase at most that many flash pages a day (rc.conf: 128).  The
 # card's /etc/rc.conf first, else the default in /rom.
 if test -f /etc/rc.conf; then . /etc/rc.conf
 elif test -f /rom/etc/rc.conf; then . /rom/etc/rc.conf

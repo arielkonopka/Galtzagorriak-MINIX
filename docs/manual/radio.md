@@ -190,7 +190,11 @@ and the running stack is the **radio slot**:
   The cache is no longer fixed: it is at most 128 KB, and it gives way to
   programs you install (`pkg flash`) down to 32 KB, so the flash between
   the programs and CPU2 is used for programs first and for the cache with
-  what is left (`free -v` shows where the cache starts).
+  what is left (`free -v` shows where the cache starts). The cache writes
+  on its own, in the background, so it may erase only so many pages a day
+  (`pkg budget` shows the count; `fcache_budget=128` in `/etc/rc.conf`
+  sets it, and 0 turns the cache off). Installing a program is your own
+  decision and is never held up by that limit.
 - If CPU2 ever starts lower than before (a bigger stack), at the next boot
   MINIX treats every installed program and cache copy that now lies past
   the end as gone. Such a program runs from RAM again until you

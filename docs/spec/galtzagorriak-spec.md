@@ -3321,10 +3321,14 @@ Requirements:
   `SFSA`.
 - **R2b.11 Run-time cache write budget** (user request 2026-11-15, section L). On top of the
   admission rule from T2 (a program is copied only after 3 runs from RAM):
-  - MM MUST NOT erase more than `FC_BUDGET` run-time cache pages per 24 h (default 32, the size
+  - MM MUST NOT erase more than `FC_BUDGET` run-time cache pages per 24 h (32 at first, the size
     of the 128 KB cache, i.e. at most about one cycle per page per day: > 25 years at 10,000
-    cycles). When the budget is spent, programs keep running with their text in RAM; nothing
-    else changes;
+    cycles; the user's decision of 2026-11-28: **128 while the system is developed**, many
+    installs and reloads a day, and **5 as the final value** for daily use; one place to change
+    it, `fcache_budget` in `rc.conf`). When the budget is spent, programs keep running with
+    their text in RAM; nothing else changes. **Installing a program is never counted against
+    it**, also where the installed region reaches into the cache's nominal range (R2b.1a): the
+    budget is a fuse for the cache's own background writes;
   - the counter and the start of its 24 h window SHOULD live in one free RTC backup register
     (battery domain, 0 B RAM, survives a reset so a reboot loop can't reset the budget; take the
     register from the map in PORTING.md, I.3). If no register is free: 4 B in MM, reset at boot;

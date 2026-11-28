@@ -348,11 +348,11 @@ unsigned long gen;
 {
   unsigned long h[2];
 
-  if (sys_flash(FL_ERASE, DIRADDR(d), NULL, 0, NULL, NULL) != OK)
+  if (sys_flash(FL_ERASE | FL_INST, DIRADDR(d), NULL, 0, NULL, NULL) != OK)
 	return(EIO);
   h[0] = IN_MAGIC;
   h[1] = gen;
-  return(sys_flash(FL_WRITE, DIRADDR(d), h, sizeof(h), NULL, NULL));
+  return(sys_flash(FL_WRITE | FL_INST, DIRADDR(d), h, sizeof(h), NULL, NULL));
 }
 
 PRIVATE int in_running(addr)
@@ -426,7 +426,7 @@ PRIVATE int in_compact()
 
   /* The header last: a power cut before it leaves the old directory the
    * valid one (AC2b.5); the new page is erased again next time. */
-  if (sys_flash(FL_ERASE, DIRADDR(d), NULL, 0, NULL, NULL) != OK)
+  if (sys_flash(FL_ERASE | FL_INST, DIRADDR(d), NULL, 0, NULL, NULL) != OK)
 	return(EIO);
   for (i = j = 0; i < NREC; i++) {
 	r = RECP(in_dir, i);
@@ -445,20 +445,20 @@ PRIVATE int in_compact()
 		&& (!in_running(r->addr) || in_held(i))) continue;
 	memcpy(rec, r, REC);
 	to = (unsigned long) RECP(d, j);
-	if (sys_flash(FL_WRITE, to, rec, 40, NULL, NULL) != OK
-	    || (!UNBOUND(r) && sys_flash(FL_WRITE, to + 40, rec + 10, 8,
+	if (sys_flash(FL_WRITE | FL_INST, to, rec, 40, NULL, NULL) != OK
+	    || (!UNBOUND(r) && sys_flash(FL_WRITE | FL_INST, to + 40, rec + 10, 8,
 							NULL, NULL) != OK)
-	    || sys_flash(FL_WRITE, to + 48, rec + 12, 8, NULL, NULL) != OK
-	    || (!LIVE(r) && sys_flash(FL_WRITE, to + 56, rec + 14, 8,
+	    || sys_flash(FL_WRITE | FL_INST, to + 48, rec + 12, 8, NULL, NULL) != OK
+	    || (!LIVE(r) && sys_flash(FL_WRITE | FL_INST, to + 56, rec + 14, 8,
 							NULL, NULL) != OK))
 		return(EIO);
 	j++;
   }
   rec[0] = IN_MAGIC;
   rec[1] = GEN(in_dir) + 1;
-  if (sys_flash(FL_WRITE, DIRADDR(d), rec, 8, NULL, NULL) != OK)
+  if (sys_flash(FL_WRITE | FL_INST, DIRADDR(d), rec, 8, NULL, NULL) != OK)
 	return(EIO);
-  (void) sys_flash(FL_ERASE, DIRADDR(in_dir), NULL, 0, NULL, NULL);
+  (void) sys_flash(FL_ERASE | FL_INST, DIRADDR(in_dir), NULL, 0, NULL, NULL);
   SET_DIR(d);
   return(OK);
 }
@@ -532,7 +532,7 @@ struct inrec *r;
   unsigned long zero[2];
 
   zero[0] = zero[1] = 0;
-  return(sys_flash(FL_WRITE, (unsigned long) &r->dead0, zero,
+  return(sys_flash(FL_WRITE | FL_INST, (unsigned long) &r->dead0, zero,
 						sizeof(zero), NULL, NULL));
 }
 
@@ -688,7 +688,8 @@ struct stat *s;
 				size < HEADCRC ? size : (unsigned long) HEADCRC);
   if (rec[13] == 0xFFFFFFFFUL) rec[13] = 0xFFFFFFFEUL;	/* all ones: none */
   r = RECP(in_dir, i);
-  if (sys_flash(FL_WRITE, (unsigned long) r, rec, sizeof(rec), NULL, NULL)
+  if (sys_flash(FL_WRITE | FL_INST, (unsigned long) r, rec, sizeof(rec),
+								NULL, NULL)
 								!= OK)
 	return(EIO);
   in_old(rec[10], r);
@@ -781,7 +782,7 @@ PRIVATE int in_step()
 		|| mjob.vcrc != (unsigned long) mp->mp_pid) return(EINVAL);
   switch (mjob.state) {
   case J_INST_ERASE:			/* a page per call */
-	if (sys_flash(FL_ERASE, addr + mjob.done, NULL, 0, NULL, NULL) != OK)
+	if (sys_flash(FL_ERASE | FL_INST, addr + mjob.done, NULL, 0, NULL, NULL) != OK)
 		{ r = EIO; break; }
 	mjob.done += PAGE;
 	if (mjob.done == npages * PAGE) {
@@ -796,7 +797,7 @@ PRIVATE int in_step()
 			|| read(mjob.fd, mbuf, n) != n) { r = EIO; break; }
 	k = (n + 7) & ~7;
 	for (i = n; i < k; i++) mbuf[i] = (char) 0xFF;
-	if (sys_flash(FL_WRITE, addr + mjob.done, mbuf, (unsigned) k,
+	if (sys_flash(FL_WRITE | FL_INST, addr + mjob.done, mbuf, (unsigned) k,
 							NULL, NULL) != OK
 		|| memcmp((char *) (addr + mjob.done), mbuf, n) != 0) {
 		printf("install: the flash copy does not read back\n");
@@ -854,7 +855,8 @@ struct stat *s;
 	return(in_record(addr, size, sha, s));
   b[0] = BINDING(s);
   b[1] = s->st_ctime;
-  if (sys_flash(FL_WRITE, (unsigned long) &r->id, b, sizeof(b), NULL, NULL)
+  if (sys_flash(FL_WRITE | FL_INST, (unsigned long) &r->id, b, sizeof(b),
+								NULL, NULL)
 								!= OK)
 	return(EIO);
   in_old(b[0], r);

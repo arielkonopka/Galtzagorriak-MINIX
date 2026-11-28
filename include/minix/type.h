@@ -208,6 +208,12 @@ struct kstack {
 #define FL_RADIO	0x20	/* or'ed into FL_ERASE / FL_WRITE: in the
 				 * radio window (T30b, hal_flash_radio_ok),
 				 * not in MM's regions */
+#define FL_INST		0x40	/* or'ed into FL_ERASE / FL_WRITE by the
+				 * installer (mm/finst.c): the address is in
+				 * the installed-programs region, also where
+				 * that reaches into the cache's nominal
+				 * range; an erase is not the cache's and
+				 * is outside its daily budget */
 #define FL_BG		0x10	/* or'ed in: background work, EAGAIN while a
 				 * user process waits for the CPU or a key or
 				 * button came in the last second (T4) */
