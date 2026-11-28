@@ -187,7 +187,10 @@ and the running stack is the **radio slot**:
   and the program runs from RAM as usual.
 - After a switch, only the text cache (copies that can be thrown away) is
   lost. *Planned:* the cache also uses the slot while a smaller stack runs.
-  Today the cache keeps its fixed 128 KB.
+  The cache is no longer fixed: it is at most 128 KB, and it gives way to
+  programs you install (`pkg flash`) down to 32 KB, so the flash between
+  the programs and CPU2 is used for programs first and for the cache with
+  what is left (`free -v` shows where the cache starts).
 - If CPU2 ever starts lower than before (a bigger stack), at the next boot
   MINIX treats every installed program and cache copy that now lies past
   the end as gone. Such a program runs from RAM again until you

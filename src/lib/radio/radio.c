@@ -250,7 +250,7 @@ int rd_layout(unsigned long sfsa, unsigned long slot, struct rd_layout *l)
   if (sfsa < floor + RD_GUARD + RD_CACHE_MIN || sfsa > RD_FLASH_END)
 	return -1;			/* no room: neither region used */
   l->guard = sfsa - RD_GUARD;
-  end = l->guard - RD_CACHE;		/* today's layout (R2b.1) */
+  end = l->guard - RD_CACHE_MIN;	/* programs may reach up to the least cache */
   if (end < floor) end = floor;		/* a big stack: a smaller cache */
   if (slot != 0 && slot < end) end = slot < floor ? floor : slot;
   l->inst_end = end;

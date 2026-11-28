@@ -276,6 +276,28 @@ PUBLIC void in_init()
 }
 
 /*===========================================================================*
+ *				in_top					     *
+ *===========================================================================*/
+PUBLIC unsigned long in_top()
+{
+/* The end of the highest installed text, 0 if none (#510: the cache starts
+ * above it).  Records past the region are not live (IN_REG). */
+  struct inrec *r;
+  unsigned long e, top = 0;
+  int i;
+
+  if (in_st == 0 || in_dir > 1) return(0);
+  for (i = 0; i < NREC; i++) {
+	r = RECP(in_dir, i);
+	if (FREE_SLOT(r)) break;
+	if (!LIVE(r)) continue;
+	e = r->addr + (r->size + PAGE - 1) / PAGE * PAGE;
+	if (e > top) top = e;
+  }
+  return(top);
+}
+
+/*===========================================================================*
  *				in_lookup				     *
  *===========================================================================*/
 PUBLIC unsigned long in_lookup(s, size, fd, toff)
@@ -724,6 +746,10 @@ unsigned long slot;		/* the radio slot (R2b.1a), 0: none */
   npages = (size + PAGE - 1) / PAGE;
   if ((addr = in_find_run(npages, slot)) == 0) return(ENOSPC);
   if ((i = fc_lend()) != OK) return(i);
+  if ((i = fc_take(addr + npages * PAGE)) != OK) {	/* #510 */
+	fc_return();			/* the cache's work goes on */
+	return(i);
+  }
   mjob.fd = fd;				/* do_install leaves it open */
   mjob.state = J_INST_ERASE;
   mjob.page = (addr - in_base) / PAGE;

@@ -68,9 +68,10 @@ struct rd_layout {
 
 /* Lay out flash for SFSA sfsa and radio slot slot (0: none).  -1 when
  * sfsa leaves no room (neither region used), else 0.  The installed
- * region ends at min(guard - 128 KB, slot); the cache fills the rest up
- * to the guard, so space in the slot is used while a smaller stack runs
- * and a swap destroys only cache entries. */
+ * region may reach min(guard - 32 KB, slot); the cache (nominally 128 KB,
+ * #510) starts above the programs actually installed, so the space in the
+ * slot is used while a smaller stack runs and a swap destroys only cache
+ * entries.  cache here is the least cache: the 32 KB below the guard. */
 int rd_layout(unsigned long sfsa, unsigned long slot, struct rd_layout *l);
 
 /* Whether a flash record [addr, addr+len) is dead after a swap (at or
