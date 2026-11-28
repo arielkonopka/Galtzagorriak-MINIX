@@ -63,7 +63,7 @@ over:
 	mov	si, sp			! si = start of this code
 	push	si			! Also its return address
 	mov	di, #BUFFER		! Buffer area
-	mov	cx, #510/2		! One sector
+	mov	cx, #512/2		! One sector
 	cld
 	rep
     	movs
