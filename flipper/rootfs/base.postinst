@@ -260,3 +260,10 @@ fi
 # The sticky bit on /tmp and /usr/tmp (R3.7): chmod dropped it before.
 chmod 1777 /tmp
 if test -d /usr/tmp; then chmod 1777 /usr/tmp; fi
+# Window apps run as nobody in group gui (#514) and make their folders in
+# /home/flipper (subghz, ibutton, lfrfid, ...): root:gui 775, as /etc/setup
+# makes it now (#521).  Cards made before have it root 755.
+test -d /home/flipper && {
+	chgrp gui /home/flipper 2>/dev/null
+	chmod 775 /home/flipper 2>/dev/null
+}

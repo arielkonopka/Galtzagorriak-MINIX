@@ -82,6 +82,7 @@ mount /dev/hd2 /usr && {
 }
 mount /dev/hd4 /home && {
 	mkdir /home/root /home/flipper /home/flipper/apps_data
+	chgrp gui /home/flipper; chmod 775 /home/flipper	# window apps (nobody:gui) make their folders here (#521)
 	chmod 1777 /home/flipper/apps_data	# /ext/apps_data (libapp settings)
 	umount /dev/hd4
 }

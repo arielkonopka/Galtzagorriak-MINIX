@@ -1122,8 +1122,13 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 	if ((s.pid = vfork()) == 0) {	/* the child: ids, fds 3 and 4, exec */
 		if (pw->pw_uid != 0) {
 			/* group "gui" as for a full-screen app (#512): the
-			 * helpers a window app runs open the devices (root:gui) */
-			if (setgid(gid >= 0 ? (gid_t) gid : pw->pw_gid) < 0
+			 * helpers a window app runs open the devices (root:gui).
+			 * Only for a user with no group of its own (nogroup,
+			 * 99): alarm and remind keep "timers" (/var/timers),
+			 * the USB apps "usb" (#523); their set-gid helpers add
+			 * gui where they need it. */
+			if (setgid(gid >= 0 && pw->pw_gid == 99 ? (gid_t) gid
+							: pw->pw_gid) < 0
 			    || setuid(pw->pw_uid) < 0)
 				_exit(126);	/* never with root rights */
 		}
