@@ -4,7 +4,7 @@
  *
  * An original game, not a clone of any other: seven stones of 1 to 5
  * cells (a dot, a domino, a bar of three, a corner, a diagonal pair, a
- * cross and a bowl), a 12 x 7 pit, the next stone shown, and the pace
+ * cross and a bowl), a tall 10 x 24 pit, the next stone shown, and the pace
  * rising with the cleared rows.  The pit is a bitmap (one uint16_t a row),
  * a stone is a 3 x 3 bitmask that rotates around its centre, so the whole
  * state is a few dozen bytes; the caller owns it and renders it.  The
@@ -17,8 +17,8 @@
 
 #include <stdint.h>
 
-#define HAR_W 12		/* pit width in cells */
-#define HAR_H 7			/* pit height in cells */
+#define HAR_W 10		/* pit width in cells */
+#define HAR_H 24		/* pit height in cells: a tall pit, played upright */
 #define HAR_KINDS 7		/* number of different stones */
 
 typedef enum {

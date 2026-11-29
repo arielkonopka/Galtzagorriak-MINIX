@@ -30,7 +30,7 @@ static void test_start(void)
 	CHECK(cells(&h, 2) == 1);		/* the dot */
 	CHECK(cells(&h, 1) == 0);
 	CHECK(har_next_cell(&h, 1, 1) && har_next_cell(&h, 2, 1));	/* domino */
-	CHECK(har_level(&h) == 0 && har_period_ms(&h) == 600);
+	CHECK(har_level(&h) == 0 && har_period_ms(&h) == 450);
 }
 
 static void test_walls(void)
@@ -100,7 +100,7 @@ static void test_clear(void)
 	int i;
 
 	har_init(&h, NULL, NULL);		/* the dot */
-	h.rows[HAR_H - 1] = (uint16_t)(0xFFFu & ~(1u << 5));
+	h.rows[HAR_H - 1] = (uint16_t)(((1u << HAR_W) - 1) & ~(1u << 5));
 	h.rows[HAR_H - 2] = 0x001;		/* something above it */
 	for (i = 0; i < 20 && h.x + 1 > 5; i++) har_move(&h, -1);
 	for (i = 0; i < 20 && h.x + 1 < 5; i++) har_move(&h, 1);
@@ -176,7 +176,7 @@ static void test_random(void)
 		}
 	}
 	CHECK(games > 0);
-	CHECK(har_period_ms(&h) >= 150);
+	CHECK(har_period_ms(&h) >= 100);
 }
 
 int main(void)

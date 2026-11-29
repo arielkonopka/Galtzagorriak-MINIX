@@ -363,6 +363,9 @@ EDITCMDS := mined
 ZMODEM	:= rz sz
 # Programs for the LCD and buttons (flipper/gui), linked with gui.c.
 GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum infrared bootscreen chargescreen
+# Harriak, an original falling-block game drawn upright for a Flipper held
+# on its side (gui/harriakui.c over src/lib/harriak, host-tested rules).
+GUIAPPS	+= harriakui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -371,8 +374,6 @@ WINBASE	+= subghzui ibuttonui gpioui
 # loop is src/lib/snake (host-tested).  subrem: the Sub-GHz Remote (maps a
 # saved .sub to the pad's buttons, sends via the subghz command).
 WINBASE	+= snakeui subrem
-# Harriak, an original falling-block game (window app, src/lib/harriak).
-WINBASE	+= harriakui
 # mtpd: files to a PC over MTP (spec R10.4, flipper/mtpd), below.
 # rpcd: the stock RPC for the mobile app (spec R15.5, issue #388), below.
 DAEMONS	:= mtpd rpcd
@@ -485,8 +486,8 @@ CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
 			# .bss) plus the records' and event buffers
-CHMEM_harriakui := 3072	# the pit bitmap is ~40 B; the records' and event
-			# buffers and 1 KB of stack, as snakeui
+CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
+			# buffer, which are bss: no malloc, no stdio
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
 			# paths, subghz runs as its own process (CHMEM_subghz)
 			# and MM's 1.5 KB gap
@@ -710,10 +711,10 @@ HARRIAK_DIR := $(MROOT)/src/lib/harriak
 $(MB)/harriak/harriakcore.o: $(HARRIAK_DIR)/harriakcore.c $(HARRIAK_DIR)/harriakcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(HARRIAK_DIR) -MMD -MP -c $< -o $@
-$(MB)/cmd/gui/harriakui.o: gui/harriakui.c $(GM_DIR)/gm.h $(HARRIAK_DIR)/harriakcore.h
+$(MB)/cmd/gui/harriakui.o: gui/harriakui.c gui/gui.h $(HARRIAK_DIR)/harriakcore.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(HARRIAK_DIR) -MMD -MP -c $< -o $@
-OBJS_harriakui = $(MB)/cmd/gui/harriakui.o $(MB)/harriak/harriakcore.o $(GM_O)
+	@$(CC) $(UCFLAGS) -I$(HARRIAK_DIR) -MMD -MP -c $< -o $@
+OBJS_harriakui += $(MB)/harriak/harriakcore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1499,7 +1500,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.12
+BASE_VER := 6.13
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
