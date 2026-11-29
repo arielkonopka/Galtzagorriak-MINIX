@@ -27,7 +27,7 @@ notifications) and RUNNING are described in [Desktop and modules](desktop.md).
   seconds instead of covering the screen. The list stays visible.
 
 - **Folders.** Related apps sit in a folder, so the list stays short: `Tools/` (remotes, the
-  spectrum, GPIO, Snake) and `System/` (console, lights, power, charging, about). A folder shows
+  spectrum, GPIO), `Games/` (Snake, Harriak) and `System/` (console, lights, power, charging, about). A folder shows
   a `/` after its name; **OK** opens it, the title bar shows its name, and **Back** goes up to
   where you were. Apps started from a folder bring you back into that folder. The same in the
   [Stock style](#stock-style).

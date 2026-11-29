@@ -371,6 +371,8 @@ WINBASE	+= subghzui ibuttonui gpioui
 # loop is src/lib/snake (host-tested).  subrem: the Sub-GHz Remote (maps a
 # saved .sub to the pad's buttons, sends via the subghz command).
 WINBASE	+= snakeui subrem
+# Harriak, an original falling-block game (window app, src/lib/harriak).
+WINBASE	+= harriakui
 # mtpd: files to a PC over MTP (spec R10.4, flipper/mtpd), below.
 # rpcd: the stock RPC for the mobile app (spec R15.5, issue #388), below.
 DAEMONS	:= mtpd rpcd
@@ -483,6 +485,8 @@ CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
 			# .bss) plus the records' and event buffers
+CHMEM_harriakui := 3072	# the pit bitmap is ~40 B; the records' and event
+			# buffers and 1 KB of stack, as snakeui
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
 			# paths, subghz runs as its own process (CHMEM_subghz)
 			# and MM's 1.5 KB gap
@@ -698,6 +702,14 @@ $(MB)/cmd/gui/snakeui.o: gui/snakeui.c $(GM_DIR)/gm.h $(SNAKE_DIR)/snakecore.h
 $(MB)/cmd/gui/subrem.o: gui/subrem.c gui/runwin.h $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -MMD -MP -c $< -o $@
+HARRIAK_DIR := $(MROOT)/src/lib/harriak
+$(MB)/harriak/harriakcore.o: $(HARRIAK_DIR)/harriakcore.c $(HARRIAK_DIR)/harriakcore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(HARRIAK_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/harriakui.o: gui/harriakui.c $(GM_DIR)/gm.h $(HARRIAK_DIR)/harriakcore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(HARRIAK_DIR) -MMD -MP -c $< -o $@
+OBJS_harriakui = $(MB)/cmd/gui/harriakui.o $(MB)/harriak/harriakcore.o $(GM_O)
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
