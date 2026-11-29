@@ -4,9 +4,8 @@
 # The card arrives with only the root file system (partition 1, /dev/hd1).
 # Stage 1 adds the other partitions after it, each on a 4 MiB boundary
 # (the card's erase unit, R12.32), and reboots so the kernel sees them;
-# stage 2 tells the card the new partitions are empty (erase, R12.33: a
-# card that was once full gets its free pool back for wear levelling) and
-# makes the file systems.  Layout (spec R12.34, O.7):
+# stage 2 erases them (R12.33, wear levelling) and makes the file
+# systems.  Layout (spec R12.34, O.7):
 #	/dev/hd2  /usr   2 GB	programs and packages (MINIX V2)
 #	/dev/hd3  swap		cards below 8 GB: 64 MB, right after /usr;
 #				larger cards: at the end of the card, half
@@ -82,7 +81,7 @@ mount /dev/hd2 /usr && {
 }
 mount /dev/hd4 /home && {
 	mkdir /home/root /home/flipper /home/flipper/apps_data
-	chgrp gui /home/flipper; chmod 775 /home/flipper	# window apps (nobody:gui) make their folders here (#521)
+	chgrp gui /home/flipper; chmod 775 /home/flipper	# #521
 	chmod 1777 /home/flipper/apps_data	# /ext/apps_data (libapp settings)
 	umount /dev/hd4
 }
