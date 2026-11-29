@@ -61,3 +61,7 @@ Harriak is about 2.3 KB of program on the card (loaded into RAM only while it ru
 (it draws pixels, turned a quarter), so it does not follow the window apps' list look; Snake
 does. The rules are a small library (`src/lib/harriak`) with host unit tests
 (`flipper/tests/harriak`) and the app (`harriakui`) only draws it and reads the buttons.
+
+On a card made before the Games folder existed, installing the base package (`pkg install`, or
+`flsend`) adds it at the end of `/etc/apps`, with Snake and Harriak, and takes Snake's old line out
+of its folder. It does that once: when `/etc/apps` already has a `[Games` line it is left as it is.
