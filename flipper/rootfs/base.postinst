@@ -66,6 +66,19 @@ do
 		echo "base: the launcher now has $n"
 	}
 done
+# The Games folder (Harriak and Snake, #528): cards made before have Snake in
+# Tools or elsewhere.  Its line goes, the folder with both is added at the
+# end (a folder ends at the next "[" line).
+test ! -f /etc/apps || grep '^\[Games' /etc/apps >/dev/null || {
+	sed '/^Snake:nobody:.*snakeui$/d' /etc/apps >/etc/apps.new &&
+	echo '[Games:@game]' >>/etc/apps.new &&
+	echo 'Snake:nobody:@game:=/bin/snakeui' >>/etc/apps.new &&
+	echo 'Harriak:nobody:@game:=/bin/harriakui' >>/etc/apps.new &&
+	echo '[]' >>/etc/apps.new &&
+	chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	echo "base: the launcher now has the Games folder"
+}
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^\[Tools:/a\
