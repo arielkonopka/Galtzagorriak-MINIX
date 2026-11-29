@@ -2,7 +2,11 @@
 """Build programs into the installed region of a flash image (spec Phase 2b,
 R2b.6, make base-flash).
 
-Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--rom=rom.img] prog.aout ...
+Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--limit=KB] [--rom=rom.img] prog.aout ...
+
+--limit=KB: the programs' texts may take at most KB (page by page); more is
+an error.  Without it, DFU would write over CPU2's flash (the stack's
+start, SFSA, depends on the stack installed: BLE full leaves 392 KB).
 
 out.bin is system.bin padded to REGION_OFFSET (the installed region, which
 starts after the 172 KB system image and the 116 KB of the shared libraries,
@@ -40,6 +44,9 @@ A_SEP = 0x20
 ROM_SIZE = 32 * 1024       # hal.h HAL_ROM_SIZE: after the directories
 
 system, out, flash, region, *progs = sys.argv[1:]
+limit = None
+if progs and progs[0].startswith("--limit="):
+    limit = int(progs.pop(0)[8:]) * 1024
 rom = b""
 if progs and progs[0].startswith("--rom="):   # the settings image (L.2)
     rom = open(progs.pop(0)[6:], "rb").read()
@@ -78,6 +85,9 @@ for seq, path in enumerate(progs):
     print(f"  {path.rsplit('/', 1)[-1]:10s} at {addr:#010x}, {a_text} bytes")
     addr += pages * PAGE
 
+if limit is not None and len(texts) > limit:
+    sys.exit(f"mkbaseflash: the programs take {len(texts) // 1024} KB, "
+             f"more than the {limit // 1024} KB limit")
 image += directory + b"\xff" * PAGE + rom + b"\xff" * (ROM_SIZE - len(rom))
 image += texts
 # whole double words only (see mkflash.py)
