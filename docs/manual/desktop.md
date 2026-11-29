@@ -68,6 +68,19 @@ do guimod tile battery "Battery $soc%"; sleep 60; done
 Start it with `sh /usr/share/examples/gui/battile.sh &`. The tile stays while the shell running
 the loop is alive; `kill` it and the tile goes. A notification from a script:
 
+`test` and `[` are built into the shell, so a condition inside such a loop starts no program.
+A module that warns when the battery is low ("bateria baxua"):
+
+```
+IFS='= '
+while read key soc rest </dev/power
+do [ "$soc" -lt 20 ] && guimod notify bateria "Bateria baxua: $soc%"; sleep 300; done
+```
+
+Only the plain form is built in. With a redirection (`[ -f x ] 2>/dev/null`), in a pipe or
+after an assignment (`A=b test ...`) the shell runs the program `/bin/test`, which is the same
+code and gives the same answers. `!` and `(` may be nested 16 deep.
+
 ```
 guimod notify backup "Backup done: 12 files"
 ```
