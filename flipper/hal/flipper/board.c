@@ -1382,6 +1382,7 @@ static int lp5562_init(void);
 static void charger_init(void);
 static uint32_t boot_reg(void);
 static void boot_reg_set(uint32_t r);
+static void crumb(uint32_t step);
 #define BOOT_POR	0x200u	/* this start follows a power-on (a fresh BOR flag): set by hal_early_boot at every start (BKP19R bit 9, with BOOT_DEV and BOOT_CAUSE below); the charging mode (#407) looks at it */
 static void bkp_set(volatile uint32_t *reg, uint32_t v);
 static void rtc_alarm_out(int on);
@@ -3011,6 +3012,7 @@ int hal_stop2(void)
 	int w, c2 = (PWR->CR4 & PWR_CR4_C2BOOT) != 0, hsi = 1;
 
 	if ((RCC->CFGR & RCC_CFGR_SWS) != (3u << RCC_CFGR_SWS_Pos)) return -1;
+	crumb(1);
 	if (c2) {
 		for (n = 0; HSEM->RLR[C2_SEM_RCC] != (HSEM_RLR_LOCK | C2_COREID); )
 			if (++n == 1000000u) return -1;	/* no Stop2 now */
@@ -3020,6 +3022,7 @@ int hal_stop2(void)
 			else hsi = 0;		/* CPU2 runs on the PLL */
 		}
 	}
+	crumb(hsi ? 2 : 0x12);
 	if (hsi) {
 		RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_STOPWUCK
 						| (1u << RCC_CFGR_SW_Pos);
@@ -3028,10 +3031,12 @@ int hal_stop2(void)
 	if (c2) HSEM->R[C2_SEM_RCC] = C2_COREID;
 	PWR->CR1 = (PWR->CR1 & ~PWR_CR1_LPMS) | PWR_CR1_LPMS_1;
 	if (!c2) PWR->C2CR1 = (PWR->C2CR1 & ~PWR_C2CR1_LPMS) | PWR_C2CR1_LPMS_1;
+	crumb(4);
 	SCB->SCR |= SCB_SCR_SLEEPDEEP_Msk;
 	__DSB();
 	__WFI();
 	SCB->SCR &= ~SCB_SCR_SLEEPDEEP_Msk;
+	crumb(5);
 	/* Stop0 selected again, as stock: a stray deep sleep is no Stop2 */
 	PWR->CR1 &= ~PWR_CR1_LPMS;
 	if (!c2) PWR->C2CR1 &= ~PWR_C2CR1_LPMS;
@@ -3055,17 +3060,31 @@ int hal_stop2(void)
 		for (n = 0; HSEM->RLR[C2_SEM_RCC] != (HSEM_RLR_LOCK | C2_COREID); )
 			if (++n == 1000000u) break;
 	}
+	crumb(6);
 	if ((RCC->CFGR & RCC_CFGR_SWS) != (3u << RCC_CFGR_SWS_Pos)) {
+		crumb(7);
 		for (n = 0; !(RCC->CR & RCC_CR_HSERDY) && n < 40000u; n++) ;
+		crumb(8);
 		if (RCC->CR & RCC_CR_HSERDY) {
 			RCC->CR |= RCC_CR_PLLON;
 			for (n = 0; !(RCC->CR & RCC_CR_PLLRDY) && n < 40000u; n++) ;
 		}
+		crumb(0xA);
 		if (sai && (RCC->CR & RCC_CR_HSERDY)) {
 			RCC->CR |= RCC_CR_PLLSAI1ON;
 			for (n = 0; !(RCC->CR & RCC_CR_PLLSAI1RDY) && n < 40000u; n++) ;
 		}
+		crumb(0xB);
 		if (RCC->CR & RCC_CR_PLLRDY) {
+			/* 3 wait states before 64 MHz, as stock's hse2pll: the
+			 * flash latency is shared, and CPU2 lowers it for its
+			 * own clock while the radio works (#109, 2026-11-29: a
+			 * watchdog reset right at this switch, wd=..0b) */
+			FLASH->ACR = (FLASH->ACR & ~FLASH_ACR_LATENCY)
+				   | FLASH_ACR_LATENCY_3WS;
+			for (n = 0; (FLASH->ACR & FLASH_ACR_LATENCY)
+				!= FLASH_ACR_LATENCY_3WS && n < 40000u; n++) ;
+			crumb(0xC);
 			RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW)
 				  | (3u << RCC_CFGR_SW_Pos);
 			for (n = 0; (RCC->CFGR & RCC_CFGR_SWS)
@@ -3073,6 +3092,7 @@ int hal_stop2(void)
 		}
 	}
 	if (c2) HSEM->R[C2_SEM_RCC] = C2_COREID;
+	crumb(RCC->CR & RCC_CR_PLLRDY ? 9 : 0x19);
 	return w;
 }
 
@@ -3116,12 +3136,42 @@ static void boot_reg_set(uint32_t r)
 	PWR->CR1 &= ~PWR_CR1_DBP;
 }
 
+/* Watchdog breadcrumb (#109, 2026-11-29: a reset on battery while CPU2
+ * advertises): the step the Stop2 path or the clock task's kick last
+ * reached, in BKP11R; hal_early_boot keeps the one before the reset in
+ * BKP10R for /dev/power (wd=).  Backup registers: no RAM, no flash. */
+static void crumb(uint32_t step)
+{
+	uint32_t dbp = PWR->CR1 & PWR_CR1_DBP;
+
+	PWR->CR1 |= PWR_CR1_DBP;
+	RTC->BKP11R = step | (RCC->CFGR & 0xFFu) << 8	/* SW, SWS, HPRE */
+	    | (RCC->CR & 0xF0u) << 12		/* MSIRANGE */
+	    | ((RCC->CR >> 17) & 1u) << 20	/* HSERDY */
+	    | ((RCC->CR >> 25) & 1u) << 21	/* PLLRDY */
+	    | ((RCC->CFGR >> 15) & 1u) << 22	/* STOPWUCK */
+	    | (FLASH->ACR & 7u) << 24;		/* flash wait states */
+	if (!dbp) PWR->CR1 &= ~PWR_CR1_DBP;
+}
+
+uint32_t hal_crumb_last(void)
+{
+	return RTC->BKP10R;
+}
+
 void hal_early_boot(void)
 {
 	const volatile uint32_t *sysmem = (const volatile uint32_t *) SYSMEM_BASE;
 	volatile uint32_t settle;
 	uint32_t sp, pc, csr = RCC->CSR, br = boot_reg();
 	int left;
+
+	PWR->CR1 |= PWR_CR1_DBP;		/* the breadcrumb of the last run, */
+	if (RTC->BKP11R != 0) {		/* kept through a DFU stop: */
+		RTC->BKP10R = RTC->BKP11R;	/* this runs again when */
+		RTC->BKP11R = 0;		/* DFU is left */
+	}
+	PWR->CR1 &= ~PWR_CR1_DBP;
 
 	/* Keep the cause of this reset (not after the ROM loader's jump,
 	 * which is no reset: its flags were cleared). */
@@ -3253,6 +3303,7 @@ void hal_wdt_start(void)
 void hal_wdt_kick(void)
 {
 	IWDG->KR = 0xAAAA;
+	crumb(0x10);
 }
 
 void hal_dev_mode(int on)

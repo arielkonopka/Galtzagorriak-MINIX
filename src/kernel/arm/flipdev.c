@@ -1699,6 +1699,15 @@ int count;
 			}
 	}
   }
+  {	/* the watchdog breadcrumb before this start: wd=STEP (hex) */
+	unsigned long c = hal_crumb_last();
+
+	if (c != 0 && n < (int) sizeof(line) - 12) {
+		for (k = " wd="; *k != 0; k++) line[n++] = *k;
+		for (j = 28; j >= 0; j -= 4)
+			line[n++] = "0123456789abcdef"[c >> j & 15];
+	}
+  }
   line[n++] = '\n';
   if (count > n) count = n;
   phys_copy(vir2phys(line), user, (phys_bytes) count);

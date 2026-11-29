@@ -490,6 +490,7 @@ void hal_dfu_request(void) { hal_halt(0); }
 void hal_power_off(void) { hal_halt(0); }
 void hal_dev_mode(int on) { (void) on; }
 int hal_dev(void) { return 0; }
+uint32_t hal_crumb_last(void) { return 0; }
 int hal_reset_bits(void) { return 0x08; }	/* BORRSTF: power on */
 const char *hal_reset_cause(void) { return "power on"; }
 
