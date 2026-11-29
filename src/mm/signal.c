@@ -114,14 +114,14 @@ PUBLIC int do_sigprocmask()
   switch (sig_how) {
       case SIG_BLOCK:
 	sigdelset((sigset_t *)&sig_set, SIGKILL);
-	for (i = 1; i < _NSIG; i++) {
+	for (i = 1; i <= _NSIG; i++) {
 		if (sigismember((sigset_t *)&sig_set, i))
 			sigaddset(&mp->mp_sigmask, i);
 	}
 	break;
 
       case SIG_UNBLOCK:
-	for (i = 1; i < _NSIG; i++) {
+	for (i = 1; i <= _NSIG; i++) {
 		if (sigismember((sigset_t *)&sig_set, i))
 			sigdelset(&mp->mp_sigmask, i);
 	}
@@ -569,7 +569,7 @@ PRIVATE void check_pending()
 
   int i;
 
-  for (i = 1; i < _NSIG; i++) {
+  for (i = 1; i <= _NSIG; i++) {
 	if (sigismember(&mp->mp_sigpending, i) &&
 		!sigismember(&mp->mp_sigmask, i)) {
 		sigdelset(&mp->mp_sigpending, i);

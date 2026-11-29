@@ -127,7 +127,9 @@ int *canwrite;			/* return: number of bytes we can write */
 	}
 
 	if (position + bytes > PIPE_SIZE) {
-		if ((oflags & O_NONBLOCK) && bytes < PIPE_SIZE) 
+		/* <=: a write of exactly PIPE_SIZE bytes that does not fit
+		 * suspended the caller in spite of O_NONBLOCK */
+		if ((oflags & O_NONBLOCK) && bytes <= PIPE_SIZE) 
 			return(EAGAIN);
 		else if ((oflags & O_NONBLOCK) && bytes > PIPE_SIZE) {
 			if ( (*canwrite = (PIPE_SIZE - position)) > 0)  {
@@ -290,6 +292,15 @@ PUBLIC int do_unpause()
 		break;
 
 	case XPOPEN:		/* process trying to open a fifo */
+		/* The open was complete but for its reply (the descriptor
+		 * is in fp_fd).  The caller gets EINTR and never learns the
+		 * number: close it, or the descriptor, its filp and the
+		 * inode stay taken and the FIFO has a reader or writer that
+		 * does not know of it.
+		 */
+		fp = rfp;
+		fd = (rfp->fp_fd >> 8) & BYTE;
+		(void) do_close();
 		break;
 
 	case XPOLL:		/* process waiting in poll() (R4b.6) */

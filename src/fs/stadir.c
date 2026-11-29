@@ -9,6 +9,7 @@
  */
 
 #include "fs.h"
+#include <string.h>
 #include <sys/stat.h>
 #include "file.h"
 #include "fproc.h"
@@ -163,7 +164,10 @@ char *user_addr;		/* user space address where stat buf goes */
   /* Update the atime, ctime, and mtime fields in the inode, if need be. */
   if (rip->i_update) update_times(rip);
 
-  /* Fill in the statbuf struct. */
+  /* Fill in the statbuf struct.  All of it: the bytes between its fields
+   * went to the caller as they lay on FS's stack.
+   */
+  memset(&statbuf, 0, sizeof(statbuf));
   mo = rip->i_mode & I_TYPE;
   s = (mo == I_CHAR_SPECIAL || mo == I_BLOCK_SPECIAL);	/* true iff special */
   statbuf.st_dev = rip->i_dev;

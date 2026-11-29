@@ -488,9 +488,18 @@ PUBLIC int do_lseek()
 	default: return(EINVAL);
   }
 
-  /* Check for overflow. */
-  if (((long)offset > 0) && ((long)(pos + offset) < (long)pos)) return(EINVAL);
-  if (((long)offset < 0) && ((long)(pos + offset) > (long)pos)) return(EINVAL);
+  /* Check for overflow.  off_t has no sign here (positions up to 4 GB), so
+   * the offset is a position for SEEK_SET and a signed distance otherwise.
+   * The old test compared as longs: 10 bytes back from position 5 gave
+   * position 4294967291, not EINVAL.
+   */
+  if (whence != 0) {
+	if ((long) offset < 0) {
+		if ((off_t) 0 - offset > pos) return(EINVAL);	/* before 0 */
+	} else {
+		if (pos + offset < pos) return(EINVAL);		/* past 4 GB */
+	}
+  }
   pos = pos + offset;
 
   if (pos != rfilp->filp_pos)

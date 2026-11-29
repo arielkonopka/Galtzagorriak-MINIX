@@ -72,8 +72,17 @@ int req;			/* either F_SETLK or F_SETLKW */
 	if (flp->lock_inode != f->filp_ino) continue;	/* different file */
 	if (last < flp->lock_first) continue;	/* new one is in front */
 	if (first > flp->lock_last) continue;	/* new one is afterwards */
+	/* The caller has this very lock already: setting it again took one
+	 * more slot of the table each time.
+	 */
+	if (req != F_GETLK && flp->lock_pid == fp->fp_pid
+		&& flp->lock_type == ltype
+		&& flp->lock_first == first && flp->lock_last == last)
+		return(OK);
 	if (ltype == F_RDLCK && flp->lock_type == F_RDLCK) continue;
 	if (ltype != F_UNLCK && flp->lock_pid == fp->fp_pid) continue;
+	/* Unlocking takes the caller's own locks away, nobody else's. */
+	if (ltype == F_UNLCK && flp->lock_pid != fp->fp_pid) continue;
   
 	/* There might be a conflict.  Process it. */
 	conflict = 1;
