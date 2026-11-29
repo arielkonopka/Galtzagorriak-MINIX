@@ -19,7 +19,10 @@ Card detect:nobody:@rfid:/bin/carddet
 Sub-GHz Remote:nobody:@subghz:=/bin/subrem
 Spectrum:nobody:@subghz:/bin/spectrum
 GPIO:nobody:@gpio:=/bin/gpioui
+[Games:@game]
 Snake:nobody:@game:=/bin/snakeui
+Harriak:nobody:@game:=/bin/harriakui
+[]
 [System:@settings]
 Console:nobody:@console:/bin/console
 Lights:nobody:@light:/bin/lights
