@@ -480,7 +480,10 @@ uint32_t hal_mem_span(uint32_t addr, uint32_t len, int write);
 int hal_fc_erase_ok(int cache, unsigned upday);
 void hal_fc_counts(uint32_t *c, unsigned upday);
 void hal_fc_budget(unsigned pages, unsigned upday);
-#define HAL_FC_BUDGET	32	/* the default: one cycle a day of a 128 KB cache */
+#define HAL_FC_BUDGET	128	/* only until /etc/rc sets it: the value to
+				 * change is fcache_budget in
+				 * rootfs/etc/rc.conf (128 while the system is
+				 * developed, 5 for daily use later) */
 int hal_flash_erase(uint32_t page_addr);
 int hal_flash_write(uint32_t dst, const void *src, unsigned len);
 extern uint32_t hal_flash_sr;	/* status of the last failure */
