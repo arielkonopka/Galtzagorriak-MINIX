@@ -194,7 +194,14 @@ and the running stack is the **radio slot**:
   on its own, in the background, so it may erase only so many pages a day
   (`pkg budget` shows the count; `fcache_budget=128` in `/etc/rc.conf`
   sets it, and 0 turns the cache off). Installing a program is your own
-  decision and is never held up by that limit.
+  decision and is never held up by that limit. The cache copies an
+  install takes over are marked dead in flash (8 bytes each), so they
+  stay gone when the cache starts lower again later (after `pkg unflash`
+  or a DFU write of `minix-base.bin`).
+- `pkg flash` reports `No space left on device` only when the flash is
+  really full. After a card was rewritten, the old card's programs still
+  hold their pages until an install needs the room; it then drops them
+  (they are gone from the card anyway) and goes on.
 - If CPU2 ever starts lower than before (a bigger stack), at the next boot
   MINIX treats every installed program and cache copy that now lies past
   the end as gone. Such a program runs from RAM again until you

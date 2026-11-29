@@ -17,6 +17,12 @@ run 2 SFSA 0x5F000 (programs end at 0x53000): the record is past the
 end, MM marks it dead at boot, sed runs from RAM; run 3 today's
 layout again: the record stays dead.  Run 4 SFSA 0x5D000 (no room below
 the guard): neither region, `pkg flash` refuses, the system runs.
+
+Part 3, `radioslot.py cache`: the text cache gives way to installs (#510,
+#109).  Part 4, `radioslot.py cachedead`: entries the cache gave up stay
+dead after a reboot with a lower start, and a reinstalled text is not
+left in the cache's pages (#520); an install drops the records of files
+that are gone when it finds no room (#109).
 """
 import importlib.util
 import os
@@ -280,9 +286,151 @@ def cache_main():
 	return sfsa_end(bad)
 
 
+def cache_count(r):
+	"""(programs, KB used, base) of the `flash text cache:` line, or None."""
+	out = r.output("free -v | grep 'text cache'") or b""
+	m = re.search(rb"cache: (\d+) programs.*?(\d+) of \d+ KB at "
+		rb"([0-9a-f]{8})", out)
+	return (int(m.group(1)), int(m.group(2)), int(m.group(3), 16)) \
+		if m else None
+
+
+def flash(r, path):
+	"""pkg flash path: its output, with rc=N (/usr may not be mounted
+	yet right after the login)."""
+	for i in range(6):
+		out = r.output("pkg flash %s 2>&1; echo rc=$?" % path, 180) or b""
+		if b"is missing" not in out:
+			break
+		time.sleep(5)
+	return out
+
+
+def rev_ok(r):
+	out = r.output("echo abc | /tmp/c")
+	return out is not None and b"cba" in out
+
+
+def cache_dead_main():
+	"""#520: a cached text below the start an install moved up is marked
+	dead, so a later boot with the start low again (the install removed:
+	its record dead, in_top() down; as after a DFU of the base image)
+	does not run the install's leftover text in its place.  Fake SFSA
+	0x7B000: the cache from 0x57000, programs from 0x52000.
+
+	Run 1: rev is cached first (1 page, from 0x57000), then rfid (13
+	pages, 0x52000-0x5F000) is installed over it and the cache moves to
+	0x5F000; then rfid is removed again.  Run 2 (reboot, the region
+	carried over): the cache starts at 0x57000 again and holds none of
+	the entries given up; rev runs and reverses (before #520 its entry
+	came back and ran rfid's text).
+
+	Then rfid again (record only: its text is still there; the cache
+	gives those pages up again, #520), and #109: m2test (13 pages) is
+	installed and its file removed; the launcher does not fit in the 3
+	pages left until the install drops m2test's record (its file is
+	gone) and finds the room."""
+	bad = []
+	keep = tempfile.mkdtemp(prefix="rsdead")
+	reg1 = os.path.join(keep, "r1")
+	r, mon = boot(0x7B000, None, None, "1")
+	try:
+		if not r.login():
+			return sfsa_end(["cachedead run 1: no login"])
+		# rev first: it holds the cache's one job until it is copied,
+		# so it gets one of the cache's first pages
+		r.sh("cp /bin/rev /tmp/c; cp /bin/rfid /tmp/q; sync")
+		for i in range(3):
+			if not rev_ok(r):
+				bad.append("run 1: rev from RAM")
+		c = None
+		for i in range(30):
+			c = cache_count(r)
+			if c is not None and c[0] >= 1:
+				break
+			time.sleep(2)
+		time.sleep(10)			# whatever else is copying
+		c = cache_count(r)
+		if c is None or c[0] < 1 or c[2] != 0x57000:
+			return sfsa_end(bad + ["run 1: nothing cached: %r" % (c,)])
+		if 0x57000 + c[1] * 1024 > 0x5F000:
+			return sfsa_end(bad + ["run 1: cached texts reach past "
+				"rfid's end: %r" % (c,)])
+		buried = c[0]			# all below 0x5F000
+		out = flash(r, "/tmp/q")
+		if b"rc=0" not in out:
+			bad.append("run 1: install rfid: %r" % out)
+		c1 = cache_count(r)
+		if c1 is None or c1[2] != 0x5F000:
+			bad.append("run 1: after the install the cache is %r, "
+				"not at 0x5f000" % (c1,))
+		out = r.output("pkg unflash /tmp/q 2>&1; echo rc=$?") or b""
+		if b"rc=0" not in out:
+			bad.append("run 1: unflash rfid: %r" % out)
+		time.sleep(10)			# a copy in progress ends
+		c1 = cache_count(r)		# the entries above 0x5F000
+		if not save_region(r, mon, reg1):
+			bad.append("run 1: no region dump")
+		card = r.dir
+	finally:
+		stop(r)
+	if bad:
+		return sfsa_end(bad)
+	r, mon = boot(0x7B000, reg1, card, "2")
+	try:
+		if not r.login():
+			return sfsa_end(["cachedead run 2: no login"])
+		c2 = cache_count(r)
+		if c2 is None or c1 is None or c2[2] != 0x57000 \
+				or c2[0] >= c1[0] + buried:
+			bad.append("run 2 (after reboot): the cache is %r, not "
+				"%r programs at 0x57000 (%d were given up in run 1)"
+				% (c2, c1 and c1[0], buried))
+		r.sh("cp /bin/rev /tmp/c; sync")
+		if not rev_ok(r):
+			bad.append("run 2: rev does not run (rfid's text?)")
+		# rfid again: its text is still at 0x52000 (a dead record),
+		# so only a record is written; the cache gives the pages up
+		# again (#520), else it would erase them under rfid
+		r.sh("cp /bin/rfid /tmp/q; cp /bin/m2test /tmp/m; "
+			"cp /bin/launcher /tmp/l; sync")
+		out = flash(r, "/tmp/q")
+		c3 = cache_count(r)
+		if b"rc=0" not in out:
+			bad.append("run 2: install rfid again: %r" % out)
+		elif c3 is None or c3[2] < 0x5F000:
+			bad.append("run 2: rfid's text back at 0x52000, the cache "
+				"is %r, not from 0x5f000" % (c3,))
+		# #109: a record of a removed file holds its pages.  m2test
+		# (13 pages) to 0x6C000, its file removed: the launcher (7
+		# pages) does not fit in the 3 pages left unless the install
+		# drops m2test's record
+		out = flash(r, "/tmp/m")
+		if b"rc=0" not in out:
+			bad.append("run 2: install m2test: %r" % out)
+		r.sh("rm /tmp/m; sync")
+		out = flash(r, "/tmp/l")
+		if b"rc=0" not in out:
+			bad.append("run 2: install the launcher after m2test's "
+				"file was removed: %r" % out)
+		n, c = installed(r)
+		if n != 2:
+			bad.append("run 2: %r programs installed, not 2" % n)
+		if not rev_ok(r):
+			bad.append("run 2: rev at the end")
+		if powercut.BAD.search(r.out):
+			bad.append("run 2: console: %r"
+				% powercut.BAD.search(r.out).group(0))
+	finally:
+		r.close()
+	return sfsa_end(bad)
+
+
 def main():
 	if sys.argv[1:] == ["cache"]:
 		return cache_main()
+	if sys.argv[1:] == ["cachedead"]:
+		return cache_dead_main()
 	if sys.argv[1:] == ["sfsa"]:
 		return sfsa_main()
 	r = powercut.Run(0, 0)

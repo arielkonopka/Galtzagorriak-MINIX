@@ -513,6 +513,22 @@ unsigned long slot;		/* R2b.1a: none of it at or above (0: none) */
   return(0);
 }
 
+PRIVATE int in_droppable()	/* would in_compact() free any pages? */
+{
+/* #109: a live record whose file is gone (a rewritten card: the files
+ * have other inodes now) keeps its pages (in_used) until a compaction
+ * drops it, and the directory is compacted only when it is full. */
+  struct inrec *r;
+  int i;
+
+  for (i = 0; i < NREC; i++) {
+	r = RECP(in_dir, i);
+	if (FREE_SLOT(r)) break;
+	if (LIVE(r) && !in_running(r->addr) && in_stale(r)) return(TRUE);
+  }
+  return(FALSE);
+}
+
 PRIVATE int in_writable()
 {
 /* Before writing to the directory: make one if there is none, and copy one
@@ -741,11 +757,24 @@ unsigned long slot;		/* the radio slot (R2b.1a), 0: none */
   if (in_text(fd, &hdr, sha) != OK) return(EIO);
   if ((r = in_same(size, sha, S_ANY)) != NULL
 	&& r->addr + size <= in_slot_end(slot, in_end)
-	&& in_flash_ok(addr = r->addr, size, sha))
-	return(in_record(addr, size, sha, s));
+	&& in_flash_ok(addr = r->addr, size, sha)) {
+	/* A dead record's text that is still there may lie in pages the
+	 * cache has had back since (#510): it gives them up again, or it
+	 * would erase them under the program (#520). */
+	if ((i = fc_lend()) != OK) return(i);
+	i = fc_take(addr + (size + PAGE - 1) / PAGE * PAGE);
+	fc_return();
+	return(i != OK ? i : in_record(addr, size, sha, s));
+  }
 
   npages = (size + PAGE - 1) / PAGE;
-  if ((addr = in_find_run(npages, slot)) == 0) return(ENOSPC);
+  if ((addr = in_find_run(npages, slot)) == 0) {
+	/* No room: once, if records of files that are gone hold pages,
+	 * drop them (one directory erase) and look again (#109). */
+	if (!in_droppable() || in_compact() != OK
+			|| (addr = in_find_run(npages, slot)) == 0)
+		return(ENOSPC);
+  }
   if ((i = fc_lend()) != OK) return(i);
   if ((i = fc_take(addr + npages * PAGE)) != OK) {	/* #510 */
 	fc_return();			/* the cache's work goes on */
