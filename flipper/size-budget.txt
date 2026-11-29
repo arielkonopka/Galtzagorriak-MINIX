@@ -14,7 +14,9 @@ rfid       60672
 launcher   37120
 nfc        29440
 infrared   28672
-sh         24064
+# 2026-11-29 (the user's choice): 24064 -> 25088 (now 24880): test and [ are
+# built into the shell, 1636 B (src/commands/simple/test.c linked in once more).
+sh         25088
 rpcd       20992
 fsck       22528
 mined      19712

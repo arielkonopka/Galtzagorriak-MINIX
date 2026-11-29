@@ -44,6 +44,14 @@
  *		    they were taken as strings, so "test -c /nofile" was true.
  *		    MINIX 2.0 has no symbolic links (no lstat): there -L and -h
  *		    are always false.
+ *
+ *		Mod Galtzagorriak MINIX (review of the original code, 2026-11-29)
+ *		    Also built into the shell (-DSH_BUILTIN: test_builtin(), see
+ *		    sh3.c), so it keeps no state between calls and does not
+ *		    exit: its state is on the stack and a syntax error is a flag.
+ *		    The operator table is constant (it was 264 bytes of data).
+ *		    "-a" and "-o" are loops; "!" and "(" may nest TEST_DEPTH
+ *		    deep (they used the stack without a limit).
  */
 
 #include <sys/types.h>
@@ -92,159 +100,129 @@
 #define BBINOP	4
 #define PAREN	5
 
-struct op {
-  char *op_text;
-  short op_num, op_type;
-} ops[] = {
+#define TEST_DEPTH	16	/* nested "!" and "(" */
 
-  {
-	"-r", FILRD, UNOP
-  },
-  {
-	"-w", FILWR, UNOP
-  },
-  {
-	"-f", FILND, UNOP
-  },
-  {
-	"-d", FILID, UNOP
-  },
-  {
-	"-s", FILGZ, UNOP
-  },
-  {
-	"-t", FILTT, UNOP
-  },
-  {
-	"-z", STZER, UNOP
-  },
-  {
-	"-n", STNZE, UNOP
-  },
-  {
-	"=", STEQL, BINOP
-  },
-  {
-	"!=", STNEQ, BINOP
-  },
-  {
-	"-eq", INTEQ, BINOP
-  },
-  {
-	"-ne", INTNE, BINOP
-  },
-  {
-	"-ge", INTGE, BINOP
-  },
-  {
-	"-gt", INTGT, BINOP
-  },
-  {
-	"-le", INTLE, BINOP
-  },
-  {
-	"-lt", INTLT, BINOP
-  },
-  {
-	"!", UNEGN, BUNOP
-  },
-  {
-	"-a", BAND, BBINOP
-  },
-  {
-	"-o", BOR, BBINOP
-  },
-  {
-	"(", LPAREN, PAREN
-  },
-  {
-	")", RPAREN, PAREN
-  },
-  {
-	"-x", FILXQ, UNOP
-  },
-  {
-	"-newer", FILNW, BINOP
-  },
-  {
-	"-e", FILEX, UNOP
-  },
-  {
-	"-b", FILBK, UNOP
-  },
-  {
-	"-c", FILCH, UNOP
-  },
-  {
-	"-p", FILPI, UNOP
-  },
-  {
-	"-L", FILLN, UNOP
-  },
-  {
-	"-h", FILLN, UNOP
-  },
-  {
-	"-u", FILSU, UNOP
-  },
-  {
-	"-g", FILSG, UNOP
-  },
-  {
-	"-k", FILSK, UNOP
-  },
-  {
-	0, 0, 0
-  }
+/* The two functions with a struct stat stay out of primary(), which calls
+ * itself through expr(): its frame is then 32 bytes, not 120.
+ */
+#ifdef __GNUC__
+#define LEAF	__attribute__((noinline))
+#else
+#define LEAF
+#endif
+
+struct op {
+  char op_text[7];
+  unsigned char op_num, op_type;
 };
 
+/* The operators and the two messages, one constant object: a program built
+ * for the Flipper pays 4 bytes of RAM for each object it names.
+ */
+static const struct {
+  struct op ops[33];
+  char missing[17];
+  char synerr[16];
+} tc = {
+  {
+	{ "-r", FILRD, UNOP },
+	{ "-w", FILWR, UNOP },
+	{ "-f", FILND, UNOP },
+	{ "-d", FILID, UNOP },
+	{ "-s", FILGZ, UNOP },
+	{ "-t", FILTT, UNOP },
+	{ "-z", STZER, UNOP },
+	{ "-n", STNZE, UNOP },
+	{ "=", STEQL, BINOP },
+	{ "!=", STNEQ, BINOP },
+	{ "-eq", INTEQ, BINOP },
+	{ "-ne", INTNE, BINOP },
+	{ "-ge", INTGE, BINOP },
+	{ "-gt", INTGT, BINOP },
+	{ "-le", INTLE, BINOP },
+	{ "-lt", INTLT, BINOP },
+	{ "!", UNEGN, BUNOP },
+	{ "-a", BAND, BBINOP },
+	{ "-o", BOR, BBINOP },
+	{ "(", LPAREN, PAREN },
+	{ ")", RPAREN, PAREN },
+	{ "-x", FILXQ, UNOP },
+	{ "-newer", FILNW, BINOP },
+	{ "-e", FILEX, UNOP },
+	{ "-b", FILBK, UNOP },
+	{ "-c", FILCH, UNOP },
+	{ "-p", FILPI, UNOP },
+	{ "-L", FILLN, UNOP },
+	{ "-h", FILLN, UNOP },
+	{ "-u", FILSU, UNOP },
+	{ "-g", FILSG, UNOP },
+	{ "-k", FILSK, UNOP },
+	{ "", 0, 0 }
+  },
+  "test: ] missing\n",
+  ": syntax error\n"
+};
 
-char **ip;
-char *prog;
-struct op *ip_op;
+/* One evaluation. */
+struct tctx {
+  char **ip;			/* the argument looked at */
+  const struct op *ip_op;	/* its operator, if it is one */
+  char *prog;
+  int depth;			/* "!" and "(" open */
+  int err;			/* syntax error: the result does not count */
+};
 
-_PROTOTYPE(int main, (int argc, char **argv));
-_PROTOTYPE(void syntax, (void));
-_PROTOTYPE(long num, (char *s));
-_PROTOTYPE(int filstat, (char *nm, int mode));
-_PROTOTYPE(int newer, (char *fil1, char *fil2));
-_PROTOTYPE(int lex, (char *s));
-_PROTOTYPE(int primary, (int n));
-_PROTOTYPE(int bexpr, (int n));
-_PROTOTYPE(int expr, (int n));
+_PROTOTYPE(static int syntax, (struct tctx *c));
+_PROTOTYPE(static long num, (struct tctx *c, char *s));
+_PROTOTYPE(static int filstat, (struct tctx *c, char *nm, int mode));
+_PROTOTYPE(static int newer, (char *fil1, char *fil2));
+_PROTOTYPE(static int lex, (struct tctx *c, char *s));
+_PROTOTYPE(static int primary, (struct tctx *c, int n));
+_PROTOTYPE(static int bexpr, (struct tctx *c, int n));
+_PROTOTYPE(static int expr, (struct tctx *c, int n));
 
-void syntax()
+/* Say it once and return 0.  After it nobody may look at another argument:
+ * the error can be the end of the list.
+ */
+static int syntax(c)
+struct tctx *c;
 {
-  write(2, prog, strlen(prog));
-  write(2, ": syntax error\n", 15);
-  exit(1);
+  if (!c->err) {
+	write(2, c->prog, strlen(c->prog));
+	write(2, tc.synerr, 15);
+  }
+  c->err = 1;
+  return(0);
 }
 
 
-long num(s)
+static long num(c, s)
+struct tctx *c;
 register char *s;
 {
   long l = 0;
   long sign = 1;
 
   while (*s == ' ' || *s == '\t') ++s;
-  if (*s == '\0') syntax();
+  if (*s == '\0') return(syntax(c));
   if (*s == '-') {
 	sign = -1;
 	s++;
   }
   while (*s >= '0' && *s <= '9') l = l * 10 + *s++ - '0';
   while (*s == ' ' || *s == '\t') ++s;
-  if (*s != '\0') syntax();
+  if (*s != '\0') return(syntax(c));
   return(sign * l);
 }
 
 
-int filstat(nm, mode)
+static LEAF int filstat(c, nm, mode)
+struct tctx *c;
 char *nm;
 int mode;
 {
   struct stat s;
+  long fd;
 
   switch (mode) {
       case FILRD:
@@ -258,7 +236,8 @@ int mode;
       case FILGZ:
 	return(stat(nm, &s) == 0 && (s.st_size > 0L));
       case FILTT:
-	return(isatty((int) num(nm)));
+	fd = num(c, nm);
+	return(!c->err && isatty((int) fd));
       case FILXQ:
 	return(access(nm, 1) == 0);
       case FILLN:
@@ -289,7 +268,7 @@ int mode;
 }
 
 
-int newer(fil1, fil2)
+static LEAF int newer(fil1, fil2)
 char *fil1, *fil2;
 /* True iff fil1 is not older (!) then fil2. */
 {
@@ -301,116 +280,143 @@ char *fil1, *fil2;
 }
 
 
-int lex(s)
+static int lex(c, s)
+struct tctx *c;
 register char *s;
 {
-  register struct op *op = ops;
+  register const struct op *op = tc.ops;
 
+  c->ip_op = (const struct op *) 0;
   if (s == 0) return EOI;
-  while (op->op_text) {
+  while (op->op_text[0]) {
 	if (strcmp(s, op->op_text) == 0) {
-		ip_op = op;
+		c->ip_op = op;
 		return(op->op_num);
 	}
 	op++;
   }
-  ip_op = (struct op *) 0;
   return(OPERAND);
 }
 
 
-int primary(n)
+static int primary(c, n)
+struct tctx *c;
 int n;
 {
   register char *opnd1, *opnd2;
   int res;
+  long n1, n2;
 
-  if (n == EOI) syntax();
-  if (n == UNEGN) return (!expr(lex(*++ip)));
-  if (n == LPAREN) {
-	res = expr(lex(*++ip));
-	if (lex(*++ip) != RPAREN) syntax();
+  if (n == EOI) return(syntax(c));
+  if (n == UNEGN || n == LPAREN) {
+	if (c->depth >= TEST_DEPTH) return(syntax(c));
+	c->depth++;
+	res = expr(c, lex(c, *++c->ip));
+	c->depth--;
+	if (n == UNEGN) return(!res);
+	if (c->err) return(0);
+	if (lex(c, *++c->ip) != RPAREN) return(syntax(c));
 	return(res);
   }
   if (n == OPERAND) {
-	opnd1 = *ip;
-	(void) lex(*++ip);
-	if (ip_op && ip_op->op_type == BINOP) {
-		struct op *op = ip_op;
+	opnd1 = *c->ip;
+	(void) lex(c, *++c->ip);
+	if (c->ip_op && c->ip_op->op_type == BINOP) {
+		const struct op *op = c->ip_op;
 
-		if ((opnd2 = *++ip) == (char *) 0) syntax();
+		if ((opnd2 = *++c->ip) == (char *) 0) return(syntax(c));
 
 		switch (op->op_num) {
 		    case STEQL:
 			return(strcmp(opnd1, opnd2) == 0);
 		    case STNEQ:
 			return(strcmp(opnd1, opnd2) != 0);
-		    case INTEQ:
-			return(num(opnd1) == num(opnd2));
-		    case INTNE:
-			return(num(opnd1) != num(opnd2));
-		    case INTGE:
-			return(num(opnd1) >= num(opnd2));
-		    case INTGT:
-			return(num(opnd1) > num(opnd2));
-		    case INTLE:
-			return(num(opnd1) <= num(opnd2));
-		    case INTLT:
-			return(num(opnd1) < num(opnd2));
 		    case FILNW:
 			return(newer(opnd1, opnd2));
 		}
+		n1 = num(c, opnd1);
+		if (c->err) return(0);
+		n2 = num(c, opnd2);
+		switch (op->op_num) {
+		    case INTEQ:
+			return(n1 == n2);
+		    case INTNE:
+			return(n1 != n2);
+		    case INTGE:
+			return(n1 >= n2);
+		    case INTGT:
+			return(n1 > n2);
+		    case INTLE:
+			return(n1 <= n2);
+		    case INTLT:
+			return(n1 < n2);
+		}
 	}
-	ip--;
+	c->ip--;
 	return(strlen(opnd1) > 0);
   }
 
   /* Unary expression */
-  if (ip_op->op_type != UNOP || *++ip == 0) syntax();
-  if (n == STZER) return (strlen(*ip) == 0);
-  if (n == STNZE) return (strlen(*ip) != 0);
-  return(filstat(*ip, n));
+  if (c->ip_op == 0 || c->ip_op->op_type != UNOP || *++c->ip == 0)
+	return(syntax(c));
+  if (n == STZER) return (strlen(*c->ip) == 0);
+  if (n == STNZE) return (strlen(*c->ip) != 0);
+  return(filstat(c, *c->ip, n));
 }
 
 
-int bexpr(n)
+/* primary { "-a" primary }: all of them are looked at, as before. */
+static int bexpr(c, n)
+struct tctx *c;
 int n;
 {
   int res;
 
-  if (n == EOI) syntax();
-  res = primary(n);
-  if (lex(*++ip) == BAND) return(bexpr(lex(*++ip)) && res);
-  ip--;
+  res = primary(c, n);
+  while (!c->err && lex(c, *++c->ip) == BAND)
+	res = primary(c, lex(c, *++c->ip)) && res;
+  if (!c->err) c->ip--;
   return(res);
 }
 
 
-int expr(n)
+/* bexpr { "-o" bexpr } */
+static int expr(c, n)
+struct tctx *c;
 int n;
 {
   int res;
 
-  if (n == EOI) syntax();
-  res = bexpr(n);
-  if (lex(*++ip) == BOR) return(expr(lex(*++ip)) || res);
-  ip--;
+  res = bexpr(c, n);
+  while (!c->err && lex(c, *++c->ip) == BOR)
+	res = bexpr(c, lex(c, *++c->ip)) || res;
+  if (!c->err) c->ip--;
   return(res);
 }
 
 
+#ifdef SH_BUILTIN
+int test_builtin(argc, argv)
+#else
 int main(argc, argv)
+#endif
 int argc;
 char **argv;
 {
+  struct tctx c;
+  int res;
+
   if (argv[0][0] == '[' && argv[argc - 1][0] != ']') {
-	write(2, "test: ] missing\n", 16);
-	exit(1);
+	write(2, tc.missing, 16);
+	return(1);
   }
   if (argv[0][0] == '[') argc--;
 
-  if (argc == 1) exit(1);
-  prog = argv[0];
-  ip = &argv[1];
-  return(!expr(lex(*ip)));
+  if (argc == 1) return(1);
+  c.prog = argv[0];
+  c.ip = &argv[1];
+  c.depth = 0;
+  c.err = 0;
+  res = expr(&c, lex(&c, *c.ip));
+  return(c.err ? 1 : !res);
 }
