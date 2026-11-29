@@ -65,10 +65,15 @@ same files, without the directories):
 | File | Size (approx.) | What it is |
 |---|---|---|
 | `card.img` | 2 MB | SD card image: partition table + the 32 MB root file system |
-| `minix-base.bin` | 390 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ls, ...) and the default settings (`/rom`) |
+| `minix-base.bin` | 688 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ...), the radio's `subghz`, `alarm`, `remind` and `timed`, and the default settings (`/rom`) |
 | `minix.bin` | 210 KB | the kernel, the servers and the shared C library only, without the programs in flash and without `/rom`; for developers |
 | `pkgs/base_X.Y.tar` | 470 KB | the system programs as a package, for updating a card that is already in use (section 7) |
 | `pkgs/hello_1.0.tar` | 10 KB | an example app package |
+
+The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
+(`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
+come from their packages. The build stops if they would not fit the 352 KB that the flash has for
+programs with the full BLE stack. Everything else runs from the card (RAM, or the text cache).
 
 Always use `card.img`, `minix-base.bin` and `base_X.Y.tar` **from the same build**. The
 programs on the card use the C library in the flashed image (one copy for all of them), and they

@@ -214,6 +214,16 @@ grep '^pkg bind /bin/\*' /etc/rc >/dev/null && {
 	else rm -f /etc/rc.new
 	fi
 }
+# #494: the built-in programs of /usr/bin and /usr/lib (subghz, alarm, remind,
+# timed) are bound too; /usr is mounted by then.
+grep '^pkg bind /bin$' /etc/rc >/dev/null && {
+	sed 's/^pkg bind \/bin$/pkg bind \/bin \/usr\/bin \/usr\/lib/' /etc/rc >/etc/rc.new
+	if grep '^pkg bind /bin /usr/bin' /etc/rc.new >/dev/null
+	then chmod 755 /etc/rc.new; mv /etc/rc.new /etc/rc
+	     echo "base: /etc/rc now binds /usr/bin and /usr/lib too"
+	else rm -f /etc/rc.new
+	fi
+}
 # Cards made before radio install (T30b) lack the line in /etc/rc that
 # goes on with a CPU2 stack install after each of its restarts.
 grep 'radio resume' /etc/rc >/dev/null || {

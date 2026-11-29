@@ -310,8 +310,16 @@ $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
 # and login built into the installed region (R2b.6, tools/mkbaseflash.py).
 # Flash it with DFU like minix.bin, together with the base package or card
 # of the same build; /etc/rc binds them at the next boot (pkg bind).
-BASE_FLASH := sh launcher getty login ls cat cp pkg update mount printroot \
+BASE_FLASH := sh launcher getty login cat pkg update mount printroot \
 	      test rfid fsck
+# #494: then what cannot run from RAM or must not wait for the card (the
+# radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
+# From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
+# whole set must fit the installed region with BLE full: 352 KB of
+# programs (392 KB less the directories and the settings image), checked by
+# mkbaseflash.py.  Those that do not fit run from the cache, as before.
+BASE_FLASH += subghz alarm remind timed
+BASE_FLASH_KB := 352
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
 # place, instead of from RAM until the run-time cache has copied it (12
@@ -320,6 +328,7 @@ $(MB)/minix-base.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		      tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
 	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x48000 \
+	   --limit=$(BASE_FLASH_KB) \
 	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%)
 
 # The default settings image (spec L.2): /etc as built, read-only, 32 KB;
@@ -1474,7 +1483,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.8
+BASE_VER := 6.9
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
