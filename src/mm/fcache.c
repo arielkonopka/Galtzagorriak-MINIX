@@ -105,7 +105,11 @@ PRIVATE unsigned char used[MAXPAGES / 8];
 #define RECP(d, i)	((struct fcrec *) (DIRADDR(d) + HDR + (i) * REC))
 #define FREE_SLOT(r)	((r)->crc == 0xFFFFFFFFUL && (r)->size == 0xFFFFFFFFUL)
 /* R2b.1a: an entry not wholly inside today's region (it moved with SFSA
- * after a CPU2 stack swap) is dead; nothing is written for it. */
+ * after a CPU2 stack swap, or an install took its pages, #510) is dead.
+ * fc_bury() marks it so in flash, once: a later boot may start the text
+ * area lower again (installed programs removed, a DFU of the base image),
+ * and the entry must not come back over pages that hold other text by
+ * then (#520). */
 #define IN_REG(r)	((r)->addr >= fc_base \
 			 && (r)->addr < fc_top - DIRPAGES * PAGE \
 			 && (r)->size <= fc_top - DIRPAGES * PAGE - (r)->addr)
@@ -119,6 +123,7 @@ FORWARD _PROTOTYPE( unsigned long fc_find_run, (unsigned long npages)	);
 FORWARD _PROTOTYPE( int fc_reserve, (void)				);
 FORWARD _PROTOTYPE( int fc_compact_step, (void)				);
 FORWARD _PROTOTYPE( void fc_alarm, (int ticks)				);
+FORWARD _PROTOTYPE( int fc_bury, (void)					);
 
 /*===========================================================================*
  *				crc32					     *
@@ -183,7 +188,8 @@ PUBLIC void fc_init()
 	 * leave it its tail only */
 	unsigned long top = base + size, t = in_top();
 
-	if (t > base && t < top) {
+	if (t > base) {
+		if (t >= top) return;	/* no room left for it (#520) */
 		base = (t + PAGE - 1) & ~(PAGE - 1);
 		size = top - base;
 	}
@@ -202,7 +208,13 @@ PUBLIC void fc_init()
   ok1 = h1[0] == FC_MAGIC && h1[1] != 0xFFFFFFFFUL;
   if (ok0 && ok1) fc_dir = h1[1] > h0[1];
   else if (ok0 || ok1) fc_dir = ok1;
-  else {
+  if (ok0 || ok1) {
+	/* #520: entries below today's start (programs were installed over
+	 * them: the base image's by DFU, or before an fc_take() that did
+	 * not mark them yet) are marked dead now, while their pages still
+	 * hold the programs: nothing finds them after this. */
+	(void) fc_bury();
+  } else {
 	/* No directory: format one later, as idle work (R0.8c); until
 	 * then nothing is found or cached. */
 	fc_unformatted = TRUE;
@@ -224,6 +236,30 @@ PRIVATE unsigned long fc_nextseq()	/* for a new record: from the dir */
 		seq = r->seq + 1;
   }
   return(seq);
+}
+
+/*===========================================================================*
+ *				fc_bury					     *
+ *===========================================================================*/
+PRIVATE int fc_bury()
+{
+/* Mark every entry that is not wholly inside today's text area dead in
+ * flash (#520): a double word each, only for entries not marked yet, so
+ * at most once per entry; nothing is erased. */
+  struct fcrec *r;
+  unsigned long zero[2];
+  int i, rv = OK;
+
+  zero[0] = zero[1] = 0;
+  for (i = 0; i < NREC; i++) {
+	r = RECP(fc_dir, i);
+	if (FREE_SLOT(r)) break;
+	if (r->dead0 == 0xFFFFFFFFUL && !IN_REG(r)
+	    && sys_flash(FL_WRITE, (unsigned long) &r->dead0, zero,
+					sizeof(zero), NULL, NULL) != OK)
+		rv = EIO;
+  }
+  return(rv);
 }
 
 /*===========================================================================*
@@ -484,9 +520,17 @@ int bufsize;			/* its size, a multiple of 8 */
   unsigned long npages = (size + PAGE - 1) / PAGE, addr = 0, done, rec[6];
   int n, k, i;
 
-  if (fc_size == 0 || fc_unformatted || size == 0
+  if (fc_size == 0 || size == 0
 		|| npages > fc_size / PAGE - DIRPAGES) return(0);
   if (J_INSTALLING(job.state)) return(0);	/* an install has the job */
+  if (fc_unformatted) {
+	/* The idle format has not come yet (the first seconds after boot,
+	 * when /etc/rc runs fsck; a blanked cache, #520): exec waits for
+	 * it here instead of failing with "no memory" (one erase). */
+	if (fc_format(0, 1) != OK) return(0);
+	fc_unformatted = FALSE;
+	fc_dir = 0;
+  }
   if (job.state != J_IDLE) close(job.fd);	/* drop that copy */
   job.state = J_IDLE;
 
@@ -678,12 +722,16 @@ unsigned long end;		/* an install wants flash up to here */
 /* #510: the installed region reaches into the cache's area, and the cache
  * gives way: the start of its text area moves up to the page after end.
  * The directories are at the region's end, so nothing is erased or
- * formatted: the records below the new start are simply no longer live
- * (IN_REG), the ones above stay and keep their texts, running or not.
+ * formatted: the records below the new start are marked dead (a double
+ * word each, fc_bury: else a later boot with a lower start would find
+ * them again over the install's text, #520), the ones above stay and
+ * keep their texts, running or not.  EIO: a mark failed (the start stays
+ * where it was, the install does not happen).
  * EBUSY: a program runs from a cached text below end (its pages are about
  * to be written over); ENOSPC: the cache would be left with no text page.
  * Called with the job lent to the install (fc_lend). */
   struct fcrec *r;
+  unsigned long ob = fc_base, os = fc_size;
   int i;
 
   if (fc_size == 0 || end <= fc_base) return(OK);
@@ -699,6 +747,11 @@ unsigned long end;		/* an install wants flash up to here */
   }
   fc_size = fc_top - end;		/* (fc_top is fc_base + fc_size) */
   fc_base = end;
+  if (!fc_unformatted && fc_bury() != OK) {
+	fc_base = ob;
+	fc_size = os;
+	return(EIO);
+  }
   return(OK);
 }
 
