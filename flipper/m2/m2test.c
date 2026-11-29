@@ -689,6 +689,41 @@ static void origfs_tests(void)
 	check(ok && c == 'H', "exit: a killed session leader's group gets SIGHUP");
 	sigaction(SIGALRM, &osa, NULL);
 }
+
+/* Part 3 of the same review: the C library. */
+static void origlibc_tests(void)
+{
+	char *p, buf[100];
+	FILE *f;
+	int n, i, ok;
+
+	/* realloc: a size that wraps around when rounded up is refused, it
+	 * came back as the old block; calloc: so is a product past 4 GB */
+	p = malloc(16);
+	ok = p != NULL && realloc(p, (size_t) -2) == NULL;
+	if (p != NULL) { memset(p, 'r', 16); free(p); }
+	check(ok, "realloc: a size near 4 GB -> NULL, the block is kept");
+	p = calloc((size_t) 0x40000001, (size_t) 4);	/* wraps to 4 bytes */
+	check(p == NULL, "calloc: a product past 4 GB -> NULL");
+	free(p);
+
+	/* printf: %.200d gives 64 digits, it wrote 200 into the buffer */
+	n = snprintf(buf, sizeof buf, "%.200d", 7);
+	for (ok = n == 64 && buf[63] == '7', i = 0; ok && i < 63; i++)
+		ok = buf[i] == '0';
+	check(ok, "printf: the precision of a number is cut at 64 digits");
+	n = snprintf(buf, sizeof buf, "%5d|%-4x|%#o|%.3s|%05u", -42, 255, 8,
+							"abcdef", 77);
+	check(n == 24 && strcmp(buf, "  -42|ff  |010|abc|00077") == 0,
+		"printf: numbers and strings as before");
+
+	/* fgets with room for the null only: an empty string */
+	buf[0] = 'x';
+	ok = (f = fopen("/etc/passwd", "r")) != NULL
+		&& fgets(buf, 1, f) == buf && buf[0] == '\0';
+	if (f != NULL) fclose(f);
+	check(ok, "fgets: a buffer of one byte gets the empty string");
+}
 #endif
 
 /* Phase 7 (issue #389): the infrared app.  /dev/ir is group "ir" (13),
@@ -4143,6 +4178,7 @@ int main(int argc, char **argv)
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	origfs_tests();
+	origlibc_tests();
 	mtpd_test();
 	rpcd_test();
 #endif

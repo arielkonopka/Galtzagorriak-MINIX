@@ -132,7 +132,14 @@ realloc(void *oldp, size_t size)
 	free(oldp);
 	return NULL;
   }
-  len = Align(size, PTRSIZE) + PTRSIZE;
+  /* As in malloc(): a size that wraps around when rounded up (4 GB less a
+   * few bytes) gave a length of 0 to 4, and the old block came back as if
+   * it had grown.
+   */
+  if ((len = Align(size, PTRSIZE) + PTRSIZE) < 2 * PTRSIZE) {
+	errno = ENOMEM;
+	return NULL;
+  }
   next = NextSlot(old);
   n = (int)(next - old);			/* old length */
   /*
