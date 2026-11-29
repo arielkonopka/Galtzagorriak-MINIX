@@ -1265,8 +1265,9 @@ copy. A window app carries none of it.
     waterfall, games).
   - Alarm (**Ordua**) and reminders (**Kanpaia**), the settings groups (K.7) and most small
     tools are window apps.
-  - **Group (user, 2026-11-28, #512).** A window app runs as its user in group `gui`, like a
-    full-screen app (`win_run()` uses the launcher's `gui_gid()`): the helpers it starts
+  - **Group (user, 2026-11-28, #512).** A window app runs as its user, in group `gui` like a
+    full-screen app when the user has no group of its own (`nobody`: `win_run()` uses the launcher's
+    `gui_gid()`); `alarm`/`remind` keep `timers` and the USB apps `usb` (#523), their set-gid helpers add `gui`: the helpers it starts
     (`subghz`, `ikey`, `gpio`, ...) open `/dev/*` nodes that are `root:gui 660`. Window apps
     need that to work; the app itself still draws only through records. **Principle (user):**
     rights are given when an app needs them to work, and no more: a GUI app needs the GUI, so it

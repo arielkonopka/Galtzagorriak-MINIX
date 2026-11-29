@@ -326,8 +326,10 @@ Label:user:/program arg ...          (no icon: the older form, still valid)
 Label:user:icon:=/program arg ...    (a window app, see below)
 ```
 
-Every app, window apps too, runs as the user on its line and in group `gui` (screen, buttons, LED and the
-device nodes that are `root:gui`: Sub-GHz, iButton, GPIO). An app gets the rights it needs to work, no more.
+Every app runs as the user on its line. Full-screen apps and the window apps of `nobody` run in group `gui` (screen,
+buttons, LED and the device nodes that are `root:gui`: Sub-GHz, iButton, GPIO); a window app of a user with a group of
+its own (`alarm`, `remind`: `timers`; the USB apps: `usb`) keeps that group, and its set-gid helpers add `gui`. An app
+gets the rights it needs to work, no more. `/home/flipper` is `root:gui 775`, so the apps can make their folders.
 
 A line `[Label:icon]` starts a **folder** and the app lines after it are inside it, up to the next
 `[]` (or the next `[...]`); one level only. The icon is any of the forms below, or none (`[Games]`).
