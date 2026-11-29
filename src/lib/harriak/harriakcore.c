@@ -200,7 +200,7 @@ int har_level(const Harri *h)
 
 int har_period_ms(const Harri *h)
 {
-	int p = 600 - 50 * har_level(h);
+	int p = 450 - 40 * har_level(h);
 
-	return p < 150 ? 150 : p;
+	return p < 100 ? 100 : p;
 }
