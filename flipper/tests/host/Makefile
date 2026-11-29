@@ -16,7 +16,8 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
-     run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd
+     run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
+     run-tartest
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -134,6 +135,20 @@ run-testcmd: $(B)/testcmd testcmd.sh
 $(B)/testcmd: $(MROOT)/src/commands/simple/test.c
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -Wno-unused-result '-D_PROTOTYPE(f,a)=f a' $< -o $@
+
+# tar(1) against headers without a null (review of the original code).
+run-tartest: $(B)/tartest tartest.sh
+	sh tartest.sh $(B)/tartest
+
+# MINIX's <tar.h> alone (the header block), not the rest of its include/.
+# No bounds check on array types: tar reads magic[TMAGLEN], the first byte
+# of the next field of the same header block, on purpose.
+$(B)/tartest: $(MROOT)/src/commands/simple/tar.c $(MROOT)/include/tar.h
+	@mkdir -p $(B)/tarinc
+	cp $(MROOT)/include/tar.h $(B)/tarinc/tar.h
+	$(CC) $(CFLAGS) -fno-sanitize=bounds -w -std=gnu89 -I$(B)/tarinc \
+		-include stdlib.h -include string.h -include unistd.h \
+		-Dftime32_t='unsigned int' '-D_PROTOTYPE(f,a)=f a' $< -o $@
 
 run-%: $(B)/%
 	./$<

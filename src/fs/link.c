@@ -56,6 +56,14 @@ PUBLIC int do_link()
   if (r == OK)
 	if ( (rip->i_mode & I_TYPE) == I_DIRECTORY && !super_user) r = EPERM;
 
+  /* Somebody else's file only if the caller may read and write it anyway:
+   * a link in /tmp under a name that a program of the file's owner (or of
+   * root) is about to create made that program write into the file
+   * (review of the original code, 2026-11-28).
+   */
+  if (r == OK && !super_user && rip->i_uid != fp->fp_effuid
+			&& forbidden(rip, R_BIT | W_BIT) != OK) r = EPERM;
+
   /* If error with 'name', return the inode. */
   if (r != OK) {
 	put_inode(rip);

@@ -40,6 +40,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <limits.h>
+#include <errno.h>
 
 #define OPEN_FILES	(OPEN_MAX-4)	/* Nr of open files per process */
 #ifdef __ARM_ARCH
@@ -138,6 +139,7 @@ _PROTOTYPE(void error, (BOOL quit, char *message, char *arg));
 _PROTOTYPE(void open_outfile, (void));
 _PROTOTYPE(void get_file, (int fd, off_t size));
 _PROTOTYPE(int last_line, (void));
+_PROTOTYPE(int temp_creat, (char *name));
 _PROTOTYPE(void print_table, (int fd));
 _PROTOTYPE(char *file_name, (int nr));
 _PROTOTYPE(void mread, (int fd, char *address, int bytes));
@@ -519,6 +521,23 @@ int last_line()
   return i + 1;
 }
 
+/* Temp_creat makes a temporary file.  The name can be guessed
+ * (/tmp/sort.PID.xx), so it must not exist yet: creat() wrote through a
+ * link that somebody else had put there, into the file it led to, and
+ * left the lines readable by everybody (0644).  One left by an earlier
+ * sort of the same user is removed first.
+ */
+int temp_creat(name)
+char *name;
+{
+  int fd;
+
+  fd = open(name, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  if (fd < 0 && errno == EEXIST && unlink(name) == 0)
+	fd = open(name, O_WRONLY | O_CREAT | O_EXCL, 0600);
+  return(fd);
+}
+
 /* Print_table prints the line table in the given file_descriptor. If the fd
  * equals ERROR, it opens a temp_file itself.
  */
@@ -530,7 +549,7 @@ int fd;
   int index = 0;		/* Index in output buffer */
 
   if (fd == ERROR) {
-	if ((fd = creat(file_name(nr_of_files), 0644)) < 0)
+	if ((fd = temp_creat(file_name(nr_of_files))) < 0)
 		error(TRUE, "Cannot creat ", file_name(nr_of_files));
   }
   for (line_ptr = line_table; *line_ptr != NIL_PTR; line_ptr++) {
@@ -897,7 +916,7 @@ register int file_cnt;		/* Nr_of_files to merge */
 			 * file */
 		temp_files[16] = file_cnt / 26 + 'a';
 		temp_files[17] = file_cnt % 26 + 'a';
-		if ((out_fd = creat(temp_files, 0644)) < 0)
+		if ((out_fd = temp_creat(temp_files)) < 0)
 			error(TRUE, "Cannot creat ", temp_files);
 		file_cnt++;
 	}

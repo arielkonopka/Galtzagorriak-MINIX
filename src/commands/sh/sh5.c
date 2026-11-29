@@ -3,6 +3,7 @@
 #include <signal.h>
 #include <errno.h>
 #include <setjmp.h>
+#include <fcntl.h>
 #include "sh.h"
 
 /* -------- io.c -------- */
@@ -36,6 +37,7 @@ _PROTOTYPE(static void readhere, (char **name, char *s, int ec ));
 _PROTOTYPE(void pushio, (struct ioarg *argp, int (*fn)()));
 _PROTOTYPE(static int xxchar, (struct ioarg *ap ));
 _PROTOTYPE(void tempname, (char *tname ));
+_PROTOTYPE(static int tempfile, (char *tname ));
 _PROTOTYPE(static struct iobuf *getbuf, (struct iobuf **bpp ));
 
 /*
@@ -597,9 +599,8 @@ int ec;
 	char *next;
 	int longline;
 
-	tempname(tname);
+	tf = tempfile(tname);
 	*name = strsave(tname, areanum);
-	tf = creat(tname, 0600);
 	if (tf < 0)
 		return;
 	if (newenv(setjmp(errpt = ev)) != 0)
@@ -659,8 +660,7 @@ int xdoll;
 		char tname[30];
 		jmp_buf ev;
 
-		tempname(tname);
-		if ((tf = creat(tname, 0600)) < 0)
+		if ((tf = tempfile(tname)) < 0)
 			return (-1);
 		if (newenv(setjmp(errpt = ev)) == 0) {
 			PUSHIO(afile, hf, herechar);
@@ -710,6 +710,28 @@ int area;
 				hl->h_next = h->h_next;
 		} else
 			hl = h;
+}
+
+/*
+ * Make a temporary file for a here document.  Its name can be guessed
+ * (/tmp/shtm, the pid, a count), so it must not exist yet: creat() wrote
+ * through a link that somebody else had put in /tmp, into the file it led
+ * to (root's shell: any file on that file system).  Taken names are
+ * skipped.
+ */
+static int
+tempfile(tname)
+char *tname;
+{
+	register int tf, n;
+
+	for (n = 0; n < 20; n++) {
+		tempname(tname);
+		tf = open(tname, O_WRONLY|O_CREAT|O_EXCL, 0600);
+		if (tf >= 0 || errno != EEXIST)
+			return(tf);
+	}
+	return(-1);
 }
 
 void

@@ -98,7 +98,10 @@ static void handler(int sig)
 
 /* Flash pages erased since boot (R2b.11 counters), for CI's flashcheck:
  * the whole M2 run must not erase more than flipper/flash-budget.txt. */
-static void flash_report(void)
+static unsigned char fl_mark[6];	/* the count at points of the run */
+static int fl_marks;
+
+static unsigned long flash_erased(unsigned long *inst)
 {
 	message m;
 	struct fccount fc;
@@ -106,12 +109,35 @@ static void flash_report(void)
 	m.m1_p1 = (char *) &fc;
 	m.m1_i1 = -1;			/* read only */
 	m.m1_i2 = MI_FCBUDGET;
-	if (_syscall(MM, MEMINFO, &m) != 0) {
+	if (_syscall(MM, MEMINFO, &m) != 0) return (unsigned long) -1;
+	if (inst != NULL) *inst = fc.inst_erased;
+	return fc.erased;
+}
+
+/* Remember the count here.  CI counted one page more than the budget in
+ * two runs of four of the same tree (#517) and the log's end did not say
+ * when it was erased: the report now does (start of m2test, after
+ * phase 3, the launcher, the card tests, before the package tests).
+ */
+static void flash_mark(void)
+{
+	if (fl_marks < (int) sizeof fl_mark)
+		fl_mark[fl_marks++] = (unsigned char) flash_erased(NULL);
+}
+
+static void flash_report(void)
+{
+	unsigned long inst = 0, n = flash_erased(&inst);
+	int i;
+
+	if (n == (unsigned long) -1) {
 		printf("M2 FLASH unknown\n");
 		return;
 	}
-	printf("M2 FLASH erased cache=%lu inst=%lu\n", fc.erased,
-							fc.inst_erased);
+	printf("M2 FLASH marks");
+	for (i = 0; i < fl_marks; i++) printf(" %u", fl_mark[i]);
+	printf("\n");
+	printf("M2 FLASH erased cache=%lu inst=%lu\n", n, inst);
 }
 
 /* Phase 2d (UTC, 64-bit time_t).  gmtime and mktime against known dates:
@@ -418,9 +444,11 @@ static void phase3_tests(void)
 	r1 = mkdir("/tmp/sticky", 0777) == 0 && chmod("/tmp/sticky", 01777) == 0
 		&& stat("/tmp/sticky", &sb) == 0 && (sb.st_mode & 07777) == 01777;
 	(void) rmdir("/tmp/sticky");
+	fd = creat("/tmp/rootpriv", 0600);
+	if (fd >= 0) close(fd);
 	pid = fork();
 	if (pid == 0) {
-		int rm_no, mv_no, own;
+		int rm_no, mv_no, own, ln;
 
 		setgid(99);
 		setuid(9999);			/* nobody */
@@ -429,15 +457,81 @@ static void phase3_tests(void)
 							&& errno == EPERM;
 		own = (fd = creat("/tmp/nobodys", 0644)) >= 0 && close(fd) == 0
 		    && rename("/tmp/nobodys", "/tmp/nobodys2") == 0
+		    && link("/tmp/nobodys2", "/tmp/nobodys3") == 0
+		    && unlink("/tmp/nobodys3") == 0
 		    && unlink("/tmp/nobodys2") == 0;
-		_exit(rm_no && mv_no && own ? 0 : 1);
+		/* A link to somebody else's file: only one it may read and
+		 * write anyway (0666), not root's 0600 file. */
+		ln = link("/tmp/rootpriv", "/tmp/nlink") == -1 && errno == EPERM
+		    && link("/tmp/rootfile", "/tmp/nlink") == 0;
+		_exit((rm_no && mv_no && own ? 0 : 1) | (ln ? 0 : 2));
 	}
+	r2 = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st);
 	check(stat("/tmp", &sb) == 0 && (sb.st_mode & 01000) != 0 && r1
-		&& pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
-		&& WEXITSTATUS(st) == 0 && unlink("/tmp/rootfile") == 0,
+		&& r2 && !(WEXITSTATUS(st) & 1),
 		"sticky /tmp: nobody cannot rm or mv root's file, "
 		"may its own (AC3.5)");
+	check(r2 && !(WEXITSTATUS(st) & 2) && unlink("/tmp/nlink") == 0
+		&& unlink("/tmp/rootfile") == 0 && unlink("/tmp/rootpriv") == 0,
+		"link: nobody cannot link root's 0600 file, may a 0666 one");
 }
+
+#ifdef BOARD_QEMU
+/* Review of the original code (2026-11-28): the shell made a here
+ * document's temporary file with creat() under a name anybody can work out
+ * (/tmp/shtm, pid * 1000 + count), so it wrote through a link put there
+ * beforehand, into the file it led to.  Links under the next names of a
+ * shell whose pid is known: the file they lead to stays as it was and the
+ * here document still arrives.
+ */
+static void heredoc_tests(void)
+{
+	char name[40], buf[8];
+	int fd, i, st, n, pp[2], ok;
+	pid_t pid;
+
+	static const char script[] = "cat <<E >/tmp/hd.out\nfrom $HOME\nE\n";
+
+	/* A script file: in a -c string this shell reads a here document's
+	 * lines again as commands (as MINIX's always did). */
+	ok = (fd = creat("/tmp/hd.sh", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0
+		&& (fd = creat("/tmp/victim", 0600)) >= 0
+		&& write(fd, "keep\n", 5) == 5 && close(fd) == 0
+		&& pipe(pp) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		close(pp[1]);
+		(void) read(pp[0], buf, 1);	/* until the links are there */
+		execl("/bin/sh", "sh", "/tmp/hd.sh", (char *) NULL);
+		_exit(99);
+	}
+	for (i = 0; ok && i < 3; i++) {
+		sprintf(name, "/tmp/shtm%ld", (long) pid * 1000 + i);
+		ok = link("/tmp/victim", name) == 0;
+	}
+	close(pp[0]);
+	close(pp[1]);
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	n = (fd = open("/tmp/victim", O_RDONLY)) >= 0 ? read(fd, buf, 8) : -1;
+	if (fd >= 0) close(fd);
+	check(ok && n == 5 && memcmp(buf, "keep\n", 5) == 0,
+		"sh: a here document does not write through a link in /tmp");
+	n = (fd = open("/tmp/hd.out", O_RDONLY)) >= 0 ? read(fd, buf, 8) : -1;
+	if (fd >= 0) close(fd);
+	check(n >= 6 && memcmp(buf, "from /", 6) == 0,
+		"sh: the here document arrives, taken names skipped");
+	for (i = 0; i < 3; i++) {
+		sprintf(name, "/tmp/shtm%ld", (long) pid * 1000 + i);
+		(void) unlink(name);
+	}
+	(void) unlink("/tmp/victim");
+	(void) unlink("/tmp/hd.out");
+	(void) unlink("/tmp/hd.sh");
+}
+#endif
 
 /* Phase 7 (issue #389): the infrared app.  /dev/ir is group "ir" (13),
  * infrared is setgid "ir"; a user outside the group cannot open /dev/ir
@@ -3559,6 +3653,7 @@ int main(int argc, char **argv)
 #if REALTIME_WRAP
 	wrap_test();			/* first: the wrap comes soon */
 #endif
+	flash_mark();
 	printf("m2test: pid %d, argc %d:", getpid(), argc);
 	for (i = 0; i < argc; i++) printf(" %s", argv[i]);
 	printf("\n");
@@ -3827,6 +3922,7 @@ int main(int argc, char **argv)
 	}
 
 	phase3_tests();
+	flash_mark();
 #ifdef BOARD_QEMU
 	/* libfuri core (spec R5.1): cooperative threads, queues, flags,
 	 * mutexes, semaphores, timers, records, furi_string, furi_check. */
@@ -3842,6 +3938,7 @@ int main(int argc, char **argv)
 	spectrum_test();
 	setkeys_test();
 	launcher_test();
+	flash_mark();
 	/* liblfrfid (spec R9.0.1) on the target: all 25 protocols allocate,
 	 * render and fill their T5577 blocks; the line "decoders: N B of
 	 * heap" is the R9.0.1 measurement (budget 6 KB). */
@@ -3877,13 +3974,16 @@ int main(int argc, char **argv)
 	nfc_tests();
 	gpio_tests();
 	card_tests();
+	flash_mark();
 	sflag_tests();
 	discard_tests();
 	blk_tests();
 	preempt_tests();
 	testop_tests();
 	gzupdate_test();
+	flash_mark();
 	pkg_tests();
+	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	mtpd_test();
 	rpcd_test();
 #endif

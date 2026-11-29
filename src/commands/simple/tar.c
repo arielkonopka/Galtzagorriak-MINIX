@@ -72,6 +72,7 @@
 #include <sys/wait.h>
 #include <stdio.h>		/* need NULL */
 #include <errno.h>
+#include <limits.h>
 
 #define	POSIX_COMP		/* POSIX compatible */
 #define DIRECT_3		/* use directory(3) routines */
@@ -334,12 +335,19 @@ BOOL get_header()
   mread(tar_fd, (char *) &header, sizeof(header));
   if (header.member.m_name[0] == '\0') return FALSE;
 
-  if (force_flag)		/* skip checksum verification  -Dal */
-	return TRUE;
+  if (!force_flag) {		/* skip checksum verification  -Dal */
+	check = (int) convert(header.member.m_checksum, INT_TYPE);
 
-  check = (int) convert(header.member.m_checksum, INT_TYPE);
+	if (check != checksum()) error("Tar: header checksum error.", NIL_PTR);
+  }
 
-  if (check != checksum()) error("Tar: header checksum error.", NIL_PTR);
+  /* The name and link fields of a header from outside need not end in a
+   * null (a 100-character name fills its field; a damaged or crafted one
+   * has none at all), and they are used as strings everywhere: the last
+   * byte of the block, padding in every tar format, ends them inside the
+   * header at the latest.  After the checksum, which counts that byte.
+   */
+  header.hdr_block[TBLOCK_SIZE - 1] = '\0';
 
   return TRUE;
 }
@@ -662,7 +670,8 @@ register char *name;
 	*path_ptr = '\0';
   } else {
 	while (*name) {
-		if (path_ptr == &path[NAME_SIZE])
+		/* room for the '/' and the null after the name too */
+		if (path_ptr >= &path[NAME_SIZE - 2])
 			error("Pathname too long", NIL_PTR);
 		*path_ptr++ = *name++;
 	}
@@ -680,7 +689,8 @@ register char *file;
   struct stat st;
   char *linkname;
   register int fd = -1;
-  char namebuf[16];		/* -Dal */
+  char namebuf[NAME_MAX + 1];	/* -Dal; was 16: a name of 16 characters or
+				 * more (V3: up to 60) went past it */
   char cwd[129];		/* -KS */
 
 #ifdef HAVE_SYMLINK
@@ -745,7 +755,9 @@ register char *file;
 						if (stat("..", &dst) == 0)
 							is_linked(&dst);
 					} else {
-						strcpy(namebuf, dp->d_name);
+						strncpy(namebuf, dp->d_name,
+							sizeof(namebuf) - 1);
+						namebuf[sizeof(namebuf) - 1] = 0;
 						add_file(namebuf);
 					}
 				closedir(dirp);
@@ -1083,15 +1095,25 @@ char *fmt;
 {
   va_list args;
   register char *buf_ptr;
-  char *scan_ptr;
+  char *scan_ptr, *buf_end;
   char buf[STRING_SIZE];
   BOOL pr_fl, i;
 
-  if (pr_fl = (buffer == NIL_PTR)) buffer = buf;
+  /* A message is cut at STRING_SIZE, a path at NAME_SIZE is an error: a
+   * name from an archive's header (up to a whole block without a null)
+   * went past buf[] on the stack here.  The header's own number fields
+   * (make_header) are shorter than the limit and written as before.
+   */
+  if (pr_fl = (buffer == NIL_PTR)) {
+	buffer = buf;
+	buf_end = buf + STRING_SIZE - 1;
+  } else
+	buf_end = buffer + NAME_SIZE - 1;
 
   va_start(args, fmt);
   buf_ptr = buffer;
-  while (*fmt) {
+  scan_ptr = "";
+  while (*fmt && buf_ptr < buf_end) {
 	if (*fmt == '%') {
 		fmt++;
 		switch (*fmt++) {
@@ -1112,12 +1134,14 @@ char *fmt;
 			break;
 		    default:	scan_ptr = "";
 		}
-		while (*buf_ptr++ = *scan_ptr++);
-		buf_ptr--;
+		while (*scan_ptr != '\0' && buf_ptr < buf_end)
+			*buf_ptr++ = *scan_ptr++;
+		if (*scan_ptr != '\0') break;		/* no room */
 	} else
 		*buf_ptr++ = *fmt++;
   }
   *buf_ptr = '\0';
+  if (!pr_fl && (*fmt || *scan_ptr)) error("Tar: path name too long:", buffer);
 
   if (pr_fl) print(buffer);
   va_end(args);

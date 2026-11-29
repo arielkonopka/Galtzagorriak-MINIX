@@ -238,6 +238,9 @@ use 64-bit times, so nothing breaks in 2038; files keep times from 1970 to 2106-
 
 In `/tmp` and `/usr/tmp` (sticky directories, mode 1777) everybody may create files, but only a
 file's owner (or root) may delete or rename it.
+A hard link (`ln`) to a file of another user needs read and write permission on that file; without
+it `ln` says `Not owner`. Root may link anything. (A link to a file one may not write was a way to
+make a program of its owner write into it under another name.)
 
 **(planned)** A first-boot wizard on the LCD that asks for the root password, hostname, region,
 date, time zone and location (spec Phase 18b). Until then the clock starts from whatever the RTC holds; after the stock firmware that is your **local** time,
