@@ -8,7 +8,7 @@
 char *
 fgets(char *s, register int n, register FILE *stream)
 {
-	register int ch;
+	register int ch = 0;	/* n <= 1: no character is read at all */
 	register char *ptr;
 
 	ptr = s;

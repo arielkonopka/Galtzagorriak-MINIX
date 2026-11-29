@@ -38,6 +38,14 @@ gnum(register const char *f, int *ip, va_list *app)
 #define set_pointer(flags)		/* compilation might continue */
 #endif
 
+/* The conversion buffer of _doprnt, on the stack of every printf: it was
+ * 1025 bytes.  An integer needs a sign, "0x" and its digits (PRINT_IPREC
+ * at most); a double printed with %f up to 309 digits, the point and its
+ * precision (cut to PRINT_BUF - 320).
+ */
+#define PRINT_BUF	352
+#define PRINT_IPREC	64	/* most digits asked for with %.Nd */
+
 /* print an ordinal number */
 static char *
 o_print(va_list *ap, int flags, char *s, char c, int precision, int is_signed)
@@ -46,6 +54,11 @@ o_print(va_list *ap, int flags, char *s, char c, int precision, int is_signed)
 	unsigned long unsigned_val;
 	char *old_s = s;
 	int base;
+
+	/* The precision had no limit: %.2000d wrote 2000 digits into the
+	 * 1025 bytes of buf[], and _i_compute calls itself once a digit.
+	 */
+	if (precision > PRINT_IPREC) precision = PRINT_IPREC;
 
 	switch (flags & (FL_SHORT | FL_LONG)) {
 	case FL_SHORT:
@@ -119,7 +132,7 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 	int		i, c, width, precision, zfill, flags, between_fill;
 	int		nrchars=0;
 	const char	*oldfmt;
-	char		*s1, buf[1025];
+	char		*s1, buf[PRINT_BUF];
 
 	while (c = *fmt++) {
 		if (c != '%') {
@@ -243,8 +256,10 @@ _doprnt(register const char *fmt, va_list ap, FILE *stream)
 			if (!(flags & FL_PRECSPEC)) 
 				precision = 6;
 
-			if (precision >= sizeof(buf))
-				precision = sizeof(buf) - 1;
+			/* room for the 309 digits a double can have before
+			 * the point (it was sizeof(buf) - 1: no room) */
+			if (precision > (int) sizeof(buf) - 320)
+				precision = sizeof(buf) - 320;
 
 			flags |= FL_SIGNEDCONV;
 			s = _f_print(&ap, flags, s, c, precision);
