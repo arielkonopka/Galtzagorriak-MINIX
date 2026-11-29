@@ -529,6 +529,10 @@ $(MB)/cmd/mined/%.o: $(MROOT)/src/commands/mined/%
 $(MB)/cmd/sh/%.o: $(MROOT)/src/commands/sh/%
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -fno-data-sections -MMD -MP -c $< -o $@
+# test and [ built into the shell: the program's own source once more.
+$(MB)/cmd/sh/test.o: $(MROOT)/src/commands/simple/test.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -DSH_BUILTIN -MMD -MP -c $< -o $@
 $(MB)/cmd/reboot/%.o: $(MROOT)/src/commands/reboot/%
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
@@ -584,7 +588,7 @@ $(MB)/cmd/%.o: $(MROOT)/src/commands/simple/%.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 
-OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o)
+OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o) $(MB)/cmd/sh/test.o
 OBJS_mined = $(MINED_SRC:%=$(MB)/cmd/mined/%.o)
 OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
@@ -1495,7 +1499,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.9
+BASE_VER := 6.11
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

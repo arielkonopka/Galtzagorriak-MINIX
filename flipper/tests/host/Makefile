@@ -17,7 +17,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
-     run-tartest
+     run-tartest run-testtest
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -149,6 +149,13 @@ $(B)/tartest: $(MROOT)/src/commands/simple/tar.c $(MROOT)/include/tar.h
 	$(CC) $(CFLAGS) -fno-sanitize=bounds -w -std=gnu89 -I$(B)/tarinc \
 		-include stdlib.h -include string.h -include unistd.h \
 		-Dftime32_t='unsigned int' '-D_PROTOTYPE(f,a)=f a' $< -o $@
+
+# test(1), which is also the shell's built-in test and [.
+run-testtest: $(B)/testtest testtest.py
+	python3 -I testtest.py $(B)/testtest
+
+$(B)/testtest: $(MROOT)/src/commands/simple/test.c
+	$(CC) $(CFLAGS) -w -std=gnu89 '-D_PROTOTYPE(f,a)=f a' $< -o $@
 
 run-%: $(B)/%
 	./$<
