@@ -98,7 +98,10 @@ static void handler(int sig)
 
 /* Flash pages erased since boot (R2b.11 counters), for CI's flashcheck:
  * the whole M2 run must not erase more than flipper/flash-budget.txt. */
-static void flash_report(void)
+static unsigned char fl_mark[6];	/* the count at points of the run */
+static int fl_marks;
+
+static unsigned long flash_erased(unsigned long *inst)
 {
 	message m;
 	struct fccount fc;
@@ -106,12 +109,35 @@ static void flash_report(void)
 	m.m1_p1 = (char *) &fc;
 	m.m1_i1 = -1;			/* read only */
 	m.m1_i2 = MI_FCBUDGET;
-	if (_syscall(MM, MEMINFO, &m) != 0) {
+	if (_syscall(MM, MEMINFO, &m) != 0) return (unsigned long) -1;
+	if (inst != NULL) *inst = fc.inst_erased;
+	return fc.erased;
+}
+
+/* Remember the count here.  CI counted one page more than the budget in
+ * two runs of four of the same tree (#517) and the log's end did not say
+ * when it was erased: the report now does (start of m2test, after
+ * phase 3, the launcher, the card tests, before the package tests).
+ */
+static void flash_mark(void)
+{
+	if (fl_marks < (int) sizeof fl_mark)
+		fl_mark[fl_marks++] = (unsigned char) flash_erased(NULL);
+}
+
+static void flash_report(void)
+{
+	unsigned long inst = 0, n = flash_erased(&inst);
+	int i;
+
+	if (n == (unsigned long) -1) {
 		printf("M2 FLASH unknown\n");
 		return;
 	}
-	printf("M2 FLASH erased cache=%lu inst=%lu\n", fc.erased,
-							fc.inst_erased);
+	printf("M2 FLASH marks");
+	for (i = 0; i < fl_marks; i++) printf(" %u", fl_mark[i]);
+	printf("\n");
+	printf("M2 FLASH erased cache=%lu inst=%lu\n", n, inst);
 }
 
 /* Phase 2d (UTC, 64-bit time_t).  gmtime and mktime against known dates:
@@ -3627,6 +3653,7 @@ int main(int argc, char **argv)
 #if REALTIME_WRAP
 	wrap_test();			/* first: the wrap comes soon */
 #endif
+	flash_mark();
 	printf("m2test: pid %d, argc %d:", getpid(), argc);
 	for (i = 0; i < argc; i++) printf(" %s", argv[i]);
 	printf("\n");
@@ -3895,6 +3922,7 @@ int main(int argc, char **argv)
 	}
 
 	phase3_tests();
+	flash_mark();
 #ifdef BOARD_QEMU
 	/* libfuri core (spec R5.1): cooperative threads, queues, flags,
 	 * mutexes, semaphores, timers, records, furi_string, furi_check. */
@@ -3910,6 +3938,7 @@ int main(int argc, char **argv)
 	spectrum_test();
 	setkeys_test();
 	launcher_test();
+	flash_mark();
 	/* liblfrfid (spec R9.0.1) on the target: all 25 protocols allocate,
 	 * render and fill their T5577 blocks; the line "decoders: N B of
 	 * heap" is the R9.0.1 measurement (budget 6 KB). */
@@ -3945,12 +3974,14 @@ int main(int argc, char **argv)
 	nfc_tests();
 	gpio_tests();
 	card_tests();
+	flash_mark();
 	sflag_tests();
 	discard_tests();
 	blk_tests();
 	preempt_tests();
 	testop_tests();
 	gzupdate_test();
+	flash_mark();
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	mtpd_test();
