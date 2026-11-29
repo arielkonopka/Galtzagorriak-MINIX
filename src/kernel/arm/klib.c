@@ -47,8 +47,9 @@ u32_t *basep, *sizep;		/* region (all ops) */
  * erase or 256 bytes at a time (fcache.c).
  */
   u32_t rbar7, rasr7;
-  int r;
+  int r, inst = op & FL_INST;	/* the installer asks (mm/finst.c) */
 
+  op &= ~FL_INST;
   if (op & FL_RADIO) {		/* T30b: a CPU2 image, into the radio window */
 	op &= ~FL_RADIO;
 	if (op != FL_ERASE && op != FL_WRITE) return(EINVAL);
@@ -83,7 +84,13 @@ u32_t *basep, *sizep;		/* region (all ops) */
   {	/* the cache or the installed programs (Phase 2b); only MM calls */
 	u32_t l[HAL_FL_N], b = *basep, n = *sizep;
 
-	if (addr - b >= n) {
+	/* The installed region may reach into the cache's nominal range
+	 * (the cache gives way, R2b.1a), so the address alone does not
+	 * say whose page it is: the installer says so (FL_INST).  Its
+	 * erases then count as installs, not against the cache's daily
+	 * budget (#109: with the budget spent, installs above the
+	 * cache's nominal start failed with EIO). */
+	if (inst || addr - b >= n) {
 		hal_flash_layout(l);
 		b = l[HAL_FL_INST];
 		n = l[HAL_FL_INST_SIZE];

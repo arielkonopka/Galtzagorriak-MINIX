@@ -33,7 +33,7 @@ Last updated: 2026-11-27 (evening).
     Enhanced ATT. `ble-full` does not have them (ST's notes), and the extended stack costs
     36 KB more flash and more of SRAM2a.
 - **A way to lift the cache's daily erase budget in dev mode.** A day of many DFU flashes
-  spends the 32 pages; the day turns with the RTC's date, which is UTC.
+  spent the 32 pages (128 since 2026-11-28, and installs no longer count); the day turns with the RTC's date, which is UTC.
 
 ## Clock and calendar
 

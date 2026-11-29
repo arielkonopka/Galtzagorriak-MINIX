@@ -657,7 +657,14 @@ and nothing printed "not erased", "damaged" or a panic.
 R2b.11, the run-time cache erase budget (2026-11-15): the kernel counts
 every flash erase (`hal_fc_erase_ok`, before the erase).  An erase of
 the run-time cache is refused (ENOSPC) once today's budget is spent
-(default 32 pages: one cycle a day of the 128 KB cache).  MM then drops
+(128 pages while the system is developed, 5 planned for daily use; the
+one place to change it is `fcache_budget` in `rootfs/etc/rc.conf`).  The
+installer's erases are never the cache's, also where the installed region
+reaches into the cache's nominal range: mm/finst.c marks its flash calls
+with `FL_INST` and the kernel checks them against the installed region
+and counts them there (#109, 2026-11-28: before, an install above the
+cache's nominal start spent the cache's budget and failed with EIO once
+it was gone).  MM then drops
 the copy, and the program keeps running with its text in RAM.  The
 counts live in RTC backup registers (table above): 0 B of RAM, and a
 reboot loop cannot reset today's count.  `pkg budget [pages]` shows or
