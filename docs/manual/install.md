@@ -266,6 +266,9 @@ path, a `..` component, a name too long for `tar`, or is a link or device; packa
 package installed.
 
 A package is installed only when its setup script (`postinst`) ran and ended without an error.
+The base package's `postinst` repairs a card made earlier: it adds the lines that `/etc/rc` and
+`/etc/apps` lack (`pkg bind /bin`, the `/rom` mount, `settings apply`, Card detect), each with
+`sed` and a new file moved over the old one, and says `base: ...` for each repair it made.
 Otherwise `pkg` says why and exits 1: `pkg: NAME: postinst cannot start: REASON` (for example when
 there is no room in RAM, even after waiting 10 s) or `pkg: NAME: postinst failed: exit N` (128 + the signal number if it was killed). Then
 `pkg: NAME VERSION is not set up: pkg install FILE again`: the files are in place, and the same

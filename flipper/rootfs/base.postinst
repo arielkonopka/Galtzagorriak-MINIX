@@ -1,8 +1,9 @@
 # postinst of the base package: cards made before make base-flash (R2b.6)
 # lack the line in /etc/rc that binds the programs built into the firmware.
 grep 'pkg bind' /etc/rc >/dev/null || {
-	(echo '/^update/i'; echo '# Programs built into the firmware (make base-flash): bind them at boot.'
-	 echo 'pkg bind /bin'; echo '.'; echo 'w'; echo 'q') | ed /etc/rc >/dev/null
+	sed '/^update/i\
+# Programs built into the firmware (make base-flash): bind them at boot.\
+pkg bind /bin' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
 	if grep 'pkg bind' /etc/rc >/dev/null
 	then echo "base: /etc/rc now runs pkg bind /bin/* at boot"
 	else echo "base: could not add pkg bind to /etc/rc; run pkg install again"
@@ -22,9 +23,9 @@ test -d /rom || mkdir /rom
 test -r /dev/rom || mknod /dev/rom b 1 6 || echo "base: could not make /dev/rom"
 chmod 755 /rom
 grep '/dev/rom' /etc/rc >/dev/null || {
-	(echo '/^>\/etc\/utmp/a'; echo ''
-	 echo '# The default settings, read-only from internal flash (spec L.2).'
-	 echo 'mount /dev/rom /rom -r >/dev/null 2>&1'; echo '.'; echo 'w'; echo 'q') | ed /etc/rc >/dev/null
+	sed '/^>\/etc\/utmp/a\
+# The default settings, read-only from internal flash (spec L.2).\
+mount /dev/rom /rom -r >/dev/null 2>\&1' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
 	if grep '/dev/rom' /etc/rc >/dev/null
 	then echo "base: /etc/rc now mounts the default settings on /rom"
 	else echo "base: could not add the /rom mount to /etc/rc; run pkg install again"
@@ -67,7 +68,8 @@ do
 done
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
-	(echo '/^\[Tools:/a'; echo 'Card detect:nobody:@rfid:/bin/carddet'; echo '.'; echo 'w'; echo 'q') | ed /etc/apps >/dev/null
+	sed '/^\[Tools:/a\
+Card detect:nobody:@rfid:/bin/carddet' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
 	echo "base: the launcher now has Card detect"
 }
 # R5.6a: the base apps' lines as shipped get their icons (lines the owner
@@ -85,9 +87,9 @@ else mv /etc/apps.new /etc/apps; echo "base: the launcher's apps have icons"
 fi
 # Cards made before K.7 do not apply the system settings at boot.
 grep 'settings apply' /etc/rc >/dev/null || {
-	(echo '/^launcher &/i'
-	 echo '# The system settings (spec K.7): /etc/flipper/*.conf applied.'
-	 echo 'settings apply'; echo ''; echo '.'; echo 'w'; echo 'q') | ed /etc/rc >/dev/null
+	sed '/^launcher &/i\
+# The system settings (spec K.7): /etc/flipper/*.conf applied.\
+settings apply' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
 	if grep 'settings apply' /etc/rc >/dev/null
 	then echo "base: /etc/rc now applies the system settings at boot"
 	else echo "base: could not add settings apply to /etc/rc; run pkg install again"
