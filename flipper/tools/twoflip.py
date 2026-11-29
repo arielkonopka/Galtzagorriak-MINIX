@@ -266,9 +266,13 @@ class Minix(Port):
 		start = self.started = self.pos
 		self.write(cmd + '; echo @@R""=$?\r')
 		if body is not None:
-			for ln in body.split("\n"):
+			# a line at a time, each after the last one's echo: the
+			# console's input queue is 256 bytes (TTY_IN_BYTES), and
+			# a whole Security+ 2.0 .sub sent at once lost a byte
+			for ln in body.split("\n") + ["TFEOF"]:
 				self.write(ln + "\r")
-			self.write("TFEOF\r")
+				if ln:
+					self.wait(re.escape(ln[-12:].encode()), 2)
 		m = self.wait(rb"@@R=(\d+)(?=\D)", secs)
 		if not m:
 			self.sync()
