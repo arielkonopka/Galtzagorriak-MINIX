@@ -690,6 +690,49 @@ static void origfs_tests(void)
 	sigaction(SIGALRM, &osa, NULL);
 }
 
+/* test and [ built into the shell (the user's choice, 2026-11-29).  With
+ * a PATH that has no programs the plain forms still work, so no program
+ * was run for them; a redirected one is the program, as before: not found
+ * there, and found again with the PATH back. */
+static void shtest_tests(void)
+{
+	char buf[16];
+	int fd, st, n, ok;
+	pid_t pid;
+
+	static const char script[] =
+		"PATH=/none\nr=\n"
+		"if [ a = a ]; then r=${r}1; fi\n"
+		"if test 5 -gt 3; then r=${r}2; fi\n"
+		"if [ -f /nofile ]; then r=${r}x; fi\n"
+		"if [ -d /tmp -a -s /etc/passwd ]; then r=${r}3; fi\n"
+		"test a = b\nr=$r$?\n"
+		"[ a = a ] >/tmp/tb.red || r=${r}n\n"
+		"PATH=/bin:/usr/bin\n"
+		"[ a = a ] >/tmp/tb.red && r=${r}y\n"
+		"echo $r >/tmp/tb.out\n";
+
+	ok = (fd = creat("/tmp/tb.sh", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "/tmp/tb.sh", (char *) NULL);
+		_exit(99);
+	}
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	n = (fd = open("/tmp/tb.out", O_RDONLY)) >= 0 ? read(fd, buf, 15) : -1;
+	if (fd >= 0) close(fd);
+	buf[n > 0 ? n : 0] = '\0';
+	if (!(ok && strcmp(buf, "1231ny\n") == 0)) printf("  sh said: %s", buf);
+	check(ok && strcmp(buf, "1231ny\n") == 0,
+		"sh: test and [ are built in; a redirected one is the program");
+	(void) unlink("/tmp/tb.sh");
+	(void) unlink("/tmp/tb.out");
+	(void) unlink("/tmp/tb.red");
+}
+
 /* Part 3 of the same review: the C library. */
 static void origlibc_tests(void)
 {
@@ -4179,6 +4222,7 @@ int main(int argc, char **argv)
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	origfs_tests();
 	origlibc_tests();
+	shtest_tests();		/* runs sh: after pkg_tests, as heredoc_tests */
 	mtpd_test();
 	rpcd_test();
 #endif

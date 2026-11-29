@@ -77,6 +77,9 @@ _PROTOTYPE(void varput, (char *s, int out ));
 _PROTOTYPE(static int dotimes, (void));
 _PROTOTYPE(static int callbuiltin, (int n, struct op *t ));
 #define BEXEC	4	/* inbuilt("exec") */
+#define BTEST	20	/* inbuilt("test"); "[" is the next */
+_PROTOTYPE(static int dotest, (struct op *t ));
+_PROTOTYPE(int test_builtin, (int argc, char **argv ));
 #define VFROOM	512	/* free heap left for a vfork child's redirections */
 /* SIGINT and SIGQUIT are blocked across vfork(): the child runs in our
  * memory and sets talking = 0 there before exec, and a ^C that reached us
@@ -287,8 +290,18 @@ int *pforked;
 				;
 			return(setstatus(0));
 		}
-		else if (cp != NULL)
+		else if (cp != NULL) {
 			shcom = inbuilt(cp);
+			/* Galtzagorriak: "test" and "[" are built in (the
+			 * rc scripts call them all the time: no new process)
+			 * only as a plain command.  A built-in cannot be
+			 * redirected or put in a pipe here, and "A=b test"
+			 * would set A in this shell: those run the program
+			 * as before. */
+			if (shcom >= BTEST && (pin != NULL || pout != NULL
+					|| t->ioact != NULL || *owp != NULL))
+				shcom = 0;
+		}
 	}
 	t->words = wp;
 	f = act;
@@ -1255,6 +1268,18 @@ dotimes()
 	return(0);
 }
 
+/* test and [: src/commands/simple/test.c, the same code as the program. */
+static int
+dotest(t)
+struct op *t;
+{
+	register int n;
+
+	for (n = 0; t->words[n] != NULL; n++)
+		;
+	return(test_builtin(n, t->words));
+}
+
 /*
  * The built-in commands.  Galtzagorriak: a const table of names in flash
  * and a switch that calls the function, so the shell keeps no table of
@@ -1282,6 +1307,8 @@ static const char builtin[][9] = {
 	"login",
 	"newgrp",
 	"times",
+	"test",
+	"[",
 };
 #define NBUILTIN (sizeof(builtin)/sizeof(builtin[0]))
 
@@ -1322,6 +1349,8 @@ struct op *t;
 	case 17:	return(dologin(t));
 	case 18:	return(dologin(t));
 	case 19:	return(dotimes());
+	case BTEST:
+	case BTEST + 1:	return(dotest(t));
 	}
 	return(-1);
 }
