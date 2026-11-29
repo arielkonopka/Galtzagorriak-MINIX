@@ -164,6 +164,14 @@ While a settings screen is open it takes about 2.5 KB of RAM once its code runs 
 system copies it there after it has been opened a few times): no screen buffer, no heap, 1.5 KB
 of stack.
 
+## The Info app
+
+Info (About) shows the system name, version and uptime on its first page. Left and Right (or Up and
+Down) go on to three more: **CARD** (free of the whole space of `/`, `/usr` and `/home`; a `~` after
+a size means the count is still an estimate from the card's last mount), **RAM** (free RAM and the
+largest hole, as `free`) and **FLASH** (installed programs and their space, the text cache, the
+cache's erases today against its budget, where CPU2's flash starts). Back leaves.
+
 ## The launcher's own settings
 
 ![The settings page](img/launcher-settings.png)
