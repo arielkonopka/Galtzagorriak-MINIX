@@ -3477,6 +3477,26 @@ void hal_fc_budget(unsigned pages, unsigned upday)
  * the ROM loader and the OTP area; the 64-bit unique id (settings about,
  * spec K.7).  Anything else (holes, peripherals, CPU2's areas) is refused
  * instead of a bus fault in the MEMORY task. */
+/* The BLE stack's persistent data (bonds) in SRAM2b after our 10 KB
+ * (#540, AN5289 4.7.3, stock's ble_app_nvm: 507 words), when the stack's
+ * secure part leaves room for it (BLE full v1.20.0: 15 KB are ours), and a
+ * marker word after it: blehid loads the saved bonds there before the
+ * stack starts and sets the marker; without it the buffer starts empty.
+ * /dev/mem reads it always, writes it only until the stack started. */
+#define BLE_NVM		0x2003A800u
+#define BLE_NVM_LEN	(507u * 4)
+#define BLE_NVM_MARK	(BLE_NVM + BLE_NVM_LEN)
+#define BLE_NVM_MAGIC	0x4B455953u		/* "KEYS" */
+#define BLE_NVM_KB	((BLE_NVM + BLE_NVM_LEN + 4 - 0x20038000u + 1023) / 1024)
+static int ble_started(void);
+static int ble_nvm_room(void)
+{
+	unsigned a, b;
+
+	(void) hal_sram2_free(&a, &b);
+	return b >= BLE_NVM_KB;
+}
+
 #define RAM_RANGES	{ 0x20000000u, 0x20030000u }, \
 			{ 0x20030000u, 0x20032800u }, \
 			{ 0x20038000u, 0x2003A800u }
@@ -3515,6 +3535,9 @@ uint32_t hal_mem_span(uint32_t addr, uint32_t len, int write)
 	for (i = 0; i < sizeof ram / sizeof ram[0]; i++)
 		if ((n = span_in(addr, len, ram[i][0], ram[i][1])) != 0)
 			return n;
+	if (ble_nvm_room() && (!write || !ble_started())
+	    && (n = span_in(addr, len, BLE_NVM, BLE_NVM_MARK + 4)) != 0)
+		return n;		/* the bonds (#540) */
 	if (write) return 0;		/* flash and ROM only read */
 	ROM_SPANS
 	return 0;
@@ -4388,7 +4411,8 @@ struct cpu2_map {
 				 * then code, length, parameters */
 	uint32_t ble_up;	/* bit 0: SHCI_C2_BLE_Init was done (hal_ble_open);
 				 * bit 1: the flash activity control was
-				 * set (c2_flash_ctl) */
+				 * set (c2_flash_ctl); bit 2: the bonds are
+				 * kept in SRAM2 (SHCI_C2_Config, #540) */
 	uint16_t bh_svc;	/* BLE HID (#540): the HID service's handle, */
 	uint16_t bh_rep;	/* the keyboard report's (mouse +4, media +8), */
 	uint8_t bh_on;		/* bit k: report k's notifications are on and
@@ -4396,6 +4420,7 @@ struct cpu2_map {
 	uint8_t bh_pad[3];
 };
 static struct cpu2_map cpu2 __attribute__((section(".cpu2map"), used));
+static int ble_started(void) { return (cpu2.ble_up & 1) != 0; }
 /* SRAM2b, after the FS buffers there (.cpu2mem2, the last 832 bytes): the
  * spare BLE event buffer and the asynchronous event pool CPU2's stack
  * takes at its start (stock gives them before booting it; left NULL, the
@@ -4827,6 +4852,25 @@ int hal_ble_open(void)
 	if ((r = hal_cpu2_info(v)) == 0) return -2;
 	if (r != 1 || v[3] != 0) return -1;
 	if (cpu2.ble_up & 1) return 0;
+	/* #540: the bonds in SRAM2 (blehid saves them on the SD card), not
+	 * in CPU2's flash, when there is room: SHCI_C2_Config, before the
+	 * BLE start.  The buffer as blehid loaded it (the marker), else
+	 * empty. */
+	if (ble_nvm_room()) {
+		static const uint8_t cfg0[4] = { 0x10, 0x01, 0x02, 0x00 };
+		uint8_t cfg[16];
+		volatile uint32_t *nv = (volatile uint32_t *) BLE_NVM;
+		unsigned i;
+
+		if (*(volatile uint32_t *) BLE_NVM_MARK != BLE_NVM_MAGIC)
+			for (i = 0; i < BLE_NVM_LEN / 4; i++) nv[i] = 0;
+		*(volatile uint32_t *) BLE_NVM_MARK = 0;
+		for (i = 0; i < 16; i++) cfg[i] = i < 4 ? cfg0[i] : 0;
+		cfg[4] = (uint8_t) BLE_NVM; cfg[5] = (uint8_t) (BLE_NVM >> 8);
+		cfg[6] = (uint8_t) (BLE_NVM >> 16); cfg[7] = (uint8_t) (BLE_NVM >> 24);
+		if (hal_cpu2_shci(0xFC75, cfg, sizeof cfg, &st, 1) >= 1 && st == 0)
+			cpu2.ble_up |= 4;	/* bit 2: bonds in SRAM2 */
+	}
 	if (hal_cpu2_shci(0xFC66, bi, sizeof bi, &st, 1) < 1 || st != 0)
 		return -1;
 	cpu2.ble_up |= 1;

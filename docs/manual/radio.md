@@ -140,7 +140,8 @@ ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTA
 Flipper is then a Bluetooth keyboard, mouse and media keys. Pair it from the computer or phone
 (no PIN: it pairs like most remotes and keyboards). While a host is connected, everything that
 types or clicks over USB (Teklatua, Slides, Bad USB, `jiggle`) goes over Bluetooth instead.
-`blehid -k` or `ble down` stops it.
+`blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
+(root only), so a paired computer connects again after a restart; delete the file to forget them.
 
 `ble up` makes the Flipper visible to phones and computers. The name is the argument, else
 the line `name=...` in `/etc/ble.conf`, else `Galtzagorriak MINIX`; at most 26 characters.

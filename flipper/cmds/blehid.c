@@ -23,8 +23,10 @@
  * /dev/ble (0xF0, the HID service, the keyboard report, the reports a
  * host listens to).  Bring-up prototype: it runs in the foreground and
  * prints what the stack reports.  Root only (/dev/ble).
- * Bonds are kept by the stack in CPU2's flash for now (R15.4 wants them
- * on the SD card: a later step).
+ * Bonds (R15.4): when SRAM2 has room, the kernel has the stack keep its
+ * persistent data (bonds) in SRAM2 instead of CPU2's flash; blehid loads
+ * them from /etc/flipper/bt.keys (root, 0600) before the stack starts and
+ * saves them there after a pairing and when it ends, through /dev/mem.
  * Exit status: 0, 1 an error, 2 usage.
  */
 #include <sys/types.h>
@@ -34,6 +36,7 @@
 #include <poll.h>
 #include <string.h>
 #include <time.h>
+#include <stdio.h>
 #include <unistd.h>
 
 static int fd;
@@ -70,6 +73,12 @@ static unsigned char notif;			/* reports' notifications on */
 static int kfd = -1;				/* the FIFO "blehid -k" writes */
 
 #define FIFO	"/tmp/blehid"
+#define KEYS	"/etc/flipper/bt.keys"
+#define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
+#define NVMLEN	(507 * 4)
+#define MAGIC	0x4B455953L		/* the marker after it: loaded */
+static unsigned char nvm[NVMLEN], nvm2[NVMLEN];
+static int save_due;			/* when to save the bonds, 0: no */
 
 static void say(const char *a, const char *b)
 {
@@ -348,6 +357,7 @@ static void handle_event(unsigned char *pk, int r)
 				}
 		} else if (h == 0x0401 && r >= 9) {	/* pairing complete */
 			hex("paired, status ", pk[7]);
+			save_due = 1;
 		} else if (h == 0x0405) {		/* bond lost: rebond */
 			p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 			(void) cmd(0xFC95, p, 2, (unsigned char *) 0, 0);
@@ -361,6 +371,56 @@ static int send(int kind, const unsigned char *r)
 {
 	if (conn == 0xFFFF || !(notif & (1 << kind))) return -1;
 	return update(svc, rep[kind], r, rlen[kind]);
+}
+
+/* The bonds from the SD card into SRAM2, before the stack starts (the
+ * kernel refuses the write after that, or when SRAM2 has no room). */
+static void load_keys(void)
+{
+	int k, m;
+	long mark = MAGIC;
+
+	if ((k = open(KEYS, O_RDONLY)) < 0) return;
+	if (read(k, nvm, NVMLEN) != NVMLEN) { close(k); return; }
+	close(k);
+	if ((m = open("/dev/mem", O_WRONLY)) < 0) return;
+	if (lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
+	    && write(m, nvm, NVMLEN) == NVMLEN
+	    && write(m, (char *) &mark, 4) == 4)
+		say("bonds loaded from ", KEYS);
+	else
+		say("bonds not loaded (the stack runs already: restart)",
+		    (const char *) 0);
+	close(m);
+}
+
+/* SRAM2's bonds to the SD card if they changed: read twice, equal (the
+ * stack may be writing them; no HSEM 8 from user space), then a new file
+ * renamed over the old. */
+static void save_keys(void)
+{
+	int m, k, n;
+
+	if ((m = open("/dev/mem", O_RDONLY)) < 0) return;
+	if (lseek(m, (off_t) NVM, SEEK_SET) == (off_t) -1
+	    || read(m, nvm, NVMLEN) != NVMLEN) { close(m); return; }
+	nap(100);
+	n = lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
+	    && read(m, nvm2, NVMLEN) == NVMLEN;
+	close(m);
+	if (!n || memcmp(nvm, nvm2, NVMLEN) != 0) { save_due = 1; return; }
+	if ((k = open(KEYS, O_RDONLY)) >= 0) {
+		n = read(k, nvm2, NVMLEN);
+		close(k);
+		if (n == NVMLEN && memcmp(nvm, nvm2, NVMLEN) == 0) return;
+	}
+	if ((k = open(KEYS ".new", O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0)
+		return;
+	if (write(k, nvm, NVMLEN) == NVMLEN && close(k) == 0
+	    && rename(KEYS ".new", KEYS) == 0)
+		say("bonds saved to ", KEYS);
+	else
+		(void) unlink(KEYS ".new");
 }
 
 /* Our FIFO: a stale one (nobody reads it: ENXIO) is made again; a live
@@ -398,6 +458,7 @@ static void quit(void)
 	notif = 0;
 	tell();
 	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);
+	save_keys();
 	(void) unlink(FIFO);
 }
 
@@ -441,6 +502,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (own_fifo() < 0) return 1;
+	load_keys();
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
 		if (errno != EAGAIN || t == 60) {
 			say("cannot open /dev/ble", (const char *) 0);
@@ -456,6 +518,10 @@ int main(int argc, char **argv)
 	if (advertise() < 0) return 1;
 	for (;;) {
 		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
+		if (save_due && ++save_due > 15) {	/* ~3 s after pairing */
+			save_due = 0;
+			save_keys();
+		}
 		if (read(kfd, &c, 1) == 1) {		/* blehid -k */
 			quit();
 			return 0;
