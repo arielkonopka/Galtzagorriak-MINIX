@@ -30,9 +30,11 @@
  *		  pressed twice); Start runs the jiggle command (spec
  *		  R11.3.6) in the background, so it costs no window RAM and
  *		  goes on after Back; Stop runs jiggle -k
- *	Slides	  "Presenter pad" opens a pad window: Right and OK the next
- *		  slide (the Right arrow), Left the previous, Up F5 (start),
- *		  Down Esc (end), OK held 0.5 s B (black screen)
+ *	Slides	  "Presenter pad" opens a pad window: Up/Down the next and
+ *		  previous slide (the Right and Left arrows), Left/Right the
+ *		  volume, OK starts the show (F5), then pauses and resumes it
+ *		  (B, black screen), OK twice stops it (Esc).  "usbremote
+ *		  slides" (the launcher's Slides entry) opens this pad at once
  *
  * The last line of every page is the USB state (HIDIOCSTATE): ready, no
  * host, busy (another USB persona, R11.3.7), no access.
@@ -86,6 +88,7 @@ static const char devs[3][14] = { "/dev/hidkbd", "/dev/hidmouse",
 #define U_B		0x05		/* black screen (PowerPoint, Impress) */
 
 #define LONG_OK		500		/* ms: OK held in the pad, right click */
+#define DOUBLE_OK	400		/* ms: Slides, OK twice: stop */
 #define KMAX		48		/* the input row's text, then empty */
 
 static const char layouts[] = "en-US|de-DE";	/* the layout row */
@@ -105,6 +108,7 @@ static struct {
 	unsigned char held;		/* direction keys down, KEY bits */
 	unsigned char reps;		/* repeats of the moving key */
 	char back_down, ok_down, ok_right;
+	char showing;			/* Slides: the show was started */
 	long ok_t;			/* ticks at OK's press */
 } s;
 
@@ -310,9 +314,9 @@ static void w_main(void)
 		break;
 	case P_SLIDE:
 		gm_action("slides", "Presenter pad");
-		gm_line("Right/OK: next, Left: back,");
-		gm_line("Up: start (F5), Down: end,");
-		gm_line("hold OK: black screen");
+		gm_line("Up/Down: next/previous,");
+		gm_line("Left/Right: volume, OK: start/");
+		gm_line("pause, OK twice: stop");
 		break;
 	}
 	gm_line(state());
@@ -333,10 +337,10 @@ static void w_pad(void)
 static void w_slides(void)
 {
 	gm_win_pad("slides", "Slides", 10);
-	gm_line("Right, OK: next slide");
-	gm_line("Left: previous");
-	gm_line("Up: start  Down: end");
-	gm_line("Hold OK: black screen");
+	gm_line("Up/Down: next/previous");
+	gm_line("Left/Right: volume -/+");
+	gm_line("OK: start, pause/resume");
+	gm_line("OK twice: stop");
 	gm_line(state());
 	if (gm_show() < 0) _exit(0);
 }
@@ -519,33 +523,44 @@ static void move(void)
 	if (dx != 0 || dy != 0) mouse(0, dx, dy, 0);
 }
 
-/* key KEY press|release|repeat in the Slides pad: one key per press
- * (and per repeat of Left/Right, to step through quickly); OK held
- * LONG_OK: B, the black screen, instead of the next slide. */
+/* key KEY press|release|repeat in the Slides pad (the user's layout,
+ * 2026-11-30): Up next slide, Down previous (both repeat while held),
+ * Left/Right volume down/up, OK start the show (F5) and then pause/resume
+ * (B: black screen), OK twice within DOUBLE_OK ms stop (Esc).  A single
+ * OK waits DOUBLE_OK for a second one (main's poll timeout). */
 static void slides(const char *k, const char *what)
 {
 	int press = strcmp(what, "press") == 0, rep = strcmp(what, "repeat") == 0;
 
+	if (!press && !rep) return;
 	if (strcmp(k, "ok") == 0) {
-		if (press) {
-			s.ok_down = 1;
-			s.ok_right = 0;
-			s.ok_t = ticks();
-		} else if (rep && s.ok_down && !s.ok_right
-			   && ticks() - s.ok_t >= (LONG_OK * CLK_TCK + 999) / 1000) {
-			s.ok_right = 1;
-			key(0, U_B);
-		} else if (!press && !rep && s.ok_down) {
-			if (!s.ok_right) key(0, U_RIGHT);
+		if (!press) return;
+		if (s.ok_down) {		/* the second OK: stop */
 			s.ok_down = 0;
+			s.showing = 0;
+			key(0, U_ESC);
+		} else {
+			s.ok_down = 1;
+			s.ok_t = ticks();
 		}
 		return;
 	}
-	if (!press && !rep) return;
-	if (strcmp(k, "right") == 0) key(0, U_RIGHT);
-	else if (strcmp(k, "left") == 0) key(0, U_LEFT);
-	else if (press && strcmp(k, "up") == 0) key(0, U_F5);
-	else if (press && strcmp(k, "down") == 0) key(0, U_ESC);
+	if (strcmp(k, "up") == 0) key(0, U_RIGHT);
+	else if (strcmp(k, "down") == 0) key(0, U_LEFT);
+	else if (strcmp(k, "left") == 0) media(HID_CC_VOL_DOWN);
+	else if (strcmp(k, "right") == 0) media(HID_CC_VOL_UP);
+}
+
+/* The single OK, once DOUBLE_OK passed without a second: start, then
+ * pause and resume. */
+static void slides_ok(void)
+{
+	s.ok_down = 0;
+	if (!s.showing) {
+		key(0, U_F5);
+		s.showing = 1;
+	} else
+		key(0, U_B);
 }
 
 /* key KEY press|release|repeat in the pad. */
@@ -596,17 +611,32 @@ int main(int argc, char **argv)
 	char buf[128], ev[128], *f[GM_FIELDS];
 	unsigned char kl[HID_KL_SIZE];	/* the layout (R11.3.2) */
 
-	(void) argv;
 	s.fd[0] = s.fd[1] = s.fd[2] = -1;
 	s.rate = 10;
 	s.every = 30;
-	if (argc != 1 || gm_init(buf, sizeof buf) < 0) {
+	if (argc > 2 || (argc == 2 && strcmp(argv[1], "slides") != 0)
+	    || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, "usbremote: start Teklatua from the launcher\n", 44);
 		return 1;
 	}
 	(void) hid_kl_load(kl, HID_KL_US);
-	w_main();
+	if (argc == 2) {			/* the Slides entry: the pad */
+		s.page = P_SLIDE;
+		s.in_pad = 2;
+		w_slides();
+	} else
+		w_main();
 	for (;;) {
+		/* Slides: a lone OK is acted on when no second came in time */
+		if (s.in_pad == 2 && s.ok_down) {
+			long left = (long) DOUBLE_OK * CLK_TCK / 1000
+				    - (ticks() - s.ok_t);
+
+			if (left <= 0 || gm_wait(ev, (int) (left * 1000 / CLK_TCK)) == 0) {
+				slides_ok();
+				continue;
+			}
+		}
 		/* the clicker: a click when poll() waited 1/rate s for an
 		 * event in vain; else read() waits: 0 wakeups */
 		if (s.clicking && !s.in_pad && gm_wait(ev, 1000 / s.rate) == 0) {
@@ -633,6 +663,7 @@ int main(int argc, char **argv)
 				pad(f[1], f[2]);
 			break;
 		case GM_BACK:		/* out of the pad: all buttons up */
+			if (s.in_pad == 2 && argc == 2) return 0;
 			if (s.in_pad) {
 				s.in_pad = 0;
 				s.held = 0;
