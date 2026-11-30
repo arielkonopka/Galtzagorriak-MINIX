@@ -17,7 +17,8 @@ exec 3<&0 4>&1 </etc/apps >/etc/apps.new
 ok=yes
 while read l
 do
-	case "$l" in *:=/usr/bin/usbremote) ;; *) echo "$l" || ok=no ;; esac
+	case "$l" in *:=/usr/bin/usbremote|*:=/usr/bin/usbremote\ slides) ;;
+	*) echo "$l" || ok=no ;; esac
 done
 exec <&3 >&4 3<&- 4>&-
 if test $ok = yes && sync && mv /etc/apps.new /etc/apps

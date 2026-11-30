@@ -9,7 +9,7 @@ grows with each part:
 |---|---|---|
 | The device files | `/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, `libhid` | **in QEMU** (T28a); on the Flipper the files exist but say "not attached" until the USB part lands **(planned, T28b)** |
 | `badusb` and the **Bad USB** app | run DuckyScript files from `/ext/badusb/` | **in QEMU** (T28c); on the Flipper with the USB part **(planned, T28b)** |
-| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler pages | **in QEMU** (T28d), package `usbrem`; on the Flipper with T28b |
+| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides pages | **in QEMU** (T28d), package `usbrem`; on the Flipper with T28b |
 | `jiggle` | keeps a computer awake, runs without a window | **in QEMU** (T28e); on the Flipper with T28b |
 
 The apps never touch the USB hardware; they write reports to the device files below. That also
@@ -70,7 +70,8 @@ The first row of every page is **Page**: Left/Right turn the pages.
 | **Media** | Volume +, Volume −, Mute, Play/Pause, Next track, Previous track |
 | **Mouse** | **Mouse pad** opens the pad: the arrows move the pointer (faster the longer you hold them: 1, 2, 4, then 8 pixels a step), **OK** clicks, **OK held** half a second clicks the right button, **Back held with Up/Down** turns the wheel. **Back alone** leaves the pad |
 | **Clicker** | clicks by itself, **Rate** 1–50 clicks a second with the **Button** you choose; **Start**/**Stop**. It clicks only while this page is open |
-| **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Stop jiggle** ends it. |
+| **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse. |
+| **Slides** | **Presenter pad** turns the Flipper into a presentation remote: **Up** the next slide, **Down** the previous one, **Left**/**Right** volume down/up, **OK** starts the show (F5) and then pauses and resumes it (B, black screen), **OK twice** stops it (Esc). Back leaves the pad. The launcher's own **Slides** entry opens the pad at once. |
 
 The last line of each page tells what the USB side is doing: `USB: ready`, `USB: no cable`,
 `USB: waiting for the host`, `USB: host asleep`, `USB busy: another persona` (the canary or a
@@ -87,6 +88,7 @@ all day next to your other apps:
 jiggle &              every 30 s a 1-pixel square: right, down, left, up
 jiggle -i 60 &        every 60 s (1 to 3600)
 jiggle -p zero &      a report that does not move the pointer at all
+jiggle -p numlock &   Num Lock pressed twice (a keyboard, not a mouse; the lock ends as it was)
 jiggle -k             stop it
 ```
 

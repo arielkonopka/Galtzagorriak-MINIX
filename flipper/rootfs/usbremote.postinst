@@ -16,9 +16,11 @@ do
 done
 exec </etc/apps
 a=no
+b=no
 while read l
 do
 	case "$l" in *:=/usr/bin/usbremote) a=yes ;; esac
+	case "$l" in *:=/usr/bin/usbremote\ slides) b=yes ;; esac
 done
 exec <&3 3<&-
 test $u = yes || {
@@ -28,4 +30,8 @@ test $u = yes || {
 test $a = yes || {
 	echo 'Teklatua:usbremote:@usb:=/usr/bin/usbremote' >> /etc/apps
 	echo "usbremote: the launcher now has Teklatua"
+}
+test $b = yes || {
+	echo 'Slides:usbremote:@usb:=/usr/bin/usbremote slides' >> /etc/apps
+	echo "usbremote: the launcher now has Slides (presentation remote)"
 }
