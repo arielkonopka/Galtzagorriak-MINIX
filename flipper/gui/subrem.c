@@ -98,48 +98,65 @@ static char *trim(char *s)
 	return s;
 }
 
+/* Take one map line (NUL-terminated, trimmed of its newline) into the slots. */
+static int map_line(char *p)
+{
+	char *val;
+	int i, got = 0;
+
+	val = strchr(p, ':');
+	if (val == NULL) return 0;
+	*val++ = 0;
+	val = trim(val);
+	for (i = 0; i < NKEY; i++) {
+		if (strcmp(p, keytag[i]) == 0) {
+			strncpy(path[i], val, PATHMAX - 1);
+			if (val[0]) got++;
+		} else {
+			char lt[12];	/* "UPLABEL".."RIGHTLABEL" + NUL */
+			int n = (int) strlen(keytag[i]);
+
+			memcpy(lt, keytag[i], n);
+			memcpy(lt + n, "LABEL", 6);
+			/* stock's short form too: ULABEL DLABEL LLABEL RLABEL */
+			if (strcmp(p, lt) == 0 || (i != 4 && p[0] == keytag[i][0]
+			    && strcmp(p + 1, "LABEL") == 0))
+				strncpy(label[i], val, LABELMAX - 1);
+		}
+	}
+	return got;
+}
+
 /* Read the map file into path[]/label[]; return the number of keys with a
- * file, or -1 if the file cannot be read. */
+ * file, or -1 if the file cannot be read.  The file is read in pieces and
+ * handled line by line, so its length does not matter; a line longer than
+ * the line buffer is cut (its tail is dropped). */
 static int load_map(const char *file)
 {
-	int fd, i, got = 0;
-	char buf[256], *p, *nl, *val;
-	int len = 0, used = 0;
+	int fd, i, got = 0, n, ll = 0, skip = 0;
+	char chunk[64], line[PATHMAX + 32];
 
 	for (i = 0; i < NKEY; i++) { path[i][0] = 0; label[i][0] = 0; }
 	if ((fd = open(file, O_RDONLY)) < 0) return -1;
-	/* read the whole small file, then walk it line by line */
-	len = (int) read(fd, buf, sizeof buf - 1);
-	close(fd);
-	if (len < 0) return -1;
-	buf[len] = 0;
-	for (p = buf; p < buf + len; p = nl + 1) {
-		nl = strchr(p, '\n');
-		if (nl == NULL) nl = buf + len;
-		else *nl = 0;
-		val = strchr(p, ':');
-		if (val == NULL) { if (nl == buf + len) break; continue; }
-		*val++ = 0;
-		val = trim(val);
-		for (i = 0; i < NKEY; i++) {
-			if (strcmp(p, keytag[i]) == 0) {
-				strncpy(path[i], val, PATHMAX - 1);
-				if (val[0]) got++;
-			} else {
-				char lt[8];	/* "ULABEL".."OKLABEL" */
-				int n = (int) strlen(keytag[i]);
-
-				if (n + 5 < (int) sizeof lt) {
-					memcpy(lt, keytag[i], n);
-					memcpy(lt + n, "LABEL", 6);
-					if (strcmp(p, lt) == 0)
-						strncpy(label[i], val, LABELMAX - 1);
-				}
-			}
+	while ((n = (int) read(fd, chunk, sizeof chunk)) > 0) {
+		for (i = 0; i < n; i++) {
+			if (chunk[i] == '\n') {
+				line[ll] = 0;
+				if (!skip) got += map_line(line);
+				ll = 0;
+				skip = 0;
+			} else if (ll < (int) sizeof line - 1)
+				line[ll++] = chunk[i];
+			else
+				skip = 1;
 		}
-		if (nl == buf + len) break;
 	}
-	(void) used;
+	close(fd);
+	if (n < 0) return -1;
+	if (ll > 0 && !skip) {		/* last line without a newline */
+		line[ll] = 0;
+		got += map_line(line);
+	}
 	return got;
 }
 
@@ -190,6 +207,8 @@ static void w_run(const char *title)
 	run_lines(&run);
 	if (run.status > 0)
 		gm_line("(not sent)");
+	else if (run.status == 0)
+		gm_line("sent");
 	gm_show();
 }
 
