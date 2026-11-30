@@ -86,7 +86,9 @@ the value of the row under the cursor, OK on a time or days row edits it field b
 a label row opens the keyboard. The hint line at the bottom says what the keys do on that row.
 Back goes back one screen; on the list it closes Ordua, which then takes no RAM at all.
 
-**List:** **Desk clock**, **+ New alarm** (not shown once there are 14 alarms), then your alarms
+**List:** the first row is **Desk clock**, or, while an alarm is on, when the next one rings
+(`Next today 11:10`, `Next Mon 11:00`): after saving you see at once that an alarm set for
+weekdays only will ring on Monday. Then **+ New alarm** (not shown once there are 14 alarms), then your alarms
 with their time, label and days (`MTWTF--`), `once` or `off`. OK edits one.
 
 **Edit form:**
@@ -164,9 +166,11 @@ never looks at it; switching it on moves it back to `/var/timers/alarm-N`. Ordua
 `alarm-1` to `alarm-14`.
 
 **Desk clock:** the launcher draws a large clock and keeps it to the minute; Ordua gives the two
-lines under it: the next alarm (`Next 07:00`, or `Next Tue 07:00` when it is more than a day
-away; `No alarm on`) and its label. Ordua sleeps meanwhile (no wake-ups). Back returns to the
-list. The backlight follows the system setting (Settings → Display).
+lines under it: the next alarm (`Next today 07:00`, or `Next Tue 07:00` when it is on another day;
+`No alarm on`) and its label. Ordua sleeps meanwhile (no wake-ups). Back returns to the
+list. The backlight follows the system setting (Settings → Display). When an alarm has rung
+over the desk clock, the clock is drawn again at once when the alarm screen goes (it used to
+show the old time until the next minute).
 The time is in seven-segment digits. The desk clock can also be the launcher's lock screen
 (Settings → Auto off → `Lock clock: desk clock`): the launcher then opens Ordua at the desk clock
 when it locks, and only Back, OK, Back in a row leave it.

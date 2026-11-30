@@ -2885,7 +2885,9 @@ PRIVATE void fg_release()
 /* R7b.2: the alert is done (FGIOCRELEASE, or it exited): the preempted
  * foreground app gets the screen and the buttons back, the parked reader
  * an empty read (redraw, read again).  The alert puts the old picture
- * back itself before it releases. */
+ * back itself before it releases.  The returning foreground that waits in
+ * poll() (the desktop's clock) also gets one empty event (key 0, up) so it
+ * wakes and draws again: the frames it sent meanwhile were dropped (#503). */
   int prev = fg_pre & PRE_FG ? (fg_pre & PRE_SLOT) - 1 : -1, p;
 
   if (prev >= 0 && (proc_addr(prev)->p_flags & P_SLOT_FREE)) prev = -1;
@@ -2894,6 +2896,16 @@ PRIVATE void fg_release()
   last_buttons = (last_buttons & ~(FG_BITS | FG_LONG | FG_KILL | GE_OFF))
 					| (unsigned) (prev + 1) << 16;
   unlock();
+  if (prev >= 0) {
+	lock();
+	if ((u8_t) (ev_head - ev_tail) < NEVENTS) {
+		ev_key[ev_head % NEVENTS] = 0;
+		ev_down[ev_head % NEVENTS] = 0;
+		ev_head++;
+	}
+	unlock();
+	if (rd_waiting || (sel_wait & SEL_RD)) interrupt(PRINTER);
+  }
   if (pre_rd != 0) {
 	p = pre_rd - 1;
 	pre_rd = 0;
