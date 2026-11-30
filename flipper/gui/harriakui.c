@@ -4,18 +4,18 @@
  *
  * The rules are src/lib/harriak (host-tested, pure logic).  This file
  * draws the 64 x 128 picture ("visual" coordinates) through one pixel
- * function that turns it a quarter, so the screen's right edge is the
- * game's top: hold the Flipper with its screen end to the left (rotated
- * counter-clockwise).  The buttons turn with it, so they sit where the
+ * function that turns it a quarter, so the screen's left edge is the
+ * game's top: hold the Flipper with its screen end to the right (rotated
+ * clockwise; the user's choice 2026-11-30, #535: it was the other way).  The buttons turn with it, so they sit where the
  * thumb expects them:
  *
- *	Up / Down	move the stone left / right
- *	Right		turn it
- *	Left		let it fall one row (soft drop)
+ *	Up / Down	move the stone right / left
+ *	Left		turn it
+ *	Right		let it fall one row (soft drop)
  *	OK		drop it all the way
  *	Back		leave
  *
- * Up, Down and Left repeat while held.  A tick every har_period_ms()
+ * Up, Down and Right repeat while held.  A tick every har_period_ms()
  * lowers the stone.  Not a window app: it draws pixels (about 2 KB of RAM
  * and the frame buffer, only while it runs).  No files, no flash writes.
  */
@@ -56,11 +56,11 @@ static void seed_init(void)
 	if (seed == 0) seed = 0x1234567u;
 }
 
-/* A pixel of the upright picture: its top is the screen's right edge, its
- * left the screen's top. */
+/* A pixel of the upright picture: its top is the screen's left edge, its
+ * left the screen's bottom. */
 static void vpix(int vx, int vy, int on)
 {
-	gui_pixel(GUI_W - 1 - vy, vx, on);
+	gui_pixel(vy, GUI_H - 1 - vx, on);
 }
 
 static void vfill(int x0, int y0, int x1, int y1, int on)
@@ -179,7 +179,7 @@ int main(void)
 
 	if (gui_open() < 0) return 1;
 	memset(&in, 0, sizeof in);
-	in.rep = KEY_UP | KEY_DOWN | KEY_LEFT;
+	in.rep = KEY_UP | KEY_DOWN | KEY_RIGHT;
 	in.rep_ms = 110;
 	seed_init();
 	har_init(&game, rng, 0);
@@ -199,10 +199,10 @@ int main(void)
 			}
 			continue;
 		}
-		if (k == KEY_UP) har_move(&game, -1);
-		else if (k == KEY_DOWN) har_move(&game, 1);
-		else if (k == KEY_RIGHT) har_rotate(&game);
-		else if (k == KEY_LEFT) har_step(&game);
+		if (k == KEY_UP) har_move(&game, 1);
+		else if (k == KEY_DOWN) har_move(&game, -1);
+		else if (k == KEY_LEFT) har_rotate(&game);
+		else if (k == KEY_RIGHT) har_step(&game);
 		else if (k == KEY_OK) har_drop(&game);
 		if (k != 0 || now() >= next) {
 			if (k == 0) har_step(&game);	/* the clock */
