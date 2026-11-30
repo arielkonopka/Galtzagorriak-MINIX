@@ -2052,6 +2052,14 @@ message *m_ptr;
 	if (m_ptr->m_type == DEV_WRITE) {
 		if (count < 4 || count > (int) sizeof(pk)) return(EINVAL);
 		phys_copy(user, vir2phys(pk), (phys_bytes) count);
+		if (pk[0] == 0xF0 && count == 6) {	/* blehid (#540): the
+			 * HID service, the keyboard report, which reports a
+			 * host listens to; the HID files' state changes */
+			hal_ble_hid(pk[1] | pk[2] << 8, pk[3] | pk[4] << 8,
+								pk[5]);
+			hid_event(HAL_HID_EV_STATE);
+			return(count);
+		}
 		if (pk[0] != 0x01 || pk[3] != count - 4) return(EINVAL);
 		n = hal_cpu2_hci(pk[1] | pk[2] << 8, pk + 4, pk[3], pk, 1);
 		return(n == -1 ? ENXIO : n < 1 ? EIO : count);

@@ -743,6 +743,10 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	return 0;
 }
 
+void hal_ble_hid(unsigned svc, unsigned rep, unsigned on) { (void) svc; (void) rep; (void) on; }
+int hal_ble_hid_on(void) { return 0; }
+int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n) { (void) kind; (void) rep; (void) n; return -1; }
+
 int hal_hid_fake(uint32_t st)
 {
 	hid_st = st & (0xFF0000u | HAL_HID_ATTACHED | HAL_HID_CONFIGURED

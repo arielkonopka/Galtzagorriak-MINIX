@@ -135,6 +135,15 @@ ble scan [SECS]    listen for SECS seconds (10) and write the reports as HCI eve
 ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTAG)
 ```
 
+**As a Bluetooth keyboard (#540).** Settings > Bluetooth > **keyboard** (or `hid=yes` with
+`start=yes` in `/etc/ble.conf`) starts `blehid` at boot instead of the plain advertising: the
+Flipper is then a Bluetooth keyboard, mouse and media keys. Pair it from the computer or phone
+(no PIN: it pairs like most remotes and keyboards). While a host is connected, everything that
+types or clicks over USB (Teklatua, Slides, Bad USB, `jiggle`) goes over Bluetooth instead.
+`blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
+(root only), so a paired computer connects again after a restart. **Settings > Bluetooth > Paired**
+lists them (by address) and forgets one or all (`blehid -f N` or `blehid -f all` from a shell).
+
 `ble up` makes the Flipper visible to phones and computers. The name is the argument, else
 the line `name=...` in `/etc/ble.conf`, else `Galtzagorriak MINIX`; at most 26 characters.
 It advertises once a second: `-i MS` (20 to 10240), else a line `interval=MS` in

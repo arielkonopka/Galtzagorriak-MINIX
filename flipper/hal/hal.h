@@ -389,6 +389,12 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 int hal_hid_fake(uint32_t st);
 int hal_hid_line(uint32_t *hash);
 void hid_event(unsigned what);		/* the kernel's; interrupt level */
+/* BLE HID (#540): blehid's report handles and which reports a connected
+ * host listens to (bit 0 keyboard, 1 mouse, 2 media); hal_hid_send()
+ * sends over BLE when the bit is on, else over USB. */
+void hal_ble_hid(unsigned svc, unsigned rep, unsigned on);
+int hal_ble_hid_on(void);
+int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 
 #ifdef BOARD_QEMU
 /* The MTP test line (spec R10.4, T29a), QEMU only: CMSDK UART1, QEMU's

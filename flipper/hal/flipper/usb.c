@@ -628,6 +628,9 @@ uint32_t hal_hid_state(void)
 {
 	uint32_t st = 0;
 
+	if (hal_ble_hid_on())		/* a Bluetooth host listens (#540) */
+		return HAL_HID_ATTACHED | HAL_HID_CONFIGURED
+			| (uint32_t) hid_led << 16;
 	if (started) st |= HAL_HID_ATTACHED;
 	if (configured) st |= HAL_HID_CONFIGURED;
 	if (started == 2) st |= HAL_HID_SUSPENDED;
@@ -639,6 +642,7 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	uint8_t pkt[HID_SZ];
 	uint32_t s, spin;
 
+	if (hal_ble_hid_send(kind, rep, n) == 0) return 0;	/* #540 */
 	if (kind > HAL_HID_CONS || n + 1 > HID_SZ || !configured
 						|| started != 1) return -1;
 	pkt[0] = (uint8_t) (kind == HAL_HID_KBD ? RID_KBD
