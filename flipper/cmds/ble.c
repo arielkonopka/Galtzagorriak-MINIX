@@ -1,9 +1,12 @@
 /* ble - start and use the Bluetooth LE stack on CPU2 (T30b, issue #390).
  *
- *	ble up [NAME]	start the stack (opening /dev/ble does it), set the
- *			address, and advertise under NAME: the argument,
- *			else "name=..." in /etc/ble.conf, else
- *			"Galtzagorriak MINIX" (26 characters at most)
+ *	ble up [-i MS] [NAME]	start the stack (opening /dev/ble does it),
+ *			set the address, and advertise under NAME: the
+ *			argument, else "name=..." in /etc/ble.conf, else
+ *			"Galtzagorriak MINIX" (26 characters at most),
+ *			every MS milliseconds: -i, else "interval=..." in
+ *			/etc/ble.conf, else 1000 (stock's slow rate; 100
+ *			draws about twice the battery of BLE off, 2026-11-29)
  *	ble down	stop advertising
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
  *			stack reports, as HCI events, to standard output:
@@ -30,6 +33,7 @@
 #include <unistd.h>
 
 #define NAME_MAX_BLE	26
+#define ADV_MS		1000		/* the default advertising interval */
 static int fd;
 
 static void say(const char *s)
@@ -93,28 +97,42 @@ static int step(const char *what, unsigned op, const unsigned char *par, int n)
 	return -1;
 }
 
-static void conf_name(char *name)
+static void conf(char *name, int *ms)
 {
-	char b[80];
-	int f, n, i;
+	char b[120];
+	int f, n, i, j;
 
 	if ((f = open("/etc/ble.conf", O_RDONLY)) < 0) return;
 	n = read(f, b, sizeof b - 1);
 	close(f);
-	if (n < 6 || strncmp(b, "name=", 5) != 0) return;
-	for (i = 5; i < n && b[i] != '\n' && i - 5 < NAME_MAX_BLE; i++)
-		name[i - 5] = b[i];
-	if (i > 5) name[i - 5] = 0;
+	if (n <= 0) return;
+	b[n] = 0;
+	for (i = 0; i < n; i = j + 1) {
+		for (j = i; j < n && b[j] != '\n'; j++) ;
+		b[j] = 0;
+		if (strncmp(b + i, "name=", 5) == 0 && b[i + 5] != 0
+				&& strlen(b + i + 5) <= NAME_MAX_BLE)
+			strcpy(name, b + i + 5);
+		else if (strncmp(b + i, "interval=", 9) == 0)
+			*ms = atoi(b + i + 9);
+	}
 }
 
-static int up(const char *arg)
+static int up(const char *arg, const char *ims)
 {
 	char name[NAME_MAX_BLE + 1];
 	unsigned char p[48], u[8];
-	int f, l;
+	int f, l, ms = ADV_MS;
+	unsigned iv;
 
 	strcpy(name, "Galtzagorriak MINIX");
-	conf_name(name);
+	conf(name, &ms);
+	if (ims != (char *) 0) ms = atoi(ims);
+	if (ms < 20 || ms > 10240) {
+		say("the interval: 20 to 10240 ms");
+		return 1;
+	}
+	iv = (unsigned) ms * 8 / 5;		/* units of 0.625 ms */
 	if (arg != (char *) 0) {
 		if (strlen(arg) > NAME_MAX_BLE || arg[0] == 0) {
 			say("the name: 1 to 26 characters");
@@ -140,7 +158,8 @@ static int up(const char *arg)
 	p[0] = 0x0F; p[1] = 0; p[2] = (unsigned char) l;	/* every role */
 	if (step("GAP", 0xFC8A, p, 3) < 0) return 1;
 	p[0] = 0;				/* connectable, undirected */
-	p[1] = 0xA0; p[2] = 0; p[3] = 0xA0; p[4] = 0;	/* every 100 ms */
+	p[1] = (unsigned char) iv; p[2] = (unsigned char) (iv >> 8);
+	p[3] = p[1]; p[4] = p[2];		/* every ms milliseconds */
 	p[5] = 0; p[6] = 0;			/* public address, no filter */
 	p[7] = (unsigned char) (l + 1);
 	p[8] = 0x09;				/* the complete local name */
@@ -278,12 +297,21 @@ int main(int argc, char **argv)
 {
 	int t;
 
+	char *ims = (char *) 0;
+
+	if (argc >= 4 && strcmp(argv[1], "up") == 0
+				&& strcmp(argv[2], "-i") == 0) {
+		ims = argv[3];
+		argv[3] = argv[1];		/* drop "-i MS": up [NAME] */
+		argv += 2;
+		argc -= 2;
+	}
 	if (argc < 2 || argc > 4
 	    || (strcmp(argv[1], "up") != 0 && strcmp(argv[1], "down") != 0
 		&& strcmp(argv[1], "scan") != 0 && strcmp(argv[1], "beep") != 0)
 	    || (argc == 3 && argv[1][0] == 'd')
 	    || (argc == 4 && argv[1][0] != 'b')) {
-		say("usage: ble up [NAME] | down | scan [SECS] | beep [NAME [SECS]]");
+		say("usage: ble up [-i MS] [NAME] | down | scan [SECS] | beep [NAME [SECS]]");
 		return 2;
 	}
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
@@ -295,7 +323,7 @@ int main(int argc, char **argv)
 		}
 		nap(50);
 	}
-	if (argv[1][0] == 'u') return up(argc == 3 ? argv[2] : (char *) 0);
+	if (argv[1][0] == 'u') return up(argc == 3 ? argv[2] : (char *) 0, ims);
 	if (argv[1][0] == 'b') {
 		t = argc == 4 ? atoi(argv[3]) : 3;
 		return beep(argc >= 3 ? argv[2] : "iTAG",

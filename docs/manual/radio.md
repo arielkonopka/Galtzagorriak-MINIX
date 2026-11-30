@@ -127,7 +127,7 @@ restart it goes on by itself (the job is the file `/etc/radio.todo`) and the con
 ### Bluetooth LE: `ble`
 
 ```
-ble up [NAME]      (root) start the stack and advertise under NAME
+ble up [-i MS] [NAME]   (root) start the stack and advertise under NAME every MS ms
 ble down           stop advertising
 ble scan [SECS]    listen for SECS seconds (10) and write the reports as HCI events
 ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTAG)
@@ -135,6 +135,9 @@ ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTA
 
 `ble up` makes the Flipper visible to phones and computers. The name is the argument, else
 the line `name=...` in `/etc/ble.conf`, else `Galtzagorriak MINIX`; at most 26 characters.
+It advertises once a second: `-i MS` (20 to 10240), else a line `interval=MS` in
+`/etc/ble.conf`. Shorter makes a phone find it sooner and costs battery: on the bench, about
+4.6 mA on battery at 1000 ms against about 6.7 mA at 100 ms (the gauge's average, 2026-11-30).
 It lasts until the next restart. Nothing can connect to the Flipper yet; the Flipper itself
 can connect to a key finder (`ble beep`).
 
