@@ -133,7 +133,7 @@ OK: /home/flipper/subghz/bell.sub
 OKLABEL: Doorbell
 ```
 
-`xLABEL` lines are the names shown; `xBUTTON` lines of multi-button files are ignored (the file
+A map may be of any length. `xLABEL` lines (`ULABEL`, `DLABEL`, `LLABEL`, `RLABEL`, `OKLABEL`; the long forms `UPLABEL`, `RIGHTLABEL`... also work) are the names shown; after a send that worked the window ends with `sent` (`(not sent)` when it failed); `xBUTTON` lines of multi-button files are ignored (the file
 is sent as it is). The launcher list shows every `*.txt` map; open one to get the remote pad. No
 map or `.sub` files are shipped (spec D.3): drop your own on the card.
 

@@ -354,7 +354,7 @@ Snake:nobody:@game:=/bin/snakeui
 Archive:nobody:@file:=/bin/archive
 ```
 
-The launcher holds at most 20 entries (folders count). The list shipped with the system has six
+The launcher holds at most 32 entries (folders count). The list shipped with the system has six
 apps and the two folders `Tools` and `System` on the top level; if your SD card has an older flat
 `/etc/apps`, it keeps working as it is, and you can copy `/rom/etc/apps` over it to get the folders.
 

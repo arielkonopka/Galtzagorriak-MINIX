@@ -22,8 +22,8 @@ runs.
 ## Harriak
 
 **Harriak** (Basque for "the stones") is an original falling-block puzzle, in the `Games/` folder.
-It is played **upright**: hold the Flipper on its side, **screen end to the left** (turned a quarter
-counter-clockwise), and the picture stands up, 64 pixels wide and 128 tall. A stone falls into a tall
+It is played **upright**: hold the Flipper on its side, **screen end to the right** (turned a quarter
+clockwise), and the picture stands up, 64 pixels wide and 128 tall. A stone falls into a tall
 pit, 10 cells wide and 24 high; you slide and turn it so that it lands without gaps, and every
 **full row disappears** while the rows above fall down. The game is over when the next stone has no
 room at the top.
@@ -38,9 +38,9 @@ happens:
 
 | Button | Does |
 |---|---|
-| Up / Down | move the stone left / right (holding repeats) |
-| Right | turn it a quarter clockwise (near a wall it slides one cell if that helps) |
-| Left | let it fall one row (holding it is the soft drop) |
+| Up / Down | move the stone right / left (holding repeats) |
+| Left | turn it a quarter clockwise (near a wall it slides one cell if that helps) |
+| Right | let it fall one row (holding it is the soft drop) |
 | OK | drop it all the way down |
 | Back | leave the game |
 
@@ -52,8 +52,8 @@ two rows are worth four times one. Every four cleared rows the level goes up and
 fall faster: 450 ms a row at level 0, down to 100 ms. After **AMAIERA!** (the end), **OK** starts
 a new game; there is no high score kept, because nothing is written.
 
-Example: a bar lies flat on the floor and a corner is falling. Turn it with **Right** until its
-long side is down, press **Up** twice to slide it left, **OK**: if the row is full, the score
+Example: a bar lies flat on the floor and a corner is falling. Turn it with **Left** until its
+long side is down, press **Down** twice to slide it left, **OK**: if the row is full, the score
 jumps by 10 and the stones above come down a row.
 
 Harriak is about 2.3 KB of program on the card (loaded into RAM only while it runs) and about

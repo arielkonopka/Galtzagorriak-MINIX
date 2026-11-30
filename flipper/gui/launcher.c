@@ -60,7 +60,7 @@
 #include "desktop.h"
 #include "launcher_stock.h"
 
-#define MAXAPPS	20		/* with the folder entries (#461) */
+#define MAXAPPS	32		/* with the folder entries (#461); the masks below are 32 bits */
 #define MAXARGS	8
 #define CMDMAX	APP_CMDMAX
 #define ROW_Y(i)	(7 + (i) * 6)
@@ -77,7 +77,11 @@ struct app {
 	char *label;
 	char *user;
 	char *cmd;
-} apps[MAXAPPS];
+};
+/* Only the label's address is kept per entry (#537: 12 B each, 20 entries,
+ * hid every app after the 20th); the user and command follow it in the
+ * block, so app_at() finds them. */
+static char *alabel[MAXAPPS];
 int napps;
 static char fsck_err;	/* /etc/rc found errors on the card (spec N.3) */
 static unsigned long has_icon, has10;	/* 32 bits: MAXAPPS */
@@ -118,9 +122,20 @@ static unsigned char dk_new;		/* notifications in the last desk_read */
 static char clock_shown;		/* the frame on the LCD has the time */
 static time_t shown_min;		/* and this minute (time() / 60) */
 
-#define ICON(i)	((unsigned char *) apps[i].label - ICON_H)
-#define ICON10(i) ((unsigned char *) apps[i].label - ICON10_B \
+#define ICON(i)	((unsigned char *) alabel[i] - ICON_H)
+#define ICON10(i) ((unsigned char *) alabel[i] - ICON10_B \
 		   - (has_icon & (1UL << (i)) ? ICON_H : 0))
+
+/* Entry i's three strings (they lie one after the other in its block). */
+static struct app app_at(int i)
+{
+	struct app a;
+
+	a.label = alabel[i];
+	a.user = a.label + strlen(a.label) + 1;
+	a.cmd = a.user + strlen(a.user) + 1;
+	return a;
+}
 
 static void free_apps(void)
 {
@@ -128,7 +143,7 @@ static void free_apps(void)
 		napps--;
 		free(HAS10(napps) ? (char *) ICON10(napps)
 		     : has_icon & (1UL << napps) ? (char *) ICON(napps)
-		     : apps[napps].label);
+		     : alabel[napps]);
 	}
 	has_icon = has10 = isdir = 0;
 }
@@ -178,9 +193,9 @@ static int add_app(const struct app_fields *a, int dir, int grp)
 	}
 	if (dir) isdir |= 1UL << napps;
 	agrp[napps] = (unsigned char) grp;
-	apps[napps].label = strcpy(m, a->label);
-	apps[napps].user = strcpy(m + la + 1, a->user);
-	apps[napps].cmd = strcpy(m + la + lu + 2, a->cmd);
+	alabel[napps] = strcpy(m, a->label);
+	strcpy(m + la + 1, a->user);
+	strcpy(m + la + lu + 2, a->cmd);
 	napps++;
 	return 0;
 }
@@ -420,7 +435,7 @@ static void page_row(int pg, int i, int y, int inv)
 		char lb[28];
 		int a = view(i);
 
-		strcpy(lb, apps[a].label);
+		strcpy(lb, alabel[a]);
 		if (ISDIR(a)) strcat(lb, "/");		/* a folder (#461) */
 		if (opt & OPT_ICONS) {
 			if (has_icon & (1UL << a))
@@ -437,9 +452,9 @@ static void stock_app(int i, struct stock_row *r)
 {
 	int a = view(i);
 
-	r->label = apps[a].label;
+	r->label = alabel[a];
 	if (ISDIR(a)) {				/* a folder (#461) */
-		strcpy(r->text, apps[a].label);
+		strcpy(r->text, alabel[a]);
 		strcat(r->text, "/");
 		r->label = r->text;
 	}
@@ -633,7 +648,7 @@ static void draw(int pg, int sel, int top, const char *note)
 	int vis = GUI_ROWS - 1 - hints, n = page_rows(pg), i, y;
 	const char *title = fsck_err && pg == PG_APPS
 				? "CARD HAS ERRORS: RUN FSCK"
-				: pg == PG_APPS && cur != 0 ? apps[cur - 1].label
+				: pg == PG_APPS && cur != 0 ? alabel[cur - 1]
 				: p->title;
 
 	if (STOCK_PG(pg)) {
@@ -783,10 +798,14 @@ static char *run_arg(struct app *ap, char *extra)
 				       (opt & OPT_LOG) != 0, extra);
 			if (!win_next(&l, &f) || extra != NULL) return note;
 			for (i = 0; i < napps; i++)
-				if (strcmp(apps[i].label, l) == 0
-				    && apps + i != ap && !ISDIR(i)) break;
+				if (strcmp(alabel[i], l) == 0
+				    && alabel[i] != ap->label && !ISDIR(i)) break;
 			if (i == napps) return "no such app";
-			if ((note = run_arg(&apps[i], f)) != NULL) return note;
+			{
+				struct app nx = app_at(i);
+
+				if ((note = run_arg(&nx, f)) != NULL) return note;
+			}
 		}
 	}
 	win_reap(1);			/* a closed window app still alive */
@@ -991,12 +1010,14 @@ static void lock_screen(struct gui_in *in)
 	 * itself, the screen below stays, with the time in segment digits. */
 	if (lock_big) {
 		struct passwd *pw;
+		struct app al;
 
 		for (k = 0; k < napps; k++)
-			if (!ISDIR(k) && strcmp(apps[k].cmd, "=/usr/bin/alarm") == 0)
+			if (!ISDIR(k) && (al = app_at(k),
+			    strcmp(al.cmd, "=/usr/bin/alarm") == 0))
 				break;
-		if (k < napps && (pw = getpwnam(apps[k].user)) != NULL
-		    && win_run(apps[k].label, apps[k].cmd + 1, pw, WIN_LOCKED,
+		if (k < napps && (pw = getpwnam(al.user)) != NULL
+		    && win_run(al.label, al.cmd + 1, pw, WIN_LOCKED,
 			       "-c") == win_unlocked)
 			return;
 	}
@@ -1143,7 +1164,11 @@ int main(int argc, char **argv)
 				sel = was2 < nview ? was2 : 0;
 				top = 0;
 			} else if (k == KEY_OK && nview > 0) {
-				note = run(&apps[view(sel)]);
+				{
+					struct app sa = app_at(view(sel));
+
+					note = run(&sa);
+				}
 				note_t = now_ticks();
 				memset(&in, 0, sizeof in);	/* the app had them */
 				load_conf(conf_file);
