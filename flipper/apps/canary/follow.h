@@ -40,6 +40,8 @@ int flw_seen(const struct flw_rule *r, struct flw *f,
 					unsigned long id, unsigned long now);
 /* Forget devices not seen for 2 * span. */
 void flw_expire(const struct flw_rule *r, struct flw *f, unsigned long now);
+/* Has this device crossed the rule (and is it still remembered)? */
+int flw_is_flagged(const struct flw *f, unsigned long id);
 /* The number of flagged devices. */
 int flw_flagged(const struct flw *f);
 

@@ -19,13 +19,27 @@ these is kept as raw timings (at most 1024, as stock).
   `Bolumena_gora`); Back skips it. A name already used in the remote is refused. All buttons go
   into the one file `/home/flipper/infrared/NAME.ir`. Back at the "point the remote" screen ends
   learning. You can rename the file later in the Archive app (Infrared tab, Name).
-  **Library match:** after the fourth button you learn (known protocols only, not RAW), the app
-  looks in the six universal databases. If three or four of your buttons are in one of them, it
-  asks `In library: TVs`, with **Use library** and **Keep mine**. Use library adds the other
-  buttons of that library remote (same protocol and address) to your remote, under the library's
-  names; your own names stay. It asks once per learning session. The databases are read one
-  signal at a time, so it takes a few seconds and no memory; without the databases in
-  `assets`, nothing is offered.
+  **Library match:** after the fourth button you learn (known protocols only, not RAW), the
+  app looks in two places, once per learning session, and shows `Looking in the library...`.
+  1. **The model's own file.** If the model index `assets/irdb.idx` has a model file (Flipper-IRDB,
+     `assets/<Category>/<Brand>/<Model>.ir`) that contains all four learned codes, it asks with
+     the model's name as the title, for example `BUSH TV VL32HDLED`, and **Use it, 49 keys**,
+     **Next** (the next model that has the codes) or **Keep mine**. Use it makes your remote a
+     copy of that file, named after the model (your own name stays if the model's name is
+     already a remote). It stays a plain `.ir` file, so it also works on a stock Flipper and in
+     qFlipper, and it does not change when the library is updated. The first line after the
+     header says where it came from (`# from IRDB TVs/Bush/BUSH_TV_VL32HDLED.ir`).
+  2. **Else one block of a universal database** (tv, audio, projectors, ac, fans, leds). The
+     databases do not name their remotes, but each remote is a run of consecutive entries (one
+     protocol and address, no button name twice). If three or four of your buttons are in one
+     run, it asks `In library: TVs`, with **Use library** and **Keep mine**. Use library puts
+     that run, and only that run, into your remote.
+  Either way the learned buttons are **replaced** by the library's, with its names: one stays
+  only if its code is not in the file (a RAW button, or a code the model does not have), and
+  it is renamed `NAME_L` if the name is taken. The remote is written to `NAME.ir.tmp` and
+  renamed, so a power cut keeps the old file. It is also asked when you add buttons to a saved
+  remote (the name stays then). The files are read one line or one signal at a time, so it takes
+  a few seconds and no memory; without the databases in `assets`, nothing is offered.
 - **Saved Remotes.** The `.ir` files in `/home/flipper/infrared`, then the buttons of the one
   you pick. OK sends the selected button; the LED is blue while it is sent. **Right** opens the
   button's actions: **Rename**, **Delete** (asks once), and **Add button**, which learns more
@@ -44,6 +58,7 @@ these is kept as raw timings (at most 1024, as stock).
 |---|---|
 | `/home/flipper/infrared/*.ir` | your remotes (`Filetype: IR signals file`, version 1) |
 | `/home/flipper/infrared/assets/tv.ir`, `audio.ir`, `projectors.ir`, `ac.ir`, `fans.ir`, `leds.ir` | the universal remote databases (`Filetype: IR library file`) |
+| `/home/flipper/infrared/assets/<Category>/<Brand>/<Model>.ir` and `irdb.idx` | the model database (Flipper-IRDB, optional) and its index |
 
 Copy the databases from a stock Flipper's SD card (`/ext/infrared/assets/`, or the Unleashed
 firmware's `applications/main/infrared/resources/infrared/assets/`) to
@@ -67,6 +82,21 @@ frequency: 38000
 duty_cycle: 0.330000
 data: 504 3432 502 483 500 484 510
 ```
+
+## The model index (optional)
+
+The full Flipper-IRDB is about 8900 files (114 MB), too many to search on the Flipper, so the
+app reads a small index made on a computer. Put the IRDB tree in `assets` on the card (the same
+folders the stock card has), then on the computer:
+
+```
+flipper/tools/irdbindex.py PATH/TO/assets > irdb.idx
+```
+
+and copy `irdb.idx` to `assets/` (MTP or `rz`). Each line is one model file: the number of
+buttons, its path, and for each protocol and address the commands it has. Lines are at most
+1000 characters; a model with more distinct commands than fit is matched on the ones that do,
+so it can be missed but never wrongly offered. Rebuild it when you change the tree.
 
 ## Signals with repeat bursts
 
