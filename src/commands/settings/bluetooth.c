@@ -117,40 +117,41 @@ static void run(const char *arg)
 	}
 }
 
-/* The bonded hosts blehid listed (#540): up to 8 lines "ADDRESS type". */
-static int paired(char lines[][24], int max)
+/* The bonded hosts blehid listed (#540): "ADDRESS type" lines.  Read in
+ * small pieces: setgroup's stack is small (a 450 B version overflowed
+ * it).  emit: each host is a list item; returns their number (8 at most). */
+static int paired(int emit)
 {
-	char b[8 * 32];
-	int fd, n, k = 0, i, j = 0;
+	char b[24], l[18], key[2];
+	int fd, n, i, j = 0, k = 0;
 
 	if ((fd = open(LIST, O_RDONLY)) < 0) return 0;
-	n = (int) read(fd, b, sizeof b - 1);
+	while (k < 8 && (n = (int) read(fd, b, sizeof b)) > 0)
+		for (i = 0; i < n && k < 8; i++) {
+			if (b[i] == '\n') {
+				l[j < 17 ? j : 17] = 0;
+				if (j > 0 && emit) {
+					key[0] = (char) ('0' + k);
+					key[1] = 0;
+					gm_item(key, l, "Forget");
+				}
+				if (j > 0) k++;
+				j = 0;
+			} else if (j < 17)
+				l[j++] = b[i];
+			else
+				j++;
+		}
 	close(fd);
-	for (i = 0; i < n && k < max; i++) {
-		if (b[i] == '\n') {
-			lines[k][j] = 0;
-			if (j > 0) k++;
-			j = 0;
-		} else if (j < 23 && b[i] != ' ')
-			lines[k][j++] = b[i];
-		else if (b[i] == ' ' && j < 23)
-			lines[k][j++] = ' ';
-	}
 	return k;
 }
 
 static void w_paired(void)
 {
-	char l[8][24], key[2];
-	int n = paired(l, 8), i;
+	int n = paired(0);
 
 	gm_win("paired", "list", "Paired", n + 1, 0);
-	for (i = 0; i < n; i++) {
-		key[0] = (char) ('0' + i);
-		key[1] = 0;
-		l[i][17] = 0;			/* the address only */
-		gm_item(key, l[i], "Forget");
-	}
+	(void) paired(1);
 	gm_item("all", n > 0 ? "Forget all" : "(none paired)", "");
 	(void) gm_show();
 }
@@ -186,9 +187,7 @@ int bluetooth_fn(int op, int row, void *buf)
 	case SG_APPLY: dirty = 1; break;
 	case SG_TEXT:
 		if (row == R_PAIRED) {
-			char l[8][24];
-
-			i = paired(l, 8);
+			i = paired(0);
 			v[0] = (char) ('0' + i);
 			v[1] = 0;
 		} else
