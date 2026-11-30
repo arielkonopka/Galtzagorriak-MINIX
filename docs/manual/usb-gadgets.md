@@ -7,10 +7,10 @@ grows with each part:
 
 | Part | What | State |
 |---|---|---|
-| The device files | `/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, `libhid` | **in QEMU** (T28a); on the Flipper the files exist but say "not attached" until the USB part lands **(planned, T28b)** |
-| `badusb` and the **Bad USB** app | run DuckyScript files from `/ext/badusb/` | **in QEMU** (T28c); on the Flipper with the USB part **(planned, T28b)** |
-| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides pages | **in QEMU** (T28d), package `usbrem`; on the Flipper with T28b |
-| `jiggle` | keeps a computer awake, runs without a window | **in QEMU** (T28e); on the Flipper with T28b |
+| The device files | `/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, `libhid` | **in QEMU** (T28a) and **on the Flipper** (T28b): a HID interface next to the console on the same cable |
+| `badusb` and the **Bad USB** app | run DuckyScript files from `/ext/badusb/` | **in QEMU** (T28c) and on the Flipper |
+| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides pages | **in QEMU** (T28d) and on the Flipper, package `usbrem` |
+| `jiggle` | keeps a computer awake, runs without a window | **in QEMU** (T28e) and on the Flipper |
 
 The apps never touch the USB hardware; they write reports to the device files below. That also
 means you can use the files yourself, from C or a script.
