@@ -373,6 +373,9 @@ int gui_wait(struct gui_in *in, int clicks, int ms, int fd)
 		}
 		if (read(btn_fd, ev, 2) != 2) return 0;
 		for (b = 0; b < 6 && !(ev[0] & (1 << b)); b++) ;
+		if (ev[0] == 0) return 0;	/* an alert has gone (#503): the
+						 * caller draws again, as after
+						 * a timeout */
 		if (b == 6) continue;
 		k = 1 << b;
 		if (ev[1]) {				/* down */

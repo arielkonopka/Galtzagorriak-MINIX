@@ -396,14 +396,41 @@ static int idx(const unsigned char *v, int n, int cur)
 
 /* ---- windows ---- */
 
+/* "today 11:10" or "Mon 11:00": the day by the calendar, not by 24 h. */
+static char *when_text(char *a, time_t when, time_t now)
+{
+	static const char wd[] = "SunMonTueWedThuFriSat";
+	char b[6];
+	struct tm *tm = localtime(&now);
+	int today = tm->tm_yday, year = tm->tm_year;
+
+	tm = localtime(&when);
+	if (tm->tm_yday == today && tm->tm_year == year)
+		strcpy(a, "today ");
+	else {
+		memcpy(a, wd + 3 * tm->tm_wday, 3);
+		strcpy(a + 3, " ");
+	}
+	strcat(a, nat_hm(b, tm->tm_hour * 60 + tm->tm_min));
+	return a;
+}
+
 static void w_list(void)
 {
-	char key[6], l[LABEL + 8], b[8];
+	char key[6], l[LABEL + 8], b[8], lab[LABEL + 1];
 	struct app_timer *t = &r.t;
+	time_t now = time((time_t *) 0), when = 0;
 	int i, on;
 
+	/* the first row says when the next alarm rings (next() reads
+	 * r.t, so before the loop) */
+	strcpy(l, "Desk clock");
+	if (next(now, &when, lab) != 0) {
+		strcpy(l, "Next ");
+		(void) when_text(l + 5, when, now);
+	}
 	gm_win("list", "list", "Ordua", 0, 0);
-	gm_item("clock", "Desk clock", "");
+	gm_item("clock", l, "");
 	if (new_n() > 0) gm_item("new", "+ New alarm", "");
 	for (i = 1; i <= AMAX; i++) {
 		if ((on = get(i)) < 0) continue;
@@ -593,23 +620,16 @@ static void w_msg(void)
  * app gives the next alarm, "Next Tue 07:00" and its label. */
 static void w_clock(void)
 {
-	static const char wd[] = "SunMonTueWedThuFriSat";
-	char a[24], b[6], label[LABEL + 1];
+	char a[24], label[LABEL + 1];
 	time_t now = time((time_t *) 0), when = 0;
-	struct tm *tm;
 
 	gm_win("clock", "clock", "Desk clock", 0, 0);
 	if (next(now, &when, label) == 0) {
 		gm_line("No alarm on");
 		gm_line("");
 	} else {
-		tm = localtime(&when);
 		strcpy(a, "Next ");
-		if (when - now >= 86400L) {
-			memcpy(a + 5, wd + 3 * tm->tm_wday, 3);
-			strcpy(a + 8, " ");
-		}
-		strcat(a, nat_hm(b, tm->tm_hour * 60 + tm->tm_min));
+		(void) when_text(a + 5, when, now);
 		gm_line(a);
 		gm_line(label);
 	}
