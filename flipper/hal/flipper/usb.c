@@ -1,5 +1,6 @@
-/* USB CDC-ACM serial port ("virtual COM port") for the Flipper Zero, on top
- * of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).
+/* USB CDC-ACM serial port ("virtual COM port") and a HID keyboard, mouse
+ * and media keys (interface 2, T28b, R10.2, R11.3.1) for the Flipper Zero,
+ * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).
  *
  * The device appears on the host as /dev/ttyACM*.  Output is buffered in a
  * ring and sent once the host has opened the port (DTR set); what is
@@ -24,6 +25,13 @@
 #define DATA_SZ		0x40
 #define NTF_EP		0x82
 #define NTF_SZ		0x08
+#define HID_EP		0x83		/* interrupt IN, all three reports */
+#define HID_SZ		0x10
+#define HID_IF		2
+/* HID report ids: keyboard (also the LED output report), mouse, media */
+#define RID_KBD		1
+#define RID_MOUSE	2
+#define RID_CONS	3
 
 #define TX_RING		512	/* power of 2 */
 #define RX_RING		256	/* power of 2 */
@@ -40,7 +48,49 @@ struct cdc_config {
 	struct usb_interface_descriptor		data;
 	struct usb_endpoint_descriptor		data_eprx;
 	struct usb_endpoint_descriptor		data_eptx;
+	struct usb_interface_descriptor		hid;
+	struct {				/* the HID class descriptor */
+		uint8_t		bLength, bDescriptorType;
+		uint16_t	bcdHID;
+		uint8_t		bCountryCode, bNumDescriptors;
+		uint8_t		bReportType;
+		uint16_t	wReportLength;
+	} __attribute__((packed))		hid_desc;
+	struct usb_endpoint_descriptor		hid_ep;
 } __attribute__((packed));
+
+/* One report descriptor, three reports by id (no boot protocol: hosts use
+ * the report protocol with a report descriptor).  Keyboard: modifiers, a
+ * reserved byte, six keys, and the LED output report (Num, Caps, Scroll,
+ * Compose, Kana); mouse: three buttons, X, Y, wheel, each -127..127;
+ * consumer control: one 16-bit usage.  The device files' sizes (8, 4, 2,
+ * <minix/hid.h>) are these reports without the id byte. */
+static const uint8_t report_desc[] = {
+	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01,	/* Generic Desktop, Keyboard */
+	0x85, RID_KBD,
+	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7,	/* modifiers */
+	0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+	0x95, 0x01, 0x75, 0x08, 0x81, 0x01,	/* reserved */
+	0x05, 0x08, 0x19, 0x01, 0x29, 0x05,	/* LEDs, output */
+	0x95, 0x05, 0x75, 0x01, 0x91, 0x02,
+	0x95, 0x01, 0x75, 0x03, 0x91, 0x01,
+	0x05, 0x07, 0x19, 0x00, 0x29, 0xFF,	/* six keys */
+	0x15, 0x00, 0x26, 0xFF, 0x00, 0x95, 0x06, 0x75, 0x08, 0x81, 0x00,
+	0xC0,
+	0x05, 0x01, 0x09, 0x02, 0xA1, 0x01,	/* Mouse */
+	0x85, RID_MOUSE, 0x09, 0x01, 0xA1, 0x00,
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x03,	/* buttons */
+	0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x01, 0x81, 0x02,
+	0x95, 0x01, 0x75, 0x05, 0x81, 0x01,
+	0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38,	/* X, Y, wheel */
+	0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03, 0x81, 0x06,
+	0xC0, 0xC0,
+	0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01,	/* Consumer Control */
+	0x85, RID_CONS,
+	0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03,
+	0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
+	0xC0,
+};
 
 static const struct usb_device_descriptor device_desc = {
 	.bLength		= sizeof(struct usb_device_descriptor),
@@ -64,7 +114,7 @@ static const struct cdc_config config_desc = {
 		.bLength		= sizeof(struct usb_config_descriptor),
 		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
 		.wTotalLength		= sizeof(struct cdc_config),
-		.bNumInterfaces		= 2,
+		.bNumInterfaces		= 3,
 		.bConfigurationValue	= 1,
 		.iConfiguration		= NO_DESCRIPTOR,
 		.bmAttributes		= USB_CFG_ATTR_RESERVED
@@ -153,6 +203,34 @@ static const struct cdc_config config_desc = {
 		.wMaxPacketSize		= DATA_SZ,
 		.bInterval		= 0x01,
 	},
+	.hid = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bInterfaceNumber	= HID_IF,
+		.bAlternateSetting	= 0,
+		.bNumEndpoints		= 1,
+		.bInterfaceClass	= 0x03,		/* HID */
+		.bInterfaceSubClass	= 0,		/* no boot interface */
+		.bInterfaceProtocol	= 0,
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.hid_desc = {
+		.bLength		= 9,
+		.bDescriptorType	= 0x21,		/* HID */
+		.bcdHID			= VERSION_BCD(1, 1, 1),
+		.bCountryCode		= 0,
+		.bNumDescriptors	= 1,
+		.bReportType		= 0x22,		/* report */
+		.wReportLength		= sizeof(report_desc),
+	},
+	.hid_ep = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= HID_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= HID_SZ,
+		.bInterval		= 0x01,		/* 1 ms: AC10.R */
+	},
 };
 
 static const struct usb_string_descriptor lang_desc =
@@ -172,11 +250,15 @@ static struct usb_cdc_line_coding line = {
 	.bParityType = USB_CDC_NO_PARITY, .bDataBits = 8,
 };
 
-static volatile int configured, dtr, tx_busy, last_full;
-static volatile int rx_paused;		/* a packet waits in the endpoint */
+/* bytes, not ints: the kernel's static RAM is at its budget, and the HID
+ * state (T28b) had to fit in what these gave back */
+static volatile uint8_t configured, dtr, tx_busy, last_full;
+static volatile uint8_t rx_paused;	/* a packet waits in the endpoint */
+static volatile uint8_t hid_busy;	/* a report is in the HID endpoint */
+static volatile uint8_t hid_led;	/* the host's LED byte (output report) */
 static uint8_t tx_ring[TX_RING], rx_ring[RX_RING];
 static volatile unsigned tx_head, tx_tail, rx_head, rx_tail;
-static volatile int started;	/* 1; 2 with the bus suspended (no cable) */
+static volatile uint8_t started;	/* 1; 2 with the bus suspended (no cable) */
 
 static uint32_t irq_save(void)
 {
@@ -271,10 +353,64 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 	return usbd_ack;
 }
 
+static void hid_tx(usbd_device *dev, uint8_t event, uint8_t ep)
+{
+	(void) dev; (void) event; (void) ep;
+	hid_busy = 0;
+}
+
+/* The HID interface's requests: its report and class descriptors (a
+ * standard request to the interface), SET_IDLE, SET_PROTOCOL, GET_REPORT
+ * (zeros), SET_REPORT (the keyboard's LEDs: id, byte). */
+static usbd_respond hid_control(usbd_device *dev, usbd_ctlreq *req)
+{
+	static const uint8_t zero[9];
+	uint8_t t = req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE);
+
+	if (t == (USB_REQ_INTERFACE | USB_REQ_STANDARD)
+	    && req->bRequest == USB_STD_GET_DESCRIPTOR) {
+		if ((req->wValue >> 8) == 0x22) {
+			dev->status.data_ptr = (void *) report_desc;
+			dev->status.data_count = sizeof report_desc;
+		} else if ((req->wValue >> 8) == 0x21) {
+			dev->status.data_ptr = (void *) &config_desc.hid_desc;
+			dev->status.data_count = sizeof config_desc.hid_desc;
+		} else
+			return usbd_fail;
+		return usbd_ack;
+	}
+	if (t != (USB_REQ_INTERFACE | USB_REQ_CLASS)) return usbd_fail;
+	switch (req->bRequest) {
+	case 0x0A:				/* SET_IDLE */
+	case 0x0B:				/* SET_PROTOCOL */
+		return usbd_ack;
+	case 0x01:				/* GET_REPORT */
+		dev->status.data_ptr = (void *) zero;
+		dev->status.data_count = req->wLength < sizeof zero
+					 ? req->wLength : sizeof zero;
+		return usbd_ack;
+	case 0x09:				/* SET_REPORT */
+		if (req->wLength >= 2 && req->data[0] == RID_KBD
+						&& req->data[1] != hid_led) {
+			hid_led = req->data[1];
+			hid_event(HAL_HID_EV_LED);
+		} else if (req->wLength == 1 && req->data[0] != hid_led) {
+			hid_led = req->data[0];		/* without an id */
+			hid_event(HAL_HID_EV_LED);
+		}
+		return usbd_ack;
+	default:
+		return usbd_fail;
+	}
+}
+
 static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 					usbd_rqc_callback *callback)
 {
 	(void) callback;
+	if (req->wIndex == HID_IF
+	    && (req->bmRequestType & USB_REQ_RECIPIENT) == USB_REQ_INTERFACE)
+		return hid_control(dev, req);
 	if (((USB_REQ_RECIPIENT | USB_REQ_TYPE) & req->bmRequestType)
 				!= (USB_REQ_INTERFACE | USB_REQ_CLASS)
 	    || req->wIndex != 0)
@@ -303,12 +439,15 @@ static usbd_respond cdc_setconf(usbd_device *dev, uint8_t cfg)
 {
 	switch (cfg) {
 	case 0:
-		configured = dtr = tx_busy = rx_paused = 0;
+		configured = dtr = tx_busy = rx_paused = hid_busy = 0;
+		usbd_ep_deconfig(dev, HID_EP);
+		usbd_reg_endpoint(dev, HID_EP, 0);
 		usbd_ep_deconfig(dev, NTF_EP);
 		usbd_ep_deconfig(dev, TXD_EP);
 		usbd_ep_deconfig(dev, RXD_EP);
 		usbd_reg_endpoint(dev, RXD_EP, 0);
 		usbd_reg_endpoint(dev, TXD_EP, 0);
+		hid_event(HAL_HID_EV_STATE);
 		return usbd_ack;
 	case 1:
 		usbd_ep_config(dev, RXD_EP, USB_EPTYPE_BULK, DATA_SZ);
@@ -316,9 +455,12 @@ static usbd_respond cdc_setconf(usbd_device *dev, uint8_t cfg)
 		usbd_ep_config(dev, NTF_EP, USB_EPTYPE_INTERRUPT, NTF_SZ);
 		usbd_reg_endpoint(dev, RXD_EP, cdc_rxtx);
 		usbd_reg_endpoint(dev, TXD_EP, cdc_rxtx);
+		usbd_ep_config(dev, HID_EP, USB_EPTYPE_INTERRUPT, HID_SZ);
+		usbd_reg_endpoint(dev, HID_EP, hid_tx);
 		configured = 1;
-		tx_busy = last_full = 0;
+		tx_busy = last_full = hid_busy = 0;
 		tx_kick();
+		hid_event(HAL_HID_EV_STATE);
 		return usbd_ack;
 	default:
 		return usbd_fail;
@@ -367,8 +509,14 @@ static void usb_pins(void)
  * the USB wake-up line. */
 static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
 {
+	uint8_t was = started;
+
+	(void) dev; (void) ep;
 	if (event == usbd_evt_susp) started = 2;
 	else started = 1;
+	if (event == usbd_evt_reset) hid_busy = 0;
+	if (started != was || event == usbd_evt_reset)
+		hid_event(HAL_HID_EV_STATE);
 }
 
 int hal_usb_awake(void)
@@ -470,15 +618,42 @@ int hal_usb_getc(void)
 	return c;
 }
 
-/* USB HID (R10.2, R11.3.1): not yet on the device.  T28b adds the HID
- * interface to the composite descriptors and implements these; until then
- * the HID files exist but the bus is "not attached" (writes: EAGAIN). */
-uint32_t hal_hid_state(void) { return 0; }
+/* USB HID (R10.2, R11.3.1, T28b): the bus bits and the LED byte; one
+ * report at a time through the interrupt IN endpoint, its id first.  The
+ * host fetches a report every 1 ms (bInterval), so a report waits at most
+ * about 2 ms for the one before it (AC10.R): the caller, the device task,
+ * spins with interrupts enabled while the USB interrupt (usb_int ->
+ * hal_usb_poll) completes the last one.  No queue: no RAM. */
+uint32_t hal_hid_state(void)
+{
+	uint32_t st = 0;
+
+	if (started) st |= HAL_HID_ATTACHED;
+	if (configured) st |= HAL_HID_CONFIGURED;
+	if (started == 2) st |= HAL_HID_SUSPENDED;
+	return st | (uint32_t) hid_led << 16;
+}
 
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 {
-	(void) kind; (void) rep; (void) n;
-	return -1;
+	uint8_t pkt[HID_SZ];
+	uint32_t s, spin;
+
+	if (kind > HAL_HID_CONS || n + 1 > HID_SZ || !configured
+						|| started != 1) return -1;
+	pkt[0] = (uint8_t) (kind == HAL_HID_KBD ? RID_KBD
+			  : kind == HAL_HID_MOUSE ? RID_MOUSE : RID_CONS);
+	memcpy(pkt + 1, rep, n);
+	for (spin = 0; hid_busy; spin++)	/* the last one still waits */
+		if (spin > 400000u || !configured || started != 1) return -1;
+	s = irq_save();
+	if (usbd_ep_write(&udev, HID_EP, pkt, (uint16_t) (n + 1)) < 0) {
+		irq_restore(s);
+		return -1;
+	}
+	hid_busy = 1;
+	irq_restore(s);
+	return 0;
 }
 
 int hal_hid_fake(uint32_t st) { (void) st; return -1; }
