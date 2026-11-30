@@ -20,6 +20,9 @@
  *			that advertises NAME ("iTAG"), connect, and set its
  *			Immediate Alert (service 1802, characteristic 2A06)
  *			to "high" for SECS seconds (3), then to "off"
+ *	ble beep AA:BB:CC:DD:EE:FF[/r] [SECS]
+ *			the same for the device at that address (random
+ *			with "/r"; as `blescan` prints it); no scan first
  *
  * /dev/ble takes one HCI command a write and gives one event a read (H4
  * packets), EAGAIN when none waits: this waits in poll().  Root only (the
@@ -213,6 +216,29 @@ static int event(unsigned char *pk, int max, int ms)
 	}
 }
 
+static int hexv(int c)
+{
+	return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10
+		: c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+/* "AA:BB:CC:DD:EE:FF" or with "/r": into p[0] (0 public, 1 random) and
+ * p[1..6] on-air order (last byte first).  0, or -1 when it is a name. */
+static int parse_addr(const char *t, unsigned char *p)
+{
+	int i, h, l, n = strlen(t);
+
+	if (n != 17 && !(n == 19 && t[17] == '/' && t[18] == 'r')) return -1;
+	for (i = 0; i < 6; i++) {
+		h = hexv(t[3 * i]);
+		l = hexv(t[3 * i + 1]);
+		if (h < 0 || l < 0 || (i < 5 && t[3 * i + 2] != ':')) return -1;
+		p[6 - i] = (unsigned char) (h << 4 | l);
+	}
+	p[0] = n == 19;
+	return 0;
+}
+
 /* ble beep: a key finder's alarm, over a connection.  The full stack has
  * the host on CPU2, so ST's GAP and GATT commands do it all: no data
  * channel of ours.  Nothing is paired or kept. */
@@ -224,27 +250,30 @@ static int beep(const char *name, int secs)
 	int r, i, n, found = 0, l = strlen(name);
 	time_t end;
 
-	/* 1: its address, from what it advertises (10 s at most) */
-	if (step("scan (run \"ble up\" first)", 0xFC97, go, 6) < 0) return 1;
-	end = time((time_t *) 0) + 10;
-	while (!found && time((time_t *) 0) < end) {
-		if ((r = event(pk, sizeof pk, 200)) < 15 || pk[1] != 0x3E
-		    || pk[3] != 0x02) continue;
-		n = pk[13];				/* the data's length */
-		if (14 + n > r) continue;
-		for (i = 14; i + 1 < 14 + n && pk[i] != 0; i += pk[i] + 1)
-			if ((pk[i + 1] == 0x09 || pk[i + 1] == 0x08)
-			    && pk[i] - 1 == l && i + 2 + l <= 14 + n
-			    && memcmp(pk + i + 2, name, l) == 0) found = 1;
-		if (found) memcpy(p + 4, pk + 6, 7);	/* type, address */
-	}
-	(void) cmd(0xFC9D, &two, 1, (unsigned char *) 0, 0);
-	for (i = 0; i < 20; i++)		/* until the procedure has ended */
-		if ((r = event(pk, sizeof pk, 100)) >= 5 && pk[1] == 0xFF
-		    && pk[3] == 0x07 && pk[4] == 0x04) break;
-	if (!found) {
-		say("no such device near (is it on?)");
-		return 1;
+	/* 1: its address: given, or from what it advertises (10 s at most) */
+	if (parse_addr(name, p + 4) == 0) found = 1;
+	else {
+		if (step("scan (run \"ble up\" first)", 0xFC97, go, 6) < 0) return 1;
+		end = time((time_t *) 0) + 10;
+		while (!found && time((time_t *) 0) < end) {
+			if ((r = event(pk, sizeof pk, 200)) < 15 || pk[1] != 0x3E
+			    || pk[3] != 0x02) continue;
+			n = pk[13];				/* the data's length */
+			if (14 + n > r) continue;
+			for (i = 14; i + 1 < 14 + n && pk[i] != 0; i += pk[i] + 1)
+				if ((pk[i + 1] == 0x09 || pk[i + 1] == 0x08)
+				    && pk[i] - 1 == l && i + 2 + l <= 14 + n
+				    && memcmp(pk + i + 2, name, l) == 0) found = 1;
+			if (found) memcpy(p + 4, pk + 6, 7);	/* type, address */
+		}
+		(void) cmd(0xFC9D, &two, 1, (unsigned char *) 0, 0);
+		for (i = 0; i < 20; i++)		/* until the procedure has ended */
+			if ((r = event(pk, sizeof pk, 100)) >= 5 && pk[1] == 0xFF
+			    && pk[3] == 0x07 && pk[4] == 0x04) break;
+		if (!found) {
+			say("no such device near (is it on?)");
+			return 1;
+		}
 	}
 	/* 2: connect: scan 10 ms of 10, our public address, interval
 	 * 50-75 ms, no latency, timeout 4 s */
