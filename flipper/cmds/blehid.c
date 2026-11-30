@@ -1,0 +1,372 @@
+/* blehid - the Flipper as a Bluetooth LE keyboard, mouse and media keys
+ * (HID over GATT), on ST's stack on CPU2 through /dev/ble (#540, the
+ * user's request 2026-11-30: a presentation remote without a cable).
+ *
+ *	blehid [-t] [NAME]	set up the GATT server (HID 0x1812 with the
+ *				same report map as the USB HID of T28b,
+ *				battery 0x180F), advertise as a keyboard
+ *				under NAME ("Galtzagorriak MINIX"), accept
+ *				a host, pair (Just Works, bonding), and
+ *				advertise again after a disconnection
+ *		-t		test: once the host has turned on the
+ *				keyboard's notifications, press Num Lock
+ *				every 3 s
+ *
+ * Bring-up prototype (step 1 of #540's HID part): it runs in the
+ * foreground and prints what the stack reports.  Root only (/dev/ble).
+ * Bonds are kept by the stack in CPU2's flash for now (R15.4 wants them
+ * on the SD card: a later step).
+ * Exit status: 0, 1 an error, 2 usage.
+ */
+#include <sys/types.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+
+static int fd;
+
+/* The report map: the USB HID's (flipper/hal/flipper/usb.c), ids 1 2 3 */
+static const unsigned char rmap[] = {
+	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01,
+	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7,
+	0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+	0x95, 0x01, 0x75, 0x08, 0x81, 0x01,
+	0x05, 0x08, 0x19, 0x01, 0x29, 0x05,
+	0x95, 0x05, 0x75, 0x01, 0x91, 0x02,
+	0x95, 0x01, 0x75, 0x03, 0x91, 0x01,
+	0x05, 0x07, 0x19, 0x00, 0x29, 0xFF,
+	0x15, 0x00, 0x26, 0xFF, 0x00, 0x95, 0x06, 0x75, 0x08, 0x81, 0x00,
+	0xC0,
+	0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, 0x85, 0x02, 0x09, 0x01, 0xA1, 0x00,
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x03,
+	0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x01, 0x81, 0x02,
+	0x95, 0x01, 0x75, 0x05, 0x81, 0x01,
+	0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38,
+	0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03, 0x81, 0x06,
+	0xC0, 0xC0,
+	0x05, 0x0C, 0x09, 0x01, 0xA1, 0x01, 0x85, 0x03,
+	0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03,
+	0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
+	0xC0,
+};
+static const unsigned char rlen[3] = { 8, 4, 2 };	/* report sizes */
+
+static unsigned short svc, rep[3], cccd[3], batsvc, batch;
+static unsigned short conn = 0xFFFF;		/* the host's handle */
+static unsigned char notif;			/* reports' notifications on */
+
+static void say(const char *a, const char *b)
+{
+	(void) write(2, "blehid: ", 8);
+	(void) write(2, a, strlen(a));
+	if (b != (const char *) 0) (void) write(2, b, strlen(b));
+	(void) write(2, "\n", 1);
+}
+
+static void hex(const char *what, unsigned v)
+{
+	char b[8];
+	int i;
+
+	for (i = 0; i < 4; i++) b[i] = "0123456789abcdef"[(v >> (12 - 4 * i)) & 15];
+	b[4] = 0;
+	say(what, b);
+}
+
+static void nap(int ms)
+{
+	(void) poll((struct pollfd *) 0, 0, ms);
+}
+
+/* One event, waiting up to ms; its length or 0. */
+static int event(unsigned char *pk, int max, int ms)
+{
+	int r, t;
+
+	for (t = 0; t <= ms; t += 20) {
+		if ((r = read(fd, pk, max)) > 2) return r;
+		nap(20);
+	}
+	return 0;
+}
+
+static void handle_event(unsigned char *pk, int r);
+
+/* One command; its status (0 fine), -1 when it could not be sent or no
+ * answer came; the parameters after the status go to rsp.  Other events
+ * met while waiting are handled. */
+static int cmd(unsigned op, const unsigned char *par, int n,
+					unsigned char *rsp, int rmax)
+{
+	unsigned char pk[84];
+	int r, i, t;
+
+	if (n > 80) return -1;
+	pk[0] = 0x01; pk[1] = (unsigned char) op;
+	pk[2] = (unsigned char) (op >> 8); pk[3] = (unsigned char) n;
+	if (n > 0) memcpy(pk + 4, par, (size_t) n);
+	if (write(fd, pk, (size_t) (4 + n)) != 4 + n) return -1;
+	for (t = 0; t < 50; t++) {
+		if ((r = read(fd, pk, sizeof pk)) < 3) {
+			if (r < 0 && errno != EAGAIN) return -1;
+			nap(20);
+			continue;
+		}
+		if (pk[1] == 0x0E && r >= 7
+		    && (unsigned) (pk[4] | pk[5] << 8) == op) {
+			for (i = 0; i < rmax && 7 + i < r; i++) rsp[i] = pk[7 + i];
+			return pk[6];
+		}
+		if (pk[1] == 0x0F && r >= 7
+		    && (unsigned) (pk[5] | pk[6] << 8) == op) return pk[3];
+		handle_event(pk, r);
+	}
+	return -1;
+}
+
+static int step(const char *what, unsigned op, const unsigned char *p,
+				int n, unsigned char *rsp, int rmax)
+{
+	int st = cmd(op, p, n, rsp, rmax);
+
+	if (st == 0) return 0;
+	if (st < 0) say(what, ": no answer");
+	else hex(what, (unsigned) st);
+	return -1;
+}
+
+/* ACI_GATT_ADD_CHAR (16-bit UUID): its handle, 0 on an error */
+static unsigned short add_char(unsigned short s, unsigned uuid, int len,
+			unsigned props, unsigned evmask, int variable)
+{
+	unsigned char p[12], r[2];
+
+	p[0] = (unsigned char) s; p[1] = (unsigned char) (s >> 8);
+	p[2] = 0x01;					/* UUID_TYPE_16 */
+	p[3] = (unsigned char) uuid; p[4] = (unsigned char) (uuid >> 8);
+	p[5] = (unsigned char) len; p[6] = (unsigned char) (len >> 8);
+	p[7] = (unsigned char) props;
+	p[8] = 0x00;					/* no security */
+	p[9] = (unsigned char) evmask;
+	p[10] = 16;					/* key size */
+	p[11] = (unsigned char) variable;
+	if (step("add_char ", 0xFD04, p, 12, r, 2) < 0) return 0;
+	return (unsigned short) (r[0] | r[1] << 8);
+}
+
+/* ACI_GATT_UPDATE_CHAR_VALUE, in pieces of 64 */
+static int update(unsigned short s, unsigned short c, const unsigned char *v,
+								int n)
+{
+	unsigned char p[70];
+	int off, k;
+
+	for (off = 0; off < n || (n == 0 && off == 0); off += k) {
+		k = n - off > 64 ? 64 : n - off;
+		p[0] = (unsigned char) s; p[1] = (unsigned char) (s >> 8);
+		p[2] = (unsigned char) c; p[3] = (unsigned char) (c >> 8);
+		p[4] = (unsigned char) off; p[5] = (unsigned char) k;
+		if (k > 0) memcpy(p + 6, v + off, (size_t) k);
+		if (cmd(0xFD06, p, 6 + k, (unsigned char *) 0, 0) != 0) return -1;
+		if (n == 0) break;
+	}
+	return 0;
+}
+
+static int setup(const char *name)
+{
+	unsigned char p[48], r[8], f[8];
+	unsigned short gap, appear;
+	int l = (int) strlen(name), i;
+
+	if (step("reset", 0x0C03, p, 0, r, 0) < 0) return -1;
+	/* the public address, as ble up: the chip's unique number */
+	if ((i = open("/dev/mem", O_RDONLY)) < 0
+	    || lseek(i, (off_t) 0x1FFF7580L, SEEK_SET) == (off_t) -1
+	    || read(i, f, 8) != 8) {
+		say("cannot read the chip's number", (const char *) 0);
+		return -1;
+	}
+	close(i);
+	p[0] = 0; p[1] = 6;
+	p[2] = f[0]; p[3] = f[1]; p[4] = f[4]; p[5] = f[5]; p[6] = f[6]; p[7] = f[7];
+	if (step("address", 0xFC0C, p, 8, r, 0) < 0) return -1;
+	if (step("GATT init", 0xFD01, p, 0, r, 0) < 0) return -1;
+	p[0] = 0x01; p[1] = 0; p[2] = (unsigned char) l;	/* peripheral */
+	if (step("GAP init", 0xFC8A, p, 3, r, 6) < 0) return -1;
+	gap = (unsigned short) (r[0] | r[1] << 8);
+	appear = (unsigned short) (r[4] | r[5] << 8);
+	(void) update(gap, (unsigned short) (r[2] | r[3] << 8),
+		      (const unsigned char *) name, l);
+	p[0] = 0xC1; p[1] = 0x03;			/* keyboard */
+	(void) update(gap, appear, p, 2);
+
+	/* security: Just Works (no input, no output), bonding */
+	p[0] = 0x03;
+	if (step("io capability", 0xFC85, p, 1, r, 0) < 0) return -1;
+	memset(p, 0, 13);
+	p[0] = 1;				/* bonding */
+	p[1] = 0;				/* no MITM */
+	p[2] = 1;				/* secure connections: optional */
+	p[3] = 0;				/* no keypress notifications */
+	p[4] = 7; p[5] = 16;			/* key sizes */
+	p[6] = 1;				/* fixed pin (not used) */
+	p[11] = 0;				/* public identity address */
+	if (step("authentication", 0xFC86, p, 12, r, 0) < 0) return -1;
+
+	/* HID service: 1 + 4 x 2 + 3 x 4 = 21 records */
+	p[0] = 0x01; p[1] = 0x12; p[2] = 0x18; p[3] = 0x01; p[4] = 24;
+	if (step("add HID service", 0xFD02, p, 5, r, 2) < 0) return -1;
+	svc = (unsigned short) (r[0] | r[1] << 8);
+	{
+		unsigned short pm, map, info, cp;
+		static const unsigned char hinfo[4] = { 0x11, 0x01, 0x00, 0x02 };
+
+		pm = add_char(svc, 0x2A4E, 1, 0x02 | 0x04, 0x01, 0);
+		map = add_char(svc, 0x2A4B, (int) sizeof rmap, 0x02, 0x00, 1);
+		info = add_char(svc, 0x2A4A, 4, 0x02, 0x00, 0);
+		cp = add_char(svc, 0x2A4C, 1, 0x04, 0x01, 0);
+		if (pm == 0 || map == 0 || info == 0 || cp == 0) return -1;
+		p[0] = 1;				/* report protocol */
+		(void) update(svc, pm, p, 1);
+		if (update(svc, map, rmap, (int) sizeof rmap) < 0)
+			say("report map: update failed", (const char *) 0);
+		(void) update(svc, info, hinfo, 4);
+	}
+	for (i = 0; i < 3; i++) {
+		rep[i] = add_char(svc, 0x2A4D, rlen[i], 0x02 | 0x10, 0x00, 0);
+		if (rep[i] == 0) return -1;
+		cccd[i] = (unsigned short) (rep[i] + 2);
+		/* Report Reference: id, type 1 (input) */
+		p[0] = (unsigned char) svc; p[1] = (unsigned char) (svc >> 8);
+		p[2] = (unsigned char) rep[i]; p[3] = (unsigned char) (rep[i] >> 8);
+		p[4] = 0x01; p[5] = 0x08; p[6] = 0x29;	/* UUID 0x2908 */
+		p[7] = 2; p[8] = 2;
+		p[9] = (unsigned char) (i + 1); p[10] = 1;
+		p[11] = 0x00;				/* no security */
+		p[12] = 0x01;				/* read */
+		p[13] = 0x00; p[14] = 16; p[15] = 0;
+		if (step("report reference", 0xFD05, p, 16, r, 2) < 0) return -1;
+	}
+	/* battery: 100 % */
+	p[0] = 0x01; p[1] = 0x0F; p[2] = 0x18; p[3] = 0x01; p[4] = 4;
+	if (step("add battery service", 0xFD02, p, 5, r, 2) == 0) {
+		batsvc = (unsigned short) (r[0] | r[1] << 8);
+		batch = add_char(batsvc, 0x2A19, 1, 0x02 | 0x10, 0x00, 0);
+		p[0] = 100;
+		if (batch != 0) (void) update(batsvc, batch, p, 1);
+	}
+	hex("HID service ", svc);
+	return 0;
+}
+
+static const char *advname;
+
+static int advertise(void)
+{
+	unsigned char p[56];
+	int l = (int) strlen(advname);
+
+	p[0] = 0;				/* connectable, undirected */
+	p[1] = 0x50; p[2] = 0; p[3] = 0xA0; p[4] = 0;	/* 50-100 ms */
+	p[5] = 0; p[6] = 0;
+	p[7] = (unsigned char) (l + 1);
+	p[8] = 0x09;				/* the complete local name */
+	memcpy(p + 9, advname, (size_t) l);
+	memset(p + 9 + l, 0, 5);	/* no UUIDs here, no intervals */
+	if (step("advertising", 0xFC83, p, 14 + l, (unsigned char *) 0, 0) < 0)
+		return -1;
+	/* the HID UUID and the keyboard appearance: added to the data */
+	p[0] = 8;
+	p[1] = 3; p[2] = 0x03; p[3] = 0x12; p[4] = 0x18;
+	p[5] = 3; p[6] = 0x19; p[7] = 0xC1; p[8] = 0x03;
+	if (cmd(0xFC8E, p, 9, (unsigned char *) 0, 0) != 0)
+		say("adv data: not added", (const char *) 0);
+	say("advertising as ", advname);
+	return 0;
+}
+
+static void handle_event(unsigned char *pk, int r)
+{
+	unsigned char p[2];
+	unsigned h;
+	int i;
+
+	if (pk[1] == 0x3E && r >= 7 && (pk[3] == 0x01 || pk[3] == 0x0A)) {
+		if (pk[4] == 0) {
+			conn = (unsigned short) (pk[5] | pk[6] << 8);
+			hex("connected, handle ", conn);
+		}
+	} else if (pk[1] == 0x05 && r >= 7) {
+		hex("disconnected, reason ", pk[6]);
+		conn = 0xFFFF;
+		notif = 0;
+		(void) advertise();
+	} else if (pk[1] == 0x08 && r >= 7) {
+		hex("encryption ", pk[6]);
+	} else if (pk[1] == 0xFF && r >= 5) {
+		h = (unsigned) (pk[3] | pk[4] << 8);
+		if (h == 0x0C01 && r >= 11) {		/* attribute modified */
+			unsigned a = (unsigned) (pk[7] | pk[8] << 8);
+
+			for (i = 0; i < 3; i++)
+				if (a == cccd[i] && r >= 14) {
+					if (pk[13] & 1) notif |= (unsigned char) (1 << i);
+					else notif &= (unsigned char) ~(1 << i);
+					hex("notifications ", notif);
+				}
+		} else if (h == 0x0401 && r >= 9) {	/* pairing complete */
+			hex("paired, status ", pk[7]);
+		} else if (h == 0x0405) {		/* bond lost: rebond */
+			p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
+			(void) cmd(0xFC95, p, 2, (unsigned char *) 0, 0);
+			say("bond lost: pairing again", (const char *) 0);
+		}
+	}
+}
+
+/* An input report as a notification: kind 0 keyboard, 1 mouse, 2 media */
+static int send(int kind, const unsigned char *r)
+{
+	if (conn == 0xFFFF || !(notif & (1 << kind))) return -1;
+	return update(svc, rep[kind], r, rlen[kind]);
+}
+
+int main(int argc, char **argv)
+{
+	unsigned char pk[84];
+	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
+	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
+	int test = 0, i = 1, r, t;
+	time_t last = 0;
+
+	if (i < argc && strcmp(argv[i], "-t") == 0) { test = 1; i++; }
+	if (argc > i + 1) {
+		say("usage: blehid [-t] [NAME]", (const char *) 0);
+		return 2;
+	}
+	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
+	if (strlen(advname) > 26) {
+		say("the name: 1 to 26 characters", (const char *) 0);
+		return 2;
+	}
+	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
+		if (errno != EAGAIN || t == 60) {
+			say("cannot open /dev/ble", (const char *) 0);
+			return 1;
+		}
+		nap(50);
+	}
+	if (setup(advname) < 0 || advertise() < 0) return 1;
+	for (;;) {
+		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
+		if (test && (notif & 1) && time((time_t *) 0) - last >= 3) {
+			last = time((time_t *) 0);
+			if (send(0, nl) == 0 && send(0, up) == 0)
+				say("Num Lock sent", (const char *) 0);
+		}
+	}
+}
