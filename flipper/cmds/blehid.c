@@ -305,6 +305,25 @@ static int setup(const char *name)
 }
 
 static const char *advname;
+static unsigned advunits = 1600;	/* 1000 ms in 0.625 ms; interval= */
+
+/* interval=MS of /etc/ble.conf, as ble up reads it (20..10240) */
+static void conf_interval(void)
+{
+	char b[120];
+	int f, n, i, ms = 0;
+
+	if ((f = open("/etc/ble.conf", O_RDONLY)) < 0) return;
+	n = (int) read(f, b, sizeof b - 1);
+	close(f);
+	if (n <= 0) return;
+	b[n] = 0;
+	for (i = 0; i < n; i++)
+		if ((i == 0 || b[i - 1] == '\n') && strncmp(b + i, "interval=", 9) == 0)
+			for (i += 9; b[i] >= '0' && b[i] <= '9'; i++)
+				ms = ms * 10 + (b[i] - '0');
+	if (ms >= 20 && ms <= 10240) advunits = (unsigned) ms * 8 / 5;
+}
 
 static int advertise(void)
 {
@@ -312,7 +331,8 @@ static int advertise(void)
 	int l = (int) strlen(advname);
 
 	p[0] = 0;				/* connectable, undirected */
-	p[1] = 0x50; p[2] = 0; p[3] = 0xA0; p[4] = 0;	/* 50-100 ms */
+	p[1] = (unsigned char) advunits; p[2] = (unsigned char) (advunits >> 8);
+	p[3] = p[1]; p[4] = p[2];		/* as ble up: interval= */
 	p[5] = 0; p[6] = 0;
 	p[7] = (unsigned char) (l + 1);
 	p[8] = 0x09;				/* the complete local name */
@@ -563,6 +583,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (own_fifo() < 0) return 1;
+	conf_interval();
 	load_keys();
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
 		if (errno != EAGAIN || t == 60) {
