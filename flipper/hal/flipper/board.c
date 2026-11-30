@@ -4389,6 +4389,11 @@ struct cpu2_map {
 	uint32_t ble_up;	/* bit 0: SHCI_C2_BLE_Init was done (hal_ble_open);
 				 * bit 1: the flash activity control was
 				 * set (c2_flash_ctl) */
+	uint16_t bh_svc;	/* BLE HID (#540): the HID service's handle, */
+	uint16_t bh_rep;	/* the keyboard report's (mouse +4, media +8), */
+	uint8_t bh_on;		/* bit k: report k's notifications are on and
+				 * a host is connected (blehid says so) */
+	uint8_t bh_pad[3];
 };
 static struct cpu2_map cpu2 __attribute__((section(".cpu2map"), used));
 /* SRAM2b, after the FS buffers there (.cpu2mem2, the last 832 bytes): the
@@ -4647,8 +4652,22 @@ static void c2_evt_done(uint32_t e)
  * Returns the bytes after the opcode copied to rsp (the first is the
  * status; for a command status event only it), -1 no stack running, -2 no
  * answer. */
+static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
+			uint8_t *rsp, unsigned rmax, int keep);
+
 int hal_cpu2_hci(unsigned op, const uint8_t *par, unsigned plen,
 					uint8_t *rsp, unsigned rmax)
+{
+	return c2_hci(op, par, plen, rsp, rmax, 1);
+}
+
+/* keep: the answer is also kept for /dev/ble's reader (its own command);
+ * 0 for the kernel's own commands (BLE HID reports), whose answers must
+ * not replace an answer the reader has yet to fetch.  Events that are not
+ * the answer stay on the queue for the reader (#540: they were given back
+ * unread, and a disconnection met while a report went out was lost). */
+static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
+			uint8_t *rsp, unsigned rmax, int keep)
 {
 	struct cpu2_map *m = &cpu2;
 	volatile uint8_t *c = (volatile uint8_t *) m->cmd;
@@ -4670,11 +4689,18 @@ int hal_cpu2_hci(unsigned op, const uint8_t *par, unsigned plen,
 	IPCC->C1SCR = 1u << 16;				/* channel 1: go */
 	for (n = 0; r == -2 && n < 16000000u; n++) {	/* ~1 s */
 		if (!(IPCC->C2TOC1SR & 1u)) continue;
-		while (q->next != C2_ADDR(q)) {
-			e = (struct cpu2_list *) q->next;
-			q->next = e->next;		/* off the queue */
-			((struct cpu2_list *) e->next)->prev = C2_ADDR(q);
+		for (e = (struct cpu2_list *) q->next; r == -2
+				&& (uint32_t) e != C2_ADDR(q);
+				e = (struct cpu2_list *) e->next) {
 			b = (const uint8_t *) e + 8;	/* type, code, len */
+			if (!((b[1] == 0x0E && b[2] >= 3
+			       && (unsigned) (b[4] | b[5] << 8) == op)
+			      || (b[1] == 0x0F && b[2] >= 4
+			       && (unsigned) (b[5] | b[6] << 8) == op)))
+				continue;		/* for the reader */
+			/* the answer: off the queue */
+			((struct cpu2_list *) e->prev)->next = e->next;
+			((struct cpu2_list *) e->next)->prev = e->prev;
 			if (b[1] == 0x0E && b[2] >= 3
 			    && (unsigned) (b[4] | b[5] << 8) == op) {
 				len = b[2] - 3u;
@@ -4686,7 +4712,7 @@ int hal_cpu2_hci(unsigned op, const uint8_t *par, unsigned plen,
 				if (rmax > 0) rsp[0] = b[3];
 				r = 1;
 			}
-			if (r != -2) {		/* the answer, for the reader */
+			if (r != -2 && keep) {	/* the answer, for the reader */
 				volatile uint8_t *a = (volatile uint8_t *) m->cs;
 
 				len = 2u + b[2];
@@ -4734,6 +4760,37 @@ int hal_cpu2_evt(uint8_t *b, unsigned max)
 	}
 	b[1] = (uint8_t) (i - 2);
 	return (int) i;
+}
+
+/* BLE HID (#540): blehid set up the HID service and says which reports a
+ * connected host listens to; a report goes out as a notification of its
+ * report characteristic (ACI_GATT_UPDATE_CHAR_VALUE).  usb.c's
+ * hal_hid_send() tries this first, hal_hid_state() counts it as a host. */
+void hal_ble_hid(unsigned svc, unsigned rep, unsigned on)
+{
+	cpu2.bh_svc = (uint16_t) svc;
+	cpu2.bh_rep = (uint16_t) rep;
+	cpu2.bh_on = (uint8_t) on;
+}
+
+int hal_ble_hid_on(void)
+{
+	return cpu2.bh_on != 0;
+}
+
+/* 0 sent, -1 not over BLE (no host for it, or the stack refused) */
+int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
+{
+	uint8_t p[6 + 16], st = 0xFF;
+	unsigned c = cpu2.bh_rep + 4u * kind, i;
+
+	if (kind > 2 || n > 16 || !(cpu2.bh_on & (1u << kind))) return -1;
+	p[0] = (uint8_t) cpu2.bh_svc; p[1] = (uint8_t) (cpu2.bh_svc >> 8);
+	p[2] = (uint8_t) c; p[3] = (uint8_t) (c >> 8);
+	p[4] = 0; p[5] = (uint8_t) n;
+	for (i = 0; i < n; i++) p[6 + i] = rep[i];
+	if (c2_hci(0xFD06, p, 6 + n, &st, 1, 0) < 1 || st != 0) return -1;
+	return 0;
 }
 
 /* /dev/ble is opened: CPU2 started if it was not, and once it is ready

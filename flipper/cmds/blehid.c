@@ -12,8 +12,12 @@
  *				keyboard's notifications, press Num Lock
  *				every 3 s
  *
- * Bring-up prototype (step 1 of #540's HID part): it runs in the
- * foreground and prints what the stack reports.  Root only (/dev/ble).
+ * While a host listens, the kernel sends the HID files' reports
+ * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
+ * over BLE instead of USB: blehid tells it with a private 6-byte write to
+ * /dev/ble (0xF0, the HID service, the keyboard report, the reports a
+ * host listens to).  Bring-up prototype: it runs in the foreground and
+ * prints what the stack reports.  Root only (/dev/ble).
  * Bonds are kept by the stack in CPU2's flash for now (R15.4 wants them
  * on the SD card: a later step).
  * Exit status: 0, 1 an error, 2 usage.
@@ -94,6 +98,19 @@ static int event(unsigned char *pk, int max, int ms)
 }
 
 static void handle_event(unsigned char *pk, int r);
+
+/* Tell the kernel which reports a host listens to: the HID files then
+ * send there (#540), and their state says "configured". */
+static void tell(void)
+{
+	unsigned char p[6];
+
+	p[0] = 0xF0;
+	p[1] = (unsigned char) svc; p[2] = (unsigned char) (svc >> 8);
+	p[3] = (unsigned char) rep[0]; p[4] = (unsigned char) (rep[0] >> 8);
+	p[5] = (unsigned char) (conn == 0xFFFF ? 0 : notif);
+	(void) write(fd, p, 6);
+}
 
 /* One command; its status (0 fine), -1 when it could not be sent or no
  * answer came; the parameters after the status go to rsp.  Other events
@@ -304,6 +321,7 @@ static void handle_event(unsigned char *pk, int r)
 		hex("disconnected, reason ", pk[6]);
 		conn = 0xFFFF;
 		notif = 0;
+		tell();
 		(void) advertise();
 	} else if (pk[1] == 0x08 && r >= 7) {
 		hex("encryption ", pk[6]);
@@ -317,6 +335,7 @@ static void handle_event(unsigned char *pk, int r)
 					if (pk[13] & 1) notif |= (unsigned char) (1 << i);
 					else notif &= (unsigned char) ~(1 << i);
 					hex("notifications ", notif);
+					tell();
 				}
 		} else if (h == 0x0401 && r >= 9) {	/* pairing complete */
 			hex("paired, status ", pk[7]);
@@ -360,7 +379,12 @@ int main(int argc, char **argv)
 		}
 		nap(50);
 	}
-	if (setup(advname) < 0 || advertise() < 0) return 1;
+	if (setup(advname) < 0) return 1;
+	if (rep[1] != rep[0] + 4 || rep[2] != rep[0] + 8)
+		say("report handles not 4 apart: the kernel's routing breaks",
+		    (const char *) 0);
+	tell();
+	if (advertise() < 0) return 1;
 	for (;;) {
 		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
 		if (test && (notif & 1) && time((time_t *) 0) - last >= 3) {
