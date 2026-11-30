@@ -26,6 +26,9 @@ RCC_TypeDef t_rcc = { 0, 3u << RCC_PLLCFGR_PLLSRC_Pos };
 PWR_TypeDef t_pwr;
 GPIO_TypeDef t_gpioa;
 
+/* the kernel's HID event hook (T28b): not observed here */
+void hid_event(unsigned what) { (void) what; }
+
 #define NEP	8
 static struct {
 	int size;			/* 0: not configured */
