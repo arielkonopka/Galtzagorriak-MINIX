@@ -47,6 +47,7 @@
 #include "gui.h"
 #include "ui.h"
 #include "irfile.h"
+#include "irmatch.h"
 
 #define DIR_IR	"/home/flipper/infrared"
 #define DIR_DB	DIR_IR "/assets"
@@ -427,34 +428,15 @@ static int has_sig(const char *path, const char *name)
 	return r;
 }
 
-/* Does remote file path already have a parsed button with msg's command? */
-static int has_cmd(const char *path, const InfraredMessage *m)
-{
-	FILE *fp = fopen(path, "r");
-	struct irf f;
-	struct irf_sig s;
-	int r, found = 0;
-
-	if (!fp) return 0;
-	if (irf_open(&f, fp) == 0) {
-		s.data = t + 1;
-		s.cap = MAXT;
-		while (!found && (r = irf_next(&f, &s)) != 0)
-			found = r > 0 && s.type == IRF_PARSED
-			    && s.msg.protocol == m->protocol
-			    && s.msg.address == m->address
-			    && s.msg.command == m->command;
-	}
-	fclose(fp);
-	return found;
-}
-
-static void offer_library(const char *path, const InfraredMessage *lm, int nl);
+static void offer_library(char *path, const InfraredMessage *lm, int nl,
+	int may_rename);
 
 #define LIB_AFTER	4	/* parsed buttons learned before the library is asked */
 
-/* Learn buttons into remote file path (new or existing). */
-static void learn_into(const char *path)
+/* Learn buttons into remote file path (new or existing).  may_rename: a
+ * new remote that the model's file may give its name to (path is then
+ * changed; it holds PATHMAX bytes). */
+static void learn_into(char *path, int may_rename)
 {
 	char l1[24], l2[32];
 	InfraredMessage lm[LIB_AFTER];
@@ -506,7 +488,7 @@ static void learn_into(const char *path)
 		if (!asked && nl == LIB_AFTER) {
 			asked = 1;
 			reader_stop();
-			offer_library(path, lm, nl);
+			offer_library(path, lm, nl, may_rename);
 			if (reader_start() < 0) break;
 		}
 	}
@@ -528,7 +510,7 @@ static void learn(void)
 	name[strlen(name) - 3] = 0;			/* without ".ir" */
 	if (!ui_text("REMOTE NAME", name, 21) || !name[0]) return;
 	sprintf(path, "%s/%.21s.ir", DIR_IR, name);
-	learn_into(path);
+	learn_into(path, 1);
 }
 
 /* Rewrite remote path without button i (nn == NULL) or with it renamed
@@ -618,7 +600,7 @@ static int sig_item(void *ctx, int i, char *buf)
 
 /* One remote: OK sends the selected button; Right: Rename, Delete,
  * Add button (learn into this remote). */
-static void remote(const char *path, const char *title)
+static void remote(char *path, const char *title)
 {
 	static const char *const acts[] = { "Rename", "Delete", "Add button" };
 	struct sigctx c;
@@ -631,7 +613,7 @@ static void remote(const char *path, const char *title)
 		if ((n = count_sigs(path)) <= 0) {
 			ui_note("no buttons in", title);
 			if (ui_menu("EMPTY REMOTE", &acts[2], 1) == 0) {
-				learn_into(path);
+				learn_into(path, 0);
 				continue;
 			}
 			return;
@@ -640,7 +622,7 @@ static void remote(const char *path, const char *title)
 		if (sel < 0) return;
 		if (key == KEY_RIGHT) {
 			a = ui_menu("BUTTON", acts, 3);
-			if (a == 2) learn_into(path);
+			if (a == 2) learn_into(path, 0);
 			else if (a == 0 && get_sig(path, sel, &s) == 0) {
 				strcpy(nn, s.name);
 				if (!ui_text("BUTTON NAME", nn, 21)) continue;
@@ -711,83 +693,179 @@ static const struct uni unis[] = {
 };
 #define NUNI	(sizeof unis / sizeof unis[0])
 
-/* ---- Recognise a remote from the library ---- */
+/* ---- Recognise a remote from the databases (issue #484) ---- */
 
-/* Stream database db: how many of the nl learned messages it has (same
- * protocol, address and command), and in *addr the message of the first
- * match, whose protocol and address the library remote is known by. */
-static int lib_score(const char *db, const InfraredMessage *lm, int nl,
-	InfraredMessage *hit)
+/* Scratch for the two checks below: a raw signal of the file being
+ * searched is read into 16 timings (a longer one is bad, but its name is
+ * still seen), so `t` with the learned raw button in it stays whole. */
+static int scan_file(const char *path, const char *name,
+	const InfraredMessage *m)
 {
-	FILE *fp = fopen(db, "r");
+	FILE *fp = fopen(path, "r");
 	struct irf f;
 	struct irf_sig s;
-	int r, i, got = 0, seen = 0;
+	uint32_t tiny[16];
+	int r, found = 0;
 
 	if (!fp) return 0;
-	if (irf_open(&f, fp) < 0) { fclose(fp); return 0; }
-	s.data = t + 1;
-	s.cap = MAXT;
-	while ((r = irf_next(&f, &s)) != 0) {
-		if (r < 0 || s.type != IRF_PARSED) continue;
-		for (i = 0; i < nl; i++)
-			if (!(got & 1 << i) && s.msg.protocol == lm[i].protocol
-			    && s.msg.address == lm[i].address
-			    && s.msg.command == lm[i].command) {
-				got |= 1 << i;
-				if (!seen++) *hit = s.msg;
-			}
+	if (irf_open(&f, fp) == 0) {
+		s.data = tiny;
+		s.cap = 16;
+		while (!found && (r = irf_next(&f, &s)) != 0)
+			found = name ? !strcmp(s.name, name)
+			    : r > 0 && s.type == IRF_PARSED
+			    && s.msg.protocol == m->protocol
+			    && s.msg.address == m->address
+			    && s.msg.command == m->command;
 	}
 	fclose(fp);
-	for (i = r = 0; i < nl; i++) r += got >> i & 1;
-	return r;
+	return found;
 }
 
-/* Add every signal of db with msg's protocol and address to remote path
- * (names the remote has already are kept as they are).  Count added. */
-static int lib_copy(const char *db, const char *path, const InfraredMessage *hit)
+/* Make remote dest out of the entries first..last of database db (all of
+ * them when last is ~0), with `from` as a comment line; then put back the
+ * buttons the remote path had learned that the entries do not have (a raw
+ * one, or a code that is not there).  Written to dest.tmp and renamed, so
+ * a power cut keeps the old file.  Count of entries taken, or -1. */
+static int adopt(const char *path, const char *dest, const char *db,
+	unsigned long first, unsigned long last, const char *tag,
+	const char *from)
 {
-	FILE *fp = fopen(db, "r");
+	char tmp[PATHMAX + 8];
+	FILE *src, *dst, *old;
 	struct irf f;
 	struct irf_sig s;
-	int r, n = 0;
+	int n, r;
+	size_t l;
 
-	if (!fp) return 0;
-	if (irf_open(&f, fp) < 0) { fclose(fp); return 0; }
-	s.data = t + 1;
-	s.cap = MAXT;
-	while ((r = irf_next(&f, &s)) != 0) {
-		if (r < 0 || s.type != IRF_PARSED || s.msg.protocol != hit->protocol
-		    || s.msg.address != hit->address) continue;
-		/* same command already learned under its own name? */
-		if (has_cmd(path, &s.msg)) continue;
-		if (has_sig(path, s.name)) continue;
-		if (save_sig(path, &s) == 0) n++;
+	sprintf(tmp, "%s.tmp", dest);
+	if ((src = fopen(db, "r")) == NULL) return -1;
+	if ((dst = fopen(tmp, "w")) == NULL) { fclose(src); return -1; }
+	n = -1;
+	if (irf_write_header(dst, IRF_SIGNALS) == 0) {
+		fprintf(dst, "# from %s%s\n", tag, from);
+		n = irm_copy(src, dst, first, last, t + 1, MAXT);
 	}
-	fclose(fp);
+	fclose(src);
+	if (fclose(dst) != 0 || n <= 0) { unlink(tmp); return -1; }
+	if ((old = fopen(path, "r")) != NULL) {
+		if (irf_open(&f, old) == 0) {
+			s.data = t + 1;
+			s.cap = MAXT;
+			while ((r = irf_next(&f, &s)) != 0) {
+				if (r < 0) continue;
+				if (s.type == IRF_PARSED && scan_file(tmp, NULL, &s.msg))
+					continue;
+				if (s.type != IRF_PARSED && s.type != IRF_RAW) continue;
+				if (scan_file(tmp, s.name, NULL)) {
+					l = strlen(s.name);
+					if (l > IRF_NAME_MAX - 2) l = IRF_NAME_MAX - 2;
+					strcpy(s.name + l, "_L");
+				}
+				save_sig(tmp, &s);
+			}
+		}
+		fclose(old);
+	}
+	if (rename(tmp, dest) < 0) { unlink(tmp); return -1; }
+	if (strcmp(path, dest) != 0) unlink(path);
 	return n;
 }
 
-/* After LIB_AFTER learned buttons: if three of them are in a library
- * remote, offer to take the whole remote from the library. */
-static void offer_library(const char *path, const InfraredMessage *lm, int nl)
+/* The index, one line at a time into the idle frame buffer: the first
+ * model that has all nl learned codes, then the next on "Next".  1: the
+ * remote was replaced by one; 2: the user said keep mine; 0: no model. */
+static int offer_model(char *path, int may_rename, const InfraredMessage *lm, int nl)
+{
+	char idx[PATHMAX], rel[PATHMAX], dest[PATHMAX], title[24], use[24], *c;
+	const char *items[3] = { use, "Next", "Keep mine" };
+	char *ln = (char *) t;
+	struct irm_idx x;
+	FILE *fp;
+	int ch, got = 0;
+	unsigned long nb;
+
+	sprintf(idx, "%s/irdb.idx", DIR_DB);
+	if ((fp = fopen(idx, "r")) == NULL) return 0;
+	while (fgets(ln, IRM_LINE, fp)) {
+		if (!strchr(ln, '\n')) {		/* too long: skip it */
+			while ((ch = getc(fp)) != EOF && ch != '\n') ;
+			continue;
+		}
+		if (irm_idx_parse(ln, &x) < 0 || !irm_idx_all(x.groups, lm, nl))
+			continue;
+		got = 1;
+		nb = x.n;
+		strncpy(rel, x.path, PATHMAX - 1);
+		rel[PATHMAX - 1] = 0;
+		c = strrchr(rel, '/');
+		strncpy(title, c ? c + 1 : rel, sizeof title - 1);
+		title[sizeof title - 1] = 0;
+		if ((c = strrchr(title, '.')) != NULL) *c = 0;
+		for (c = title; *c; c++) if (*c == '_') *c = ' ';
+		sprintf(use, "Use it, %lu keys", nb);
+		ch = ui_menu(title, items, 3);
+		if (ch == 1) continue;
+		fclose(fp);
+		if (ch != 0) return 2;
+		/* the file's name, so that stock and qFlipper show the model */
+		c = strrchr(rel, '/');
+		strncpy(title, c ? c + 1 : rel, sizeof title - 1);
+		if ((c = strrchr(title, '.')) != NULL) *c = 0;
+		for (c = title; *c; c++)
+			if (!((*c >= '0' && *c <= '9') || (*c >= 'A' && *c <= 'Z')
+			    || (*c >= 'a' && *c <= 'z') || *c == '-')) *c = '_';
+		sprintf(dest, "%s/%.21s.ir", DIR_IR, title);
+		if (!may_rename || (access(dest, F_OK) == 0 && strcmp(dest, path)))
+			strcpy(dest, path);	/* not for an old remote, or the
+						 * name is taken: keep ours */
+		sprintf(idx, "%s/%s", DIR_DB, rel);
+		ui_msg("Copying the model", NULL);
+		ch = adopt(path, dest, idx, 0, ~0UL, "IRDB ", rel);
+		if (ch < 0) ui_note("could not copy", rel);
+		else {
+			strcpy(path, dest);
+			sprintf(use, "%d buttons", ch);
+			ui_note(strrchr(dest, '/') + 1, use);
+		}
+		return 1;
+	}
+	fclose(fp);
+	return got ? 2 : 0;
+}
+
+/* After LIB_AFTER learned buttons: the model's own file from the index
+ * (all learned codes in it), else the one block of a universal database
+ * that holds them (three of four); the learned buttons are replaced by the
+ * file's own, with its names. */
+static void offer_library(char *path, const InfraredMessage *lm, int nl,
+	int may_rename)
 {
 	static const char *const yn[] = { "Use library", "Keep mine" };
-	InfraredMessage hit;
+	struct irm_run run;
+	FILE *fp;
 	char db[PATHMAX], l1[32];
 	unsigned k;
 	int n;
 
 	ui_msg("Looking in the", "library...");
+	if (offer_model(path, may_rename, lm, nl) != 0) return;
 	for (k = 0; k < NUNI; k++) {
 		sprintf(db, "%s/%s", DIR_DB, unis[k].file);
-		if (lib_score(db, lm, nl, &hit) < nl - 1) continue;
+		if ((fp = fopen(db, "r")) == NULL) continue;
+		n = irm_best_run(fp, lm, nl, t + 1, MAXT - IRM_RUNMAX,
+		    t + 1 + MAXT - IRM_RUNMAX, &run);
+		fclose(fp);
+		if (n < 0 || run.score < nl - 1) continue;
 		sprintf(l1, "In library: %s", unis[k].label);
 		if (ui_menu(l1, yn, 2) != 0) return;
 		ui_msg("Adding buttons", NULL);
-		n = lib_copy(db, path, &hit);
-		sprintf(l1, "%d buttons added", n);
-		ui_note(l1, NULL);
+		n = adopt(path, path, db, run.first, run.last, "", unis[k].file);
+		if (n < 0) ui_note("could not copy", NULL);
+		else {
+			sprintf(l1, "%d buttons", n);
+			ui_note(l1, NULL);
+		}
 		return;
 	}
 }

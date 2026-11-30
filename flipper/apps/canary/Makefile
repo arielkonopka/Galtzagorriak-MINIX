@@ -10,10 +10,11 @@ OBJS	= beacon.o gpiorules.o jamdet.o follow.o usbcan.o
 ARM	= arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -std=gnu89 -Wall \
 	  -Wextra -Werror -ffreestanding
 
-test: test_canary test_rf test_usb
+test: test_canary test_rf test_usb test_tag
 	./test_canary
 	./test_rf
 	./test_usb
+	./test_tag
 
 test_canary: test_canary.c $(SRCS) beacon.h gpiorules.h
 	$(CC) $(CFLAGS) -o $@ test_canary.c $(SRCS)
@@ -21,6 +22,11 @@ test_canary: test_canary.c $(SRCS) beacon.h gpiorules.h
 # jamdet (subghz canary) and follow (ble canary)
 test_rf: test_rf.c $(RFSRCS) jamdet.h follow.h
 	$(CC) $(CFLAGS) -o $@ test_rf.c $(RFSRCS)
+
+# tagwatch (the BLE tag canary, #507): blescan, follow and the table
+BLESCAN	= ../../../src/lib/blescan
+test_tag: test_tag.c tagwatch.c follow.c tagwatch.h follow.h
+	$(CC) $(CFLAGS) -I$(BLESCAN) -o $@ test_tag.c tagwatch.c follow.c $(BLESCAN)/blescan.c
 
 # usbcan (usb canary)
 test_usb: test_usb.c $(USBSRCS) usbcan.h

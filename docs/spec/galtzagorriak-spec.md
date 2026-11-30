@@ -1473,6 +1473,7 @@ so in the PR and ask the user.** Do not widen a canary's role beyond its row in 
 
 ### M.1 Rules for every canary
 
+- **One exception, the user's choice on #507 (2026-11-30): Beep.** The Tag canary app may connect to a key finder that advertises the Immediate Alert service, only when the user presses Beep on that tag's page, write the alert level for 3 seconds and disconnect: no pairing, nothing kept. The watching itself only listens. Everything else in this list stands.
 - **Listen, or answer only what the protocol needs to keep the other side talking.** A canary never
   types, never accepts writes, never keeps a pairing beyond the session (the BLE honeypot of
   R16.5.6 pairs, with keys in RAM only and no retained bond), never transmits on a radio beyond
