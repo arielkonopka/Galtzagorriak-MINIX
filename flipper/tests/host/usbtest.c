@@ -26,6 +26,13 @@ RCC_TypeDef t_rcc = { 0, 3u << RCC_PLLCFGR_PLLSRC_Pos };
 PWR_TypeDef t_pwr;
 GPIO_TypeDef t_gpioa;
 
+/* the kernel's HID event hook (T28b): not observed here */
+void hid_event(unsigned what) { (void) what; }
+/* the Bluetooth HID routing (#540, board.c): no Bluetooth host here */
+int hal_ble_hid_on(void) { return 0; }
+int hal_ble_hid_send(unsigned kind, const unsigned char *rep, unsigned n)
+{ (void) kind; (void) rep; (void) n; return -1; }
+
 #define NEP	8
 static struct {
 	int size;			/* 0: not configured */

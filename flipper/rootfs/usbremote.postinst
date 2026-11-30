@@ -28,10 +28,10 @@ test $u = yes || {
 	echo "usbremote: added the user usbremote (uid 24, group usb)"
 }
 test $a = yes || {
-	echo 'Teklatua:usbremote:@usb:=/usr/bin/usbremote' >> /etc/apps
+	echo 'Tools/Teklatua:usbremote:@usb:=/usr/bin/usbremote' >> /etc/apps
 	echo "usbremote: the launcher now has Teklatua"
 }
 test $b = yes || {
-	echo 'Slides:usbremote:@usb:=/usr/bin/usbremote slides' >> /etc/apps
+	echo 'Tools/Slides:usbremote:@usb:=/usr/bin/usbremote slides' >> /etc/apps
 	echo "usbremote: the launcher now has Slides (presentation remote)"
 }
