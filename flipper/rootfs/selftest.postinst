@@ -3,7 +3,7 @@
 sed -e 's|^Self test:root:/usr/bin/selftest$|Self test:root:@tools:/usr/bin/selftest|' /etc/apps > /etc/apps.new &&
 	sync && mv /etc/apps.new /etc/apps
 grep '^Self test:' /etc/apps >/dev/null || {
-	echo 'Self test:root:@tools:/usr/bin/selftest' >> /etc/apps
+	echo 'Tools/Self test:root:@tools:/usr/bin/selftest' >> /etc/apps
 	echo "selftest: the launcher now has Self test"
 }
 test -d /home/flipper || mkdir /home/flipper
