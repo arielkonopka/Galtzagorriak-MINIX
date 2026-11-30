@@ -126,6 +126,10 @@ cfcat /etc/motd 2>/dev/null
 # idle timeout, volume); a missing file keeps the defaults.
 settings apply
 
+# Bluetooth LE from boot when Settings > Bluetooth is on (start=yes in
+# /etc/ble.conf); in the background, it waits for CPU2.
+test -f /etc/ble.conf && ble boot &
+
 # The boot screen goes: so does its LED, the ikurrina sequence the kernel
 # started with it.
 echo off >/dev/led

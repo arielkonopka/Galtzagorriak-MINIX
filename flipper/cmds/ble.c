@@ -8,6 +8,11 @@
  *			/etc/ble.conf, else 1000 (stock's slow rate; 100
  *			draws about twice the battery of BLE off, 2026-11-29)
  *	ble down	stop advertising
+ *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
+ *			"start=yes" (Settings > Bluetooth writes it), else
+ *			nothing, and without opening /dev/ble
+ *	ble status	start at boot, name and interval as set, and whether
+ *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
  *			stack reports, as HCI events, to standard output:
  *				ble scan 10 | blescan -t
@@ -97,7 +102,7 @@ static int step(const char *what, unsigned op, const unsigned char *par, int n)
 	return -1;
 }
 
-static void conf(char *name, int *ms)
+static void conf(char *name, int *ms, int *start)
 {
 	char b[120];
 	int f, n, i, j;
@@ -115,6 +120,8 @@ static void conf(char *name, int *ms)
 			strcpy(name, b + i + 5);
 		else if (strncmp(b + i, "interval=", 9) == 0)
 			*ms = atoi(b + i + 9);
+		else if (strncmp(b + i, "start=", 6) == 0)
+			*start = strcmp(b + i + 6, "yes") == 0;
 	}
 }
 
@@ -122,11 +129,11 @@ static int up(const char *arg, const char *ims)
 {
 	char name[NAME_MAX_BLE + 1];
 	unsigned char p[48], u[8];
-	int f, l, ms = ADV_MS;
+	int f, l, ms = ADV_MS, start = 0;
 	unsigned iv;
 
 	strcpy(name, "Galtzagorriak MINIX");
-	conf(name, &ms);
+	conf(name, &ms, &start);
 	if (ims != (char *) 0) ms = atoi(ims);
 	if (ms < 20 || ms > 10240) {
 		say("the interval: 20 to 10240 ms");
@@ -293,6 +300,46 @@ static int beep(const char *name, int secs)
 	return r;
 }
 
+/* /dev/ble opened: 0, or 1 with a message (CPU2 starts: ~3 s) */
+static int openble(void)
+{
+	int t;
+
+	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
+		if (errno != EAGAIN || t == 60) {
+			say(errno == ENXIO ? "no BLE stack on CPU2 (see radio)"
+			  : errno == EAGAIN ? "CPU2 did not start"
+			  : "cannot open /dev/ble");
+			return 1;
+		}
+		nap(50);
+	}
+	return 0;
+}
+
+static int status(void)
+{
+	char name[NAME_MAX_BLE + 1], n[8];
+	int ms = ADV_MS, start = 0, i;
+
+	strcpy(name, "Galtzagorriak MINIX");
+	conf(name, &ms, &start);
+	write(1, "at boot: ", 9);
+	write(1, start ? "on" : "off", start ? 2 : 3);
+	write(1, "\nname: ", 7);
+	write(1, name, strlen(name));
+	write(1, "\ninterval: ", 11);
+	for (i = 8, n[--i] = 0; ms > 0 || i == 7; ms /= 10) n[--i] = '0' + ms % 10;
+	write(1, n + i, strlen(n + i));
+	write(1, " ms\nstack: ", 11);
+	if (openble() != 0) {
+		write(1, "none\n", 5);
+		return 1;
+	}
+	write(1, "yes (CPU2 runs it)\n", 19);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	int t;
@@ -306,23 +353,24 @@ int main(int argc, char **argv)
 		argv += 2;
 		argc -= 2;
 	}
+	if (argc == 2 && strcmp(argv[1], "status") == 0) return status();
+	if (argc == 2 && strcmp(argv[1], "boot") == 0) {
+		char nm[NAME_MAX_BLE + 1];
+		int ms = ADV_MS, start = 0;
+
+		conf(nm, &ms, &start);		/* nm is not used here */
+		if (!start || openble() != 0) return 0;
+		return up((char *) 0, (char *) 0);
+	}
 	if (argc < 2 || argc > 4
 	    || (strcmp(argv[1], "up") != 0 && strcmp(argv[1], "down") != 0
 		&& strcmp(argv[1], "scan") != 0 && strcmp(argv[1], "beep") != 0)
 	    || (argc == 3 && argv[1][0] == 'd')
 	    || (argc == 4 && argv[1][0] != 'b')) {
-		say("usage: ble up [-i MS] [NAME] | down | scan [SECS] | beep [NAME [SECS]]");
+		say("usage: ble up [-i MS] [NAME] | down | boot | status | scan [SECS] | beep [NAME [SECS]]");
 		return 2;
 	}
-	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) {	/* CPU2 starts: ~3 s */
-			say(errno == ENXIO ? "no BLE stack on CPU2 (see radio)"
-			  : errno == EAGAIN ? "CPU2 did not start"
-			  : "cannot open /dev/ble");
-			return 1;
-		}
-		nap(50);
-	}
+	if (openble() != 0) return 1;
 	if (argv[1][0] == 'u') return up(argc == 3 ? argv[2] : (char *) 0, ims);
 	if (argv[1][0] == 'b') {
 		t = argc == 4 ? atoi(argv[3]) : 3;
