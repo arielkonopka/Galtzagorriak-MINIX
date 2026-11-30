@@ -39,7 +39,7 @@ const struct srow *sg_rows(int g, int *n)
 	case 4: *n = 3; return power_rows;
 	case 5: *n = 3; return region_rows;
 	case 6: *n = 8; return about_rows;
-	default: *n = 2; return bluetooth_rows;
+	default: *n = 3; return bluetooth_rows;
 	}
 }
 
