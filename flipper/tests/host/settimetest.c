@@ -26,7 +26,8 @@ const struct srow time_rows[] = {
 	{ "Clock", S_ENUM, 0, 0, 1, 1, "", "24 h|12 h" },
 	{ "Date fmt", S_ENUM, 0, 0, 2, 1, "", "D.M.Y|M/D/Y|Y-M-D" },
 };
-const struct srow about_rows[8], region_rows[3];
+const struct srow about_rows[8], region_rows[3], bluetooth_rows[2];
+int bluetooth_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }
 int region_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }
 int time_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }
 int about_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }

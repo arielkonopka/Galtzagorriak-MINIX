@@ -331,9 +331,9 @@ static int nsel;			/* PG_NOTE: the notification shown */
  * battery, T24c); its delays are the "Auto off" group (#419).  Auto off and
  * Region come after Launcher so the rows above keep their places. */
 static const struct {
-	char name[9];
+	char name[10];
 	char user[7];
-	char cmd[24];
+	char cmd[28];
 } sys_tab[] = {
 	{ "Display", "root", "=/bin/setgroup display" },
 	{ "Sound", "root", "=/bin/setgroup sound" },
@@ -346,6 +346,7 @@ static const struct {
 	{ "Auto off", "root", "=/bin/setgroup power" },
 	{ "Region", "root", "=/bin/setgroup region" },
 	{ "About", "root", "=/bin/setgroup about" },
+	{ "Bluetooth", "root", "=/bin/setgroup bluetooth" },
 };
 #define SYS_N		(int) (sizeof(sys_tab) / sizeof(sys_tab[0]))
 #define SYS_LAUNCHER	7
@@ -1218,7 +1219,7 @@ int main(int argc, char **argv)
 				sel = top = 0;
 			} else if (k == KEY_OK && sys_tab[sel].cmd[0] != 0) {
 				struct app a;
-				char cmd[sizeof sys_tab[0].cmd], user[8], name[9];
+				char cmd[sizeof sys_tab[0].cmd], user[8], name[10];
 
 				strcpy(cmd, sys_tab[sel].cmd);
 				strcpy(user, sys_tab[sel].user);

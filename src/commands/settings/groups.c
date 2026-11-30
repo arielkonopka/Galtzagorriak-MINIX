@@ -6,10 +6,10 @@
 
 short sg_val[SG_ROWS];
 
-static const char names[SG_N][8] = { "display", "sound", "led", "time",
-	"power", "region", "about" };
+static const char names[SG_N][10] = { "display", "sound", "led", "time",
+	"power", "region", "about", "bluetooth" };
 static const char titles[SG_N][14] = { "Display", "Sound & Vibro", "LED",
-	"Time & Date", "Power-off", "Region", "About" };
+	"Time & Date", "Power-off", "Region", "About", "Bluetooth" };
 
 const char *sg_name(int g)
 {
@@ -38,7 +38,8 @@ const struct srow *sg_rows(int g, int *n)
 	case 3: *n = 5; return time_rows;
 	case 4: *n = 3; return power_rows;
 	case 5: *n = 3; return region_rows;
-	default: *n = 8; return about_rows;
+	case 6: *n = 8; return about_rows;
+	default: *n = 2; return bluetooth_rows;
 	}
 }
 
@@ -51,6 +52,7 @@ int sg_call(int g, int op, int row, void *buf)
 	case 3: return time_fn(op, row, buf);
 	case 4: return power_fn(op, row, buf);
 	case 5: return region_fn(op, row, buf);
-	default: return about_fn(op, row, buf);
+	case 6: return about_fn(op, row, buf);
+	default: return bluetooth_fn(op, row, buf);
 	}
 }
