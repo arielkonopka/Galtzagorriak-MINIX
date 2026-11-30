@@ -13,7 +13,9 @@ rfid       60672
 # flash, the user's wish) and the locked desk clock; the lock-screen code.
 launcher   37120
 nfc        29440
-infrared   28672
+# 2026-11-30 (#484): 28672 -> 29184 (now 28840): the model index and the
+# one-block match with the replacement of learned buttons (irmatch.c).
+infrared   29184
 # 2026-11-29 (the user's choice): 24064 -> 25088 (now 24880): test and [ are
 # built into the shell, 1636 B (src/commands/simple/test.c linked in once more).
 sh         25088
