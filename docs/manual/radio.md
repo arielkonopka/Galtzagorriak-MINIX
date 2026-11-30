@@ -141,7 +141,8 @@ Flipper is then a Bluetooth keyboard, mouse and media keys. Pair it from the com
 (no PIN: it pairs like most remotes and keyboards). While a host is connected, everything that
 types or clicks over USB (Teklatua, Slides, Bad USB, `jiggle`) goes over Bluetooth instead.
 `blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
-(root only), so a paired computer connects again after a restart; delete the file to forget them.
+(root only), so a paired computer connects again after a restart. **Settings > Bluetooth > Paired**
+lists them (by address) and forgets one or all (`blehid -f N` or `blehid -f all` from a shell).
 
 `ble up` makes the Flipper visible to phones and computers. The name is the argument, else
 the line `name=...` in `/etc/ble.conf`, else `Galtzagorriak MINIX`; at most 26 characters.

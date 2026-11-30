@@ -10,10 +10,12 @@
  * RAM: the name (27 B) and a flag; the rest is on the stack. */
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <poll.h>
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
 #include "sgroup.h"
+#include "gm.h"
 
 #define CONF	"/etc/ble.conf"
 #define NAME_MAX_BLE	26
@@ -22,7 +24,10 @@
 const struct srow bluetooth_rows[] = {
 	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 2, 1, "", "off|on|keyboard" },
 	{ "Name", S_INPUT, S_NOSAVE, 0, NAME_MAX_BLE, 0, "", "" },
+	{ "Paired", S_ITEM, S_NOSAVE, 0, 0, 0, "", "" },
 };
+#define R_PAIRED	2
+#define LIST	"/etc/flipper/bt.list"
 
 static char name[NAME_MAX_BLE + 1];
 static char dirty;
@@ -112,6 +117,65 @@ static void run(const char *arg)
 	}
 }
 
+/* The bonded hosts blehid listed (#540): up to 8 lines "ADDRESS type". */
+static int paired(char lines[][24], int max)
+{
+	char b[8 * 32];
+	int fd, n, k = 0, i, j = 0;
+
+	if ((fd = open(LIST, O_RDONLY)) < 0) return 0;
+	n = (int) read(fd, b, sizeof b - 1);
+	close(fd);
+	for (i = 0; i < n && k < max; i++) {
+		if (b[i] == '\n') {
+			lines[k][j] = 0;
+			if (j > 0) k++;
+			j = 0;
+		} else if (j < 23 && b[i] != ' ')
+			lines[k][j++] = b[i];
+		else if (b[i] == ' ' && j < 23)
+			lines[k][j++] = ' ';
+	}
+	return k;
+}
+
+static void w_paired(void)
+{
+	char l[8][24], key[2];
+	int n = paired(l, 8), i;
+
+	gm_win("paired", "list", "Paired", n + 1, 0);
+	for (i = 0; i < n; i++) {
+		key[0] = (char) ('0' + i);
+		key[1] = 0;
+		l[i][17] = 0;			/* the address only */
+		gm_item(key, l[i], "Forget");
+	}
+	gm_item("all", n > 0 ? "Forget all" : "(none paired)", "");
+	(void) gm_show();
+}
+
+/* OK on a host: blehid -f N (or all), then the list again after it was
+ * written (blehid answers within a second). */
+static int p_event(int type, char **f)
+{
+	int st;
+	pid_t p;
+
+	if (f[1] == NULL || strcmp(f[1], "paired") != 0) return 0;
+	if (type == GM_OK && f[2] != NULL) {
+		if ((p = fork()) == 0) {
+			execl("/bin/blehid", "blehid", "-f", f[2], (char *) 0);
+			_exit(1);
+		}
+		if (p > 0) (void) waitpid(p, &st, 0);
+		(void) poll((struct pollfd *) 0, 0, 1200);
+		w_paired();
+	} else if (type == GM_BACK)
+		sg_show(sg_find("bluetooth"));
+	return 1;
+}
+
 int bluetooth_fn(int op, int row, void *buf)
 {
 	char *v = buf;
@@ -120,7 +184,18 @@ int bluetooth_fn(int op, int row, void *buf)
 	switch (op) {
 	case SG_LOAD: load(); break;
 	case SG_APPLY: dirty = 1; break;
-	case SG_TEXT: strcpy(v, name); break;
+	case SG_TEXT:
+		if (row == R_PAIRED) {
+			char l[8][24];
+
+			i = paired(l, 8);
+			v[0] = (char) ('0' + i);
+			v[1] = 0;
+		} else
+			strcpy(v, name);
+		break;
+	case SG_OPEN: w_paired(); break;
+	case SG_EVENT: return p_event(row, (char **) buf);
 	case SG_SET:
 		i = (int) strlen(v);
 		if (i < 1 || i > NAME_MAX_BLE || strchr(v, '\n') != NULL

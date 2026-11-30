@@ -16,6 +16,11 @@
  *				hid=yes: Settings > Bluetooth > keyboard)
  *	blehid -k		stop the running one ("ble down" does too):
  *				one byte into its FIFO /tmp/blehid
+ *	blehid -f N		forget the bonded host N (0, 1, ... as listed)
+ *	blehid -f all		forget them all
+ * The bonded hosts (address, type) are listed in /etc/flipper/bt.list,
+ * one a line, after the start and every change (Settings > Bluetooth >
+ * Paired shows it).
  *
  * While a host listens, the kernel sends the HID files' reports
  * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
@@ -74,6 +79,7 @@ static int kfd = -1;				/* the FIFO "blehid -k" writes */
 
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
+#define LIST	"/etc/flipper/bt.list"
 #define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
 #define NVMLEN	(507 * 4)
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
@@ -423,6 +429,49 @@ static void save_keys(void)
 		(void) unlink(KEYS ".new");
 }
 
+/* The bonded hosts (ACI_GAP_GET_BONDED_DEVICES) to LIST: "AA:BB:CC:DD:EE:FF
+ * public|random" a line; bonds[] keeps them for -f. */
+static unsigned char bonds[8][7], nbonds;
+
+static void list_bonds(void)
+{
+	unsigned char r[1 + 8 * 7];
+	char line[32], *q;
+	int k, i, j, n;
+
+	memset(r, 0, sizeof r);
+	if (cmd(0xFCA3, (unsigned char *) 0, 0, r, (int) sizeof r) != 0) return;
+	n = r[0] > 8 ? 8 : r[0];
+	nbonds = (unsigned char) n;
+	if ((k = open(LIST ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
+		return;
+	for (i = 0; i < n; i++) {
+		memcpy(bonds[i], r + 1 + 7 * i, 7);
+		q = line;
+		for (j = 6; j >= 1; j--) {	/* the address, as hosts show it */
+			*q++ = "0123456789ABCDEF"[bonds[i][j] >> 4];
+			*q++ = "0123456789ABCDEF"[bonds[i][j] & 15];
+			*q++ = j > 1 ? ':' : ' ';
+		}
+		strcpy(q, bonds[i][0] ? "random\n" : "public\n");
+		(void) write(k, line, strlen(line));
+	}
+	if (close(k) == 0) (void) rename(LIST ".new", LIST);
+}
+
+/* Forget host n (0..), or all (n < 0): the stack's database, then the
+ * card's copy and the list. */
+static void forget(int n)
+{
+	if (n < 0)
+		(void) cmd(0xFC94, (unsigned char *) 0, 0, (unsigned char *) 0, 0);
+	else if (n < nbonds)
+		(void) cmd(0xFCAA, bonds[n], 7, (unsigned char *) 0, 0);
+	nap(200);
+	save_keys();
+	list_bonds();
+}
+
 /* Our FIFO: a stale one (nobody reads it: ENXIO) is made again; a live
  * one means another blehid runs. */
 static int own_fifo(void)
@@ -471,12 +520,24 @@ int main(int argc, char **argv)
 	time_t last = 0;
 	char c;
 
-	if (argc == 2 && strcmp(argv[1], "-k") == 0) {
+	if ((argc == 2 && strcmp(argv[1], "-k") == 0)
+	    || (argc == 3 && strcmp(argv[1], "-f") == 0)) {
+		c = argc == 2 ? 'k' : strcmp(argv[2], "all") == 0 ? 'a'
+		  : argv[2][0];
+		if (c != 'k' && c != 'a' && (c < '0' || c > '7' || argv[2][1])) {
+			say("usage: blehid -f N|all", (const char *) 0);
+			return 2;
+		}
 		if ((t = open(FIFO, O_WRONLY | O_NONBLOCK)) < 0) {
+			if (c == 'a') {		/* not running: the files */
+				(void) unlink(KEYS);
+				(void) unlink(LIST);
+				return 0;
+			}
 			say("not running", (const char *) 0);
 			return 1;
 		}
-		(void) write(t, "k", 1);
+		(void) write(t, &c, 1);
 		return 0;
 	}
 	for (; i < argc && argv[i][0] == '-'; i++) {
@@ -485,7 +546,7 @@ int main(int argc, char **argv)
 		else break;
 	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [-d] [NAME] | blehid -k", (const char *) 0);
+		say("usage: blehid [-t] [-d] [NAME] | -k | -f N|all", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -515,16 +576,22 @@ int main(int argc, char **argv)
 		say("report handles not 4 apart: the kernel's routing breaks",
 		    (const char *) 0);
 	tell();
+	list_bonds();
 	if (advertise() < 0) return 1;
 	for (;;) {
 		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
 		if (save_due && ++save_due > 15) {	/* ~3 s after pairing */
 			save_due = 0;
 			save_keys();
+			list_bonds();
 		}
-		if (read(kfd, &c, 1) == 1) {		/* blehid -k */
-			quit();
-			return 0;
+		if (read(kfd, &c, 1) == 1) {		/* -k, -f */
+			if (c == 'k') {
+				quit();
+				return 0;
+			}
+			if (c == 'a') forget(-1);
+			else if (c >= '0' && c <= '7') forget(c - '0');
 		}
 		if (test && (notif & 1) && time((time_t *) 0) - last >= 3) {
 			last = time((time_t *) 0);
