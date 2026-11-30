@@ -25,7 +25,7 @@ test $u = yes || {
 	echo "u2f: added the user u2f (uid 25, group usb)"
 }
 test $a = yes || {
-	echo 'U2F:u2f:@usb:=/usr/bin/u2f' >> /etc/apps
+	echo 'Tools/U2F:u2f:@usb:=/usr/bin/u2f' >> /etc/apps
 	echo "u2f: the launcher now has U2F"
 }
 test -d /home/flipper/u2f || mkdir /home/flipper/u2f

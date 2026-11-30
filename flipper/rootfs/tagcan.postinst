@@ -34,7 +34,7 @@ test $u = yes || {
 	echo "tagcan: added the user tagcan (uid 26, group ble)"
 }
 test $a = yes || {
-	echo 'Tag canary:tagcan:@ble:=/usr/bin/tagcan' >> /etc/apps
+	echo 'Tools/Tag canary:tagcan:@ble:=/usr/bin/tagcan' >> /etc/apps
 	echo "tagcan: the launcher now has Tag canary"
 }
 chgrp ble /dev/ble 2>/dev/null

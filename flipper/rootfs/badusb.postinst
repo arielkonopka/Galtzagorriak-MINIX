@@ -28,7 +28,7 @@ test $u = yes || {
 	echo "badusb: added the user badusb (uid 23, group usb)"
 }
 test $a = yes || {
-	echo 'Bad USB:badusb:@usb:=/usr/bin/badusb-gui' >> /etc/apps
+	echo 'Tools/Bad USB:badusb:@usb:=/usr/bin/badusb-gui' >> /etc/apps
 	echo "badusb: the launcher now has Bad USB"
 }
 chmod 755 /home/flipper/badusb

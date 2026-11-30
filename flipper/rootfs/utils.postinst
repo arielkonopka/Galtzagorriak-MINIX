@@ -19,6 +19,6 @@ do
 done
 exec <&3 3<&-
 test $c = yes || echo 'Clock:nobody:@clock:=/usr/bin/clock' >> /etc/apps
-test $d = yes || echo 'Dice:nobody:@game:=/usr/bin/dice' >> /etc/apps
-test $p = yes || echo 'Passport:nobody:@info:=/usr/bin/passport' >> /etc/apps
+test $d = yes || echo 'Games/Dice:nobody:@game:=/usr/bin/dice' >> /etc/apps
+test $p = yes || echo 'Tools/Passport:nobody:@info:=/usr/bin/passport' >> /etc/apps
 echo "utils: the launcher has Clock, Dice and Passport"
