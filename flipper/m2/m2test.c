@@ -1927,6 +1927,22 @@ static void preempt_body(void)
 	check(r == 0 && ioctl(l, FGIOCRELEASE, (void *) 0) == 0,
 		"preempt: its exit released the screen");
 
+	/* #503: the release leaves one empty event (key 0) for the foreground
+	 * that returns, so a poller wakes and draws again */
+	n = getpid();
+	r = ioctl(l, FGIOCSET, &n);
+	while (read(nb, (char *) m, 2) == 2) ;
+	if ((c = fork()) == 0)
+		_exit(ioctl(l, FGIOCPREEMPT, (void *) 0) == 0
+			&& ioctl(l, FGIOCRELEASE, (void *) 0) == 0 ? 0 : 1);
+	check(r == 0 && c > 0 && waitpid(c, &st, 0) == c && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0, "preempt: an alert over a foreground app");
+	r = read(nb, (char *) m, 2);
+	check(r == 2 && m[0] == 0 && m[1] == 0,
+		"preempt: the release wakes the foreground (an empty event)");
+	n = 0;
+	(void) ioctl(l, FGIOCSET, &n);
+
 	/* The foreground app exits: the kernel clears it, so the next process
 	 * in its slot does not seem to hold the screen (#192). */
 	if ((c = fork()) == 0) {
