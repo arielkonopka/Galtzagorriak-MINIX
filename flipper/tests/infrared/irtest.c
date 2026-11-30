@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "irfile.h"
+#include "irmatch.h"
 
 #define MATCH(a, b, t) ((a) + (t) >= (b) && (b) + (t) >= (a))
 #define RAWCAP 8192
@@ -460,6 +461,76 @@ static void badinput(void)
 		"irf_name_ok");
 }
 
+/* irmatch (issue #484): the index line, the run of tv.ir that holds learned
+ * codes, and the copy of that run. */
+static void matching(const char *dir)
+{
+	static uint32_t buf[IRF_RAW_MAX], hs[IRM_RUNMAX];
+	char path[512], line[IRM_LINE];
+	InfraredMessage lm[4];
+	struct irm_idx x;
+	struct irm_run run;
+	struct irf f;
+	struct irf_sig s;
+	FILE *fp, *out;
+	int i, n, r;
+
+	memset(lm, 0, sizeof lm);
+	for (i = 0; i < 4; i++) {
+		lm[i].protocol = InfraredProtocolNEC;
+		lm[i].address = 0x08;
+	}
+	lm[0].command = 0x05; lm[1].command = 0x00;
+	lm[2].command = 0x01; lm[3].command = 0x02;
+
+	strcpy(line, "49 TVs/Bush/BUSH_TV_VL32HDLED.ir\tNEC:8=5,0,1,2,3,B;"
+		"Samsung32:7=F\n");
+	CHECK(irm_idx_parse(line, &x) == 0 && x.n == 49
+		&& !strcmp(x.path, "TVs/Bush/BUSH_TV_VL32HDLED.ir"), "idx parse");
+	CHECK(irm_idx_all(x.groups, lm, 4), "idx all four");
+	lm[3].command = 0x12;
+	CHECK(!irm_idx_all(x.groups, lm, 4), "idx: 12 is not there");
+	lm[3].command = 0x02;
+	lm[1].address = 0x80;
+	CHECK(!irm_idx_has(x.groups, &lm[1]), "idx: other address");
+	lm[1].address = 0x08;
+	lm[1].protocol = InfraredProtocolSamsung32;
+	CHECK(!irm_idx_has(x.groups, &lm[1]), "idx: other protocol");
+	lm[1].protocol = InfraredProtocolNEC;
+	strcpy(line, "garbage\n");
+	CHECK(irm_idx_parse(line, &x) < 0, "idx: bad line");
+
+	/* tv.ir: the learned 05 00 01 02 are the run of entries 58..63 only,
+	 * not the other NEC 08 buttons further on. */
+	snprintf(path, sizeof path, "%s/tv.ir", dir);
+	fp = fopen(path, "r");
+	CHECK(fp && irm_best_run(fp, lm, 4, buf, IRF_RAW_MAX - IRM_RUNMAX, hs,
+		&run) == 0, "best run");
+	if (fp) fclose(fp);
+	CHECK(run.score == 4 && run.first == 58 && run.last == 63,
+		"run %lu..%lu score %d", run.first, run.last, run.score);
+
+	out = tmpfile();
+	irf_write_header(out, IRF_SIGNALS);
+	fp = fopen(path, "r");
+	n = irm_copy(fp, out, run.first, run.last, buf, IRF_RAW_MAX);
+	fclose(fp);
+	CHECK(n == 6, "copy: %d entries", n);
+	rewind(out);
+	CHECK(irf_open(&f, out) == 0, "copy header");
+	s.data = buf;
+	s.cap = IRF_RAW_MAX;
+	n = 0;
+	while ((r = irf_next(&f, &s)) != 0) {
+		CHECK(r > 0 && s.msg.address == 8, "copy: %s", s.name);
+		n++;
+	}
+	CHECK(n == 6, "copy read back %d", n);
+	fclose(out);
+	printf("irtest: run %lu..%lu holds %d of 4\n", run.first, run.last,
+		run.score);
+}
+
 int main(int argc, char **argv)
 {
 	if (argc != 2) { fprintf(stderr, "usage: irtest VECDIR\n"); return 2; }
@@ -474,6 +545,7 @@ int main(int argc, char **argv)
 	irtests(argv[1]);
 	irfiles(argv[1]);
 	badinput();
+	matching(argv[1]);
 	infrared_free_decoder(dec);
 	infrared_free_encoder(enc);
 	printf("irtest: %d checks, %d failed\n", checks, fails);

@@ -58,3 +58,11 @@ int flw_flagged(const struct flw *f)
 		if (f->e[i].used && f->e[i].flagged) n++;
 	return n;
 }
+
+int flw_is_flagged(const struct flw *f, unsigned long id)
+{
+	int i;
+	for (i = 0; i < FLW_MAX; i++)
+		if (f->e[i].used && f->e[i].id == id) return f->e[i].flagged;
+	return 0;
+}

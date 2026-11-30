@@ -274,6 +274,14 @@ test -f /etc/ble.conf && ble boot &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.n
 	else echo "base: could not add ble boot to /etc/rc"
 	fi
 }
+# Group ble (#507): /dev/ble stays closed to everyone else; the tagcan
+# package adds the user that is in it.  Not touched when the card has it.
+grep '^ble:' /etc/group >/dev/null || {
+	echo 'ble:*:15:root' >> /etc/group
+	echo "base: /etc/group now has ble"
+}
+chgrp ble /dev/ble 2>/dev/null
+chmod 660 /dev/ble 2>/dev/null
 # Cards made before R6.4 part 2 lack /dev/adcs (a pin sampled at a rate).
 if test ! -r /dev/adcs
 then

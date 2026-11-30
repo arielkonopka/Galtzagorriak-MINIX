@@ -162,7 +162,11 @@ its alert to "high" for SECS seconds (3; at most 60) and then to "off", and disc
 # ble beep
 # ble beep iTAG 10
 ble: no such device near (is it on?)
+# ble beep 12:34:56:78:9A:BC 3
 ```
+
+With an address (as `blescan` prints it; `/r` after it for a random address) there is no scan
+first.
 
 Nothing is paired and nothing is kept. Many of these tags also beep once when the connection
 ends; that is the tag, not the Flipper. To walk towards a tag instead, use `blescan -F`.
@@ -351,9 +355,43 @@ Commands: `ping`, `version`, `info`, `power`, `time`, `settime`, `ls`,
 `stat`, `df`, `cat`. Build the PC side with
 `make -C flipper/tests/rpcd test`.
 
-## Canaries: jamming and followers (coming)
+## Canaries: jamming and followers
 
-The *canary* app listens and warns, it never transmits. Two of its rules are ready and wait for the radio side:
+The *canary* apps listen and warn, they never transmit (one exception: **Beep** of the tag canary, below, which connects to a finder only when you press it). The rules:
 
 - **Jamming** (`subghz` canary): if the chosen band stays loud (default: -60 dBm or stronger) for 3 seconds without a gap longer than 0.2 s, the Flipper says so, and says when the band is quiet again for 2 seconds. A short burst, such as the doorbell of your neighbour in Bilbo, does not raise it. If the Flipper sleeps between samples the count starts again, so a sleeping gadget never cries wolf.
-- **Follower** (`ble` canary): a device that your scans meet again and again, at least 6 times a minute or more apart, for 15 minutes or longer, is flagged once, for example a tracker that travelled with you from the bus to the *etxea*. Someone who only walked past is not flagged.
+- **Follower** (`ble` canary, the **Tag canary** app below): a device that your scans meet again and again, at least 6 times a minute or more apart, for 15 minutes or longer, is flagged once, for example a tracker that travelled with you from the bus to the *etxea*. Someone who only walked past is not flagged.
+
+### Tag canary: the trackers around you
+
+The **Tag canary** app (launcher, package `tagcan`: `pkg install /lib/pkg/tagcan_1.0.tar`)
+lists the BLE trackers your Flipper hears, marks the ones that travel with you, helps you find
+one and makes a key finder beep. It needs Bluetooth on (Settings > Bluetooth, or `ble up`) and
+the full BLE stack.
+
+- **Watch** scans for 8 seconds every 65 seconds (about 12 % of the time) while the window is
+  open; **Scan now** does one burst at once. Back ends the app and the watching. Watching uses
+  battery: the radio is on for the bursts, and the app says so on its screen. A night of it has
+  not been measured yet (#109).
+- The list shows each tag: its kind (Find My, Tile, SmartTag, Find Hub, or Finder for the cheap
+  "iTAG" key finders), its name if it has one, four bars for the signal and how long it has been
+  around (`12m`, `2h`). A tag that **travels with you** is marked `!`, listed first, and the
+  Flipper says `A tag follows you!` (a note on the desktop's NOTES page too). The rule is the
+  follower rule above: heard six times, a minute or more apart, over 15 minutes.
+- Find My and Find Hub tags change their address every few minutes, so the rule cannot follow
+  an address for them: for these two kinds it follows the kind ("some Find My tag keeps showing
+  up") and counts only sightings closer than about -75 dBm (a few metres), because many phones
+  and laptops of other people send Find My packets too. A flag for them means *look in your
+  bag*, not *you are being followed*.
+- **OK on a tag** opens its page: the signal, **Find** and **Beep 3 s**. **Find** scans for 3
+  seconds again and again and shows eight bars and `Cold`, `Warm`, `Very close`: walk, and more
+  bars means closer. For a tag that changes its address, Find may lose it.
+- **Beep** connects to the finder, sets its Immediate Alert (service 1802) to "high" for 3
+  seconds and disconnects (the same as `ble beep AA:BB:CC:DD:EE:FF`, add `/r` for a random
+  address). It is only for the cheap finders (kind Finder). For the big networks the page says
+  we cannot: Apple's Find My, Tile, Samsung's SmartTag and Google's Find Hub only let the
+  owner's account (or their own app) ring a tag; a call for a non-owner is not something we
+  ship from public documentation. What we can do for those is *Find*.
+- Nothing is written to a file and no address leaves the Flipper; the list is gone when the app
+  ends. The app runs as the user `tagcan` in group `ble`, the only group besides root that may
+  open `/dev/ble` (mode 660; `base` makes the group, the package the user).

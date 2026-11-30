@@ -26,9 +26,15 @@
  *		  Back leaves the pad
  *	Clicker	  rate (1-50 clicks/s) and button; Start/Stop.  The app
  *		  clicks from its own poll() timeout while the page is open
- *	Jiggler	  interval and pattern; Start runs the jiggle command (spec
+ *	Jiggler	  interval and pattern (tiny, zero, numlock: Num Lock
+ *		  pressed twice); Start runs the jiggle command (spec
  *		  R11.3.6) in the background, so it costs no window RAM and
  *		  goes on after Back; Stop runs jiggle -k
+ *	Slides	  "Presenter pad" opens a pad window: Up/Down the next and
+ *		  previous slide (the Right and Left arrows), Left/Right the
+ *		  volume, OK starts the show (F5), then pauses and resumes it
+ *		  (B, black screen), OK twice stops it (Esc).  "usbremote
+ *		  slides" (the launcher's Slides entry) opens this pad at once
  *
  * The last line of every page is the USB state (HIDIOCSTATE): ready, no
  * host, busy (another USB persona, R11.3.7), no access.
@@ -62,7 +68,8 @@
 #define P_MOUSE		3
 #define P_CLICK		4
 #define P_JIG		5
-static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler";
+#define P_SLIDE		6
+static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides";
 
 #define F_KBD		0		/* the device files */
 #define F_MOUSE		1
@@ -75,8 +82,13 @@ static const char devs[3][14] = { "/dev/hidkbd", "/dev/hidmouse",
 #define U_ESC		0x29
 #define U_BKSP		0x2A
 #define U_TAB		0x2B
+#define U_F5		0x3E		/* Slides: start the show */
+#define U_RIGHT		0x4F		/* next slide */
+#define U_LEFT		0x50		/* previous slide */
+#define U_B		0x05		/* black screen (PowerPoint, Impress) */
 
 #define LONG_OK		500		/* ms: OK held in the pad, right click */
+#define DOUBLE_OK	400		/* ms: Slides, OK twice: stop */
 #define KMAX		48		/* the input row's text, then empty */
 
 static const char layouts[] = "en-US|de-DE";	/* the layout row */
@@ -84,18 +96,19 @@ static const char layouts[] = "en-US|de-DE";	/* the layout row */
 static struct {
 	signed char fd[3];		/* open device files, -1 */
 	char page;			/* P_* */
-	char in_pad;			/* the pad window is up */
+	char in_pad;			/* a pad window is up: 1 mouse, 2 slides */
 	char layout;			/* index in layouts[] */
 	char kl_ok;			/* that layout is loaded */
 	char clicking;			/* the clicker runs */
 	char btn;			/* clicker button: 0 left, 1 right, 2 middle */
-	char pat;			/* jiggler pattern: 0 tiny, 1 zero */
+	char pat;			/* jiggler pattern: 0 tiny, 1 zero, 2 numlock */
 	unsigned char rate;		/* clicks per second */
 	unsigned short every;		/* jiggler interval, s */
 	/* the pad */
 	unsigned char held;		/* direction keys down, KEY bits */
 	unsigned char reps;		/* repeats of the moving key */
 	char back_down, ok_down, ok_right;
+	char showing;			/* Slides: the show was started */
 	long ok_t;			/* ticks at OK's press */
 } s;
 
@@ -294,10 +307,16 @@ static void w_main(void)
 		break;
 	case P_JIG:
 		gm_int("every", "Interval", 5, 3600, 5, s.every, "s");
-		gm_enum("pat", "Pattern", s.pat, "tiny|zero");
+		gm_enum("pat", "Pattern", s.pat, "tiny|zero|numlock");
 		gm_action("jstart", "Start jiggle");
 		gm_action("jstop", "Stop jiggle");
 		gm_line("Runs without this window");
+		break;
+	case P_SLIDE:
+		gm_action("slides", "Presenter pad");
+		gm_line("Up/Down: next/previous,");
+		gm_line("Left/Right: volume, OK: start/");
+		gm_line("pause, OK twice: stop");
 		break;
 	}
 	gm_line(state());
@@ -315,9 +334,21 @@ static void w_pad(void)
 	if (gm_show() < 0) _exit(0);
 }
 
+static void w_slides(void)
+{
+	gm_win_pad("slides", "Slides", 10);
+	gm_line("Up/Down: next/previous");
+	gm_line("Left/Right: volume -/+");
+	gm_line("OK: start, pause/resume");
+	gm_line("OK twice: stop");
+	gm_line(state());
+	if (gm_show() < 0) _exit(0);
+}
+
 static void redraw(void)
 {
-	if (s.in_pad) w_pad();
+	if (s.in_pad == 2) w_slides();
+	else if (s.in_pad) w_pad();
 	else w_main();
 }
 
@@ -362,7 +393,7 @@ static void jiggle(int start)
 		argv[1] = "-i";
 		argv[2] = num(a, s.every);
 		argv[3] = "-p";
-		argv[4] = s.pat ? "zero" : "tiny";
+		argv[4] = s.pat == 2 ? "numlock" : s.pat ? "zero" : "tiny";
 		argv[5] = NULL;
 	} else {
 		argv[1] = "-k";
@@ -402,8 +433,8 @@ static void ok(const char *win, const char *k)
 	else if (strcmp(k, "run") == 0) s.clicking = (char) !s.clicking;
 	else if (strcmp(k, "jstart") == 0) jiggle(1);
 	else if (strcmp(k, "jstop") == 0) jiggle(0);
-	else if (strcmp(k, "pad") == 0) {
-		s.in_pad = 1;
+	else if (strcmp(k, "pad") == 0 || strcmp(k, "slides") == 0) {
+		s.in_pad = (char) (k[0] == 's' ? 2 : 1);
 		s.held = 0;
 		s.back_down = s.ok_down = 0;
 	}
@@ -443,7 +474,7 @@ static void values(char **f, unsigned char *kl)
 			if (typed(kl, v)) show = 1;
 		} else if (strcmp(k, "page") == 0) {
 			s.page = (char) (*v - '0');
-			if (s.page < 0 || s.page > P_JIG) s.page = 0;
+			if (s.page < 0 || s.page > P_SLIDE) s.page = 0;
 		} else if (strcmp(k, "layout") == 0) {
 			s.layout = (char) (*v == '1');
 			(void) load(kl);
@@ -462,8 +493,10 @@ static void values(char **f, unsigned char *kl)
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + (unsigned) (*v++ - '0');
 			s.every = (unsigned short) (r < 5 ? 5 : r > 3600 ? 3600 : r);
-		} else if (strcmp(k, "pat") == 0)
-			s.pat = (char) (*v == '1');
+		} else if (strcmp(k, "pat") == 0) {
+			s.pat = (char) (*v - '0');
+			if (s.pat < 0 || s.pat > 2) s.pat = 0;
+		}
 	}
 	if (s.page != page) {			/* another page */
 		if (s.page != P_CLICK) stop_clicker();
@@ -488,6 +521,46 @@ static void move(void)
 	if (s.held & 0x04) dx -= d;
 	if (s.held & 0x08) dx += d;
 	if (dx != 0 || dy != 0) mouse(0, dx, dy, 0);
+}
+
+/* key KEY press|release|repeat in the Slides pad (the user's layout,
+ * 2026-11-30): Up next slide, Down previous (both repeat while held),
+ * Left/Right volume down/up, OK start the show (F5) and then pause/resume
+ * (B: black screen), OK twice within DOUBLE_OK ms stop (Esc).  A single
+ * OK waits DOUBLE_OK for a second one (main's poll timeout). */
+static void slides(const char *k, const char *what)
+{
+	int press = strcmp(what, "press") == 0, rep = strcmp(what, "repeat") == 0;
+
+	if (!press && !rep) return;
+	if (strcmp(k, "ok") == 0) {
+		if (!press) return;
+		if (s.ok_down) {		/* the second OK: stop */
+			s.ok_down = 0;
+			s.showing = 0;
+			key(0, U_ESC);
+		} else {
+			s.ok_down = 1;
+			s.ok_t = ticks();
+		}
+		return;
+	}
+	if (strcmp(k, "up") == 0) key(0, U_RIGHT);
+	else if (strcmp(k, "down") == 0) key(0, U_LEFT);
+	else if (strcmp(k, "left") == 0) media(HID_CC_VOL_DOWN);
+	else if (strcmp(k, "right") == 0) media(HID_CC_VOL_UP);
+}
+
+/* The single OK, once DOUBLE_OK passed without a second: start, then
+ * pause and resume. */
+static void slides_ok(void)
+{
+	s.ok_down = 0;
+	if (!s.showing) {
+		key(0, U_F5);
+		s.showing = 1;
+	} else
+		key(0, U_B);
 }
 
 /* key KEY press|release|repeat in the pad. */
@@ -538,17 +611,32 @@ int main(int argc, char **argv)
 	char buf[128], ev[128], *f[GM_FIELDS];
 	unsigned char kl[HID_KL_SIZE];	/* the layout (R11.3.2) */
 
-	(void) argv;
 	s.fd[0] = s.fd[1] = s.fd[2] = -1;
 	s.rate = 10;
 	s.every = 30;
-	if (argc != 1 || gm_init(buf, sizeof buf) < 0) {
+	if (argc > 2 || (argc == 2 && strcmp(argv[1], "slides") != 0)
+	    || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, "usbremote: start Teklatua from the launcher\n", 44);
 		return 1;
 	}
 	(void) hid_kl_load(kl, HID_KL_US);
-	w_main();
+	if (argc == 2) {			/* the Slides entry: the pad */
+		s.page = P_SLIDE;
+		s.in_pad = 2;
+		w_slides();
+	} else
+		w_main();
 	for (;;) {
+		/* Slides: a lone OK is acted on when no second came in time */
+		if (s.in_pad == 2 && s.ok_down) {
+			long left = (long) DOUBLE_OK * CLK_TCK / 1000
+				    - (ticks() - s.ok_t);
+
+			if (left <= 0 || gm_wait(ev, (int) (left * 1000 / CLK_TCK)) == 0) {
+				slides_ok();
+				continue;
+			}
+		}
 		/* the clicker: a click when poll() waited 1/rate s for an
 		 * event in vain; else read() waits: 0 wakeups */
 		if (s.clicking && !s.in_pad && gm_wait(ev, 1000 / s.rate) == 0) {
@@ -569,10 +657,13 @@ int main(int argc, char **argv)
 				values(f, kl);
 			break;
 		case GM_KEY:
-			if (s.in_pad && f[1] != NULL && f[2] != NULL)
+			if (s.in_pad == 2 && f[1] != NULL && f[2] != NULL)
+				slides(f[1], f[2]);
+			else if (s.in_pad && f[1] != NULL && f[2] != NULL)
 				pad(f[1], f[2]);
 			break;
 		case GM_BACK:		/* out of the pad: all buttons up */
+			if (s.in_pad == 2 && argc == 2) return 0;
 			if (s.in_pad) {
 				s.in_pad = 0;
 				s.held = 0;

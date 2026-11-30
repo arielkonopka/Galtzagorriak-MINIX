@@ -1,13 +1,15 @@
 /* jiggle - keep the computer at the other end of the USB cable awake
  * (spec R11.3.6; T28e).
  *
- * Usage:	jiggle [-i SECONDS] [-p tiny|zero]	start (in the background
+ * Usage:	jiggle [-i SECONDS] [-p tiny|zero|numlock]	start (in the background
  *							with &, or from Teklatua)
  *		jiggle -k				stop the running one
  *
  * Every SECONDS (default 30, 1-3600) it writes mouse reports to
  * /dev/hidmouse: "tiny" a 1-pixel square (right, down, left, up: the
- * pointer ends where it was), "zero" one report that does not move it.
+ * pointer ends where it was), "zero" one report that does not move it;
+ * "numlock" presses Num Lock twice on /dev/hidkbd instead (the lock ends
+ * as it was: a keyboard, not a mouse, keeps some hosts awake).
  *
  * It sleeps in poll() on /dev/hidmouse with the interval as the timeout,
  * so it wakes once per interval while the host listens, and not at all
@@ -44,6 +46,7 @@
 
 #define FIFO	"/tmp/jiggle"
 #define MOUSE	"/dev/hidmouse"
+#define KBD	"/dev/hidkbd"
 #define GUIMOD	"/bin/guimod"
 
 /* The patterns: whole 4-byte reports (buttons, dx, dy, wheel), const. */
@@ -51,6 +54,11 @@ static const unsigned char tiny[16] = {
 	0, 1, 0, 0,	0, 0, 1, 0,	0, 0xFF, 0, 0,	0, 0, 0xFF, 0
 };
 static const unsigned char zero[4] = { 0, 0, 0, 0 };
+/* Num Lock (usage 0x53) down, up, down, up: 8-byte keyboard reports */
+static const unsigned char numlock[32] = {
+	0, 0, 0x53, 0, 0, 0, 0, 0,	0, 0, 0, 0, 0, 0, 0, 0,
+	0, 0, 0x53, 0, 0, 0, 0, 0,	0, 0, 0, 0, 0, 0, 0, 0
+};
 
 static void say(const char *a, const char *b)
 {
@@ -62,7 +70,7 @@ static void say(const char *a, const char *b)
 
 static int usage(void)
 {
-	say("usage: jiggle [-i SECONDS] [-p tiny|zero] | jiggle -k",
+	say("usage: jiggle [-i SECONDS] [-p tiny|zero|numlock] | jiggle -k",
 	    (const char *) 0);
 	return 2;
 }
@@ -157,6 +165,7 @@ int main(int argc, char **argv)
 {
 	struct pollfd p[2];
 	const unsigned char *rep = tiny;
+	const char *dev = MOUSE;
 	long secs = 30;
 	int i, n, on, r = 1, len = (int) sizeof tiny;
 	char c, *s;
@@ -181,15 +190,19 @@ int main(int argc, char **argv)
 			} else if (strcmp(s, "zero") == 0) {
 				rep = zero;
 				len = (int) sizeof zero;
+			} else if (strcmp(s, "numlock") == 0) {
+				rep = numlock;
+				len = (int) sizeof numlock;
+				dev = KBD;
 			} else
 				return usage();
 		} else
 			return usage();
 	}
 
-	if ((p[0].fd = open(MOUSE, O_WRONLY)) < 0) {
+	if ((p[0].fd = open(dev, O_WRONLY)) < 0) {
 		say(errno == EBUSY ? "the USB port is busy (another persona): "
-		    : "cannot open ", MOUSE);
+		    : "cannot open ", dev);
 		return 1;
 	}
 	(void) fcntl(p[0].fd, F_SETFD, FD_CLOEXEC);

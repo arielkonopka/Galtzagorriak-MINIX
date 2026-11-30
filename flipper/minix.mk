@@ -1251,6 +1251,30 @@ OBJS_u2f = $(addprefix $(MB)/cmd/u2f/,u2fapp.o u2f.o sha256.o p256.o u2fstore.o)
 CHMEM_u2f := 4096	# K.8: P-256 on the stack (micro-ecc, ~1.5 KB at most),
 			# the file text (384 B), the record buffers; no heap,
 			# no handler, so no MM gap
+# Tag canary (issue #507): the window app tagcan on libgm; the table and the
+# follower rule (apps/canary/tagwatch.c, follow.c, host-tested) and blescan,
+# all built like the window apps (WIN_CFLAGS).  The radio is the `ble`
+# command, a child of the app; the app runs as the user tagcan, group ble.
+# Package tagcan.
+WINAPPS	+= tagcan
+TAGCAN_CFLAGS = $(WIN_CFLAGS) -Iapps/canary -I$(BLESCAN_DIR)
+$(MB)/cmd/win/tagcan/tagcan.o: apps/tagcan/tagcan.c apps/canary/tagwatch.h \
+		apps/canary/follow.h $(BLESCAN_DIR)/blescan.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(TAGCAN_CFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/win/tagcan/%.o: apps/canary/%.c apps/canary/tagwatch.h \
+		apps/canary/follow.h $(BLESCAN_DIR)/blescan.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(TAGCAN_CFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/win/tagcan/blescan.o: $(BLESCAN_DIR)/blescan.c $(BLESCAN_DIR)/blescan.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(TAGCAN_CFLAGS) -MMD -MP -c $< -o $@
+OBJS_tagcan = $(addprefix $(MB)/cmd/win/tagcan/,tagcan.o tagwatch.o follow.o \
+		blescan.o) $(GM_WIN_O)
+CHMEM_tagcan := 3584	# K.8 (<= 4.5 KB open): the tags (12 x 48 B), the
+			# follower table (320 B), blescan's 640 B and the H4
+			# packet; no heap, no handler, so no MM gap.  Not
+			# measured yet (nattest memuse)
 # Berry (spec Phase 7c, R7c.1, R7c.4, R7c.5; issue #385): the interpreter
 # (src/lib/berry, upstream MIT, berry_conf.h) and its launcher gzberry.c,
 # one program `berry' in the installed region; its text runs in place, so
@@ -1358,7 +1382,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_1.8.tar 
 	   $(PKGDIR)/badusb_1.0.tar \
 	   $(PKGDIR)/usbrem_1.0.tar $(PKGDIR)/subghz_1.0.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1437,6 +1461,15 @@ $(PKGDIR)/u2f_1.0.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
 	   --postinst rootfs/u2f.postinst --prerm rootfs/u2f.prerm \
 	   -D "U2F security key (window app; the USB interface is planned)" \
 	   /usr/bin/u2f=$(MB)/bin/u2f
+# Tag canary (issue #507): the app as the user tagcan (group ble, which
+# alone may open /dev/ble besides root); it needs the `ble` command of base.
+$(PKGDIR)/tagcan_1.0.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst \
+		rootfs/tagcan.prerm
+	python3 -I tools/mkpkg.py -n tagcan -v 1.0 -o $(PKGDIR) --flash \
+	   --window --background exit -i @ble \
+	   --postinst rootfs/tagcan.postinst --prerm rootfs/tagcan.prerm \
+	   -D "Tag canary: trackers around you, the ones that follow you (window app)" \
+	   /usr/bin/tagcan=$(MB)/bin/tagcan
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.
 $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
@@ -1500,7 +1533,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.17
+BASE_VER := 6.20
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
