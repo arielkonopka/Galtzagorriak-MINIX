@@ -102,6 +102,11 @@ void sg_show(int g)
 		case S_TIME:
 			gm_time(key, r->name, v / 60, v % 60);
 			break;
+		case S_INPUT:
+			t[0] = 0;
+			(void) sg_call(g, SG_TEXT, i, t);
+			gm_input(key, r->name, t, r->max);
+			break;
 		case S_ITEM:
 			t[0] = 0;
 			(void) sg_call(g, SG_TEXT, i, t);
@@ -132,6 +137,9 @@ static void value(char *pair)
 	i = k[0] - 'a';
 	r = &rows[i];
 	switch (r->type) {
+	case S_INPUT:
+		(void) sg_call(grp, SG_SET, i, val);
+		return;
 	case S_INT:
 		if (num(val, &v) < 0 || v < r->min || v > r->max) return;
 		break;

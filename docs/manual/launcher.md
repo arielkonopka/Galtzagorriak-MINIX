@@ -78,11 +78,11 @@ in `/var/run/gui` (up to 7 KB) and are shown when you come back; `guimod` never 
 ## SETTINGS
 
 The page lists the groups of settings: Display, Sound, LED, Time, Power, Storage, Gestures,
-Launcher, Auto off, Region and About. OK opens one, Back returns to the app list. The ones marked
+Launcher, Auto off, Region, About and Bluetooth. OK opens one, Back returns to the app list. The ones marked
 `(later)` are not there yet; Power opens today's Power app (the battery).
 
 **Display**, **Sound** (titled Sound & Vibro), **LED**, **Time** (Time & Date), **Auto off**
-(Power-off), **Region** and **About** are window apps (the `setgroup` program): the
+(Power-off), **Region**, **About** and **Bluetooth** are window apps (the `setgroup` program): the
 launcher draws their screens in its own style, so they look like every other list. Up/Down
 choose a line, Left/Right change its value, which takes effect at once, OK on a date or time
 starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Back leaves.
@@ -109,6 +109,8 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | Region | Set | the radio region in `/etc/flipper/region` (read-only here: `region set CC` changes it, see [Sub-GHz](subghz.md)) |
 | | Kernel | the region the kernel applies now |
 | | Transmit | `region rules`, or `off (rx only)` when no region is set |
+| Bluetooth | Bluetooth | `off` (default) or `on`: whether the Flipper advertises over Bluetooth LE. `on` starts it at once and at every boot (`/etc/rc` runs `ble boot`); `off` stops advertising. **It uses the battery while on** (about 4.6 mA on battery at the default 1 s interval; measured 2026-11-30). Needs a BLE stack on CPU2 (see [Radio stacks](radio.md)); without one nothing happens. |
+| | Name | the name phones see, 1 to 26 characters (OK opens the keyboard), default `Galtzagorriak MINIX`. Both lines are kept in `/etc/ble.conf` (`name=`, `start=yes`), written when you leave the screen and only if something changed. |
 | About | Base | the version of the base package |
 | | ABI | the version of the program format (spec J.3) |
 | | Kernel | the system image's version and build id, as `ver` prints it |

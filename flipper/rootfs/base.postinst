@@ -265,6 +265,15 @@ then
 	mknod /dev/ble c 6 23 || echo "base: could not make /dev/ble"
 	chmod 600 /dev/ble 2>/dev/null
 fi
+# Cards made before #502: Bluetooth from boot when Settings > Bluetooth is on.
+grep 'ble boot' /etc/rc >/dev/null || {
+	sed '/^settings apply/a\
+test -f /etc/ble.conf && ble boot &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
+	if grep 'ble boot' /etc/rc >/dev/null
+	then echo "base: /etc/rc now starts Bluetooth when it is on in Settings"
+	else echo "base: could not add ble boot to /etc/rc"
+	fi
+}
 # Cards made before R6.4 part 2 lack /dev/adcs (a pin sampled at a rate).
 if test ! -r /dev/adcs
 then

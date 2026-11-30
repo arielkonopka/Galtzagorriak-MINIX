@@ -20,6 +20,9 @@
 #define S_ITEM		7	/* OK opens a window of the group's own
 				 * (SG_OPEN); SG_TEXT gives its right side */
 
+#define S_INPUT		8	/* text typed on the keyboard, up to max
+				 * characters: SG_TEXT gives it, SG_SET takes it */
+
 #define S_NOSAVE	1	/* flags: applied, never written to the file */
 
 #define SG_ROWS		8	/* rows of a group at most */
@@ -49,10 +52,12 @@ struct srow {			/* const, in flash */
 #define SG_EVENT	6	/* an event for a window of the group's own
 				 * (buf: the event's fields, char **) */
 
+#define SG_SET		7	/* an S_INPUT row's new text in buf */
+
 extern short sg_val[SG_ROWS];
 
 /* The groups (groups.c): their number, name, title and rows; the call. */
-#define SG_N		7
+#define SG_N		8
 const char *sg_name(int g);
 const char *sg_title(int g);
 const struct srow *sg_rows(int g, int *n);
@@ -78,7 +83,8 @@ int time_fn(int op, int row, void *buf);
 int power_fn(int op, int row, void *buf);
 int region_fn(int op, int row, void *buf);
 int about_fn(int op, int row, void *buf);
+int bluetooth_fn(int op, int row, void *buf);
 extern const struct srow display_rows[], sound_rows[], led_rows[],
-	time_rows[], power_rows[], region_rows[], about_rows[];
+	time_rows[], power_rows[], region_rows[], about_rows[], bluetooth_rows[];
 
 #endif
