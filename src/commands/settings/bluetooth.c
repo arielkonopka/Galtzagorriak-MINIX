@@ -9,6 +9,7 @@
  * stack idles until the next restart.
  * RAM: the name (27 B) and a flag; the rest is on the stack. */
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>
@@ -19,7 +20,7 @@
 #define NAME_DEF	"Galtzagorriak MINIX"
 
 const struct srow bluetooth_rows[] = {
-	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 1, 1, "", "off|on" },
+	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 2, 1, "", "off|on|keyboard" },
 	{ "Name", S_INPUT, S_NOSAVE, 0, NAME_MAX_BLE, 0, "", "" },
 };
 
@@ -45,8 +46,12 @@ static void load(void)
 		if (strncmp(l, "name=", 5) == 0 && l[5] != 0
 		    && strlen(l + 5) <= NAME_MAX_BLE) strcpy(name, l + 5);
 		else if (strncmp(l, "start=", 6) == 0)
-			sg_val[0] = strcmp(l + 6, "yes") == 0;
+			sg_val[0] = (sg_val[0] & 2) | (strcmp(l + 6, "yes") == 0);
+		else if (strncmp(l, "hid=", 4) == 0 && strcmp(l + 4, "yes") == 0)
+			sg_val[0] |= 2;
 	}
+	if (sg_val[0] == 2) sg_val[0] = 0;	/* hid without start: off */
+	else if (sg_val[0] == 3) sg_val[0] = 2;	/* keyboard */
 }
 
 /* The file again: our two lines, the others as they were. */
@@ -65,6 +70,7 @@ static void save(void)
 		if ((e = strchr(l, '\n')) != NULL) *e++ = 0;
 		else e = l + strlen(l);
 		if (strncmp(l, "name=", 5) == 0 || strncmp(l, "start=", 6) == 0
+		    || strncmp(l, "hid=", 4) == 0
 		    || *l == 0 || p + strlen(l) + 1 > o + 120) continue;
 		strcpy(p, l);
 		p += strlen(l);
@@ -73,6 +79,7 @@ static void save(void)
 	strcpy(p, "name=");
 	strcat(p, name);
 	strcat(p, sg_val[0] ? "\nstart=yes\n" : "\nstart=no\n");
+	strcat(p, sg_val[0] == 2 ? "hid=yes\n" : "hid=no\n");
 	if ((fd = open(CONF ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	n = (int) strlen(o);
@@ -84,11 +91,21 @@ static void save(void)
 	}
 }
 
-/* ble up / ble down, not waited for (it takes seconds when the stack
- * starts); init takes the child over when this program has gone. */
+/* ble down (which also ends a running blehid), then ble up or ble boot
+ * (the keyboard: boot starts blehid as the file now says), not waited for
+ * (it takes seconds when the stack starts); init takes the child over
+ * when this program has gone. */
 static void run(const char *arg)
 {
+	int st;
+	pid_t p;
+
 	if (fork() == 0) {
+		if (arg[0] != 'd' && (p = fork()) == 0) {
+			execl("/bin/ble", "ble", "down", (char *) 0);
+			_exit(1);
+		} else if (arg[0] != 'd' && p > 0)
+			(void) waitpid(p, &st, 0);
 		execl("/bin/ble", "ble", arg, (char *) 0);
 		execl("/usr/bin/ble", "ble", arg, (char *) 0);
 		_exit(1);
@@ -114,7 +131,7 @@ int bluetooth_fn(int op, int row, void *buf)
 	case SG_LEAVE:
 		if (!dirty) break;
 		save();
-		run(sg_val[0] ? "up" : "down");
+		run(sg_val[0] == 2 ? "boot" : sg_val[0] ? "up" : "down");
 		break;
 	}
 	(void) row;

@@ -2,7 +2,7 @@
  * (HID over GATT), on ST's stack on CPU2 through /dev/ble (#540, the
  * user's request 2026-11-30: a presentation remote without a cable).
  *
- *	blehid [-t] [NAME]	set up the GATT server (HID 0x1812 with the
+ *	blehid [-t] [-d] [NAME]	set up the GATT server (HID 0x1812 with the
  *				same report map as the USB HID of T28b,
  *				battery 0x180F), advertise as a keyboard
  *				under NAME ("Galtzagorriak MINIX"), accept
@@ -11,6 +11,11 @@
  *		-t		test: once the host has turned on the
  *				keyboard's notifications, press Num Lock
  *				every 3 s
+ *		-d		run in the background, quietly (what
+ *				"ble boot" starts when /etc/ble.conf says
+ *				hid=yes: Settings > Bluetooth > keyboard)
+ *	blehid -k		stop the running one ("ble down" does too):
+ *				one byte into its FIFO /tmp/blehid
  *
  * While a host listens, the kernel sends the HID files' reports
  * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
@@ -23,6 +28,7 @@
  * Exit status: 0, 1 an error, 2 usage.
  */
 #include <sys/types.h>
+#include <sys/stat.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -61,6 +67,9 @@ static const unsigned char rlen[3] = { 8, 4, 2 };	/* report sizes */
 static unsigned short svc, rep[3], cccd[3], batsvc, batch;
 static unsigned short conn = 0xFFFF;		/* the host's handle */
 static unsigned char notif;			/* reports' notifications on */
+static int kfd = -1;				/* the FIFO "blehid -k" writes */
+
+#define FIFO	"/tmp/blehid"
 
 static void say(const char *a, const char *b)
 {
@@ -354,17 +363,68 @@ static int send(int kind, const unsigned char *r)
 	return update(svc, rep[kind], r, rlen[kind]);
 }
 
+/* Our FIFO: a stale one (nobody reads it: ENXIO) is made again; a live
+ * one means another blehid runs. */
+static int own_fifo(void)
+{
+	int w;
+
+	if ((w = open(FIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
+		close(w);
+		say("already running (blehid -k stops it)", (const char *) 0);
+		return -1;
+	}
+	(void) unlink(FIFO);
+	if (mkfifo(FIFO, 0600) < 0
+	    || (kfd = open(FIFO, O_RDONLY | O_NONBLOCK)) < 0
+	    || open(FIFO, O_WRONLY | O_NONBLOCK) < 0) {	/* kept open */
+		say("cannot make ", FIFO);
+		return -1;
+	}
+	return 0;
+}
+
+/* -k came: the host off, advertising off, the kernel told, the FIFO gone */
+static void quit(void)
+{
+	unsigned char p[3];
+
+	if (conn != 0xFFFF) {
+		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
+		p[2] = 0x13;			/* remote user terminated */
+		(void) cmd(0xFC93, p, 3, (unsigned char *) 0, 0);
+		conn = 0xFFFF;
+	}
+	notif = 0;
+	tell();
+	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);
+	(void) unlink(FIFO);
+}
+
 int main(int argc, char **argv)
 {
 	unsigned char pk[84];
 	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
 	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	int test = 0, i = 1, r, t;
+	int test = 0, bg = 0, i = 1, r, t;
 	time_t last = 0;
+	char c;
 
-	if (i < argc && strcmp(argv[i], "-t") == 0) { test = 1; i++; }
+	if (argc == 2 && strcmp(argv[1], "-k") == 0) {
+		if ((t = open(FIFO, O_WRONLY | O_NONBLOCK)) < 0) {
+			say("not running", (const char *) 0);
+			return 1;
+		}
+		(void) write(t, "k", 1);
+		return 0;
+	}
+	for (; i < argc && argv[i][0] == '-'; i++) {
+		if (strcmp(argv[i], "-t") == 0) test = 1;
+		else if (strcmp(argv[i], "-d") == 0) bg = 1;
+		else break;
+	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [NAME]", (const char *) 0);
+		say("usage: blehid [-t] [-d] [NAME] | blehid -k", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -372,6 +432,15 @@ int main(int argc, char **argv)
 		say("the name: 1 to 26 characters", (const char *) 0);
 		return 2;
 	}
+	if (bg) {			/* the parent returns, the child goes on */
+		if ((t = fork()) < 0) return 1;
+		if (t > 0) return 0;
+		if ((t = open("/dev/null", O_RDWR)) >= 0) {
+			(void) dup2(t, 0); (void) dup2(t, 1); (void) dup2(t, 2);
+			if (t > 2) close(t);
+		}
+	}
+	if (own_fifo() < 0) return 1;
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
 		if (errno != EAGAIN || t == 60) {
 			say("cannot open /dev/ble", (const char *) 0);
@@ -387,6 +456,10 @@ int main(int argc, char **argv)
 	if (advertise() < 0) return 1;
 	for (;;) {
 		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
+		if (read(kfd, &c, 1) == 1) {		/* blehid -k */
+			quit();
+			return 0;
+		}
 		if (test && (notif & 1) && time((time_t *) 0) - last >= 3) {
 			last = time((time_t *) 0);
 			if (send(0, nl) == 0 && send(0, up) == 0)

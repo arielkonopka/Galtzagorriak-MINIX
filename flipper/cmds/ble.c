@@ -7,10 +7,12 @@
  *			every MS milliseconds: -i, else "interval=..." in
  *			/etc/ble.conf, else 1000 (stock's slow rate; 100
  *			draws about twice the battery of BLE off, 2026-11-29)
- *	ble down	stop advertising
+ *	ble down	stop advertising (and a running blehid)
  *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
  *			"start=yes" (Settings > Bluetooth writes it), else
- *			nothing, and without opening /dev/ble
+ *			nothing, and without opening /dev/ble; with
+ *			"hid=yes" too it starts blehid in the background
+ *			instead (the Flipper as a Bluetooth keyboard, #540)
  *	ble status	start at boot, name and interval as set, and whether
  *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
@@ -43,6 +45,7 @@
 #define NAME_MAX_BLE	26
 #define ADV_MS		1000		/* the default advertising interval */
 static int fd;
+static int hidmode;			/* /etc/ble.conf: hid=yes */
 
 static void say(const char *s)
 {
@@ -125,6 +128,8 @@ static void conf(char *name, int *ms, int *start)
 			*ms = atoi(b + i + 9);
 		else if (strncmp(b + i, "start=", 6) == 0)
 			*start = strcmp(b + i + 6, "yes") == 0;
+		else if (strncmp(b + i, "hid=", 4) == 0)
+			hidmode = strcmp(b + i + 4, "yes") == 0;
 	}
 }
 
@@ -357,6 +362,7 @@ static int status(void)
 	write(1, start ? "on" : "off", start ? 2 : 3);
 	write(1, "\nname: ", 7);
 	write(1, name, strlen(name));
+	if (hidmode) write(1, "\nmode: keyboard (blehid)", 24);
 	write(1, "\ninterval: ", 11);
 	for (i = 8, n[--i] = 0; ms > 0 || i == 7; ms /= 10) n[--i] = '0' + ms % 10;
 	write(1, n + i, strlen(n + i));
@@ -387,8 +393,16 @@ int main(int argc, char **argv)
 		char nm[NAME_MAX_BLE + 1];
 		int ms = ADV_MS, start = 0;
 
-		conf(nm, &ms, &start);		/* nm is not used here */
-		if (!start || openble() != 0) return 0;
+		strcpy(nm, "Galtzagorriak MINIX");
+		conf(nm, &ms, &start);
+		if (!start) return 0;
+		if (hidmode) {			/* blehid -d: it detaches */
+			execl("/bin/blehid", "blehid", "-d", nm, (char *) 0);
+			execl("/usr/bin/blehid", "blehid", "-d", nm, (char *) 0);
+			say("blehid is not installed");
+			return 1;
+		}
+		if (openble() != 0) return 0;
 		return up((char *) 0, (char *) 0);
 	}
 	if (argc < 2 || argc > 4
@@ -405,6 +419,15 @@ int main(int argc, char **argv)
 		t = argc == 4 ? atoi(argv[3]) : 3;
 		return beep(argc >= 3 ? argv[2] : "iTAG",
 			    t < 1 ? 1 : t > 60 ? 60 : t);
+	}
+	if (argv[1][0] == 'd') {	/* a running blehid ends too */
+		int k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK);
+
+		if (k >= 0) {
+			(void) write(k, "k", 1);
+			close(k);
+			nap(500);
+		}
 	}
 	if (argv[1][0] == 'd')
 		return step("advertising off", 0xFC81, (unsigned char *) 0, 0) < 0;
