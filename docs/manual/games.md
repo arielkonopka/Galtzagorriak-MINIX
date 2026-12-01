@@ -1,8 +1,69 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak) and [Snake](#snake). Both are window
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing.
+
+## Leizea
+
+**Leizea** (Basque for "the cave") is a small roguelike, in the `Games/` folder. You are a
+hooded figure in a cave of **seven levels**; every run builds new ones (rooms joined by corridors,
+never the same twice). Find the stairs on each level and go down; on the seventh there are no
+stairs, but the **amulet** lies in the last room, and taking it wins. One death ends the run:
+there is no saving and no high-score file, so nothing is written.
+
+| Button | Does |
+|---|---|
+| Arrows | step; into a beast it is a blow (holding repeats) |
+| OK | go down when you stand on the stairs, else rest one turn |
+| Back | leave the game |
+
+The screen is the black title bar (`HP 9/14 D3 $27`: hit points, depth, gold), a window of 16 x 6
+tiles of 8 x 8 pixels onto the cave, and at the bottom the last thing that happened (a blow, a
+bite, `+7 gold`, `Stairs: OK goes down`), or the keys. You see five tiles around you, not through
+walls; what you have seen stays on the map, the beasts only while you see them. A turn passes
+when you move, strike or rest; the beasts that have noticed you move after it.
+
+What is in the cave:
+
+| Sprite | Is | Does |
+|---|---|---|
+| gem | gold | `+n` gold and score (more the deeper you are) |
+| flask | potion | heals up to 6 hit points; at full health it raises your maximum by 1 |
+| sword | blade | +1 to every blow, up to three of them |
+| steps | stairs | **OK** to go down: +2 maximum hit points, +4 healed, a new cave |
+| **Arratoi** | rat | 3 hp, bites for 1-2 |
+| **Saguzar** | bat | 3 hp, bites for 1-2, but flutters about half the time |
+| **Otso** | wolf | 6 hp, bites for 1-3 |
+| **Mamu** | ghost | 8 hp, 1-4, **walks through rock** |
+| **Herensuge** | dragon | 14 hp, 1-5; only deep down |
+
+Your blow is 1 to 3 plus the blades. A beast bites when it stands right next to you (up and down,
+left and right, not across a corner) and misses one time in four. You mend one hit point every ten
+turns, so resting with **OK** between fights works, slowly. The score is the gold, 5 per beast level
+killed, 25 a level and 500 for the amulet. At the end the box says **HIL ZARA!** ("you are dead")
+or **IRABAZI!** ("you won"); **OK** starts a new run.
+
+Example: you step into a room and an **Otso** is two tiles away. Step back into the corridor, so it
+can only come at you from one side, strike it when it arrives (**Right** into it), and rest on the
+stairs with **OK** before you go down.
+
+Leizea needs about 0.5 KB of state plus the 1 KB frame buffer, and a few KB of program on the card
+(not measured yet); the cave is a 2-bit map of 40 x 24 tiles and what you have seen 1 bit a tile.
+The rules are a small library (`src/lib/leizea`) with host unit tests (`flipper/tests/leizea`: every
+generated level is connected, checked over 300 seeds), the pictures are 8 x 8 sprites drawn with the
+shared sprite library below, and the app (`leizeaui`) only draws and reads the buttons.
+
+## Sprites for game makers
+
+Games share one tiny 1-bit sprite library (`src/lib/sprite`, host tests in `flipper/tests/sprite`).
+A sprite is a width, a height (up to 16 x 16 are typical) and rows of bits, plus an optional mask for
+the pixels it owns, so a round creature does not wipe the floor around it. Declared `const`, sprites
+sit in the program image and need no RAM of their own. `spr_draw` copies with the mask, ORs (ink only),
+erases or XORs, mirrors either way, and draws through a canvas of two functions (`gui_pixel` for the
+screen), so the frame buffer is the game's 1 KB and no extra buffer is made. `spr_hit` tests two sprites
+on their pixels (`spr_box` on their boxes first, as it is cheaper). XOR needs a pixel reader, which the
+screen does not have yet, so the games use copy, OR and erase for now.
 
 ## Snake
 
