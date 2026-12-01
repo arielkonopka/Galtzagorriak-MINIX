@@ -594,9 +594,11 @@ OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o) $(MB)/cmd/sh/test.o
 OBJS_mined = $(MINED_SRC:%=$(MB)/cmd/mined/%.o)
 OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
-# cardlog (#558): one line into /var/log/messages, linked where it logs
+# cardlog (#558): one line into /var/log/messages, linked where it logs.
+# An explicit rule: a pattern one also matched cardlog.d.o, and make's
+# built-in "%: %.o" then linked an ELF over the included cardlog.d.
 CARDLOG_DIR := $(MROOT)/src/lib/cardlog
-$(MB)/cardlog/%.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
+$(MB)/cardlog/cardlog.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 $(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
