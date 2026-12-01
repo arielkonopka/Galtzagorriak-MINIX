@@ -14,6 +14,8 @@
  *		-d		run in the background, quietly (what
  *				"ble boot" starts when /etc/ble.conf says
  *				hid=yes: Settings > Bluetooth > keyboard)
+ *		-l		the phone leash (below) without the keyboard:
+ *				the kernel's HID reports stay on USB
  *	blehid -k		stop the running one ("ble down" does too):
  *				one byte into its FIFO /tmp/blehid
  *	blehid -f N		forget the bonded host N (0, 1, ... as listed)
@@ -32,10 +34,19 @@
  * persistent data (bonds) in SRAM2 instead of CPU2's flash; blehid loads
  * them from /etc/flipper/bt.keys (root, 0600) before the stack starts and
  * saves them there after a pairing and when it ends, through /dev/mem.
+ *
+ * Phone leash (#550, the user's request 2026-12-01): with -l, or "leash=yes"
+ * in /etc/ble.conf, the bonded phone is watched while it is connected: if
+ * the link is lost out of reach (supervision timeout), or its RSSI stays
+ * below "leash_rssi=" dBm for "leash_grace=" seconds (read every 2 s;
+ * default off and 10), blehid starts /usr/lib/alert as an alarm.  The rule
+ * is leash.h.  Turning Bluetooth off on the phone does not ring.  Nothing
+ * else changes: a phone that is not bonded rings nothing.
  * Exit status: 0, 1 an error, 2 usage.
  */
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -43,6 +54,7 @@
 #include <time.h>
 #include <stdio.h>
 #include <unistd.h>
+#include "leash.h"
 
 static int fd;
 
@@ -76,6 +88,11 @@ static unsigned short svc, rep[3], cccd[3], batsvc, batch;
 static unsigned short conn = 0xFFFF;		/* the host's handle */
 static unsigned char notif;			/* reports' notifications on */
 static int kfd = -1;				/* the FIFO "blehid -k" writes */
+/* the phone leash: 0 off, 1 on (with the HID routing), 2 on without the
+ * routing (-l).  Small types: .bss is counted (bss-exceptions.txt). */
+static unsigned char leashon;
+static struct leash lsh;
+static short alertpid;				/* the alert that rings, or 0 */
 
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
@@ -102,6 +119,25 @@ static void hex(const char *what, unsigned v)
 	for (i = 0; i < 4; i++) b[i] = "0123456789abcdef"[(v >> (12 - 4 * i)) & 15];
 	b[4] = 0;
 	say(what, b);
+}
+
+/* "rssi -63 (smoothed -61)" on standard error, for tuning leash_rssi */
+static void say_rssi(int now, int avg)
+{
+	char b[40], *q = b;
+	int k, v;
+
+	memcpy(q, "rssi ", 5); q += 5;
+	for (k = 0; k < 2; k++) {
+		v = k == 0 ? now : avg;
+		if (k == 1) { memcpy(q, " (smoothed ", 11); q += 11; }
+		if (v < 0) { *q++ = '-'; v = -v; }
+		if (v >= 100) *q++ = (char) ('0' + v / 100);
+		if (v >= 10) *q++ = (char) ('0' + v / 10 % 10);
+		*q++ = (char) ('0' + v % 10);
+	}
+	*q++ = ')'; *q = 0;
+	say(b, (const char *) 0);
 }
 
 static void nap(int ms)
@@ -132,7 +168,7 @@ static void tell(void)
 	p[0] = 0xF0;
 	p[1] = (unsigned char) svc; p[2] = (unsigned char) (svc >> 8);
 	p[3] = (unsigned char) rep[0]; p[4] = (unsigned char) (rep[0] >> 8);
-	p[5] = (unsigned char) (conn == 0xFFFF ? 0 : notif);
+	p[5] = (unsigned char) (conn == 0xFFFF || leashon == 2 ? 0 : notif);
 	(void) write(fd, p, 6);
 }
 
@@ -307,22 +343,55 @@ static int setup(const char *name)
 static const char *advname;
 static unsigned advunits = 1600;	/* 1000 ms in 0.625 ms; interval= */
 
-/* interval=MS of /etc/ble.conf, as ble up reads it (20..10240) */
+/* interval=MS of /etc/ble.conf, as ble up reads it (20..10240), and the
+ * leash's leash=yes, leash_rssi=-85, leash_grace=10 */
 static void conf_interval(void)
 {
-	char b[120];
-	int f, n, i, ms = 0;
+	char b[160];
+	int f, n, i, ms = 0, thr = 0, grace = 10, neg;
 
 	if ((f = open("/etc/ble.conf", O_RDONLY)) < 0) return;
 	n = (int) read(f, b, sizeof b - 1);
 	close(f);
 	if (n <= 0) return;
 	b[n] = 0;
-	for (i = 0; i < n; i++)
-		if ((i == 0 || b[i - 1] == '\n') && strncmp(b + i, "interval=", 9) == 0)
+	for (i = 0; i < n; i++) {
+		if (i != 0 && b[i - 1] != '\n') continue;
+		if (strncmp(b + i, "interval=", 9) == 0)
 			for (i += 9; b[i] >= '0' && b[i] <= '9'; i++)
 				ms = ms * 10 + (b[i] - '0');
+		else if (strncmp(b + i, "leash=yes", 9) == 0) {
+			if (leashon == 0) leashon = 1;
+		}
+		else if (strncmp(b + i, "leash_rssi=", 11) == 0) {
+			i += 11;
+			neg = b[i] == '-';
+			for (i += neg; b[i] >= '0' && b[i] <= '9'; i++)
+				thr = thr * 10 + (b[i] - '0');
+			if (neg) thr = -thr;
+		} else if (strncmp(b + i, "leash_grace=", 12) == 0)
+			for (grace = 0, i += 12; b[i] >= '0' && b[i] <= '9'; i++)
+				grace = grace * 10 + (b[i] - '0');
+	}
 	if (ms >= 20 && ms <= 10240) advunits = (unsigned) ms * 8 / 5;
+	lsh_init(&lsh, thr, grace);
+}
+
+/* The alarm: /usr/lib/alert, as an alarm that always rings, for a minute.
+ * One at a time; the child is reaped in the main loop.  If alert is not
+ * installed, three beeps. */
+static void ring(const char *text)
+{
+	pid_t p;
+
+	if (alertpid > 0) return;
+	if ((p = vfork()) == 0) {
+		execl("/usr/lib/alert", "alert", "-c", "alarm", "-f", "23",
+		      "-r", "1", "Phone leash", text, (char *) 0);
+		execl("/bin/beep", "beep", "-c", (char *) 0);
+		_exit(127);
+	}
+	alertpid = (short) p;
 }
 
 static int advertise(void)
@@ -359,16 +428,20 @@ static void handle_event(unsigned char *pk, int r)
 	if (pk[1] == 0x3E && r >= 7 && (pk[3] == 0x01 || pk[3] == 0x0A)) {
 		if (pk[4] == 0) {
 			conn = (unsigned short) (pk[5] | pk[6] << 8);
+			lsh_connect(&lsh);
 			hex("connected, handle ", conn);
 		}
 	} else if (pk[1] == 0x05 && r >= 7) {
 		hex("disconnected, reason ", pk[6]);
+		if (leashon && lsh_down(&lsh, pk[6]) == LSH_WARN)
+			ring("Phone out of range");
 		conn = 0xFFFF;
 		notif = 0;
 		tell();
 		(void) advertise();
 	} else if (pk[1] == 0x08 && r >= 7) {
 		hex("encryption ", pk[6]);
+		if (pk[3] == 0 && pk[6] != 0) lsh_encrypted(&lsh);
 	} else if (pk[1] == 0xFF && r >= 5) {
 		h = (unsigned) (pk[3] | pk[4] << 8);
 		if (h == 0x0C01 && r >= 11) {		/* attribute modified */
@@ -536,8 +609,8 @@ int main(int argc, char **argv)
 	unsigned char pk[84];
 	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
 	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	int test = 0, bg = 0, i = 1, r, t;
-	time_t last = 0;
+	int test = 0, bg = 0, i = 1, r, t, st;
+	time_t last = 0, lastrssi = 0;
 	char c;
 
 	if ((argc == 2 && strcmp(argv[1], "-k") == 0)
@@ -563,10 +636,11 @@ int main(int argc, char **argv)
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-t") == 0) test = 1;
 		else if (strcmp(argv[i], "-d") == 0) bg = 1;
+		else if (strcmp(argv[i], "-l") == 0) leashon = 2;
 		else break;
 	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [-d] [NAME] | -k | -f N|all", (const char *) 0);
+		say("usage: blehid [-t] [-d] [-l] [NAME] | -k | -f N|all", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -613,6 +687,21 @@ int main(int argc, char **argv)
 			}
 			if (c == 'a') forget(-1);
 			else if (c >= '0' && c <= '7') forget(c - '0');
+		}
+		if (alertpid > 0 && waitpid((pid_t) alertpid, &st, WNOHANG) != 0)
+			alertpid = 0;
+		if (leashon && conn != 0xFFFF && lsh.armed
+		    && time((time_t *) 0) - lastrssi >= 2) {
+			unsigned char q[2], rr[3];
+
+			lastrssi = time((time_t *) 0);
+			q[0] = (unsigned char) conn; q[1] = (unsigned char) (conn >> 8);
+			if (cmd(0x1405, q, 2, rr, 3) == 0) {	/* handle, RSSI */
+				t = lsh_rssi(&lsh, (signed char) rr[2], 2);
+				say_rssi((signed char) rr[2], lsh.avg);
+				if (t == LSH_WARN) ring("Phone is far away");
+				else if (t == LSH_NEAR) say("phone is near again", (const char *) 0);
+			}
 		}
 		if (test && (notif & 1) && time((time_t *) 0) - last >= 3) {
 			last = time((time_t *) 0);

@@ -1,6 +1,7 @@
 /* Bluetooth (spec K.7; issue #502): whether the Flipper advertises from
  * boot and under what name.  The file is /etc/ble.conf, the one `ble`
- * reads ("name=...", "start=yes"; "interval=..." is kept as it is), not
+ * reads ("name=...", "start=yes", "hid=yes", "leash=yes"; "interval=...",
+ * "leash_rssi=" and "leash_grace=" are kept as they are), not
  * /etc/flipper/bluetooth.conf, so both rows are S_NOSAVE here and this
  * group writes the file itself, once, when the screen is left and only
  * if a row changed.  /etc/rc runs `ble boot`, which starts the stack
@@ -22,7 +23,7 @@
 #define NAME_DEF	"Galtzagorriak MINIX"
 
 const struct srow bluetooth_rows[] = {
-	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 2, 1, "", "off|on|keyboard" },
+	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 3, 1, "", "off|on|keyboard|leash" },
 	{ "Name", S_INPUT, S_NOSAVE, 0, NAME_MAX_BLE, 0, "", "" },
 	{ "Paired", S_ITEM, S_NOSAVE, 0, 0, 0, "", "" },
 };
@@ -31,6 +32,7 @@ const struct srow bluetooth_rows[] = {
 
 static char name[NAME_MAX_BLE + 1];
 static char dirty;
+static char leashkeep;		/* hid=yes with leash=yes by hand: kept */
 
 static void load(void)
 {
@@ -39,6 +41,7 @@ static void load(void)
 
 	strcpy(name, NAME_DEF);
 	sg_val[0] = 0;
+	leashkeep = 0;
 	if ((fd = open(CONF, O_RDONLY)) >= 0) {
 		n = (int) read(fd, b, sizeof b - 1);
 		close(fd);
@@ -54,15 +57,18 @@ static void load(void)
 			sg_val[0] = (sg_val[0] & 2) | (strcmp(l + 6, "yes") == 0);
 		else if (strncmp(l, "hid=", 4) == 0 && strcmp(l + 4, "yes") == 0)
 			sg_val[0] |= 2;
+		else if (strncmp(l, "leash=", 6) == 0)
+			leashkeep = strcmp(l + 6, "yes") == 0;
 	}
 	if (sg_val[0] == 2) sg_val[0] = 0;	/* hid without start: off */
 	else if (sg_val[0] == 3) sg_val[0] = 2;	/* keyboard */
+	else if (sg_val[0] == 1 && leashkeep) sg_val[0] = 3;	/* leash */
 }
 
 /* The file again: our two lines, the others as they were. */
 static void save(void)
 {
-	char b[160], o[200], *l, *e, *p = o;
+	char b[160], o[210], *l, *e, *p = o;
 	int fd, n = 0;
 
 	if ((fd = open(CONF, O_RDONLY)) >= 0) {
@@ -75,7 +81,7 @@ static void save(void)
 		if ((e = strchr(l, '\n')) != NULL) *e++ = 0;
 		else e = l + strlen(l);
 		if (strncmp(l, "name=", 5) == 0 || strncmp(l, "start=", 6) == 0
-		    || strncmp(l, "hid=", 4) == 0
+		    || strncmp(l, "hid=", 4) == 0 || strncmp(l, "leash=", 6) == 0
 		    || *l == 0 || p + strlen(l) + 1 > o + 120) continue;
 		strcpy(p, l);
 		p += strlen(l);
@@ -85,6 +91,8 @@ static void save(void)
 	strcat(p, name);
 	strcat(p, sg_val[0] ? "\nstart=yes\n" : "\nstart=no\n");
 	strcat(p, sg_val[0] == 2 ? "hid=yes\n" : "hid=no\n");
+	strcat(p, sg_val[0] == 3 || (sg_val[0] == 2 && leashkeep)
+	       ? "leash=yes\n" : "leash=no\n");
 	if ((fd = open(CONF ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	n = (int) strlen(o);
@@ -205,7 +213,7 @@ int bluetooth_fn(int op, int row, void *buf)
 	case SG_LEAVE:
 		if (!dirty) break;
 		save();
-		run(sg_val[0] == 2 ? "boot" : sg_val[0] ? "up" : "down");
+		run(sg_val[0] >= 2 ? "boot" : sg_val[0] ? "up" : "down");
 		break;
 	}
 	(void) row;
