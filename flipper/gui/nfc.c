@@ -91,6 +91,7 @@ static char add_name[NAMEMAX + 1] = "Manual";
  * the sector trailers, and the password a copied NTAG gets (t2t_pwd). */
 #define EVSIZE	128			/* main's event buffer */
 #define WRCONF	NFCDIR "/write.conf"
+static int wr_force;			/* nfc -w FILE -f: see mf_wopts.force */
 static int wr_b0 = 1;			/* 0 keep the card's UID, 1 magic cards */
 static int wr_trl = 1;			/* 0 keep the card's keys, 1 copy them */
 static int wr_pw = T2T_RANDOM;		/* enum t2t_mode */
@@ -557,6 +558,7 @@ static int do_write(char **l1, char **l2)
 			memset(&o, 0, sizeof o);
 			o.uid_block = (uint8_t) wr_b0;
 			o.trailers = (uint8_t) wr_trl;
+			o.force = (uint8_t) wr_force;
 			rc = mf_write_card(&xf, card, f, &o, &r);
 			free(f);
 		}
@@ -1250,6 +1252,21 @@ int main(int argc, char **argv)
 		}
 		return 0;
 	}
+	/* -w FILE [-f]: write a saved card from the console (the window's
+	 * Write to card, with its Write settings); -f takes a tag answering
+	 * SAK 00 as the file's Classic type, to mend a spoiled CUID block 0 */
+	if (argc > 2 && !strcmp(argv[1], "-w")) {
+		char *l1, *l2;
+		int r;
+
+		strncpy(file, argv[2], PATHMAX - 1);
+		wr_force = argc > 3 && !strcmp(argv[3], "-f");
+		nfc_open();
+		if (nfcfd < 0) { printf("nfc: no %s\n", DEV_NFC); return 1; }
+		r = do_write(&l1, &l2);
+		printf("nfc: %s%s%s\n", l1, l2[0] ? ", " : "", l2);
+		return r < 0;
+	}
 	if (argc > 1 && !strcmp(argv[1], "-t")) {
 		loopback = 1;
 		dict_t = argc > 2 ? argv[2] : MF_DICT_SYS;
@@ -1265,7 +1282,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && !strcmp(argv[1], "-L")) loopback = 1;
 	else if (argc > 1) {
-		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | scan [-L] [DICT]]\n");
+		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | scan [-L] [DICT]]\n");
 		return 2;
 	}
 	nfc_open();
