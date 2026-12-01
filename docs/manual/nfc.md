@@ -239,6 +239,50 @@ See also: [Sub-GHz remotes](subghz.md) for the same "your own key file, no shipp
 rule on the radio side, and the development guide's
 [`/dev/nfc` driver interface](../devguide/nfc-driver-interface.md).
 
-### Copying a card with a password (coming)
+## Writing a card
 
-When the copier writes an NTAG or Ultralight copy, it can give the copy a password too. In Settings you choose: **random** (a new one for each copy, the default), **own** (one you typed), **previous** (the one of the last copy), **dictionary** (a chosen line of `/home/flipper/nfc/assets/t2t_pwd_user.nfc`) or **legacy** (no password, as stock does). Whatever is chosen is written into that dictionary file first, with your note (for example *Tokia*), and only then onto the card, so a copy that was cut short can still be opened with the Flipper. Keep an eye on the file: it holds your secrets, and it never leaves the SD card.
+**Saved → a file → Write to card** puts a saved card onto a card in your hand. Hold the card to
+the back of the Flipper, check the file's name on the screen and press **Write**. Nothing is
+written before that, and a card that does not match the file (another type, another size) is
+left alone: *Wrong card*. Writing needs the radio driver (Phase 13); until it is on your device
+the app says so, as for Read. What it does, by card:
+
+**MIFARE Classic.** The data blocks of the file are written one sector at a time, with a key
+the card gives up to your dictionaries (the same search as Read: your `mf_classic_dict_user.nfc`
+first, then `mf_classic_dict.nfc`), and every block is read back. A sector for which no key is
+found is reported (*No key for a sector*) and the rest goes on. Two switches in **Extra actions →
+Write settings** decide the dangerous parts, both on by default:
+
+- **Block 0 (UID): Magic cards.** A *gen1a* magic card (the "UID changeable" ones that answer a
+  special wake-up) takes the whole file with no key at all, block 0 included. A *gen2/CUID*
+  card takes block 0 like any other block. A genuine card refuses block 0 and nothing is
+  harmed. The app never writes a block 0 whose check byte (BCC) does not match the UID: such a
+  card would not answer again. *Keep* leaves block 0 alone.
+- **Sector keys: Copy.** The trailer blocks (the two keys and the access bits) are written last
+  in each sector. **The keys go into your dictionary first**, then onto the card, so a card cut
+  short can still be opened. A trailer is refused (*Unsafe block skipped*) when its access bits
+  contradict themselves (the sector would be locked for ever) or when its key A is zero (a
+  read never shows key A, so a zero means *unknown*: save the card again with the keys found).
+  *Keep* leaves the card's own keys.
+
+**NTAG and MIFARE Ultralight.** The user pages are written and read back. Never written, on
+purpose: the UID pages, the lock bytes, the dynamic lock bytes and the configuration pages
+(they cannot be undone). The capability container (CC, page 3) is written only on a blank card
+because its bits can only be set. The file's size must match the card (an NTAG213 file does not
+go onto an NTAG215).
+
+If the card is protected by a password already, the app tries the passwords of
+`/home/flipper/nfc/assets/t2t_pwd_user.nfc` (the same file as below), one by one, **unless the
+card counts wrong tries** (AUTHLIM): then it asks for nothing and says *Card is protected*,
+because a guess would use the card up.
+
+### Copying a card with a password
+
+When the copier writes an NTAG or Ultralight copy, it can give the copy a password too. In **Extra actions → Write settings → NTAG password** you choose: **Random** (a new one for each copy, the default; from the hardware random generator), **Own** (eight hex digits you typed under *Own*; an all-equal one such as `FFFFFFFF` is refused), **Previous** (the one of the last copy), **Dictionary** (the line of `/home/flipper/nfc/assets/t2t_pwd_user.nfc` whose number you typed under *Dict. line*) or **Legacy** (no password, as stock does). Whatever is chosen is written into that dictionary file first, with a note, and only then onto the card, so a copy that was cut short can still be opened with the Flipper. The order on the card: the data, then the password and its answer, and the protection last (the first protected page is the file's, or page 4: the card then refuses writes, not reads, without the password); the app proves it by authenticating with the new password before it says *Password set*. A card with no configuration pages (the plain Ultralight) gets no password. Keep an eye on the file: it holds your secrets, and it never leaves the SD card.
+
+```
+Write settings           # Extra actions -> Write settings, kept in /home/flipper/nfc/write.conf
+```
+
+*Esperimentu txiki bat:* write a saved NTAG to a blank one with **Random**, read the copy back
+(Read shows its pages), then try Write again: the Flipper opens it with the line it saved.
