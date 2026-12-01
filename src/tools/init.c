@@ -298,7 +298,10 @@ void timed(void)
 	cmd[0] = PATH_TIMED;
 	cmd[1] = NULL;
 	execute(cmd);
-	_exit(1);
+	/* #491: ENOEXEC when the program was built for another shared
+	 * library id than this image's: say so, not silently no alarm. */
+	report(2, "cannot run " PATH_TIMED " (reinstall the package)");
+	_exit(126);
   }
   if (pid > 0) timed_pid = pid;
 }
