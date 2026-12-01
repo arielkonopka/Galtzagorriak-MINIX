@@ -48,7 +48,13 @@ int mf_trailer_safe(const uint8_t t[16])
 
 int mf_block0_ok(const uint8_t b0[16], uint8_t uid_len)
 {
-	if(uid_len == 4) return b0[4] == (b0[0] ^ b0[1] ^ b0[2] ^ b0[3]);
+	int i, z = 1;
+
+	for(i = 0; i < uid_len && i < 7; i++)
+		if(b0[i]) z = 0;
+	if(z) return 0;
+	if(uid_len == 4)
+		return b0[4] == (b0[0] ^ b0[1] ^ b0[2] ^ b0[3]) && (b0[5] & 0x18);
 	return uid_len == 7 && b0[0] != 0x88;
 }
 
@@ -192,7 +198,7 @@ static int wanted(const nfc_device_t *d, uint16_t b, const struct mf_wopts *o)
 {
 	const uint8_t *p = d->mfc.block[b].data;
 
-	if(!known(d, b)) return 0;
+	if(!o->all && !known(d, b)) return 0;
 	if(b == 0) {
 		if(!o->uid_block) return 0;
 		return mf_block0_ok(p, d->uid_len) ? 1 : -1;
@@ -343,6 +349,7 @@ int mf_write_card(const nfc_xfer_t *x, const nfc_device_t *d, mf_found_t *f,
 	if(iso14443_3a_poll(x, 1, &tag) != NFC_OK)
 		return fail(r, NFC_ERR_TIMEOUT);
 	t = mf_type_from_sak(tag.sak);
+	if(o->force && tag.sak == 0x00 && tag.uid_len == 4) t = (int)d->mfc.type;
 	if(t < 0 || (mf_type_t)t != d->mfc.type) return fail(r, NFC_WERR_TYPE);
 
 	/* A gen1a card takes everything with no key; look only if block 0 is

@@ -87,7 +87,8 @@ princeton_raw.sub: Princeton 24bit Key:7C57C0 x3
 proteco_b_raw.sub: Proteco 24bit Key:DF2394 x11
 proteco_c_raw.sub: Proteco 24bit Key:DF2395 x9
 proteco_raw.sub: Proteco 24bit Key:DF2396 x4
-revers_rb2_raw.sub: Revers_RB2 64bit Key:FFFFFFFF39F90A00 x13
+revers_rb2_flipper_raw.sub: Revers_RB2 64bit Key:FFFFFFFF39F90A00 x19
+revers_rb2_raw.sub: Revers_RB2 64bit Key:FFFFFFFF39F90A00 x51
 roger_raw.sub: Roger 28bit Key:5ABA101 x72
 security_pls_1_0_raw.sub: Security+ 1.0 42bit Key:239E6A38BCC x1
 security_pls_1_0_raw.sub: Security+ 1.0 42bit Key:239E6A38BD0 x5

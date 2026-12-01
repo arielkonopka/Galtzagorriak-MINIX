@@ -279,9 +279,15 @@ def build_epoch():
 
 def one(n, mode, expect):
 	"""Returns (n, mode, problem or None, where the cut was)."""
+	t0 = time.time()
 	r = Run(n, mode)
 	try:
 		res = checks(r, n, mode, expect)
+		# CI: how long each run takes (the job's 20 min limit was hit
+		# with 48 runs of ~1 min each); flush: stdout is a pipe there.
+		sys.stdout.write("time cut %d mode %d: %d s\n"
+				 % (n, mode, time.time() - t0))
+		sys.stdout.flush()
 		if res[2] and res[2] != "no cut happened":	# console's last lines, for CI flakes
 			sys.stdout.write("---- cut %d mode %d, console:\n%s\n----\n"
 				% (n, mode, r.out[-1500:].decode("latin-1")))
@@ -448,7 +454,9 @@ def main():
 	if a.compact:
 		STEPS[:] = [A, B, FILL, KEEP, A, B]
 
+	t0 = time.time()
 	expect, ops = reference()
+	print("reference took %d s" % (time.time() - t0), flush=True)
 	print("reference: od %r, cksum %r, sum %r; traced %d erases and "
 	      "directory writes" % (expect["od"], expect["cksum"], expect["sum"],
 				    len(ops)))

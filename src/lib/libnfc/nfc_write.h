@@ -57,6 +57,11 @@ struct mf_wopts {
 	uint8_t uid_block;	/* also try block 0 (magic cards) */
 	uint8_t trailers;	/* also write the sector trailers */
 	uint8_t no_verify;	/* do not read back */
+	uint8_t all;		/* every block of d is known (Format: the zero
+				 * blocks above 64 of a 4K are data too) */
+	uint8_t force;		/* a tag that answers SAK 00 with a 4-byte
+				 * UID is taken as the file's Classic type: a
+				 * CUID card whose block 0 was spoiled (#556) */
 };
 
 /* Write one block in the Crypto-1 session `c` (after mf_authenticate to its
@@ -73,7 +78,10 @@ int mf_access_ok(const uint8_t trailer[16]);
  * key A not zero.  A zero key B is allowed (the card may keep it hidden). */
 int mf_trailer_safe(const uint8_t trailer[16]);
 
-/* Block 0 that is not a brick: the BCC byte of a 4-byte UID is right. */
+/* Block 0 that is not a brick: the BCC byte of a 4-byte UID is right, the
+ * UID is not all zeros and the SAK byte is a Classic one (bit 3 or 4: an
+ * all-zero block has a right BCC, and SAK 00 makes readers take the card
+ * for an Ultralight). */
 int mf_block0_ok(const uint8_t b0[16], uint8_t uid_len);
 
 /* Add a key to a dictionary file unless it is there (a line at a time).
