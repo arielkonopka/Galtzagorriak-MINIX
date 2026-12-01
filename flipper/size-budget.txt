@@ -14,7 +14,9 @@ rfid       60672
 launcher   37120
 # 2026-12-01 (writing cards): 29440 -> 35584 (now 35288): nfc_write.c (Classic,
 # gen1a, NTAG writer, +4.3 KB) and t2t_pwd.c linked in, the Write screens.
-nfc        35584
+# 2026-12-01 (#566, Format tag, Trying keys window, nfc -w/-F): 35584 -> 37632
+# (now 37572): do_format, the progress window and its hook. XIP flash, no RAM.
+nfc        37632
 # 2026-11-30 (#484): 28672 -> 29184 (now 28840): the model index and the
 # one-block match with the replacement of learned buttons (irmatch.c).
 infrared   29184

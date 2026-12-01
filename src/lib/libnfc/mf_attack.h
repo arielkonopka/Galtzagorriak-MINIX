@@ -41,4 +41,11 @@ unsigned mf_attack_key(const nfc_xfer_t *x, uint32_t uid,
 long mf_attack_dict(const nfc_xfer_t *x, uint32_t uid,
 		    mf_found_t *f, const char *dict_path);
 
+/* Asked every MF_PROGRESS_KEYS keys of a dictionary, when set: `keys` read
+ * so far in this file.  Nonzero stops the dictionary there (what was found
+ * stays in f).  A window app shows progress and takes Back with it. */
+#define MF_PROGRESS_KEYS 16
+extern int (*mf_attack_progress)(void *ctx, long keys, const mf_found_t *f);
+extern void *mf_attack_ctx;
+
 #endif /* _LIBNFC_MF_ATTACK_H */
