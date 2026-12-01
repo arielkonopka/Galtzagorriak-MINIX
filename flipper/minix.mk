@@ -468,7 +468,9 @@ CHMEM_fsck   := 90112	# spec N.4: fsck_mem (64 KB of maps; less if it does not
 			# apps closed first.
 CHMEM_subghz := 16384	# every decoder's state (malloc'd once, ~5 KB),
 			# key files (<= 4 KB), stdio; the 2 KB frame buffer
-			# is bss
+			# is bss.  ocode (#424 item 4) allocates the same
+			# receiver as rx (feeding one slot directly costs
+			# nothing extra) and no RAM bump.
 CHMEM_chargescreen := 2048
 CHMEM_bootscreen := 2048	# issue #399: stdin 64 B, two 25 B lines, stdio; fsck is running beside it
 CHMEM_launcher := 4096
@@ -1551,7 +1553,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.30
+BASE_VER := 6.31
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

@@ -14,7 +14,7 @@ B	:= build
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
 	   spectest pmstattest tztest
 
-all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-ibkey run-dht run-ir \
+all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
      run-tartest run-testtest
@@ -71,6 +71,10 @@ run-subghz:
 # glue in flipper/cmds/subghz.c, against a real vectors/ capture.
 run-subghzsave:
 	$(MAKE) -C $(MROOT)/flipper/tests/subghzsave test
+# `subghz ocode` (issue #424 item 4, Nice O-Code): cmd_ocode()'s glue in
+# flipper/cmds/subghz.c, against vectors/nice_flor_s_raw.sub.
+run-subghzocode:
+	$(MAKE) -C $(MROOT)/flipper/tests/subghzocode test
 # libir (Phase 7, issue #389): the stock infrared codecs against the stock
 # .irtest vectors, .ir files round trip (make irtest).
 run-ir:
