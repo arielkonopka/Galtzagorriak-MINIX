@@ -12,7 +12,9 @@
  *			"start=yes" (Settings > Bluetooth writes it), else
  *			nothing, and without opening /dev/ble; with
  *			"hid=yes" too it starts blehid in the background
- *			instead (the Flipper as a Bluetooth keyboard, #540)
+ *			instead (the Flipper as a Bluetooth keyboard, #540);
+ *			so it does with "leash=yes" (the phone leash, #550:
+ *			blehid -l, a phone out of reach rings an alarm)
  *	ble status	start at boot, name and interval as set, and whether
  *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
@@ -46,6 +48,7 @@
 #define ADV_MS		1000		/* the default advertising interval */
 static int fd;
 static int hidmode;			/* /etc/ble.conf: hid=yes */
+static int leashmode;			/* leash=yes: the phone leash */
 
 static void say(const char *s)
 {
@@ -130,6 +133,8 @@ static void conf(char *name, int *ms, int *start)
 			*start = strcmp(b + i + 6, "yes") == 0;
 		else if (strncmp(b + i, "hid=", 4) == 0)
 			hidmode = strcmp(b + i + 4, "yes") == 0;
+		else if (strncmp(b + i, "leash=", 6) == 0)
+			leashmode = strcmp(b + i + 6, "yes") == 0;
 	}
 }
 
@@ -363,6 +368,7 @@ static int status(void)
 	write(1, "\nname: ", 7);
 	write(1, name, strlen(name));
 	if (hidmode) write(1, "\nmode: keyboard (blehid)", 24);
+	if (leashmode) write(1, "\nphone leash: on", 16);
 	write(1, "\ninterval: ", 11);
 	for (i = 8, n[--i] = 0; ms > 0 || i == 7; ms /= 10) n[--i] = '0' + ms % 10;
 	write(1, n + i, strlen(n + i));
@@ -396,9 +402,12 @@ int main(int argc, char **argv)
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 0;
-		if (hidmode) {			/* blehid -d: it detaches */
-			execl("/bin/blehid", "blehid", "-d", nm, (char *) 0);
-			execl("/usr/bin/blehid", "blehid", "-d", nm, (char *) 0);
+		if (hidmode || leashmode) {	/* blehid -d: it detaches; -l:
+						 * the leash without the keyboard */
+			const char *fl = hidmode ? "-d" : "-dl";
+
+			execl("/bin/blehid", "blehid", fl, nm, (char *) 0);
+			execl("/usr/bin/blehid", "blehid", fl, nm, (char *) 0);
 			say("blehid is not installed");
 			return 1;
 		}

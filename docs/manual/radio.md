@@ -184,6 +184,41 @@ It all needs a BLE stack on CPU2 (`ble: no BLE stack on CPU2` otherwise: see `ra
 and BLE full to scan or to beep; BLE light can only advertise. Run `ble up` once after a
 restart first.
 
+### Phone leash: a warning when the phone goes out of reach
+
+The Flipper can warn you when you walk away from your phone, or the phone from it. Pair the
+phone with the Flipper first (**Settings > Bluetooth** to `keyboard` or `leash`, then pair it
+from the phone's Bluetooth settings; the pairing is kept on the card, as for the keyboard). Then
+choose **Settings > Bluetooth: leash** (or put `leash=yes` and `start=yes` in `/etc/ble.conf`;
+`hid=yes` as well makes the Flipper a keyboard too). `blehid -l` does it from a shell.
+
+While the paired phone is connected, the Flipper rings an **alarm** (`Phone leash`, see
+[Timers and alerts](timers.md); it rings over whatever app is open, also during do-not-disturb)
+when:
+
+- **the link is lost out of reach** (the phone has not answered for a few seconds): `Phone out of
+  range`; or
+- **the signal stays weak** (only if you set `leash_rssi=`): `Phone is far away`.
+
+```
+# /etc/ble.conf
+name=Galtzagorriak MINIX
+start=yes
+leash=yes
+leash_rssi=-85      # dBm; 0 or absent: only the loss of the link (default)
+leash_grace=10      # seconds below it before the alarm (default 10)
+```
+
+The signal is read every 2 s and smoothed; -85 dBm is about 5 to 10 metres through a wall, but it
+depends on the phone, so try your own values with `blehid -l` in a shell (it prints what it
+sees). The alarm rings once; when the signal is back above `leash_rssi` + 5 it can ring again.
+
+What it does **not** do: turning Bluetooth off on the phone (or unpairing there) is a normal
+disconnection and does not ring; a device that connects but is not paired rings nothing; and a
+phone that does not reconnect on its own after you leave and come back may need a tap in its
+Bluetooth settings (some phones drop a keyboard when the screen is off, and reconnect when it
+wakes). Advertising and the link use the battery as the plain Bluetooth does.
+
 ### Looking at memory: `peek`
 
 ```

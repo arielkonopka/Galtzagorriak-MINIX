@@ -110,6 +110,7 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Kernel | the region the kernel applies now |
 | | Transmit | `region rules`, or `off (rx only)` when no region is set |
 | Bluetooth | Bluetooth | `off` (default) or `on`: whether the Flipper advertises over Bluetooth LE. `on` starts it at once and at every boot (`/etc/rc` runs `ble boot`); `off` stops advertising. **It uses the battery while on** (about 4.6 mA on battery at the default 1 s interval; measured 2026-11-30). Needs a BLE stack on CPU2 (see [Radio stacks](radio.md)); without one nothing happens. |
+| | Bluetooth: leash | the choice `leash` advertises as `on` does and also watches the paired phone: an alarm rings when it goes out of reach ([Phone leash](radio.md)). Written as `leash=yes` in `/etc/ble.conf` |
 | | Name | the name phones see, 1 to 26 characters (OK opens the keyboard), default `Galtzagorriak MINIX`. Both lines are kept in `/etc/ble.conf` (`name=`, `start=yes`), written when you leave the screen and only if something changed. |
 | About | Base | the version of the base package |
 | | ABI | the version of the program format (spec J.3) |
