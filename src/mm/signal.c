@@ -37,6 +37,7 @@
 
 FORWARD _PROTOTYPE( void check_pending, (void)				);
 FORWARD _PROTOTYPE( void dump_core, (struct mproc *rmp)			);
+FORWARD _PROTOTYPE( void log_death, (struct mproc *rmp, int signo)	);
 FORWARD _PROTOTYPE( void unpause, (int pro)				);
 
 
@@ -480,6 +481,7 @@ doterminate:
 		) {
 	/* Switch to the user's FS environment and dump core. */
 	tell_fs(CHDIR, slot, FALSE, 0);
+	log_death(rmp, signo);	/* #558: into the card's system log */
 	dump_core(rmp);
   }
   mm_exit(rmp, 0);		/* terminate process */
@@ -622,6 +624,83 @@ int pro;			/* which process number */
 	tell_fs(UNPAUSE, pro, 0, 0);
 }
 
+
+/*===========================================================================*
+ *				log_death				     *
+ *===========================================================================*/
+PRIVATE void log_death(rmp, signo)
+register struct mproc *rmp;
+int signo;
+{
+/* #558 (the user, 2026-12-01: log every SIGSEGV and the like): a line in
+ * /var/log/messages, as cardlog writes them (src/lib/cardlog), for a
+ * process killed by a core signal: "2026-12-01 18:05:01Z mm: NAME[PID]
+ * signal 11, uid 0".  In the user's FS environment (the file is 0666; no
+ * file, no line).  No gmtime: its data would cost MM's static RAM, so the
+ * date is computed here (days to y-m-d, Hinnant), on the stack. */
+  message m;
+  char line[64], *p = line;
+  unsigned long t, d, y, mo, era, doe, yoe, doy, mp;
+  int fd, i;
+  static const char sig_digits[] = "0123456789";
+
+  m.m_type = GET_TIME;
+  t = sendrec(CLOCK, &m) == OK ? (unsigned long) m.NEW_TIME : 0;
+  d = t / 86400 + 719468;
+  era = d / 146097;
+  doe = d - era * 146097;
+  yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+  doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+  mp = (5 * doy + 2) / 153;
+  mo = mp < 10 ? mp + 3 : mp - 9;
+  y = yoe + era * 400 + (mo <= 2);
+  d = doy - (153 * mp + 2) / 5 + 1;
+  t %= 86400;
+  {
+	unsigned long f[6];
+	static const char sep[] = "-- ::";
+
+	f[0] = y; f[1] = mo; f[2] = d; f[3] = t / 3600; f[4] = t / 60 % 60;
+	f[5] = t % 60;
+	for (i = 0; i < 6; i++) {
+		if (i == 0) {
+			*p++ = sig_digits[f[0] / 1000 % 10];
+			*p++ = sig_digits[f[0] / 100 % 10];
+		}
+		*p++ = sig_digits[f[i] / 10 % 10];
+		*p++ = sig_digits[f[i] % 10];
+		if (i < 5) *p++ = sep[i];
+	}
+  }
+  strcpy(p, "Z mm: ");
+  p += 6;
+  for (i = 0; i < 8 && rmp->mp_name[i] != 0; i++) *p++ = rmp->mp_name[i];
+  *p++ = '[';
+  {
+	char nb[8];
+	int k = 0, v = rmp->mp_pid;
+
+	do nb[k++] = sig_digits[v % 10]; while ((v /= 10) != 0 && k < 7);
+	while (k > 0) *p++ = nb[--k];
+  }
+  strcpy(p, "] signal ");
+  p += 9;
+  if (signo >= 10) *p++ = sig_digits[signo / 10 % 10];
+  *p++ = sig_digits[signo % 10];
+  strcpy(p, ", uid ");
+  p += 6;
+  {
+	char nb[8];
+	int k = 0, v = rmp->mp_realuid;
+
+	do nb[k++] = sig_digits[v % 10]; while ((v /= 10) != 0 && k < 7);
+	while (k > 0) *p++ = nb[--k];
+  }
+  *p++ = '\n';
+  if ((fd = open("/var/log/messages", O_WRONLY | O_APPEND)) < 0) return;
+  (void) write(fd, line, (unsigned) (p - line));
+  close(fd);
+}
 
 /*===========================================================================*
  *				dump_core				     *
