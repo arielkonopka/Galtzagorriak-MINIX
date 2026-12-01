@@ -89,6 +89,7 @@ static char add_name[NAMEMAX + 1] = "Manual";
 
 /* Writing a card (Write settings, kept in WRCONF): block 0 on magic cards,
  * the sector trailers, and the password a copied NTAG gets (t2t_pwd). */
+#define EVSIZE	128			/* main's event buffer */
 #define WRCONF	NFCDIR "/write.conf"
 static int wr_b0 = 1;			/* 0 keep the card's UID, 1 magic cards */
 static int wr_trl = 1;			/* 0 keep the card's keys, 1 copy them */
@@ -297,6 +298,54 @@ static void read_t4(void)
 out:
 	free(d);
 	free(t);
+}
+
+/* ---- progress while the key dictionaries are tried ----
+ * The user (2026-12-01): an old ticket whose keys are in no dictionary kept
+ * the screen still for a long time, as if the Flipper hung.  Every 16 keys
+ * a window: keys tried, sector keys found; Back stops the search, and what
+ * was found so far is read and shown. */
+static char *evp;			/* main's event buffer (gm_wait, gm_event) */
+static long pg_keys, pg_last;		/* keys of the earlier dictionaries */
+static int pg_stop, pg_close;
+
+static int key_progress(void *ctx, long keys, const mf_found_t *f)
+{
+	char l[32], *fl[GM_FIELDS];
+	int s, n = 0;
+
+	(void) ctx;
+	if (pg_stop) return 1;
+	if (keys < pg_last) pg_keys += pg_last;	/* the next dictionary */
+	pg_last = keys;
+	for (s = 0; s < f->sectors; s++) n += f->have_a[s] + f->have_b[s];
+	gm_win("keys", "list", "Trying keys", 0, 0);
+	sprintf(l, "Keys tried: %ld", pg_keys + keys);
+	gm_line(l);
+	sprintf(l, "Found: %d/%d", n, 2 * f->sectors);
+	gm_line(l);
+	gm_line("Back stops");
+	gm_show();
+	while (!pg_stop && gm_wait(evp, 0))
+		switch (gm_event(evp, EVSIZE, fl, GM_FIELDS)) {
+		case GM_BACK: pg_stop = 1; break;
+		case GM_CLOSE: pg_stop = pg_close = 1; break;
+		default: break;		/* redraw: the next one comes anyway */
+		}
+	return pg_stop;
+}
+
+static void progress_on(void)
+{
+	pg_keys = pg_last = 0;
+	pg_stop = pg_close = 0;
+	mf_attack_progress = key_progress;
+}
+
+static void progress_off(void)
+{
+	mf_attack_progress = NULL;
+	if (pg_close) exit(0);		/* the desktop closed us meanwhile */
 }
 
 /* ---- reading a card ---- */
@@ -671,11 +720,17 @@ static void w_card(void)
 
 static void w_read(void)
 {
+	int r;
+
 	if (!have_reader()) { no_reader(); return; }
-	if (do_read(NULL) < 0) {
+	progress_on();
+	r = do_read(NULL);
+	progress_off();
+	if (r < 0) {
 		w_note("Read", "No card found", "Hold a card to the back");
 		return;
 	}
+	if (pg_stop) dictnote = "Key search stopped";
 	w_card();
 }
 
@@ -946,7 +1001,9 @@ static void ok(const char *win, const char *key)
 		char *l1, *l2;
 
 		if (!have_reader()) { no_reader(); return; }
+		progress_on();
 		do_write(&l1, &l2);
+		progress_off();
 		card_free();
 		w_note("Write", l1, l2[0] ? l2 : NULL);
 		wnote = 1;
@@ -1146,7 +1203,7 @@ static int selftest(void)
 
 int main(int argc, char **argv)
 {
-	char buf[128], ev[128], *f[GM_FIELDS];
+	char buf[128], ev[EVSIZE], *f[GM_FIELDS];
 
 	if (argc > 1 && !strcmp(argv[1], "-c")) {
 		nfc_open();
@@ -1216,6 +1273,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "nfc: start it from the launcher\n");
 		return 1;
 	}
+	evp = ev;
 	w_main();
 	for (;;) {
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
