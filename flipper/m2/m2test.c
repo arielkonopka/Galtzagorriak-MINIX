@@ -533,6 +533,29 @@ static void heredoc_tests(void)
 	(void) unlink("/tmp/hd.sh");
 }
 
+/* #496: ed died with a memory fault on the device editing /etc/rc. */
+static void ed_rc_test(void)
+{
+	pid_t pid;
+	int st = -1, fd, ok;
+	char buf[8192];
+	ssize_t n;
+
+	(void) unlink("/tmp/edrc");
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "-c",
+		  "cp /etc/rc /tmp/edrc; printf '/pkg bind/a\\nnew line\\n.\\nw\\nq\\n' >/tmp/eds; ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1",
+		  (char *) NULL);
+		_exit(99);
+	}
+	ok = pid > 0 && waitpid(pid, &st, 0) == pid;
+	printf("ed496: st=0x%x\n", st);
+	fd = open("/tmp/edo", O_RDONLY);
+	if (fd >= 0) { n = read(fd, buf, sizeof buf - 1); if (n > 0) { buf[n] = 0; printf("ed496 out: %s\n", buf); } close(fd); }
+	check(ok && WIFEXITED(st) && WEXITSTATUS(st) == 0, "ed: edits /etc/rc (#496)");
+}
+
 /* Review of the original MINIX code, 2026-11-28, part 2: errors of FS and
  * MM that a program without privileges could reach.  Each check fails
  * (or waits for its alarm) with the code as it was.
@@ -4236,6 +4259,7 @@ int main(int argc, char **argv)
 	flash_mark();
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
+	ed_rc_test();
 	origfs_tests();
 	origlibc_tests();
 	shtest_tests();		/* runs sh: after pkg_tests, as heredoc_tests */
