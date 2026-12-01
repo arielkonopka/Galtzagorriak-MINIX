@@ -538,22 +538,36 @@ static void heredoc_tests(void)
  * insert error, then a fault.  /etc/rc is 6 KB and 150 lines. */
 static void ed_rc_test(void)
 {
+	static const char script[] = "/pkg bind/a\nnew line\n.\nw\nq\n";
 	pid_t pid;
-	int st = -1, ok;
+	int st = -1, ok, fd;
+	long n = -1;
+	char b2[200];
 
 	(void) unlink("/tmp/edrc");
+	ok = (fd = creat("/tmp/eds", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0;
 	fflush(stdout);
-	if ((pid = fork()) == 0) {
+	if (ok && (pid = fork()) == 0) {
 		execl("/bin/sh", "sh", "-c",
-		  "cp /etc/rc /tmp/edrc; printf '/pkg bind/a\\nnew line\\n.\\nw\\nq\\n' >/tmp/eds;"
-		  " ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1 && grep -q 'new line' /tmp/edrc"
-		  " && ! grep -q error /tmp/edo",
+		  "cp /etc/rc /tmp/edrc; ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1;"
+		  " grep 'new line' /tmp/edrc >/dev/null",
 		  (char *) NULL);
 		_exit(99);
 	}
-	ok = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
 		&& WEXITSTATUS(st) == 0;
-	check(ok, "ed: inserts a line into /etc/rc (6 KB, 150 lines) (#496)");
+	if ((fd = open("/tmp/edo", O_RDONLY)) >= 0) {
+		n = read(fd, b2, sizeof b2 - 1);
+		close(fd);
+	}
+	if (n < 0) n = 0;
+	b2[n] = 0;
+	if (!ok || strstr(b2, "error") != NULL)
+		printf("ed496: st=0x%x out=[%s]\n", st, b2);
+	check(ok && strstr(b2, "error") == NULL,
+		"ed: inserts a line into /etc/rc (6 KB, 150 lines) (#496)");
 	(void) unlink("/tmp/edrc");
 	(void) unlink("/tmp/eds");
 	(void) unlink("/tmp/edo");
