@@ -442,9 +442,13 @@ static const struct {
 	{ "Region", "root", "=/bin/setgroup region" },
 	{ "About", "root", "=/bin/setgroup about" },
 	{ "Bluetooth", "root", "=/bin/setgroup bluetooth" },
+	{ "Lock keys", "", "" },
 };
 #define SYS_N		(int) (sizeof(sys_tab) / sizeof(sys_tab[0]))
 #define SYS_LAUNCHER	7
+#define SYS_LOCK	12		/* "Lock keys": locks at once (no program) */
+#define SYS_LATER(i)	(sys_tab[i].cmd[0] == 0 && (i) != SYS_LAUNCHER \
+							&& (i) != SYS_LOCK)
 
 #define SET_N	5			/* rows of the launcher's own page */
 #define SET_REP	4			/* the Repeat row */
@@ -519,8 +523,7 @@ static void page_row(int pg, int i, int y, int inv)
 	}
 	else if (pg == PG_SYS) {
 		gui_text(6, y, sys_tab[i].name, inv);
-		if (sys_tab[i].cmd[0] == 0 && i != SYS_LAUNCHER)
-			gui_text(50, y, "(later)", inv);
+		if (SYS_LATER(i)) gui_text(50, y, "(later)", inv);
 	} else if (pg == PG_SET) {
 		char vb[10];
 
@@ -564,8 +567,7 @@ static void stock_app(int i, struct stock_row *r)
 static void stock_sys(int i, struct stock_row *r)
 {
 	strcpy(r->text, sys_tab[i].name);
-	if (sys_tab[i].cmd[0] == 0 && i != SYS_LAUNCHER)
-		strcat(r->text, " (later)");
+	if (SYS_LATER(i)) strcat(r->text, " (later)");
 	r->label = r->text;
 }
 
@@ -1105,6 +1107,8 @@ static long now_ticks(void)
  * starts again (a Back counts as the first).  Records from modules are
  * read and dropped from the screen's point of view, so their FIFO never
  * fills. */
+#define LK_MS	1500		/* the gap allowed between the 3 keys */
+
 static void lock_screen(struct gui_in *in)
 {
 	static const int seq[3] = { KEY_BACK, KEY_OK, KEY_BACK };
@@ -1157,8 +1161,9 @@ int main(int argc, char **argv)
 	struct gui_in in;
 	int pg = PG_APPS, sel = 0, top = 0, k, n, vis, i, m, c;
 	int was = 0, was2 = 0, saved = 0, dirty = 1, entered;
-	long note_t = 0;
+	long note_t = 0, lk_t = 0;
 	char *note = NULL;
+	char lk = 0;			/* hand lock: 1 after Back, 2 after OK */
 	char *conf_file = "/etc/launcher.conf";
 
 	for (i = 1; i + 1 < argc; i += 2) {
@@ -1255,6 +1260,26 @@ int main(int argc, char **argv)
 		dirty = 1;
 		idle_t = now_ticks();
 		if (pg == PG_HOME) (void) dk_purge(&desk, alive);
+		/* Lock by hand: Back, OK, Back on the top level of APPS, within
+		 * LK_MS of each other; the first Back must have done nothing
+		 * (no folder to leave), so leaving a folder and starting an app
+		 * at once is not held back.  The OK of the gesture starts no app. */
+		if (pg == PG_APPS && cur[0] == 0) {
+			long t = now_ticks();
+
+			if (lk && t - lk_t > (long) LK_MS * CLK_TCK / 1000) lk = 0;
+			if (lk == 1 && k == KEY_OK) { lk = 2; lk_t = t; continue; }
+			if (lk == 2 && k == KEY_BACK) {
+				lk = 0;
+				lock_screen(&in);
+				memset(&in, 0, sizeof in);
+				idle_t = now_ticks();
+				continue;
+			}
+			lk = k == KEY_BACK ? 1 : 0;
+			lk_t = t;
+		} else
+			lk = 0;
 		if (k == KEY_UP) sel = sel > 0 ? sel - 1 : (n > 0 ? n - 1 : 0);
 		else if (k == KEY_DOWN) sel = sel < n - 1 ? sel + 1 : 0;
 		else if (pg == PG_APPS) {
@@ -1319,6 +1344,10 @@ int main(int argc, char **argv)
 			if (k == KEY_OK && sel == SYS_LAUNCHER) {
 				pg = PG_SET;
 				sel = top = 0;
+			} else if (k == KEY_OK && sel == SYS_LOCK) {
+				lock_screen(&in);	/* back to the SETTINGS page */
+				memset(&in, 0, sizeof in);
+				idle_t = now_ticks();
 			} else if (k == KEY_OK && sys_tab[sel].cmd[0] != 0) {
 				struct app a;
 				char cmd[sizeof sys_tab[0].cmd], user[8], name[10];
