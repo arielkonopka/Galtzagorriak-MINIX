@@ -99,6 +99,7 @@ static void file_1k(nfc_device_t *d)
 	}
 	memcpy(d->mfc.block[0].data, "\xA2\x45\x07\x11", 4);
 	d->mfc.block[0].data[4] = 0xA2 ^ 0x45 ^ 0x07 ^ 0x11;
+	memcpy(d->mfc.block[0].data + 5, "\x08\x04\x00", 3);	/* SAK, ATQA */
 }
 
 static int data_equal(const cm_mfc_t *k, const nfc_device_t *d)
@@ -216,7 +217,7 @@ int main(void)
 	/* ---- helpers ---- */
 	{
 		uint8_t t[16] = { 0xAA,0xBB,0xCC,0xDD,0xEE,0xFF, 0xFF,0x07,0x80,0x69 };
-		uint8_t b0[16] = { 1, 2, 3, 4, 1 ^ 2 ^ 3 ^ 4 };
+		uint8_t b0[16] = { 1, 2, 3, 4, 1 ^ 2 ^ 3 ^ 4, 0x08, 0x04, 0x00 };
 
 		CHECK(mf_access_ok(t) && mf_trailer_safe(t), "FF 07 80 are consistent access bits");
 		t[6] = 0x00;
@@ -227,6 +228,11 @@ int main(void)
 		CHECK(mf_block0_ok(b0, 4), "block 0 with the right BCC");
 		b0[4] ^= 1;
 		CHECK(!mf_block0_ok(b0, 4), "block 0 with a wrong BCC refused");
+		b0[4] ^= 1;
+		b0[5] = 0x00;
+		CHECK(!mf_block0_ok(b0, 4), "block 0 with SAK 00 refused (readers take it for an Ultralight)");
+		memset(b0, 0, sizeof b0);
+		CHECK(!mf_block0_ok(b0, 4), "an all-zero block 0 refused (its BCC is right)");
 		CHECK(mf_uid_cl1((const uint8_t *)"\x04\x01\x02\x03\x0A\x0B\x0C", 7) == (0x03u << 24 | 0x0Au << 16 | 0x0Bu << 8 | 0x0Cu),
 		      "a 7-byte UID: its last four bytes");
 	}

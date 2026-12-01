@@ -40,6 +40,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -89,7 +90,9 @@ static char add_name[NAMEMAX + 1] = "Manual";
 
 /* Writing a card (Write settings, kept in WRCONF): block 0 on magic cards,
  * the sector trailers, and the password a copied NTAG gets (t2t_pwd). */
+#define EVSIZE	128			/* main's event buffer */
 #define WRCONF	NFCDIR "/write.conf"
+static int wr_force;			/* nfc -w FILE -f: see mf_wopts.force */
 static int wr_b0 = 1;			/* 0 keep the card's UID, 1 magic cards */
 static int wr_trl = 1;			/* 0 keep the card's keys, 1 copy them */
 static int wr_pw = T2T_RANDOM;		/* enum t2t_mode */
@@ -174,6 +177,16 @@ static int dev_field(void *ctx, int on, uint32_t tech)
 	return ioctl(nfcfd, NFCIOCFIELD, &v) < 0 ? NFC_ERR_IO : NFC_OK;
 }
 
+/* The library's guard times (field off before a fresh poll, after the gen1a
+ * probe): until #556's bench they were no-ops here, so the field went off and
+ * on at once and a CUID tag, never reset, answered every authentication
+ * after the probe with a NAK.  In whole milliseconds, rounded up. */
+static void dev_delay(void *ctx, uint32_t us)
+{
+	(void) ctx;
+	(void) poll(NULL, 0, (int) ((us + 999) / 1000));
+}
+
 /* Open /dev/nfc as the user may, then drop the group "nfc" for good. */
 static void nfc_open(void)
 {
@@ -189,6 +202,7 @@ static void nfc_open(void)
 		memset(&xf, 0, sizeof xf);
 		xf.transceive = dev_xfer;
 		xf.field = dev_field;
+		xf.delay_us = dev_delay;
 	}
 }
 
@@ -297,6 +311,54 @@ static void read_t4(void)
 out:
 	free(d);
 	free(t);
+}
+
+/* ---- progress while the key dictionaries are tried ----
+ * The user (2026-12-01): an old ticket whose keys are in no dictionary kept
+ * the screen still for a long time, as if the Flipper hung.  Every 16 keys
+ * a window: keys tried, sector keys found; Back stops the search, and what
+ * was found so far is read and shown. */
+static char *evp;			/* main's event buffer (gm_wait, gm_event) */
+static long pg_keys, pg_last;		/* keys of the earlier dictionaries */
+static int pg_stop, pg_close;
+
+static int key_progress(void *ctx, long keys, const mf_found_t *f)
+{
+	char l[32], *fl[GM_FIELDS];
+	int s, n = 0;
+
+	(void) ctx;
+	if (pg_stop) return 1;
+	if (keys < pg_last) pg_keys += pg_last;	/* the next dictionary */
+	pg_last = keys;
+	for (s = 0; s < f->sectors; s++) n += f->have_a[s] + f->have_b[s];
+	gm_win("kprog", "list", "Trying keys", 0, 0);
+	sprintf(l, "Keys tried: %ld", pg_keys + keys);
+	gm_line(l);
+	sprintf(l, "Found: %d/%d", n, 2 * f->sectors);
+	gm_line(l);
+	gm_line("Back stops");
+	gm_show();
+	while (!pg_stop && gm_wait(evp, 0))
+		switch (gm_event(evp, EVSIZE, fl, GM_FIELDS)) {
+		case GM_BACK: pg_stop = 1; break;
+		case GM_CLOSE: pg_stop = pg_close = 1; break;
+		default: break;		/* redraw: the next one comes anyway */
+		}
+	return pg_stop;
+}
+
+static void progress_on(void)
+{
+	pg_keys = pg_last = 0;
+	pg_stop = pg_close = 0;
+	mf_attack_progress = key_progress;
+}
+
+static void progress_off(void)
+{
+	mf_attack_progress = NULL;
+	if (pg_close) exit(0);		/* the desktop closed us meanwhile */
 }
 
 /* ---- reading a card ---- */
@@ -508,6 +570,7 @@ static int do_write(char **l1, char **l2)
 			memset(&o, 0, sizeof o);
 			o.uid_block = (uint8_t) wr_b0;
 			o.trailers = (uint8_t) wr_trl;
+			o.force = (uint8_t) wr_force;
 			rc = mf_write_card(&xf, card, f, &o, &r);
 			free(f);
 		}
@@ -553,6 +616,100 @@ static int do_write(char **l1, char **l2)
 	case NFC_WERR_BAD: strcpy(a, "Unsafe block skipped"); sprintf(b, "%u ok, %u failed", r.written, r.failed); break;
 	default: sprintf(a, "Write failed (%d)", rc); sprintf(b, "%u ok, %u failed", r.written, r.failed);
 	}
+	return -1;
+}
+
+/* ---- Format tag (the user, 2026-12-01) ----
+ * The card in the field read, then written blank, keeping its own UID:
+ *   Classic: data blocks zero, every trailer FFFFFFFFFFFF FF0780 69
+ *   FFFFFFFFFFFF (the transport keys, in the system dictionary already);
+ *   block 0 untouched.  A tag answering SAK 00 with a 4-byte UID and no
+ *   Ultralight pages is taken for a CUID whose block 0 was spoiled: it is
+ *   written as a 1K with a sane block 0 (its UID, a random one if that is
+ *   all zeros).
+ *   NTAG/Ultralight: an empty NDEF message (03 00 FE) on page 4, the other
+ *   user pages zero; no password set (a protected one is opened with the
+ *   password dictionary first, its protection stays).
+ * What a sector or card refuses is reported as for Write to card. */
+static int do_format(char **l1, char **l2)
+{
+	static char a[28], b[28];
+	struct nfc_wreport r;
+	int rc, spoiled, i;
+	uint16_t k;
+
+	*l1 = a; *l2 = b;
+	a[0] = b[0] = 0;
+	card_free();
+	if (do_read(NULL) < 0 || card == NULL) {
+		*l1 = "No card"; *l2 = "Hold it to the back";
+		return -1;
+	}
+	spoiled = card->type == NFC_DEV_MF_ULTRALIGHT && nblk == 0
+		&& card->uid_len == 4;
+	(void) nfc_field(&xf, 1, NFC_TECH_A);
+	if (card->type == NFC_DEV_MF_CLASSIC || spoiled) {
+		struct mf_wopts o;
+		mf_found_t *f = malloc(sizeof *f);
+		uint8_t *p;
+
+		if (spoiled) {
+			card->type = NFC_DEV_MF_CLASSIC;
+			card->mfc.type = MF_TYPE_1K;
+			card->mfc.block_count = 64;
+		}
+		for (k = 0; k < card->mfc.block_count; k++) {
+			p = card->mfc.block[k].data;
+			if (k == 0) continue;
+			memset(p, 0, 16);
+			if (k == mf_sector_trailer(mf_block_to_sector(k))) {
+				memset(p, 0xFF, 16);
+				p[6] = 0xFF; p[7] = 0x07; p[8] = 0x80; p[9] = 0x69;
+			}
+		}
+		memset(&o, 0, sizeof o);
+		o.trailers = 1;
+		o.all = 1;
+		if (spoiled) {
+			p = card->mfc.block[0].data;
+			memcpy(p, card->uid, 4);
+			if (!(p[0] | p[1] | p[2] | p[3]) && hw_rng(p, 4) < 0) p[0] = 0x01;
+			p[4] = p[0] ^ p[1] ^ p[2] ^ p[3];
+			memcpy(p + 5, "\x08\x04\x00" "bcdefghi", 11);
+			o.uid_block = 1;
+			o.force = 1;
+		}
+		if (f == NULL) { rc = NFC_ERR_IO; memset(&r, 0, sizeof r); }
+		else {
+			rc = mf_write_card(&xf, card, f, &o, &r);
+			free(f);
+		}
+	} else if (card->type == NFC_DEV_MF_ULTRALIGHT) {
+		struct mful_wopts o;
+		struct t2t_cfg c;
+		int ue = mful_user_end(card->ul_pages);
+
+		for (i = 4; i <= ue; i++) memset(card->ul_page[i], 0, 4);
+		memcpy(card->ul_page[4], "\x03\x00\xFE\x00", 4);
+		memset(&o, 0, sizeof o);
+		memset(&c, 0, sizeof c);
+		c.mode = T2T_LEGACY;
+		o.pwd = &c;
+		rc = mful_write_card(&xf, card, &o, &r);
+	} else {
+		(void) nfc_field(&xf, 0, 0);
+		*l1 = "Cannot format this type";
+		*l2 = "(Classic and NTAG only)";
+		return -1;
+	}
+	(void) nfc_field(&xf, 0, 0);
+	if (rc == 0) {
+		sprintf(a, "Formatted: %u written", r.written);
+		if (r.uid_done) strcpy(b, "Block 0 mended");
+		return 0;
+	}
+	sprintf(a, "Format failed (%d)", rc);
+	sprintf(b, "%u ok, %u failed", r.written, r.failed);
 	return -1;
 }
 
@@ -671,11 +828,17 @@ static void w_card(void)
 
 static void w_read(void)
 {
+	int r;
+
 	if (!have_reader()) { no_reader(); return; }
-	if (do_read(NULL) < 0) {
+	progress_on();
+	r = do_read(NULL);
+	progress_off();
+	if (r < 0) {
 		w_note("Read", "No card found", "Hold a card to the back");
 		return;
 	}
+	if (pg_stop) dictnote = "Key search stopped";
 	w_card();
 }
 
@@ -783,8 +946,19 @@ static void w_extra(void)
 	gm_win("extra", "list", "Extra actions", 0, 0);
 	gm_item("keys", "MIFARE Classic keys", "");
 	gm_item("wset", "Write settings", "");
+	gm_item("fmt", "Format tag", "");
 	gm_show();
 	top = 'x';
+}
+
+static void w_fconfirm(void)
+{
+	gm_win("fmtq", "confirm", "Format tag", 0, 0);
+	gm_line("Erase everything on it?");
+	gm_line("Classic: default keys");
+	gm_action("yes", "Format");
+	gm_show();
+	top = 'F';
 }
 
 static void dict_row(const char *key, const char *label, const char *path)
@@ -901,6 +1075,7 @@ static void redraw(void)
 	case 'x': w_extra(); break;
 	case 'w': w_wset(); break;
 	case 'q': w_wconfirm(); break;
+	case 'F': w_fconfirm(); break;
 	case 'k': w_keys(); break;
 	case 'a': w_add(); break;
 	case 'S': case 'h': if (scan) { w_scan(); break; } w_main(); break;
@@ -946,10 +1121,23 @@ static void ok(const char *win, const char *key)
 		char *l1, *l2;
 
 		if (!have_reader()) { no_reader(); return; }
+		progress_on();
 		do_write(&l1, &l2);
+		progress_off();
 		card_free();
 		w_note("Write", l1, l2[0] ? l2 : NULL);
 		wnote = 1;
+	} else if (!strcmp(win, "extra") && !strcmp(key, "fmt")) w_fconfirm();
+	else if (!strcmp(win, "fmtq") && !strcmp(key, "yes")) {
+		char *l1, *l2;
+
+		if (!have_reader()) { no_reader(); return; }
+		progress_on();
+		do_format(&l1, &l2);
+		progress_off();
+		card_free();
+		wnote = 0;
+		w_note("Format tag", l1, l2[0] ? l2 : NULL);
 	} else if (!strcmp(win, "extra") && !strcmp(key, "wset")) w_wset();
 	else if (!strcmp(win, "file") && !strcmp(key, "del")) w_confirm();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
@@ -1004,6 +1192,7 @@ static void back(const char *win)
 	else if (!strcmp(win, "delq")) top = 'f';
 	else if (!strcmp(win, "keys") || !strcmp(win, "wset")) top = 'x';
 	else if (!strcmp(win, "wrq")) top = 'f';
+	else if (!strcmp(win, "fmtq")) top = 'x';
 	else if (!strcmp(win, "hit")) top = 'S';
 	else if (!strcmp(win, "scan")) { scan_free(); top = 'm'; }
 	else if (!strcmp(win, "note")) top = wnote ? 'f' : card ? 'r' : 'm';
@@ -1146,7 +1335,7 @@ static int selftest(void)
 
 int main(int argc, char **argv)
 {
-	char buf[128], ev[128], *f[GM_FIELDS];
+	char buf[128], ev[EVSIZE], *f[GM_FIELDS];
 
 	if (argc > 1 && !strcmp(argv[1], "-c")) {
 		nfc_open();
@@ -1193,6 +1382,31 @@ int main(int argc, char **argv)
 		}
 		return 0;
 	}
+	/* -w FILE [-f]: write a saved card from the console (the window's
+	 * Write to card, with its Write settings); -f takes a tag answering
+	 * SAK 00 as the file's Classic type, to mend a spoiled CUID block 0 */
+	if (argc > 1 && !strcmp(argv[1], "-F")) {	/* Format tag */
+		char *l1, *l2;
+		int r;
+
+		nfc_open();
+		if (nfcfd < 0) { printf("nfc: no %s\n", DEV_NFC); return 1; }
+		r = do_format(&l1, &l2);
+		printf("nfc: %s%s%s\n", l1, l2[0] ? ", " : "", l2);
+		return r < 0;
+	}
+	if (argc > 2 && !strcmp(argv[1], "-w")) {
+		char *l1, *l2;
+		int r;
+
+		strncpy(file, argv[2], PATHMAX - 1);
+		wr_force = argc > 3 && !strcmp(argv[3], "-f");
+		nfc_open();
+		if (nfcfd < 0) { printf("nfc: no %s\n", DEV_NFC); return 1; }
+		r = do_write(&l1, &l2);
+		printf("nfc: %s%s%s\n", l1, l2[0] ? ", " : "", l2);
+		return r < 0;
+	}
 	if (argc > 1 && !strcmp(argv[1], "-t")) {
 		loopback = 1;
 		dict_t = argc > 2 ? argv[2] : MF_DICT_SYS;
@@ -1208,7 +1422,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && !strcmp(argv[1], "-L")) loopback = 1;
 	else if (argc > 1) {
-		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | scan [-L] [DICT]]\n");
+		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | scan [-L] [DICT]]\n");
 		return 2;
 	}
 	nfc_open();
@@ -1216,6 +1430,7 @@ int main(int argc, char **argv)
 		fprintf(stderr, "nfc: start it from the launcher\n");
 		return 1;
 	}
+	evp = ev;
 	w_main();
 	for (;;) {
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {

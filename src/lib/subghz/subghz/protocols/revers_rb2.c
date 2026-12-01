@@ -187,14 +187,14 @@ void subghz_protocol_decoder_revers_rb2_reset(void* context) {
 
 void subghz_protocol_decoder_revers_rb2_addbit(void* context, bool data) {
     SubGhzProtocolDecoderRevers_RB2* instance = context;
+    // MINIX (#383): the last 64 bits are checked at every bit (decode_data
+    // is 64 bits wide: the oldest one falls out).  Unleashed counts windows
+    // of 65 bits and starts again from nothing, so the 64-bit frame comes
+    // one bit later in each window, and matches only after as many frames
+    // as the phase the header caught it in: up to 64.  A burst of 18 frames
+    // (another Flipper's transmission) decoded about one time in three.
     instance->decoder.decode_data = (instance->decoder.decode_data << 1) | data;
-    instance->decoder.decode_count_bit++;
-
-    if(instance->decoder.decode_count_bit >= 65) {
-        instance->decoder.decode_data = 0;
-        instance->decoder.decode_count_bit = 0;
-        return;
-    }
+    if(instance->decoder.decode_count_bit < 64) instance->decoder.decode_count_bit++;
 
     if(instance->decoder.decode_count_bit <
        subghz_protocol_revers_rb2_const.min_count_bit_for_found) {
