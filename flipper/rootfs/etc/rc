@@ -76,8 +76,7 @@ test -f /etc/.home-v3 && sh /etc/setup -Hboot
 # The launcher says "Card has errors: reboot fsck" while this file is there.
 if test -n "$fsck_err"; then >/etc/.fsck-errors; else rm -f /etc/.fsck-errors; fi
 
-# The system log on the card (#558): every start with its reset cause and
-# the watchdog's breadcrumb; programs append with logger or cardlog.
+# Each start into the card's log (#558): reset cause, watchdog crumb.
 test -d /var/log || mkdir /var/log
 test -f /var/log/messages || { >/var/log/messages; chmod 666 /var/log/messages; }
 reset=`ver | sed -n 's/^reset: //p'`
