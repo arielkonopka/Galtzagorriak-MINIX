@@ -83,7 +83,7 @@ static int kfd = -1;				/* the FIFO "blehid -k" writes */
 #define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
 #define NVMLEN	(507 * 4)
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
-static unsigned char nvm[NVMLEN], nvm2[NVMLEN];
+static unsigned char nvm[NVMLEN];	/* .bss: one copy (bsscheck: <= 4 KB) */
 static int save_due;			/* when to save the bonds, 0: no */
 
 static void say(const char *a, const char *b)
@@ -118,6 +118,19 @@ static int event(unsigned char *pk, int max, int ms)
 		if ((r = read(fd, pk, max)) > 2) return r;
 		nap(20);
 	}
+	return 0;
+}
+
+/* The main loop's wait: /dev/ble cannot be poll()ed, so it is asked every
+ * 250 ms when idle (a host's events wait in CPU2 meanwhile); the version
+ * that asked every 20 ms woke the Flipper 20 times a second all day
+ * (2026-12-01: 1170 wake-ups a minute, 3.2 mA). */
+static int idle_event(unsigned char *pk, int max)
+{
+	int r;
+
+	if ((r = read(fd, pk, max)) > 2) return r;
+	nap(250);
 	return 0;
 }
 
@@ -423,6 +436,19 @@ static void load_keys(void)
 /* SRAM2's bonds to the SD card if they changed: read twice, equal (the
  * stack may be writing them; no HSEM 8 from user space), then a new file
  * renamed over the old. */
+static int same(int fd, const unsigned char *v)	/* fd's next NVMLEN bytes */
+{
+	unsigned char c[64];
+	int off, k;
+
+	for (off = 0; off < NVMLEN; off += k) {
+		k = NVMLEN - off > 64 ? 64 : NVMLEN - off;
+		if (read(fd, c, (size_t) k) != k || memcmp(c, v + off, (size_t) k) != 0)
+			return 0;
+	}
+	return 1;
+}
+
 static void save_keys(void)
 {
 	int m, k, n;
@@ -431,14 +457,13 @@ static void save_keys(void)
 	if (lseek(m, (off_t) NVM, SEEK_SET) == (off_t) -1
 	    || read(m, nvm, NVMLEN) != NVMLEN) { close(m); return; }
 	nap(100);
-	n = lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
-	    && read(m, nvm2, NVMLEN) == NVMLEN;
+	n = lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1 && same(m, nvm);
 	close(m);
-	if (!n || memcmp(nvm, nvm2, NVMLEN) != 0) { save_due = 1; return; }
+	if (!n) { save_due = 1; return; }	/* changing: try again */
 	if ((k = open(KEYS, O_RDONLY)) >= 0) {
-		n = read(k, nvm2, NVMLEN);
+		n = same(k, nvm);
 		close(k);
-		if (n == NVMLEN && memcmp(nvm, nvm2, NVMLEN) == 0) return;
+		if (n) return;
 	}
 	if ((k = open(KEYS ".new", O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0)
 		return;
@@ -600,8 +625,8 @@ int main(int argc, char **argv)
 	list_bonds();
 	if (advertise() < 0) return 1;
 	for (;;) {
-		if ((r = event(pk, sizeof pk, 200)) > 0) handle_event(pk, r);
-		if (save_due && ++save_due > 15) {	/* ~3 s after pairing */
+		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
+		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
 			save_due = 0;
 			save_keys();
 			list_bonds();
