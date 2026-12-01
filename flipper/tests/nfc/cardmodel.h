@@ -71,8 +71,10 @@ static int cm_3a(cm_3a_t* k, const uint8_t* tx, size_t bits, uint8_t* rx, size_t
         *rxb = 40;
         return 1;
     }
-    if(n == 9 && tx[1] == 0x70 && (tx[0] == 0x93 || tx[0] == 0x95)) {
-        if(!cm_crc_ok(tx, n, CM_CRC_A)) { *err = -1; return 1; }
+    /* libnfc's own poller lets the front end add the CRC (7 bytes, flags
+     * CRC_TX|CRC_RX); the vendored one sends it itself (9 bytes). */
+    if((n == 9 || n == 7) && tx[1] == 0x70 && (tx[0] == 0x93 || tx[0] == 0x95)) {
+        if(n == 9 && !cm_crc_ok(tx, n, CM_CRC_A)) { *err = -1; return 1; }
         int last = (k->uid_len == 4) || tx[0] == 0x95;
         rx[0] = last ? k->sak : 0x04;
         if(last) k->active = 1;

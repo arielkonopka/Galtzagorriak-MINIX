@@ -221,8 +221,9 @@ static int cm_mfc_xfer(void* ctx, const uint8_t* tx, size_t bits, uint8_t* rx, s
         }
         /* plain AUTH: 60/61 blk CRC -> 4-byte nonce, no CRC */
         size_t n = bits / 8;
-        if(!k->a.active || bits % 8 || n != 4 || (tx[0] != 0x60 && tx[0] != 0x61) ||
-           !cm_crc_ok(tx, n, CM_CRC_A))
+        /* libnfc's own reader gives 2 bytes and lets the front end add the CRC */
+        if(!k->a.active || bits % 8 || (n != 4 && n != 2) || (tx[0] != 0x60 && tx[0] != 0x61) ||
+           (n == 4 && !cm_crc_ok(tx, n, CM_CRC_A)))
             return -1;
         if(cmc_auth_start(k, tx, rx)) return -1;
         cmc_init(&k->c, cmc_key(k, k->sector, k->key_b));

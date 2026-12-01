@@ -723,7 +723,7 @@ OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # streaming dictionary, the .nfc files), C11 as that library is.
 NFCL_DIR := $(MROOT)/src/lib/libnfc
 NFCL_SRC := crypto1 iso14443_3a mf_classic mf_ultralight mf_dict mf_attack \
-	    nfc_file nfc_poller iso_dep aid_scan t4t
+	    nfc_file nfc_poller iso_dep aid_scan t4t nfc_write t2t_pwd
 NFCL_HDR := $(wildcard $(NFCL_DIR)/*.h)
 NFCL_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 -I$(NFCL_DIR) \
 	    -I$(GM_DIR) -Igui
