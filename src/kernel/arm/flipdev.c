@@ -105,7 +105,7 @@
 #define SGPKT_MINOR	20	/* Sub-GHz packets, <minix/subghz.h> */
 #define BLE_MINOR	23	/* CPU2's BLE stack: HCI packets (T30b, #390) */
 #define NFC_MINOR	22	/* the ST25R3916 (#390, <minix/nfc.h>; 21: mtpline) */
-/* 21: /dev/mtpline, QEMU only (mtpline.c) */
+/* 21: /dev/mtpline (mtpline.c) */
 #define NNOTES		64
 #define FB_SIZE		(LCD_W * LCD_H / 8)
 #define NEVENTS		32		/* button event ring (power of 2) */
@@ -407,9 +407,7 @@ FORWARD _PROTOTYPE( void rfid_emu_off, (void)				);
 FORWARD _PROTOTYPE( void ir_stop_tx, (void)				);
 
 #include "hiddev.c"		/* USB HID, /dev/hidkbd... (R11.3.1) */
-#ifdef BOARD_QEMU
-#include "mtpline.c"		/* QEMU: /dev/mtpline, MTP tests (R10.4) */
-#endif
+#include "mtpline.c"		/* /dev/mtpline: MTP, USB or QEMU's line (R10.4) */
 
 /* The console on the LCD (launcher: "Console"): what goes out on the
  * console (cons.c) is also drawn into fbuf, which holds the screen anyway,
@@ -479,9 +477,7 @@ PUBLIC void flipdev_task()
 	put_irq_handler(r, rtc_int);
 	enable_irq(r);
   }
-#ifdef BOARD_QEMU
-  line_init();				/* /dev/mtpline (R10.4 tests) */
-#endif
+  line_init();				/* /dev/mtpline (R10.4) */
   if ((r = hal_ir_tx_irq()) >= 0) {
 	hal_ir_tx_stop();			/* whatever ran before us */
 	put_irq_handler(r, ir_tx_int);
@@ -534,9 +530,10 @@ PUBLIC void flipdev_task()
 #if LATTRACE
 		if (fm.DEVICE == LAT_MINOR) r = OK;
 #endif
-#ifdef BOARD_QEMU
-		if (fm.DEVICE == LINE_MINOR) r = OK;
-#endif
+		if (fm.DEVICE == LINE_MINOR) {
+			if (fm.m_type == DEV_OPEN) hal_line_open();
+			r = OK;
+		}
 		break;
 	case DEV_READ:
 	case DEV_WRITE:
@@ -676,6 +673,7 @@ message *m_ptr;
   int ops = m_ptr->COUNT, want = ops & (SEL_RD | SEL_WR), r = want;
 
   if (IS_HID(m_ptr->DEVICE)) return(hid_select(m_ptr));
+  if (m_ptr->DEVICE == LINE_MINOR) return(line_select(m_ptr));
   if (ops == 0) {
 	if (m_ptr->DEVICE == BTN_MINOR) sel_wait &= ~SEL_RD;
 	if (m_ptr->DEVICE == SPK_MINOR) sel_wait &= ~SEL_WR;
@@ -1819,9 +1817,7 @@ message *m_ptr;
 	: numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, count);
   if (user == 0) return(EFAULT);
   if (IS_HID(m_ptr->DEVICE)) return(hid_rw(m_ptr, user, count));
-#ifdef BOARD_QEMU
   if (m_ptr->DEVICE == LINE_MINOR) return(line_rw(m_ptr, user, count));
-#endif
 
   switch (m_ptr->DEVICE) {
 #if LATTRACE
@@ -2650,9 +2646,7 @@ PRIVATE void do_hardint()
 	r = deliver(rd_proc, rd_vir, rd_count);
 	reply(REVIVE, rd_caller, rd_proc, r);
   }
-#ifdef BOARD_QEMU
   line_check();				/* /dev/mtpline */
-#endif
   if (rs_wait && rs_done != rs_got) {	/* R9.0.5: a half for the read */
 	rs_wait = 0;
 	r = rs_take(ir_buf);

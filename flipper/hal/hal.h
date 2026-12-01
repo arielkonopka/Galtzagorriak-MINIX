@@ -396,18 +396,26 @@ void hal_ble_hid(unsigned svc, unsigned rep, unsigned on);
 int hal_ble_hid_on(void);
 int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 
-#ifdef BOARD_QEMU
-/* The MTP test line (spec R10.4, T29a), QEMU only: CMSDK UART1, QEMU's
- * second -serial, raw bytes for mtpd's stream transport (/dev/mtpline,
- * kernel/arm/mtpline.c).  Not on the Flipper (USB is its MTP, T29b).
+/* The MTP line (spec R10.4, T29a/T29b): /dev/mtpline, kernel/arm/mtpline.c,
+ * mtpd's framed stream (mtpd/mtpfd.c).  QEMU: CMSDK UART1, QEMU's second
+ * -serial, raw bytes, tools/mtphost.py on the other end.  Flipper: the USB
+ * MTP interface (hal/flipper/usb.c), which makes the frames itself.
  * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
- * interrupt on/off (off also clears a pending one). */
+ * interrupt on/off (QEMU; also clears a pending one); hal_line_write():
+ * as many of the n bytes as can go now (QEMU: all); hal_line_room(): a
+ * hal_line_write() takes bytes (the Flipper's packet buffer is free);
+ * hal_line_open(): a new opener, forget a half written frame;
+ * line_event() (the kernel's, interrupt level): bytes have arrived, or
+ * room for writing, or the host is gone. */
 void hal_line_init(void);
-int hal_line_irq(void);
+int hal_line_irq(void);			/* -1: none of its own */
 int hal_line_getc(void);
-void hal_line_putc(int c);
+int hal_line_avail(void);		/* Flipper: getc would give a byte */
+int hal_line_write(const uint8_t *p, unsigned n);
+int hal_line_room(void);
+void hal_line_open(void);
 void hal_line_rx_irq(int on);
-#endif
+void line_event(void);
 
 /* Block storage: the microSD card (SPI mode) on the Flipper, a disk image
  * file on the host (semihosting) in QEMU.  512-byte sectors, polled.

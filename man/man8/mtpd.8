@@ -23,8 +23,12 @@ On the Flipper,
 .B devd
 starts
 .B mtpd
-when the computer configures the USB device and it ends on detach (the
-USB side is planned, T29b).
+when the computer first speaks MTP on the USB cable (it sleeps in
+.BR poll (2)
+on
+.BR /dev/mtpline ,
+which the kernel makes readable then); it ends when the cable goes: unplugged,
+bus reset, suspended or the configuration dropped.
 Without
 .BR \-l ,
 it speaks on standard input and output; with
@@ -88,7 +92,10 @@ From the computer: 1 to 1024, that many bytes of bulk OUT; 0xFFFF, cancel
 (USB's Cancel request); 0, hang up (the cable pulled).
 From
 .BR mtpd :
-1 to 1024, bulk IN; 0x8000 plus the length, an event (USB's interrupt IN).
+1 to 1024, bulk IN; 0x4000 added on the last frame of a container (the USB
+side ends the bulk transfer there, with a short packet or a zero length
+packet; a pipe ignores the flag); 0x8000 plus the length, an event (USB's
+interrupt IN).
 The containers inside are exactly USB's.
 .B tools/mtphost.py
 speaks it.

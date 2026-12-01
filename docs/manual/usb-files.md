@@ -8,7 +8,7 @@ driver built in. This is MTP, the Media Transfer Protocol (spec R10.4).
 | Part | What | State |
 |---|---|---|
 | `mtpd` | the MTP server: the protocol, the files, the checks | **done** (T29a), tested on the PC and in QEMU |
-| The USB side | the MTP interface next to the USB console, `devd` starting `mtpd` | **(planned, T29b)**: until then the Flipper does not show up as a device |
+| The USB side | the MTP interface next to the USB console and keyboard, `devd` starting `mtpd` | **done** (T29b); **not yet tried on a real computer** (the first device test is in the issue list) |
 
 ## How it looks
 
@@ -58,6 +58,20 @@ Frequency: 433920000
 The other way round works the same: a file you saved on the Flipper appears on the computer
 within a few seconds (the Flipper tells it the storage changed, at most once every 2 s).
 
+## What runs, and when
+
+`mtpd` is not running while the cable is out, or while the computer does not ask for files: a
+charger, a terminal program or a keyboard-only use cost nothing. A small program, `devd`
+(started by `/etc/rc`, about 1 KB, no timer, so it never wakes the processor), sleeps until the
+computer's first MTP words arrive, then starts `mtpd` and waits for it. When the cable is
+pulled, the USB bus is reset or the computer suspends, `mtpd` is told the computer is gone: a
+file being received is removed, `mtpd` ends and its 8 KB come back. Plug the cable in again
+and the next request starts it again, with no action on the Flipper.
+
+If Explorer shows the Flipper as an unknown device or a "USB Composite Device" without a
+storage, unplug it and plug it in again once: Windows asks the device which driver to use
+(the Microsoft OS descriptor, compatible ID `MTP`) the first time it sees it.
+
 ## Pulling the cable, cancelling
 
 If the cable comes out (or you press Cancel on the computer) in the middle of a copy **to** the
@@ -67,7 +81,7 @@ the cable goes and leaves no memory behind (about 7.4 KB while it runs, 0 otherw
 ## Turning it off
 
 - Settings **USB files [on]** (spec K.7) turns the MTP interface off for people who never want
-  it **(planned, T29b)**.
+  it **(planned)**: until then `devd` can be left out of `/etc/rc` for the same effect.
 - While the desktop's PIN lock is on, the computer sees no storage, and it appears when you
   unlock, without replugging **(planned: the PIN lock does not exist yet)**.
 

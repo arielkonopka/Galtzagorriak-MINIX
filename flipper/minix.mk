@@ -354,7 +354,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger
+	    peek ble blehid logger devd
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -518,6 +518,8 @@ CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
+CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
+			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
 			# stack: argv, environment and calls (nattest memuse)
 
@@ -622,7 +624,7 @@ OBJS_guimod = $(MB)/cmd/port/guimod.o $(MB)/cmd/gui/desktop.o
 # Programs linked statically against libc-pic, never the shared libc:
 # its per-process area (608 B of GOT and data) alone would break their
 # RAM budget.  Only for tiny resident programs that call little of libc.
-STATICPROGS := jiggle
+STATICPROGS := jiggle devd
 define static_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
@@ -635,6 +637,11 @@ endef
 # object (no -fdata-sections, -fno-merge-constants): its strings share
 # GOT words.  No malloc, no stdio, no signal handler: no MM gap.
 $(MB)/cmd/port/jiggle.o: cmds/jiggle.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
+	   -c $< -o $@
+# devd (T29b): starts mtpd when the PC speaks MTP; the same kind of program.
+$(MB)/cmd/port/devd.o: cmds/devd.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
 	   -c $< -o $@

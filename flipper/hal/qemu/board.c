@@ -121,11 +121,19 @@ int hal_line_getc(void)
 	return LINE(0x00) & 0xFF;
 }
 
-void hal_line_putc(int c)
+int hal_line_write(const uint8_t *p, unsigned n)
 {
-	while (LINE(0x04) & STATE_TXFULL) ;
-	LINE(0x00) = (uint8_t) c;
+	unsigned i;
+
+	for (i = 0; i < n; i++) {
+		while (LINE(0x04) & STATE_TXFULL) ;
+		LINE(0x00) = p[i];
+	}
+	return (int) n;
 }
+
+int hal_line_room(void) { return 1; }
+void hal_line_open(void) { }
 
 void hal_line_rx_irq(int on)
 {

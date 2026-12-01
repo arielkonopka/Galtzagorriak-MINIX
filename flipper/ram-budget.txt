@@ -74,10 +74,16 @@
 # #490 (iButton, Cyfral and Metakom on the Flipper): kernel +20 B: the
 # capture's struct address (4), first level and polls (2), and the TIM1
 # playback's list pointer, length, index and level (HAL, 9 + padding 5).
-kernel    160    14744  14912
+kernel    160    14912  15072
 # LCD frame by DMA (#498): kernel +8 B (the frame in flight: pointer, page,
 # busy = 8 B in the HAL; the ms timer table has a seventh client, MT_LCD).
 # No interrupt slot taken.
+# T29b (MTP over USB, spec R10.4): kernel +160 B (spec allowed +96): the
+# bulk OUT and IN packet buffers of 64 B each in the USB HAL (128 B; the
+# interrupt IN event is collected in the IN buffer, which is empty between
+# containers) and about 32 B of state: the stream's frame, flags and write
+# parser in the HAL, one waiting reader-or-writer record and the select
+# flag in /dev/mtpline.  No ring in the kernel (the packet is the ring).
 # T2 (flash writes as idle work): MM +68 B (runs[] + job), accepted by the owner 2026-11-14
 # (responsiveness first: L6 1.26 s -> 35 ms, L4 40 ms -> 2 us); to be won back (next-tasks).
 # R12.28 plain swap (#180): MM +56 B, the whole swap state (R12.26 allows

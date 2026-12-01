@@ -137,6 +137,7 @@ settings apply
 # /etc/ble.conf); in the background, it waits for CPU2.
 test -f /etc/ble.conf && ble boot &
 
+test -x /bin/devd && devd &
 # The boot screen goes: so does its LED, the ikurrina sequence the kernel
 # started with it.
 echo off >/dev/led
