@@ -36,6 +36,7 @@
 #include <pwd.h>
 #include <stdlib.h>
 #include <string.h>
+#include "cardlog.h"
 #include <unistd.h>
 #include "app.h"
 
@@ -44,21 +45,32 @@ static char tzenv[64] = "TZ=";
 static char henv[48] = "HOME=";
 static char *runenv[] = { henv, "PATH=/bin:/usr/bin", tzenv, NULL };
 
-static void say(const char *a, const char *b, time_t n)
+/* A line in the card's system log (#558), and on standard error unless
+ * quiet: every run of timed leaves what it fired, skipped, ignored and
+ * armed in /var/log/messages (a reminder that did not ring, #555, is then
+ * findable). */
+static void note(int quiet, const char *a, const char *b, time_t n)
 {
 	char nb[24], *p = nb + sizeof nb;
 	unsigned long long v = (unsigned long long) n;
 
+	*--p = 0;
+	if (n != 0) {
+		do *--p = '0' + (int) (v % 10); while ((v /= 10) != 0);
+		*--p = ' ';
+	}
+	cardlog3("timed", a, b, p);
+	if (quiet) return;
 	write(2, "timed: ", 7);
 	write(2, a, strlen(a));
 	if (b != NULL) write(2, b, strlen(b));
-	if (n != 0) {
-		*--p = 0;
-		do *--p = '0' + (int) (v % 10); while ((v /= 10) != 0);
-		*--p = ' ';
-		write(2, p, strlen(p));
-	}
+	write(2, p, strlen(p));
 	write(2, "\n", 1);
+}
+
+static void say(const char *a, const char *b, time_t n)
+{
+	note(0, a, b, n);
 }
 
 static time_t number(const char *s)
@@ -149,7 +161,7 @@ static int fire(struct app_timer *t, struct stat *st, time_t now)
 		say(t->id, why, 0);
 		return 0;
 	}
-	if (verbose) say(t->id, ": fired, pid", pid);
+	note(!verbose, t->id, ": fired, pid", pid);
 	return 1;
 }
 
@@ -267,7 +279,7 @@ int main(int argc, char **argv)
 			} else t.tries = 0, t.retry = 0;
 			if (had && rewrite(buf, e->d_name, &t, &st) < 0)
 				say(e->d_name, ": cannot save the retry", 0);
-		} else if (due == TD_SKIP && verbose) say(t.id, ": missed, skipped", 0);
+		} else if (due == TD_SKIP) note(!verbose, t.id, ": missed, skipped", 0);
 		if (t.kind == TK_ONCE && t.at <= now && t.retry == 0) {
 			(void) unlink(path);	/* done with */
 			continue;
@@ -295,9 +307,8 @@ int main(int argc, char **argv)
 	if (app_arm(next, 1) < 0) {
 		say(next ? "no RTC alarm, next at" : "no RTC alarm, no timers",
 			NULL, next);
-	} else if (verbose) {
-		say(next ? "armed for " : "no timers", next ? next_id : NULL,
-			next);
-	}
+	} else
+		note(!verbose, next ? "armed for " : "no timers",
+			next ? next_id : NULL, next);
 	return 0;
 }

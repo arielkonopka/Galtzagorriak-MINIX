@@ -2406,12 +2406,18 @@ static int sd_discard_probe(uint8_t *buf)
 /* The card's power off and on, as stock's furi_hal_sd_init(power_reset):
  * the peripheral 3.3 V switch (PA3, on unless pulled low) off, the bus
  * and card detect low so that the card is not fed through its pins, 250 ms;
- * then all back and 100 ms for the card to start.  The LCD shares SCK and
- * MOSI: no other task may run meanwhile, so the wait is a busy one. */
+ * then all back and 100 ms for the card to start.  The other tasks run
+ * meanwhile (#444): the LCD shares SCK and MOSI, but every display write
+ * of the running system (hal_lcd_flush, _flush_async, _save, the blank)
+ * keeps off SPI2 while the card's CS (PC12) is low, and so it is for the
+ * 250 ms; a frame still going by DMA ends first.  In the 100 ms the lines
+ * are the bus again and CS is high: the LCD may send, and the caller sets
+ * the init speed again. */
 static void sd_power_cycle(void)
 {
 	uint32_t start;
 
+	lcd_finish();
 	gpio_set(GPIOA, 3, 0);
 	gpio_cfg(GPIOA, 3, MODE_OUT, PULL_NONE, 0);
 	gpio_set(GPIOD, 1, 0);
@@ -2424,7 +2430,7 @@ static void sd_power_cycle(void)
 	gpio_cfg(GPIOC, 2, MODE_OUT, PULL_NONE, 0);
 	gpio_cfg(GPIOC, 10, MODE_OUT, PULL_NONE, 0);
 	start = DWT->CYCCNT;
-	while (ms_since(start) < 250) ;
+	while (ms_since(start) < 250) hal_disk_yield();
 	gpio_set(GPIOC, 12, 1);
 	gpio_cfg(GPIOD, 1, MODE_AF, PULL_NONE, 5);
 	gpio_cfg(GPIOB, 15, MODE_AF, PULL_NONE, 5);
@@ -2432,7 +2438,7 @@ static void sd_power_cycle(void)
 	gpio_cfg(GPIOC, 10, MODE_IN, PULL_UP, 0);
 	gpio_cfg(GPIOA, 3, MODE_ANALOG, PULL_NONE, 0);
 	start = DWT->CYCCNT;
-	while (ms_since(start) < 100) ;
+	while (ms_since(start) < 100) hal_disk_yield();
 }
 
 /* hal_disk_init returns 0, or minus why it failed: the step (1 CMD0, 2 CMD59,
@@ -2460,7 +2466,10 @@ int hal_disk_init(void)
 	 * 128 GB SDXC on the bench, after any reset of the CPU alone) gets
 	 * what stock gives every card: its power off, then 20 tries more. */
 	for (v2 = 0; ; v2++) {
-		if (v2 == 20) sd_power_cycle();
+		if (v2 == 20) {
+			sd_power_cycle();
+			spi2_speed(SPI_DIV_SD_INIT);
+		}
 		SD_CS(0);
 		for (i = 0; i < 10; i++) spi2_xfer(0xFF);	/* >= 74 clocks */
 		if ((r = sd_cmd(CMD0, 0)) == R1_IDLE) break;
