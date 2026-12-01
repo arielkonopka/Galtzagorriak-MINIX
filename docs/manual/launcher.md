@@ -344,7 +344,12 @@ gets the rights it needs to work, no more. `/home/flipper` is `root:gui 775`, so
 A line `[Label:icon]` starts a **folder** and the app lines after it are inside it, up to the next
 `[]` (or the next `[...]`); one level only. The icon is any of the forms below, or none (`[Games]`).
 End the last folder with `[]`: an app that a package adds later is put at the end of the file, and
-lands on the top level only then.
+lands on the top level then. A package can name the folder its app belongs to: a label written
+`Tools/Teklatua` puts the app into the folder `Tools` wherever the line stands (the packages
+Teklatua, Slides, Bad USB, U2F, Passport, Self test and Tag canary use `Tools/`, Dice uses `Games/`).
+The folder has to be defined above the line; if the file has no such folder, the app shows on the
+top level under the name after the slash. A `[]` before the next `[Folder]` is not needed: the
+next folder line ends the one before.
 
 ```
 [Tools:@tools]
@@ -354,7 +359,7 @@ Snake:nobody:@game:=/bin/snakeui
 Archive:nobody:@file:=/bin/archive
 ```
 
-The launcher holds at most 32 entries (folders count). The list shipped with the system has six
+The launcher holds at most 48 entries in the whole file (folders count, a line `Tools/...` counts once). The list shipped with the system has six
 apps and the two folders `Tools` and `System` on the top level; if your SD card has an older flat
 `/etc/apps`, it keeps working as it is, and you can copy `/rom/etc/apps` over it to get the folders.
 

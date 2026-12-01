@@ -60,7 +60,7 @@
 #include "desktop.h"
 #include "launcher_stock.h"
 
-#define MAXAPPS	32		/* with the folder entries (#461); the masks below are 32 bits */
+#define MAXAPPS	48		/* with the folder entries (#461), in the whole file (#545) */
 #define MAXARGS	8
 #define CMDMAX	APP_CMDMAX
 #define ROW_Y(i)	(7 + (i) * 6)
@@ -70,9 +70,9 @@
 /* One app: label, user and command, packed in one malloc'd string
  * (R2a.5: was 16 fixed 100-byte entries in .bss).  An entry with an icon
  * has its 6 rows at the start of the block, before the label (R5.6a.5:
- * no allocation of its own); bit i of has_icon says which.  An entry
+ * no allocation of its own); F_ICON in aflag[i] says which.  An entry
  * with a 10x10 icon of its own ("##", R5.6b.3) has its 20 B before
- * those (or before the label); bit i of has10 says which. */
+ * those (or before the label); F_ICON10 in aflag[i] says which. */
 struct app {
 	char *label;
 	char *user;
@@ -84,12 +84,18 @@ struct app {
 static char *alabel[MAXAPPS];
 int napps;
 static char fsck_err;	/* /etc/rc found errors on the card (spec N.3) */
-static unsigned long has_icon, has10;	/* 32 bits: MAXAPPS */
-/* Folders (#461): isdir bit i: entry i is a folder; agrp[i] the folder
+/* aflag[i]: F_ICON the entry has a 6-row icon, F_ICON10 a 10x10 one, F_DIR
+ * it is a folder (#545: bytes, not 32-bit masks, so that more than 32
+ * entries fit; 1 B an entry) */
+static unsigned char aflag[MAXAPPS];
+#define F_ICON	1
+#define F_ICON10 2
+#define F_DIR	4
+#define HAS_ICON(i)	(aflag[i] & F_ICON)
+/* Folders (#461): F_DIR in aflag[i]: entry i is a folder; agrp[i] the folder
  * it is in (0: the top level, else the folder's index + 1); the view is
  * the entries of the folder shown now (cur: 0 the top level), in order:
  * view(i) is the i-th of them (a scan: no table, RAM). */
-static unsigned long isdir;
 static unsigned char agrp[MAXAPPS], nview, cur;
 static unsigned char opt;		/* OPT_* below */
 /* Repeat (#361): the period of a held Up/Down in the lists, in ms; 0 is
@@ -103,8 +109,8 @@ static unsigned char rep_lvl = REP_DEF;
 #define OPT_BATT	4
 #define OPT_LOG		8		/* GuiLog: on (spec K.3, K.8) */
 #define OPT_STOCK	16		/* Style: stock (spec R5.6b) */
-#define HAS10(i)	(has10 & (1UL << (i)))
-#define ISDIR(i)	(isdir & (1UL << (i)))
+#define HAS10(i)	(aflag[i] & F_ICON10)
+#define ISDIR(i)	(aflag[i] & F_DIR)
 /* The battery on the title bar (owner 2026-11-17): the charge in percent
  * (BAT_NONE: not read yet or no gauge) and BAT_CHG while charging, read
  * from /dev/power at a redraw when the last reading is a minute old - so
@@ -124,7 +130,7 @@ static time_t shown_min;		/* and this minute (time() / 60) */
 
 #define ICON(i)	((unsigned char *) alabel[i] - ICON_H)
 #define ICON10(i) ((unsigned char *) alabel[i] - ICON10_B \
-		   - (has_icon & (1UL << (i)) ? ICON_H : 0))
+		   - (HAS_ICON(i) ? ICON_H : 0))
 
 /* Entry i's three strings (they lie one after the other in its block). */
 static struct app app_at(int i)
@@ -142,10 +148,10 @@ static void free_apps(void)
 	while (napps > 0) {
 		napps--;
 		free(HAS10(napps) ? (char *) ICON10(napps)
-		     : has_icon & (1UL << napps) ? (char *) ICON(napps)
+		     : HAS_ICON(napps) ? (char *) ICON(napps)
 		     : alabel[napps]);
 	}
-	has_icon = has10 = isdir = 0;
+	memset(aflag, 0, sizeof aflag);
 }
 
 /* The entries shown: those in the folder `cur` (0: the top level). */
@@ -184,14 +190,14 @@ static int add_app(const struct app_fields *a, int dir, int grp)
 	if (ic10) {
 		memcpy(m, rows10, ICON10_B);
 		m += ICON10_B;
-		has10 |= 1UL << napps;
+		aflag[napps] |= F_ICON10;
 	}
 	if (ic) {
 		memcpy(m, rows, ICON_H);
 		m += ICON_H;
-		has_icon |= 1UL << napps;
+		aflag[napps] |= F_ICON;
 	}
-	if (dir) isdir |= 1UL << napps;
+	if (dir) aflag[napps] |= F_DIR;
 	agrp[napps] = (unsigned char) grp;
 	alabel[napps] = strcpy(m, a->label);
 	strcpy(m + la + 1, a->user);
@@ -205,7 +211,8 @@ static void load_apps(const char *apps_file)
 	FILE *f;
 	char line[160];
 	struct app_fields a;
-	int grp = 0, d;
+	int grp = 0, d, g;
+	char *s;
 
 	fsck_err = access("/etc/.fsck-errors", F_OK) == 0;
 	free_apps();
@@ -222,7 +229,20 @@ static void load_apps(const char *apps_file)
 				continue;
 			}
 			if (app_line(line, &a) < 0) continue;
-			if (add_app(&a, 0, grp) < 0) break;
+			g = grp;
+			if (grp == 0 && (s = strchr(a.label, '/')) != NULL) {
+				/* "Tools/Label" (#545): a package's line, appended
+				 * at the end of the file, belongs in the folder
+				 * Tools; no such folder: the top level */
+				for (d = 0; d < napps; d++)
+					if (ISDIR(d) && strlen(alabel[d]) == (size_t) (s - a.label)
+					    && strncmp(alabel[d], a.label, (size_t) (s - a.label)) == 0) {
+						g = d + 1;
+						break;
+					}
+				a.label = s + 1;
+			}
+			if (add_app(&a, 0, g) < 0) break;
 		}
 		fclose(f);
 	}
@@ -438,7 +458,7 @@ static void page_row(int pg, int i, int y, int inv)
 		strcpy(lb, alabel[a]);
 		if (ISDIR(a)) strcat(lb, "/");		/* a folder (#461) */
 		if (opt & OPT_ICONS) {
-			if (has_icon & (1UL << a))
+			if (HAS_ICON(a))
 				gui_bits8(6, y, ICON(a), ICON_H, inv);
 			gui_text(16, y, lb, inv);
 		} else
@@ -458,7 +478,7 @@ static void stock_app(int i, struct stock_row *r)
 		strcat(r->text, "/");
 		r->label = r->text;
 	}
-	r->icon6 = has_icon & (1UL << a) ? ICON(a) : NULL;
+	r->icon6 = HAS_ICON(a) ? ICON(a) : NULL;
 	r->icon10 = HAS10(a) ? ICON10(a) : r->icon6 != NULL ? icon10_of(r->icon6)
 		: NULL;
 	if (!(opt & OPT_ICONS)) r->icon6 = r->icon10 = NULL;
