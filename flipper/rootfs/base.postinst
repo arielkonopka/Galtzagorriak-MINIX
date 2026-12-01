@@ -274,13 +274,17 @@ test -f /etc/ble.conf && ble boot &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.n
 	else echo "base: could not add ble boot to /etc/rc"
 	fi
 }
-# Cards made before #558: the system log on the card, written at every start.
-grep 'logger boot' /etc/rc >/dev/null || {
-	sed '/^pkg bind/i\
+# Cards made before #558: the system log on the card, written at every start
+# (lines without backslashes: inside "`...`" this sh drops them).
+grep 'wd=/wd=/p' /etc/rc >/dev/null || {
+	sed -e '/^logger boot/d' -e '/^reset=`ver/d' -e '/^wd=`cat .dev.power/d' \
+	    -e '/^pkg bind/i\
 test -d /var/log || mkdir /var/log\
 test -f /var/log/messages || { >/var/log/messages; chmod 666 /var/log/messages; }\
-logger boot "`ver | sed -n '"'"'s/^reset: //p'"'"'` `sed -n '"'"'s/.*\\(wd=[0-9a-f]*\\).*/\\1/p'"'"' /dev/power` $fsck_err"' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
-	if grep 'logger boot' /etc/rc >/dev/null
+reset=`ver | sed -n '"'"'s/^reset: //p'"'"'`\
+wd=`cat /dev/power | sed -n '"'"'s/.*wd=/wd=/p'"'"' | sed '"'"'s/ .*//'"'"'`\
+logger boot "$reset $wd $fsck_err"' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
+	if grep 'wd=/wd=/p' /etc/rc >/dev/null
 	then echo "base: /etc/rc now writes the system log (/var/log/messages)"
 	else echo "base: could not add the system log to /etc/rc"
 	fi

@@ -658,7 +658,7 @@ int signo;
   t %= 86400;
   {
 	unsigned long f[6];
-	static const char sep[] = "--  ::";
+	static const char sep[] = "-- ::";
 
 	f[0] = y; f[1] = mo; f[2] = d; f[3] = t / 3600; f[4] = t / 60 % 60;
 	f[5] = t % 60;

@@ -80,7 +80,9 @@ if test -n "$fsck_err"; then >/etc/.fsck-errors; else rm -f /etc/.fsck-errors; f
 # the watchdog's breadcrumb; programs append with logger or cardlog.
 test -d /var/log || mkdir /var/log
 test -f /var/log/messages || { >/var/log/messages; chmod 666 /var/log/messages; }
-logger boot "`ver | sed -n 's/^reset: //p'` `sed -n 's/.*\(wd=[0-9a-f]*\).*/\1/p' /dev/power` $fsck_err"
+reset=`ver | sed -n 's/^reset: //p'`
+wd=`cat /dev/power | sed -n 's/.*wd=/wd=/p' | sed 's/ .*//'`
+logger boot "$reset $wd $fsck_err"
 
 # Programs built into the firmware's flash (make base-flash): bind them to
 # their files the first time (one hash each), then exec finds them directly.
