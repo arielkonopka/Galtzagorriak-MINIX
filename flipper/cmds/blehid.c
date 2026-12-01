@@ -54,6 +54,7 @@
 #include <time.h>
 #include <stdio.h>
 #include <unistd.h>
+#include "cardlog.h"
 #include "leash.h"
 
 static int fd;
@@ -443,9 +444,19 @@ static void handle_event(unsigned char *pk, int r)
 			conn = (unsigned short) (pk[5] | pk[6] << 8);
 			lsh_connect(&lsh);
 			hex("connected, handle ", conn);
+			cardlog("blehid", "a host connected");
 		}
 	} else if (pk[1] == 0x05 && r >= 7) {
 		hex("disconnected, reason ", pk[6]);
+		{
+			char rs[4];
+
+			rs[0] = "0123456789abcdef"[pk[6] >> 4];
+			rs[1] = "0123456789abcdef"[pk[6] & 15];
+			rs[2] = 0;
+			cardlog3("blehid", "the host disconnected, reason 0x", rs,
+				 (const char *) 0);
+		}
 		if (leashon && lsh_down(&lsh, pk[6]) == LSH_WARN)
 			ring("Phone out of range");
 		conn = 0xFFFF;
@@ -469,6 +480,7 @@ static void handle_event(unsigned char *pk, int r)
 				}
 		} else if (h == 0x0401 && r >= 9) {	/* pairing complete */
 			hex("paired, status ", pk[7]);
+			cardlog("blehid", pk[7] == 0 ? "paired" : "pairing failed");
 			save_due = 1;
 		} else if (h == 0x0405) {		/* bond lost: rebond */
 			p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
