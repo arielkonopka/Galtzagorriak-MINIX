@@ -533,27 +533,30 @@ static void heredoc_tests(void)
 	(void) unlink("/tmp/hd.sh");
 }
 
-/* #496: ed died with a memory fault on the device editing /etc/rc. */
+/* #496: ed died with a memory fault on the device editing /etc/rc: its heap
+ * (one malloc per line) and stack did not fit in the 10 KB it had; a file
+ * insert error, then a fault.  /etc/rc is 6 KB and 150 lines. */
 static void ed_rc_test(void)
 {
 	pid_t pid;
-	int st = -1, fd, ok;
-	char buf[8192];
-	ssize_t n;
+	int st = -1, ok;
 
 	(void) unlink("/tmp/edrc");
 	fflush(stdout);
 	if ((pid = fork()) == 0) {
 		execl("/bin/sh", "sh", "-c",
-		  "cp /etc/rc /tmp/edrc; printf '/pkg bind/a\\nnew line\\n.\\nw\\nq\\n' >/tmp/eds; ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1",
+		  "cp /etc/rc /tmp/edrc; printf '/pkg bind/a\\nnew line\\n.\\nw\\nq\\n' >/tmp/eds;"
+		  " ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1 && grep -q 'new line' /tmp/edrc"
+		  " && ! grep -q error /tmp/edo",
 		  (char *) NULL);
 		_exit(99);
 	}
-	ok = pid > 0 && waitpid(pid, &st, 0) == pid;
-	printf("ed496: st=0x%x\n", st);
-	fd = open("/tmp/edo", O_RDONLY);
-	if (fd >= 0) { n = read(fd, buf, sizeof buf - 1); if (n > 0) { buf[n] = 0; printf("ed496 out: %s\n", buf); } close(fd); }
-	check(ok && WIFEXITED(st) && WEXITSTATUS(st) == 0, "ed: edits /etc/rc (#496)");
+	ok = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	check(ok, "ed: inserts a line into /etc/rc (6 KB, 150 lines) (#496)");
+	(void) unlink("/tmp/edrc");
+	(void) unlink("/tmp/eds");
+	(void) unlink("/tmp/edo");
 }
 
 /* Review of the original MINIX code, 2026-11-28, part 2: errors of FS and
