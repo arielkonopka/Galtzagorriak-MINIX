@@ -15,14 +15,6 @@ ir	4344
 # ir (1024 timings, stock's limit, plus the carrier word) and gui.c's 1 KB
 # frame buffer.  Only while the app runs; swapped out with it when idle.
 infrared	5152
-# blehid: the Flipper as a Bluetooth keyboard (#540).  The stack's persistent
-# data (bonds, 507 words = 2028 B) is held twice, the copy read from CPU2's
-# memory and the saved copy read from the SD card, to see whether they
-# differ before a write (no write when the bonds did not change).  Only
-# while the command runs (it is started by Settings > Bluetooth, mode
-# keyboard, or by hand).  +8 B for the phone leash (#550): its 7 B rule
-# state (leash.h), the mode byte and the alert's pid.
-blehid	4156
 # launcher: the desktop (spec K.6, K.8, T23b).  Its window server keeps
 # the window on the screen and its parent (2 x 658 B), a record line
 # (128 B) and the keyboard's text (64 B); the clock window's localtime()

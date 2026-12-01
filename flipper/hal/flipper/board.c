@@ -4412,12 +4412,15 @@ struct cpu2_map {
 	uint32_t ble_up;	/* bit 0: SHCI_C2_BLE_Init was done (hal_ble_open);
 				 * bit 1: the flash activity control was
 				 * set (c2_flash_ctl); bit 2: the bonds are
-				 * kept in SRAM2 (SHCI_C2_Config, #540) */
+				 * kept in SRAM2 (SHCI_C2_Config, #540);
+				 * bits 8-15: BLE HID, bit 8+k: report k's
+				 * notifications are on and a host is
+				 * connected (blehid says so) */
 	uint16_t bh_svc;	/* BLE HID (#540): the HID service's handle, */
 	uint16_t bh_rep;	/* the keyboard report's (mouse +4, media +8), */
-	uint8_t bh_on;		/* bit k: report k's notifications are on and
-				 * a host is connected (blehid says so) */
-	uint8_t bh_pad[3];
+	struct cpu2_list mine;	/* BLE events taken off CPU2's queue while its
+				 * flag was up, kept for /dev/ble's reader
+				 * (CPU1's own list: CPU2 never touches it) */
 };
 static struct cpu2_map cpu2 __attribute__((section(".cpu2map"), used));
 static int ble_started(void) { return (cpu2.ble_up & 1) != 0; }
@@ -4472,6 +4475,7 @@ int hal_cpu2_start(void)
 	m->free_q.next = m->free_q.prev = C2_ADDR(&m->free_q);
 	m->ble_q.next = m->ble_q.prev = C2_ADDR(&m->ble_q);
 	m->traces_q.next = m->traces_q.prev = C2_ADDR(&m->traces_q);
+	m->mine.next = m->mine.prev = C2_ADDR(&m->mine);
 	m->sys[0] = C2_ADDR(m->cmd);
 	m->sys[1] = C2_ADDR(&m->sys_q);
 	m->ble[0] = C2_ADDR(m->cmd);			/* no BLE yet: valid */
@@ -4691,12 +4695,37 @@ int hal_cpu2_hci(unsigned op, const uint8_t *par, unsigned plen,
  * not replace an answer the reader has yet to fetch.  Events that are not
  * the answer stay on the queue for the reader (#540: they were given back
  * unread, and a disconnection met while a report went out was lost). */
+/* CPU2's BLE queue is ours only while its flag is up (AN5289 4.7):
+ * then every event on it moves to our own list, and the flag goes back.
+ * The queue is never read or changed otherwise: the version of 2026-11-30
+ * left events on it for the reader, CPU2 appended while CPU1 unlinked,
+ * and the unbounded walk of a broken list hung the kernel (a watchdog
+ * reset on battery, 2026-12-01, wd=..10).  Bounded walks. */
+static void c2_take(void)
+{
+	struct cpu2_map *m = &cpu2;
+	struct cpu2_list *q = &m->ble_q, *my = &m->mine, *e;
+	unsigned k;
+
+	if (!(IPCC->C2TOC1SR & 1u)) return;
+	for (k = 0; k < 64 && q->next != C2_ADDR(q); k++) {
+		e = (struct cpu2_list *) q->next;
+		q->next = e->next;
+		((struct cpu2_list *) e->next)->prev = C2_ADDR(q);
+		e->next = C2_ADDR(my);			/* to our tail */
+		e->prev = my->prev;
+		((struct cpu2_list *) my->prev)->next = C2_ADDR(e);
+		my->prev = C2_ADDR(e);
+	}
+	IPCC->C1SCR = 1u;			/* events taken */
+}
+
 static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
 			uint8_t *rsp, unsigned rmax, int keep)
 {
 	struct cpu2_map *m = &cpu2;
 	volatile uint8_t *c = (volatile uint8_t *) m->cmd;
-	struct cpu2_list *q = &m->ble_q, *e;
+	struct cpu2_list *e;
 	const uint8_t *b;
 	uint32_t v[4], n;
 	unsigned i, len;
@@ -4712,18 +4741,24 @@ static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
 	for (i = 0; i < plen; i++) c[12 + i] = par[i];
 	__asm volatile ("dsb" ::: "memory");
 	IPCC->C1SCR = 1u << 16;				/* channel 1: go */
-	for (n = 0; r == -2 && n < 16000000u; n++) {	/* ~1 s */
+	crumb(0x20);			/* the wait (cleared by the next kick) */
+	for (n = 0; r == -2 && n < 4000000u; n++) {	/* well under 1 s:
+						 * the watchdog bites at 2 */
+		struct cpu2_list *my = &m->mine;
+		unsigned k;
+
 		if (!(IPCC->C2TOC1SR & 1u)) continue;
-		for (e = (struct cpu2_list *) q->next; r == -2
-				&& (uint32_t) e != C2_ADDR(q);
-				e = (struct cpu2_list *) e->next) {
+		c2_take();
+		for (e = (struct cpu2_list *) my->next, k = 0; r == -2
+				&& (uint32_t) e != C2_ADDR(my) && k < 64;
+				e = (struct cpu2_list *) e->next, k++) {
 			b = (const uint8_t *) e + 8;	/* type, code, len */
 			if (!((b[1] == 0x0E && b[2] >= 3
 			       && (unsigned) (b[4] | b[5] << 8) == op)
 			      || (b[1] == 0x0F && b[2] >= 4
 			       && (unsigned) (b[5] | b[6] << 8) == op)))
 				continue;		/* for the reader */
-			/* the answer: off the queue */
+			/* the answer: off our list */
 			((struct cpu2_list *) e->prev)->next = e->next;
 			((struct cpu2_list *) e->next)->prev = e->prev;
 			if (b[1] == 0x0E && b[2] >= 3
@@ -4732,12 +4767,11 @@ static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
 				for (i = 0; i < len && i < rmax; i++)
 					rsp[i] = b[6 + i];
 				r = (int) len;
-			} else if (b[1] == 0x0F && b[2] >= 4
-				   && (unsigned) (b[5] | b[6] << 8) == op) {
+			} else {
 				if (rmax > 0) rsp[0] = b[3];
 				r = 1;
 			}
-			if (r != -2 && keep) {	/* the answer, for the reader */
+			if (keep) {		/* the answer, for the reader */
 				volatile uint8_t *a = (volatile uint8_t *) m->cs;
 
 				len = 2u + b[2];
@@ -4748,8 +4782,8 @@ static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
 			}
 			c2_evt_done(C2_ADDR(e));
 		}
-		IPCC->C1SCR = 1u;			/* events taken */
 	}
+	if (r == -2) crumb(0x22);	/* no answer in time */
 	return r;
 }
 
@@ -4771,10 +4805,9 @@ int hal_cpu2_evt(uint8_t *b, unsigned max)
 		for (i = 0; i < len && i < max; i++) b[i] = a[1 + i];
 		a[0] = 0;
 	} else {
-		if (q->next == C2_ADDR(q)) {
-			if (IPCC->C2TOC1SR & 1u) IPCC->C1SCR = 1u;
-			return 0;
-		}
+		c2_take();			/* CPU2's queue, if its flag is up */
+		q = &m->mine;
+		if (q->next == C2_ADDR(q)) return 0;
 		e = (struct cpu2_list *) q->next;
 		q->next = e->next;
 		((struct cpu2_list *) e->next)->prev = C2_ADDR(q);
@@ -4795,12 +4828,12 @@ void hal_ble_hid(unsigned svc, unsigned rep, unsigned on)
 {
 	cpu2.bh_svc = (uint16_t) svc;
 	cpu2.bh_rep = (uint16_t) rep;
-	cpu2.bh_on = (uint8_t) on;
+	cpu2.ble_up = (cpu2.ble_up & ~0xFF00u) | (on & 0xFFu) << 8;
 }
 
 int hal_ble_hid_on(void)
 {
-	return cpu2.bh_on != 0;
+	return (cpu2.ble_up & 0xFF00u) != 0;
 }
 
 /* 0 sent, -1 not over BLE (no host for it, or the stack refused) */
@@ -4809,7 +4842,7 @@ int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	uint8_t p[6 + 16], st = 0xFF;
 	unsigned c = cpu2.bh_rep + 4u * kind, i;
 
-	if (kind > 2 || n > 16 || !(cpu2.bh_on & (1u << kind))) return -1;
+	if (kind > 2 || n > 16 || !(cpu2.ble_up & (0x100u << kind))) return -1;
 	p[0] = (uint8_t) cpu2.bh_svc; p[1] = (uint8_t) (cpu2.bh_svc >> 8);
 	p[2] = (uint8_t) c; p[3] = (uint8_t) (c >> 8);
 	p[4] = 0; p[5] = (uint8_t) n;
