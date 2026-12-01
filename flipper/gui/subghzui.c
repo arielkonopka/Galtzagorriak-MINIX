@@ -76,6 +76,7 @@ static int lfirst;
 static char outf[PATHMAX];		/* the RAW editor's output file */
 static signed char opi;			/* RAW editor: 0 trim, 1 cut */
 static int etot, e0, e1;		/* RAW editor: length, window (ms) */
+static int pin;				/* Security+ PIN editor: the new value */
 static char nfrom = 'm';		/* the note window's parent */
 static char top = 'm';			/* m l f r(un) s(et) a(dd) n(ote) e(dit) e(dit) */
 static const char *rtitle = "";		/* the run window's title */
@@ -224,12 +225,29 @@ static int file_raw(void)
 	return strstr(b, "Protocol: RAW") != NULL;
 }
 
+/* A Security+ 2.0 86-bit keypad capture (the only kind with a PIN field):
+ * "Protocol: Security+ 2.0" and "Bit: 86" within the first 256 B. */
+static int file_pin(void)
+{
+	char b[257];
+	int fd, n;
+
+	if ((fd = open(file, O_RDONLY)) < 0) return 0;
+	n = (int) read(fd, b, 256);
+	close(fd);
+	if (n <= 0) return 0;
+	b[n] = 0;
+	return strstr(b, "Protocol: Security+ 2.0") != NULL
+	    && strstr(b, "Bit: 86") != NULL;
+}
+
 static void w_file(void)
 {
 	gm_win("file", "list", base(file), 0, 0);
 	gm_item("send", "Send", "");
 	gm_item("info", "Info (decode)", "");
 	if (file_raw()) gm_item("edit", "Edit RAW", "");
+	if (file_pin()) gm_item("pin", "PIN", "");
 	gm_item("del", "Delete", "");
 	gm_show();
 	top = 'f';
@@ -316,6 +334,122 @@ static void do_edit(void)
 	start("Edit", av);
 }
 
+/* The PIN of a captured 86-bit keypad frame is the facility code the
+ * keypad sent; the "Pin" line in its file is what the encoder rebuilds the
+ * data word around (secplus_v2.c).  This offers only your own known codes
+ * (ones you already set on the keypad or captured once), not a search. */
+static int file_pin_value(void)
+{
+	char buf[64], line[64];
+	int fd, i, n, ll = 0, x = 0;
+
+	if ((fd = open(file, O_RDONLY)) < 0) return 0;
+	while ((n = (int) read(fd, buf, sizeof buf)) > 0) {
+		for (i = 0; i < n; i++) {
+			if (buf[i] == '\n') {
+				line[ll] = 0;
+				if (!strncmp(line, "Pin: ", 5) && line[5])
+					x = atoi(line + 5);
+				ll = 0;
+			} else if (ll < (int) sizeof line - 1)
+				line[ll++] = buf[i];
+		}
+	}
+	close(fd);
+	return x;
+}
+
+static void w_pin(void)
+{
+	gm_win("pin", "list", "Security+ PIN", 0, 0);
+	gm_int("pin", "PIN", 0, 9999, 1, pin, "");
+	gm_action("go", "Save copy");
+	gm_show();
+	top = 'c';
+}
+
+/* Stream IN to OUT, dropping any "Pin:" line, then add the new one: the
+ * file is never held whole in RAM (FLIPPER_FORMAT_MAX is 4 KB, but a line
+ * is at most a few dozen bytes). */
+/* Stream IN to OUT a line at a time, dropping any "Pin:" line, then add
+ * the new one: the file is never held whole in RAM (key files fit in
+ * FLIPPER_FORMAT_MAX, 4 KB, but this never needs more than one line). */
+static void do_pin(void)
+{
+	char chunk[64], line[72];
+	int fdi, fdo, i, n, ll = 0, skip = 0, ok = 1;
+
+	strcpy(outf, file);
+	n = (int) strlen(outf);
+	if (n > 4 && !strcmp(outf + n - 4, ".sub")) n -= 4;
+	if (n + 8 > PATHMAX) {
+		w_note("Security+ PIN", "Name too long", NULL);
+		return;
+	}
+	for (i = 1; i <= 9; i++) {
+		char *p = outf + n;
+
+		*p++ = '_';
+		*p++ = 'p';
+		if (i > 1) *p++ = (char) ('0' + i);
+		strcpy(p, ".sub");
+		if (access(outf, F_OK) != 0) break;
+	}
+	if (i > 9) {
+		w_note("Security+ PIN", "Too many copies:",
+		       "delete some _p files");
+		return;
+	}
+	if ((fdi = open(file, O_RDONLY)) < 0) {
+		w_note("Security+ PIN", "Cannot read the file", NULL);
+		return;
+	}
+	if ((fdo = open(outf, O_WRONLY | O_CREAT | O_EXCL, 0644)) < 0) {
+		close(fdi);
+		w_note("Security+ PIN", "Cannot write the copy", NULL);
+		return;
+	}
+	while (ok && (n = (int) read(fdi, chunk, sizeof chunk)) > 0) {
+		for (i = 0; i < n; i++) {
+			if (chunk[i] == '\n') {
+				if (!skip) {
+					line[ll] = '\n';
+					if (write(fdo, line, (size_t) ll + 1)
+					    != ll + 1) ok = 0;
+				}
+				ll = 0;
+				skip = 0;
+			} else if (ll < (int) sizeof line - 1) {
+				line[ll++] = chunk[i];
+				if (ll == 4 && !strncmp(line, "Pin:", 4))
+					skip = 1;
+			} else
+				skip = 1;
+		}
+	}
+	if (ok && n == 0 && ll > 0 && !skip
+	    && write(fdo, line, (size_t) ll) != ll) ok = 0;
+	if (ok) {
+		int v = pin;
+
+		memcpy(line, "Pin: ", 5);
+		line[5] = (char) ('0' + v / 1000 % 10);
+		line[6] = (char) ('0' + v / 100 % 10);
+		line[7] = (char) ('0' + v / 10 % 10);
+		line[8] = (char) ('0' + v % 10);
+		line[9] = '\n';
+		if (write(fdo, line, 10) != 10) ok = 0;
+	}
+	close(fdi);
+	if (close(fdo) != 0) ok = 0;
+	if (!ok) {
+		unlink(outf);
+		w_note("Security+ PIN", "Write failed", NULL);
+		return;
+	}
+	w_note("Saved", base(outf), NULL);
+}
+
 static void w_set(void)
 {
 	static char *const av[] = { "subghz", "region", NULL };
@@ -363,6 +497,7 @@ static void redraw(void)
 	case 'a': w_add(); break;
 	case 'w': w_raw(); break;
 	case 'e': w_edit(); break;
+	case 'c': w_pin(); break;
 	default: w_main();
 	}
 }
@@ -518,6 +653,7 @@ static void values(char **f)
 			opi = (signed char) x;
 		else if (!strcmp(k, "t0") && x >= 0 && x <= etot) e0 = x;
 		else if (!strcmp(k, "t1") && x >= 0 && x <= etot) e1 = x;
+		else if (!strcmp(k, "pin") && x >= 0 && x <= 9999) pin = x;
 		else if (!strcmp(k, "te") && x >= 100 && x <= 1200) te = x;
 		else if (!strcmp(k, "key")) {
 			strncpy(addkey, v, sizeof addkey - 1);
@@ -555,6 +691,10 @@ static void ok(const char *win, const char *key)
 		if (!strcmp(key, "send")) do_file("tx_from_file");
 		else if (!strcmp(key, "info")) do_file("decode");
 		else if (!strcmp(key, "edit")) edit_open();
+		else if (!strcmp(key, "pin")) {
+			pin = file_pin_value();
+			w_pin();
+		}
 		else if (!strcmp(key, "del")) {
 			gm_win("delq", "confirm", "Delete", 0, 0);
 			gm_line(base(file));
@@ -562,6 +702,7 @@ static void ok(const char *win, const char *key)
 			gm_show();
 		} else gm_busy(0);
 	} else if (!strcmp(win, "edit") && !strcmp(key, "go")) do_edit();
+	else if (!strcmp(win, "pin") && !strcmp(key, "go")) do_pin();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
 		w_list(lfirst);
@@ -588,7 +729,8 @@ static void back(const char *win)
 		top = is_raw() ? 'w' : rtitle[0] == 'R' ? 'm'
 		    : rtitle[0] == 'E' ? 'e' : 'f';
 	} else if (!strcmp(win, "file")) top = file[0] ? 'l' : 'm';
-	else if (!strcmp(win, "delq") || !strcmp(win, "edit")) top = 'f';
+	else if (!strcmp(win, "delq") || !strcmp(win, "edit")
+		 || !strcmp(win, "pin")) top = 'f';
 	else top = 'm';
 }
 

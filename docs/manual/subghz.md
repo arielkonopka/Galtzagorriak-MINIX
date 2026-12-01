@@ -84,7 +84,7 @@ package (`pkg install subghz`); without it the window says `not installed: /usr/
 |---|---|
 | Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. |
 | Read RAW | frequency, **RSSI threshold** (Off, −90 … −40 dBm, stock's list) and **REC**: runs `subghz rec` into the first free `RAW_0.sub` … `RAW_99.sub` of `/home/flipper/subghz` and shows its lines. **Stop** ends it; then **Save** keeps the file (it is in Saved; rename it in Archive) and **Erase** deletes it. Back while it records stops it and keeps the file. |
-| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **Delete**. |
+| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **PIN** (Security+ 2.0 keypad captures only, see below), **Delete**. |
 | Add manually | a Princeton key: key (1–6 hex digits), TE, frequency, name; **Save** writes a stock key file (`Filetype: Flipper SubGhz Key File`). |
 | Frequency analyzer | starts the **Spectrum** app (below); when you leave Spectrum, Sub-GHz opens again (on its menu, with Radio settings back at 433.92 MHz, AM650). |
 | Radio settings | frequency (stock's common list, 433.92 MHz first), modulation preset (AM270, AM650, FM238, FM476; written into the files you add), and the region. Kept only while the app runs. |
@@ -119,6 +119,18 @@ and **To** (milliseconds; the range is the capture's length, Left/Right move by 
 hundredth of it) and **Save copy**. The copy is `NAME_e.sub` next to the original (`_e2` to `_e9`
 if that name is taken); the original is never changed. Trim a long capture to the one burst you
 want before sending it.
+
+## A Security+ 2.0 keypad's PIN
+
+A LiftMaster/Chamberlain-style keypad (Security+ 2.0, 86-bit frames) sends its 4-digit facility
+code as part of the capture. Once you have captured one frame from your own keypad with **Read**
+(Saved keeps it as a key file with `Protocol: Security+ 2.0`, `Bit: 86`), **PIN** on that file in
+**Saved** lets you set a different 4-digit code of your own (one you set on the keypad yourself,
+or an old one you no longer remember) and **Save copy** writes it as `NAME_p.sub` (`_p2` to
+`_p9`); the original capture is never changed. The copy's `Pin` line is what the encoder rebuilds
+the rest of the frame around when it is sent, so only the 10000 values 0000–9999 are offered,
+never a search through them. Sending still goes through `subghz tx_from_file` and the region
+gate, as above.
 
 ## Sub-GHz Remote (launcher app)
 

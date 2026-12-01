@@ -481,7 +481,9 @@ CHMEM_infrared := 8192	# issue #389: the 4 KB frame is bss; heap: libir's
 			# and Debug fork a reader child (a copy of the app)
 CHMEM_subghzui := 4096	# issue #413, K.8 window app: opendir's 1 KB DIR,
 			# 1 KB of stack (records, two paths); subghz runs
-			# as its own process (CHMEM_subghz)
+			# as its own process (CHMEM_subghz).  Edit RAW and
+			# the Security+ PIN editor (#424) stream a line at a
+			# time (two buffers well under 128 B), no bump.
 CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
@@ -1534,7 +1536,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.27
+BASE_VER := 6.28
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
