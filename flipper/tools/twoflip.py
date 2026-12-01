@@ -928,7 +928,13 @@ SUB_SENDS = 4
 # Unleashed unlshd-093 says "Error transmitter" and then reboots (its USB
 # port goes away) on tx_from_file with these files.
 UL_TX_CRASH = {"Proteco": "Unleashed unlshd-093 reboots on tx_from_file of this file (its own bug)", "Freezer": "Unleashed unlshd-093 reboots on tx_from_file "
-	"of this file (its own bug)"}
+	"of this file (its own bug)",
+	# #383, 2026-12-01: MINIX recorded the reference's Dooya and replayed it;
+	# the reference decodes MINIX's own Dooya but not the replay of its own
+	# transmission (levels inverted, no 4.8 ms start pulse), while the same
+	# replay chain gives back its Princeton: its transmitter is at fault.
+	"Dooya": "Unleashed unlshd-093 sends a Dooya frame that its own decoder "
+	"does not take either (replay test, #383): no judge for MINIX's receiver"}
 
 
 def subghz_decode_u2m(ul, mx, opt, f):
