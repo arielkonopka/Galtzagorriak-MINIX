@@ -40,6 +40,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -176,6 +177,16 @@ static int dev_field(void *ctx, int on, uint32_t tech)
 	return ioctl(nfcfd, NFCIOCFIELD, &v) < 0 ? NFC_ERR_IO : NFC_OK;
 }
 
+/* The library's guard times (field off before a fresh poll, after the gen1a
+ * probe): until #556's bench they were no-ops here, so the field went off and
+ * on at once and a CUID tag, never reset, answered every authentication
+ * after the probe with a NAK.  In whole milliseconds, rounded up. */
+static void dev_delay(void *ctx, uint32_t us)
+{
+	(void) ctx;
+	(void) poll(NULL, 0, (int) ((us + 999) / 1000));
+}
+
 /* Open /dev/nfc as the user may, then drop the group "nfc" for good. */
 static void nfc_open(void)
 {
@@ -191,6 +202,7 @@ static void nfc_open(void)
 		memset(&xf, 0, sizeof xf);
 		xf.transceive = dev_xfer;
 		xf.field = dev_field;
+		xf.delay_us = dev_delay;
 	}
 }
 
