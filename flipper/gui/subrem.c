@@ -35,9 +35,11 @@
 #define SUBGHZ	"/usr/bin/subghz"
 #define HOME	"/home/flipper"
 #define DIRMAP	HOME "/subghz_remote"
+#define DIRSUB	HOME "/subghz"
 #define PATHMAX	128
 #define LABELMAX 24
 #define NKEY	5		/* Up, Down, Left, Right, OK */
+#define NAMEMAX	24		/* a map's name */
 
 /* The pad keys, in the order of the map file's slots. */
 static const char *const keyname[NKEY] = { "up", "down", "left", "right", "ok" };
@@ -49,7 +51,14 @@ static char mapfile[PATHMAX];			/* the open map's path */
 static char path[NKEY][PATHMAX];		/* each slot's .sub, "" none */
 static char label[NKEY][LABELMAX];		/* each slot's label */
 static int lfirst;				/* the map list's first row */
-static char top = 'm';				/* m(ain) r(emote) u(run) */
+static int pfirst;				/* the .sub picker's first row */
+static int slot;				/* the key being assigned */
+static char mapname[NAMEMAX + 1];		/* the map being edited */
+static char orig[NAMEMAX + 1];			/* its name when opened, "" new */
+static char nback = 'm';			/* where Back from a note goes */
+/* m(ain) k(pick a map to edit) r(emote) u(run) d(map editor) p(.sub picker)
+ * n(ote) e(rror) */
+static char top = 'm';
 
 static const char *base(const char *p)
 {
@@ -65,16 +74,17 @@ static int ends(const char *s, const char *ext)
 	return a > b && strcmp(s + a - b, ext) == 0;
 }
 
-/* Entry i of the map-file list (or its count, i < 0) into out. */
-static int entry(int i, char *out)
+/* Entry i of the files ending in ext in dir (or their count, i < 0) into
+ * out. */
+static int entry(const char *dir, const char *ext, int i, char *out)
 {
 	DIR *d;
 	struct dirent *e;
 	int n = 0;
 
-	if ((d = opendir(DIRMAP)) == NULL) return i < 0 ? 0 : -1;
+	if ((d = opendir(dir)) == NULL) return i < 0 ? 0 : -1;
 	while ((e = readdir(d)) != NULL) {
-		if (e->d_name[0] == '.' || !ends(e->d_name, ".txt")) continue;
+		if (e->d_name[0] == '.' || !ends(e->d_name, ext)) continue;
 		if (n++ == i) {
 			strncpy(out, e->d_name, PATHMAX - 1);
 			out[PATHMAX - 1] = 0;
@@ -162,22 +172,205 @@ static int load_map(const char *file)
 
 /* ---- windows ---- */
 
+/* The map list: "New map" and "Edit a map" first, then every map.  With
+ * pick set the list is the maps only, to choose the one to edit. */
 static void w_main(void)
+{
+	char name[PATHMAX];
+	int n, i, pre;
+
+	top = 'm';
+	n = entry(DIRMAP, ".txt", -1, name);
+	pre = 2;
+	gm_win("main", "list", "Sub-GHz Remote", n + pre, lfirst);
+	if (n == 0)
+		gm_line("No map in " DIRMAP);
+	for (i = lfirst; i < lfirst + 8 && i < n + pre; i++) {
+		if (i == 0) gm_item("@new", "+ New map", "");
+		else if (i == 1) gm_item("@edit", "Edit a map", "");
+		else if (entry(DIRMAP, ".txt", i - pre, name) == 0) {
+			name[strlen(name) - 4] = 0;	/* drop ".txt" */
+			gm_item(name, name, "");
+		}
+	}
+	gm_show();
+}
+
+static void w_pickmap(void)
 {
 	char name[PATHMAX];
 	int n, i;
 
-	top = 'm';
-	n = entry(-1, name);
-	gm_win("main", "list", "Sub-GHz Remote", n, lfirst);
+	top = 'k';
+	n = entry(DIRMAP, ".txt", -1, name);
+	gm_win("pickmap", "list", "Edit which map", n, lfirst);
 	if (n == 0)
-		gm_line("No map in " DIRMAP);
+		gm_line("No map to edit");
 	for (i = lfirst; i < lfirst + 8 && i < n; i++)
-		if (entry(i, name) == 0) {
-			name[strlen(name) - 4] = 0;	/* drop ".txt" */
+		if (entry(DIRMAP, ".txt", i, name) == 0) {
+			name[strlen(name) - 4] = 0;
 			gm_item(name, name, "");
 		}
 	gm_show();
+}
+
+static void note(const char *l1, const char *l2, char back)
+{
+	gm_win("note", "text", "Sub-GHz Remote", 0, 0);
+	gm_line(l1);
+	if (l2) gm_line(l2);
+	gm_show();
+	nback = back;
+	top = 'n';
+}
+
+/* ---- the map editor: assign saved .sub files to the keys, no computer ---- */
+
+static void w_ed(void)
+{
+	char k[3];
+	int i;
+
+	top = 'd';
+	gm_win("ed", "list", "Edit map", 0, 0);
+	for (i = 0; i < NKEY; i++) {
+		k[0] = 'k';
+		k[1] = (char) ('0' + i);
+		k[2] = 0;
+		gm_item(k, keylab[i], label[i][0] ? label[i]
+			: path[i][0] ? base(path[i]) : "(none)");
+	}
+	gm_input("name", "Map name", mapname, NAMEMAX);
+	gm_action("save", "Save");
+	gm_show();
+}
+
+static void new_map(void)
+{
+	int i;
+
+	for (i = 0; i < NKEY; i++) { path[i][0] = 0; label[i][0] = 0; }
+	strcpy(mapname, "Remote");
+	orig[0] = 0;
+	w_ed();
+}
+
+static void edit_map(const char *name)
+{
+	if (strlen(name) > NAMEMAX) {
+		note("Name over 24 characters:", "rename the file first", 'm');
+		return;
+	}
+	strcpy(mapfile, DIRMAP "/");
+	strncat(mapfile, name, PATHMAX - (int) strlen(mapfile) - 5);
+	strcat(mapfile, ".txt");
+	if (load_map(mapfile) < 0) {
+		note("Cannot read the map file", NULL, 'm');
+		return;
+	}
+	strncpy(mapname, name, NAMEMAX);
+	mapname[NAMEMAX] = 0;
+	strcpy(orig, mapname);
+	w_ed();
+}
+
+/* Pick a saved .sub for the key slot: row 0 is "(none)". */
+static void w_pick(void)
+{
+	char name[PATHMAX], lab[LABELMAX + 1];
+	char key[6];
+	int n, i;
+
+	top = 'p';
+	n = entry(DIRSUB, ".sub", -1, name) + 1;
+	if (pfirst < 0 || pfirst >= n) pfirst = 0;
+	gm_win("sub", "list", keylab[slot], n, pfirst);
+	for (i = pfirst; i < pfirst + 8 && i < n; i++) {
+		key[0] = 's';
+		key[1] = (char) ('0' + i / 100 % 10);
+		key[2] = (char) ('0' + i / 10 % 10);
+		key[3] = (char) ('0' + i % 10);
+		key[4] = 0;
+		if (i == 0) {
+			gm_item(key, "(none)", "");
+		} else if (entry(DIRSUB, ".sub", i - 1, name) == 0) {
+			strncpy(lab, name, LABELMAX);
+			lab[LABELMAX] = 0;
+			if (ends(lab, ".sub")) lab[strlen(lab) - 4] = 0;
+			gm_item(key, lab, "");
+		}
+	}
+	gm_show();
+}
+
+static void assign(int i)
+{
+	char name[PATHMAX];
+
+	if (i <= 0) {
+		path[slot][0] = 0;
+		label[slot][0] = 0;
+	} else if (entry(DIRSUB, ".sub", i - 1, name) == 0
+		   && strlen(DIRSUB) + strlen(name) + 2 < PATHMAX) {
+		strcpy(path[slot], DIRSUB "/");
+		strcat(path[slot], name);
+		strncpy(label[slot], name, LABELMAX - 1);
+		label[slot][LABELMAX - 1] = 0;
+		if (ends(label[slot], ".sub"))
+			label[slot][strlen(label[slot]) - 4] = 0;
+	}
+	w_ed();
+}
+
+static void put(int fd, const char *s)
+{
+	(void) write(fd, s, strlen(s));
+}
+
+/* Write DIRMAP/NAME.txt in the stock map format (SD card, no flash). */
+static void save_map(void)
+{
+	char f[PATHMAX];
+	int fd, i;
+
+	if (!mapname[0] || strchr(mapname, '/') || mapname[0] == '.') {
+		note("Bad map name", NULL, 'd');
+		return;
+	}
+	strcpy(f, DIRMAP "/");
+	strcat(f, mapname);
+	strcat(f, ".txt");
+	if (access(f, F_OK) == 0 && strcmp(mapname, orig) != 0) {
+		note("A map of that name", "is there already", 'd');
+		return;
+	}
+	mkdir(HOME, 0755);
+	mkdir(DIRMAP, 0755);
+	if ((fd = open(f, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
+		note("Cannot write the map", NULL, 'd');
+		return;
+	}
+	put(fd, "Filetype: Flipper SubRem Map file\nVersion: 1\n");
+	for (i = 0; i < NKEY; i++) {
+		if (!path[i][0]) continue;
+		put(fd, keytag[i]);
+		put(fd, ": ");
+		put(fd, path[i]);
+		put(fd, "\n");
+		if (label[i][0]) {		/* stock's short ULABEL ... */
+			if (i < 4) { char c[2] = { keytag[i][0], 0 }; put(fd, c); }
+			else put(fd, keytag[i]);
+			put(fd, "LABEL: ");
+			put(fd, label[i]);
+			put(fd, "\n");
+		}
+	}
+	if (close(fd) < 0) {
+		note("Write failed", NULL, 'd');
+		return;
+	}
+	strcpy(orig, mapname);
+	note("Saved", mapname, 'd');
 }
 
 static void w_remote(void)
@@ -249,6 +442,9 @@ static void redraw(void)
 	switch (top) {
 	case 'r': w_remote(); break;
 	case 'u': w_run("Send"); break;
+	case 'k': w_pickmap(); break;
+	case 'd': w_ed(); break;
+	case 'p': w_pick(); break;
 	default:  w_main(); break;
 	}
 }
@@ -273,7 +469,39 @@ int main(int argc, char **argv)
 	for (;;) {
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
 		case GM_OK:
-			if (top == 'm' && f[2] != NULL) open_map(f[2]);
+			if (f[2] == NULL) break;
+			if (top == 'm') {
+				if (!strcmp(f[2], "@new")) new_map();
+				else if (!strcmp(f[2], "@edit")) {
+					lfirst = 0;
+					w_pickmap();
+				} else open_map(f[2]);
+			} else if (top == 'k')
+				edit_map(f[2]);
+			else if (top == 'd') {
+				if (!strcmp(f[2], "save")) save_map();
+				else if (f[2][0] == 'k' && f[2][1] >= '0'
+					 && f[2][1] < '0' + NKEY) {
+					slot = f[2][1] - '0';
+					pfirst = 0;
+					w_pick();
+				}
+			} else if (top == 'p' && f[2][0] == 's')
+				assign(atoi(f[2] + 1));
+			break;
+		case GM_SUBMIT:
+			if (top == 'd') {
+				int j;
+
+				for (j = 2; j < GM_FIELDS && f[j] != NULL; j++) {
+					char *v, *k = gm_kv(f[j], &v);
+
+					if (!strcmp(k, "name")) {
+						strncpy(mapname, v, NAMEMAX);
+						mapname[NAMEMAX] = 0;
+					}
+				}
+			}
 			break;
 		case GM_KEY:
 			if (top == 'r' && f[1] != NULL && f[2] != NULL
@@ -288,17 +516,28 @@ int main(int argc, char **argv)
 			}
 			break;
 		case GM_PAGE:
-			if (top == 'm' && f[2] != NULL) {
+			if ((top == 'm' || top == 'k') && f[2] != NULL) {
 				lfirst = atoi(f[2]);
-				w_main();
+				redraw();
+			} else if (top == 'p' && f[2] != NULL) {
+				pfirst = atoi(f[2]);
+				w_pick();
 			}
 			break;
 		case GM_REDRAW:
 			redraw();
 			break;
 		case GM_BACK:
-			if (top == 'r' || top == 'e') w_main();
-			else if (top == 'u') w_remote();
+			if (top == 'r' || top == 'e' || top == 'k') {
+				lfirst = 0;
+				w_main();
+			} else if (top == 'u') w_remote();
+			else if (top == 'd') w_main();
+			else if (top == 'p') w_ed();
+			else if (top == 'n') {
+				if (nback == 'd') w_ed();
+				else w_main();
+			}
 			break;
 		case GM_CLOSE:
 			return 0;

@@ -6,6 +6,7 @@
  *					(-v: also the protocol's own text, as
  *					stock's CLI prints it); Ctrl-C ends
  *		subghz decode FILE [-v]	the same for a .sub RAW capture
+ *		subghz rawinfo FILE	"RAW N values, T us" of a RAW capture
  *		subghz rec FREQ FILE [-t DBM] [-s SEC] [-n SAMPLES]
  *					record a RAW capture (stock's Read RAW):
  *					streamed to FILE, only while the RSSI
@@ -74,6 +75,7 @@ static int usage(void)
 		"Usage: subghz rx FREQ [-v]\n"
 		"       subghz decode FILE [-v]\n"
 		"       subghz edit IN OUT trim|cut T0 T1\n"
+		"       subghz rawinfo FILE\n"
 		"       subghz rec FREQ FILE [-t DBM] [-s SEC] [-n SAMPLES]\n"
 		"       subghz tx KEY FREQ TE REPEAT\n"
 		"       subghz tx_from_file FILE [REPEAT]\n"
@@ -433,6 +435,30 @@ static int cmd_edit(int argc, char **argv)
 	if (w.fail) { bad(argv[3], "write failed"); ret = 1; }
 	if (ret) remove(argv[3]);	/* leave no half-written file */
 	return ret;
+}
+
+/* subghz rawinfo FILE: "RAW N values, T us" for a RAW capture (the length
+ * the window app's RAW editor offers as its range).  Streams, no RAM. */
+static int cmd_rawinfo(int argc, char **argv)
+{
+	SgFile s;
+	const char *why;
+	bool level;
+	uint32_t us;
+	unsigned long n = 0, t = 0;
+	int r;
+
+	if (argc != 3) return usage();
+	if (sg_open(&s, argv[2], &why) < 0) return bad(argv[2], why);
+	if (!s.raw) {
+		sg_close(&s);
+		return bad(argv[2], "not a RAW capture");
+	}
+	while ((r = sg_raw_next(&s, &level, &us)) == 1) { n++; t += us; }
+	sg_close(&s);
+	if (r < 0) return bad(argv[2], "bad RAW_Data");
+	printf("RAW %lu values, %lu us\n", n, t);
+	return 0;
 }
 
 /* ---- record (Read RAW) ----
@@ -862,6 +888,7 @@ int main(int argc, char **argv)
 	if (strcmp(argv[1], "rx") == 0) return cmd_rx(argc, argv);
 	if (strcmp(argv[1], "decode") == 0) return cmd_decode(argc, argv);
 	if (strcmp(argv[1], "edit") == 0) return cmd_edit(argc, argv);
+	if (strcmp(argv[1], "rawinfo") == 0) return cmd_rawinfo(argc, argv);
 	if (strcmp(argv[1], "rec") == 0) return cmd_rec(argc, argv);
 	if (strcmp(argv[1], "tx") == 0) return cmd_tx(argc, argv);
 	if (strcmp(argv[1], "tx_from_file") == 0) return cmd_tx_file(argc, argv);

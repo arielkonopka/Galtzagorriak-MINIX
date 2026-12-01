@@ -73,8 +73,11 @@ static signed char fi = 5, pi = 1;	/* 433.92 MHz, AM650 (stock's default) */
 static signed char thi;			/* Read RAW's threshold: Off */
 static int te = 400;
 static int lfirst;
+static char outf[PATHMAX];		/* the RAW editor's output file */
+static signed char opi;			/* RAW editor: 0 trim, 1 cut */
+static int etot, e0, e1;		/* RAW editor: length, window (ms) */
 static char nfrom = 'm';		/* the note window's parent */
-static char top = 'm';			/* m l f r(un) s(et) a(dd) n(ote) */
+static char top = 'm';			/* m l f r(un) s(et) a(dd) n(ote) e(dit) e(dit) */
 static const char *rtitle = "";		/* the run window's title */
 
 static const char *base(const char *p)
@@ -159,6 +162,8 @@ static void w_run(void)
 	run_lines(&run);
 	if (run.pid == 0)
 		gm_line(run.status == 0 ? "-- done" : "-- failed");
+	if (run.pid == 0 && run.status == 0 && rtitle[0] == 'E')
+		gm_line(base(outf));
 	if (raw && run.pid != 0) gm_action("stop", "Stop");
 	else if (raw && access(file, F_OK) == 0) {	/* stock's Save/Erase */
 		gm_action("save", "Save");
@@ -205,14 +210,110 @@ static void w_list(int first)
 	gm_show();
 }
 
+/* A RAW capture?  Its header says "Protocol: RAW" within the first 256 B. */
+static int file_raw(void)
+{
+	char b[257];
+	int fd, n;
+
+	if ((fd = open(file, O_RDONLY)) < 0) return 0;
+	n = (int) read(fd, b, 256);
+	close(fd);
+	if (n <= 0) return 0;
+	b[n] = 0;
+	return strstr(b, "Protocol: RAW") != NULL;
+}
+
 static void w_file(void)
 {
 	gm_win("file", "list", base(file), 0, 0);
 	gm_item("send", "Send", "");
 	gm_item("info", "Info (decode)", "");
+	if (file_raw()) gm_item("edit", "Edit RAW", "");
 	gm_item("del", "Delete", "");
 	gm_show();
 	top = 'f';
+}
+
+/* The RAW editor (issue #424): a copy of the open RAW file with a window
+ * of it kept (Trim) or dropped (Cut), through `subghz edit`.  The range is
+ * the capture's length in ms, from `subghz rawinfo`; the original is never
+ * touched, the copy is NAME_e.sub (NAME_e2 ... NAME_e9). */
+static void start(const char *title, char *const *av);
+
+static int edit_step(void)
+{
+	return etot >= 5000 ? etot / 100 : etot >= 500 ? 10 : 1;
+}
+
+static void w_edit(void)
+{
+	gm_win("edit", "list", "Edit RAW", 0, 0);
+	gm_enum("op", "Operation", opi, "Trim|Cut");
+	gm_int("t0", "From", 0, etot, edit_step(), e0, "ms");
+	gm_int("t1", "To", 0, etot, edit_step(), e1, "ms");
+	gm_action("go", "Save copy");
+	gm_show();
+	top = 'e';
+}
+
+static void edit_open(void)
+{
+	static char *const av[] = { "subghz", "rawinfo", file, NULL };
+	struct run r;
+	const char *l;
+	unsigned long us = 0;
+
+	if (run_sync(&r, SUBGHZ, av) != 0 || r.n == 0) {
+		w_note("Edit RAW", r.n ? r.l[r.n - 1] : "cannot read it", NULL);
+		return;
+	}
+	l = r.l[r.n - 1];		/* "RAW N values, T us" */
+	l = strchr(l, ',');
+	if (l) us = strtoul(l + 1, NULL, 10);
+	etot = (int) (us / 1000);
+	if (etot < 1) etot = 1;
+	e0 = 0;
+	e1 = etot;
+	opi = 0;
+	w_edit();
+}
+
+static void do_edit(void)
+{
+	static char s0[12], s1[12];
+	char t[12], *av[8], *p;
+	int n, i;
+
+	if (e0 >= e1) {
+		w_note("Edit RAW", "From must be before To", NULL);
+		return;
+	}
+	strcpy(outf, file);
+	n = (int) strlen(outf);
+	if (n > 4 && !strcmp(outf + n - 4, ".sub")) n -= 4;
+	if (n + 8 > PATHMAX) {
+		w_note("Edit RAW", "Name too long", NULL);
+		return;
+	}
+	for (i = 1; i <= 9; i++) {
+		p = outf + n;
+		*p++ = '_';
+		*p++ = 'e';
+		if (i > 1) *p++ = (char) ('0' + i);
+		strcpy(p, ".sub");
+		if (access(outf, F_OK) != 0) break;
+	}
+	if (i > 9) {
+		w_note("Edit RAW", "Too many copies:", "delete some _e files");
+		return;
+	}
+	strcpy(s0, ultoa(t, (unsigned long) e0 * 1000UL));
+	/* the end of the capture also takes the rest of its last ms */
+	strcpy(s1, ultoa(t, (unsigned long) e1 * 1000UL + (e1 == etot ? 999 : 0)));
+	av[0] = "subghz"; av[1] = "edit"; av[2] = file; av[3] = outf;
+	av[4] = opi ? "cut" : "trim"; av[5] = s0; av[6] = s1; av[7] = NULL;
+	start("Edit", av);
 }
 
 static void w_set(void)
@@ -261,6 +362,7 @@ static void redraw(void)
 	case 's': w_set(); break;
 	case 'a': w_add(); break;
 	case 'w': w_raw(); break;
+	case 'e': w_edit(); break;
 	default: w_main();
 	}
 }
@@ -412,6 +514,10 @@ static void values(char **f)
 		else if (!strcmp(k, "th") && x >= 0 && x < NTHR)
 			thi = (signed char) x;
 
+		else if (!strcmp(k, "op") && x >= 0 && x < 2)
+			opi = (signed char) x;
+		else if (!strcmp(k, "t0") && x >= 0 && x <= etot) e0 = x;
+		else if (!strcmp(k, "t1") && x >= 0 && x <= etot) e1 = x;
 		else if (!strcmp(k, "te") && x >= 100 && x <= 1200) te = x;
 		else if (!strcmp(k, "key")) {
 			strncpy(addkey, v, sizeof addkey - 1);
@@ -448,13 +554,15 @@ static void ok(const char *win, const char *key)
 	} else if (!strcmp(win, "file")) {
 		if (!strcmp(key, "send")) do_file("tx_from_file");
 		else if (!strcmp(key, "info")) do_file("decode");
+		else if (!strcmp(key, "edit")) edit_open();
 		else if (!strcmp(key, "del")) {
 			gm_win("delq", "confirm", "Delete", 0, 0);
 			gm_line(base(file));
 			gm_action("yes", "Delete");
 			gm_show();
 		} else gm_busy(0);
-	} else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
+	} else if (!strcmp(win, "edit") && !strcmp(key, "go")) do_edit();
+	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
 		w_list(lfirst);
 	} else if (!strcmp(win, "add") && !strcmp(key, "save")) do_save();
@@ -477,9 +585,10 @@ static void back(const char *win)
 	if (!strcmp(win, "note")) { top = nfrom; return; }
 	if (!strcmp(win, "run")) {
 		run_stop(&run);
-		top = is_raw() ? 'w' : rtitle[0] == 'R' ? 'm' : 'f';
+		top = is_raw() ? 'w' : rtitle[0] == 'R' ? 'm'
+		    : rtitle[0] == 'E' ? 'e' : 'f';
 	} else if (!strcmp(win, "file")) top = file[0] ? 'l' : 'm';
-	else if (!strcmp(win, "delq")) top = 'f';
+	else if (!strcmp(win, "delq") || !strcmp(win, "edit")) top = 'f';
 	else top = 'm';
 }
 
