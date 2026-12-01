@@ -78,10 +78,11 @@ jobs:
           retention-days: 30
 
   # AC2b.5: every erase and the edges of every write of two installs are
-  # cut, in both modes (52 QEMU boots, about a minute on 4 cores).
+  # cut, in both modes (48 runs; about 14 min on a 4-core runner in
+  # December 2026, over 18 min on a slow one, so the limit is 45).
   powercut:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: flipper
