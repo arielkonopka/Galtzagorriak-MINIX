@@ -23,6 +23,7 @@ GPIO:nobody:@gpio:=/bin/gpioui
 Snake:nobody:@game:=/bin/snakeui
 Harriak:nobody:@game:/bin/harriakui
 Leizea:nobody:@game:/bin/leizeaui
+Kaosa:nobody:@game:/bin/kaosui
 []
 [System:@settings]
 Console:nobody:@console:/bin/console
