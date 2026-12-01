@@ -13,6 +13,23 @@ struct app_fields {
 	char *cmd;
 };
 
+/* The launcher reads /etc/apps line by line, on demand, with no table of
+ * entries (no limit on their number): app_scan_line() classifies one line
+ * given the folder that is open at that point. */
+#define DIR_KEY		16		/* a folder's name as compared (15 + NUL) */
+struct app_scan {
+	char dir[DIR_KEY];		/* the open "[Folder" section, "" none */
+};
+struct app_ent {
+	struct app_fields f;		/* label without a "Folder/" prefix */
+	char in[DIR_KEY];		/* its folder: the section's, or the prefix */
+	char key[DIR_KEY];		/* a folder entry: its own name */
+	unsigned char isdir;		/* a folder (f.label is its name) */
+	unsigned char pref;		/* "in" came from a "Folder/" prefix: it
+					 * counts only if such a folder exists */
+};
+int app_scan_line(struct app_scan *s, char *line, struct app_ent *e);
+
 int app_line(char *line, struct app_fields *a);
 int app_dir(char *line, struct app_fields *a);	/* folder lines, #461 */
 int icon_parse(const char *f, unsigned char *rows,

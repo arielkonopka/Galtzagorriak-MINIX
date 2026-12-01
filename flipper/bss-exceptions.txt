@@ -42,6 +42,7 @@ blehid	4148
 # the folder of each entry (1 B) and the open folder; the shown entries are
 # found by a scan, no table.
 # Auto lock: +8 B, the delay in minutes and the tick of the last key.
+# /etc/apps streamed (2026-12-01): about -205 B net, no per-entry tables (the limit stays).
 launcher	5556
 # mtpd: files to a PC over MTP (spec R10.4, T29a).  The spec's parent ring
 # (256 x 8 B = 2 KB) and one-block buffer (1 KB), two 256 B paths, and its

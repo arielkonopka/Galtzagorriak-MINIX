@@ -11,6 +11,8 @@ struct stock_row {
 	const unsigned char *icon10;
 	const unsigned char *icon6;
 	unsigned char rows[6];		/* room for an icon the row makes */
+	unsigned char rows10[20];	/* and for a 10x10 one (the launcher streams
+					 * /etc/apps: no entry keeps its icon) */
 	char text[28];			/* and for a label it makes */
 };
 typedef void (*stock_row_fn)(int i, struct stock_row *r);
