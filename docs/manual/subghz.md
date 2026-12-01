@@ -9,7 +9,7 @@ issue #302).
 | Part | State |
 |---|---|
 | `subghz rx`, `decode`, `list`, `region`, `heap` | **works**; on the Flipper `rx` decodes 31 of the 37 protocols a second (Unleashed) Flipper sends, checked 2026-11-19; real remotes are still to be tried |
-| `subghz tx`, `tx_from_file`, `chat` | **in QEMU** (the frames show on the console); on the Flipper the transmitter is **(planned)**, they say "no transmitter on this device yet" |
+| `subghz tx`, `tx_from_file`, `chat` | **works** on the Flipper (the transmitter sends through the region gate; 34 of the 39 protocol rows of the test list passed), and in QEMU (the frames show on the console) |
 
 ## Installing
 
@@ -84,15 +84,15 @@ package (`pkg install subghz`); without it the window says `not installed: /usr/
 |---|---|
 | Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. |
 | Read RAW | frequency, **RSSI threshold** (Off, −90 … −40 dBm, stock's list) and **REC**: runs `subghz rec` into the first free `RAW_0.sub` … `RAW_99.sub` of `/home/flipper/subghz` and shows its lines. **Stop** ends it; then **Save** keeps the file (it is in Saved; rename it in Archive) and **Erase** deletes it. Back while it records stops it and keeps the file. |
-| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Delete**. |
+| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **Delete**. |
 | Add manually | a Princeton key: key (1–6 hex digits), TE, frequency, name; **Save** writes a stock key file (`Filetype: Flipper SubGhz Key File`). |
 | Frequency analyzer | starts the **Spectrum** app (below); when you leave Spectrum, Sub-GHz opens again (on its menu, with Radio settings back at 433.92 MHz, AM650). |
 | Radio settings | frequency (stock's common list, 433.92 MHz first), modulation preset (AM270, AM650, FM238, FM476; written into the files you add), and the region. Kept only while the app runs. |
 
 **Sending.** The kernel checks every frame against the region (see "The region" below). If it
 refuses, the Send window shows the refusal as `subghz` words it, for example `refused: outside
-the region's bands, or no region set (subghz region)`; the app never fails silently. On the
-Flipper the transmitter is not written yet, so Send says `no transmitter on this device yet`.
+the region's bands, or no region set (subghz region)`; the app never fails silently. A file the
+region allows is sent as it is.
 
 Archive's **Open** on a `.sub` file starts this app on that file. No `.sub` files are shipped
 (spec D.3).
@@ -110,14 +110,21 @@ subghz edit mysignal.sub clean.sub cut  40000 60000  # drop 40–60 ms
 
 Durations that straddle a boundary are clipped, and two same-level runs left next to each other
 by a cut are merged, so the result stays a well-formed RAW list. The editing logic is
-host-tested (`flipper/tests/sgedit`).
+host-tested (`flipper/tests/sgedit`). `subghz rawinfo FILE` prints how long a RAW capture is
+(`RAW 1234 values, 842000 us`).
+
+**On the Flipper, without a computer:** in **Saved**, open a RAW capture and choose **Edit RAW**.
+The window has **Operation** (Trim keeps the part between From and To, Cut removes it), **From**
+and **To** (milliseconds; the range is the capture's length, Left/Right move by about a
+hundredth of it) and **Save copy**. The copy is `NAME_e.sub` next to the original (`_e2` to `_e9`
+if that name is taken); the original is never changed. Trim a long capture to the one burst you
+want before sending it.
 
 ## Sub-GHz Remote (launcher app)
 
 **Sub-GHz Remote** maps up to five saved `.sub` files to the five keys of the pad (Up, Down,
 Left, Right, OK); pressing a key sends that file through the `subghz` command, so the region gate
-and `subghz`'s own words apply exactly as for Send above (on the Flipper the transmitter is not
-written yet, so a key press says `no transmitter on this device yet`).
+and `subghz`'s own words apply exactly as for Send above (a refusal is shown as the words of `subghz`).
 
 Map files live in `/home/flipper/subghz_remote`, in the stock format (Unleashed's
 `SubGHz_Remote`):
@@ -135,7 +142,15 @@ OKLABEL: Doorbell
 
 A map may be of any length. `xLABEL` lines (`ULABEL`, `DLABEL`, `LLABEL`, `RLABEL`, `OKLABEL`; the long forms `UPLABEL`, `RIGHTLABEL`... also work) are the names shown; after a send that worked the window ends with `sent` (`(not sent)` when it failed); `xBUTTON` lines of multi-button files are ignored (the file
 is sent as it is). The launcher list shows every `*.txt` map; open one to get the remote pad. No
-map or `.sub` files are shipped (spec D.3): drop your own on the card.
+map or `.sub` files are shipped (spec D.3): drop your own on the card, or make a map on the
+Flipper:
+
+- **+ New map** gives the editor: each row (Up, Down, Left, Right, OK) opens the list of your saved
+  `.sub` files (the first row, `(none)`, clears the key); the file's name becomes the key's label.
+  **Map name** names the map, **Save** writes `NAME.txt` in `/home/flipper/subghz_remote`.
+- **Edit a map** opens the same editor on a map you pick. Saving writes the map again with the five
+  keys and their labels only: lines the app does not use (the `xBUTTON` lines) are dropped. A map
+  name is at most 24 characters.
 
 ## Spectrum: what is on the air (launcher app)
 
