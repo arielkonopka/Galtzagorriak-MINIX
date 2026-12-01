@@ -130,6 +130,17 @@ moves like Archive and the settings. One list a screen, OK opens, Back goes up:
 - **Extra actions → MIFARE Classic keys** — how many keys the system and user dictionaries hold
   (*none* when a file is missing). No keys are shipped: put your own files in
   `/home/flipper/nfc/assets/`.
+- **Extra actions → Format tag** — asks first, then reads the card in the field and writes it
+  blank, keeping its own UID: a MIFARE Classic gets zero data and the transport keys
+  (`FFFFFFFFFFFF`, access bits `FF 07 80`), an NTAG or Ultralight an empty NDEF message and zero
+  user pages (no password is set; a protected one is opened with the password dictionary first
+  and stays protected). A tag that answers with SAK 00 and a 4-byte UID but has no Ultralight
+  pages is taken for a CUID tag whose block 0 was spoiled: it gets a sane block 0 again. From
+  the console: `nfc -F`.
+- While a Classic is read or written, a **Trying keys** window counts the dictionary keys tried
+  and the sector keys found; **Back** stops the search, and what was found is used.
+- From the console, `nfc -w FILE` writes a saved card with the Write settings; `-f` after it
+  takes a tag answering SAK 00 as the file's Classic type.
 - **Add manually** — a type (*Classic 1K* or *NTAG215*), a UID in hex (4 or 7 bytes; NTAG215
   needs 7) and a name; **Save** writes a blank card of that type with that UID.
 - **Scan services** — which services (applications) an ISO 14443-4 card answers to: a bank
