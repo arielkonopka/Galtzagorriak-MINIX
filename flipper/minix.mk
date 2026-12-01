@@ -354,7 +354,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid
+	    peek ble blehid logger
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -585,7 +585,7 @@ $(MB)/cmd/zmodem/%.o: $(MROOT)/src/commands/zmodem/%.c
 	@$(CC) $(UCFLAGS) -DPOSIX -MMD -MP -c $< -o $@
 $(MB)/cmd/port/%.o: cmds/%.c
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) $(CFLAGS_EXTRA) -MMD -MP -c $< -o $@
 $(MB)/cmd/%.o: $(MROOT)/src/commands/simple/%.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
@@ -594,6 +594,14 @@ OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o) $(MB)/cmd/sh/test.o
 OBJS_mined = $(MINED_SRC:%=$(MB)/cmd/mined/%.o)
 OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
+# cardlog (#558): one line into /var/log/messages, linked where it logs
+CARDLOG_DIR := $(MROOT)/src/lib/cardlog
+$(MB)/cardlog/%.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
+OBJS_logger += $(MB)/cardlog/cardlog.o
+OBJS_blehid += $(MB)/cardlog/cardlog.o
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
@@ -1129,8 +1137,11 @@ FURI_LINK := $(if $(filter 1,$(SHLIBC)),,$(SHFURI_LIBOBJ))
 TIMEDPROGS := timed alert
 $(MB)/cmd/timed/%.o: apps/timed/%.c $(APP_DIR)/include/app.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(APP_CFLAGS) -Igui -MMD -MP -c $< -o $@
-OBJS_timed = $(MB)/cmd/timed/timed.o $(FURI_LINK)
+	@$(CC) $(APP_CFLAGS) -Igui -I$(MROOT)/src/lib/cardlog -MMD -MP -c $< -o $@
+$(MB)/cmd/timed/cardlog.o: $(MROOT)/src/lib/cardlog/cardlog.c $(MROOT)/src/lib/cardlog/cardlog.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(APP_CFLAGS) -MMD -MP -c $< -o $@
+OBJS_timed = $(MB)/cmd/timed/timed.o $(MB)/cmd/timed/cardlog.o $(FURI_LINK)
 # notepost (tests package, T23c): notify_post() from the shell, for nattest
 $(MB)/cmd/test/notepost.o: tests/notepost.c $(APP_DIR)/include/app.h
 	@mkdir -p $(dir $@)
