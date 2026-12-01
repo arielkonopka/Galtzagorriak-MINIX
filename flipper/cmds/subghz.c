@@ -1,10 +1,17 @@
 /* subghz - Sub-GHz remotes: receive, decode, send (Galtzagorriak MINIX,
  * spec Phase 9 "Sub-GHz CLI", R8.2, devguide 6.10; issue #302)
  *
- * Usage:	subghz rx FREQ [-v]	listen at FREQ Hz; one line per decoded
+ * Usage:	subghz rx FREQ [-v] [-o OUT]
+ *					listen at FREQ Hz; one line per decoded
  *					packet: "Protocol 24bit Key:6AB234"
  *					(-v: also the protocol's own text, as
- *					stock's CLI prints it); Ctrl-C ends
+ *					stock's CLI prints it); Ctrl-C ends.
+ *					-o OUT: save the first decoded packet
+ *					as a key file (stock's own serialize,
+ *					so a BFT/Erreka/Monarch/Phantom_Hiland/
+ *					Dea_Mio seed is kept with it, as the
+ *					keeloq decoder already writes it) and
+ *					stop; issue #424 item 3 (Seed capturer)
  *		subghz decode FILE [-v]	the same for a .sub RAW capture
  *		subghz rawinfo FILE	"RAW N values, T us" of a RAW capture
  *		subghz rec FREQ FILE [-t DBM] [-s SEC] [-n SAMPLES]
@@ -72,7 +79,7 @@ static void onsig(int sig)
 static int usage(void)
 {
 	fprintf(stderr,
-		"Usage: subghz rx FREQ [-v]\n"
+		"Usage: subghz rx FREQ [-v] [-o OUT]\n"
 		"       subghz decode FILE [-v]\n"
 		"       subghz edit IN OUT trim|cut T0 T1\n"
 		"       subghz rawinfo FILE\n"
@@ -144,6 +151,31 @@ static void untune(void)
 
 /* ---- receive ---- */
 
+/* `rx -o OUT`: save the next decoded packet as a key file, then stop (set
+ * by cmd_rx, cleared here once used so one capture writes at most once). */
+static const char *save_to;
+static unsigned long save_hz;
+
+static void save_packet(SubGhzProtocolDecoderBase *d)
+{
+	FlipperFormat *ff = flipper_format_string_alloc();
+	SubGhzRadioPreset preset;
+
+	preset.name = furi_string_alloc_set("AM650");
+	preset.frequency = (uint32_t) save_hz;
+	preset.data = NULL;
+	preset.data_size = 0;
+	if (subghz_protocol_decoder_base_serialize(d, ff, &preset) == SubGhzProtocolStatusOk
+	    && flipper_format_save(ff, save_to))
+		printf("Saved to %s\n", save_to);
+	else
+		bad(save_to, "could not serialize or write it");
+	furi_string_free(preset.name);
+	flipper_format_free(ff);
+	save_to = NULL;
+	stop = 1;
+}
+
 static void on_packet(SubGhzReceiver *r, SubGhzProtocolDecoderBase *d,
 	void *ctx)
 {
@@ -160,6 +192,7 @@ static void on_packet(SubGhzReceiver *r, SubGhzProtocolDecoderBase *d,
 	fflush(stdout);
 	furi_string_free(s);
 	packets++;
+	if (save_to != NULL) save_packet(d);
 	subghz_receiver_reset(r);
 }
 
@@ -279,7 +312,17 @@ static int cmd_rx(int argc, char **argv)
 	int fd, n, i;
 
 	if (argc < 3 || !parse_freq(argv[2], &hz)) return usage();
-	verbose = argc > 3 && strcmp(argv[3], "-v") == 0;
+	verbose = 0;
+	save_to = NULL;
+	for (i = 3; i < argc; i++) {
+		if (!strcmp(argv[i], "-v"))
+			verbose = 1;
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			save_to = argv[++i];
+		else
+			return usage();
+	}
+	save_hz = hz;
 	if (tune(hz) < 0) return 1;
 	if ((fd = open("/dev/subghzraw", O_RDONLY)) < 0) {
 		untune();

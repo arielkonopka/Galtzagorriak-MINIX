@@ -82,8 +82,9 @@ package (`pkg install subghz`); without it the window says `not installed: /usr/
 
 | Row | What it does |
 |---|---|
-| Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. |
+| Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. Does not save; use **Save a reading** for that. |
 | Read RAW | frequency, **RSSI threshold** (Off, −90 … −40 dBm, stock's list) and **REC**: runs `subghz rec` into the first free `RAW_0.sub` … `RAW_99.sub` of `/home/flipper/subghz` and shows its lines. **Stop** ends it; then **Save** keeps the file (it is in Saved; rename it in Archive) and **Erase** deletes it. Back while it records stops it and keeps the file. |
+| Save a reading | frequency and **REC**: runs `subghz rx -o FILE` into the first free `CAP_0.sub` … `CAP_99.sub`, stops once a packet is decoded, and shows the command's own "Saved to ..." line (or a refusal, same as Send). Unlike Read RAW this is not a raw signal but the already-decoded key, written by the protocol's own serializer; a KeeLoq frame from a gate's own programming mode (BFT, Erreka, Monarch, Phantom/Hiland, Dea_Mio) keeps its `Seed` line the same way, which `tx_from_file` or a key dictionary later needs. |
 | Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **PIN** (Security+ 2.0 keypad captures only, see below), **Delete**. |
 | Add manually | a Princeton key: key (1–6 hex digits), TE, frequency, name; **Save** writes a stock key file (`Filetype: Flipper SubGhz Key File`). |
 | Frequency analyzer | starts the **Spectrum** app (below); when you leave Spectrum, Sub-GHz opens again (on its menu, with Radio settings back at 433.92 MHz, AM650). |

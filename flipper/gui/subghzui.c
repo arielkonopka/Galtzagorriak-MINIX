@@ -78,7 +78,8 @@ static signed char opi;			/* RAW editor: 0 trim, 1 cut */
 static int etot, e0, e1;		/* RAW editor: length, window (ms) */
 static int pin;				/* Security+ PIN editor: the new value */
 static char nfrom = 'm';		/* the note window's parent */
-static char top = 'm';			/* m l f r(un) s(et) a(dd) n(ote) e(dit) e(dit) */
+static char top = 'm';			/* m l f r(un) s(et) a(dd) n(ote) e(dit)
+					   c(the PIN editor) y(save a reading) */
 static const char *rtitle = "";		/* the run window's title */
 
 static const char *base(const char *p)
@@ -132,6 +133,7 @@ static void w_main(void)
 	gm_win("main", "list", "Sub-GHz", 0, 0);
 	gm_item("read", "Read", "");
 	gm_item("raw", "Read RAW", "");
+	gm_item("cap", "Save a reading", "");
 	gm_item("saved", "Saved", "");
 	gm_item("add", "Add manually", "");
 	gm_item("fa", "Frequency analyzer", "");
@@ -474,6 +476,22 @@ static void w_raw(void)
 	top = 'w';
 }
 
+/* Save a reading (issue #424 item 3, Seed capturer): listen at a
+ * frequency and save the first decoded packet as a key file through
+ * `subghz rx -o`, stock's own serialize (so a BFT/Erreka/Monarch/
+ * Phantom_Hiland/Dea_Mio seed, sent in the clear in that gate's own
+ * programming mode, is kept with it, same as Read already decodes it;
+ * no new protocol logic here).  CAP_0.sub ... CAP_99.sub, distinct from
+ * Read RAW's RAW_ names: these are decoded key files, not RAW. */
+static void w_cap(void)
+{
+	gm_win("cap", "list", "Save a reading", 0, 0);
+	gm_enum("fq", "Frequency", fi, freq_opts);
+	gm_action("rec", "REC");
+	gm_show();
+	top = 'y';
+}
+
 static void w_add(void)
 {
 	gm_win("add", "list", "Add manually", 0, 0);
@@ -496,6 +514,7 @@ static void redraw(void)
 	case 's': w_set(); break;
 	case 'a': w_add(); break;
 	case 'w': w_raw(); break;
+	case 'y': w_cap(); break;
 	case 'e': w_edit(); break;
 	case 'c': w_pin(); break;
 	default: w_main();
@@ -556,6 +575,31 @@ static void do_rec(void)
 		av[4] = "-t"; av[5] = p; av[6] = NULL;
 	}
 	start("Read RAW", av);
+}
+
+static void do_cap(void)
+{
+	char t[12], hz[12], *av[6];
+	int i, n;
+
+	mkdir(HOME, 0755);
+	mkdir(DIRSUB, 0755);
+	for (i = 0; i < 100; i++) {
+		strcpy(file, DIRSUB "/CAP_");
+		n = (int) strlen(file);
+		if (i >= 10) file[n++] = (char) ('0' + i / 10);
+		file[n++] = (char) ('0' + i % 10);
+		strcpy(file + n, ".sub");
+		if (access(file, F_OK) != 0) break;
+	}
+	if (i == 100) {
+		w_note("Save a reading", "No free name: CAP_0 to", "CAP_99 are there");
+		return;
+	}
+	strcpy(hz, ultoa(t, freqs[fi]));
+	av[0] = "subghz"; av[1] = "rx"; av[2] = hz; av[3] = "-o"; av[4] = file;
+	av[5] = NULL;
+	start("Capture", av);
 }
 
 static void do_file(const char *what)
@@ -670,6 +714,7 @@ static void ok(const char *win, const char *key)
 	if (!strcmp(win, "main")) {
 		if (!strcmp(key, "read")) do_read();
 		else if (!strcmp(key, "raw")) w_raw();
+		else if (!strcmp(key, "cap")) w_cap();
 		else if (!strcmp(key, "saved")) w_list(0);
 		else if (!strcmp(key, "add")) w_add();
 		else if (!strcmp(key, "fa"))	/* the launcher comes back */
@@ -708,6 +753,7 @@ static void ok(const char *win, const char *key)
 		w_list(lfirst);
 	} else if (!strcmp(win, "add") && !strcmp(key, "save")) do_save();
 	else if (!strcmp(win, "raw") && !strcmp(key, "rec")) do_rec();
+	else if (!strcmp(win, "cap") && !strcmp(key, "rec")) do_cap();
 	else if (!strcmp(win, "run") && !strcmp(key, "stop")) {
 		run_stop(&run);
 		w_run();
@@ -727,7 +773,7 @@ static void back(const char *win)
 	if (!strcmp(win, "run")) {
 		run_stop(&run);
 		top = is_raw() ? 'w' : rtitle[0] == 'R' ? 'm'
-		    : rtitle[0] == 'E' ? 'e' : 'f';
+		    : rtitle[0] == 'E' ? 'e' : rtitle[0] == 'C' ? 'y' : 'f';
 	} else if (!strcmp(win, "file")) top = file[0] ? 'l' : 'm';
 	else if (!strcmp(win, "delq") || !strcmp(win, "edit")
 		 || !strcmp(win, "pin")) top = 'f';
