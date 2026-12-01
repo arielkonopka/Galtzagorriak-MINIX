@@ -49,3 +49,20 @@ A test is a program in `/usr/lib/selftest/` with a one-line description file nex
 program draws its own screen and writes one line to standard output: `PASS`, `FAIL reason` or
 `SKIP reason`. With `-a` it must not wait for anybody. See `flipper/apps/selftest/` for the
 existing ones.
+
+## The system log on the card
+
+`/var/log/messages` (on the card's root file system) keeps one line per event, with the time
+in UTC: `2026-12-01 18:36:42Z boot: software wd=03760f10`. What writes there:
+
+- every start: the reset cause (`power on`, `software`, `watchdog`, ...), the watchdog's
+  breadcrumb `wd=` (the last step before the reset, see `/dev/power`) and fsck's result;
+- `timed`: every timer it fires, skips (missed) or ignores (a bad file), and the next one it
+  arms; a reminder that did not ring can be looked up there;
+- the memory manager: every program killed by SIGSEGV, SIGBUS, SIGILL and the like, with its
+  name, process id, signal and user;
+- `blehid`: Bluetooth hosts connecting, disconnecting (with the reason) and pairing;
+- your own scripts: `logger TAG text`.
+
+At 64 KB the file becomes `messages.0` (the one before is dropped). Read it with
+`tail /var/log/messages`; nothing in it is secret, but it is readable by everyone.
