@@ -12,7 +12,9 @@ rfid       60672
 # 2026-11-27 (#492): 36352 -> 37120 (now 36932): the segment font (576 B of
 # flash, the user's wish) and the locked desk clock; the lock-screen code.
 launcher   37120
-nfc        29440
+# 2026-12-01 (writing cards): 29440 -> 35584 (now 35288): nfc_write.c (Classic,
+# gen1a, NTAG writer, +4.3 KB) and t2t_pwd.c linked in, the Write screens.
+nfc        35584
 # 2026-11-30 (#484): 28672 -> 29184 (now 28840): the model index and the
 # one-block match with the replacement of learned buttons (irmatch.c).
 infrared   29184

@@ -54,6 +54,7 @@
 #include "iso_dep.h"
 #include "aid_scan.h"
 #include "t4t.h"
+#include "nfc_write.h"
 
 #define HOME	"/home/flipper"
 #define NFCDIR	HOME "/nfc"
@@ -80,10 +81,20 @@ static const char *scandict;		/* the dictionary it used */
 static char file[PATHMAX];		/* the saved file shown */
 static char top;			/* window on top: m r s f c n x k a */
 static int lfirst;
+static char wnote;			/* the note on top is a write result */
 /* Add manually */
 static int add_type;			/* 0 Classic 1K, 1 NTAG215 */
 static char add_uid[21] = "04A1B2C3D4E5F6";
 static char add_name[NAMEMAX + 1] = "Manual";
+
+/* Writing a card (Write settings, kept in WRCONF): block 0 on magic cards,
+ * the sector trailers, and the password a copied NTAG gets (t2t_pwd). */
+#define WRCONF	NFCDIR "/write.conf"
+static int wr_b0 = 1;			/* 0 keep the card's UID, 1 magic cards */
+static int wr_trl = 1;			/* 0 keep the card's keys, 1 copy them */
+static int wr_pw = T2T_RANDOM;		/* enum t2t_mode */
+static char wr_own[9] = "";		/* own password, 8 hex digits */
+static unsigned long wr_idx;		/* dictionary line, 1 based on screen */
 
 /* ---- group "nfc" (as infrared's ir_member, AC7.3) ---- */
 
@@ -425,6 +436,126 @@ static int make_card(void)
 	return 0;
 }
 
+/* ---- writing a card ---- */
+
+static void wr_load(void)
+{
+	char l[48];
+	FILE *fp = fopen(WRCONF, "r");
+
+	if (!fp) return;
+	while (fgets(l, sizeof l, fp)) {
+		if (!strncmp(l, "b0=", 3)) wr_b0 = atoi(l + 3) ? 1 : 0;
+		else if (!strncmp(l, "trl=", 4)) wr_trl = atoi(l + 4) ? 1 : 0;
+		else if (!strncmp(l, "pw=", 3)) {
+			wr_pw = atoi(l + 3);
+			if (wr_pw < 0 || wr_pw > T2T_LEGACY) wr_pw = T2T_RANDOM;
+		} else if (!strncmp(l, "own=", 4)) {
+			strncpy(wr_own, l + 4, 8);
+			wr_own[8] = 0;
+		} else if (!strncmp(l, "idx=", 4)) wr_idx = (unsigned long) atol(l + 4);
+	}
+	fclose(fp);
+}
+
+static void wr_save(void)
+{
+	FILE *fp;
+
+	mkdir(HOME, 0755);
+	mkdir(NFCDIR, 0755);
+	if ((fp = fopen(WRCONF, "w")) == NULL) return;
+	fprintf(fp, "b0=%d\ntrl=%d\npw=%d\nown=%s\nidx=%lu\n",
+		wr_b0, wr_trl, wr_pw, wr_own, wr_idx);
+	fclose(fp);
+}
+
+static int hw_rng(unsigned char *buf, int n)
+{
+	int fd = open("/dev/random", O_RDONLY), got = 0, r;
+
+	if (fd < 0) return -1;
+	while (got < n && (r = (int) read(fd, buf + got, (size_t) (n - got))) > 0)
+		got += r;
+	close(fd);
+	return got == n ? 0 : -1;
+}
+
+/* Write the file in `file` to the card in the field.  0 when everything
+ * went, else -1; the two lines say what happened. */
+static int do_write(char **l1, char **l2)
+{
+	static char a[28], b[28];
+	struct nfc_wreport r;
+	int rc;
+
+	*l1 = a; *l2 = b;
+	a[0] = b[0] = 0;
+	wr_load();
+	card_free();
+	if (card_new() < 0) { *l1 = "No memory"; return -1; }
+	if (nfc_file_load(card, file, NULL) != 0) {
+		*l1 = "Cannot read the file";
+		return -1;
+	}
+	(void) nfc_field(&xf, 1, NFC_TECH_A);
+	if (card->type == NFC_DEV_MF_CLASSIC) {
+		struct mf_wopts o;
+		mf_found_t *f = malloc(sizeof *f);
+
+		if (f == NULL) { rc = NFC_ERR_IO; memset(&r, 0, sizeof r); }
+		else {
+			memset(&o, 0, sizeof o);
+			o.uid_block = (uint8_t) wr_b0;
+			o.trailers = (uint8_t) wr_trl;
+			rc = mf_write_card(&xf, card, f, &o, &r);
+			free(f);
+		}
+	} else if (card->type == NFC_DEV_MF_ULTRALIGHT) {
+		struct mful_wopts o;
+		struct t2t_cfg c;
+		uint8_t own[4];
+
+		memset(&o, 0, sizeof o);
+		memset(&c, 0, sizeof c);
+		c.mode = (unsigned char) wr_pw;
+		c.index = wr_idx ? wr_idx - 1 : 0;
+		c.rng = hw_rng;
+		c.note = "copy";
+		if (c.mode == T2T_OWN) {
+			if (unhex(wr_own, own, 4) != 4) c.mode = 255; /* BADCFG */
+			else memcpy(c.own, own, 4);
+		}
+		o.pwd = &c;
+		rc = mful_write_card(&xf, card, &o, &r);
+	} else {
+		rc = NFC_WERR_TYPE;
+		memset(&r, 0, sizeof r);
+		*l1 = "Cannot write this type";
+		*l2 = "(Classic and NTAG only)";
+		(void) nfc_field(&xf, 0, 0);
+		return -1;
+	}
+	(void) nfc_field(&xf, 0, 0);
+	if (rc == 0) {
+		sprintf(a, "%u written", r.written);
+		if (r.pwd_set) strcpy(b, "Password set, saved");
+		else if (r.uid_done) strcpy(b, "UID written");
+		else if (r.magic) strcpy(b, "Magic card");
+		return 0;
+	}
+	switch (rc) {
+	case NFC_ERR_TIMEOUT: strcpy(a, "No card"); strcpy(b, "Hold it to the back"); break;
+	case NFC_WERR_TYPE: strcpy(a, "Wrong card"); strcpy(b, "other type or size"); break;
+	case NFC_WERR_NOKEY: strcpy(a, "No key for a sector"); strcpy(b, "see Extra: keys"); break;
+	case NFC_WERR_LOCK: strcpy(a, "Card is protected"); strcpy(b, "password unknown"); break;
+	case NFC_WERR_PWD: strcpy(a, "Password not set"); strcpy(b, "see Write settings"); break;
+	case NFC_WERR_BAD: strcpy(a, "Unsafe block skipped"); sprintf(b, "%u ok, %u failed", r.written, r.failed); break;
+	default: sprintf(a, "Write failed (%d)", rc); sprintf(b, "%u ok, %u failed", r.written, r.failed);
+	}
+	return -1;
+}
+
 /* ---- the service scanner (#451) ---- */
 
 /* Your dictionary if there is one, else the example. */
@@ -476,6 +607,7 @@ static void w_main(void)
 
 static void w_note(const char *title, const char *l1, const char *l2)
 {
+	wnote = 0;
 	gm_win("note", "text", title, 0, 0);
 	gm_line(l1);
 	if (l2) gm_line(l2);
@@ -606,8 +738,35 @@ static void w_file(void)
 		if (err) gm_line(err);
 	} else card_rows();
 	card_free();
+	gm_item("wr", "Write to card", "");
 	gm_item("del", "Delete", "");
 	gm_show();
+}
+
+static void w_wconfirm(void)
+{
+	gm_win("wrq", "confirm", "Write to card", 0, 0);
+	gm_line(base(file));
+	gm_line("Hold the card to the back");
+	gm_action("yes", "Write");
+	gm_show();
+	top = 'q';
+}
+
+static void w_wset(void)
+{
+	char ib[8];
+
+	wr_load();
+	gm_win_live("wset", "list", "Write settings", 1);
+	gm_enum("wb0", "Block 0 (UID)", wr_b0, "Keep|Magic cards");
+	gm_enum("wtr", "Sector keys", wr_trl, "Keep|Copy");
+	gm_enum("wpw", "NTAG password", wr_pw, "Random|Own|Previous|Dictionary|Legacy");
+	gm_input("wown", "Own (8 hex)", wr_own, 8);
+	sprintf(ib, "%lu", wr_idx % 10000);
+	gm_input("widx", "Dict. line", wr_idx ? ib : "", 4);
+	gm_show();
+	top = 'w';
 }
 
 static void w_confirm(void)
@@ -623,6 +782,7 @@ static void w_extra(void)
 {
 	gm_win("extra", "list", "Extra actions", 0, 0);
 	gm_item("keys", "MIFARE Classic keys", "");
+	gm_item("wset", "Write settings", "");
 	gm_show();
 	top = 'x';
 }
@@ -739,6 +899,8 @@ static void redraw(void)
 	case 's': w_saved(lfirst); break;
 	case 'f': case 'c': w_file(); break;
 	case 'x': w_extra(); break;
+	case 'w': w_wset(); break;
+	case 'q': w_wconfirm(); break;
 	case 'k': w_keys(); break;
 	case 'a': w_add(); break;
 	case 'S': case 'h': if (scan) { w_scan(); break; } w_main(); break;
@@ -779,7 +941,17 @@ static void ok(const char *win, const char *key)
 		}
 		sprintf(file, "%s/%s", NFCDIR, name);
 		w_file();
-	} else if (!strcmp(win, "file") && !strcmp(key, "del")) w_confirm();
+	} else if (!strcmp(win, "file") && !strcmp(key, "wr")) w_wconfirm();
+	else if (!strcmp(win, "wrq") && !strcmp(key, "yes")) {
+		char *l1, *l2;
+
+		if (!have_reader()) { no_reader(); return; }
+		do_write(&l1, &l2);
+		card_free();
+		w_note("Write", l1, l2[0] ? l2 : NULL);
+		wnote = 1;
+	} else if (!strcmp(win, "extra") && !strcmp(key, "wset")) w_wset();
+	else if (!strcmp(win, "file") && !strcmp(key, "del")) w_confirm();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
 		w_saved(lfirst);
@@ -804,7 +976,16 @@ static void submit(char **f)
 
 	for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
 		k = gm_kv(f[i], &v);
-		if (!strcmp(k, "type")) add_type = atoi(v) ? 1 : 0;
+		if (!strcmp(k, "wb0")) wr_b0 = atoi(v) ? 1 : 0;
+		else if (!strcmp(k, "wtr")) wr_trl = atoi(v) ? 1 : 0;
+		else if (!strcmp(k, "wpw")) {
+			wr_pw = atoi(v);
+			if (wr_pw < 0 || wr_pw > T2T_LEGACY) wr_pw = T2T_RANDOM;
+		} else if (!strcmp(k, "wown")) {
+			strncpy(wr_own, v, 8);
+			wr_own[8] = 0;
+		} else if (!strcmp(k, "widx")) wr_idx = (unsigned long) atol(v);
+		else if (!strcmp(k, "type")) add_type = atoi(v) ? 1 : 0;
 		else if (!strcmp(k, "uid")) {
 			strncpy(add_uid, v, sizeof add_uid - 1);
 			add_uid[sizeof add_uid - 1] = 0;
@@ -813,6 +994,7 @@ static void submit(char **f)
 			add_name[NAMEMAX] = 0;
 		}
 	}
+	if (top == 'w') wr_save();
 }
 
 static void back(const char *win)
@@ -820,10 +1002,11 @@ static void back(const char *win)
 	if (!strcmp(win, "card")) { card_free(); top = 'm'; }
 	else if (!strcmp(win, "file")) top = 's';
 	else if (!strcmp(win, "delq")) top = 'f';
-	else if (!strcmp(win, "keys")) top = 'x';
+	else if (!strcmp(win, "keys") || !strcmp(win, "wset")) top = 'x';
+	else if (!strcmp(win, "wrq")) top = 'f';
 	else if (!strcmp(win, "hit")) top = 'S';
 	else if (!strcmp(win, "scan")) { scan_free(); top = 'm'; }
-	else if (!strcmp(win, "note")) top = card ? 'r' : 'm';
+	else if (!strcmp(win, "note")) top = wnote ? 'f' : card ? 'r' : 'm';
 	else top = 'm';
 }
 

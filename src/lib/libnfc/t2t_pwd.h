@@ -66,4 +66,7 @@ int t2t_pwd_add(const char *dict, const unsigned char pwd[4],
 
 int t2t_pwd_weak(const unsigned char pwd[4]);
 
+/* The index-th (0 based) password line of the file; 0, or -1 at the end. */
+int t2t_pwd_nth(const char *path, unsigned long index, unsigned char pwd[4]);
+
 #endif

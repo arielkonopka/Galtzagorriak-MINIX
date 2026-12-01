@@ -44,7 +44,7 @@ MFKEY_SRC := $(V)/mfkey/crypto1.c $(V)/mfkey/mfkey_attack.c \
 	     $(L)/mfkey_host.c
 MFKEY_HDR := $(L)/mfkey_host.h $(wildcard $(L)/mfkey_shim/*.h)
 
-test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test
+test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test writetest
 	cd . && ./$(B)/nfctest
 	cd . && ./$(B)/mfkeytest
 
@@ -68,6 +68,20 @@ $(B)/t4test: t4test.c cm_t4.h cardmodel.h $(T4_SRC) $(NFC_HDR) ../../rootfs/usr/
 	$(CC) $(CFLAGS) -Wno-unused-function $(INC) -o $@ t4test.c $(T4_SRC)
 
 .PHONY: t4test
+
+# writetest: libnfc's card writer (nfc_write.c) against the Classic, gen1a
+# and NTAG models; what is on the card after, and what must never be.
+WR_SRC	:= $(L)/nfc_write.c $(L)/t2t_pwd.c $(L)/crypto1.c $(L)/mf_classic.c \
+	   $(L)/mf_dict.c $(L)/mf_attack.c $(L)/iso14443_3a.c \
+	   $(L)/mf_ultralight.c
+writetest: $(B)/writetest
+	./$(B)/writetest
+
+$(B)/writetest: writetest.c cm_mfc.h cm_mful.h cardmodel.h $(WR_SRC) $(NFC_HDR)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -Wno-unused-function $(INC) -o $@ writetest.c $(WR_SRC)
+
+.PHONY: writetest
 
 include proto.mk
 

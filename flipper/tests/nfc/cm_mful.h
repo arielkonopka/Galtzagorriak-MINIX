@@ -26,7 +26,8 @@ typedef struct {
     uint8_t pwd[4], pack[2];
     uint16_t cfg;            /* first config page (MIRROR/AUTH0) */
     int authed;
-    unsigned reads, pwd_tries, version_seen;
+    unsigned reads, pwd_tries, version_seen, writes;
+    uint8_t wlog[256];       /* how often each page was WRITTEN */
 } cm_mful_t;
 
 /* NTAG215: 135 pages, config at 131, user memory 4..129 filled with a
@@ -117,6 +118,19 @@ static int cm_mful_xfer(void* ctx, const uint8_t* tx, size_t bits, uint8_t* rx, 
         rx[2] = (k->cnt2 >> 16) & 0xff;
         out = 3;
         break;
+    case 0xA2: { /* WRITE: 4 bytes, ACK; the PWD/PACK pages are stored apart */
+        unsigned p = tx[1];
+        if(n != 6 || p < 2 || p >= k->pages) goto nak;       /* UID pages read-only */
+        if(p >= k->mem[k->cfg][3] && !k->authed) goto nak;    /* AUTH0 protects */
+        if(p == k->cfg + 2u) memcpy(k->pwd, tx + 2, 4);
+        else if(p == k->cfg + 3u) memcpy(k->pack, tx + 2, 2);
+        else memcpy(k->mem[p], tx + 2, 4);
+        k->writes++;
+        k->wlog[p]++;
+        rx[0] = 0x0A;
+        *rxb = 4;
+        return 0;
+    }
     case 0x1B:
         if(n != 5) goto nak;
         k->pwd_tries++;

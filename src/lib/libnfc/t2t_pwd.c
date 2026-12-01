@@ -38,7 +38,7 @@ int t2t_pwd_weak(const unsigned char p[4])
 }
 
 /* The index-th password line of the file (skipping comments), or -1. */
-static int nth(const char *path, unsigned long index, unsigned char pwd[4])
+int t2t_pwd_nth(const char *path, unsigned long index, unsigned char pwd[4])
 {
 	FILE *f = fopen(path, "r");
 	char l[64];
@@ -135,7 +135,7 @@ int t2t_pwd_choose(const struct t2t_cfg *c, const unsigned char uid[7],
 		break;
 	}
 	case T2T_DICT:
-		if (nth(dict, c->index, pwd) < 0) return T2T_BADCFG;
+		if (t2t_pwd_nth(dict, c->index, pwd) < 0) return T2T_BADCFG;
 		break;
 	case T2T_RANDOM:
 		if (!c->rng) return T2T_BADCFG;
