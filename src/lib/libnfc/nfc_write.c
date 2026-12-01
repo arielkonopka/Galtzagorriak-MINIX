@@ -198,7 +198,7 @@ static int wanted(const nfc_device_t *d, uint16_t b, const struct mf_wopts *o)
 {
 	const uint8_t *p = d->mfc.block[b].data;
 
-	if(!known(d, b)) return 0;
+	if(!o->all && !known(d, b)) return 0;
 	if(b == 0) {
 		if(!o->uid_block) return 0;
 		return mf_block0_ok(p, d->uid_len) ? 1 : -1;

@@ -57,6 +57,8 @@ struct mf_wopts {
 	uint8_t uid_block;	/* also try block 0 (magic cards) */
 	uint8_t trailers;	/* also write the sector trailers */
 	uint8_t no_verify;	/* do not read back */
+	uint8_t all;		/* every block of d is known (Format: the zero
+				 * blocks above 64 of a 4K are data too) */
 	uint8_t force;		/* a tag that answers SAK 00 with a 4-byte
 				 * UID is taken as the file's Classic type: a
 				 * CUID card whose block 0 was spoiled (#556) */
