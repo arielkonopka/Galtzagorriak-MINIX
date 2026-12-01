@@ -217,3 +217,49 @@ int app_dir(char *line, struct app_fields *a)
 	a->user = a->cmd = line + strlen(line);	/* "" */
 	return 1;
 }
+
+/* One line of /etc/apps as the launcher reads the file (#545 and after:
+ * streamed, no table).  1 if the line is an entry (an app or a folder, in
+ * *e, the fields pointing into `line`), 0 if it changes only the state
+ * (a "[]", a comment, a broken line).  The folder the entry belongs to:
+ * the one opened by "[Name" above it; else a label "Folder/Label" (a
+ * package appends its line at the end of the file) claims the folder
+ * Folder, with pref set: the caller checks that the folder exists, else
+ * the entry is on the top level under the name after the slash. */
+int app_scan_line(struct app_scan *s, char *line, struct app_ent *e)
+{
+	int d;
+	char *sl;
+	size_t n;
+
+	e->in[0] = e->key[0] = 0;
+	e->isdir = e->pref = 0;
+	if ((d = app_dir(line, &e->f)) < 0) return 0;
+	if (d == 2) {				/* "[]" ends the folder */
+		s->dir[0] = 0;
+		return 0;
+	}
+	if (d == 1) {				/* "[Name" opens one */
+		strncpy(e->key, e->f.label, DIR_KEY - 1);
+		e->key[DIR_KEY - 1] = 0;
+		strcpy(s->dir, e->key);
+		e->isdir = 1;
+		return 1;
+	}
+	if (app_line(line, &e->f) < 0) return 0;
+	if (s->dir[0] != 0) {
+		strcpy(e->in, s->dir);
+		return 1;
+	}
+	if ((sl = strchr(e->f.label, '/')) != NULL) {
+		n = (size_t) (sl - e->f.label);
+		if (n > 0) {
+			if (n > DIR_KEY - 1) n = DIR_KEY - 1;
+			memcpy(e->in, e->f.label, n);
+			e->in[n] = 0;
+			e->pref = 1;
+		}
+		e->f.label = sl + 1;
+	}
+	return 1;
+}

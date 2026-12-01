@@ -109,6 +109,41 @@ int main(void)
 		}
 		CHECK(ok, "the spec's 24 names are all there");
 	}
+	{	/* the streamed reading of /etc/apps (no table): folders and prefixes */
+		struct app_scan sc;
+		struct app_ent e;
+		char l[160];
+
+		sc.dir[0] = 0;
+		strcpy(l, "[Tools:@tools]\n");
+		CHECK(app_scan_line(&sc, l, &e) == 1 && e.isdir
+			&& strcmp(e.key, "Tools") == 0 && e.in[0] == 0,
+			"scan: a folder line is an entry that opens the section");
+		strcpy(l, "Snake:nobody:@game:=/bin/snakeui\n");
+		CHECK(app_scan_line(&sc, l, &e) == 1 && !e.isdir
+			&& strcmp(e.in, "Tools") == 0 && !e.pref
+			&& strcmp(e.f.label, "Snake") == 0, "scan: an app in the open folder");
+		strcpy(l, "Games/Dice:nobody:/bin/dice\n");
+		CHECK(app_scan_line(&sc, l, &e) == 1 && strcmp(e.in, "Tools") == 0
+			&& strcmp(e.f.label, "Games/Dice") == 0,
+			"scan: inside a folder a slash stays in the label");
+		strcpy(l, "[]\n");
+		CHECK(app_scan_line(&sc, l, &e) == 0 && sc.dir[0] == 0,
+			"scan: [] closes the folder and is no entry");
+		strcpy(l, "Games/Dice:nobody:/bin/dice\n");
+		CHECK(app_scan_line(&sc, l, &e) == 1 && e.pref
+			&& strcmp(e.in, "Games") == 0 && strcmp(e.f.label, "Dice") == 0,
+			"scan: Folder/Label claims the folder, label without the prefix");
+		strcpy(l, "/x:nobody:/bin/x\n");
+		CHECK(app_scan_line(&sc, l, &e) == 1 && !e.pref && e.in[0] == 0
+			&& strcmp(e.f.label, "x") == 0, "scan: an empty prefix claims nothing");
+		strcpy(l, "# comment\n");
+		CHECK(app_scan_line(&sc, l, &e) == 0, "scan: comment");
+		strcpy(l, "[Broken\n");
+		strcpy(sc.dir, "Keep");
+		CHECK(app_scan_line(&sc, l, &e) == 0 && strcmp(sc.dir, "Keep") == 0,
+			"scan: a broken folder line changes nothing");
+	}
 	printf(fails ? "icontest: %d FAILED\n" : "icontest: PASS\n", fails);
 	return fails != 0;
 }

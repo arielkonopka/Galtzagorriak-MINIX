@@ -60,43 +60,53 @@
 #include "desktop.h"
 #include "launcher_stock.h"
 
-#define MAXAPPS	48		/* with the folder entries (#461), in the whole file (#545) */
 #define MAXARGS	8
 #define CMDMAX	APP_CMDMAX
 #define ROW_Y(i)	(7 + (i) * 6)
 #define HINT_Y	58			/* the hint line; its rule at 56 */
 #define NOTE_MS	2000			/* a notice on the message line */
 
-/* One app: label, user and command, packed in one malloc'd string
- * (R2a.5: was 16 fixed 100-byte entries in .bss).  An entry with an icon
- * has its 6 rows at the start of the block, before the label (R5.6a.5:
- * no allocation of its own); F_ICON in aflag[i] says which.  An entry
- * with a 10x10 icon of its own ("##", R5.6b.3) has its 20 B before
- * those (or before the label); F_ICON10 in aflag[i] says which. */
+/* /etc/apps is not read into a table: no limit on the entries (the 20,
+ * 32 and 48 of the earlier tables are gone).  Every screen reads the file
+ * again, from the offset where the last row ended (rc), so a redraw costs
+ * one pass over the lines it shows; the lock screen's lookup of Ordua and
+ * Archive's lookup of an app by its label are passes of their own.  The
+ * strings of the entry in use live on the stack (struct lent), the three
+ * a started app needs in struct runapp (100 B, for as long as it runs).
+ * Folders (#461): the shown entries are those of the folder `cur` (its
+ * name, "" the top level); `nview` of them, found by a scan. */
 struct app {
 	char *label;
 	char *user;
 	char *cmd;
 };
-/* Only the label's address is kept per entry (#537: 12 B each, 20 entries,
- * hid every app after the 20th); the user and command follow it in the
- * block, so app_at() finds them. */
-static char *alabel[MAXAPPS];
-int napps;
+struct lent {				/* one entry as read */
+	char line[160];
+	struct app_ent e;
+};
+struct runapp {				/* what starting one needs */
+	char label[24], user[12], cmd[APP_CMDMAX];
+};
+static const char *apps_path = "/etc/apps";
+static char cur[DIR_KEY];		/* the folder shown, "" the top level */
+static unsigned short nview;
 static char fsck_err;	/* /etc/rc found errors on the card (spec N.3) */
-/* aflag[i]: F_ICON the entry has a 6-row icon, F_ICON10 a 10x10 one, F_DIR
- * it is a folder (#545: bytes, not 32-bit masks, so that more than 32
- * entries fit; 1 B an entry) */
-static unsigned char aflag[MAXAPPS];
-#define F_ICON	1
-#define F_ICON10 2
-#define F_DIR	4
-#define HAS_ICON(i)	(aflag[i] & F_ICON)
-/* Folders (#461): F_DIR in aflag[i]: entry i is a folder; agrp[i] the folder
- * it is in (0: the top level, else the folder's index + 1); the view is
- * the entries of the folder shown now (cur: 0 the top level), in order:
- * view(i) is the i-th of them (a scan: no table, RAM). */
-static unsigned char agrp[MAXAPPS], nview, cur;
+/* Where the next row of the shown list starts: the entry after the last
+ * one found (idx), the file offset of its line, the folder open there. */
+static struct {
+	long off;
+	unsigned short idx;
+	char ok;
+	char dir[DIR_KEY];
+} rc;
+/* Folders found (res 1) or not (0) by name: a "Folder/Label" line shows on
+ * the top level only when no folder of that name is in the file. */
+#define FX_N	3
+static struct {
+	char key[DIR_KEY];
+	signed char res;		/* -1: free */
+} fx[FX_N];
+static unsigned char fx_next;
 static unsigned char opt;		/* OPT_* below */
 /* Repeat (#361): the period of a held Up/Down in the lists, in ms; 0 is
  * off.  rep_lvl indexes rep_tab; 5 (152 ms) is the owner's default. */
@@ -109,8 +119,6 @@ static unsigned char rep_lvl = REP_DEF;
 #define OPT_BATT	4
 #define OPT_LOG		8		/* GuiLog: on (spec K.3, K.8) */
 #define OPT_STOCK	16		/* Style: stock (spec R5.6b) */
-#define HAS10(i)	(aflag[i] & F_ICON10)
-#define ISDIR(i)	(aflag[i] & F_DIR)
 /* The battery on the title bar (owner 2026-11-17): the charge in percent
  * (BAT_NONE: not read yet or no gauge) and BAT_CHG while charging, read
  * from /dev/power at a redraw when the last reading is a minute old - so
@@ -128,126 +136,193 @@ static unsigned char dk_new;		/* notifications in the last desk_read */
 static char clock_shown;		/* the frame on the LCD has the time */
 static time_t shown_min;		/* and this minute (time() / 60) */
 
-#define ICON(i)	((unsigned char *) alabel[i] - ICON_H)
-#define ICON10(i) ((unsigned char *) alabel[i] - ICON10_B \
-		   - (HAS_ICON(i) ? ICON_H : 0))
-
-/* Entry i's three strings (they lie one after the other in its block). */
-static struct app app_at(int i)
+/* The next entry of the file (an app or a folder). */
+static int next_ent(FILE *f, struct app_scan *sc, struct lent *x)
 {
-	struct app a;
-
-	a.label = alabel[i];
-	a.user = a.label + strlen(a.label) + 1;
-	a.cmd = a.user + strlen(a.user) + 1;
-	return a;
-}
-
-static void free_apps(void)
-{
-	while (napps > 0) {
-		napps--;
-		free(HAS10(napps) ? (char *) ICON10(napps)
-		     : HAS_ICON(napps) ? (char *) ICON(napps)
-		     : alabel[napps]);
-	}
-	memset(aflag, 0, sizeof aflag);
-}
-
-/* The entries shown: those in the folder `cur` (0: the top level). */
-static void build_view(void)
-{
-	int i;
-
-	nview = 0;
-	for (i = 0; i < napps; i++)
-		if (agrp[i] == cur) nview++;
-}
-
-/* The index in apps[] of the i-th entry shown. */
-static int view(int i)
-{
-	int a;
-
-	for (a = 0; a < napps; a++)
-		if (agrp[a] == cur && i-- == 0) return a;
+	while (fgets(x->line, sizeof x->line, f) != NULL)
+		if (app_scan_line(sc, x->line, &x->e)) return 1;
 	return 0;
 }
 
-/* Put one entry (an app or a folder) in the next slot. */
-static int add_app(const struct app_fields *a, int dir, int grp)
+/* Is there a folder of this name in the file?  A pass with a small buffer
+ * of its own (the caller has the file open), the last answers kept. */
+static int dir_exists(const char *key)
 {
-	unsigned char rows[ICON_H], rows10[ICON10_B];
-	size_t la = strlen(a->label), lu = strlen(a->user), lc = strlen(a->cmd);
-	int ic, ic10;
-	char *m;
-
-	ic = a->icon != NULL && icon_parse(a->icon, rows, gui_glyph_row);
-	ic10 = a->icon != NULL && icon10_parse(a->icon, rows10);
-	if ((m = malloc((ic10 ? ICON10_B : 0) + (ic ? ICON_H : 0)
-			+ la + lu + lc + 3)) == NULL)
-		return -1;
-	if (ic10) {
-		memcpy(m, rows10, ICON10_B);
-		m += ICON10_B;
-		aflag[napps] |= F_ICON10;
-	}
-	if (ic) {
-		memcpy(m, rows, ICON_H);
-		m += ICON_H;
-		aflag[napps] |= F_ICON;
-	}
-	if (dir) aflag[napps] |= F_DIR;
-	agrp[napps] = (unsigned char) grp;
-	alabel[napps] = strcpy(m, a->label);
-	strcpy(m + la + 1, a->user);
-	strcpy(m + la + lu + 2, a->cmd);
-	napps++;
-	return 0;
-}
-
-static void load_apps(const char *apps_file)
-{
+	char b[48], sb[64];
 	FILE *f;
-	char line[160];
-	struct app_fields a;
-	int grp = 0, d, g;
-	char *s;
+	int i, res = 0, cont = 0, n, m;
 
-	fsck_err = access("/etc/.fsck-errors", F_OK) == 0;
-	free_apps();
-	/* the card's copy, else the default in /rom (spec L.3) */
-	if ((f = cfopen(apps_file, "r")) != NULL) {
-		while (napps < MAXAPPS && fgets(line, sizeof line, f) != NULL) {
-			if ((d = app_dir(line, &a)) < 0) continue;
-			if (d != 0) {
-				/* "[Label:icon]" opens a folder (one level, a
-				 * "[]" or the next "[" ends the one before) */
-				grp = 0;
-				if (d == 1 && add_app(&a, 1, 0) == 0)
-					grp = napps;
-				continue;
-			}
-			if (app_line(line, &a) < 0) continue;
-			g = grp;
-			if (grp == 0 && (s = strchr(a.label, '/')) != NULL) {
-				/* "Tools/Label" (#545): a package's line, appended
-				 * at the end of the file, belongs in the folder
-				 * Tools; no such folder: the top level */
-				for (d = 0; d < napps; d++)
-					if (ISDIR(d) && strlen(alabel[d]) == (size_t) (s - a.label)
-					    && strncmp(alabel[d], a.label, (size_t) (s - a.label)) == 0) {
-						g = d + 1;
-						break;
-					}
-				a.label = s + 1;
-			}
-			if (add_app(&a, 0, g) < 0) break;
+	for (i = 0; i < FX_N; i++)
+		if (fx[i].res >= 0 && strcmp(fx[i].key, key) == 0) return fx[i].res;
+	if ((f = cfopen(apps_path, "r")) != NULL) {
+		setvbuf(f, sb, _IOFBF, sizeof sb);
+		m = (int) strlen(key);
+		while (!res && fgets(b, sizeof b, f) != NULL) {
+			i = !cont;			/* the start of a line */
+			cont = strchr(b, '\n') == NULL;
+			if (!i || b[0] != '[') continue;
+			n = (int) strcspn(b + 1, ":]\n");
+			if (n > DIR_KEY - 1) n = DIR_KEY - 1;
+			if (n == m && strncmp(b + 1, key, (size_t) n) == 0
+			    && (cont || strchr(b, ']') != NULL)) res = 1;
 		}
 		fclose(f);
 	}
-	if (cur > napps || (cur != 0 && !ISDIR(cur - 1))) cur = 0;
-	build_view();
+	i = fx_next++ % FX_N;
+	strcpy(fx[i].key, key);
+	fx[i].res = (signed char) res;
+	return res;
+}
+
+/* Is the entry in the list shown now? */
+static int shown(const struct app_ent *e)
+{
+	if (cur[0] != 0) return strcmp(e->in, cur) == 0;
+	return e->in[0] == 0 || (e->pref && !dir_exists(e->in));
+}
+
+/* Forget what was learned of the file (it may have changed). */
+static void apps_changed(void)
+{
+	int i;
+
+	rc.ok = 0;
+	for (i = 0; i < FX_N; i++) fx[i].res = -1;
+}
+
+/* The i-th entry of the list shown, into *x: 1, or 0 past the end.  The
+ * pass starts where the last one ended when that was before i. */
+static int ent_at(int i, struct lent *x)
+{
+	FILE *f;
+	struct app_scan sc;
+	int v = 0;
+
+	if ((f = cfopen(apps_path, "r")) == NULL) return 0;
+	sc.dir[0] = 0;
+	if (rc.ok && rc.idx <= i && fseek(f, rc.off, SEEK_SET) == 0) {
+		v = rc.idx;
+		strcpy(sc.dir, rc.dir);
+	}
+	while (next_ent(f, &sc, x))
+		if (shown(&x->e) && v++ == i) {
+			rc.ok = 1;
+			rc.idx = (unsigned short) (i + 1);
+			rc.off = ftell(f);
+			strcpy(rc.dir, sc.dir);
+			fclose(f);
+			return 1;
+		}
+	fclose(f);
+	return 0;
+}
+
+/* An entry that is not there: empty strings. */
+static void ent_none(struct lent *x)
+{
+	memset(x, 0, sizeof *x);
+	x->e.f.label = x->e.f.user = x->e.f.cmd = x->line;
+}
+
+/* The first app (not a folder) with this label, or else this command. */
+static int ent_find(const char *label, const char *cmd, struct lent *x)
+{
+	FILE *f;
+	struct app_scan sc;
+
+	if ((f = cfopen(apps_path, "r")) == NULL) return 0;
+	sc.dir[0] = 0;
+	while (next_ent(f, &sc, x))
+		if (!x->e.isdir && (label != NULL ? strcmp(x->e.f.label, label) == 0
+				    : strcmp(x->e.f.cmd, cmd) == 0)) {
+			fclose(f);
+			return 1;
+		}
+	fclose(f);
+	return 0;
+}
+
+/* The three strings an app needs, kept (the line they came from is gone). */
+static void app_keep(const struct lent *x, struct runapp *r, struct app *a)
+{
+	strcpy(r->label, x->e.f.label);
+	strcpy(r->user, x->e.f.user);
+	strcpy(r->cmd, x->e.f.cmd);
+	a->label = r->label;
+	a->user = r->user;
+	a->cmd = r->cmd;
+}
+
+/* The apps and folders shown now. */
+static void count_view(void)
+{
+	FILE *f;
+	struct app_scan sc;
+	struct lent x;
+	unsigned n = 0;
+
+	if ((f = cfopen(apps_path, "r")) != NULL) {
+		sc.dir[0] = 0;
+		while (next_ent(f, &sc, &x))
+			if (shown(&x.e) && n < 0xFFFF) n++;
+		fclose(f);
+	}
+	nview = (unsigned short) n;
+}
+
+static void load_apps(void)
+{
+	struct lent x;
+
+	fsck_err = access("/etc/.fsck-errors", F_OK) == 0;
+	apps_changed();
+	/* the card's copy, else the default in /rom (spec L.3): cfopen */
+	if (cur[0] != 0) {		/* the folder is still there? */
+		FILE *f;
+		struct app_scan sc;
+		int found = 0;
+
+		if ((f = cfopen(apps_path, "r")) != NULL) {
+			sc.dir[0] = 0;
+			while (!found && next_ent(f, &sc, &x))
+				found = x.e.isdir && strcmp(x.e.key, cur) == 0;
+			fclose(f);
+		}
+		if (!found) cur[0] = 0;
+	}
+	count_view();
+}
+
+#define NOINLINE __attribute__((noinline))	/* the 210 B line is released */
+
+/* Entry i of the list shown: 1 if it is a folder (and enter it), else 0
+ * with the app's strings in *r, *a (0 and a == NULL label: not there). */
+static NOINLINE int pick_shown(int i, struct runapp *r, struct app *a)
+{
+	struct lent x;
+
+	a->label = NULL;
+	if (!ent_at(i, &x)) return 0;
+	if (x.e.isdir) {
+		strcpy(cur, x.e.key);
+		rc.ok = 0;
+		count_view();
+		return 1;
+	}
+	app_keep(&x, r, a);
+	return 0;
+}
+
+/* The app with this label, or else this command (lookups of the lock
+ * screen and of Archive's Open). */
+static NOINLINE int pick_find(const char *label, const char *cmd,
+			      struct runapp *r, struct app *a)
+{
+	struct lent x;
+
+	if (!ent_find(label, cmd, &x)) return 0;
+	app_keep(&x, r, a);
+	return 1;
 }
 
 /* /etc/launcher.conf: "Icons: on|off", "Hints: on|off", "Battery: on|off"
@@ -453,13 +528,16 @@ static void page_row(int pg, int i, int y, int inv)
 		gui_text(42, y, set_value(i, vb), inv);
 	} else {
 		char lb[28];
-		int a = view(i);
+		struct lent x;
+		unsigned char rows[ICON_H];
 
-		strcpy(lb, alabel[a]);
-		if (ISDIR(a)) strcat(lb, "/");		/* a folder (#461) */
+		if (!ent_at(i, &x)) ent_none(&x);
+		strcpy(lb, x.e.f.label);
+		if (x.e.isdir) strcat(lb, "/");		/* a folder (#461) */
 		if (opt & OPT_ICONS) {
-			if (HAS_ICON(a))
-				gui_bits8(6, y, ICON(a), ICON_H, inv);
+			if (x.e.f.icon != NULL
+			    && icon_parse(x.e.f.icon, rows, gui_glyph_row))
+				gui_bits8(6, y, rows, ICON_H, inv);
 			gui_text(16, y, lb, inv);
 		} else
 			gui_text(6, y, lb, inv);
@@ -470,17 +548,16 @@ static void page_row(int pg, int i, int y, int inv)
  * contents, one function per page (no state kept for it). */
 static void stock_app(int i, struct stock_row *r)
 {
-	int a = view(i);
+	struct lent x;
 
-	r->label = alabel[a];
-	if (ISDIR(a)) {				/* a folder (#461) */
-		strcpy(r->text, alabel[a]);
-		strcat(r->text, "/");
-		r->label = r->text;
-	}
-	r->icon6 = HAS_ICON(a) ? ICON(a) : NULL;
-	r->icon10 = HAS10(a) ? ICON10(a) : r->icon6 != NULL ? icon10_of(r->icon6)
-		: NULL;
+	if (!ent_at(i, &x)) ent_none(&x);
+	strcpy(r->text, x.e.f.label);
+	if (x.e.isdir) strcat(r->text, "/");	/* a folder (#461) */
+	r->label = r->text;
+	r->icon6 = x.e.f.icon != NULL
+		&& icon_parse(x.e.f.icon, r->rows, gui_glyph_row) ? r->rows : NULL;
+	r->icon10 = x.e.f.icon != NULL && icon10_parse(x.e.f.icon, r->rows10)
+		? r->rows10 : r->icon6 != NULL ? icon10_of(r->icon6) : NULL;
 	if (!(opt & OPT_ICONS)) r->icon6 = r->icon10 = NULL;
 }
 
@@ -668,7 +745,7 @@ static void draw(int pg, int sel, int top, const char *note)
 	int vis = GUI_ROWS - 1 - hints, n = page_rows(pg), i, y;
 	const char *title = fsck_err && pg == PG_APPS
 				? "CARD HAS ERRORS: RUN FSCK"
-				: pg == PG_APPS && cur != 0 ? alabel[cur - 1]
+				: pg == PG_APPS && cur[0] != 0 ? cur
 				: p->title;
 
 	if (STOCK_PG(pg)) {
@@ -806,7 +883,6 @@ static char *run_arg(struct app *ap, char *extra)
 	}
 	if (ap->cmd[0] == '=') {	/* a window app: the launcher draws */
 		char *note, *l, *f;
-		int i;
 
 		/* Archive's Open (#413), Sub-GHz's Frequency analyzer (#419):
 		 * only an app of /etc/apps, by its label, as its own user; one
@@ -817,13 +893,13 @@ static char *run_arg(struct app *ap, char *extra)
 			note = win_run(ap->label, ap->cmd + 1, pw,
 				       (opt & OPT_LOG) != 0, extra);
 			if (!win_next(&l, &f) || extra != NULL) return note;
-			for (i = 0; i < napps; i++)
-				if (strcmp(alabel[i], l) == 0
-				    && alabel[i] != ap->label && !ISDIR(i)) break;
-			if (i == napps) return "no such app";
 			{
-				struct app nx = app_at(i);
+				struct runapp rr;
+				struct app nx;
 
+				if (strcmp(l, ap->label) == 0
+				    || !pick_find(l, NULL, &rr, &nx))
+					return "no such app";
 				if ((note = run_arg(&nx, f)) != NULL) return note;
 			}
 		}
@@ -905,6 +981,17 @@ static char *run(struct app *ap)
 	lock_min = LOCK_RELOAD;		/* the app may have been Settings */
 	idle_t = now_ticks();
 	return r;
+}
+
+/* Start entry i of the list shown, or enter it if it is a folder. */
+static char *run_shown(int i, int *entered)
+{
+	struct runapp r;
+	struct app a;
+
+	*entered = pick_shown(i, &r, &a);
+	if (*entered || a.label == NULL) return NULL;
+	return run(&a);
 }
 
 /*===========================================================================*
@@ -1030,13 +1117,11 @@ static void lock_screen(struct gui_in *in)
 	 * itself, the screen below stays, with the time in segment digits. */
 	if (lock_big) {
 		struct passwd *pw;
+		struct runapp ra;
 		struct app al;
 
-		for (k = 0; k < napps; k++)
-			if (!ISDIR(k) && (al = app_at(k),
-			    strcmp(al.cmd, "=/usr/bin/alarm") == 0))
-				break;
-		if (k < napps && (pw = getpwnam(al.user)) != NULL
+		if (pick_find(NULL, "=/usr/bin/alarm", &ra, &al)
+		    && (pw = getpwnam(al.user)) != NULL
 		    && win_run(al.label, al.cmd + 1, pw, WIN_LOCKED,
 			       "-c") == win_unlocked)
 			return;
@@ -1071,13 +1156,13 @@ int main(int argc, char **argv)
 {
 	struct gui_in in;
 	int pg = PG_APPS, sel = 0, top = 0, k, n, vis, i, m, c;
-	int was = 0, was2 = 0, saved = 0, dirty = 1;
+	int was = 0, was2 = 0, saved = 0, dirty = 1, entered;
 	long note_t = 0;
 	char *note = NULL;
-	char *apps_file = "/etc/apps", *conf_file = "/etc/launcher.conf";
+	char *conf_file = "/etc/launcher.conf";
 
 	for (i = 1; i + 1 < argc; i += 2) {
-		if (strcmp(argv[i], "-a") == 0) apps_file = argv[i + 1];
+		if (strcmp(argv[i], "-a") == 0) apps_path = argv[i + 1];
 		else if (strcmp(argv[i], "-c") == 0) conf_file = argv[i + 1];
 	}
 	signal(SIGHUP, SIG_IGN);
@@ -1089,7 +1174,7 @@ int main(int argc, char **argv)
 	load_conf(conf_file);
 	load_lock();
 	idle_t = now_ticks();
-	load_apps(apps_file);
+	load_apps();
 	desk_open();
 	bat_stale();				/* read at the first frame */
 	memset(&in, 0, sizeof in);
@@ -1173,27 +1258,24 @@ int main(int argc, char **argv)
 		if (k == KEY_UP) sel = sel > 0 ? sel - 1 : (n > 0 ? n - 1 : 0);
 		else if (k == KEY_DOWN) sel = sel < n - 1 ? sel + 1 : 0;
 		else if (pg == PG_APPS) {
-			if (k == KEY_OK && nview > 0 && ISDIR(view(sel))) {
-				cur = view(sel) + 1;	/* into the folder */
-				build_view();
-				was2 = sel;
-				sel = top = 0;
-			} else if (k == KEY_BACK && cur != 0) {
-				cur = 0;		/* up to the top level */
-				build_view();
+			if (k == KEY_OK && nview > 0) {
+				note = run_shown(sel, &entered);
+				if (entered) {		/* into the folder */
+					was2 = sel;
+					sel = top = 0;
+				} else {
+					note_t = now_ticks();
+					memset(&in, 0, sizeof in);	/* the app had them */
+					load_conf(conf_file);
+					load_apps();
+					bat_stale();
+				}
+			} else if (k == KEY_BACK && cur[0] != 0) {
+				cur[0] = 0;		/* up to the top level */
+				rc.ok = 0;
+				count_view();
 				sel = was2 < nview ? was2 : 0;
 				top = 0;
-			} else if (k == KEY_OK && nview > 0) {
-				{
-					struct app sa = app_at(view(sel));
-
-					note = run(&sa);
-				}
-				note_t = now_ticks();
-				memset(&in, 0, sizeof in);	/* the app had them */
-				load_conf(conf_file);
-				load_apps(apps_file);
-				bat_stale();
 			} else if (k == KEY_LEFT && pages[pg].left >= 0) {
 				was = sel;
 				saved = opt | rep_lvl << 8;

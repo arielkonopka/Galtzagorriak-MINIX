@@ -347,8 +347,8 @@ End the last folder with `[]`: an app that a package adds later is put at the en
 lands on the top level then. A package can name the folder its app belongs to: a label written
 `Tools/Teklatua` puts the app into the folder `Tools` wherever the line stands (the packages
 Teklatua, Slides, Bad USB, U2F, Passport, Self test and Tag canary use `Tools/`, Dice uses `Games/`).
-The folder has to be defined above the line; if the file has no such folder, the app shows on the
-top level under the name after the slash. A `[]` before the next `[Folder]` is not needed: the
+The folder may be defined anywhere in the file; if the file has no such folder, the app shows on the
+top level under the name after the slash. A folder is known by the first 15 characters of its name. A `[]` before the next `[Folder]` is not needed: the
 next folder line ends the one before.
 
 ```
@@ -359,7 +359,10 @@ Snake:nobody:@game:=/bin/snakeui
 Archive:nobody:@file:=/bin/archive
 ```
 
-The launcher holds at most 48 entries in the whole file (folders count, a line `Tools/...` counts once). The list shipped with the system has six
+There is **no limit on the number of entries**: the launcher does not keep the list in memory, it reads
+`/etc/apps` again for every screen it draws (and for Ordua's lock-screen clock and Archive's Open),
+and a long list costs a little time, not RAM. Every line is read as a whole, up to 159 characters.
+The list shipped with the system has six
 apps and the two folders `Tools` and `System` on the top level; if your SD card has an older flat
 `/etc/apps`, it keeps working as it is, and you can copy `/rom/etc/apps` over it to get the folders.
 
