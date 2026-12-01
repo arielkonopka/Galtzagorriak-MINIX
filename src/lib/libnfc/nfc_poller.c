@@ -43,8 +43,9 @@ int nfc_poll_identify(const nfc_xfer_t *x, nfc_device_t *d)
 /* The 4-byte cascade-1 UID the Crypto-1 nonce is mixed with. */
 static uint32_t uid_cl1(const uint8_t *uid, uint8_t uid_len)
 {
-	const uint8_t *p = uid;
-	if(uid_len == 7) p = uid;	/* 7-byte: the first 4 are used as-is */
+	/* 4-byte: as is.  7-byte: the last four (cascade level 2), as stock;
+	 * the first four were a bug: no 7-byte Classic card could be read. */
+	const uint8_t *p = uid_len == 7 ? uid + 3 : uid;
 	return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 |
 	       (uint32_t)p[2] << 8 | p[3];
 }
@@ -74,6 +75,14 @@ int nfc_poll_read_mfc(const nfc_xfer_t *x, nfc_device_t *d, const mf_found_t *f)
 		if(mf_read_block(x, &c, (uint8_t)blk, &b) != NFC_OK)
 			continue;
 		mf_halt(x, &c);
+		/* A trailer reads with key A masked as zeros: put the keys found
+		 * back, as stock saves them, or a write would zero the key. */
+		if(blk == trailer) {
+			if(f->have_a[sector])
+				memcpy(b.data, f->key_a[sector].data, MF_KEY_SIZE);
+			if(f->have_b[sector])
+				memcpy(b.data + 10, f->key_b[sector].data, MF_KEY_SIZE);
+		}
 		d->mfc.block[blk] = b;
 		if(blk < 64) d->mfc.block_read |= (uint64_t)1 << blk;
 		read++;
