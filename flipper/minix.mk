@@ -295,14 +295,34 @@ $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$
 # (SHBLE_BASE, 16 KB at most, room for the BLE apps' shared code) and libgui
 # at 280 KB (SHGUI_BASE, 8 KB at most); the installed programs start at
 # 288 KB (hal_flash_layout(), R2b.1).
+# Offsets from the kernel's start: on the Flipper atea (T33b) takes the first
+# 16 KB of flash, the system image starts at 0x08004000 and the libraries
+# keep their addresses (offsets 16 KB lower).
+ifeq ($(BOARD),flipper)
+SYS_LIBC := 0x27000
+SYS_FURI := 0x30000
+SYS_BLE := 0x3E000
+SYS_GUI := 0x42000
+SYS_LIMIT := 278528
+SYS_BASE := 0x08004000
+SYS_REGION := 0x44000
+else
+SYS_LIBC := 0x2B000
+SYS_FURI := 0x34000
+SYS_BLE := 0x42000
+SYS_GUI := 0x46000
+SYS_LIMIT := 294912
+SYS_BASE := 0
+SYS_REGION := 0x48000
+endif
 $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
 		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin \
 		 $(SHB)/ble.bin $(SHG)/gui.bin
-	python3 -I tools/mkflash.py --libc=0x2B000,$(SHL)/libc.bin \
-	   --lib=0x34000,$(SHF)/furi.bin --lib=0x42000,$(SHB)/ble.bin \
-	   --lib=0x46000,$(SHG)/gui.bin \
+	python3 -I tools/mkflash.py --libc=$(SYS_LIBC),$(SHL)/libc.bin \
+	   --lib=$(SYS_FURI),$(SHF)/furi.bin --lib=$(SYS_BLE),$(SHB)/ble.bin \
+	   --lib=$(SYS_GUI),$(SHG)/gui.bin \
 	   $(OBJCOPY) $(NM) $@ $(filter %.elf,$^)
-	@test $$(stat -c %s $@) -le 294912 || \
+	@test $$(stat -c %s $@) -le $(SYS_LIMIT) || \
 	   { echo "$@ is over 288 KB: it would overlap the installed programs"; \
 	     touch -d @0 $@; exit 1; }
 
@@ -324,12 +344,59 @@ BASE_FLASH_KB := 352
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
 # place, instead of from RAM until the run-time cache has copied it (12
 # pages written at run time).
-$(MB)/minix-base.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
+$(MB)/minix-sys.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		      tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
-	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x48000 \
+	   $(SYS_BASE) $(SYS_REGION) \
 	   --limit=$(BASE_FLASH_KB) \
 	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%)
+
+# minix-base.bin, the file for DFU at 0x08000000: on the Flipper atea (T33b,
+# the boot stage, 16 KB) and then the system image above; on QEMU just the
+# system image (no boot stage).  An update file's flash section is
+# minix-sys.bin, loaded at 0x08004000: atea itself changes only by DFU.
+ifeq ($(BOARD),flipper)
+$(MB)/minix-base.bin: $(MB)/atea.bin $(MB)/minix-sys.bin
+	cat $^ > $@
+else
+$(MB)/minix-base.bin: $(MB)/minix-sys.bin
+	cp $< $@
+endif
+
+ifeq ($(BOARD),flipper)
+GZSIG_DIR := $(MROOT)/src/lib/gzsig
+GZKEYS := $(MB)/gen/gzkeys.h
+# atea: its own link (no libc, no kernel); the trusted keys sit at
+# 0x08003F00, 256 bytes before the system image (atea.ld).
+ATEA_SRC := atea/atea_hw.c atea/atea.c hal/common/font4x6.c \
+	    $(GZSIG_DIR)/sha512.c $(GZSIG_DIR)/ed25519.c $(GZSIG_DIR)/gzu.c
+ATEA_OBJ := $(patsubst %.c,$(MB)/atea/%.o,$(notdir $(ATEA_SRC)))
+ATEA_CFLAGS := $(ARCH) -std=gnu11 -Os -g -ffreestanding -fno-builtin -fno-common \
+	   -fno-tree-loop-distribute-patterns -fno-stack-protector \
+	   -ffunction-sections -fdata-sections -Wall -Wextra \
+	   -Wno-unused-parameter -DSTM32WB55xx -Ivendor/cmsis_wb \
+	   -Ivendor/cmsis_core -Iatea -I$(GZSIG_DIR) -I$(MB)/gen
+define ATEA_RULE
+$(MB)/atea/$(notdir $(basename $(1))).o: $(1) $(GZKEYS) atea/atea.h \
+		$(GZSIG_DIR)/gzsig.h
+	@mkdir -p $$(dir $$@)
+	@$(CC) $(ATEA_CFLAGS) -MMD -MP -c $$< -o $$@
+endef
+$(foreach f,$(ATEA_SRC),$(eval $(call ATEA_RULE,$(f))))
+-include $(ATEA_OBJ:.o=.d)
+$(MB)/atea.elf: $(ATEA_OBJ) atea/atea.ld
+	$(CC) $(ARCH) -nostdlib -nostartfiles -Wl,--gc-sections \
+	   -Latea -Tatea/atea.ld -Wl,-Map=$(MB)/atea.map -o $@ $(ATEA_OBJ) -lgcc
+# 16 KB: the code, the keys at 0x3F00, 0xFF for the rest.
+$(MB)/atea.bin: $(MB)/atea.elf
+	$(OBJCOPY) -O binary --gap-fill=0xff $< $@.raw
+	python3 -I -c "import sys; d=open(sys.argv[1],'rb').read(); \
+	  n=16384; assert len(d)<=n, 'atea over 16 KB'; \
+	  open(sys.argv[2],'wb').write(d+b'\xff'*(n-len(d)))" $@.raw $@
+	@$(SIZE) $<
+.PHONY: atea
+atea: $(MB)/atea.bin
+endif
 
 # The default settings image (spec L.2): /etc as built, read-only, 32 KB;
 # in minix-base.bin after the installed region's directories (/dev/rom).
@@ -1583,19 +1650,19 @@ base: $(BASEPKG)
 # Until atea (T33b) the flash section starts at the image's own address.
 UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
-UPDATE_LOAD	:= $(if $(filter flipper,$(BOARD)),0x08000000,0)
+UPDATE_LOAD	:= $(SYS_BASE)
 UPDATE_FROM_MIN	?= 0.1.2
 UPDATE_PKGS	:= $(filter-out %/tests_1.0.tar %/hello_1.0.tar,$(PKGS))
 UPDATE_KEYS	= $(wildcard keys/release.pub) \
 		  $(wildcard $(HOME)/.config/galtzagorriak/update.pub)
 .PHONY: update
-update: $(MB)/minix-base.bin $(BASEPKG) $(UPDATE_PKGS) $(GZBUILD) \
+update: $(MB)/minix-sys.bin $(BASEPKG) $(UPDATE_PKGS) $(GZBUILD) \
 	tools/mkupdate.py tools/gzsign tools/gzupdate-check.py
 	python3 -I tools/mkupdate.py -o $(UPDATE).tmp \
 	   --version-h $(MROOT)/include/minix/gzversion.h \
 	   --changelog $(MROOT)/CHANGELOG.md --gzbuild $(GZBUILD) \
 	   --libc $(SHL)/libc.json --furi $(SHF)/furi.json \
-	   --board $(UPDATE_BOARD) --flash $(MB)/minix-base.bin \
+	   --board $(UPDATE_BOARD) --flash $(MB)/minix-sys.bin \
 	   --load $(UPDATE_LOAD) --root $(BASEPKG) \
 	   --from-min $(UPDATE_FROM_MIN) $(UPDATE_PKGS:%=--pkg %)
 	python3 -I tools/gzsign $(UPDATE).tmp || { rm -f $(UPDATE).tmp; exit 1; }

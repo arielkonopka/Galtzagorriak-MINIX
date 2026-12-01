@@ -11,6 +11,11 @@ SECTIONS
 		KEEP(*(.isr_vector))
 	} > FLASH
 
+	/* T33b: epoch and release for atea, at ATEA_META_OFF (0x140). */
+	.gzmeta : {
+		KEEP(*(.gzmeta))
+	} > FLASH
+
 	.text : {
 		. = ALIGN(4);
 		*(.text .text.*)

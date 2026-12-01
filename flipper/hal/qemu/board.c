@@ -209,6 +209,8 @@ int hal_charger_read(unsigned reg) { (void) reg; return -2; }
 int hal_charger_set(int what, int on) { (void) what; (void) on; return -1; }
 static int vol_def = 100;			/* QEMU: no backup register */
 int hal_vol_default(void) { return vol_def; }
+static uint32_t atea_word = 0xE0000000u;
+uint32_t hal_atea(uint32_t set, uint32_t clr) { atea_word = (atea_word | set) & ~clr; return atea_word; }
 void hal_vol_default_set(int v) { vol_def = v < 0 ? 0 : v > 100 ? 100 : v; }
 
 void hal_ow_line(int low) { (void) low; }

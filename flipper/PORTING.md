@@ -178,7 +178,8 @@ slot), offset (4 B, from the file's start, a multiple of 512), length (4 B,
 not 0), load address (4 B; `flash` only, a 2 KB page, else 0), the first
 16 B of the section's SHA-512 (the full hash is in sectors 2-3). Unused
 entries and their hash slots are zero. Types: 1 `flash` (`minix-base.bin`;
-until `atea` exists it starts at 0x0800_0000, afterwards at 0x0800_4000),
+on the Flipper it is `minix-sys.bin`, the system without `atea`, at
+0x0800_4000; on QEMU `minix-base.bin` at 0),
 2 `root` (the base package tar), 3 `pkg` (one app package tar each), 4
 `notes` (the release's CHANGELOG.md section, at most 4 KB; `Unreleased` for
 a build after the tag), 5 `radio` (reserved, refused by version 1). Exactly
@@ -243,12 +244,60 @@ On the Flipper (T33a part 3; `cmds/gzupdate.c`, `cmds/gztree.c`, INIT):
    the sector right after the staged file: `GZPEND1\0`, epoch (4 B), size
    (4 B), the file's SHA-512 (64 B).  Then `reboot`.  Every step can run
    again after a power cut; nothing is pending until the last write.
-3. `atea` (T33b; on QEMU `tools/ateasim.py` on the flash image): pending
-   sector found, or the first page erased: check the staged file again,
-   then flash.  The first page is erased first whenever any page differs
-   and programmed last; other pages are compared and only differing ones
-   erased and written; read back; the pending sector cleared.  `BKP11R`
-   (the one-word fast path and the trial counter) is T33b's.
+3. `atea` (T33b, `flipper/atea/`; on QEMU `tools/ateasim.py` on the flash
+   image): the reset finds the staged update through the one-word state in
+   **BKP9R** (not BKP11R: that is the watchdog's breadcrumb) or a dead
+   system image, checks the staged file again (SHA-512 against the pending
+   sector, then signature, hashes, board, epoch with `gzu_check`), then
+   flashes.  The first page is erased first whenever any page differs
+   and programmed last (its bytes 8..4095 first, the vector double word
+   last); other pages are compared and only differing ones erased and
+   written; the flash must hash to the signed section hash; the pending
+   sector is cleared.  The first page's last two writes are the vector
+   and then the **seal**, a double word of zeros at +0x148 (`gz_meta` in
+   `hal/common/vectors.c`: `GZMT`, epoch, seal, release at +0x140).  An
+   image counts as dead unless the vector, `GZMT` and an all-zero seal
+   are all there: an erase cut short leaves a page in any state (not
+   only 0xFF) and a double word cut short may keep its old bits, but it
+   cannot read as zeros if it was not written.
+
+   **Layout** (Flipper): `atea` 0x0800_0000-0x0800_3F00 (16 KB with the
+   keys), the two trusted keys of `gzkeys.h` at 0x0800_3F00, the system
+   (kernel, mm, fs, init) from 0x0800_4000 to the libc slot at
+   0x0802_B000 (156 KB; `minix.bin` limit 278528 B, 2.8 KB spare when
+   atea went in), then the slot table and installed region at their old
+   addresses (so libraries, `radio.h` and the radio tests did not
+   change).  An update's flash section loads at 0x0800_4000 and may
+   reach up to the radio stack (SFSA).  `minix-base.bin` = `atea.bin` +
+   `minix-sys.bin`, written with DFU at 0x0800_0000.
+
+   **State word (BKP9R)**: top nibble 0xE, bit 0 an update is staged
+   (set by `gzupdate apply` through `RTCIOCSATEA` after it wrote the
+   pending sector, cleared by `atea`), bit 1 a new image on trial (set by
+   `atea` after a successful flash), bits 4-7 the starts since; `gzupdate
+   commit` (at the end of `/etc/rc`, when the trial file is there) clears
+   bits 1 and 4-7.  After three starts that never commit `atea` stops with
+   `The new version does not start` (OK: ROM DFU, Back: retry).  Lost
+   backup domain (battery out) with a whole image: the word is rewritten
+   and the system starts, nothing flashed.
+
+   **Fast path** (nothing staged, image whole, not on trial): reads
+   BKP9R and the three flash words, jumps; no clock change, no card.  Else
+   MSI 48 MHz (2 wait states), SPI2 shared by the card (SPI mode, no CRC)
+   and the LCD (4x6 font, the system's LP5562 backlight sequence), HSI16
+   for the flash controller.  Left held at that point goes to the ROM
+   DFU loader like the system's early boot.  Faults go to DFU.  CPU2 is
+   not running then (a reset stops it), so no HSEM dance.
+   Measured (QEMU build): text 14.1 KB of 15.75, BSS 7.6 KB (page buffer 4 KB, LCD 1 KB, the check's table
+   1.5 KB), stack at 0x2000A000 (about 32 KB free).  The 16 KB limit is
+   enforced by the linker.  Host test: `make -C flipper/tests/atea` (and
+   `make -C flipper/tests/host`): the same C code against a flash model
+   whose erase or double-word write is cut at every operation, in
+   three starting states, with the backup word kept or lost.
+   Not yet: going back to the previous file by itself (RS.16: the file
+   system is not there when `atea` runs; a second staged copy on the swap
+   partition would do), the 30 s suspend timer (RS.7), the on-Flipper
+   confirmation window (RS.8, the window of `gzupdate` is at the console).
 4. INIT (RS.14, +0 B static RAM, text +300 B): if `/etc/gz-tree` is not
    `GZ_EPOCH` and `/.gzupdate/GZ_EPOCH/MANIFEST` exists, run
    `/.gzupdate/E/bin/gztree` (else `/bin/gztree`) and wait.  `gztree`

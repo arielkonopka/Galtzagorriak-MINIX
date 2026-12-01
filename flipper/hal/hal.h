@@ -227,6 +227,9 @@ void hal_cpu2_ecc_recover(void);
  * in a backup register (K.7 Sound). */
 int hal_vol_default(void);
 void hal_vol_default_set(int v);
+/* T33b: atea's state word (backup register BKP9R, flipper/atea/atea.h):
+ * bits in set are turned on, bits in clr off; returns the word. */
+uint32_t hal_atea(uint32_t set, uint32_t clr);
 /* The buttons' interrupts (EXTI, T14b): hal_btn_irq(0, 1, ...) are the
  * NVIC lines, -1 after the last (none: the kernel samples on its tick).
  * hal_btn_arm(1): an interrupt at the next edge of any button; (0): none. */

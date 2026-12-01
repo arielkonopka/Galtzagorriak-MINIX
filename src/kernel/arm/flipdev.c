@@ -2197,11 +2197,13 @@ message *m_ptr;
   struct rtc_alarm a;
   phys_bytes user;
   unsigned lead, flags;
+  unsigned long w;
   int v, size, r = OK;
 
   switch (m_ptr->TTY_REQUEST) {
   case RTCIOCSALARM: case RTCIOCGALARM: size = sizeof(a); break;
   case RTCIOCSCAL: case RTCIOCGCAL: size = sizeof(int); break;
+  case RTCIOCSATEA: case RTCIOCGATEA: size = sizeof(unsigned long); break;
   default: return(ENOTTY);
   }
   if (!hal_rtc_ok()) return(ENXIO);
@@ -2226,6 +2228,16 @@ message *m_ptr;
   case RTCIOCGCAL:
 	v = hal_rtc_cal(0, 0);
 	phys_copy(vir2phys(&v), user, (phys_bytes) size);
+	break;
+  case RTCIOCSATEA:
+	phys_copy(user, vir2phys(&w), (phys_bytes) size);
+	if (w == RTC_ATEA_STAGE) (void) hal_atea(0x1, 0xF2);	/* PEND on, trial off */
+	else if (w == RTC_ATEA_COMMIT) (void) hal_atea(0, 0xF2);	/* ARMED, TRIES off */
+	else r = EINVAL;
+	break;
+  case RTCIOCGATEA:
+	w = hal_atea(0, 0);
+	phys_copy(vir2phys(&w), user, (phys_bytes) size);
 	break;
   }
   return(r);
