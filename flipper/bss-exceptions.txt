@@ -20,8 +20,9 @@ infrared	5152
 # memory and the saved copy read from the SD card, to see whether they
 # differ before a write (no write when the bonds did not change).  Only
 # while the command runs (it is started by Settings > Bluetooth, mode
-# keyboard, or by hand).
-blehid	4148
+# keyboard, or by hand).  +8 B for the phone leash (#550): its 7 B rule
+# state (leash.h), the mode byte and the alert's pid.
+blehid	4156
 # launcher: the desktop (spec K.6, K.8, T23b).  Its window server keeps
 # the window on the screen and its parent (2 x 658 B), a record line
 # (128 B) and the keyboard's text (64 B); the clock window's localtime()

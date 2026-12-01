@@ -36,7 +36,7 @@ struct leash {
 	unsigned char grace;	/* seconds below thr before the warning */
 	signed char avg;
 	unsigned char have, armed, warned;
-	unsigned short below;	/* seconds below thr so far */
+	unsigned char below;	/* seconds below thr so far (to 251) */
 };
 
 static void lsh_init(struct leash *l, int thr, int grace)
@@ -78,7 +78,7 @@ static int lsh_rssi(struct leash *l, int dbm, int secs)
 	} else
 		l->avg = (signed char) ((3 * l->avg + dbm) / 4);
 	if (l->avg < l->thr) {
-		if (l->below < 60000) l->below = (unsigned short) (l->below + secs);
+		if (l->below < 250) l->below = (unsigned char) (l->below + secs);
 		if (l->below >= l->grace && !l->warned) {
 			l->warned = 1;
 			return LSH_WARN;

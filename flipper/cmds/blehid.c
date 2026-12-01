@@ -88,10 +88,11 @@ static unsigned short svc, rep[3], cccd[3], batsvc, batch;
 static unsigned short conn = 0xFFFF;		/* the host's handle */
 static unsigned char notif;			/* reports' notifications on */
 static int kfd = -1;				/* the FIFO "blehid -k" writes */
-static int route = 1;				/* 0: -l, no HID routing */
-static int leashon;				/* the phone leash */
+/* the phone leash: 0 off, 1 on (with the HID routing), 2 on without the
+ * routing (-l).  Small types: .bss is counted (bss-exceptions.txt). */
+static unsigned char leashon;
 static struct leash lsh;
-static pid_t alertpid;				/* the alert that rings, or 0 */
+static short alertpid;				/* the alert that rings, or 0 */
 
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
@@ -167,7 +168,7 @@ static void tell(void)
 	p[0] = 0xF0;
 	p[1] = (unsigned char) svc; p[2] = (unsigned char) (svc >> 8);
 	p[3] = (unsigned char) rep[0]; p[4] = (unsigned char) (rep[0] >> 8);
-	p[5] = (unsigned char) (conn == 0xFFFF || !route ? 0 : notif);
+	p[5] = (unsigned char) (conn == 0xFFFF || leashon == 2 ? 0 : notif);
 	(void) write(fd, p, 6);
 }
 
@@ -359,8 +360,9 @@ static void conf_interval(void)
 		if (strncmp(b + i, "interval=", 9) == 0)
 			for (i += 9; b[i] >= '0' && b[i] <= '9'; i++)
 				ms = ms * 10 + (b[i] - '0');
-		else if (strncmp(b + i, "leash=yes", 9) == 0)
-			leashon = 1;
+		else if (strncmp(b + i, "leash=yes", 9) == 0) {
+			if (leashon == 0) leashon = 1;
+		}
 		else if (strncmp(b + i, "leash_rssi=", 11) == 0) {
 			i += 11;
 			neg = b[i] == '-';
@@ -380,13 +382,16 @@ static void conf_interval(void)
  * installed, three beeps. */
 static void ring(const char *text)
 {
+	pid_t p;
+
 	if (alertpid > 0) return;
-	if ((alertpid = vfork()) == 0) {
+	if ((p = vfork()) == 0) {
 		execl("/usr/lib/alert", "alert", "-c", "alarm", "-f", "23",
 		      "-r", "1", "Phone leash", text, (char *) 0);
 		execl("/bin/beep", "beep", "-c", (char *) 0);
 		_exit(127);
 	}
+	alertpid = (short) p;
 }
 
 static int advertise(void)
@@ -631,7 +636,7 @@ int main(int argc, char **argv)
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-t") == 0) test = 1;
 		else if (strcmp(argv[i], "-d") == 0) bg = 1;
-		else if (strcmp(argv[i], "-l") == 0) leashon = 1, route = 0;
+		else if (strcmp(argv[i], "-l") == 0) leashon = 2;
 		else break;
 	}
 	if (argc > i + 1) {
@@ -683,7 +688,7 @@ int main(int argc, char **argv)
 			if (c == 'a') forget(-1);
 			else if (c >= '0' && c <= '7') forget(c - '0');
 		}
-		if (alertpid > 0 && waitpid(alertpid, &st, WNOHANG) != 0)
+		if (alertpid > 0 && waitpid((pid_t) alertpid, &st, WNOHANG) != 0)
 			alertpid = 0;
 		if (leashon && conn != 0xFFFF && lsh.armed
 		    && time((time_t *) 0) - lastrssi >= 2) {
