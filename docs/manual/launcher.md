@@ -25,9 +25,15 @@ notifications) and RUNNING are described in [Desktop and modules](desktop.md).
   you see.
 - Short notices, such as `unknown user` or `app crashed`, appear on the bottom line for 2
   seconds instead of covering the screen. The list stays visible.
+- `no RAM: close an app` means the app did not start because there is no room for it in RAM
+  right now. An app that is not in internal flash needs room for its code too (20 to 36 KB for a
+  large one). Close an app parked in the background (open it and leave with Back), or end a
+  USB session's long command, and try again. For an app you use every day, root can put it in
+  flash once with `pkg flash /usr/bin/NAME`: then it needs RAM only for its data. Before, such a
+  start just said `not found`.
 
 - **Folders.** Related apps sit in a folder, so the list stays short: `Tools/` (remotes, the
-  spectrum, GPIO), `Games/` (Snake, Harriak, Leizea) and `System/` (console, lights, power, charging, about). A folder shows
+  spectrum, GPIO), `Games/` (Snake, Harriak, Leizea, Kaosa) and `System/` (console, lights, power, charging, about). A folder shows
   a `/` after its name; **OK** opens it, the title bar shows its name, and **Back** goes up to
   where you were. Apps started from a folder bring you back into that folder. The same in the
   [Stock style](#stock-style).
@@ -173,8 +179,8 @@ of stack.
 Info (About) shows the system name, version and uptime on its first page. Left and Right (or Up and
 Down) go on to three more: **CARD** (free of the whole space of `/`, `/usr` and `/home`; a `~` after
 a size means the count is still an estimate from the card's last mount), **RAM** (free RAM and the
-largest hole, as `free`) and **FLASH** (installed programs and their space, the text cache, the
-cache's erases today against its budget, where CPU2's flash starts). Back leaves.
+largest hole, as `free`) and **FLASH** (installed programs and their space, the room left for
+`pkg flash`, the pages installs have erased, where CPU2's flash starts). Back leaves.
 
 ## The launcher's own settings
 

@@ -44,6 +44,7 @@ close in the check; about 1 m away worked.
 | `subghz tx KEY FREQ TE REPEAT` | send KEY (24-bit hex) as Princeton, TE µs per element, REPEAT times (stock's `subghz tx`) |
 | `subghz tx_from_file FILE [REPEAT]` | send a `.sub` file at the file's `Frequency`: a key file through its protocol's encoder, a RAW file as recorded |
 | `subghz edit IN OUT trim\|cut T0 T1` | rewrite a RAW `.sub`: **trim** keeps only the part between T0 and T1 (microseconds from the start of the capture), **cut** drops it and joins the two sides. OUT must differ from IN; a key file (not RAW) is refused. The file streams through, so it is never held whole in RAM. |
+| `subghz ocode FREQ [-v] [-o OUT]` | listen for a Nice O-Code certificate (below); unlike `rx` it never resets between packets, so the repeats can resolve. Each repeat prints again; Ctrl-C once they look settled. `-o OUT` overwrites OUT with the latest state on every repeat, not only the first |
 | `subghz chat FREQ` | text lines both ways, one packet per line (stock's `subghz chat`) |
 | `subghz region [CC]` | show the radio region, or set it (once per boot; see below) |
 | `subghz list` | every protocol, and whether it can decode, send, or is a rolling code |
@@ -82,9 +83,10 @@ package (`pkg install subghz`); without it the window says `not installed: /usr/
 
 | Row | What it does |
 |---|---|
-| Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. |
+| Read | listens at the frequency of Radio settings; each decoded packet is a line, as `subghz rx` prints it (protocol, bits, key). Back stops. Does not save; use **Save a reading** for that. |
 | Read RAW | frequency, **RSSI threshold** (Off, −90 … −40 dBm, stock's list) and **REC**: runs `subghz rec` into the first free `RAW_0.sub` … `RAW_99.sub` of `/home/flipper/subghz` and shows its lines. **Stop** ends it; then **Save** keeps the file (it is in Saved; rename it in Archive) and **Erase** deletes it. Back while it records stops it and keeps the file. |
-| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **Delete**. |
+| Save a reading | frequency and **REC**: runs `subghz rx -o FILE` into the first free `CAP_0.sub` … `CAP_99.sub`, stops once a packet is decoded, and shows the command's own "Saved to ..." line (or a refusal, same as Send). Unlike Read RAW this is not a raw signal but the already-decoded key, written by the protocol's own serializer; a KeeLoq frame from a gate's own programming mode (BFT, Erreka, Monarch, Phantom/Hiland, Dea_Mio) keeps its `Seed` line the same way, which `tx_from_file` or a key dictionary later needs. |
+| Saved | the `.sub` files of `/home/flipper/subghz`, a page at a time. OK on one: **Send** (`subghz tx_from_file`), **Info** (`subghz decode`, RAW captures), **Edit RAW** (RAW captures only, see below), **PIN** (Security+ 2.0 keypad captures only, see below), **Delete**. |
 | Add manually | a Princeton key: key (1–6 hex digits), TE, frequency, name; **Save** writes a stock key file (`Filetype: Flipper SubGhz Key File`). |
 | Frequency analyzer | starts the **Spectrum** app (below); when you leave Spectrum, Sub-GHz opens again (on its menu, with Radio settings back at 433.92 MHz, AM650). |
 | Radio settings | frequency (stock's common list, 433.92 MHz first), modulation preset (AM270, AM650, FM238, FM476; written into the files you add), and the region. Kept only while the app runs. |
@@ -119,6 +121,44 @@ and **To** (milliseconds; the range is the capture's length, Left/Right move by 
 hundredth of it) and **Save copy**. The copy is `NAME_e.sub` next to the original (`_e2` to `_e9`
 if that name is taken); the original is never changed. Trim a long capture to the one burst you
 want before sending it.
+
+## A Nice O-Code certificate
+
+Nice's own O-Code app, and a Nice remote's own programming mode, send a "certificate": the same
+frame held and repeated 20 times. The Nice FloR-S decoder keeps state across those repeats to put
+the certificate together, but `rx` and `decode` reset every decoder after each packet they show,
+which throws that state away before the repeats can resolve. `subghz ocode FREQ` listens the same
+way `rx` does but feeds only the Nice FloR-S decoder, never resetting it, so the repeats build on
+each other:
+
+```
+$ subghz ocode 433920000 -o /home/flipper/subghz/CAP_0.sub
+Listening for a Nice O-Code certificate at 433920000. Each repeat prints again
+as the state fills in; Ctrl+C once it settles.
+Nice FloR-S 52bit Key:... (repeat)
+Saved to /home/flipper/subghz/CAP_0.sub (repeat 1)
+Nice FloR-S 52bit Key:... (repeat)
+Saved to /home/flipper/subghz/CAP_0.sub (repeat 2)
+^CRepeats seen 2
+```
+
+`get_string()`'s own text always says "No installer code / Use Nice O-Code app" when there is no
+installer-code keystore entry, whether or not the repeats have actually resolved, so there is no
+line to wait for: watch the repeats and press Ctrl-C once they stop changing; `-o` always holds
+the most recent one. This is CLI only for now (no Sub-GHz app window yet); the window is a later
+step once a live certificate has confirmed the behaviour against a real Nice remote (#109).
+
+## A Security+ 2.0 keypad's PIN
+
+A LiftMaster/Chamberlain-style keypad (Security+ 2.0, 86-bit frames) sends its 4-digit facility
+code as part of the capture. Once you have captured one frame from your own keypad with **Read**
+(Saved keeps it as a key file with `Protocol: Security+ 2.0`, `Bit: 86`), **PIN** on that file in
+**Saved** lets you set a different 4-digit code of your own (one you set on the keypad yourself,
+or an old one you no longer remember) and **Save copy** writes it as `NAME_p.sub` (`_p2` to
+`_p9`); the original capture is never changed. The copy's `Pin` line is what the encoder rebuilds
+the rest of the frame around when it is sent, so only the 10000 values 0000–9999 are offered,
+never a search through them. Sending still goes through `subghz tx_from_file` and the region
+gate, as above.
 
 ## Sub-GHz Remote (launcher app)
 

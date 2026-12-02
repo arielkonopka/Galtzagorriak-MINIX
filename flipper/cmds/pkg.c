@@ -8,9 +8,10 @@
  *	pkg bind file...	give programs built into the firmware (make
  *				base-flash) to these files (/etc/rc, at boot);
  *				a directory: every file in it
- *	pkg budget [pages]	show (set: root) how many run-time cache pages
- *				may be erased a day (R2b.11; 0: no caching;
- *				/etc/rc sets fcache_budget= from rc.conf)
+ *	pkg budget [pages]	show how many flash pages installs have erased
+ *				(R2b.11).  The run-time text cache and its
+ *				daily budget are gone; a number is accepted
+ *				and ignored, for old scripts
  *	pkg remove name		remove a package
  *	pkg list		list installed packages
  *	pkg info name		show a package's control file
@@ -1026,16 +1027,13 @@ static int budget(int argc, char **argv)	/* R2b.11 */
 	struct fccount fc;
 
 	m.m1_p1 = (char *) &fc;
-	m.m1_i1 = argc == 3 ? atoi(argv[2]) : -1;
+	m.m1_i1 = -1;
 	m.m1_i2 = MI_FCBUDGET;
-	if (argc == 3 && (argv[2][0] < '0' || argv[2][0] > '9'))
-		die("budget: a number of pages, 0-255", NULL);
 	if (_syscall(MM, MEMINFO, &m) < 0) {
 		fprintf(stderr, "pkg: budget: %s\n", strerror(errno));
 		return 1;
 	}
-	printf("run-time cache: %lu of %lu pages erased today, %lu in all; "
-		"installed programs: %lu\n", fc.today, fc.budget, fc.erased,
+	printf("no run-time cache; installed programs: %lu pages erased\n",
 		fc.inst_erased);
 	return 0;
 }

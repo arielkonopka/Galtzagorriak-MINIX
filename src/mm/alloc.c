@@ -400,10 +400,19 @@ PUBLIC int do_meminfo()
   /* m1_i2 = MI_KSTACKS: the kernel task stack table instead. */
   if (mm_in.m1_i2 == MI_KSTACKS)
 	return(sys_kstacks(who, mm_in.m1_p1, mm_in.m1_i1));
-  /* m1_i2 = MI_FCACHE: the flash text cache summary to m1_p1. */
+  /* m1_i2 = MI_FCACHE: the flash summary to m1_p1 (the installed
+   * programs; the run-time text cache is gone, its fields stay 0). */
   if (mm_in.m1_i2 == MI_FCACHE) {
 	struct fcinfo fi;
-	fc_info(&fi);
+	unsigned long b, z;
+
+	memset(&fi, 0, sizeof(fi));
+	if (sys_flash(FL_INFO, FL_LAYOUT_INST, NULL, 0, &b, &z) == OK) {
+		fi.inst_base = b;
+		fi.inst_size = z;
+	}
+	if (sys_flash(FL_INFO, FL_LAYOUT_SFSA, NULL, 0, &b, &z) == OK)
+		fi.sfsa = b;
 	in_info(&fi.inst_entries, &fi.inst_used);
 	return(sys_copy(MM_PROC_NR, D, (phys_bytes) &fi, who, D,
 		(phys_bytes) mm_in.m1_p1, (phys_bytes) sizeof(fi)));
@@ -423,19 +432,13 @@ PUBLIC int do_meminfo()
 						NULL, NULL)) != OK) return(r);
 	return(sys_flash(FL_WRITE | FL_RADIO, a, mbuf, n, NULL, NULL));
   }
-  if (mm_in.m1_i2 == MI_FCBUDGET) {	/* R2b.11 */
+  if (mm_in.m1_i2 == MI_FCBUDGET) {	/* R2b.11: the erase counter only */
 	struct fccount fc;
 	unsigned long b, z;
 
-	if (mm_in.m1_i1 >= 0 && mp->mp_effuid != SUPER_USER) return(EPERM);
-	if (mm_in.m1_i1 > 255) return(EINVAL);
-	if (sys_flash(FL_INFO, FL_BUDGET, NULL, mm_in.m1_i1 >= 0
-			? (unsigned) mm_in.m1_i1 + 1 : 0, &b, &z) != OK
-	    || sys_flash(FL_INFO, FL_COUNTS, NULL, 0, &fc.erased,
-						&fc.inst_erased) != OK)
-		return(EIO);
-	fc.budget = b;
-	fc.today = z;
+	if (sys_flash(FL_INFO, FL_COUNTS, NULL, 0, &b, &z) != OK) return(EIO);
+	memset(&fc, 0, sizeof(fc));	/* no cache: no budget, none erased */
+	fc.inst_erased = z;
 	return(sys_copy(MM_PROC_NR, D, (phys_bytes) &fc, who, D,
 		(phys_bytes) mm_in.m1_p1, (phys_bytes) sizeof(fc)));
   }

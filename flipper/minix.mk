@@ -66,8 +66,8 @@ $(MB)/libc.a: $(LIBC_OBJ)
 	@echo "  libc.a: $(words $^) objects"
 
 # User programs are position-independent (ld/user-pic.ld): data only through
-# the GOT with r9 as its base, so one copy of a program's text - in RAM or
-# in the flash text cache - can serve every process.  Their C library is
+# the GOT with r9 as its base, so a program's text can run in place from
+# flash (installed there, finst.c) and serve every process.  Their C library is
 # built a second time that way; kernel and servers keep the plain one.
 PICFLAGS := -fpic -msingle-pic-base -mpic-register=r9 \
 	    -mno-pic-data-is-text-relative
@@ -223,7 +223,7 @@ STACK_mm	:= 1024	# stack (+ gap) above bss
 STACK_fs	:= 2048
 STACK_init	:= 8192	# heap (brk) + stack: stdio, exec arg block
 MM_SRC	:= main.c forkexit.c break.c exec.c signal.c alloc.c utility.c \
-	   table.c putk.c trace.c getset.c fcache.c finst.c swap.c blk.c
+	   table.c putk.c trace.c getset.c finst.c swap.c blk.c
 FS_SRC	:= main.c open.c read.c write.c pipe.c device.c path.c mount.c \
 	   link.c super.c inode.c cache.c cache2.c filedes.c stadir.c \
 	   protect.c time.c lock.c misc.c utility.c table.c putk.c poll.c
@@ -335,15 +335,15 @@ BASE_FLASH := sh launcher getty login cat pkg update mount printroot \
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set must fit the installed region with BLE full: 352 KB of
-# programs (392 KB less the directories and the settings image), checked by
-# mkbaseflash.py.  Those that do not fit run from the cache, as before.
+# whole set must fit the installed region with BLE full: 384 KB of
+# programs (424 KB less the directories and the settings image; the 32 KB
+# of the run-time text cache went to the region, 2026-12-02), checked by
+# mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
-BASE_FLASH_KB := 352
+BASE_FLASH_KB := 384
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
-# place, instead of from RAM until the run-time cache has copied it (12
-# pages written at run time).
+# place, instead of from RAM.
 $(MB)/minix-sys.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		      tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
@@ -404,6 +404,16 @@ $(MB)/atea.bin: $(MB)/atea.elf
 atea: $(MB)/atea.bin
 endif
 
+# The M2 run's image (QEMU): the base set and m2test itself built into the
+# installed region, as on the Flipper.  There is no run-time text cache, so
+# what is not there runs from RAM, and m2test's 60 KB of text would leave
+# none for the programs it starts.  m2/init.c binds them (pkg bind).
+$(MB)/minix-m2.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
+		    $(MB)/bin/m2test tools/mkbaseflash.py $(MB)/rom.img
+	python3 -I tools/mkbaseflash.py $< $@ \
+	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x48000 \
+	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%) $(MB)/bin/m2test
+
 # The default settings image (spec L.2): /etc as built, read-only, 32 KB;
 # in minix-base.bin after the installed region's directories (/dev/rom).
 $(MB)/rom.img: rootfs/rom.proto tools/mkfsimg.py $(wildcard rootfs/etc/*)
@@ -415,7 +425,7 @@ base-flash: $(MB)/minix-base.bin
 #############################################################################
 # User programs: position-independent (ld/user-pic.ld, -Wl,-q), converted
 # to MINIX a.out (separate I&D) by tools/elf2mnx.py; their text runs from
-# the flash text cache (src/mm/fcache.c).
+# flash when installed there (src/mm/finst.c), else from RAM.
 #############################################################################
 # The shell, the MINIX commands (src/commands/simple, halt) and m2test.
 CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
@@ -442,6 +452,9 @@ GUIAPPS	+= harriakui
 # Leizea, an original roguelike (gui/leizeaui.c over src/lib/leizea, host-tested
 # rules, and src/lib/sprite, the 1-bit sprite blitter shared by the games).
 GUIAPPS	+= leizeaui
+# Kaosa: Lorenz attractor, logistic map and game of life (gui/kaosui.c over
+# src/lib/chaos, host-tested integer maths).
+GUIAPPS	+= kaosui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -497,7 +510,9 @@ CHMEM_update := 2048
 CHMEM_gzupdate := 8192	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
 CHMEM_gztree := 4096	# 1 KB hash buffer and SHA-512 state on the stack, stdio
 CHMEM_tail   := 8192	# reading a pipe it keeps a 4 KB ring
-CHMEM_ed     := 10240	# used 5.3 KB editing a small file
+CHMEM_ed     := 20480	# one malloc per line (~24 B of overhead each) plus 3 KB of line
+			# buffers on the stack: /etc/rc (6 KB, 150 lines) needs ~13 KB;
+			# 10 KB made it die on the device (#496)
 CHMEM_sort   := 12288	# mallocs its 8 KB work area
 CHMEM_ls     := 12288	# ls -l /bin (83 files) used 7.4 KB
 CHMEM_sed    := 10240	# R2a.5: cmds[], labels and the RE pool are malloc'd
@@ -544,7 +559,9 @@ CHMEM_fsck   := 90112	# spec N.4: fsck_mem (64 KB of maps; less if it does not
 			# apps closed first.
 CHMEM_subghz := 16384	# every decoder's state (malloc'd once, ~5 KB),
 			# key files (<= 4 KB), stdio; the 2 KB frame buffer
-			# is bss
+			# is bss.  ocode (#424 item 4) allocates the same
+			# receiver as rx (feeding one slot directly costs
+			# nothing extra) and no RAM bump.
 CHMEM_chargescreen := 2048
 CHMEM_bootscreen := 2048	# issue #399: stdin 64 B, two 25 B lines, stdio; fsck is running beside it
 CHMEM_launcher := 4096
@@ -557,7 +574,11 @@ CHMEM_infrared := 8192	# issue #389: the 4 KB frame is bss; heap: libir's
 			# and Debug fork a reader child (a copy of the app)
 CHMEM_subghzui := 4096	# issue #413, K.8 window app: opendir's 1 KB DIR,
 			# 1 KB of stack (records, two paths); subghz runs
-			# as its own process (CHMEM_subghz)
+			# as its own process (CHMEM_subghz).  Edit RAW and
+			# the Security+ PIN editor (#424) stream a line at a
+			# time (two buffers well under 128 B), no bump.  Save
+			# a reading (#424) reuses the same path/argv buffers
+			# as Read RAW.
 CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
@@ -566,6 +587,9 @@ CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
 			# buffer, which are bss: no malloc, no stdio
 CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
+CHMEM_kaosui := 2560	# one union of about 0.4 KB (.bss) and gui.c's frame buffer
+			# (bss); the rest is stack (a 64-bit logistic column, life's
+			# 24-row scratch)
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
 			# paths, subghz runs as its own process (CHMEM_subghz)
 			# and MM's 1.5 KB gap
@@ -830,6 +854,14 @@ $(MB)/cmd/gui/leizeaui.o: gui/leizeaui.c gui/gui.h $(LEIZEA_DIR)/leizeacore.h \
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(LEIZEA_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_leizeaui += $(MB)/leizea/leizeacore.o $(MB)/sprite/sprite.o
+CHAOS_DIR := $(MROOT)/src/lib/chaos
+$(MB)/chaos/chaoscore.o: $(CHAOS_DIR)/chaoscore.c $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/kaosui.o: gui/kaosui.c gui/gui.h $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+OBJS_kaosui += $(MB)/chaos/chaoscore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -923,7 +955,7 @@ $(MB)/cmd/port/subghz.o: cmds/subghz.c $(SUBGHZ_HDR) $(MROOT)/include/minix/subg
 	@$(CC) $(SUBGHZ_CFLAGS) -MMD -MP -c $< -o $@
 OBJS_subghz = $(MB)/cmd/port/subghz.o $(SUBGHZ_OBJ)
 # Its own package (subghz_1.0.tar, Flash: yes): 130 KB of text runs in
-# place from the installed region, never from RAM or the run-time cache.
+# place from the installed region, never from RAM.
 SGPROGS	:= subghz
 # libmodem (spec section P, src/lib/modem): the link layer, the RFID line
 # code and the Sub-GHz presets and legal tables, linked into gmodem (not
@@ -1426,7 +1458,7 @@ $(MB)/cmd/furihello.o: $(FURI_DIR)/hello.c $(MB)/libfuri.a
 	@$(CC) $(FURI_GUI_CFLAGS) -I$(FURI_DIR) -MMD -MP -c $< -o $@
 OBJS_furihello = $(MB)/cmd/furihello.o $(FURI_LINK)
 # Security tests (flipper/tests, spec rule 0.4), package tests: /usr/tests.
-TESTS	:= sigret unaligned badreloc fcpoison mpufrag abiexec fccheck \
+TESTS	:= sigret unaligned badreloc mpufrag abiexec \
 	   pkgbad pkgplant sticky pwdcheck swapper swapsecret swapsmall \
 	   swaptime swaptime64 swapwear regtest hidfake sgfake alarmrace \
 	   notepost prwtest blktest blksecret
@@ -1651,7 +1683,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.31
+BASE_VER := 6.38
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1809,7 +1841,12 @@ bsscheck: $(UPROGS:%=$(MB)/user/%.elf) $(LIBPROGS:%=$(MB)/user/%.elf)
 sizecheck: $(UPROGS:%=$(MB)/user/%.elf) $(LIBPROGS:%=$(MB)/user/%.elf)
 	@python3 -I tools/sizereport.py size-budget.txt $^
 card: $(MB)/card.img
-disk: $(MB)/disk.img
+# QEMU: the test tools (tools/powercut.py and the ones built on it) boot
+# with minix-seed.bin, the installed region of minix-base.bin: the base set
+# in flash as on the Flipper (hal/qemu/board.c copies it in at power-on).
+disk: $(MB)/disk.img $(if $(filter qemu,$(BOARD)),$(MB)/minix-seed.bin)
+$(MB)/minix-seed.bin: $(MB)/minix-base.bin
+	python3 -I -c "import sys; open(sys.argv[2], 'wb').write(open(sys.argv[1], 'rb').read()[0x48000:])" $< $@
 minix: $(MB)/minix.bin
 libc: $(MB)/libc.a
 
@@ -1824,7 +1861,7 @@ QEMU_MINIX := qemu-system-arm -M mps2-an386 -nographic -monitor none \
 # its log follows QEMU's output.
 MTPSOCK	:= $(MB)/mtpline.sock
 M2TO	?= 240		# seconds QEMU gets for the M2 run
-minix-run: $(MB)/minix.bin $(MB)/disk.img
+minix-run: $(MB)/$(if $(filter m2,$(INIT)),minix-m2.bin,minix.bin) $(MB)/disk.img
 	@test "$(BOARD)" = qemu || { echo "minix-run needs BOARD=qemu"; exit 1; }
 ifeq ($(INIT),m2)
 	@rm -f $(MTPSOCK) $(MB)/mtphost.log

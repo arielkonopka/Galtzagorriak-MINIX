@@ -1,0 +1,197 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * chaoscore - see chaoscore.h. */
+#include "chaoscore.h"
+
+/*===========================================================================*
+ *				Lorenz					     *
+ *===========================================================================*/
+
+static int32_t mul(int32_t a, int32_t b)
+{
+	return (int32_t)(((int64_t) a * b) >> 16);
+}
+
+/* The right-hand side at (x, y, z). */
+static void deriv(int32_t rho, int32_t x, int32_t y, int32_t z,
+		  int32_t *dx, int32_t *dy, int32_t *dz)
+{
+	*dx = 10 * (y - x);
+	*dy = mul(x, rho - z) - y;
+	*dz = mul(x, y) - (int32_t)(((int64_t) z * 8) / 3);
+}
+
+void lor_init(Lorenz *l, int32_t rho_q16)
+{
+	l->x = l->y = l->z = LOR_ONE;
+	l->rho = rho_q16;
+}
+
+void lor_step(Lorenz *l)
+{
+	int32_t dx, dy, dz, mx, my, mz;
+
+	/* midpoint: half a step with the slope here, then the whole step
+	 * with the slope there; dt = 1/64 */
+	deriv(l->rho, l->x, l->y, l->z, &dx, &dy, &dz);
+	mx = l->x + (dx >> 7);
+	my = l->y + (dy >> 7);
+	mz = l->z + (dz >> 7);
+	deriv(l->rho, mx, my, mz, &dx, &dy, &dz);
+	l->x += dx >> 6;
+	l->y += dy >> 6;
+	l->z += dz >> 6;
+}
+
+void lor_project(const Lorenz *l, int *sx, int *sy)
+{
+	/* x in about -22..22 -> 5..123 (3 pixels a unit); z 0..50 -> 47..1 */
+	int x = 64 + (int)(((int64_t) l->x * 3) >> 16);
+	int y = 47 - (int)(((int64_t) l->z * 15) >> 20);
+
+	*sx = x < 0 ? 0 : x > 127 ? 127 : x;
+	*sy = y < 0 ? 0 : y > 47 ? 47 : y;
+}
+
+/*===========================================================================*
+ *				logistic map				     *
+ *===========================================================================*/
+
+int64_t lg_r(int64_t lo, int64_t span, int col)
+{
+	return lo + span * col / (LG_COLS - 1);
+}
+
+uint64_t lg_column(int64_t r)
+{
+	int64_t x = LG_ONE / 3;		/* any start inside (0,1) */
+	uint64_t m = 0;
+	int i, k;
+
+	for (i = 0; i < 400; i++) {
+		x = (r * ((x * (LG_ONE - x)) >> 28)) >> 28;
+		if (x < 0) x = 0;
+		if (x >= LG_ONE) x = LG_ONE - 1;
+		if (i >= 300) {
+			k = (int)((x * LG_ROWS) >> 28);
+			m |= (uint64_t) 1 << (LG_ROWS - 1 - k);
+		}
+	}
+	return m;
+}
+
+void lg_zoom(int64_t *lo, int64_t *span, int64_t r, int zoom_in)
+{
+	int64_t s = zoom_in ? *span / 2 : *span * 2, l;
+
+	if (s > LG_RMAX - LG_RMIN) s = LG_RMAX - LG_RMIN;
+	if (s < 1024) s = 1024;			/* a column is still resolved */
+	l = r - s / 2;
+	if (l < LG_RMIN) l = LG_RMIN;
+	if (l + s > LG_RMAX) l = LG_RMAX - s;
+	*lo = l;
+	*span = s;
+}
+
+/*===========================================================================*
+ *				life					     *
+ *===========================================================================*/
+
+static uint64_t rotl1(uint64_t v) { return (v << 1) | (v >> 63); }
+static uint64_t rotr1(uint64_t v) { return (v >> 1) | (v << 63); }
+
+void life_clear(Life *l)
+{
+	int y;
+
+	for (y = 0; y < LIFE_H; y++) l->row[y] = 0;
+	l->gen = 0;
+}
+
+static void put(Life *l, int x, int y)
+{
+	l->row[(y + LIFE_H) % LIFE_H] |= (uint64_t) 1 << ((x + LIFE_W) % LIFE_W);
+}
+
+static void shape(Life *l, int ox, int oy, const char *const *rows, int n)
+{
+	int x, y;
+
+	for (y = 0; y < n; y++)
+		for (x = 0; rows[y][x]; x++)
+			if (rows[y][x] == '#') put(l, ox + x, oy + y);
+}
+
+void life_seed(Life *l, int kind, chaos_rng rng, void *ctx)
+{
+	static const char *const rpent[3] = { ".##", "##.", ".#." };
+	static const char *const acorn[3] = { ".#.....", "...#...", "##..###" };
+	static const char *const glid[3] = { ".#.", "..#", "###" };
+	int x, y;
+
+	life_clear(l);
+	switch (kind % LIFE_SEEDS) {
+	case 0:		/* soup: a cell in four */
+		for (y = 0; y < LIFE_H; y++)
+			for (x = 0; x < LIFE_W; x++)
+				if (rng && rng(ctx, 4) == 0) put(l, x, y);
+		break;
+	case 1:
+		shape(l, 31, 11, rpent, 3);
+		break;
+	case 2:
+		shape(l, 28, 11, acorn, 3);
+		break;
+	default:	/* two gliders on a collision course */
+		shape(l, 10, 3, glid, 3);
+		shape(l, 40, 16, glid, 3);
+		break;
+	}
+}
+
+void life_step(Life *l)
+{
+	uint64_t nx[LIFE_H];
+	int y;
+
+	for (y = 0; y < LIFE_H; y++) {
+		uint64_t a = l->row[(y + LIFE_H - 1) % LIFE_H];
+		uint64_t b = l->row[y];
+		uint64_t c = l->row[(y + 1) % LIFE_H];
+		/* the three above: a sum bit and a carry */
+		uint64_t al = rotl1(a), ar = rotr1(a);
+		uint64_t sa = al ^ a ^ ar;
+		uint64_t ca = (al & a) | (ar & (al ^ a));
+		uint64_t cl = rotl1(c), cr = rotr1(c);
+		uint64_t sc = cl ^ c ^ cr;
+		uint64_t cc = (cl & c) | (cr & (cl ^ c));
+		uint64_t bl = rotl1(b), br = rotr1(b);
+		uint64_t sb = bl ^ br, cb = bl & br;
+		/* ones: sa + sb + sc */
+		uint64_t o = sa ^ sb ^ sc;
+		uint64_t k = (sa & sb) | (sc & (sa ^ sb));
+		/* twos: ca + cb + cc + k, and the count is o + 2 * twos */
+		uint64_t u = ca ^ cb, ua = ca & cb;
+		uint64_t v = cc ^ k, va = cc & k;
+		uint64_t one = (u ^ v) & ~(ua | va | (u & v));
+
+		/* three neighbours (o, twos = 1): alive; two (not o): stays */
+		nx[y] = one & (o | b);
+	}
+	for (y = 0; y < LIFE_H; y++) l->row[y] = nx[y];
+	l->gen++;
+}
+
+int life_cell(const Life *l, int x, int y)
+{
+	return (int)((l->row[y] >> x) & 1);
+}
+
+int life_pop(const Life *l)
+{
+	int y, n = 0;
+	uint64_t v;
+
+	for (y = 0; y < LIFE_H; y++)
+		for (v = l->row[y]; v; v &= v - 1) n++;
+	return n;
+}

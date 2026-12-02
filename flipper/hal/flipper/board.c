@@ -2465,7 +2465,7 @@ static void sd_power_cycle(void)
  * step N, R1 0xNN)". */
 #define SD_FAIL(step, r1)	do { why = (step) << 8 | ((r1) & 0xFF); goto fail; } while (0)
 
-int hal_disk_init(void)
+static int sd_init_once(void)
 {
 	uint8_t ocr[4], csd[16];
 	uint32_t start, c_size;
@@ -2530,6 +2530,12 @@ int hal_disk_init(void)
 		c_size = ((uint32_t) (csd[7] & 0x3F) << 16)
 			| ((uint32_t) csd[8] << 8) | csd[9];
 		sd_nsectors = (c_size + 1) * 1024;
+		/* #577: a version 2 CSD is an SDHC/SDXC card, and those take
+		 * block addresses, whatever CMD8 (an answer garbled after a
+		 * reset of the CPU alone) and the CCS bit made of it: with
+		 * byte addresses every sector would have been multiplied by
+		 * 512, and a write would have landed in another partition. */
+		sd_block_addr = 1;
 	} else {				/* CSD version 1 */
 		uint32_t read_bl_len = csd[5] & 0x0F;
 		uint32_t c_size_mult = ((csd[9] & 0x03) << 1) | (csd[10] >> 7);
@@ -2547,6 +2553,28 @@ int hal_disk_init(void)
 fail:
 	sd_select(0);
 	return -why;
+}
+
+/* #577: after many resets of the CPU alone (the boot stage's card use
+ * among them) the 128 GB SDXC once answered the whole init as a version 1
+ * card: no CMD8, no CCS, a version 1 CSD (413 MB).  Byte addresses then
+ * sent every read elsewhere (root "invalid", a panic loop) and would have
+ * sent every write into another partition.  So a card that comes out as
+ * byte-addressed (SDSC) gets its power off and a second init, and the
+ * fresh power-up decides; a real SDSC card (up to 2 GB) says the same twice
+ * and costs about 0.4 s more at start. */
+int hal_disk_init(void)
+{
+	int r = sd_init_once();
+
+	if (r == 0 && !sd_block_addr) {
+		sd_ready = 0;
+		sd_select(0);
+		sd_power_cycle();
+		spi2_speed(SPI_DIV_SD_INIT);
+		r = sd_init_once();
+	}
+	return r;
 }
 
 uint32_t hal_disk_sectors(void)
@@ -3345,41 +3373,9 @@ int hal_dev(void)
 	return (boot_reg() & BOOT_DEV) != 0;
 }
 
-/* Flash erase accounting (R2b.11).  Backup registers, from the top (the
- * stock firmware uses the low ones; map in PORTING.md):
- *   BKP18R  0xA magic (4 bits), budget (8), cache pages erased today (8),
- *           the day (12 bits: RTC date, or days of uptime without an RTC)
- *   BKP17R  cache pages erased in all
- *   BKP16R  installed-region pages erased in all
- * In the battery domain: a reboot loop cannot reset today's budget. */
-#define FC_REG		(RTC->BKP18R)
-#define FC_MAGIC	0xA0000000u
-
-static unsigned fc_day(unsigned upday)
-{
-	uint32_t tr, dr;
-
-	if ((RCC->BDCR & RCC_BDCR_RTCEN) && (RTC->ISR & RTC_ISR_INITS)) {
-		tr = RTC->TR;			/* locks DR until it is read */
-		dr = RTC->DR;
-		(void) tr;
-		return (((dr >> 20 & 15) * 10 + (dr >> 16 & 15)) * 372
-			+ ((dr >> 12 & 1) * 10 + (dr >> 8 & 15)) * 31
-			+ (dr >> 4 & 3) * 10 + (dr & 15)) & 0xFFF;
-	}
-	return upday & 0xFFF;
-}
-
-static uint32_t fc_reg(unsigned upday)	/* today's word, renewed daily */
-{
-	uint32_t r = FC_REG, day = fc_day(upday);
-
-	if ((r & 0xF0000000u) != FC_MAGIC)
-		r = FC_MAGIC | (uint32_t) HAL_FC_BUDGET << 20 | day;
-	if ((r & 0xFFF) != day) r = (r & 0xFFF00000u) | day;	/* a new day */
-	return r;
-}
-
+/* Flash erase accounting (R2b.11): BKP16R counts the installed-region
+ * pages erased in all (map in PORTING.md).  BKP17R and BKP18R, which held
+ * the run-time text cache's count and daily budget, are free again. */
 static void bkp_set(volatile uint32_t *reg, uint32_t v)
 {
 	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
@@ -3456,47 +3452,18 @@ void hal_power_off(void)
 	}
 }
 
-int hal_fc_erase_ok(int cache, unsigned upday)
+void hal_flash_count(void)
 {
-	uint32_t r;
-
 	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
 	(void) RCC->APB1ENR1;
-	if (!cache) {
-		bkp_set(&RTC->BKP16R, RTC->BKP16R + 1);
-		return 1;
-	}
-	r = fc_reg(upday);
-	if ((r >> 12 & 0xFF) >= (r >> 20 & 0xFF)) {	/* spent */
-		if (r != FC_REG) bkp_set(&FC_REG, r);
-		return 0;
-	}
-	bkp_set(&FC_REG, r + (1u << 12));
-	bkp_set(&RTC->BKP17R, RTC->BKP17R + 1);
-	return 1;
+	bkp_set(&RTC->BKP16R, RTC->BKP16R + 1);
 }
 
-void hal_fc_counts(uint32_t *c, unsigned upday)
+uint32_t hal_flash_erased(void)
 {
-	uint32_t r;
-
 	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
 	(void) RCC->APB1ENR1;
-	r = fc_reg(upday);
-	c[0] = RTC->BKP17R;
-	c[1] = RTC->BKP16R;
-	c[2] = r >> 12 & 0xFF;
-	c[3] = r >> 20 & 0xFF;
-}
-
-void hal_fc_budget(unsigned pages, unsigned upday)
-{
-	uint32_t r;
-
-	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
-	(void) RCC->APB1ENR1;
-	r = fc_reg(upday);
-	bkp_set(&FC_REG, (r & ~0x0FF00000u) | (uint32_t) (pages & 0xFF) << 20);
+	return RTC->BKP16R;
 }
 
 /* /dev/mem ranges: SRAM1 and the SRAM2 parts MINIX uses (the rest may be
@@ -3669,17 +3636,10 @@ uint32_t hal_rtc_time(void)
 
 int hal_rtc_set(uint32_t t)
 {
-	uint32_t y, m, d, days = t / 86400, s = t % 86400, i, fc;
-	int today;
+	uint32_t y, m, d, days = t / 86400, s = t % 86400, i;
 
 	civil_from_days(days, &y, &m, &d);
 	if (!hal_rtc_ok() || y < 2000 || y > 2099) return -1;
-	/* R2b.11: setting the clock is not a new day for the cache's erase
-	 * budget (a jump there and back gave a fresh budget, #109): what
-	 * today spent moves to the new date.  A word of an older day is left,
-	 * so a day that really began meanwhile still starts afresh. */
-	fc = FC_REG;
-	today = (fc & 0xF0000000u) == FC_MAGIC && (fc & 0xFFF) == fc_day(0);
 	rtc_unlock();
 	RTC->ISR = 0xFFFFFFFF;			/* INIT: stops the calendar */
 	for (i = 0; i < 100000 && !(RTC->ISR & RTC_ISR_INITF); i++) ;
@@ -3689,10 +3649,6 @@ int hal_rtc_set(uint32_t t)
 	RTC->CR &= ~RTC_CR_FMT;			/* 24 hours */
 	RTC->ISR &= ~RTC_ISR_INIT;		/* runs from here */
 	rtc_lock();
-	if (today)	/* fc_day()'s number, from the date just set (the
-			 * shadow registers may still hold the old one) */
-		bkp_set(&FC_REG, (fc & ~0xFFFu)
-			| (((y - 2000) * 372 + m * 31 + d) & 0xFFF));
 	return 0;
 }
 
@@ -5498,14 +5454,9 @@ void hal_tone(unsigned hz, unsigned vol)
 
 
 /*
- * Internal flash: the program text cache (mm/fcache.c).
- *
- * The bottom 128 KB hold the system image (kernel, MM, FS, INIT: about
- * 64 KB now), the next 384 KB the cache, all far below the CPU2 radio stack
- * and FUS at the top of the 1 MB.  CPU2 is not started, so no semaphores
- * are needed (RM0434 3.3.8: with CPU2 running, PESD and the flash
- * semaphore would have to be respected).  The CPU stalls on flash reads
- * while a page is erased or written; the kernel masks interrupts.
+ * Internal flash: the installed programs (mm/finst.c).  Written only at
+ * install time; there is no run-time text cache.  The CPU stalls on flash
+ * reads while a page is erased or written.
  */
 #define FLASH_KEY1v	0x45670123u
 #define FLASH_KEY2v	0xCDEF89ABu
@@ -5522,8 +5473,7 @@ void hal_tone(unsigned hz, unsigned vol)
  *	0x08034000  shared libfuri + libapp (R2b.9)	  (the four libraries
  *	0x08042000  libble (16 KB)			   of the slot table
  *	0x08046000  libgui (8 KB)			   together 116 KB)
- *	0x08048000  installed programs (Phase 2b)	up to the cache
- *	...         run-time text cache			HAL_CACHE_SIZE
+ *	0x08048000  installed programs (Phase 2b)	up to the margin
  *	SFSA - 4 pages: a margin (it was 16 "for FUS": with a stack swap that
  *		    deletes first FUS needs none below SFSA, AN5185; stock
  *		    keeps none)
@@ -5533,12 +5483,10 @@ void hal_tone(unsigned hz, unsigned vol)
 #define HAL_LIBC_SIZE	0x1D000u	/* 116 KB, SHLIB_END - SHLIBC_BASE: the
 					 * four library slots (<minix/shlibc.h>);
 					 * the libraries are in minix.bin */
-#define HAL_CACHE_SIZE	0x20000u	/* 128 KB */
 #define GUARD_PAGES	4u
 /* T30b, changing CPU2's stack.  With FUS alone in CPU2's flash (the old
  * stack deleted) SFSA is FUS's own start, above every stack's install
- * address: seen from HAL_NOSTACK up.  Then there is no cache (it would be
- * laid where the new image goes) and the installed region is the one of
+ * address: seen from HAL_NOSTACK up.  Then the installed region is the one of
  * the BLE light stack, so MM sees no change; the image is written into
  * the radio window, HAL_RADIO_FLOOR .. SFSA.  With a stack installed the
  * window is the guard, which nothing of ours uses: a place to try the
@@ -5553,31 +5501,21 @@ void hal_flash_layout(uint32_t *l)
 	sfsa = FLASH_BASE + (FLASH->SFR & FLASH_SFR_SFSA) * HAL_FLASH_PAGE;
 	top = sfsa - GUARD_PAGES * HAL_FLASH_PAGE;
 	l[HAL_FL_SFSA] = sfsa;
-	if (sfsa < inst + GUARD_PAGES * HAL_FLASH_PAGE + HAL_CACHE_MIN
-							+ HAL_INST_MIN) {
-		/* no room: neither region is used */
+	if (sfsa < inst + GUARD_PAGES * HAL_FLASH_PAGE + HAL_INST_MIN) {
+		/* no room: the region is not used */
 		l[HAL_FL_INST] = l[HAL_FL_INST_SIZE] = 0;
-		l[HAL_FL_CACHE] = l[HAL_FL_CACHE_SIZE] = 0;
 		l[HAL_FL_ROM] = l[HAL_FL_ROM_SIZE] = 0;
 		return;
 	}
 	l[HAL_FL_ROM] = inst + HAL_ROM_OFF;
 	l[HAL_FL_ROM_SIZE] = HAL_ROM_SIZE;
 	if (sfsa >= HAL_NOSTACK) {		/* FUS alone: see above */
-		l[HAL_FL_CACHE] = l[HAL_FL_CACHE_SIZE] = 0;
 		l[HAL_FL_INST] = inst;
 		l[HAL_FL_INST_SIZE] = HAL_RADIO_FLOOR - inst;
 		return;
 	}
-	{	/* nominally 128 KB; less where there is no room (#510) */
-		uint32_t cb = top - HAL_CACHE_SIZE;
-
-		if (cb < inst + HAL_INST_MIN) cb = inst + HAL_INST_MIN;
-		l[HAL_FL_CACHE] = cb;
-		l[HAL_FL_CACHE_SIZE] = top - cb;
-	}
 	l[HAL_FL_INST] = inst;
-	l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - inst;	/* the cache gives way (#510) */
+	l[HAL_FL_INST_SIZE] = top - inst;	/* all of it: no run-time cache */
 }
 
 /* Whether [addr, addr+len) is in the radio window (no table: small). */
@@ -5594,15 +5532,6 @@ int hal_flash_radio_ok(uint32_t addr, uint32_t len)
 uint32_t hal_rom_base(void)
 {
 	return FLASH_BASE + HAL_SYS_IMAGE + HAL_LIBC_SIZE + HAL_ROM_OFF;
-}
-
-void hal_flash_region(uint32_t *base, uint32_t *size)
-{
-	uint32_t l[HAL_FL_N];
-
-	hal_flash_layout(l);
-	*base = l[HAL_FL_CACHE];
-	*size = l[HAL_FL_CACHE_SIZE];
 }
 
 uint32_t hal_flash_sr;			/* SR of the last failure, for the log */
@@ -5730,15 +5659,12 @@ static void flash_done(void)
 	FLASH->ACR |= acr;
 }
 
-static int flash_ok(uint32_t addr, unsigned len)	/* cache, installed */
+static int flash_ok(uint32_t addr, unsigned len)	/* installed region */
 {
 	uint32_t l[HAL_FL_N];
 
 	if (hal_flash_radio_ok(addr, len)) return 1;	/* the kernel asked */
 	hal_flash_layout(l);
-	if (addr >= l[HAL_FL_CACHE] && len <= l[HAL_FL_CACHE_SIZE]
-			&& addr - l[HAL_FL_CACHE] <= l[HAL_FL_CACHE_SIZE] - len)
-		return 1;
 	return addr >= l[HAL_FL_INST] && len <= l[HAL_FL_INST_SIZE]
 		&& addr - l[HAL_FL_INST] <= l[HAL_FL_INST_SIZE] - len;
 }

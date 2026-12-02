@@ -37,4 +37,8 @@ pkg        12544
 # 2026-11-27: 14848 -> 15360: scanf_tests (sscanf checks, 552 B).
 m2test     15360
 gzupdate   14592
-total      738560
+# 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
+# the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
+# egin?") plus this PR's subghz ocode; no single program crossed its own
+# line, only the sum of all of them did.
+total      740096

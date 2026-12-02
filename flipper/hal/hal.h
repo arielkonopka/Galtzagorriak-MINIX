@@ -462,27 +462,23 @@ int hal_disk_discard(uint32_t first, uint32_t last);
 int hal_disk_erase(uint32_t first, uint32_t last);
 void hal_disk_nap(void);
 
-/* Internal flash for the program text cache (mm/fcache.c): a region of
- * whole pages that only the cache uses.  The kernel calls these with
- * interrupts masked and the MPU off.  len and dst must be multiples of 8
- * (double-word programming).  Return 0 on success, -1 on error. */
+/* Internal flash for the installed programs (mm/finst.c): a region of
+ * whole pages that only installs write (there is no run-time text cache
+ * any more).  The kernel calls these with interrupts masked and the MPU
+ * off.  len and dst must be multiples of 8 (double-word programming).
+ * Return 0 on success, -1 on error. */
 #define HAL_FLASH_PAGE	4096
 int hal_random(uint32_t *w);		/* hardware RNG: 0, or -1 on error */
 extern uint32_t hal_disk_errors;	/* transfers retried (CRC, timeout) */
 extern unsigned hal_disk_mhz;		/* bus clock for disk data */
-void hal_flash_region(uint32_t *base, uint32_t *size);	/* the text cache */
 /* The whole layout (Phase 2b): l[HAL_FL_N] */
-enum { HAL_FL_SFSA, HAL_FL_INST, HAL_FL_INST_SIZE, HAL_FL_CACHE,
-       HAL_FL_CACHE_SIZE, HAL_FL_ROM, HAL_FL_ROM_SIZE, HAL_FL_N };
+enum { HAL_FL_SFSA, HAL_FL_INST, HAL_FL_INST_SIZE, HAL_FL_ROM,
+       HAL_FL_ROM_SIZE, HAL_FL_N };
 /* The default settings image (/dev/rom, spec L.2): at a fixed place, right
  * after the installed region's two directory pages, so that make
  * base-flash can put it there; installs never use those pages. */
 #define HAL_ROM_OFF	(2 * 4096u)
 #define HAL_ROM_SIZE	(32 * 1024u)
-/* The installed region reaches up to this far below the cache's end: the
- * cache (nominally HAL_FL_CACHE_SIZE) gives way to programs installed
- * above its start, never below this much (#510, MM fc_take()). */
-#define HAL_CACHE_MIN	(32 * 1024u)
 #define HAL_INST_MIN	(HAL_ROM_OFF + HAL_ROM_SIZE)	/* the directories and
 					 * /dev/rom: the least region */
 uint32_t hal_rom_base(void);	/* the same, without the layout table */
@@ -491,20 +487,11 @@ int hal_flash_radio_ok(uint32_t addr, uint32_t len);	/* T30b */
 /* /dev/mem and /dev/kmem: how many of the len bytes from addr can be read
  * (write: written) without a bus fault; 0: none (outside every range). */
 uint32_t hal_mem_span(uint32_t addr, uint32_t len, int write);
-/* Flash erase accounting (R2b.11), kept in RTC backup registers (no RAM):
- * hal_fc_erase_ok() is asked before every erase, cache = 1 for the
- * run-time cache (0: installed programs); it counts the erase and says 0
- * when today's cache budget is spent.  hal_fc_counts(): c[0] cache pages
- * erased in all, c[1] installed, c[2] cache today, c[3] the budget.
- * hal_fc_budget(): set the daily budget (0-255 pages).  upday: days of
- * uptime, the day when the RTC is not running. */
-int hal_fc_erase_ok(int cache, unsigned upday);
-void hal_fc_counts(uint32_t *c, unsigned upday);
-void hal_fc_budget(unsigned pages, unsigned upday);
-#define HAL_FC_BUDGET	128	/* only until /etc/rc sets it: the value to
-				 * change is fcache_budget in
-				 * rootfs/etc/rc.conf (128 while the system is
-				 * developed, 5 for daily use later) */
+/* Flash erase accounting (R2b.11): hal_flash_count() counts one erase of
+ * the installed region (an RTC backup register, no RAM);
+ * hal_flash_erased() is the total, for the M2 flash budget ratchet. */
+void hal_flash_count(void);
+uint32_t hal_flash_erased(void);
 int hal_flash_erase(uint32_t page_addr);
 int hal_flash_write(uint32_t dst, const void *src, unsigned len);
 extern uint32_t hal_flash_sr;	/* status of the last failure */

@@ -72,8 +72,10 @@ same files, without the directories):
 
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
-come from their packages. The build stops if they would not fit the 352 KB that the flash has for
-programs with the full BLE stack. Everything else runs from the card (RAM, or the text cache).
+come from their packages. The build stops if they would not fit the 384 KB that the flash has for
+programs with the full BLE stack (348 KB are used, so about 36 KB are left for `pkg flash`).
+Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
+section 7).
 
 Always use `card.img`, `minix-base.bin` and `base_X.Y.tar` **from the same build**. The
 programs on the card use the C library in the flashed image (one copy for all of them), and they
@@ -282,6 +284,39 @@ again (1 s apart, up to 10 s) before they give up. While a subshell of yours run
 background (for example `( ... ) &`), the shell cannot wait this way: it says
 `NAME: no memory to start it` at once; run the command again a moment later.
 
+### Programs in flash and in RAM
+
+A program runs in one of two ways:
+
+- **From internal flash**, in place: only its data takes RAM, every copy of it shares the code, it
+  starts without reading the card, and it can be swapped and parked. These are the programs built
+  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `alarm`,
+  `remind`, `timed`, ...) and the ones root puts there: `pkg flash /usr/bin/NAME` (and
+  `pkg unflash` to take one out), or a package installed with `pkg install --flash`.
+- **From RAM**: everything else. Its code is read from the card each time it starts and takes RAM
+  as long as it runs, once per running copy. It cannot be swapped or parked, and it does not start
+  when the card is out.
+
+The internal flash is written **only when you install something** (`pkg flash`,
+`pkg install --flash`, an update). Nothing writes it while the system runs: the run-time text
+cache, which used to copy a program into flash by itself after its third run, is gone (the
+user's decision, 2026-12-02: no needless writes to a memory that cannot be replaced). So a program
+you use often no longer gets faster by itself: if you want it in flash, say so with `pkg flash`.
+`free -v` shows how much room is left (`installed programs: N, used of total KB`), and so does
+Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
+budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
+
+What changes in daily use: a large program that is not in flash (`nfc`, `infrared`, `mined`)
+takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
+With a second large app or a long pipeline in a USB session beside it, a start can be refused:
+the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close
+something, or put the large program in flash.
+
+After flashing this firmware over an older card: if the first boot says
+`fsck: no memory to start it` and `reboot fsck`, restart once. The card's old `/etc/rc` checked
+the card before it bound `fsck` to its code in flash; the base package (6.37 or later) repairs the
+file (`base: /etc/rc now binds fsck before the first check`).
+
 ### Backing up your files
 
 Your files live in `/home` on the SD card. Before anything that rewrites the card (a new card
@@ -333,7 +368,8 @@ older build: flash `minix-base.bin` (not only `minix.bin`), rewrite the card wit
 of the same build (6.1 or later), and install again whatever you had put in flash with `pkg flash`.
 `pkg` refuses an older package with "needs ABI 3". A build in your own tree needs `make clean`
 once: the program stubs are not rebuilt when only a library's address changes. Do this once, together
-with the first build that has the text cache change (it reaches into the cache's old room).)
+with the first build that has the text cache change (it reaches into the cache's old room).
+The cache itself is gone since 2026-12-02; its last 32 KB went to the installed programs.)
 
 (Since the shared libfuri + libapp, issue #201, the programs installed in internal flash start
 32 KB later, at `0x08048000`. Coming from an older build, flash `minix-base.bin` (not only

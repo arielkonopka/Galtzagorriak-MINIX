@@ -19,8 +19,10 @@
 #define RD_INST_RSV	(2 * RD_PAGE + 32 * 1024UL)	/* its directory
 					 * pages and /dev/rom (HAL_ROM_OFF,
 					 * HAL_ROM_SIZE): never given away */
-#define RD_CACHE	0x20000UL	/* the text cache, 128 KB */
-#define RD_CACHE_MIN	0x8000UL	/* R2b.1a: at least 32 KB of it */
+#define RD_SLOT_ROOM	0x8000UL	/* R2b.1a: a stack leaves at least
+					 * 32 KB for programs above the
+					 * reserved pages (it was the least
+					 * run-time text cache; same slots) */
 
 #define RD_NAME		24		/* longest name + 1 */
 #define RD_NOTE		48
@@ -63,15 +65,13 @@ struct rd_layout {
   unsigned long guard;		/* sfsa - 4 pages: nothing of ours above */
   unsigned long slot;		/* lowest stack address on the card, or 0 */
   unsigned long inst, inst_end;	/* installed programs */
-  unsigned long cache, cache_end;	/* run-time text cache, = guard */
 };
 
 /* Lay out flash for SFSA sfsa and radio slot slot (0: none).  -1 when
- * sfsa leaves no room (neither region used), else 0.  The installed
- * region may reach min(guard - 32 KB, slot); the cache (nominally 128 KB,
- * #510) starts above the programs actually installed, so the space in the
- * slot is used while a smaller stack runs and a swap destroys only cache
- * entries.  cache here is the least cache: the 32 KB below the guard. */
+ * sfsa leaves no room (the region is not used), else 0.  The installed
+ * region reaches min(guard, slot): nothing is installed in the slot, so a
+ * swap to the bigger stack destroys no program.  (There is no run-time
+ * text cache any more.) */
 int rd_layout(unsigned long sfsa, unsigned long slot, struct rd_layout *l);
 
 /* Whether a flash record [addr, addr+len) is dead after a swap (at or
@@ -81,7 +81,7 @@ int rd_dead(const struct rd_layout *l, unsigned long addr, unsigned long len);
 /* The slot an image at addr would need, checked against R2b.1a: the
  * stack installed there keeps the base system, libc, launcher and the
  * installed region's reserved pages below it, plus the 4-page guard and
- * the 32 KB minimum cache.  0 or RD_ESLOTLOW / RD_ESLOTHIGH. */
+ * 32 KB for programs.  0 or RD_ESLOTLOW / RD_ESLOTHIGH. */
 int rd_slot_ok(unsigned long addr);
 
 /* The slot of a set of addresses: the lowest, or 0 for none. */

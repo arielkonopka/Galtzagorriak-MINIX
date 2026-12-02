@@ -41,10 +41,10 @@ Call numbers are in `include/minix/callnr.h` (`NCALLS` is 77). Port additions so
 | 0 | free total, largest hole, the hole list | `free` |
 | `MI_KSTACKS` | kernel and server stack high-water marks | `free -k` |
 | `MI_TRACE` | report unused `chmem` at exit (root) | `free -t` |
-| `MI_FCACHE` | flash text cache and installed-region summary | `free -v` |
+| `MI_FCACHE` | installed-region summary (the cache fields are 0) | `free -v` |
 | `MI_INSTALL` | install, flash, bind programs; one step per call (root) | `pkg` |
 | `MI_RESET` | cause of the last reset | `ver` |
-| `MI_FCBUDGET` | run-time cache erase budget and counters (setting it: root) | `pkg budget` |
+| `MI_FCBUDGET` | pages erased by installs (the budget is gone, its fields are 0) | `pkg budget` |
 | `MI_MEMTEST` | test one free 4 KB block of RAM in place, March C− (root; R7b.3.1): `MT_PASS`, `MT_FAIL` (+ address), `MT_INUSE`, `MT_OWNED` | selftest `memory` |
 
 This MINIX has no `svrctl`, so MM settings go through here. A new MM control is a new `MI_*`

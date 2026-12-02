@@ -10,7 +10,7 @@ each decision; this chapter is the map.
 |---|---|
 | `src/kernel/` | the MINIX 2.0 kernel: `proc.c` (IPC, scheduling), `system.c` (kernel calls), `clock.c`, `tty.c`, `memory.c` (`/dev/mem`, `/dev/rom`, `/dev/random`, ...), `table.c` (the task table). PC drivers are still there but not built. |
 | `src/kernel/arm/` | everything ARM-specific: `mpx.S` (entry/exit, SVC, PendSV), `klib.c` (boot, interrupts, MPU, faults, flash, ms timer, Stop2), `shadow.c` + `flip.S` (fork shadows), `cons.c` (console), `disk.c` (SD card task), `flipdev.c` (the Flipper device task), `lat.c` (latency trace) |
-| `src/mm/` | the memory manager: processes, `fork`/`exec`/`exit`, signals; plus `fcache.c` (run-time text cache) and `finst.c` (installed programs) |
+| `src/mm/` | the memory manager: processes, `fork`/`exec`/`exit`, signals; plus `finst.c` (installed programs in flash) |
 | `src/fs/` | the file server: MINIX V2 file system, pipes, devices |
 | `src/lib/` | libc; `src/lib/arm/rts/` has the ARM start-up and assembly (`crtso.S`, `_sendrec.S`, `memops.S`, `_vfork.S`) |
 | `src/commands/` | the MINIX commands (`simple/`, `sh/`, `mined/`, ...) |
@@ -146,20 +146,13 @@ Kernel RAM +8 B.
 | libble, from `0x08042000`, ≤ 16 KB | DFU only | the BLE code the BLE programs share (`minix.bin`; slot 2 of `<minix/shlibc.h>`) |
 | libgui, from `0x08046000`, ≤ 8 KB | DFU only | `gui/gui.c`: drawing, fonts, keys, for the GUI programs (`minix.bin`; slot 3) |
 | installed region, from `0x08048000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
-| run-time text cache, up to 128 KB (at least 32 KB) | MM in the background | texts of programs run often, within a daily erase budget; it starts above the highest installed program and gives way to new installs (`fc_take()`, #510) |
 | guard pages, then the radio stack and FUS | never | the top of flash, from `SFSA` (read from `FLASH->SFR` at boot) |
 
-`hal_flash_layout()` computes the regions at boot. The installed region reaches up to
-`HAL_CACHE_MIN` (32 KB) below the cache's end, so it overlaps the cache's nominal 128 KB. MM
-settles the overlap: at boot `fc_init()` starts the cache at `max(nominal start, end of the highest
-installed text)` (`in_top()`), and `in_install()` calls `fc_take(end)` before it writes a run that
-reaches into the cache: the start of the cache's text area moves to the page after the run. The
-cache's two directory pages are at the END of its region (since #510), so nothing is erased or
-formatted, and the records above the new start stay valid; the records below it are no longer live
-(`IN_REG`). A cached text that a process is running below the new start gives `EBUSY`. `tools/radioslot.py cache` tests it in QEMU. The kernel refuses writes outside the two
-writable regions and inside the ROM image (`EROFS`). Every erase is counted in RTC backup
-registers (`free -v`). Erases run with interrupts enabled; the CPU simply stalls on fetches for
-about 22 ms per page.
+`hal_flash_layout()` computes the regions at boot. The installed region reaches from
+`0x08048000` up to the guard pages below `SFSA`. There is no run-time text cache (removed
+2026-12-02, the user's decision): `exec` only looks a program up in the installed region
+(`in_lookup()`, by device, inode and ctime) and otherwise loads its text into RAM; it never
+writes flash. MM's one flash job (`mjob`, `src/mm/type.h`) belongs to `finst.c` alone.
 
 **The shared libc** (`<minix/shlibc.h>`, `tools/mkshlibc.py`, `ld/shlibc.ld`). The libc members
 are linked once at a fixed address, `SHLIBC_BASE`; the image starts with a header (magic, ABI,
@@ -218,8 +211,7 @@ flash write. MINIX uses them from the top; the stock firmware uses the low ones 
 | Register | Use |
 |---|---|
 | BKP19R | "GZ" magic, dev-mode bit, cause of the last reset |
-| BKP18R | run-time cache erase budget: budget, pages erased today, the day |
-| BKP17R | run-time cache pages erased in all |
+| BKP18R, BKP17R | free (they held the run-time cache's budget and count) |
 | BKP16R | installed-region pages erased in all |
 | BKP15R | backlight: brightness, idle timeout, dimming state |
 
@@ -230,7 +222,7 @@ A new user of a backup register adds a row here and in `PORTING.md`.
 A quick list for people who know the original:
 
 - the kernel and most program text execute from flash; programs are PIC and get relocated by MM;
-- `vfork`, a flash text cache, an installed-program region, a ROM settings image (`/dev/rom`,
+- `vfork`, an installed-program region, a ROM settings image (`/dev/rom`,
   `cfopen`);
 - SHA-256 password hashes, a hardware `/dev/random`, many security fixes (spec Phase 1, the
   modernisation report);

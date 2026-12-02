@@ -533,6 +533,75 @@ static void heredoc_tests(void)
 	(void) unlink("/tmp/hd.sh");
 }
 
+/* #496: ed died with a memory fault on the device editing /etc/rc: its heap
+ * (one malloc per line) and stack did not fit in the 10 KB it had; a file
+ * insert error, then a fault.  /etc/rc is 6 KB and 150 lines. */
+static void ed_rc_test(void)
+{
+	static const char script[] = "/pkg bind/a\nnew line\n.\nw\nq\n";
+	pid_t pid;
+	int st = -1, ok, fd;
+	long n = -1;
+	char b2[200];
+
+	(void) unlink("/tmp/edrc");
+	ok = (fd = creat("/tmp/eds", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "-c",
+		  "cp /etc/rc /tmp/edrc; ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1;"
+		  " grep 'new line' /tmp/edrc >/dev/null",
+		  (char *) NULL);
+		_exit(99);
+	}
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	if ((fd = open("/tmp/edo", O_RDONLY)) >= 0) {
+		n = read(fd, b2, sizeof b2 - 1);
+		close(fd);
+	}
+	if (n < 0) n = 0;
+	b2[n] = 0;
+	if (!ok || strstr(b2, "error") != NULL)
+		printf("ed496: st=0x%x out=[%s]\n", st, b2);
+	check(ok && strstr(b2, "error") == NULL,
+		"ed: inserts a line into /etc/rc (6 KB, 150 lines) (#496)");
+	(void) unlink("/tmp/edrc");
+	(void) unlink("/tmp/eds");
+	(void) unlink("/tmp/edo");
+}
+
+/* #567: ": > FILE" crashed the shell (a NULL name in the "cannot redirect"
+ * message).  ":" with redirections now runs, and the standard files come back. */
+static void sh_colon_test(void)
+{
+	pid_t pid;
+	int st, fd, ok;
+	char buf[8];
+	struct stat sb;
+
+	(void) unlink("/tmp/c567a");
+	(void) unlink("/tmp/c567b");
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "-c",
+			": > /tmp/c567a; echo after > /tmp/c567b", (char *) NULL);
+		_exit(99);
+	}
+	ok = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	ok = ok && stat("/tmp/c567a", &sb) == 0 && sb.st_size == 0;
+	buf[0] = 0;
+	fd = open("/tmp/c567b", O_RDONLY);
+	if (fd >= 0) { (void) read(fd, buf, 6); close(fd); }
+	check(ok && memcmp(buf, "after", 5) == 0,
+		"sh: ': > FILE' makes an empty file and does not kill the shell");
+	(void) unlink("/tmp/c567a");
+	(void) unlink("/tmp/c567b");
+}
+
 /* Review of the original MINIX code, 2026-11-28, part 2: errors of FS and
  * MM that a program without privileges could reach.  Each check fails
  * (or waits for its alarm) with the code as it was.
@@ -2957,22 +3026,6 @@ static pid_t filler(int ms, int ready)
 	_exit(0);
 }
 
-/* The run-time cache's erase budget (R2b.11): set it (>= 0; 0: no
- * caching), return the one before.  The pkg test runs pkg, tar, sh and
- * sleep more than twice: cached, they would erase flash pages the M2
- * budget does not have. */
-static long fc_budget(int pages)
-{
-	message m;
-	struct fccount fc;
-
-	m.m1_p1 = (char *) &fc;
-	m.m1_i1 = pages;
-	m.m1_i2 = MI_FCBUDGET;
-	if (_syscall(MM, MEMINFO, &m) < 0) return -1;
-	return (long) fc.budget;
-}
-
 /* ACS.2 (spec S.10, T33a part 3): gzupdate check on the ACS.1 files of
  * tools/updatetest.py (/lib/gzu, tools/gzucases.py): the good one shows
  * the window text, each bad one prints one line and exits 1, and nothing
@@ -3092,7 +3145,6 @@ static void __attribute__((noinline)) pkg_tests(void)
 	int fd, st, i, ok, before, started = 0, bad = 0, s0, s1;
 	pid_t f, f2;
 
-	fc_budget(0);
 	mkdir(pk.var, 0755);
 	mkdir(pk.varpkg, 0755);
 	mkdir(pk.info, 0755);
@@ -3179,9 +3231,6 @@ static void __attribute__((noinline)) pkg_tests(void)
 	unlink(pk.tar);
 	unlink(pk.ran);
 	unlink(pk.err);
-	/* The budget stays 0: MM copies a program to the cache in the
-	 * background, after its 3rd run - it would still do so for pkg,
-	 * tar, sh and sleep if the budget came back now. */
 }
 
 /* What the window's two pipes cost on the card (s0: the counter now):
@@ -4235,7 +4284,9 @@ int main(int argc, char **argv)
 	gzupdate_test();
 	flash_mark();
 	pkg_tests();
-	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
+	heredoc_tests();
+	ed_rc_test();
+	sh_colon_test();
 	origfs_tests();
 	origlibc_tests();
 	shtest_tests();		/* runs sh: after pkg_tests, as heredoc_tests */

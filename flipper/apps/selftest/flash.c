@@ -8,7 +8,7 @@
  * makes it read-only for everyone), so no kernel or MM help is needed
  * beyond MEMINFO's region addresses.
  *
- * Cells: filled pass, cross fail, frame free, dots cache, hatched system
+ * Cells: filled pass, cross fail, frame free, hatched system
  * or CPU2, two dots a directory page.
  */
 #include <lib.h>
@@ -34,7 +34,7 @@ struct inrec {				/* as mm/finst.c */
 	unsigned long addr, size, id, ctime, seq, flags, dead0, dead1;	/* timecheck: ok (MM's ftime32_t) */
 };
 
-enum { C_NONE, C_PASS, C_FAIL, C_FREE, C_CACHE, C_SYS, C_DIR };
+enum { C_NONE, C_PASS, C_FAIL, C_FREE, C_SYS, C_DIR };
 static unsigned char st[NPAGE];
 static unsigned long FLASH;	/* 0x08000000 on the Flipper; QEMU's differs */
 static int gui;
@@ -117,7 +117,6 @@ static void cell(int p)
 	case C_PASS: gui_fill(x, y, x + 6, y + 1, 1); break;
 	case C_FAIL: gui_fill(x, y, x + 6, y + 1, 1);
 		gui_pixel(x + 2, y, 0); gui_pixel(x + 4, y + 1, 0); break;
-	case C_CACHE: gui_pixel(x + 1, y, 1); gui_pixel(x + 5, y + 1, 1); break;
 	case C_SYS: gui_hline(x, x + 6, y, 1); break;
 	case C_DIR: gui_pixel(x + 1, y, 1); gui_pixel(x + 5, y, 1);
 		gui_hline(x, x + 6, y + 1, 1); break;
@@ -179,8 +178,7 @@ int main(int argc, char **argv)
 	for (p = 0; p < NPAGE; p++) {
 		a = FLASH + p * PAGE;
 		st[p] = a < fi.inst_base ? C_SYS
-			: a < fi.inst_base + fi.inst_size ? C_FREE
-			: a < fi.sfsa ? C_CACHE : C_SYS;
+			: a < fi.inst_base + fi.inst_size ? C_FREE : C_SYS;
 	}
 	h0 = (unsigned long *) fi.inst_base;
 	h1 = (unsigned long *) (fi.inst_base + PAGE);

@@ -125,8 +125,8 @@ free -t off
 free -v                 # free RAM, the largest hole, and the holes one by one
 ```
 
-Set `CHMEM_tally` to what was used plus about 2 KB. `free -v` also shows the flash text cache
-and the installed region, so you can see whether your program's text is in flash.
+Set `CHMEM_tally` to what was used plus about 2 KB. `free -v` also shows the
+installed region, so you can see whether your program's text is in flash.
 
 ## 2.6 Trying it in QEMU
 

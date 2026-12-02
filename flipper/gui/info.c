@@ -84,8 +84,7 @@ static void flash_page(void)
 		sprintf(line, "installed %d: %lu of %lu KB", fi.inst_entries,
 			fi.inst_used / 1024, fi.inst_size / 1024);
 		gui_center(12, line, 0);
-		sprintf(line, "cache %d: %lu of %lu KB", fi.entries,
-			fi.used / 1024, fi.size / 1024);
+		sprintf(line, "free %lu KB", (fi.inst_size - fi.inst_used) / 1024);
 		gui_center(22, line, 0);
 		sprintf(line, "CPU2 from %08lx", fi.sfsa);
 		gui_center(42, line, 0);
@@ -94,7 +93,7 @@ static void flash_page(void)
 	m.m1_i1 = -1;
 	m.m1_i2 = MI_FCBUDGET;
 	if (_syscall(MM, MEMINFO, &m) == 0) {
-		sprintf(line, "erased today %lu of %lu", fc.today, fc.budget);
+		sprintf(line, "pages erased %lu", fc.inst_erased);
 		gui_center(32, line, 0);
 	}
 }
@@ -129,7 +128,10 @@ int main(void)
 		} else if (page == 1) card_page();
 		else if (page == 2) ram_page();
 		else flash_page();
-		sprintf(line, "<> %d/%d  BACK", page + 1, NPAGE);
+		/* the galtzagorriak's question, under the system's facts
+		 * (the user, 2026-12-01): "what to do?" */
+		sprintf(line, "%s<> %d/%d  BACK", page == 0 ? "Zer egin?  " : "",
+			page + 1, NPAGE);
 		gui_center(54, line, 0);
 		gui_flush();
 		/* the uptime ticks: redraw every second (the key read gives

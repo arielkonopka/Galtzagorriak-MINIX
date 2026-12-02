@@ -1,7 +1,7 @@
 /* radio - the CPU2 stack images on the SD card (spec R16.0.2, R2b.1a;
  * task T30a, issue #388).
  *
- *	radio			flash layout: SFSA, programs, cache, slot
+ *	radio			flash layout: SFSA, programs, slot
  *	radio list [-F X.Y.Z]	the images in /home/flipper/radio, checked
  *	radio add [-F X.Y.Z] NAME|DIR
  *				(root) check /home/flipper/radio/NAME (manifest,
@@ -575,15 +575,13 @@ static int status(void)
 	m.m1_p1 = (char *) &fi;
 	m.m1_i2 = MI_FCACHE;
 	if (_syscall(MM, MEMINFO, &m) == 0) {
-		printf("CPU2 flash from 0x%08lX; programs 0x%08lX %lu KB, "
-		       "cache 0x%08lX\n", fi.sfsa, fi.inst_base,
-		       fi.inst_size / 1024, fi.cache_base);
+		printf("CPU2 flash from 0x%08lX; programs 0x%08lX %lu KB\n",
+		       fi.sfsa, fi.inst_base, fi.inst_size / 1024);
 		/* QEMU's flash is at 0: show ST addresses */
 		if (fi.sfsa < RD_FLASH) fi.sfsa += RD_FLASH;
 		if (rd_layout(fi.sfsa, slot, &l) == 0)
 			printf("with the slot (R2b.1a): programs up to "
-			       "0x%08lX, cache 0x%08lX-0x%08lX\n",
-			       l.inst_end, l.cache, l.cache_end);
+			       "0x%08lX\n", l.inst_end);
 	}
 #else
 	(void) l;

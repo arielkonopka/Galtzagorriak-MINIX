@@ -1,12 +1,31 @@
 /* subghz - Sub-GHz remotes: receive, decode, send (Galtzagorriak MINIX,
  * spec Phase 9 "Sub-GHz CLI", R8.2, devguide 6.10; issue #302)
  *
- * Usage:	subghz rx FREQ [-v]	listen at FREQ Hz; one line per decoded
+ * Usage:	subghz rx FREQ [-v] [-o OUT]
+ *					listen at FREQ Hz; one line per decoded
  *					packet: "Protocol 24bit Key:6AB234"
  *					(-v: also the protocol's own text, as
- *					stock's CLI prints it); Ctrl-C ends
+ *					stock's CLI prints it); Ctrl-C ends.
+ *					-o OUT: save the first decoded packet
+ *					as a key file (stock's own serialize,
+ *					so a BFT/Erreka/Monarch/Phantom_Hiland/
+ *					Dea_Mio seed is kept with it, as the
+ *					keeloq decoder already writes it) and
+ *					stop; issue #424 item 3 (Seed capturer)
  *		subghz decode FILE [-v]	the same for a .sub RAW capture
  *		subghz rawinfo FILE	"RAW N values, T us" of a RAW capture
+ *		subghz ocode FREQ [-v] [-o OUT]
+ *					listen for a Nice O-Code certificate
+ *					(20 held repeats; Nice's own app):
+ *					feeds only the Nice FloR-S decoder,
+ *					never resetting it between packets
+ *					(unlike rx, which resets every decoder
+ *					after each one and so never lets this
+ *					protocol's own cross-repeat state
+ *					resolve); each repeat prints again,
+ *					-o OUT overwrites OUT with the latest
+ *					state each time, so Ctrl-C once the
+ *					repeats look settled; issue #424 item 4
  *		subghz rec FREQ FILE [-t DBM] [-s SEC] [-n SAMPLES]
  *					record a RAW capture (stock's Read RAW):
  *					streamed to FILE, only while the RSSI
@@ -53,6 +72,7 @@
 #include <sgedit.h>
 #include <sgrec.h>
 #include <subghz/registry.h>
+#include <subghz/protocols/nice_flor_s.h>
 #include <lib/flipper_format/flipper_format.h>
 
 #define FRAME 512		/* durations per read or write */
@@ -72,10 +92,11 @@ static void onsig(int sig)
 static int usage(void)
 {
 	fprintf(stderr,
-		"Usage: subghz rx FREQ [-v]\n"
+		"Usage: subghz rx FREQ [-v] [-o OUT]\n"
 		"       subghz decode FILE [-v]\n"
 		"       subghz edit IN OUT trim|cut T0 T1\n"
 		"       subghz rawinfo FILE\n"
+		"       subghz ocode FREQ [-v] [-o OUT]\n"
 		"       subghz rec FREQ FILE [-t DBM] [-s SEC] [-n SAMPLES]\n"
 		"       subghz tx KEY FREQ TE REPEAT\n"
 		"       subghz tx_from_file FILE [REPEAT]\n"
@@ -144,6 +165,31 @@ static void untune(void)
 
 /* ---- receive ---- */
 
+/* `rx -o OUT`: save the next decoded packet as a key file, then stop (set
+ * by cmd_rx, cleared here once used so one capture writes at most once). */
+static const char *save_to;
+static unsigned long save_hz;
+
+static void save_packet(SubGhzProtocolDecoderBase *d)
+{
+	FlipperFormat *ff = flipper_format_string_alloc();
+	SubGhzRadioPreset preset;
+
+	preset.name = furi_string_alloc_set("AM650");
+	preset.frequency = (uint32_t) save_hz;
+	preset.data = NULL;
+	preset.data_size = 0;
+	if (subghz_protocol_decoder_base_serialize(d, ff, &preset) == SubGhzProtocolStatusOk
+	    && flipper_format_save(ff, save_to))
+		printf("Saved to %s\n", save_to);
+	else
+		bad(save_to, "could not serialize or write it");
+	furi_string_free(preset.name);
+	flipper_format_free(ff);
+	save_to = NULL;
+	stop = 1;
+}
+
 static void on_packet(SubGhzReceiver *r, SubGhzProtocolDecoderBase *d,
 	void *ctx)
 {
@@ -160,6 +206,7 @@ static void on_packet(SubGhzReceiver *r, SubGhzProtocolDecoderBase *d,
 	fflush(stdout);
 	furi_string_free(s);
 	packets++;
+	if (save_to != NULL) save_packet(d);
 	subghz_receiver_reset(r);
 }
 
@@ -202,9 +249,30 @@ static void fl_feed(bool level, uint32_t dur)
 	}
 }
 
-/* What the stream gives its durations to: the decoders (fl_feed) or the
- * recorder; rs_gate, when set, is asked once a half ring whether to keep
- * it (the recorder's RSSI threshold). */
+/* ocode's own merge-and-feed: the same short-pulse/equal-level merging as
+ * fl_feed, but straight to one decoder (o_decoder), never through a
+ * SubGhzReceiver, so rx_stream's sync-loss subghz_receiver_reset() calls
+ * (guarded by `rx != NULL`) never fire on it either (cmd_ocode passes
+ * rx_stream a NULL receiver). */
+static SubGhzProtocolDecoderBase *o_decoder;
+static bool o_level;
+static uint32_t o_dur;
+
+static void o_feed(bool level, uint32_t dur)
+{
+	if (dur < FILTER_US || o_level == level) {
+		o_dur += dur;
+	} else {
+		o_decoder->protocol->decoder->feed(o_decoder, o_level, o_dur);
+		o_dur = dur;
+		o_level = level;
+	}
+}
+
+/* What the stream gives its durations to: the decoders (fl_feed), the
+ * recorder, or ocode's single decoder (o_feed); rs_gate, when set, is
+ * asked once a half ring whether to keep it (the recorder's RSSI
+ * threshold). */
 static void (*rs_feed)(bool level, uint32_t dur) = fl_feed;
 static int (*rs_gate)(void);
 
@@ -279,7 +347,17 @@ static int cmd_rx(int argc, char **argv)
 	int fd, n, i;
 
 	if (argc < 3 || !parse_freq(argv[2], &hz)) return usage();
-	verbose = argc > 3 && strcmp(argv[3], "-v") == 0;
+	verbose = 0;
+	save_to = NULL;
+	for (i = 3; i < argc; i++) {
+		if (!strcmp(argv[i], "-v"))
+			verbose = 1;
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			save_to = argv[++i];
+		else
+			return usage();
+	}
+	save_hz = hz;
 	if (tune(hz) < 0) return 1;
 	if ((fd = open("/dev/subghzraw", O_RDONLY)) < 0) {
 		untune();
@@ -458,6 +536,135 @@ static int cmd_rawinfo(int argc, char **argv)
 	sg_close(&s);
 	if (r < 0) return bad(argv[2], "bad RAW_Data");
 	printf("RAW %lu values, %lu us\n", n, t);
+	return 0;
+}
+
+/* ---- ocode: Nice O-Code certificate (issue #424 item 4) ----
+ * A Nice remote's programming mode sends a 20-repeat certificate; Nice
+ * FloR-S's own decoder (nice_flor_s.c) accumulates held_lo/held_hi across
+ * those repeats to resolve it, but only if nothing resets it in between.
+ * rx/decode's generic path calls subghz_receiver_reset() after every
+ * displayed packet, wiping that state before it can resolve (traced while
+ * investigating #424's "Nice O-Code" item), so this command feeds the
+ * Nice FloR-S slot directly and never resets it; see save_packet_ocode()
+ * below for why -o keeps overwriting instead of stopping at the first
+ * repeat. */
+static void save_packet_ocode(SubGhzProtocolDecoderBase *d)
+{
+	FlipperFormat *ff = flipper_format_string_alloc();
+	SubGhzRadioPreset preset;
+
+	preset.name = furi_string_alloc_set("AM650");
+	preset.frequency = (uint32_t) save_hz;
+	preset.data = NULL;
+	preset.data_size = 0;
+	if (subghz_protocol_decoder_base_serialize(d, ff, &preset) == SubGhzProtocolStatusOk
+	    && flipper_format_save(ff, save_to))
+		printf("Saved to %s (repeat %ld)\n", save_to, packets);
+	else
+		bad(save_to, "could not serialize or write it");
+	furi_string_free(preset.name);
+	flipper_format_free(ff);
+}
+
+/* get_string() prints "No installer code / Use Nice O-Code app" whenever
+ * there is no installer-code keystore entry, whether or not the held
+ * repeats have resolved (o_code_no_ic is set from is_o alone) -- so this
+ * cannot tell "still accumulating" from "resolved".  Print every repeat
+ * and let the operator judge by eye instead, saving (overwriting OUT)
+ * each time so Ctrl-C always leaves the latest state in OUT. */
+static void on_ocode(SubGhzProtocolDecoderBase *d)
+{
+	FuriString *s = furi_string_alloc();
+
+	sg_describe(d, s);
+	printf("%s\n", furi_string_get_cstr(s));
+	if (verbose) {
+		furi_string_reset(s);
+		subghz_protocol_decoder_base_get_string(d, s);
+		printf("%s\n", furi_string_get_cstr(s));
+	}
+	fflush(stdout);
+	furi_string_free(s);
+	packets++;
+	if (save_to != NULL) save_packet_ocode(d);
+}
+
+static void ocode_callback(SubGhzProtocolDecoderBase *d, void *ctx)
+{
+	(void) ctx;
+	on_ocode(d);
+}
+
+static int cmd_ocode(int argc, char **argv)
+{
+	SubGhzEnvironment *env;
+	SubGhzReceiver *rx;
+	unsigned long hz;
+	int fd, n, i;
+
+	if (argc < 3 || !parse_freq(argv[2], &hz)) return usage();
+	verbose = 0;
+	save_to = NULL;
+	for (i = 3; i < argc; i++) {
+		if (!strcmp(argv[i], "-v"))
+			verbose = 1;
+		else if (!strcmp(argv[i], "-o") && i + 1 < argc)
+			save_to = argv[++i];
+		else
+			return usage();
+	}
+	save_hz = hz;
+	if (tune(hz) < 0) return 1;
+	if ((fd = open("/dev/subghzraw", O_RDONLY)) < 0) {
+		untune();
+		return bad("/dev/subghzraw", strerror(errno));
+	}
+	subghz_heap_room = 0;
+	env = sg_env_alloc(NULL, NULL);
+	rx = subghz_receiver_alloc_init(env);	/* every protocol's slot, so
+						 * the registry stays the one
+						 * source of what exists */
+	o_decoder = subghz_receiver_search_decoder_base_by_name(rx,
+		SUBGHZ_PROTOCOL_NICE_FLOR_S_NAME);
+	if (o_decoder == NULL) {
+		subghz_receiver_free(rx);
+		sg_env_free(env);
+		close(fd);
+		untune();
+		return bad("ocode", "Nice FloR-S is not in this build");
+	}
+	subghz_protocol_decoder_base_set_decoder_callback(o_decoder, ocode_callback, NULL);
+	signal(SIGINT, onsig);
+	signal(SIGTERM, onsig);
+	printf("Listening for a Nice O-Code certificate at %lu. Each repeat "
+		"prints again as the state fills in; Ctrl+C once it settles.\n",
+		hz);
+	fflush(stdout);
+	rs_feed = o_feed;
+	o_level = false;
+	o_dur = 0;
+	if (rx_stream(fd, NULL) == 0) goto done;	/* the Flipper: no gaps,
+							 * no SubGhzReceiver
+							 * (so no reset) */
+	while (!stop) {
+		n = read(fd, (char *) frame, sizeof(frame));
+		if (n < 0) {
+			if (errno == EINTR) break;
+			bad("/dev/subghzraw", strerror(errno));
+			break;
+		}
+		for (i = 0; i < n / 4; i++)
+			o_feed(!(i & 1), frame[i]);
+		if (n < (int) sizeof(frame))
+			o_feed(false, GAP_US);
+	}
+done:
+	close(fd);
+	untune();
+	printf("Repeats seen %ld\n", packets);
+	subghz_receiver_free(rx);
+	sg_env_free(env);
 	return 0;
 }
 
@@ -889,6 +1096,7 @@ int main(int argc, char **argv)
 	if (strcmp(argv[1], "decode") == 0) return cmd_decode(argc, argv);
 	if (strcmp(argv[1], "edit") == 0) return cmd_edit(argc, argv);
 	if (strcmp(argv[1], "rawinfo") == 0) return cmd_rawinfo(argc, argv);
+	if (strcmp(argv[1], "ocode") == 0) return cmd_ocode(argc, argv);
 	if (strcmp(argv[1], "rec") == 0) return cmd_rec(argc, argv);
 	if (strcmp(argv[1], "tx") == 0) return cmd_tx(argc, argv);
 	if (strcmp(argv[1], "tx_from_file") == 0) return cmd_tx_file(argc, argv);

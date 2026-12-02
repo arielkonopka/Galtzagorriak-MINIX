@@ -40,12 +40,14 @@ __attribute__((weak)) void SysTick_Handler(void)
 }
 
 static void mt_init(void);
+void hal_flash_seed(void);
 
 void hal_init(void)
 {
 	UART_BAUDDIV = CPU_HZ / 115200;
 	UART_CTRL = 0x3;		/* TX and RX enable */
 	mt_init();
+	hal_flash_seed();		/* test runs: the base set in flash */
 
 	/* Lowest priority first, like CMSIS SysTick_Config() on the Flipper:
 	 * the kernel's cstart() runs this with only BASEPRI masking, and a
@@ -784,7 +786,7 @@ int hal_led_pattern(const char *name, unsigned long rgb) { (void) name; return (
 void hal_led_get(unsigned char rgb[3]) { rgb[0] = rgb[1] = rgb[2] = 0; }
 
 
-/* Flash text cache.  QEMU's "flash" (SSRAM1 at 0) is RAM: copy. */
+/* Installed-programs flash.  QEMU's "flash" (SSRAM1 at 0) is RAM: copy. */
 uint32_t hal_flash_sr;
 uint32_t hal_disk_errors;
 unsigned hal_disk_mhz;
@@ -793,16 +795,15 @@ unsigned hal_disk_mhz;
  * (-device loader) and carries the installed region from one QEMU run to
  * the next (monitor pmemsave, then a loader file), as a CPU2 stack swap
  * would leave it.  The layout is then worked out from it as on the
- * Flipper (hal/flipper/board.c): the cache's 128 KB right below the 16
- * guard pages, the programs from 0x48000 up to the cache.  Taken only up
+ * Flipper (hal/flipper/board.c): the programs from 0x48000 up to the 4
+ * guard pages.  Taken only up
  * to 0xD0000 and page aligned (else, and when 0, today's fixed layout);
  * below QFL_MIN neither region is used.  The word sits in the guard,
  * below CUT_CFG. */
 #define FAKE_SFSA	((volatile uint32_t *) 0x000CFFE0)
 #define QFL_INST	0x00048000u
-#define QFL_CACHE	0x00020000u
 #define QFL_GUARD	(4u * 4096u)	/* as the Flipper's GUARD_PAGES */
-#define QFL_MIN		(QFL_INST + QFL_GUARD + HAL_CACHE_MIN + HAL_INST_MIN)	/* dirs, /dev/rom */
+#define QFL_MIN		(QFL_INST + QFL_GUARD + HAL_INST_MIN)	/* dirs, /dev/rom */
 
 int hal_flash_radio_ok(uint32_t addr, uint32_t len)	/* no CPU2 */
 {
@@ -818,17 +819,12 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 		l[HAL_FL_SFSA] = sfsa;
 		if (sfsa < QFL_MIN) {	/* no room: neither region */
 			l[HAL_FL_INST] = l[HAL_FL_INST_SIZE] = 0;
-			l[HAL_FL_CACHE] = l[HAL_FL_CACHE_SIZE] = 0;
 			l[HAL_FL_ROM] = l[HAL_FL_ROM_SIZE] = 0;
 			return;
 		}
 		top = sfsa - QFL_GUARD;
 		l[HAL_FL_INST] = QFL_INST;
-		l[HAL_FL_INST_SIZE] = top - HAL_CACHE_MIN - QFL_INST;
-		l[HAL_FL_CACHE] = top - QFL_CACHE;
-		if (l[HAL_FL_CACHE] < QFL_INST + HAL_INST_MIN)
-			l[HAL_FL_CACHE] = QFL_INST + HAL_INST_MIN;
-		l[HAL_FL_CACHE_SIZE] = top - l[HAL_FL_CACHE];
+		l[HAL_FL_INST_SIZE] = top - QFL_INST;
 		l[HAL_FL_ROM] = QFL_INST + HAL_ROM_OFF;
 		l[HAL_FL_ROM_SIZE] = HAL_ROM_SIZE;
 		return;
@@ -837,25 +833,14 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 	l[HAL_FL_INST] = 0x00048000;		/* after 172 KB of system and
 						 * 116 KB of shared libs
 						 * libfuri (<minix/shlibc.h>) */
-	/* 416 KB, near the Flipper's (its SFSA is higher still): a
+	/* 528 KB, near the Flipper's (its SFSA is higher still): a
 	 * --flash package as big as subghz (130 KB of text) fits */
-	l[HAL_FL_INST_SIZE] = 0x00080000;	/* up to 32 KB below the cache's end */
-	l[HAL_FL_CACHE] = 0x000B0000;
-	l[HAL_FL_CACHE_SIZE] = 0x00020000;
+	l[HAL_FL_INST_SIZE] = 0x00084000;	/* up to the 4 guard pages */
 	l[HAL_FL_ROM] = 0x00048000 + HAL_ROM_OFF;
 	l[HAL_FL_ROM_SIZE] = HAL_ROM_SIZE;
 }
 
 uint32_t hal_rom_base(void) { return 0x00048000 + HAL_ROM_OFF; }
-
-void hal_flash_region(uint32_t *base, uint32_t *size)
-{
-	uint32_t l[HAL_FL_N];
-
-	hal_flash_layout(l);
-	*base = l[HAL_FL_CACHE];
-	*size = l[HAL_FL_CACHE_SIZE];
-}
 
 /* Like the STM32WB's flash, a double word may be programmed only when it
  * is erased (or with zeros: the "dead" marks); otherwise PROGERR.
@@ -863,7 +848,7 @@ void hal_flash_region(uint32_t *base, uint32_t *size)
  * Power-cut test (AC2b.5, tools/powercut.py): the words at CUT_CFG are
  * loaded by QEMU (-device loader,data=...) and survive a system reset,
  * like the region itself.  CUT_CFG[0] = N: the Nth operation on the
- * installed-programs region since boot (1 = the first; an erase or one
+ * installed-programs region since power-on (1 = the first; an erase or one
  * double word) is cut: CUT_CFG[1] 0 = not done at all, 1 = half done (half
  * the page erased, or only the first word of the double word written);
  * then the machine resets.  CUT_CFG[2] = CUT_DONE afterwards, so the cut
@@ -871,7 +856,26 @@ void hal_flash_region(uint32_t *base, uint32_t *size)
  * with its number instead (to choose N). */
 #define CUT_CFG		((volatile uint32_t *) 0x000CFFF0)	/* unused */
 #define CUT_DONE	0x43555421u	/* "!TUC" */
-static uint32_t cut_ops;
+/* The count goes on over resets (a word of SSRAM1 nothing else uses or
+ * loads): the test boots with the base set to bind, and the first boot of
+ * a card restarts once, so "since boot" would not name one operation. */
+#define cut_ops		(*(volatile uint32_t *) 0x001FFFF0)
+
+/* The base set built into the installed region (tools/powercut.py loads
+ * minix-seed.bin, the region of minix-base.bin, at SEED_AT): copied in
+ * once, at power-on, as a DFU would have left it.  QEMU loads its files
+ * again at every reset; the copy is not repeated (SEED_MARK), so installs
+ * and bindings survive resets as on the Flipper. */
+#define SEED_AT		((const uint32_t *) 0x00200000)
+#define SEED_MARK	(*(volatile uint32_t *) 0x001FFFF4)
+#define SEED_MAGIC	0x424E4947u	/* "GINB", mm/finst.c IN_SEED */
+
+void hal_flash_seed(void)
+{
+	if (SEED_AT[0] != SEED_MAGIC || SEED_MARK == SEED_MAGIC) return;
+	memcpy((void *) QFL_INST, SEED_AT, 0x000CC000u - QFL_INST);
+	SEED_MARK = SEED_MAGIC;
+}
 
 static void cut_say(const char *s, uint32_t a, uint32_t b)	/* small */
 {
@@ -890,13 +894,7 @@ static int cut_here(uint32_t addr, int erase)	/* 1: cut now */
 	uint32_t l[HAL_FL_N], end;
 
 	hal_flash_layout(l);
-	/* The installed region's own part: the cache's nominal area, which
-	 * the region now overlaps (#510), has background writes at times of
-	 * its own and would make the operation numbers differ from run to
-	 * run. */
 	end = l[HAL_FL_INST] + l[HAL_FL_INST_SIZE];
-	if (l[HAL_FL_CACHE] > l[HAL_FL_INST] && l[HAL_FL_CACHE] < end)
-		end = l[HAL_FL_CACHE];
 	if (addr < l[HAL_FL_INST] || addr >= end
 			|| CUT_CFG[0] == 0 || CUT_CFG[2] == CUT_DONE)
 		return 0;
@@ -963,25 +961,12 @@ int hal_flash_write(uint32_t dst, const void *src, unsigned len)
 	return 0;
 }
 
-/* Flash erase accounting (R2b.11): QEMU has no backup registers; these
- * words live as long as the machine (QEMU RAM, not the Flipper's). */
-static uint32_t fc_total[2], fc_today, fc_budget = HAL_FC_BUDGET;
+/* Flash erase accounting (R2b.11): QEMU has no backup registers; this
+ * word lives as long as the machine (QEMU RAM, not the Flipper's). */
+static uint32_t fl_erased;
 
-int hal_fc_erase_ok(int cache, unsigned upday)
-{
-	if (!cache) { fc_total[1]++; return 1; }
-	if (fc_today >= fc_budget) return 0;
-	fc_today++;
-	fc_total[0]++;
-	return 1;
-}
-
-void hal_fc_counts(uint32_t *c, unsigned upday)
-{
-	c[0] = fc_total[0]; c[1] = fc_total[1]; c[2] = fc_today; c[3] = fc_budget;
-}
-
-void hal_fc_budget(unsigned pages, unsigned upday) { fc_budget = pages & 0xFF; }
+void hal_flash_count(void) { fl_erased++; }
+uint32_t hal_flash_erased(void) { return fl_erased; }
 
 /* /dev/mem ranges: the 192 KB of RAM MINIX uses and SSRAM1 (its "flash")
  * up to the made-up SFSA. */

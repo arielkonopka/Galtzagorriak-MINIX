@@ -3,11 +3,11 @@
  *
  * The text of a program installed by root (pkg install --flash) is written
  * into internal flash once, at install time, and every exec of that file
- * runs it in place from there - no RAM for text, no run-time cache write.
+ * runs it in place from there - no RAM for text, no run-time flash write.
  *
  * Region (hal_flash_layout(): from 0x08048000, after the shared libraries, up to
- * the run-time cache):
- *   page 0, 1	directories, ping-pong like fcache.c: header (8 bytes)
+ * the margin below CPU2's flash):
+ *   page 0, 1	directories, ping-pong: header (8 bytes)
  *		magic, generation; then 63 records of 64 bytes, each written
  *		once (8 double words):
  *		  sha[32]	SHA-256 of the text as written and read back
@@ -48,6 +48,8 @@
 #if (CHIP == ARM_CM)
 
 extern char mbuf[];			/* exec.c's buffer, free here */
+
+PUBLIC struct mmjob mjob;		/* the install in progress (type.h) */
 
 #define IN_MAGIC	0x534E4947UL	/* "GINS" */
 #define IN_SEED		0x424E4947UL	/* "GINB": made on the PC, base-flash */
@@ -276,25 +278,46 @@ PUBLIC void in_init()
 }
 
 /*===========================================================================*
- *				in_top					     *
+ *				crc32					     *
  *===========================================================================*/
-PUBLIC unsigned long in_top()
+PUBLIC unsigned long crc32_more(crc, p, n)	/* zlib's CRC-32, as elf2mnx */
+unsigned long crc;		/* 0xFFFFFFFF to start; ~result at the end */
+const unsigned char *p;
+unsigned long n;
 {
-/* The end of the highest installed text, 0 if none (#510: the cache starts
- * above it).  Records past the region are not live (IN_REG). */
-  struct inrec *r;
-  unsigned long e, top = 0;
-  int i;
+  static const unsigned long t[16] = {
+	0x00000000, 0x1DB71064, 0x3B6E20C8, 0x26D930AC, 0x76DC4190,
+	0x6B6B51F4, 0x4DB26158, 0x5005713C, 0xEDB88320, 0xF00F9344,
+	0xD6D6A3E8, 0xCB61B38C, 0x9B64C2B0, 0x86D3D2D4, 0xA00AE278,
+	0xBDBDF21C
+  };
 
-  if (in_st == 0 || in_dir > 1) return(0);
-  for (i = 0; i < NREC; i++) {
-	r = RECP(in_dir, i);
-	if (FREE_SLOT(r)) break;
-	if (!LIVE(r)) continue;
-	e = r->addr + (r->size + PAGE - 1) / PAGE * PAGE;
-	if (e > top) top = e;
+  while (n-- > 0) {
+	crc ^= *p++;
+	crc = (crc >> 4) ^ t[crc & 15];
+	crc = (crc >> 4) ^ t[crc & 15];
   }
-  return(top);
+  return(crc);
+}
+
+/*===========================================================================*
+ *				in_lend					     *
+ *===========================================================================*/
+PRIVATE int in_lend()
+{
+/* An install wants the job: one whose caller is gone is dropped (its file
+ * closed; its pages are unclaimed and get reused).  EBUSY: another process
+ * is installing. */
+  struct mproc *rmp = &mproc[mjob.owner];
+
+  if (J_INSTALLING(mjob.state)) {
+	if ((rmp->mp_flags & IN_USE)
+			&& (unsigned long) rmp->mp_pid == mjob.vcrc)
+		return(EBUSY);
+	close(mjob.fd);
+  }
+  mjob.state = J_IDLE;
+  return(OK);
 }
 
 /*===========================================================================*
@@ -738,7 +761,7 @@ unsigned long slot;		/* the radio slot (R2b.1a), 0: none */
 {
 /* Start an install: 1 if the caller must go on with MI_INSTALL op 4 (one
  * flash step per call, in_step), else done (OK or an error).  The steps
- * keep their state in MM's flash job (fcache.c), so MM serves exec and
+ * keep their state in MM's flash job (mjob), so MM serves exec and
  * everybody else between them: an exec waits for one page erase (22 ms)
  * or 256 bytes, never for a whole install (AC2b.R2, R0.8c). */
   struct exec hdr;
@@ -758,13 +781,8 @@ unsigned long slot;		/* the radio slot (R2b.1a), 0: none */
   if ((r = in_same(size, sha, S_ANY)) != NULL
 	&& r->addr + size <= in_slot_end(slot, in_end)
 	&& in_flash_ok(addr = r->addr, size, sha)) {
-	/* A dead record's text that is still there may lie in pages the
-	 * cache has had back since (#510): it gives them up again, or it
-	 * would erase them under the program (#520). */
-	if ((i = fc_lend()) != OK) return(i);
-	i = fc_take(addr + (size + PAGE - 1) / PAGE * PAGE);
-	fc_return();
-	return(i != OK ? i : in_record(addr, size, sha, s));
+	if ((i = in_lend()) != OK) return(i);
+	return(in_record(addr, size, sha, s));
   }
 
   npages = (size + PAGE - 1) / PAGE;
@@ -775,11 +793,7 @@ unsigned long slot;		/* the radio slot (R2b.1a), 0: none */
 			|| (addr = in_find_run(npages, slot)) == 0)
 		return(ENOSPC);
   }
-  if ((i = fc_lend()) != OK) return(i);
-  if ((i = fc_take(addr + npages * PAGE)) != OK) {	/* #510 */
-	fc_return();			/* the cache's work goes on */
-	return(i);
-  }
+  if ((i = in_lend()) != OK) return(i);
   mjob.fd = fd;				/* do_install leaves it open */
   mjob.state = J_INST_ERASE;
   mjob.page = (addr - in_base) / PAGE;
@@ -845,7 +859,7 @@ PRIVATE int in_step()
 	break;
   }
   close(mjob.fd);			/* done, or given up: the pages stay */
-  fc_return();				/* unclaimed and are reused */
+  mjob.state = J_IDLE;			/* unclaimed and are reused */
   return(r);
 }
 

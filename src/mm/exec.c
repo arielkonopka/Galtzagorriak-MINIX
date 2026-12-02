@@ -48,7 +48,7 @@ FORWARD _PROTOTYPE( int fetch_ptrs, (vir_bytes src, char *buf, int *n,
 							vir_bytes room)	);
 
 #if (CHIP == ARM_CM)
-PUBLIC char mbuf[ARG_MAX];	/* stack image; fcache.c, finst.c between execs */
+PUBLIC char mbuf[ARG_MAX];	/* stack image; finst.c between execs */
 #endif
 #endif
 
@@ -78,10 +78,8 @@ PUBLIC int do_exec()
   vir_bytes pc;
   int reloc_bad = FALSE;
 #if (CHIP == ARM_CM)
-  int fc_new;			/* not cached yet: copy it after the exec */
   unsigned long fc_text;	/* flash address of the text, 0: in RAM */
   off_t text_off;
-  int text_read;		/* fc_sync() has read the text already */
   int secret;			/* A_NOSWAP: a Secret: yes package */
 #endif
 
@@ -136,25 +134,18 @@ PUBLIC int do_exec()
   /* Can the process' text be shared with that of one already running? */
 #if (CHIP == ARM_CM)
   /* Not with shadowing on ARM: freeing and MPU cover of shared text in
-   * RAM are not done.  Text is shared through the flash cache instead.
+   * RAM are not done.  Text is shared through the flash instead.
    */
   sh_mp = NULL;
-  /* Position-independent text: run it from the flash text cache
-   * (fcache.c) if it is there.  If not, it runs from RAM this time and
-   * MM copies it to the cache afterwards, as idle work (R0.8c): exec never
-   * waits for a flash write.
-   */
-  fc_text = fc_new = 0;
-  /* Only files that nobody but their owner can have written, looked up
-   * under their owner (S12, R1.4).  Others run with their text in RAM. */
-  if (ft == SEPARATE && !(s_buf.st_mode & (S_IWGRP | S_IWOTH))) {
-	/* Installed by root first (R2b.4), then the run-time cache. */
+  /* Position-independent text runs in place from the internal flash if
+   * root installed it there (finst.c, R2b.4: pkg flash, the base set);
+   * every other program runs with its text in RAM.  There is no run-time
+   * text cache: exec never writes flash (R1.4).  Only files that nobody
+   * but their owner can have written are looked up. */
+  fc_text = 0;
+  if (ft == SEPARATE && !(s_buf.st_mode & (S_IWGRP | S_IWOTH)))
 	fc_text = in_lookup(&s_buf, (unsigned long) text_bytes, fd,
 						(unsigned long) text_off);
-	if (fc_text == 0) fc_text = fc_lookup(text_crc, (unsigned long) text_bytes,
-					(unsigned long) s_buf.st_uid);
-	fc_new = (fc_text == 0);	/* to be cached once it runs */
-  }
 #else
   sh_mp = find_share(rmp, s_buf.st_ino, s_buf.st_dev,
 						(ftime32_t) s_buf.st_ctime);
@@ -163,29 +154,6 @@ PUBLIC int do_exec()
   /* Allocate new memory and release old memory.  Fix map and tell kernel. */
   r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes, stk_bytes, tot_bytes,
 								fc_text);
-#if (CHIP == ARM_CM)
-  text_read = FALSE;
-  if (r != OK && fc_new) {
-	/* No room for its text in RAM (right after an update, nothing is
-	 * cached yet): put the text in the cache now, the old way, and run
-	 * it from flash.  The only case where exec waits for a flash write. */
-	/* mbuf holds the new stack image (gather(), patched below): read
-	 * the text through what is left after it, never over it (#108: the
-	 * argv pointers came out as text bytes plus the stack base). */
-	vir_bytes used = (stk_bytes + 7) & ~(vir_bytes) 7;
-
-	fc_text = ARG_MAX - used < 256 ? 0 :
-		fc_sync(fd, (unsigned long) text_bytes, text_crc,
-			(unsigned long) s_buf.st_uid, mbuf + used,
-			(int) ((ARG_MAX - used) & ~7));
-	if (fc_text != 0) {
-		fc_new = FALSE;
-		text_read = TRUE;		/* fd is past the text now */
-		r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes,
-						stk_bytes, tot_bytes, fc_text);
-	}
-  }
-#endif
   if (r != OK) {
 	close(fd);		/* insufficient core or program too big */
 	return(r);
@@ -209,8 +177,7 @@ PUBLIC int do_exec()
   /* Read in text and data segments. */
 #if (CHIP == ARM_CM)
   if (fc_text != 0) {
-	if (!text_read)
-		lseek(fd, (off_t) text_bytes, SEEK_CUR);  /* cached: skip */
+	lseek(fd, (off_t) text_bytes, SEEK_CUR);  /* in flash: skip */
   } else
 #endif
   if (sh_mp != NULL) {
@@ -229,14 +196,6 @@ PUBLIC int do_exec()
   pc += (vir_bytes) rmp->mp_seg[T].mem_vir << CLICK_SHIFT;	/* was "rp": never compiled */
 #endif
 
-#if (CHIP == ARM_CM)
-  /* Run from RAM often enough: MM copies its text from this file to the
-   * cache later, keeping the file open meanwhile (the program itself may
-   * be long gone by then). */
-  if (reloc_bad || !fc_new || !fc_ran(text_crc, (unsigned long) s_buf.st_uid)
-	|| !fc_queue(fd, (unsigned long) text_off, (unsigned long) text_bytes,
-				text_crc, (unsigned long) s_buf.st_uid))
-#endif
   close(fd);			/* don't need exec file any more */
 
 #if (CHIP == ARM_CM)
@@ -404,10 +363,9 @@ vir_bytes *pc;			/* program entry point (initial PC) */
   *tot_bytes  = hdr.a_total;		/* total bytes to allocate for prog */
   *sym_bytes  = hdr.a_syms;		/* symbol table size in bytes */
 #if (CHIP == ARM_CM)
-  if (hdr.a_flags & A_SEP) {	/* a_syms is the CRC of the text */
-	text_crc = hdr.a_syms;
+  if (hdr.a_flags & A_SEP)	/* a_syms is the CRC of the text, not a
+				 * symbol table size */
 	*sym_bytes = 0;
-  }
 #endif
   if (*tot_bytes == 0) return(ENOEXEC);
 #if (CHIP == ARM_CM)
@@ -475,7 +433,7 @@ vir_bytes data_bytes;		/* size of initialized data in bytes */
 vir_bytes bss_bytes;		/* size of bss in bytes */
 vir_bytes stk_bytes;		/* size of initial stack segment in bytes */
 phys_bytes tot_bytes;		/* total memory to allocate, including gap */
-unsigned long fc_text;		/* the text in the flash cache, or 0 */
+unsigned long fc_text;		/* the installed text in flash, or 0 */
 {
   vir_clicks tflash_clicks;	/* text size when in flash */
 /* Allocate new memory and release the old memory.  Change the map and report
@@ -497,7 +455,7 @@ unsigned long fc_text;		/* the text in the flash cache, or 0 */
   if (sh_mp != NULL) text_bytes = 0;
 #if (CHIP == ARM_CM)
   tflash_clicks = ((unsigned long) text_bytes + CLICK_SIZE - 1) >> CLICK_SHIFT;
-  if (fc_text != 0) text_bytes = 0;	/* in the flash cache */
+  if (fc_text != 0) text_bytes = 0;	/* in flash */
 #endif
 
   /* Acquire the new memory.  Each of the 4 parts: text, (data+bss), gap,

@@ -147,12 +147,12 @@ struct kstack {
 };
 #define MI_KSTACKS	1
 #define MI_TRACE	2	/* m1_i1 = 1/0: report memory use at exit */
-#define MI_FCACHE	3	/* flash text cache: struct fcinfo to m1_p1 */
+#define MI_FCACHE	3	/* flash summary: struct fcinfo to m1_p1 */
 #define MI_RESET	5	/* reply: cause of the last reset (RCC_CSR >> 24),
 			 * 0x100: dev mode (a watchdog reset goes to DFU) */
-#define MI_FCBUDGET	6	/* struct fccount to m1_p1; m1_i1 >= 0 (root):
-			 * the run-time cache's erase budget, pages a
-			 * day (R2b.11; 0: no caching) */
+#define MI_FCBUDGET	6	/* struct fccount to m1_p1: the erase counter
+			 * (R2b.11).  There is no run-time cache and no
+			 * budget to set any more; m1_i1 is ignored */
 #define MI_INSTALL	4	/* root: m1_p1 path, m1_i1 its length, m1_i3 0:
 			 * install its text in flash (reply 1: call again
 			 * with m1_i3 4, one flash step each, until not 1),
@@ -196,35 +196,33 @@ struct kstack {
 				 * serves blocks only */
 
 /* sys_flash() operations. */
-#define FL_INFO		0	/* cache region: base, size; with addr: */
+#define FL_INFO		0	/* the installed region: base, size; with addr: */
 #define FL_LAYOUT_INST	1	/*   the installed-programs region */
 #define FL_LAYOUT_SFSA	2	/*   where CPU2's flash starts */
-#define FL_COUNTS	3	/*   pages erased in all: cache, installed */
+#define FL_COUNTS	3	/*   pages erased in all: 0, installed */
 #define FL_LAYOUT_ROM	5	/*   the settings image (/dev/rom, L.2) */
-#define FL_BUDGET	4	/*   cache: budget, erased today; len = new
-				 *   budget + 1 sets it (R2b.11) */
 #define FL_ERASE	1	/* erase the page at addr */
 #define FL_WRITE	2	/* program len bytes at addr */
 #define FL_RADIO	0x20	/* or'ed into FL_ERASE / FL_WRITE: in the
 				 * radio window (T30b, hal_flash_radio_ok),
 				 * not in MM's regions */
 #define FL_INST		0x40	/* or'ed into FL_ERASE / FL_WRITE by the
-				 * installer (mm/finst.c): the address is in
-				 * the installed-programs region, also where
-				 * that reaches into the cache's nominal
-				 * range; an erase is not the cache's and
-				 * is outside its daily budget */
+				 * installer (mm/finst.c).  Every flash
+				 * write is the installer's now; the kernel
+				 * ignores the bit */
 #define FL_BG		0x10	/* or'ed in: background work, EAGAIN while a
 				 * user process waits for the CPU or a key or
 				 * button came in the last second (T4) */
 
-/* Flash text cache summary (MEMINFO, MI_FCACHE). */
+/* Flash summary (MEMINFO, MI_FCACHE).  The first five fields were the
+ * run-time text cache's and are 0 since it is gone (kept: the layout is
+ * what programs built before read). */
 struct fcinfo {
-  unsigned long size;		/* bytes in the cache's data pages */
-  unsigned long used;		/* bytes in pages of live entries */
-  int entries;			/* programs in the cache */
-  int running;			/* of them in use by a process now */
-  unsigned long cache_base;	/* where the cache is */
+  unsigned long size;		/* 0 */
+  unsigned long used;		/* 0 */
+  int entries;			/* 0 */
+  int running;			/* 0 */
+  unsigned long cache_base;	/* 0 */
   unsigned long inst_base, inst_size;	/* installed programs (Phase 2b) */
   unsigned long inst_used;	/* bytes in pages of installed programs */
   int inst_entries;		/* programs installed */
@@ -245,10 +243,10 @@ struct swinfo {			/* MI_SWAPINFO (R12.8) */
 };
 
 struct fccount {		/* MI_FCBUDGET (R2b.11) */
-  unsigned long erased;		/* run-time cache pages erased in all */
+  unsigned long erased;		/* 0 (it was the run-time cache's count) */
   unsigned long inst_erased;	/* installed-region pages erased in all */
-  unsigned long today;		/* cache pages erased today */
-  unsigned long budget;		/* the cache's daily budget, pages */
+  unsigned long today;		/* 0 */
+  unsigned long budget;		/* 0 */
 };
 #endif
 
