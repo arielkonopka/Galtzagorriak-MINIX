@@ -6,7 +6,7 @@ Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--limit=KB] [
 
 --limit=KB: the programs' texts may take at most KB (page by page); more is
 an error.  Without it, DFU would write over CPU2's flash (the stack's
-start, SFSA, depends on the stack installed: BLE full leaves 392 KB).
+start, SFSA, depends on the stack installed: BLE full leaves 424 KB).
 
 out.bin is system.bin padded to REGION_OFFSET (the installed region, which
 starts after the 172 KB system image and the 116 KB of the shared libraries,
@@ -25,9 +25,8 @@ words of page 0 with ones, which must not be programmed twice).
 
 The image is only flashed with DFU, which needs physical access, so the
 records are not signed.  Programs that do not fit the region on a given
-Flipper (it ends 4 pages and the 128 KB cache below CPU2's flash, at
-0x080B3000 with the BLE light stack) are
-ignored there: MM finds no binding for them and they run from the cache.
+Flipper (it ends 4 pages below CPU2's flash) are
+ignored there: MM finds no binding for them and they run from RAM.
 """
 import hashlib
 import struct

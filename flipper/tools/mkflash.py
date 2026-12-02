@@ -55,7 +55,7 @@ for elf in [kernel] + servers:
 # The STM32WB flash is programmed in double words.  ST's DFU loader writes a
 # trailing half as a lone first word, and the controller then waits for the
 # second one (FLASH_SR.CFGBSY stays set) until the next reset: no erase or
-# program works, the flash text cache stays off.  Whole double words only.
+# program works, nothing can be installed.  Whole double words only.
 for i, (off, path) in enumerate(libs):
     if len(image) > off:
         raise SystemExit(f"{out}: {'the system image' if i == 0 else 'the previous library'} "

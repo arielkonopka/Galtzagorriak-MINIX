@@ -77,5 +77,11 @@
 # cache writes.  (CI counted one page more than the measured number three
 # times on 2026-11-28, #517 and another branch, without a known cause;
 # `M2 FLASH marks` in the log says where when it happens again.)
-m2      cache   16
-m2      inst    0
+# 2026-12-02: the run-time text cache is gone (user's decision): nothing
+# writes flash at run time, the count is 0 for good.
+m2      cache   0
+# 2026-12-02: inst 2.  M2 now runs from an image with the base set and
+# m2test built into flash (minix-m2.bin), as the Flipper does; binding
+# them (pkg bind in m2/init.c) moves the directory once: 2 page erases at
+# boot, install-time work, not run time.
+m2      inst    2

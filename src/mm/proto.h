@@ -61,23 +61,9 @@ _PROTOTYPE( int do_sigreturn, (void)					);
 _PROTOTYPE( int do_sigsuspend, (void)					);
 _PROTOTYPE( int do_reboot, (void)					);
 #if (CHIP == ARM_CM)
-/* fcache.c */
-_PROTOTYPE( void fc_init, (void)					);
-_PROTOTYPE( unsigned long fc_lookup, (unsigned long crc, unsigned long size,
-						unsigned long owner)	);
-_PROTOTYPE( int fc_queue, (int fd, unsigned long toff, unsigned long size,
-			unsigned long crc, unsigned long owner)		);
-_PROTOTYPE( void fc_step, (void)					);
-_PROTOTYPE( int fc_ran, (unsigned long crc, unsigned long owner)	);
-_PROTOTYPE( unsigned long fc_sync, (int fd, unsigned long size,
-	unsigned long crc, unsigned long owner, char *buf, int bufsize)	);
-_PROTOTYPE( void fc_info, (struct fcinfo *fi)				);
+/* finst.c: MM's one flash job */
 _PROTOTYPE( unsigned long crc32_more, (unsigned long crc,
 			const unsigned char *p, unsigned long n)		);
-_PROTOTYPE( int fc_lend, (void)						);
-_PROTOTYPE( int fc_take, (unsigned long end)				);
-_PROTOTYPE( unsigned long in_top, (void)				);
-_PROTOTYPE( int fc_busy, (void)						);
 /* swap.c */
 _PROTOTYPE( void sw_init, (void)					);
 _PROTOTYPE( int sw_ctl, (void)						);
@@ -115,7 +101,6 @@ _PROTOTYPE( phys_clicks mem_free, (void)				);
 _PROTOTYPE( int mem_test, (void)					);
 /* forkexit.c */
 _PROTOTYPE( void wait_retry, (struct mproc *rmp)			);
-_PROTOTYPE( void fc_return, (void)					);
 /* finst.c */
 struct stat;
 _PROTOTYPE( void in_init, (void)					);

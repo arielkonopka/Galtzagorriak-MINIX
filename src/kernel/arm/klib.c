@@ -37,17 +37,17 @@ phys_bytes src;			/* data to program (FL_WRITE) */
 unsigned len;			/* bytes to program */
 u32_t *basep, *sizep;		/* region (all ops) */
 {
-/* Flash text cache operations for do_flash().  Only inside the region the
- * board sets aside for it.  The MPU keeps the flash read-only even for
+/* Flash operations for do_flash(): the installed programs' region (the
+ * board's layout) only.  The MPU keeps the flash read-only even for
  * privileged code, so it is off while the controller writes (only this
  * privileged task runs meanwhile: interrupts return to it).  Interrupts
  * stay enabled (R0.8c): during an erase every fetch from flash - handlers
  * included - simply waits for it; hal_flash_write masks them only around
- * the two stores of a double word.  MM calls this as idle work, one page
- * erase or 256 bytes at a time (fcache.c).
+ * the two stores of a double word.  MM (finst.c) calls this at install
+ * time, one page erase or 256 bytes at a time.
  */
   u32_t rbar7, rasr7;
-  int r, inst = op & FL_INST;	/* the installer asks (mm/finst.c) */
+  int r;
 
   op &= ~FL_INST;
   if (op & FL_RADIO) {		/* T30b: a CPU2 image, into the radio window */
@@ -70,45 +70,31 @@ u32_t *basep, *sizep;		/* region (all ops) */
 		: addr == FL_LAYOUT_ROM ? l[HAL_FL_ROM_SIZE] : 0;
 	return(OK);
   }
-  if (op == FL_INFO && (addr == FL_COUNTS || addr == FL_BUDGET)) {
-	u32_t c[4];			/* R2b.11: backup registers */
-
-	if (addr == FL_BUDGET && len != 0) hal_fc_budget(len - 1, UPDAY);
-	hal_fc_counts(c, UPDAY);
-	*basep = addr == FL_COUNTS ? c[0] : c[3];
-	*sizep = addr == FL_COUNTS ? c[1] : c[2];
+  if (op == FL_INFO && addr == FL_COUNTS) {
+	*basep = 0;			/* (the run-time cache erases: none) */
+	*sizep = hal_flash_erased();	/* R2b.11: installed pages erased */
 	return(OK);
   }
-  hal_flash_region(basep, sizep);
-  if (op == FL_INFO) return(OK);
-  {	/* the cache or the installed programs (Phase 2b); only MM calls */
-	u32_t l[HAL_FL_N], b = *basep, n = *sizep;
+  {	/* the installed programs' region (Phase 2b); only MM calls */
+	u32_t l[HAL_FL_N], b, n;
 
-	/* The installed region may reach into the cache's nominal range
-	 * (the cache gives way, R2b.1a), so the address alone does not
-	 * say whose page it is: the installer says so (FL_INST).  Its
-	 * erases then count as installs, not against the cache's daily
-	 * budget (#109: with the budget spent, installs above the
-	 * cache's nominal start failed with EIO). */
-	if (inst || addr - b >= n) {
-		hal_flash_layout(l);
-		b = l[HAL_FL_INST];
-		n = l[HAL_FL_INST_SIZE];
-		/* the settings image is written by DFU only (L.2) */
-		if (addr - l[HAL_FL_ROM] < l[HAL_FL_ROM_SIZE]
-		    || (op == FL_WRITE && addr < l[HAL_FL_ROM]
-				&& addr + len > l[HAL_FL_ROM]))
-			return(EROFS);
-	}
+	hal_flash_layout(l);
+	b = l[HAL_FL_INST];
+	n = l[HAL_FL_INST_SIZE];
+	*basep = b;
+	*sizep = n;
+	if (op == FL_INFO) return(OK);
+	/* the settings image is written by DFU only (L.2) */
+	if (addr - l[HAL_FL_ROM] < l[HAL_FL_ROM_SIZE]
+	    || (op == FL_WRITE && addr < l[HAL_FL_ROM]
+			&& addr + len > l[HAL_FL_ROM]))
+		return(EROFS);
 	if (addr < b || addr - b >= n) return(EINVAL);
 	if (op == FL_WRITE && (len > n - (addr - b) || len % 8 != 0))
 		return(EINVAL);
-	/* every erase counted; the cache's within its daily budget
-	 * (R2b.11): when spent, MM keeps the text in RAM */
-	if (op == FL_ERASE && !hal_fc_erase_ok(b == *basep, UPDAY))
-		return(ENOSPC);
 	if (op == FL_ERASE && (pm_busy & PM_LOWBAT))	/* R6.1 */
 		return(ENOSPC);
+	if (op == FL_ERASE) hal_flash_count();		/* every erase counted */
   }
   if (op != FL_ERASE && op != FL_WRITE) return(EINVAL);
 
@@ -242,7 +228,7 @@ PUBLIC void cstart()
    * gets its own memory, set up by mpu_switch() on every switch to it.
    */
   MPU_RNR = 0;
-  /* All 1 MB: the installed programs and the text cache reach up to
+  /* All 1 MB: the installed programs reach up to
    * CPU2's area (R2b.1); CPU2's own pages refuse CPU1 by themselves. */
   MPU_RBAR = (u32_t) _stext & ~0xFFFFFu;
   MPU_RASR = MPU_RASR_AP_RO_RO | (19 << 1) | MPU_RASR_ENABLE; /* 2^20 */
