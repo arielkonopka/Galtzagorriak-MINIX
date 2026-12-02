@@ -425,8 +425,31 @@ int *pforked;
 		closepipe(pout);
 	}
 	if ((iopp = t->ioact) != NULL) {
+		if (shcom == 1) {
+			/* #567: ": > FILE" (truncate or create, a common idiom)
+			 * did prs(cp) with the cp the assignment loop above had
+			 * left NULL: SIGSEGV, and the login shell died.  ":"
+			 * does nothing, so it runs with the redirections set up
+			 * here, and the standard files are put back at once. */
+			int sv[3], j;
+
+			for (j = 0; j < 3; j++)
+				sv[j] = dup(j);
+			rv = 0;
+			while (*iopp)
+				if (iosetup(*iopp++, pin!=NULL, pout!=NULL)) {
+					rv = -1;
+					break;
+				}
+			for (j = 0; j < 3; j++)
+				if (sv[j] >= 0) {
+					dup2(sv[j], j);
+					close(sv[j]);
+				}
+			return(rv < 0 ? rv : setstatus(0));
+		}
 		if (shcom != 0 && shcom != BEXEC) {
-			prs(cp);
+			prs(t->words[0]);
 			err(": cannot redirect shell command");
 			return(-1);
 		}
