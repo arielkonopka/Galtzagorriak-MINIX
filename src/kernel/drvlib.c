@@ -49,6 +49,23 @@ int style;		/* partitioning style: floppy, primary, sub. */
   /* Read the partition table for the device. */
   if (!get_part_table(dp, device, 0L, table)) return;
 
+  /* A primary partition table that ends beyond the card is not this
+   * card's (#577): the card was taken for a smaller one (initialised wrong
+   * after a reset of the CPU alone), and every address would be wrong.
+   * Use no partition at all rather than a shrunk one: writes there land
+   * somewhere else.  The card is fine; take it out and put it back. */
+  if (style == P_PRIMARY) {
+	for (par = 0; par < NR_PARTITIONS; par++) {
+		pe = &table[par];
+		part_limit = pe->lowsec + pe->size;
+		if (pe->size != 0 && (part_limit < pe->lowsec || part_limit > limit)) {
+			printf("card: partition %d ends at sector %lu, beyond the card's %lu: init went wrong, take the card out and put it back\n",
+				par + 1, part_limit, limit);
+			return;
+		}
+	}
+  }
+
   /* Compute the device number of the first partition. */
   switch (style) {
   case P_FLOPPY:
