@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing.
 
@@ -53,6 +53,47 @@ Leizea needs about 0.5 KB of state plus the 1 KB frame buffer, and a few KB of p
 The rules are a small library (`src/lib/leizea`) with host unit tests (`flipper/tests/leizea`: every
 generated level is connected, checked over 300 seeds), the pictures are 8 x 8 sprites drawn with the
 shared sprite library below, and the app (`leizeaui`) only draws and reads the buttons.
+
+## Kaosa
+
+**Kaosa** (Basque for "chaos") is three toys of nonlinear mathematics in one program, in the `Games/`
+folder. Its menu lists them (**Up/Down**, **OK** opens, **Back** goes back to the menu, and out of the
+menu). Nothing is saved; they share about 0.4 KB of memory besides the 1 KB frame buffer, and run one
+at a time.
+
+**Lorenz attractor.** A weather model of three equations whose orbit never repeats and never leaves a
+butterfly-shaped region. The picture is the orbit seen from the side (x across, height up) as a worm
+of its last few seconds. The title bar shows **rho**, the heating of the model. **Up/Down** change it
+by one half, and the orbit follows at once: below 1 it falls to the origin, up to about 24.7 it
+settles on one of two points (try 10: it spirals in), above that it flies between the wings forever.
+At 28, the classic value, two starts a ten-thousandth apart are far apart a minute later (the
+butterfly effect). **OK** starts again from the same point.
+
+**Logistic map.** The population rule `x -> r x (1 - x)`, shown as a **bifurcation diagram**: r runs
+along the picture from 2.5 to 4, and for each r the heights the population keeps visiting are
+dotted. At first one dot (a steady population), then two, four, eight (period doubling), a chaos of
+dots, and gaps inside it where order returns: the widest is the period-3 window near r = 3.83. The
+picture is drawn column by column in about a second. The little triangle under it is the cursor, and
+the bottom line shows its `r`. **Left/Right** move the cursor (at the edge of a zoomed picture they
+slide the window), **Up** zooms in on the cursor by two, **Down** zooms out, **OK** shows it all
+again; the title bar shows the zoom (`x8`). Zoom in on the tip of a branch and the same shape appears
+again, smaller.
+
+**Game of life.** A 64 x 24 world that wraps around its edges; a cell lives if it has two or three
+live neighbours, and is born from exactly three. **Left** gives a new start, in turn: a random soup,
+the r-pentomino (five cells that grow for over a thousand generations), the acorn, and two gliders on
+a collision course. **OK** pauses and runs, **Up/Down** change the speed (about 2 to 50
+generations a second), **Right** takes a single step while paused. The title bar counts the
+generation and the population.
+
+Example: open the logistic map, press **Right** until the bottom line shows `r=3.8300`, then **Up**
+three times: the period-3 window opens out, with the whole picture in miniature inside it.
+
+The maths is a library (`src/lib/chaos`: whole numbers only, no floating point) with host unit tests
+(`flipper/tests/chaos`): the Lorenz orbit falls and settles where the theory says and stays on the
+butterfly, the logistic map has period 1, 2, 4 and 3 at the known values of r, and life, computed
+a whole row at a time on 64-bit words, equals a plain neighbour count for 60 generations of every
+start. The app (`kaosui`) only draws it and reads the buttons.
 
 ## Sprites for game makers
 

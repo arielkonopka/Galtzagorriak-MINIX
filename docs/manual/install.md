@@ -313,7 +313,7 @@ the shell says `NAME: no memory to start it`. Close something, or put the large 
 
 After flashing this firmware over an older card: if the first boot says
 `fsck: no memory to start it` and `reboot fsck`, restart once. The card's old `/etc/rc` checked
-the card before it bound `fsck` to its code in flash; the base package (6.35 or later) repairs the
+the card before it bound `fsck` to its code in flash; the base package (6.37 or later) repairs the
 file (`base: /etc/rc now binds fsck before the first check`).
 
 ### Backing up your files

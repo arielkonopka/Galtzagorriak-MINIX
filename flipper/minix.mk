@@ -379,6 +379,9 @@ GUIAPPS	+= harriakui
 # Leizea, an original roguelike (gui/leizeaui.c over src/lib/leizea, host-tested
 # rules, and src/lib/sprite, the 1-bit sprite blitter shared by the games).
 GUIAPPS	+= leizeaui
+# Kaosa: Lorenz attractor, logistic map and game of life (gui/kaosui.c over
+# src/lib/chaos, host-tested integer maths).
+GUIAPPS	+= kaosui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -483,7 +486,9 @@ CHMEM_fsck   := 90112	# spec N.4: fsck_mem (64 KB of maps; less if it does not
 			# apps closed first.
 CHMEM_subghz := 16384	# every decoder's state (malloc'd once, ~5 KB),
 			# key files (<= 4 KB), stdio; the 2 KB frame buffer
-			# is bss
+			# is bss.  ocode (#424 item 4) allocates the same
+			# receiver as rx (feeding one slot directly costs
+			# nothing extra) and no RAM bump.
 CHMEM_chargescreen := 2048
 CHMEM_bootscreen := 2048	# issue #399: stdin 64 B, two 25 B lines, stdio; fsck is running beside it
 CHMEM_launcher := 4096
@@ -496,7 +501,11 @@ CHMEM_infrared := 8192	# issue #389: the 4 KB frame is bss; heap: libir's
 			# and Debug fork a reader child (a copy of the app)
 CHMEM_subghzui := 4096	# issue #413, K.8 window app: opendir's 1 KB DIR,
 			# 1 KB of stack (records, two paths); subghz runs
-			# as its own process (CHMEM_subghz)
+			# as its own process (CHMEM_subghz).  Edit RAW and
+			# the Security+ PIN editor (#424) stream a line at a
+			# time (two buffers well under 128 B), no bump.  Save
+			# a reading (#424) reuses the same path/argv buffers
+			# as Read RAW.
 CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
@@ -505,6 +514,9 @@ CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
 			# buffer, which are bss: no malloc, no stdio
 CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
+CHMEM_kaosui := 2560	# one union of about 0.4 KB (.bss) and gui.c's frame buffer
+			# (bss); the rest is stack (a 64-bit logistic column, life's
+			# 24-row scratch)
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
 			# paths, subghz runs as its own process (CHMEM_subghz)
 			# and MM's 1.5 KB gap
@@ -756,6 +768,14 @@ $(MB)/cmd/gui/leizeaui.o: gui/leizeaui.c gui/gui.h $(LEIZEA_DIR)/leizeacore.h \
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(LEIZEA_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_leizeaui += $(MB)/leizea/leizeacore.o $(MB)/sprite/sprite.o
+CHAOS_DIR := $(MROOT)/src/lib/chaos
+$(MB)/chaos/chaoscore.o: $(CHAOS_DIR)/chaoscore.c $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/kaosui.o: gui/kaosui.c gui/gui.h $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+OBJS_kaosui += $(MB)/chaos/chaoscore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1577,7 +1597,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.35
+BASE_VER := 6.37
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
