@@ -94,6 +94,13 @@ Leizea:nobody:@game:/bin/leizeaui' /etc/apps >/etc/apps.new && chmod 644 /etc/ap
 	rm -f /etc/apps.new
 	grep '^Leizea:' /etc/apps >/dev/null && echo "base: the launcher now has Leizea"
 }
+# Kaosa (Lorenz, logistic map, life) goes into the Games folder, after Harriak.
+test -f /etc/apps && grep '^Kaosa:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Harriak:nobody:/a\
+Kaosa:nobody:@game:/bin/kaosui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Kaosa:' /etc/apps >/dev/null && echo "base: the launcher now has Kaosa"
+}
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^\[Tools:/a\

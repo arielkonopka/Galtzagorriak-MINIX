@@ -369,6 +369,9 @@ GUIAPPS	+= harriakui
 # Leizea, an original roguelike (gui/leizeaui.c over src/lib/leizea, host-tested
 # rules, and src/lib/sprite, the 1-bit sprite blitter shared by the games).
 GUIAPPS	+= leizeaui
+# Kaosa: Lorenz attractor, logistic map and game of life (gui/kaosui.c over
+# src/lib/chaos, host-tested integer maths).
+GUIAPPS	+= kaosui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -495,6 +498,9 @@ CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
 			# buffer, which are bss: no malloc, no stdio
 CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
+CHMEM_kaosui := 2560	# one union of about 0.4 KB (.bss) and gui.c's frame buffer
+			# (bss); the rest is stack (a 64-bit logistic column, life's
+			# 24-row scratch)
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
 			# paths, subghz runs as its own process (CHMEM_subghz)
 			# and MM's 1.5 KB gap
@@ -746,6 +752,14 @@ $(MB)/cmd/gui/leizeaui.o: gui/leizeaui.c gui/gui.h $(LEIZEA_DIR)/leizeacore.h \
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(LEIZEA_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_leizeaui += $(MB)/leizea/leizeacore.o $(MB)/sprite/sprite.o
+CHAOS_DIR := $(MROOT)/src/lib/chaos
+$(MB)/chaos/chaoscore.o: $(CHAOS_DIR)/chaoscore.c $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/kaosui.o: gui/kaosui.c gui/gui.h $(CHAOS_DIR)/chaoscore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
+OBJS_kaosui += $(MB)/chaos/chaoscore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1567,7 +1581,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.34
+BASE_VER := 6.35
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

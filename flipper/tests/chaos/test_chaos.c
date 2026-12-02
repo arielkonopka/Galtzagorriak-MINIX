@@ -1,0 +1,177 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Host tests of src/lib/chaos: the Lorenz system settles where the maths
+ * says it does and stays on the butterfly, the logistic map shows its
+ * periods, and the bit-sliced life equals a plain neighbour count. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "chaoscore.h"
+
+static int fails, total;
+#define CHECK(c) do { total++; if (!(c)) { fails++; \
+	printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
+
+static uint32_t st = 2463534242u;
+static uint16_t rng(void *ctx, uint16_t n)
+{
+	(void) ctx;
+	st ^= st << 13; st ^= st >> 17; st ^= st << 5;
+	return (uint16_t) ((st >> 8) % n);
+}
+
+static double fl(int32_t q) { return q / 65536.0; }
+
+static void lorenz(void)
+{
+	Lorenz a, b;
+	int i, sx, sy, out = 0;
+	double xmax = 0, zmin = 1e9, zmax = -1e9, d;
+
+	/* rho 0.5: everything falls to the origin */
+	lor_init(&a, LOR_ONE / 2);
+	for (i = 0; i < 4000; i++) lor_step(&a);
+	CHECK(fl(a.x) < 0.05 && fl(a.x) > -0.05 && fl(a.z) < 0.05);
+
+	/* rho 10: a fixed point at z = rho - 1, x = sqrt(8/3 * 9) = 4.9 */
+	lor_init(&a, 10 * LOR_ONE);
+	for (i = 0; i < 20000; i++) lor_step(&a);
+	CHECK(fl(a.z) > 8.9 && fl(a.z) < 9.1);
+	CHECK(fl(a.x) > 4.8 && fl(a.x) < 5.0);
+
+	/* rho 28: the orbit stays on the butterfly, bounded, and projects
+	 * inside the picture */
+	lor_init(&a, 28 * LOR_ONE);
+	for (i = 0; i < 200000; i++) {
+		lor_step(&a);
+		if (fl(a.x) > xmax) xmax = fl(a.x);
+		if (-fl(a.x) > xmax) xmax = -fl(a.x);
+		if (fl(a.z) < zmin) zmin = fl(a.z);
+		if (fl(a.z) > zmax) zmax = fl(a.z);
+		lor_project(&a, &sx, &sy);
+		if (sx < 0 || sx > 127 || sy < 0 || sy > 47) out++;
+	}
+	CHECK(xmax < 25 && xmax > 10 && zmin > 0 && zmax < 52 && zmax > 30 && out == 0);
+
+	/* sensitive dependence: two starts 1e-4 apart end up far apart */
+	lor_init(&a, 28 * LOR_ONE);
+	lor_init(&b, 28 * LOR_ONE);
+	b.x += 7;			/* about 1e-4 */
+	for (i = 0; i < 3500; i++) { lor_step(&a); lor_step(&b); }
+	d = fl(a.x - b.x);
+	CHECK(d > 3 || d < -3);
+}
+
+static int popcount64(uint64_t v) { int n = 0; for (; v; v &= v - 1) n++; return n; }
+
+static void logistic(void)
+{
+	int64_t lo = LG_RMIN, span = LG_RMAX - LG_RMIN, r, l2, s2;
+
+	r = LG_ONE * 28 / 10;			/* 2.8: one fixed point 0.643 */
+	CHECK(popcount64(lg_column(r)) == 1);
+	CHECK(lg_column(r) == (uint64_t) 1 << (LG_ROWS - 1 - (int)(0.642857 * LG_ROWS)));
+	CHECK(popcount64(lg_column(LG_ONE * 32 / 10)) == 2);	/* period 2 */
+	CHECK(popcount64(lg_column(LG_ONE * 35 / 10)) == 4);	/* period 4 */
+	CHECK(popcount64(lg_column(LG_ONE * 383 / 100)) == 3);	/* the period 3 window */
+	CHECK(popcount64(lg_column(LG_ONE * 39 / 10)) > 10);	/* chaos */
+	CHECK(popcount64(lg_column(LG_RMAX)) > 20);
+
+	/* the columns of a window */
+	CHECK(lg_r(lo, span, 0) == LG_RMIN && lg_r(lo, span, 127) == LG_RMAX);
+	/* zoom in and out stays inside the allowed range */
+	l2 = lo; s2 = span;
+	lg_zoom(&l2, &s2, LG_ONE * 3, 1);
+	CHECK(s2 == span / 2 && l2 >= LG_RMIN && l2 + s2 <= LG_RMAX);
+	CHECK(l2 + s2 / 2 >= LG_ONE * 3 - LG_ONE / 1000 && l2 + s2 / 2 <= LG_ONE * 3 + LG_ONE / 1000);
+	lg_zoom(&l2, &s2, LG_ONE * 4, 1);	/* at the edge: the window shifts in */
+	CHECK(l2 + s2 == LG_RMAX);
+	{
+		int i;
+
+		for (i = 0; i < 40; i++) lg_zoom(&l2, &s2, LG_ONE * 3, 1);
+		CHECK(s2 >= 1024);		/* never below what a column resolves */
+		for (i = 0; i < 40; i++) lg_zoom(&l2, &s2, LG_ONE * 3, 0);
+		CHECK(s2 == LG_RMAX - LG_RMIN && l2 == LG_RMIN);
+	}
+}
+
+/* A plain reference: count the eight neighbours on the torus. */
+static void ref_step(const Life *l, uint64_t out[LIFE_H])
+{
+	int x, y, dx, dy, n;
+
+	for (y = 0; y < LIFE_H; y++) {
+		out[y] = 0;
+		for (x = 0; x < LIFE_W; x++) {
+			n = 0;
+			for (dy = -1; dy <= 1; dy++)
+				for (dx = -1; dx <= 1; dx++)
+					if (dx || dy)
+						n += life_cell(l, (x + dx + LIFE_W) % LIFE_W,
+							       (y + dy + LIFE_H) % LIFE_H);
+			if (n == 3 || (n == 2 && life_cell(l, x, y)))
+				out[y] |= (uint64_t) 1 << x;
+		}
+	}
+}
+
+static void life(void)
+{
+	Life l, g;
+	uint64_t ref[LIFE_H];
+	int i, kind, y;
+
+	/* the bit-sliced step equals the plain count, soup and shapes */
+	for (kind = 0; kind < LIFE_SEEDS; kind++) {
+		life_seed(&l, kind, rng, 0);
+		for (i = 0; i < 60; i++) {
+			ref_step(&l, ref);
+			life_step(&l);
+			if (memcmp(ref, l.row, sizeof ref) != 0) break;
+		}
+		CHECK(i == 60);
+	}
+	CHECK(l.gen == 60);
+
+	/* a blinker has period 2 */
+	life_clear(&l);
+	l.row[5] = 7;
+	life_step(&l);
+	CHECK(l.row[5] == 2 && l.row[4] == 2 && l.row[6] == 2);
+	life_step(&l);
+	CHECK(l.row[5] == 7 && l.row[4] == 0 && l.row[6] == 0 && l.gen == 2);
+
+	/* a block is still; a glider moves one cell diagonally in four */
+	life_clear(&l);
+	l.row[3] = 3; l.row[4] = 3;
+	for (i = 0; i < 5; i++) life_step(&l);
+	CHECK(l.row[3] == 3 && l.row[4] == 3 && life_pop(&l) == 4);
+	life_seed(&g, 3, rng, 0);
+	l = g;
+	for (i = 0; i < 4; i++) life_step(&l);
+	/* both gliders: every row moved down one and one cell to the right */
+	CHECK(life_pop(&l) == life_pop(&g) && life_pop(&g) == 10);
+	for (y = 0; y < LIFE_H; y++)
+		if (l.row[(y + 1) % LIFE_H] != ((g.row[y] << 1) | (g.row[y] >> 63))) break;
+	CHECK(y == LIFE_H);
+
+	/* the r-pentomino grows (5 cells -> dozens) and a seed is repeatable */
+	life_seed(&l, 1, 0, 0);
+	CHECK(life_pop(&l) == 5);
+	for (i = 0; i < 100; i++) life_step(&l);
+	CHECK(life_pop(&l) > 20);
+	st = 99; life_seed(&l, 0, rng, 0);
+	st = 99; life_seed(&g, 0, rng, 0);
+	CHECK(memcmp(l.row, g.row, sizeof l.row) == 0);
+	i = life_pop(&l);
+	CHECK(i > 200 && i < 600);		/* about a quarter of 1536 */
+}
+
+int main(void)
+{
+	lorenz();
+	logistic();
+	life();
+	printf("%d checks, %d failed\n", total, fails);
+	return fails != 0;
+}
