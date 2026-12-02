@@ -410,6 +410,10 @@ int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
  * hal_line_open(): a new opener, forget a half written frame;
  * line_event() (the kernel's, interrupt level): bytes have arrived, or
  * room for writing, or the host is gone. */
+/* "USB files" (#572): on 1 enumerates again with the MTP interface, 0
+ * without it (a short disconnect when it changes); < 0 only reads.
+ * Returns the state. */
+int hal_usb_files(int on);
 void hal_line_init(void);
 int hal_line_irq(void);			/* -1: none of its own */
 int hal_line_getc(void);

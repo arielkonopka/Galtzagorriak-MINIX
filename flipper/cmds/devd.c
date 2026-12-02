@@ -30,6 +30,11 @@
 #define LINE	"/dev/mtpline"
 #define MTPD	"/bin/mtpd"
 
+/* execv, not execl: our libc's execl keeps argv[MAX_LARGS + 1] (1 KB) on
+ * the stack, more than CHMEM_devd; the child overflowed it at once
+ * (SIGSEGV, the parent SIGILL) on the device. */
+static char *const mtpd_argv[] = { "mtpd", "-l", LINE, (char *) 0 };
+
 int main(void)
 {
 	struct pollfd p;
@@ -44,7 +49,7 @@ int main(void)
 		case -1:
 			break;
 		case 0:
-			execl(MTPD, "mtpd", "-l", LINE, (char *) 0);
+			execv(MTPD, mtpd_argv);
 			_exit(1);
 		default:
 			(void) wait(&status);

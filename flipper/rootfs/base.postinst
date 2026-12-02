@@ -285,6 +285,7 @@ test -f /etc/ble.conf && ble boot &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.n
 # (lines without backslashes: inside "`...`" this sh drops them).
 grep 'wd=/wd=/p' /etc/rc >/dev/null || {
 	sed -e '/^logger boot/d' -e '/^reset=`ver/d' -e '/^wd=`cat .dev.power/d' \
+	    -e '/^test -d .var.log /d' -e '/^test -f .var.log.messages /d' \
 	    -e '/^pkg bind/i\
 test -d /var/log || mkdir /var/log\
 test -f /var/log/messages || { >/var/log/messages; chmod 666 /var/log/messages; }\
@@ -299,6 +300,18 @@ logger boot "$reset $wd $fsck_err"' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.ne
 test -d /var/log || mkdir /var/log
 test -f /var/log/messages || >/var/log/messages
 chmod 666 /var/log/messages 2>/dev/null
+# Cards made before #572: files for a PC over USB only on demand (usbfiles
+# on, or files=yes in /etc/usb.conf) and devd, which starts mtpd when the
+# PC speaks MTP.  An update does not replace /etc/rc, so it is added here.
+grep 'usbfiles boot' /etc/rc >/dev/null || {
+	sed -e '/devd &$/d' -e '/^echo off >.dev.led/i\
+test -x /bin/usbfiles && usbfiles boot\
+test -x /bin/devd && devd &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
+	if grep 'usbfiles boot' /etc/rc >/dev/null
+	then echo "base: /etc/rc now offers files over USB on demand (usbfiles)"
+	else echo "base: could not add usbfiles to /etc/rc"
+	fi
+}
 # Group ble (#507): /dev/ble stays closed to everyone else; the tagcan
 # package adds the user that is in it.  Not touched when the card has it.
 grep '^ble:' /etc/group >/dev/null || {

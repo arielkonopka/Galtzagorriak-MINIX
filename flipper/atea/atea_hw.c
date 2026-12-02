@@ -246,6 +246,37 @@ static uint8_t sd_cmd(uint8_t cmd, uint32_t arg)
 	return r;
 }
 
+/* The card's power off and on before atea talks to it (#577), as the
+ * kernel's sd_power_cycle (board.c) and stock's furi_hal_sd_init: the
+ * peripheral 3.3 V switch (PA3, on unless pulled low) off, the bus, card
+ * detect and CS low so the card is not fed through its pins, 250 ms; then
+ * all back, 100 ms.  A reset of the CPU alone never powers the card down,
+ * so atea may meet a card left mid-command by the last start; the bench's
+ * 128 GB SDXC, met that way, later answered the kernel's whole init as a
+ * version 1 card (413 MB, byte addresses). */
+static void sd_power_cycle(void)
+{
+	gpio_set(GPIOA, 3, 0);
+	gpio_cfg(GPIOA, 3, MODE_OUT, 0, 0);
+	gpio_set(GPIOD, 1, 0);
+	gpio_set(GPIOB, 15, 0);
+	gpio_set(GPIOC, 2, 0);
+	gpio_set(GPIOC, 10, 0);
+	gpio_set(GPIOC, 12, 0);
+	gpio_cfg(GPIOD, 1, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOB, 15, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOC, 2, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOC, 10, MODE_OUT, 0, 0);
+	delay_ms(250);
+	gpio_set(GPIOC, 12, 1);			/* CS off */
+	gpio_cfg(GPIOD, 1, MODE_AF, 0, 5);	/* SCK */
+	gpio_cfg(GPIOB, 15, MODE_AF, 0, 5);	/* MOSI */
+	gpio_cfg(GPIOC, 2, MODE_AF, 1, 5);	/* MISO */
+	gpio_cfg(GPIOC, 10, MODE_IN, 1, 0);	/* card detect */
+	gpio_cfg(GPIOA, 3, 3, 0, 0);		/* analog: the switch on */
+	delay_ms(100);
+}
+
 static int sd_init(void *c)
 {
 	uint8_t ocr[4];
@@ -255,6 +286,7 @@ static int sd_init(void *c)
 	(void) c;
 	if (sd_ok)
 		return 0;
+	sd_power_cycle();
 	spi_speed(DIV_INIT);
 	for (tries = 0; ; tries++) {
 		SD_CS(0);
@@ -412,6 +444,53 @@ static void fl_done(void)
 	FLASH->ACR |= acr;
 }
 
+#ifdef ATEA_CUTTEST
+/* TEST BUILD ONLY (make ATEA_CUTTEST=1; #572, the power-cut test of the
+ * user's decision 2026-12-02): atea resets itself in the middle of a flash
+ * operation, the way a power cut would, once per start through five
+ * stages kept in BKP7R (0xC7 in the top byte, the stage below):
+ *   1 during the first page erase	2 during a programming in page 2
+ *   3 during the 20th page erase	4 while the vector is programmed
+ *   5 while the seal is programmed	6 no more cuts: the install finishes
+ * It arms itself when it finds an update pending and BKP7R without its
+ * mark, and clears BKP7R when an install is done.  The reset comes right
+ * after the operation was started, before the flash controller finished:
+ * the page or double word is left half done. */
+#define CUT_MARK	0xC7000000u
+static unsigned cut_erases, cut_progs;
+
+static uint32_t cut_get(void)
+{
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	return RTC->BKP7R;
+}
+
+static void cut_set(uint32_t v)
+{
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	PWR->CR1 |= PWR_CR1_DBP;
+	RTC->BKP7R = v;
+	(void) RTC->BKP7R;
+	PWR->CR1 &= ~PWR_CR1_DBP;
+}
+
+static unsigned cut_stage(void)
+{
+	uint32_t v = cut_get();
+
+	return (v & 0xFF000000u) == CUT_MARK ? v & 0xFF : 0;
+}
+
+/* The operation has been started: note the next stage, then the reset. */
+static void cut_now(void)
+{
+	cut_set(CUT_MARK | (cut_stage() + 1));
+	NVIC_SystemReset();
+}
+#endif
+
 static int fl_erase(void *c, gz_u32 addr)
 {
 	int r;
@@ -424,6 +503,12 @@ static int fl_erase(void *c, gz_u32 addr)
 	FLASH->CR = (FLASH->CR & ~FLASH_CR_PNB) | FLASH_CR_PER |
 		    (((addr - FLASH_BASE) / 4096) << FLASH_CR_PNB_Pos);
 	FLASH->CR |= FLASH_CR_STRT;
+#ifdef ATEA_CUTTEST
+	cut_erases++;
+	if ((cut_stage() == 1 && cut_erases == 1)
+	    || (cut_stage() == 3 && cut_erases == 20))
+		cut_now();
+#endif
 	r = fl_wait();
 	FLASH->CR &= ~(FLASH_CR_PER | FLASH_CR_PNB);
 	fl_done();
@@ -451,6 +536,13 @@ static int fl_prog(void *c, gz_u32 dst, const gz_u8 *s, gz_u32 len)
 		__disable_irq();
 		*(volatile uint32_t *) dst = w0;
 		*(volatile uint32_t *) (dst + 4) = w1;
+#ifdef ATEA_CUTTEST
+		cut_progs++;
+		if ((cut_stage() == 2 && cut_erases >= 2 && cut_progs > 100)
+		    || (cut_stage() == 4 && dst == SYS)
+		    || (cut_stage() == 5 && dst == SYS + ATEA_SEAL_OFF))
+			cut_now();
+#endif
 		__enable_irq();
 		if ((r = fl_wait()) < 0)
 			break;
@@ -763,7 +855,15 @@ void atea_main(void)
 	spi_init();
 	if (left_held())
 		jump_dfu();
+#ifdef ATEA_CUTTEST
+	if ((bkp_get(0) & ATEA_BKP_PEND) && cut_stage() == 0)
+		cut_set(CUT_MARK | 1);		/* arm: an update to cut */
+#endif
 	r = atea_step(&hw, SYS, sys_end(), keys, GZ_NKEYS, "flipper-f7");
+#ifdef ATEA_CUTTEST
+	if (r == ATEA_DONE)
+		cut_set(0);
+#endif
 	if (r == ATEA_STOP)
 		stop();
 	if (r == ATEA_DONE) {

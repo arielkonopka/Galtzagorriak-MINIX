@@ -1167,3 +1167,6 @@ int hal_cpu2_shci(unsigned op, const uint8_t *par, unsigned plen,
 	(void) op; (void) par; (void) plen; (void) rsp; (void) rmax;
 	return -1;
 }
+
+/* #572: QEMU's MTP line is a serial port: the state is kept, nothing else */
+int hal_usb_files(int on) { static int st; if (on >= 0) st = on != 0; return st; }

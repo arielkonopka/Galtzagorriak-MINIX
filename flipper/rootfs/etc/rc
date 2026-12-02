@@ -137,9 +137,9 @@ settings apply
 # /etc/ble.conf); in the background, it waits for CPU2.
 test -f /etc/ble.conf && ble boot &
 
+test -x /bin/usbfiles && usbfiles boot
 test -x /bin/devd && devd &
-# The boot screen goes: so does its LED, the ikurrina sequence the kernel
-# started with it.
+# The boot screen goes, and its LED (the ikurrina).
 echo off >/dev/led
 
 # The main screen: replaces the boot screen on the LCD (runs as root, starts

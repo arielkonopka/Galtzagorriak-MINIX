@@ -9,7 +9,8 @@
  * (a pipe: tools/mtphost.py on the PC), in the framed stream of mtpfd.c.
  * It exits when the host goes (end of file, a broken frame); a file the
  * host was sending then is removed.  Started as root it runs as the owner
- * of ROOT (/home/flipper: the user flipper, spec R10.4), never as root:
+ * of ROOT (/home/flipper: the user flipper, spec R10.4), or as nobody in
+ * ROOT's group when ROOT is root's and group writable (#572), never as root:
  * no more rights than that user, and no password file read for it.
  *
  * T29b adds the USB transport; devd starts mtpd when the host configures
@@ -28,6 +29,7 @@
 #include "mtp.h"
 
 #define ROOT	"/home/flipper"
+#define NOBODY_UID	9999	/* nobody in /etc/passwd (rootfs) */
 
 void tr_fd(int in, int out);
 
@@ -62,10 +64,25 @@ int main(int argc, char **argv)
 		tr_fd(0, 1);
 	}
 	if (geteuid() == 0) {
-		if (stat(root, &st) < 0 || st.st_uid == 0
-		    || setgid(st.st_gid) < 0 || setuid(st.st_uid) < 0
+		uid_t u;
+
+		/* The root's owner; or, for a root owned by root that its
+		 * group may write (a real card's /home/flipper is root:gui
+		 * 775, and the apps' folders are gui's or nobody's), nobody
+		 * in that group (#572): files from the PC then belong to
+		 * whom the apps' own files do, and what is private (u2f,
+		 * 700) stays closed.  Never root. */
+		if (stat(root, &st) < 0) {
+			say("no storage root");
+			return 1;
+		}
+		u = st.st_uid;
+		if (u == 0 && (st.st_mode & S_IWGRP) && st.st_gid != 0)
+			u = NOBODY_UID;
+		if (u == 0 || setgid(st.st_gid) < 0 || setuid(u) < 0
 		    || geteuid() == 0) {
-			say("will not run as root; the root's owner is root");
+			say("will not run as root; the root is root's and not "
+			    "group writable");
 			return 1;
 		}
 	}

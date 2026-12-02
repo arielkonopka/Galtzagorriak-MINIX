@@ -283,6 +283,26 @@ static void in_done(int e)			/* the host took an IN packet */
 	}
 }
 
+void hal_delay_ms(uint32_t ms) { (void) ms; }
+
+/* #572: no MTP interface until USB files is switched on */
+static void files_off_test(void)
+{
+	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
+	static const uint8_t ostr[] = { 0x80, 6, 0xEE, 3, 0, 0, 0xFF, 0 };
+	int n, i, cls6 = 0;
+
+	CHECK(hal_usb_files(-1) == 0, "USB files off at start");
+	n = ctl_get(cfg);
+	CHECK(n == (cap[2] | cap[3] << 8), "config length differs from wTotalLength (files off)");
+	CHECK(n >= 9 && cap[4] == 3, "three interfaces with USB files off");
+	for (i = 0; i + 1 < n && cap[i] > 0; i += cap[i])
+		if (cap[i + 1] == 4 && cap[i + 5] == 6) cls6 = 1;
+	CHECK(!cls6, "no still image interface with USB files off");
+	CHECK(ctl_get(ostr) == 0, "no Microsoft OS string with USB files off");
+	CHECK(hal_usb_files(1) == 1, "USB files on");
+}
+
 static void mtp_test(void)
 {
 	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
@@ -469,6 +489,7 @@ int main(int argc, char **argv)
 	event(usbd_evt_epsetup, 0);
 	ep[0].in_busy = 0;
 
+	files_off_test();
 	mtp_test();
 	if (fails) {
 		printf("%d failure(s) in the MTP test\n", fails);

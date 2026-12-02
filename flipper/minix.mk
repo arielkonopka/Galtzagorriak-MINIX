@@ -376,6 +376,12 @@ ATEA_CFLAGS := $(ARCH) -std=gnu11 -Os -g -ffreestanding -fno-builtin -fno-common
 	   -ffunction-sections -fdata-sections -Wall -Wextra \
 	   -Wno-unused-parameter -DSTM32WB55xx -Ivendor/cmsis_wb \
 	   -Ivendor/cmsis_core -Iatea -I$(GZSIG_DIR) -I$(MB)/gen
+# make ATEA_CUTTEST=1: a TEST atea that resets itself in the middle of
+# flash operations (#572, the device power-cut test; atea_hw.c).  Never
+# for a release.  Switching it on or off: rm -r $(MB)/atea first.
+ifeq ($(ATEA_CUTTEST),1)
+ATEA_CFLAGS += -DATEA_CUTTEST
+endif
 define ATEA_RULE
 $(MB)/atea/$(notdir $(basename $(1))).o: $(1) $(GZKEYS) atea/atea.h \
 		$(GZSIG_DIR)/gzsig.h
@@ -421,7 +427,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd
+	    peek ble blehid logger devd usbfiles
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -590,6 +596,7 @@ CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
+CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
 CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
 			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
@@ -696,7 +703,7 @@ OBJS_guimod = $(MB)/cmd/port/guimod.o $(MB)/cmd/gui/desktop.o
 # Programs linked statically against libc-pic, never the shared libc:
 # its per-process area (608 B of GOT and data) alone would break their
 # RAM budget.  Only for tiny resident programs that call little of libc.
-STATICPROGS := jiggle devd
+STATICPROGS := jiggle devd usbfiles
 define static_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
@@ -714,6 +721,11 @@ $(MB)/cmd/port/jiggle.o: cmds/jiggle.c
 	   -c $< -o $@
 # devd (T29b): starts mtpd when the PC speaks MTP; the same kind of program.
 $(MB)/cmd/port/devd.o: cmds/devd.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
+	   -c $< -o $@
+# usbfiles (#572): the MTP interface on demand; the same kind of program.
+$(MB)/cmd/port/usbfiles.o: cmds/usbfiles.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
 	   -c $< -o $@

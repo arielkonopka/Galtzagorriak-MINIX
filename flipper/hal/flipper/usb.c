@@ -12,6 +12,7 @@
  * hal_usb_write()/hal_usb_getc() may be called from thread code; they mask
  * interrupts briefly.
  */
+#include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include <string.h>
@@ -123,164 +124,174 @@ static const struct usb_device_descriptor device_desc = {
 	.bNumConfigurations	= 1,
 };
 
-static const struct cdc_config config_desc = {
-	.config = {
-		.bLength		= sizeof(struct usb_config_descriptor),
-		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
-		.wTotalLength		= sizeof(struct cdc_config),
-		.bNumInterfaces		= 4,
-		.bConfigurationValue	= 1,
-		.iConfiguration		= NO_DESCRIPTOR,
-		.bmAttributes		= USB_CFG_ATTR_RESERVED
-					| USB_CFG_ATTR_SELFPOWERED,
-		.bMaxPower		= USB_CFG_POWER_MA(100),
-	},
-	.comm_iad = {
-		.bLength		= sizeof(struct usb_iad_descriptor),
-		.bDescriptorType	= USB_DTYPE_INTERFASEASSOC,
-		.bFirstInterface	= 0,
-		.bInterfaceCount	= 2,
-		.bFunctionClass		= USB_CLASS_CDC,
-		.bFunctionSubClass	= USB_CDC_SUBCLASS_ACM,
-		.bFunctionProtocol	= USB_PROTO_NONE,
-		.iFunction		= NO_DESCRIPTOR,
-	},
-	.comm = {
-		.bLength		= sizeof(struct usb_interface_descriptor),
-		.bDescriptorType	= USB_DTYPE_INTERFACE,
-		.bInterfaceNumber	= 0,
-		.bAlternateSetting	= 0,
-		.bNumEndpoints		= 1,
-		.bInterfaceClass	= USB_CLASS_CDC,
-		.bInterfaceSubClass	= USB_CDC_SUBCLASS_ACM,
-		.bInterfaceProtocol	= USB_PROTO_NONE,
-		.iInterface		= NO_DESCRIPTOR,
-	},
-	.cdc_hdr = {
-		.bFunctionLength	= sizeof(struct usb_cdc_header_desc),
-		.bDescriptorType	= USB_DTYPE_CS_INTERFACE,
-		.bDescriptorSubType	= USB_DTYPE_CDC_HEADER,
-		.bcdCDC			= VERSION_BCD(1, 1, 0),
-	},
-	.cdc_mgmt = {
-		.bFunctionLength	= sizeof(struct usb_cdc_call_mgmt_desc),
-		.bDescriptorType	= USB_DTYPE_CS_INTERFACE,
-		.bDescriptorSubType	= USB_DTYPE_CDC_CALL_MANAGEMENT,
-		.bmCapabilities		= 0,
-		.bDataInterface		= 1,
-	},
-	.cdc_acm = {
-		.bFunctionLength	= sizeof(struct usb_cdc_acm_desc),
-		.bDescriptorType	= USB_DTYPE_CS_INTERFACE,
-		.bDescriptorSubType	= USB_DTYPE_CDC_ACM,
-		.bmCapabilities		= USB_CDC_CAP_LINE,
-	},
-	.cdc_union = {
-		.bFunctionLength	= sizeof(struct usb_cdc_union_desc),
-		.bDescriptorType	= USB_DTYPE_CS_INTERFACE,
-		.bDescriptorSubType	= USB_DTYPE_CDC_UNION,
-		.bMasterInterface0	= 0,
-		.bSlaveInterface0	= 1,
-	},
-	.comm_ep = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= NTF_EP,
-		.bmAttributes		= USB_EPTYPE_INTERRUPT,
-		.wMaxPacketSize		= NTF_SZ,
-		.bInterval		= 0xFF,
-	},
-	.data = {
-		.bLength		= sizeof(struct usb_interface_descriptor),
-		.bDescriptorType	= USB_DTYPE_INTERFACE,
-		.bInterfaceNumber	= 1,
-		.bAlternateSetting	= 0,
-		.bNumEndpoints		= 2,
-		.bInterfaceClass	= USB_CLASS_CDC_DATA,
-		.bInterfaceSubClass	= USB_SUBCLASS_NONE,
-		.bInterfaceProtocol	= USB_PROTO_NONE,
-		.iInterface		= NO_DESCRIPTOR,
-	},
-	.data_eprx = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= RXD_EP,
-		.bmAttributes		= USB_EPTYPE_BULK,
-		.wMaxPacketSize		= DATA_SZ,
-		.bInterval		= 0x01,
-	},
-	.data_eptx = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= TXD_EP,
-		.bmAttributes		= USB_EPTYPE_BULK,
-		.wMaxPacketSize		= DATA_SZ,
-		.bInterval		= 0x01,
-	},
-	.hid = {
-		.bLength		= sizeof(struct usb_interface_descriptor),
-		.bDescriptorType	= USB_DTYPE_INTERFACE,
-		.bInterfaceNumber	= HID_IF,
-		.bAlternateSetting	= 0,
-		.bNumEndpoints		= 1,
-		.bInterfaceClass	= 0x03,		/* HID */
-		.bInterfaceSubClass	= 0,		/* no boot interface */
-		.bInterfaceProtocol	= 0,
-		.iInterface		= NO_DESCRIPTOR,
-	},
-	.hid_desc = {
-		.bLength		= 9,
-		.bDescriptorType	= 0x21,		/* HID */
-		.bcdHID			= VERSION_BCD(1, 1, 1),
-		.bCountryCode		= 0,
-		.bNumDescriptors	= 1,
-		.bReportType		= 0x22,		/* report */
-		.wReportLength		= sizeof(report_desc),
-	},
-	.hid_ep = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= HID_EP,
-		.bmAttributes		= USB_EPTYPE_INTERRUPT,
-		.wMaxPacketSize		= HID_SZ,
-		.bInterval		= 0x01,		/* 1 ms: AC10.R */
-	},
-	.mtp = {
-		.bLength		= sizeof(struct usb_interface_descriptor),
-		.bDescriptorType	= USB_DTYPE_INTERFACE,
-		.bInterfaceNumber	= MTP_IF,
-		.bAlternateSetting	= 0,
-		.bNumEndpoints		= 3,
-		.bInterfaceClass	= 0x06,		/* still image (PTP/MTP) */
-		.bInterfaceSubClass	= 0x01,
-		.bInterfaceProtocol	= 0x01,
-		.iInterface		= NO_DESCRIPTOR,
-	},
-	.mtp_out = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= MTP_OUT_EP,
-		.bmAttributes		= USB_EPTYPE_BULK,
-		.wMaxPacketSize		= MTP_SZ,
-		.bInterval		= 0x00,
-	},
-	.mtp_in = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= MTP_IN_EP,
-		.bmAttributes		= USB_EPTYPE_BULK,
-		.wMaxPacketSize		= MTP_SZ,
-		.bInterval		= 0x00,
-	},
-	.mtp_int = {
-		.bLength		= sizeof(struct usb_endpoint_descriptor),
-		.bDescriptorType	= USB_DTYPE_ENDPOINT,
-		.bEndpointAddress	= MTP_INT_EP,
-		.bmAttributes		= USB_EPTYPE_INTERRUPT,
-		.wMaxPacketSize		= MTP_INT_SZ,
-		.bInterval		= 0x06,
-	},
-};
+/* The configuration (#572): with the MTP interface (USB files on) and
+ * without it, the same bytes up to the MTP interface. */
+#define CDC_CONFIG(total, nif) { \
+	.config = { \
+		.bLength		= sizeof(struct usb_config_descriptor), \
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION, \
+		.wTotalLength		= (total), \
+		.bNumInterfaces		= (nif), \
+		.bConfigurationValue	= 1, \
+		.iConfiguration		= NO_DESCRIPTOR, \
+		.bmAttributes		= USB_CFG_ATTR_RESERVED \
+					| USB_CFG_ATTR_SELFPOWERED, \
+		.bMaxPower		= USB_CFG_POWER_MA(100), \
+	}, \
+	.comm_iad = { \
+		.bLength		= sizeof(struct usb_iad_descriptor), \
+		.bDescriptorType	= USB_DTYPE_INTERFASEASSOC, \
+		.bFirstInterface	= 0, \
+		.bInterfaceCount	= 2, \
+		.bFunctionClass		= USB_CLASS_CDC, \
+		.bFunctionSubClass	= USB_CDC_SUBCLASS_ACM, \
+		.bFunctionProtocol	= USB_PROTO_NONE, \
+		.iFunction		= NO_DESCRIPTOR, \
+	}, \
+	.comm = { \
+		.bLength		= sizeof(struct usb_interface_descriptor), \
+		.bDescriptorType	= USB_DTYPE_INTERFACE, \
+		.bInterfaceNumber	= 0, \
+		.bAlternateSetting	= 0, \
+		.bNumEndpoints		= 1, \
+		.bInterfaceClass	= USB_CLASS_CDC, \
+		.bInterfaceSubClass	= USB_CDC_SUBCLASS_ACM, \
+		.bInterfaceProtocol	= USB_PROTO_NONE, \
+		.iInterface		= NO_DESCRIPTOR, \
+	}, \
+	.cdc_hdr = { \
+		.bFunctionLength	= sizeof(struct usb_cdc_header_desc), \
+		.bDescriptorType	= USB_DTYPE_CS_INTERFACE, \
+		.bDescriptorSubType	= USB_DTYPE_CDC_HEADER, \
+		.bcdCDC			= VERSION_BCD(1, 1, 0), \
+	}, \
+	.cdc_mgmt = { \
+		.bFunctionLength	= sizeof(struct usb_cdc_call_mgmt_desc), \
+		.bDescriptorType	= USB_DTYPE_CS_INTERFACE, \
+		.bDescriptorSubType	= USB_DTYPE_CDC_CALL_MANAGEMENT, \
+		.bmCapabilities		= 0, \
+		.bDataInterface		= 1, \
+	}, \
+	.cdc_acm = { \
+		.bFunctionLength	= sizeof(struct usb_cdc_acm_desc), \
+		.bDescriptorType	= USB_DTYPE_CS_INTERFACE, \
+		.bDescriptorSubType	= USB_DTYPE_CDC_ACM, \
+		.bmCapabilities		= USB_CDC_CAP_LINE, \
+	}, \
+	.cdc_union = { \
+		.bFunctionLength	= sizeof(struct usb_cdc_union_desc), \
+		.bDescriptorType	= USB_DTYPE_CS_INTERFACE, \
+		.bDescriptorSubType	= USB_DTYPE_CDC_UNION, \
+		.bMasterInterface0	= 0, \
+		.bSlaveInterface0	= 1, \
+	}, \
+	.comm_ep = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= NTF_EP, \
+		.bmAttributes		= USB_EPTYPE_INTERRUPT, \
+		.wMaxPacketSize		= NTF_SZ, \
+		.bInterval		= 0xFF, \
+	}, \
+	.data = { \
+		.bLength		= sizeof(struct usb_interface_descriptor), \
+		.bDescriptorType	= USB_DTYPE_INTERFACE, \
+		.bInterfaceNumber	= 1, \
+		.bAlternateSetting	= 0, \
+		.bNumEndpoints		= 2, \
+		.bInterfaceClass	= USB_CLASS_CDC_DATA, \
+		.bInterfaceSubClass	= USB_SUBCLASS_NONE, \
+		.bInterfaceProtocol	= USB_PROTO_NONE, \
+		.iInterface		= NO_DESCRIPTOR, \
+	}, \
+	.data_eprx = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= RXD_EP, \
+		.bmAttributes		= USB_EPTYPE_BULK, \
+		.wMaxPacketSize		= DATA_SZ, \
+		.bInterval		= 0x01, \
+	}, \
+	.data_eptx = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= TXD_EP, \
+		.bmAttributes		= USB_EPTYPE_BULK, \
+		.wMaxPacketSize		= DATA_SZ, \
+		.bInterval		= 0x01, \
+	}, \
+	.hid = { \
+		.bLength		= sizeof(struct usb_interface_descriptor), \
+		.bDescriptorType	= USB_DTYPE_INTERFACE, \
+		.bInterfaceNumber	= HID_IF, \
+		.bAlternateSetting	= 0, \
+		.bNumEndpoints		= 1, \
+		.bInterfaceClass	= 0x03,		/* HID */ \
+		.bInterfaceSubClass	= 0,		/* no boot interface */ \
+		.bInterfaceProtocol	= 0, \
+		.iInterface		= NO_DESCRIPTOR, \
+	}, \
+	.hid_desc = { \
+		.bLength		= 9, \
+		.bDescriptorType	= 0x21,		/* HID */ \
+		.bcdHID			= VERSION_BCD(1, 1, 1), \
+		.bCountryCode		= 0, \
+		.bNumDescriptors	= 1, \
+		.bReportType		= 0x22,		/* report */ \
+		.wReportLength		= sizeof(report_desc), \
+	}, \
+	.hid_ep = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= HID_EP, \
+		.bmAttributes		= USB_EPTYPE_INTERRUPT, \
+		.wMaxPacketSize		= HID_SZ, \
+		.bInterval		= 0x01,		/* 1 ms: AC10.R */ \
+	}, \
+	.mtp = { \
+		.bLength		= sizeof(struct usb_interface_descriptor), \
+		.bDescriptorType	= USB_DTYPE_INTERFACE, \
+		.bInterfaceNumber	= MTP_IF, \
+		.bAlternateSetting	= 0, \
+		.bNumEndpoints		= 3, \
+		.bInterfaceClass	= 0x06,		/* still image (PTP/MTP) */ \
+		.bInterfaceSubClass	= 0x01, \
+		.bInterfaceProtocol	= 0x01, \
+		.iInterface		= 3,		/* "MTP": libmtp's probe (mtp-probe, gvfs) \
+						 * takes a class 6 interface by this \
+						 * name; the 0xEE OS string it asks \
+						 * only of class 00/FF devices, and we \
+						 * are EF (composite) */ \
+	}, \
+	.mtp_out = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= MTP_OUT_EP, \
+		.bmAttributes		= USB_EPTYPE_BULK, \
+		.wMaxPacketSize		= MTP_SZ, \
+		.bInterval		= 0x00, \
+	}, \
+	.mtp_in = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= MTP_IN_EP, \
+		.bmAttributes		= USB_EPTYPE_BULK, \
+		.wMaxPacketSize		= MTP_SZ, \
+		.bInterval		= 0x00, \
+	}, \
+	.mtp_int = { \
+		.bLength		= sizeof(struct usb_endpoint_descriptor), \
+		.bDescriptorType	= USB_DTYPE_ENDPOINT, \
+		.bEndpointAddress	= MTP_INT_EP, \
+		.bmAttributes		= USB_EPTYPE_INTERRUPT, \
+		.wMaxPacketSize		= MTP_INT_SZ, \
+		.bInterval		= 0x06, \
+	}, \
+}
+static const struct cdc_config config_desc =
+	CDC_CONFIG(sizeof(struct cdc_config), 4);
+static const struct cdc_config config_nomtp =
+	CDC_CONFIG(offsetof(struct cdc_config, mtp), 3);
 
 static const struct usb_string_descriptor lang_desc =
 	USB_ARRAY_DESC(USB_LANGID_ENG_US);
@@ -288,8 +299,9 @@ static const struct usb_string_descriptor manuf_desc =
 	USB_STRING_DESC("Galtzagorriak");
 static const struct usb_string_descriptor prod_desc =
 	USB_STRING_DESC("Galtzagorriak MINIX on Flipper Zero");
+static const struct usb_string_descriptor mtp_desc = USB_STRING_DESC("MTP");
 static const struct usb_string_descriptor *const dtable[] = {
-	&lang_desc, &manuf_desc, &prod_desc,
+	&lang_desc, &manuf_desc, &prod_desc, &mtp_desc,
 };
 
 /* Windows (nothing installed on the PC, R10.4): string 0xEE is the
@@ -314,6 +326,7 @@ static struct usb_cdc_line_coding line = {
 /* bytes, not ints: the kernel's static RAM is at its budget, and the HID
  * state (T28b) had to fit in what these gave back */
 static volatile uint8_t configured, dtr, tx_busy, last_full;
+static uint8_t mtp_files;		/* #572: the MTP interface is offered */
 static volatile uint8_t rx_paused;	/* a packet waits in the endpoint */
 static volatile uint8_t hid_busy;	/* a report is in the HID endpoint */
 static volatile uint8_t hid_led;	/* the host's LED byte (output report) */
@@ -535,11 +548,17 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 		desc = &device_desc;
 		break;
 	case USB_DTYPE_CONFIGURATION:
-		desc = &config_desc;
-		len = sizeof(config_desc);
+		if (mtp_files) {
+			desc = &config_desc;
+			len = sizeof(config_desc);
+		} else {			/* #572: MTP on demand */
+			desc = &config_nomtp;
+			len = offsetof(struct cdc_config, mtp);
+		}
 		break;
 	case USB_DTYPE_STRING:
 		if (dnumber == 0xEE) {			/* Microsoft OS string */
+			if (!mtp_files) return usbd_fail;
 			desc = &os_desc;
 			break;
 		}
@@ -613,12 +632,12 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)
-	    && req->bRequest == MTP_VENDOR && req->wIndex == 4) {
+	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files) {
 		dev->status.data_ptr = (void *) compat_id;	/* extended compat ID */
 		dev->status.data_count = sizeof compat_id;
 		return usbd_ack;
 	}
-	if (req->wIndex == MTP_IF
+	if (req->wIndex == MTP_IF && mtp_files
 	    && (req->bmRequestType & USB_REQ_RECIPIENT) == USB_REQ_INTERFACE)
 		return mtp_control(dev, req);
 	if (req->wIndex == HID_IF
@@ -744,6 +763,25 @@ static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
 	if (event == usbd_evt_susp || event == usbd_evt_reset) mtp_gone();
 	if (started != was || event == usbd_evt_reset)
 		hid_event(HAL_HID_EV_STATE);
+}
+
+/* "USB files" (#572, the user's wish 2026-12-02): the MTP interface only
+ * when asked, so a PC shows no "new file device" at every start.  A change
+ * is a disconnect of the pull-up for 20 ms (a hub sees it in microseconds)
+ * and a new enumeration with or without the interface; the console drops
+ * for that moment too.  mtpd, if it runs, gets its hangup as on unplug. */
+int hal_usb_files(int on)
+{
+	if (on < 0 || (on != 0) == mtp_files || !started) {
+		if (on >= 0) mtp_files = on != 0;	/* before hal_usb_init */
+		return mtp_files;
+	}
+	usbd_connect(&udev, false);
+	mtp_files = on != 0;
+	mtp_gone();
+	hal_delay_ms(20);
+	usbd_connect(&udev, true);
+	return mtp_files;
 }
 
 int hal_usb_awake(void)
