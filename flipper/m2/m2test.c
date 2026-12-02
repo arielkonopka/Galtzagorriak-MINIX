@@ -533,6 +533,46 @@ static void heredoc_tests(void)
 	(void) unlink("/tmp/hd.sh");
 }
 
+/* #496: ed died with a memory fault on the device editing /etc/rc: its heap
+ * (one malloc per line) and stack did not fit in the 10 KB it had; a file
+ * insert error, then a fault.  /etc/rc is 6 KB and 150 lines. */
+static void ed_rc_test(void)
+{
+	static const char script[] = "/pkg bind/a\nnew line\n.\nw\nq\n";
+	pid_t pid;
+	int st = -1, ok, fd;
+	long n = -1;
+	char b2[200];
+
+	(void) unlink("/tmp/edrc");
+	ok = (fd = creat("/tmp/eds", 0600)) >= 0
+		&& write(fd, script, sizeof(script) - 1) == sizeof(script) - 1
+		&& close(fd) == 0;
+	fflush(stdout);
+	if (ok && (pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "-c",
+		  "cp /etc/rc /tmp/edrc; ed /tmp/edrc </tmp/eds >/tmp/edo 2>&1;"
+		  " grep 'new line' /tmp/edrc >/dev/null",
+		  (char *) NULL);
+		_exit(99);
+	}
+	ok = ok && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	if ((fd = open("/tmp/edo", O_RDONLY)) >= 0) {
+		n = read(fd, b2, sizeof b2 - 1);
+		close(fd);
+	}
+	if (n < 0) n = 0;
+	b2[n] = 0;
+	if (!ok || strstr(b2, "error") != NULL)
+		printf("ed496: st=0x%x out=[%s]\n", st, b2);
+	check(ok && strstr(b2, "error") == NULL,
+		"ed: inserts a line into /etc/rc (6 KB, 150 lines) (#496)");
+	(void) unlink("/tmp/edrc");
+	(void) unlink("/tmp/eds");
+	(void) unlink("/tmp/edo");
+}
+
 /* #567: ": > FILE" crashed the shell (a NULL name in the "cannot redirect"
  * message).  ":" with redirections now runs, and the standard files come back. */
 static void sh_colon_test(void)
@@ -4265,6 +4305,7 @@ int main(int argc, char **argv)
 	flash_mark();
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
+	ed_rc_test();
 	sh_colon_test();
 	origfs_tests();
 	origlibc_tests();

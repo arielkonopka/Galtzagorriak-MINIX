@@ -424,7 +424,9 @@ CHMEM_update := 2048
 CHMEM_gzupdate := 8192	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
 CHMEM_gztree := 4096	# 1 KB hash buffer and SHA-512 state on the stack, stdio
 CHMEM_tail   := 8192	# reading a pipe it keeps a 4 KB ring
-CHMEM_ed     := 10240	# used 5.3 KB editing a small file
+CHMEM_ed     := 20480	# one malloc per line (~24 B of overhead each) plus 3 KB of line
+			# buffers on the stack: /etc/rc (6 KB, 150 lines) needs ~13 KB;
+			# 10 KB made it die on the device (#496)
 CHMEM_sort   := 12288	# mallocs its 8 KB work area
 CHMEM_ls     := 12288	# ls -l /bin (83 files) used 7.4 KB
 CHMEM_sed    := 10240	# R2a.5: cmds[], labels and the RE pool are malloc'd
@@ -1565,7 +1567,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.33
+BASE_VER := 6.34
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
