@@ -72,10 +72,10 @@ same files, without the directories):
 
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
-come from their packages, and `nfc` (the user's decision, 2026-12-02: from RAM it left 34 KB free
-while it ran, from flash 68 KB). The build stops if they would not fit the 384 KB that the flash has for
-programs with the full BLE stack (with `nfc` all 384 KB are used: on the Flipper `pkg flash` has room for another
-program only after you take one out with `pkg unflash`; `free -v` shows the numbers).
+come from their packages, and `nfc` and `infrared` (the user's decision, 2026-12-02: from RAM `nfc`
+left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 416 KB that the flash has for
+programs with the full BLE stack (412 KB are used, so `pkg flash` has room for one small program, 4 KB; for more, take one
+out with `pkg unflash`; `free -v` shows the numbers).
 Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
 section 7).
 
@@ -292,7 +292,7 @@ A program runs in one of two ways:
 
 - **From internal flash**, in place: only its data takes RAM, every copy of it shares the code, it
   starts without reading the card, and it can be swapped and parked. These are the programs built
-  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `nfc`, `alarm`,
+  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `nfc`, `infrared`, `alarm`,
   `remind`, `timed`, ...) and the ones root puts there: `pkg flash /usr/bin/NAME` (and
   `pkg unflash` to take one out), or a package installed with `pkg install --flash`.
 - **From RAM**: everything else. Its code is read from the card each time it starts and takes RAM
@@ -327,7 +327,7 @@ control file:
 Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
 budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
 
-What changes in daily use: a large program that is not in flash (`infrared`, `mined`, `berry`)
+What changes in daily use: a large program that is not in flash (`mined`, `settings`, `berry`)
 takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
 With a second large app or a long pipeline in a USB session beside it, a start can be refused:
 the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close
@@ -379,6 +379,16 @@ same build. Builds that do not touch the library keep its id, and the steps belo
 when they are made with the same compiler: a build from another computer (another GCC version) has
 another id. If you flash first anyway, the Flipper starts without a console (`init: console: Exec
 format error`) until you rewrite the card.)
+
+(**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image
+and the libraries did not use (16 KB of the image's 172, 4 of libfuri's 56, 12 of libble's 16)
+went to the installed programs: they start at `0x08040000`, 32 KB lower, and have 416 KB
+instead of 384. Everything in front of them moved, so nothing built before runs: `pkg` refuses
+an older package with "needs ABI 4", and an old program gives `exec format error`. Coming from
+an older build: flash `minix-base.bin` (not only `minix.bin`), rewrite the card with the base
+package of the same build (7.0 or later), and put back what you had in flash (`pkg flashset`
+does it from `/etc/flashset`). A build in your own tree needs `make clean` once. This is the
+same single reload as for the removal of the run-time text cache.)
 
 (**One-time full reload (ABI 4, flash savings part 2):** the shared libraries now sit in a table of
 four slots, and two new ones, libgui (the drawing and key code of the GUI apps, once instead of in
