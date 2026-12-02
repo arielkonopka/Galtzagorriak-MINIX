@@ -17,8 +17,16 @@ issue #302).
 pkg install /lib/pkg/subghz_1.1.tar
 ```
 
-The program is large (131 KB) and runs from flash, so it takes little RAM: about 28 KB while
-`subghz rx` listens (27.5 KB measured in QEMU), all freed when it ends.
+The program is large (125 KB of code) and runs from flash, so it takes little RAM: about 28 KB
+while `subghz rx` listens (27.5 KB measured in QEMU before the protocol table below, a little
+less now), all freed when it ends.
+
+**How the protocols are stored.** The simple fixed-code protocols (Nice FLO, Gate TX, Holtek,
+Linear, SMC5326 and others, 22 so far) are not separate pieces of code but short descriptions in
+a table, read by one shared engine; that saves about 9 KB of flash and 1.7 KB of RAM. Nothing
+changes for you: the names, the `Bit`/`Key`/`TE` lines and `.sub` files are the same as in the
+stock firmware, and every one of them was checked against its original code. The rolling-code
+protocols (KeeLoq, Nice Flor-S, Security+ and the like) stay as code.
 
 The package says `Flash: required`: `subghz` cannot run from RAM. Its code is built into the
 firmware (`minix-base.bin`), so the install finds it there and writes nothing. If it is not there

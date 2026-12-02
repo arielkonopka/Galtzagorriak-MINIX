@@ -859,7 +859,9 @@ $(MB)/cmd/gui/infrared.o: gui/infrared.c gui/gui.h gui/ui.h $(LIBIR_HDR)
 # protocols, linked into subghz (code in flash; the decoders' state is
 # malloc'd while it runs).  Third-party C11 code: built quietly (-w).
 SUBGHZ_DIR := $(MROOT)/src/lib/subghz
-SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' | sort)
+# subghz/reference/: the C files of the table protocols (sgtab), kept
+# for the host test sgdiff only
+SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' -not -path '*/reference/*' | sort)
 SUBGHZ_OBJ := $(patsubst ./%.c,$(MB)/subghz/%.o,$(SUBGHZ_C))
 SUBGHZ_HDR := $(shell find $(SUBGHZ_DIR) -name '*.h')
 SUBGHZ_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1600,7 +1602,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.39
+BASE_VER := 6.40
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
