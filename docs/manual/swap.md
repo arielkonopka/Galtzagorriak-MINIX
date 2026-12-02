@@ -58,7 +58,10 @@ Their memory stays in RAM. App authors mark such programs with `elf2mnx --secret
   `swapon -r KB` (0 turns it off; at most 192).
 
 The app on the screen, and the programs it started, are never swapped. Only programs whose code
-runs from flash (the installed programs, or ones already in the text cache) are swapped. In this
+runs from flash are swapped: the programs built into the firmware and the ones you put there with
+`pkg flash` or `pkg install --flash`. **A program that runs from RAM is never swapped and cannot
+be parked** (long Back): its code lies in RAM right under its data, and without an MMU it could not
+come back to another place. `free -v` and Info > FLASH show what is in flash. In this
 version only programs that wait for the system in `wait`, `pause` or `sigsuspend` are swapped.
 Programs that wait for a key, the console or a pipe stay in RAM.
 

@@ -310,7 +310,7 @@ message *m_ptr;			/* pointer to request message */
 PRIVATE int do_flash(m_ptr)
 message *m_ptr;
 {
-/* Erase or program the flash text cache for MM (mm/fcache.c).  m1_i1 = op,
+/* Erase or program the installed-programs flash for MM (mm/finst.c).  m1_i1 = op,
  * m1_p2 = flash address, m1_p1 = MM buffer, m1_i2 = length.  FL_INFO
  * returns the region in m2_l1 (base) and m2_l2 (size).
  */

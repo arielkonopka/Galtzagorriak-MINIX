@@ -241,19 +241,11 @@ and the running stack is the **radio slot**:
   program doesn't fit, `pkg` says
   `radio slot: flash from 0x0807F000 reserved for CPU2 stacks on the card`,
   and the program runs from RAM as usual.
-- After a switch, only the text cache (copies that can be thrown away) is
-  lost. *Planned:* the cache also uses the slot while a smaller stack runs.
-  The cache is no longer fixed: it is at most 128 KB, and it gives way to
-  programs you install (`pkg flash`) down to 32 KB, so the flash between
-  the programs and CPU2 is used for programs first and for the cache with
-  what is left (`free -v` shows where the cache starts). The cache writes
-  on its own, in the background, so it may erase only so many pages a day
-  (`pkg budget` shows the count; `fcache_budget=128` in `/etc/rc.conf`
-  sets it, and 0 turns the cache off). Installing a program is your own
-  decision and is never held up by that limit. The cache copies an
-  install takes over are marked dead in flash (8 bytes each), so they
-  stay gone when the cache starts lower again later (after `pkg unflash`
-  or a DFU write of `minix-base.bin`).
+- There is no run-time text cache any more: the flash between the
+  programs and CPU2 (less a margin of 4 pages) is all for the programs you
+  install (`pkg flash`), and nothing is written there on its own. With a
+  radio slot, installs stop at the slot, so a switch to the bigger stack
+  loses no program.
 - `pkg flash` reports `No space left on device` only when the flash is
   really full. After a card was rewritten, the old card's programs still
   hold their pages until an install needs the room; it then drops them

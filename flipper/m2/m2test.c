@@ -3026,22 +3026,6 @@ static pid_t filler(int ms, int ready)
 	_exit(0);
 }
 
-/* The run-time cache's erase budget (R2b.11): set it (>= 0; 0: no
- * caching), return the one before.  The pkg test runs pkg, tar, sh and
- * sleep more than twice: cached, they would erase flash pages the M2
- * budget does not have. */
-static long fc_budget(int pages)
-{
-	message m;
-	struct fccount fc;
-
-	m.m1_p1 = (char *) &fc;
-	m.m1_i1 = pages;
-	m.m1_i2 = MI_FCBUDGET;
-	if (_syscall(MM, MEMINFO, &m) < 0) return -1;
-	return (long) fc.budget;
-}
-
 /* ACS.2 (spec S.10, T33a part 3): gzupdate check on the ACS.1 files of
  * tools/updatetest.py (/lib/gzu, tools/gzucases.py): the good one shows
  * the window text, each bad one prints one line and exits 1, and nothing
@@ -3161,7 +3145,6 @@ static void __attribute__((noinline)) pkg_tests(void)
 	int fd, st, i, ok, before, started = 0, bad = 0, s0, s1;
 	pid_t f, f2;
 
-	fc_budget(0);
 	mkdir(pk.var, 0755);
 	mkdir(pk.varpkg, 0755);
 	mkdir(pk.info, 0755);
@@ -3248,9 +3231,6 @@ static void __attribute__((noinline)) pkg_tests(void)
 	unlink(pk.tar);
 	unlink(pk.ran);
 	unlink(pk.err);
-	/* The budget stays 0: MM copies a program to the cache in the
-	 * background, after its 3rd run - it would still do so for pkg,
-	 * tar, sh and sleep if the budget came back now. */
 }
 
 /* What the window's two pipes cost on the card (s0: the counter now):
@@ -4304,7 +4284,7 @@ int main(int argc, char **argv)
 	gzupdate_test();
 	flash_mark();
 	pkg_tests();
-	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
+	heredoc_tests();
 	ed_rc_test();
 	sh_colon_test();
 	origfs_tests();

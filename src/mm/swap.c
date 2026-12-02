@@ -809,12 +809,9 @@ PUBLIC void sw_after()
 PRIVATE void sw_alarm(ticks)
 int ticks;
 {
-/* The reserve's next step.  MM has one synchronous alarm, shared with the
- * flash cache (main() calls both steps); while the cache works, never
- * later than its next step. */
+/* The reserve's next step, on MM's one synchronous alarm. */
   message m;
 
-  if (fc_busy()) ticks = 1;	/* its steps are a tick apart */
   m.m_type = SET_SYNC_AL;
   m.CLOCK_PROC_NR = MM_PROC_NR;
   m.DELTA_TICKS = (long) ticks;

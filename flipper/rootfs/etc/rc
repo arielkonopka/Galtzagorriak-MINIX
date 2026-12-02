@@ -7,6 +7,10 @@ export PATH
 
 . /etc/profile
 
+# fsck must run from flash (no RAM for text and maps): after a DFU its
+# built-in text is not bound yet.
+pkg bind /bin/fsck
+
 # Check the file systems that were not left clean (spec N.3), before
 # anything writes the card.  fsck -p reads one block and prints nothing
 # for a clean one.  The root first: if it was repaired, start again at
@@ -92,13 +96,11 @@ test -f /etc/radio.todo && radio resume
 # After an update (spec RS.15): the staged copies left over by gztree go.
 test -f /etc/gz-tree && gzupdate finish
 
-# Local settings (sh variables), e.g. fcache_budget=8: the run-time text
-# cache may erase at most that many flash pages a day (rc.conf: 128).  The
-# card's /etc/rc.conf first, else the default in /rom.
+# Local settings (sh variables), e.g. swap=plain.  The card's
+# /etc/rc.conf first, else the default in /rom.
 if test -f /etc/rc.conf; then . /etc/rc.conf
 elif test -f /rom/etc/rc.conf; then . /rom/etc/rc.conf
 fi
-test -n "$fcache_budget" && pkg budget $fcache_budget >/dev/null
 
 # Swap to the SD card's swap partition (spec Phase 12): swap=off|plain|crypt.
 # Off while setup -H keeps /home's copy there (/etc/.home-v3).

@@ -222,7 +222,7 @@ int rd_vercmp(const char *a, const char *b)
 int rd_slot_ok(unsigned long addr)
 {
   if (addr % RD_PAGE != 0 || addr >= RD_FLASH_END) return RD_ESLOTHIGH;
-  if (addr < RD_FLASH + RD_INST + RD_INST_RSV + RD_GUARD + RD_CACHE_MIN)
+  if (addr < RD_FLASH + RD_INST + RD_INST_RSV + RD_GUARD + RD_SLOT_ROOM)
 	return RD_ESLOTLOW;
   return RD_OK;
 }
@@ -247,15 +247,12 @@ int rd_layout(unsigned long sfsa, unsigned long slot, struct rd_layout *l)
   l->sfsa = sfsa;
   l->slot = slot;
   l->inst = RD_FLASH + RD_INST;
-  if (sfsa < floor + RD_GUARD + RD_CACHE_MIN || sfsa > RD_FLASH_END)
-	return -1;			/* no room: neither region used */
+  if (sfsa < floor + RD_GUARD || sfsa > RD_FLASH_END)
+	return -1;			/* no room: the region is not used */
   l->guard = sfsa - RD_GUARD;
-  end = l->guard - RD_CACHE_MIN;	/* programs may reach up to the least cache */
-  if (end < floor) end = floor;		/* a big stack: a smaller cache */
+  end = l->guard;			/* programs reach up to the guard */
   if (slot != 0 && slot < end) end = slot < floor ? floor : slot;
   l->inst_end = end;
-  l->cache = end;
-  l->cache_end = l->guard;
   return 0;
 }
 

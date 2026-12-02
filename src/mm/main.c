@@ -38,9 +38,7 @@ PUBLIC void main()
 	/* Wait for message. */
 	get_work();		/* wait for an MM system call */
 #if (CHIP == ARM_CM)
-	if (who == SYN_ALRM_TASK) {	/* idle work: flash cache (fcache.c),
-					 * swap reserve (swap.c) */
-		fc_step();
+	if (who == SYN_ALRM_TASK) {	/* idle work: swap reserve (swap.c) */
 		sw_step();
 		sw_after();
 		continue;
@@ -154,8 +152,6 @@ PRIVATE void mm_init()
   minix_clicks = kernel_map[S].mem_phys + kernel_map[S].mem_len
 					- kernel_map[D].mem_phys;
   in_init();			/* installed programs, finst.c */
-  fc_init();			/* the flash text cache, fcache.c: after
-				 * in_init, it starts above the programs */
   sw_init();			/* swap, swap.c */
 #else
   minix_clicks = kernel_map[S].mem_phys + kernel_map[S].mem_len;

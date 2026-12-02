@@ -5,7 +5,7 @@ int op;				/* FL_INFO, FL_ERASE, FL_WRITE */
 unsigned long addr;		/* flash address */
 void *buf;			/* data to program */
 unsigned len;			/* bytes */
-unsigned long *base, *size;	/* FL_INFO: the cache region */
+unsigned long *base, *size;	/* FL_INFO: the installed region */
 {
 /* Flash text cache access for MM (ARM_CM only). */
   message m;

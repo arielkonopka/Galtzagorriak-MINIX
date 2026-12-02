@@ -39,6 +39,7 @@ QEMU = ["qemu-system-arm", "-M", "mps2-an386", "-nographic", "-monitor",
 	"none", "-serial", "stdio", "-semihosting-config",
 	"enable=on,target=native,userspace=on"]
 CFG = 0x000CFFF0
+SEED_AT = 0x00200000		# hal/qemu/board.c
 BAD = re.compile(rb"not erased|damaged|panic|does not read back")
 PASSWORD = "Kaixo-test1"	# root's, set at the first boot (R3.4)
 # The QEMU board mirrors every LCD flush on the serial console
@@ -98,8 +99,14 @@ def frame_end(buf):
 
 
 class Run:
-	def __init__(self, n, mode, image="minix.bin", reuse=None, extra=()):
-		"""reuse: the directory of an earlier, stopped Run: its
+	def __init__(self, n, mode, image="minix.bin", reuse=None, extra=(),
+			seed=True):
+		"""seed: minix-seed.bin (make disk builds it) is the installed
+		region with the base set built in, as on the Flipper after a
+		DFU of minix-base.bin: there is no run-time text cache, and
+		from RAM alone fsck has no room at boot.  The QEMU board
+		copies it into the region once, at power-on (hal/qemu/board.c
+		SEED_AT), so what the test installs survives resets.  reuse: the directory of an earlier, stopped Run: its
 		card is booted again (tools/bigcard.py).  extra: more QEMU
 		arguments (tools/radioslot.py: the fake SFSA)."""
 		if reuse:
@@ -116,6 +123,10 @@ class Run:
 		    "-device", "loader,addr=0x%x,data=%d,data-len=4" % (CFG, n),
 		    "-device", "loader,addr=0x%x,data=%d,data-len=4" %
 							(CFG + 4, mode)] + list(extra)
+		if seed:
+			cmd += ["-device", "loader,file=%s,addr=0x%x" % (
+				os.path.abspath(os.path.join(MB, "minix-seed.bin")),
+				SEED_AT)]
 		self.p = subprocess.Popen(cmd, cwd=self.dir, stdin=subprocess.PIPE,
 			stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 		self.out = b""		# the console without LCD frames
@@ -365,11 +376,15 @@ def reference():
 		expect = {}
 		for prog in ("od", "cksum", "sum"):
 			expect[prog] = r.output("echo hello | " + prog)
+		# What /etc/rc did before the login (binding the base set
+		# built into flash, pkg bind) is not cut: the operations
+		# are numbered from power-on, the steps' come after it.
+		pat = rb"\[flashop (\w+) ([0-9a-f]+) ([0-9a-f]+)\]"
+		boot = len(re.findall(pat, r.out))
 		for step in STEPS:
 			r.sh(step, 600)
 		ops = [(int(a, 16), b.decode(), int(c, 16)) for b, a, c in
-		       re.findall(rb"\[flashop (\w+) ([0-9a-f]+) ([0-9a-f]+)\]",
-				  r.out)]
+		       re.findall(pat, r.out)[boot:]]
 		r.sh("echo x")
 		return expect, ops
 	finally:
@@ -477,7 +492,7 @@ def main():
 		pick |= {last + 50}		# after everything: no cut
 		if a.compact:		# every operation of the compaction
 			dirs = [o[0] for o in ops if o[1] == "erase"
-				and o[2] < ops[0][2] + 2 * 4096 and o[0] > 1]
+				and o[2] < 0x48000 + 2 * 4096 and o[0] > ops[0][0]]
 			pick = set(range(dirs[0], dirs[1] + 1)) | {last + 50}
 		if a.all:
 			pick = set(range(1, last + 1))
