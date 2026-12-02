@@ -94,14 +94,18 @@ usbfiles status
 ```
 
 To have it from every start, put `files=yes` in `/etc/usb.conf`: `/etc/rc` runs `usbfiles boot`.
-A Settings row **USB files [on]** (spec K.7) is **(planned)**.
+
+On the Flipper itself: launcher, **SETTINGS** page, **USB files**, row **Files**: `off`, `on`
+(now, until the next start) or `always` (also from every start; it writes `/etc/usb.conf`).
+The change happens when you leave the screen with Back: the USB console drops for a moment.
 
 On KDE the KIO MTP service takes the device as soon as it appears; another MTP tool (gvfs,
 `mtp-detect`) running at the same time then finds it busy.
 
 ## Turning it off
 
-- `usbfiles off`, or no `files=yes` in `/etc/usb.conf` (the default).
+- Settings, USB files, `off`; or `usbfiles off`. Without `files=yes` in `/etc/usb.conf` (the
+  default) it is off at every start.
 - While the desktop's PIN lock is on, the computer sees no storage, and it appears when you
   unlock, without replugging **(planned: the PIN lock does not exist yet)**.
 
