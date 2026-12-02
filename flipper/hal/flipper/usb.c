@@ -772,8 +772,6 @@ static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
  * for that moment too.  mtpd, if it runs, gets its hangup as on unplug. */
 int hal_usb_files(int on)
 {
-	uint32_t t;
-
 	if (on < 0 || (on != 0) == mtp_files || !started) {
 		if (on >= 0) mtp_files = on != 0;	/* before hal_usb_init */
 		return mtp_files;
@@ -781,8 +779,7 @@ int hal_usb_files(int on)
 	usbd_connect(&udev, false);
 	mtp_files = on != 0;
 	mtp_gone();
-	t = DWT->CYCCNT;
-	while ((uint32_t) (DWT->CYCCNT - t) < 20u * 64000u) ;
+	hal_delay_ms(20);
 	usbd_connect(&udev, true);
 	return mtp_files;
 }

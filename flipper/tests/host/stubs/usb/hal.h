@@ -21,6 +21,9 @@ int hal_ble_hid_on(void);
 int hal_ble_hid_send(unsigned kind, const unsigned char *rep, unsigned n);
 uint32_t hal_hid_state(void);
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
+/* USB files on demand (#572) */
+int hal_usb_files(int on);
+void hal_delay_ms(uint32_t ms);
 /* the MTP line (T29b) */
 int hal_line_getc(void);
 int hal_line_avail(void);
