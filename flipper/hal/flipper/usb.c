@@ -254,7 +254,11 @@ static const struct cdc_config config_desc = {
 		.bInterfaceClass	= 0x06,		/* still image (PTP/MTP) */
 		.bInterfaceSubClass	= 0x01,
 		.bInterfaceProtocol	= 0x01,
-		.iInterface		= NO_DESCRIPTOR,
+		.iInterface		= 3,		/* "MTP": libmtp's probe (mtp-probe, gvfs)
+						 * takes a class 6 interface by this
+						 * name; the 0xEE OS string it asks
+						 * only of class 00/FF devices, and we
+						 * are EF (composite) */
 	},
 	.mtp_out = {
 		.bLength		= sizeof(struct usb_endpoint_descriptor),
@@ -288,8 +292,9 @@ static const struct usb_string_descriptor manuf_desc =
 	USB_STRING_DESC("Galtzagorriak");
 static const struct usb_string_descriptor prod_desc =
 	USB_STRING_DESC("Galtzagorriak MINIX on Flipper Zero");
+static const struct usb_string_descriptor mtp_desc = USB_STRING_DESC("MTP");
 static const struct usb_string_descriptor *const dtable[] = {
-	&lang_desc, &manuf_desc, &prod_desc,
+	&lang_desc, &manuf_desc, &prod_desc, &mtp_desc,
 };
 
 /* Windows (nothing installed on the PC, R10.4): string 0xEE is the
