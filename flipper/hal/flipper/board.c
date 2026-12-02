@@ -2512,6 +2512,12 @@ int hal_disk_init(void)
 		c_size = ((uint32_t) (csd[7] & 0x3F) << 16)
 			| ((uint32_t) csd[8] << 8) | csd[9];
 		sd_nsectors = (c_size + 1) * 1024;
+		/* #577: a version 2 CSD is an SDHC/SDXC card, and those take
+		 * block addresses, whatever CMD8 (an answer garbled after a
+		 * reset of the CPU alone) and the CCS bit made of it: with
+		 * byte addresses every sector would have been multiplied by
+		 * 512, and a write would have landed in another partition. */
+		sd_block_addr = 1;
 	} else {				/* CSD version 1 */
 		uint32_t read_bl_len = csd[5] & 0x0F;
 		uint32_t c_size_mult = ((csd[9] & 0x03) << 1) | (csd[10] >> 7);
