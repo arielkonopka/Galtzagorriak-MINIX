@@ -571,6 +571,8 @@ static void ed_rc_test(void)
 	(void) unlink("/tmp/edrc");
 	(void) unlink("/tmp/eds");
 	(void) unlink("/tmp/edo");
+}
+
 /* #567: ": > FILE" crashed the shell (a NULL name in the "cannot redirect"
  * message).  ":" with redirections now runs, and the standard files come back. */
 static void sh_colon_test(void)
