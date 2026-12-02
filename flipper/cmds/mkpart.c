@@ -1,6 +1,6 @@
 /*	mkpart - add partitions after the existing ones		(Flipper port)
  *
- * Usage: mkpart [-n sectors] device type:size[@end] ...
+ * Usage: mkpart [-n sectors] [-r MB] device type:size[@end] ...
  *	  mkpart -l device
  *	  mkpart -s device
  *	  mkpart [-n sectors] -g N device
@@ -25,7 +25,15 @@
  * to four swap subpartitions (82) of 4 GiB - 1 MiB each, hd3a ... hd3d
  * when it is the third: each on a 4 GiB boundary behind the first 4 MiB,
  * whose first sector holds their table.  Its size (MB, "N%" or "*") is
- * cut to the whole subpartitions that fit, four at most.
+ * cut to the whole subpartitions that fit, four at most.  "82/1" is the
+ * same container with one swap subpartition of the size that is left
+ * (at most 4 GiB - 1 MiB), for small cards.
+ *
+ * -r MB (issue #584): the container ends with the Rescue partition, a
+ * plain MINIX partition (81) of MB megabytes (on a 4 MiB boundary) as its
+ * last subpartition, hd3d, and holds one swap subpartition fewer (three
+ * of four).  The MBR has only four slots: root, /usr, this container and
+ * /home.
  *
  * -l lists the table, -s prints the device's size in MB, -g N makes
  * partition N reach up to the next partition after it (or the end of the
@@ -97,6 +105,30 @@ static void list(void)
 	}
 }
 
+/* -l: the subpartitions too (a, b, c, d) of a MINIX partition whose first
+ * sector holds a table, as printed after making them. */
+static void listsubs(int fd)
+{
+	unsigned char t[SECTOR], *pe;
+	int i, j;
+
+	for (i = 0; i < NR_PARTITIONS; i++) {
+		pe = mbr + PART_TABLE_OFF + 16 * i;
+		if (pe[4] != MINIX_PART) continue;
+		if (bread(fd, get32(pe + 8), t, 1) != 0
+		    || t[510] != 0x55 || t[511] != 0xAA)
+			continue;
+		for (j = 0; j < NR_PARTITIONS; j++) {
+			unsigned char *q = t + PART_TABLE_OFF + 16 * j;
+
+			if (q[4] == NO_PART) continue;
+			printf("%d%c type %02x  start %10lu  size %10lu  (%lu MB)\n",
+				i + 1, 'a' + j, q[4], get32(q + 8),
+				get32(q + 12), get32(q + 12) / 2048);
+		}
+	}
+}
+
 static unsigned long sizearg(char *sz, unsigned long type, unsigned long room)
 {
 	unsigned long size, mb;
@@ -126,7 +158,7 @@ int main(int argc, char **argv)
 {
 	struct part_range geom;
 	unsigned long disk_secs, next, limit, size, type, start, fake = 0;
-	unsigned long nsub;
+	unsigned long nsub, resc = 0, swap1 = 0, rescmb = 0;
 	unsigned char *pe;
 	char *dev, *arg, *colon, *at;
 	int fd, i, a, lflag = 0, sflag = 0, grow = 0, slot;
@@ -139,6 +171,10 @@ int main(int argc, char **argv)
 		} else if (argc > 2 && strcmp(argv[1], "-g") == 0) {
 			grow = atoi(argv[2]);
 			if (grow < 1 || grow > NR_PARTITIONS) die("bad -g");
+			argv += 2; argc -= 2;
+		} else if (argc > 2 && strcmp(argv[1], "-r") == 0) {
+			rescmb = strtoul(argv[2], NULL, 10);
+			if (rescmb < 16 || rescmb > 64) die("-r: 16 to 64 MB");
 			argv += 2; argc -= 2;
 		} else if (argc > 1 && strcmp(argv[1], "-l") == 0) {
 			lflag = 1; argv++; argc--;
@@ -159,7 +195,7 @@ int main(int argc, char **argv)
 		die("cannot open device");
 	if (read(fd, (char *) mbr, SECTOR) != SECTOR) die("cannot read MBR");
 	if (mbr[510] != 0x55 || mbr[511] != 0xAA) die("no partition table");
-	if (lflag) { list(); return 0; }
+	if (lflag) { list(); listsubs(fd); return 0; }
 
 	if (!fake && ioctl(fd, DIOCGETPS, &geom) < 0)
 		die("cannot get device size");
@@ -203,21 +239,32 @@ int main(int argc, char **argv)
 			if (next >= limit) die("no space left on the device");
 			type = strtoul(arg, &at, 16);
 			nsub = 0;
-			if (strncmp(at, "/4:", 3) == 0) {	/* R12.34 */
+			if (at[0] == '/' && (at[1] == '4' || at[1] == '1')
+			    && at[2] == ':') {			/* R12.34 */
 				if (type != SWAP_PART || sub_at != 0)
 					die("bad argument");
 				type = MINIX_PART;
-				nsub = 4;
+				nsub = at[1] - '0';
 			}
 			at = strchr(colon + 1, '@');
 			if (at != NULL && strcmp(at, "@end") != 0) die("bad place");
 			size = sizearg(colon + 1, type, limit - next);
 			if (nsub != 0) {
-				if (size < ALIGN + SWAP_SECS)
-					die("no room for a swap subpartition");
-				nsub = (size - ALIGN + MB) / SUB_STEP;
-				if (nsub > 4) nsub = 4;
-				size = ALIGN + nsub * SUB_STEP;
+				resc = (rescmb * MB + ALIGN - 1) / ALIGN * ALIGN;
+				if (nsub == 1) {	/* one smaller swap */
+					if (size < ALIGN + resc + MB)
+						die("no room for a swap subpartition");
+					swap1 = (size - ALIGN - resc) / ALIGN * ALIGN;
+					if (swap1 > SWAP_SECS) swap1 = SWAP_SECS / ALIGN * ALIGN;
+					size = ALIGN + swap1 + resc;
+				} else {
+					if (size < ALIGN + resc + SWAP_SECS)
+						die("no room for a swap subpartition");
+					nsub = (size - ALIGN - resc + MB) / SUB_STEP;
+					if (nsub > (resc ? 3UL : 4UL))
+						nsub = resc ? 3 : 4;
+					size = ALIGN + nsub * SUB_STEP + resc;
+				}
 			}
 			if (size == 0) die("partition would be empty");
 			if (at != NULL) {
@@ -229,9 +276,19 @@ int main(int argc, char **argv)
 				next += size;
 			}
 			entry(mbr + PART_TABLE_OFF + 16 * slot, type, start, size);
-			for (i = 0; i < (int) nsub; i++)
-				entry(sub + PART_TABLE_OFF + 16 * i, SWAP_PART,
-					start + ALIGN + i * SUB_STEP, SWAP_SECS);
+			if (swap1 != 0 && nsub != 0)
+				entry(sub + PART_TABLE_OFF, SWAP_PART,
+					start + ALIGN, swap1);
+			else
+				for (i = 0; i < (int) nsub; i++)
+					entry(sub + PART_TABLE_OFF + 16 * i,
+						SWAP_PART,
+						start + ALIGN + i * SUB_STEP,
+						SWAP_SECS);
+			if (nsub != 0 && resc != 0)	/* hd3d: Rescue */
+				entry(sub + PART_TABLE_OFF + 16 * 3, MINIX_PART,
+					start + size - resc, resc);
+			swap1 = resc = 0;
 			if (nsub != 0) sub_at = start;
 		}
 	}

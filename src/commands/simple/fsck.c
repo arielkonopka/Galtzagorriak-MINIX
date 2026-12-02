@@ -88,6 +88,7 @@
 #include "../../fs/type.h"
 #include <minix/fslib.h>
 #include <minix/partition.h>
+#include <minix/diskcrypt.h>
 
 #undef printf			/* defined as printk in "../fs/const.h" */
 
@@ -566,6 +567,14 @@ printf("%s at block %5d\n", dir == READING ? "reading " : "writing", bno);
 	}
   }
 
+  if (errno == EKEYLOCKED) {
+	/* An encrypted partition without its key (#584): not damaged, so
+	 * not repaired: nothing is written, not even a zero-filled block
+	 * that a repair would then "fix" and write back. */
+	printf("%s: locked: no key\n", device);
+	if (verbose) vline("locked: no key");
+	exit(FSCK_LOCKED);
+  }
   printf("%s: can't %s block %ld (error = 0x%x)\n", prog,
          dir == READING ? "read" : "write", (long) bno, errno);
   if (dir == READING) {

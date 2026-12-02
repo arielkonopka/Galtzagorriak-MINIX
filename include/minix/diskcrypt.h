@@ -101,6 +101,6 @@ struct dc_rewrap {
 
 /* fsck's exit status for an encrypted partition without its key: not
  * damaged, not repaired, nothing written (/etc/rc: "/home locked"). */
-#define FSCK_LOCKED	8
+#define FSCK_LOCKED	16		/* (8 is "could not check") */
 
 #endif /* _MINIX_DISKCRYPT_H */

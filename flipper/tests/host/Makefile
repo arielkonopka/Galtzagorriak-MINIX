@@ -17,7 +17,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
-     run-tartest run-testtest run-diskcrypt
+     run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -93,6 +93,10 @@ run-mtpd:
 # backup file, the passphrase generator, dckey against a model of the ioctls.
 run-diskcrypt:
 	$(MAKE) -C $(MROOT)/flipper/tests/diskcrypt test
+
+# mkpart's layouts for the first onboarding, the Rescue partition included.
+run-mkpart:
+	$(MAKE) -C $(MROOT)/flipper/tests/mkpart test
 
 # libnfc (Phase 14, #387): Crypto-1, the streaming key dictionary, the
 # MIFARE Classic reader authentication and the dictionary attack against a
