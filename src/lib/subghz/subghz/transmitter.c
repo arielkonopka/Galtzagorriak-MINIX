@@ -20,6 +20,7 @@ SubGhzTransmitter*
     if(protocol && protocol->encoder && protocol->encoder->alloc) {
         instance = malloc(sizeof(SubGhzTransmitter));
         instance->protocol = protocol;
+        subghz_alloc_protocol = protocol;
         instance->protocol_instance = instance->protocol->encoder->alloc(environment);
     }
     return instance;

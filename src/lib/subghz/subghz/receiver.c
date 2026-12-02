@@ -31,6 +31,7 @@ SubGhzReceiver* subghz_receiver_alloc_init(SubGhzEnvironment* environment) {
 
         if(protocol->decoder && protocol->decoder->alloc) {
             SubGhzReceiverSlot* slot = SubGhzReceiverSlotArray_push_new(instance->slots);
+            subghz_alloc_protocol = protocol;
             slot->base = protocol->decoder->alloc(environment);
         }
     }
