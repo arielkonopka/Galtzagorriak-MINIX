@@ -383,7 +383,7 @@ static int read_control(const char *path)
 			else if (strcmp(v, "required") == 0)
 				ctl_flash = F_REQUIRED;
 			else if (strcmp(v, "no") == 0) ctl_flash = F_NO;
-			else why = "Flash: is not required, preferred, yes or no";
+			else why = "bad Flash:";
 		} else if (strcmp(line, "Timers") == 0
 			   || strcmp(line, "DeskMode") == 0) {
 			if (strcmp(v, "yes") != 0 && strcmp(v, "no") != 0)
@@ -652,11 +652,10 @@ static int flashset(void)
 		if (line[0] != '/' || !is_program(line)) continue;
 		if ((e = flash_op(line, 0)) == 0) continue;
 		if (e == -EAGAIN) {		/* once, not per file */
-			printf("pkg: the clock is not set (RTC): /etc/flashset "
-				"waits\n");
-			break;
+			break;		/* the clock is not set: pkg bind said so */
 		}
-		printf("pkg: %s runs from RAM: %s\n", line, strerror(-e));
+		fprintf(stderr, "pkg: %s stays in RAM: %s\n", line,
+								strerror(-e));
 		r = 1;
 	}
 	fclose(f);
@@ -826,10 +825,9 @@ static int required_fits(const char *listpath)
 	room = fi.inst_size / 4096;
 	room = room > 10 + fi.inst_used / 4096 ? room - 10 - fi.inst_used / 4096 : 0;
 	if (need <= room + old) return 0;
-	fprintf(stderr, "pkg: %s runs only from internal flash (Flash: required) "
-		"and needs %lu KB there; %lu KB are free.  Make room with "
-		"pkg unflash (free -v, /etc/flashset), then install it again\n",
-		ctl_name, need * 4, (room + old) * 4);
+	fprintf(stderr, "pkg: %s needs %lu KB of flash, %lu KB are free: "
+		"pkg unflash, then again\n", ctl_name, need * 4,
+		(room + old) * 4);
 	return -1;
 }
 
@@ -959,9 +957,8 @@ static int install(const char *file)
 		return 1;
 	}
 	if (flash_missed) {	/* the files are in place; it cannot run yet */
-		fprintf(stderr, "pkg: %s %s is installed but not in internal "
-			"flash, where it has to run: make room (pkg unflash), "
-			"then pkg flashset\n", ctl_name, ctl_version);
+		fprintf(stderr, "pkg: %s is not in flash: pkg unflash, "
+			"then pkg flashset\n", ctl_name);
 		return 1;
 	}
 	printf("%s %s installed\n", ctl_name, ctl_version);

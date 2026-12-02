@@ -72,8 +72,10 @@ same files, without the directories):
 
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
-come from their packages. The build stops if they would not fit the 384 KB that the flash has for
-programs with the full BLE stack (348 KB are used, so about 36 KB are left for `pkg flash`).
+come from their packages, and `nfc` (the user's decision, 2026-12-02: from RAM it left 34 KB free
+while it ran, from flash 68 KB). The build stops if they would not fit the 384 KB that the flash has for
+programs with the full BLE stack (with `nfc` all 384 KB are used: on the Flipper `pkg flash` has room for another
+program only after you take one out with `pkg unflash`; `free -v` shows the numbers).
 Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
 section 7).
 
@@ -290,7 +292,7 @@ A program runs in one of two ways:
 
 - **From internal flash**, in place: only its data takes RAM, every copy of it shares the code, it
   starts without reading the card, and it can be swapped and parked. These are the programs built
-  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `alarm`,
+  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `nfc`, `alarm`,
   `remind`, `timed`, ...) and the ones root puts there: `pkg flash /usr/bin/NAME` (and
   `pkg unflash` to take one out), or a package installed with `pkg install --flash`.
 - **From RAM**: everything else. Its code is read from the card each time it starts and takes RAM
@@ -316,7 +318,7 @@ control file:
 
 | `Flash:` | Meaning |
 |---|---|
-| `required` | It cannot run from RAM (`subghz`: 149 KB of code). `pkg install` first checks that it fits and refuses if not: `needs N KB there; M KB are free`. Make room with `pkg unflash` and install again. |
+| `required` | It cannot run from RAM (`subghz`: 149 KB of code). `pkg install` first checks that it fits and refuses if not: `needs N KB of flash, M KB are free`. Make room with `pkg unflash` and install again. |
 | `preferred` (or `yes`) | Into flash if there is room, else it runs from RAM. |
 | `no` | Never into flash, also not when an older version was there. |
 | (no line) | From RAM; an upgrade of a program that was in flash stays in flash. |
@@ -325,7 +327,7 @@ control file:
 Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
 budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
 
-What changes in daily use: a large program that is not in flash (`nfc`, `infrared`, `mined`)
+What changes in daily use: a large program that is not in flash (`infrared`, `mined`, `berry`)
 takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
 With a second large app or a long pipeline in a USB session beside it, a start can be refused:
 the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close

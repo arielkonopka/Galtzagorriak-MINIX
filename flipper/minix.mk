@@ -320,6 +320,9 @@ BASE_FLASH := sh launcher getty login cat pkg update mount printroot \
 # of the run-time text cache went to the region, 2026-12-02), checked by
 # mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
+# nfc (the user's decision 2026-12-02): 36 KB of text; from RAM it left
+# 34 KB free, from here 68 KB.  With it the set is the whole region.
+BASE_FLASH += nfc
 BASE_FLASH_KB := 384
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
