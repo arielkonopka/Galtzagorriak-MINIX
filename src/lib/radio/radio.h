@@ -15,7 +15,7 @@
 #define RD_GUARD	(4 * RD_PAGE)	/* R2b.1: a margin below SFSA.  It was
 					 * 16 pages "for FUS"; with delete-first
 					 * FUS needs none (stock keeps none) */
-#define RD_INST		0x48000UL	/* installed region, from the base */
+#define RD_INST		0x40000UL	/* installed region, from the base */
 #define RD_INST_RSV	(2 * RD_PAGE + 32 * 1024UL)	/* its directory
 					 * pages and /dev/rom (HAL_ROM_OFF,
 					 * HAL_ROM_SIZE): never given away */
