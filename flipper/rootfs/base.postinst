@@ -61,6 +61,9 @@ for a in 'Sub-GHz:nobody:@subghz:=/bin/subghzui' \
 	 'iButton:nobody:@ibutton:=/bin/ibuttonui' 'GPIO:nobody:@gpio:=/bin/gpioui'
 do
 	n=`echo "$a" | sed 's/:.*//'`
+	# an empty name (sed could not start: no RAM at that moment) would
+	# match nothing and add the line again at every install
+	test -n "$n" || continue
 	test -f /etc/apps && grep "^$n:" /etc/apps >/dev/null || test ! -f /etc/apps || {
 		echo "$a" >> /etc/apps
 		echo "base: the launcher now has $n"
