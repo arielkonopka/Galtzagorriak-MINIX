@@ -83,9 +83,20 @@ static void d_close(DIR *d)
 static struct { mu32 ino, par; } ring[RING];
 static unsigned rhead;
 
-static const char *root;	/* the storage root's path (argv) */
-static mu32 root_ino;
-static dev_t root_dev;
+#define NSTORE		2
+#define INO(h)		((h) & ~MTP_TAG)
+static const char *roots[NSTORE];	/* the storages' root paths (argv) */
+static mu32 rooth[NSTORE];		/* their root handles, 0: no storage */
+static dev_t rdev[NSTORE];
+static int cs;				/* the storage the last handle was on */
+
+static void setcur(mu32 h)
+{
+	cs = (h & MTP_TAG) != 0;
+}
+#define root		roots[cs]
+#define root_ino	rooth[cs]
+#define root_dev	rdev[cs]
 
 static mu32 cdir;		/* the folder last used, 0 none */
 static char cpath[MTP_PATH_MAX + 1];	/*   its path */
@@ -163,7 +174,7 @@ static int find_name(const char *dir, mu32 ino, char *name)
 
 	if ((d = opendir(dir)) == NULL) return -1;
 	while ((e = readdir(d)) != NULL) {
-		if ((mu32) e->d_ino != ino) continue;
+		if ((mu32) e->d_ino != INO(ino)) continue;
 		if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
 			continue;
 		if (strlen(e->d_name) > MTP_NAME_MAX) continue;
@@ -187,6 +198,8 @@ static int resolve(mu32 h, struct stat *st)
 	size_t plen = 0;
 
 	if (h == 0) return FS_NOOBJ;
+	setcur(h);
+	if (root_ino == 0) return FS_NOOBJ;
 	for (x = h; x != root_ino && !(x != h && x == cdir); x = p) {
 		if (n == DEPTH) return FS_NOOBJ;
 		chain[n++] = x;
@@ -212,7 +225,7 @@ static int resolve(mu32 h, struct stat *st)
 		cdir = chain[1];
 	}
 	if (st == NULL) st = &sb;
-	if (LSTAT(path, st) < 0 || (mu32) st->st_ino != h
+	if (LSTAT(path, st) < 0 || (mu32) st->st_ino != INO(h)
 	    || st->st_dev != root_dev
 	    || !(S_ISREG(st->st_mode) || S_ISDIR(st->st_mode))) {
 		cdir = 0;	/* changed on the Flipper: forget the cache */
@@ -227,6 +240,7 @@ static int resolve_dir(mu32 dir)
 	struct stat st;
 	int e;
 
+	setcur(dir);
 	if (dir == root_ino) {
 		if (strlen(root) > MTP_PATH_MAX) return FS_NOOBJ;
 		strcpy(cpath, root);
@@ -267,21 +281,35 @@ static void fill(struct mtp_obj *o, mu32 h, mu32 par, const char *name,
 /*===========================================================================*
  *				the interface				     *
  *===========================================================================*/
-int fs_init(const char *r)
+static int init_one(int i, const char *r)
 {
 	struct stat st;
+
+	rooth[i] = 0;
+	roots[i] = NULL;
+	if (r == NULL || strlen(r) > MTP_PATH_MAX - 2 || stat(r, &st) < 0
+	    || !S_ISDIR(st.st_mode))
+		return -1;
+	roots[i] = r;
+	rooth[i] = (mu32) st.st_ino | (i ? MTP_TAG : 0);
+	rdev[i] = st.st_dev;
+	return 0;
+}
+
+int fs_init(const char *r, const char *rescue)
+{
 	struct utsname u;
+	int a, b;
 
 	memset(ring, 0, sizeof(ring));
 	rhead = 0;
 	cdir = 0;
+	cs = 0;
 	if (fd >= 0) { close(fd); fd = -1; }
 	nnew = 0;
-	if (strlen(r) > MTP_PATH_MAX - 2 || stat(r, &st) < 0 || !S_ISDIR(st.st_mode))
-		return -1;
-	root = r;
-	root_ino = st.st_ino;
-	root_dev = st.st_dev;
+	a = init_one(0, r);
+	b = init_one(1, rescue);
+	if (a < 0 && b < 0) return -1;
 	strcpy(label, "Flipper");
 	if (uname(&u) == 0 && u.nodename[0] != 0) {
 		strncpy(label, u.nodename, sizeof(label) - 1);
@@ -290,9 +318,33 @@ int fs_init(const char *r)
 	return 0;
 }
 
-mu32 fs_root(void)
+mu32 fs_sid(int i)
 {
-	return root_ino;
+	int k, n = 0;
+
+	for (k = 0; k < NSTORE; k++)
+		if (rooth[k] != 0 && n++ == i) return MTP_STORAGE + 0x10000UL * k;
+	return 0;
+}
+
+mu32 fs_root(mu32 sid)
+{
+	return sid == MTP_STORAGE ? rooth[0] : sid == MTP_STORAGE2 ? rooth[1] : 0;
+}
+
+mu32 fs_store(mu32 h)
+{
+	return (h & MTP_TAG) ? MTP_STORAGE2 : MTP_STORAGE;
+}
+
+int fs_isroot(mu32 h)
+{
+	return h != 0 && (h == rooth[0] || h == rooth[1]);
+}
+
+const char *fs_sname(mu32 sid)
+{
+	return sid == MTP_STORAGE2 ? "Rescue" : "SD card";
 }
 
 int fs_stat(mu32 h, struct mtp_obj *o)
@@ -322,8 +374,10 @@ int fs_list_next(struct mtp_obj *o)
 {
 	struct dirent *e;
 	struct stat st;
+	mu32 h;
 
 	if (ld == NULL) return 0;
+	setcur(ldir);
 	while ((e = readdir(ld)) != NULL) {
 		if (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0)
 			continue;
@@ -332,8 +386,9 @@ int fs_list_next(struct mtp_obj *o)
 		if (LSTAT(path, &st) < 0 || st.st_dev != root_dev) continue;
 		if (!S_ISREG(st.st_mode) && !S_ISDIR(st.st_mode)) continue;
 		if ((mu32) st.st_ino == 0) continue;
-		ring_put(st.st_ino, ldir);
-		fill(o, st.st_ino, ldir, e->d_name, &st);
+		h = (mu32) st.st_ino | (cs ? MTP_TAG : 0);
+		ring_put(h, ldir);
+		fill(o, h, ldir, e->d_name, &st);
 		return 1;
 	}
 	return 0;
@@ -354,7 +409,7 @@ int fs_open_read(mu32 h, mu32 off)
 	if (!S_ISREG(st.st_mode)) return FS_NOOBJ;
 	fs_close();
 	if ((fd = open(path, O_RDONLY | O_NOFOLLOW)) < 0) return errno_fs();
-	if (fstat(fd, &st) < 0 || (mu32) st.st_ino != h || !S_ISREG(st.st_mode)) {
+	if (fstat(fd, &st) < 0 || (mu32) st.st_ino != INO(h) || !S_ISREG(st.st_mode)) {
 		fs_close();
 		return FS_NOOBJ;
 	}
@@ -399,9 +454,9 @@ int fs_create(mu32 dir, const char *name, int folder, mu32 *h)
 			unlink(path);
 			return FS_IO;
 		}
-		nnew = st.st_ino;
+		nnew = (mu32) st.st_ino | (cs ? MTP_TAG : 0);
 	}
-	*h = st.st_ino;
+	*h = (mu32) st.st_ino | (cs ? MTP_TAG : 0);
 	ring_put(*h, dir);
 	return FS_OK;
 }
@@ -466,7 +521,7 @@ static int rm_tree(void)
 			}
 			if (S_ISDIR(st.st_mode)) { down = 1; break; }
 			if (unlink(sub) < 0) err = 1;
-			else ring_del(st.st_ino);
+			else ring_del((mu32) st.st_ino | (cs ? MTP_TAG : 0));
 		}
 		closedir(d);
 		if (down) {
@@ -474,7 +529,7 @@ static int rm_tree(void)
 			continue;
 		}
 		if (err) return FS_PARTIAL;
-		if (LSTAT(path, &st) == 0) ring_del(st.st_ino);
+		if (LSTAT(path, &st) == 0) ring_del((mu32) st.st_ino | (cs ? MTP_TAG : 0));
 		if (rmdir(path) < 0) return FS_PARTIAL;
 		if ((n = strlen(path)) <= base) return FS_OK;
 		while (n > base && path[n - 1] != '/') n--;
@@ -525,7 +580,10 @@ int fs_move(mu32 h, mu32 dir)
 	mu32 x;
 	int e, n = 0;
 
-	/* Never into itself or below itself. */
+	/* Never into another storage (another device), nor into itself or
+	 * below itself. */
+	if ((h ^ dir) & MTP_TAG) return FS_BADPARENT;
+	setcur(dir);
 	for (x = dir; x != 0 && x != root_ino && n < DEPTH; x = ring_get(x), n++)
 		if (x == h) return FS_BADPARENT;
 	if ((e = resolve(h, &st)) != FS_OK) return e;
@@ -541,17 +599,18 @@ int fs_move(mu32 h, mu32 dir)
 	return FS_OK;
 }
 
-int fs_space(mu32 *ch, mu32 *cl, mu32 *fh, mu32 *fl)
+int fs_space(mu32 sid, mu32 *ch, mu32 *cl, mu32 *fh, mu32 *fl)
 {
 #ifdef _MINIX
 	/* O.5's free counters (FSTATFS) do not exist yet (T27): unknown. */
-	(void) ch; (void) cl; (void) fh; (void) fl;
+	(void) sid; (void) ch; (void) cl; (void) fh; (void) fl;
 	return -1;
 #else
 	struct statvfs v;
 	unsigned long long c, f;
 
-	if (statvfs(root, &v) < 0) return -1;
+	if (fs_root(sid) == 0 || statvfs(roots[sid == MTP_STORAGE2], &v) < 0)
+		return -1;
 	c = (unsigned long long) v.f_blocks * v.f_frsize;
 	f = (unsigned long long) v.f_bavail * v.f_frsize;
 	*ch = c >> 32; *cl = (mu32) c;

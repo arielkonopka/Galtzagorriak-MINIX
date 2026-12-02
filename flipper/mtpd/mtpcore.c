@@ -378,18 +378,20 @@ static int get_data(void)
 /* A handle the host sent: 0 / 0xFFFFFFFF are not objects. */
 static int obj(mu32 h, struct mtp_obj *o)
 {
-	if (h == 0 || h == MTP_ROOT || h == fs_root()) return FS_NOOBJ;
+	if (h == 0 || h == MTP_ROOT || fs_isroot(h)) return FS_NOOBJ;
 	return fs_stat(h, o);
 }
 
-/* A parent the host sent: the storage root (0 or 0xFFFFFFFF) or a folder;
- * its inode, or 0. */
-static mu32 parent_of(mu32 p)
+/* A parent the host sent: the root (0 or 0xFFFFFFFF) of the storage sid
+ * (0 or 0xFFFFFFFF: the first one) or a folder, which must be on sid; its
+ * handle, or 0. */
+static mu32 parent_of(mu32 p, mu32 sid)
 {
 	struct mtp_obj o;
 
-	if (p == 0 || p == MTP_ROOT) return fs_root();
-	if (obj(p, &o) != FS_OK || !o.dir) return 0;
+	if (sid == 0 || sid == MTP_ROOT) sid = p == 0 || p == MTP_ROOT ? fs_sid(0) : fs_store(p);
+	if (p == 0 || p == MTP_ROOT) return fs_root(sid);
+	if (obj(p, &o) != FS_OK || !o.dir || fs_store(p) != sid) return 0;
 	return p;
 }
 
@@ -441,7 +443,7 @@ static void wprop(const struct mtp_obj *o, mu32 p)
 	char date[20];
 
 	switch (p) {
-	case PR_StorageID:	w32(MTP_STORAGE); break;
+	case PR_StorageID:	w32(fs_store(o->handle)); break;
 	case PR_ObjectFormat:	w16(obj_format(o)); break;
 	case PR_ProtectionStatus: w16(0); break;
 	case PR_ObjectSize:	w64(0, o->dir ? 0 : o->size); break;
@@ -450,7 +452,7 @@ static void wprop(const struct mtp_obj *o, mu32 p)
 	case PR_DateModified:	fs_date(o->mtime, date); wstr(date); break;
 	case PR_ParentObject:	w32(o->parent); break;
 	case PR_PersistentUID:	/* the inode, unique in the storage */
-		w32(o->handle); w32(MTP_STORAGE); w32(0); w32(0); break;
+		w32(o->handle); w32(fs_store(o->handle)); w32(0); w32(0); break;
 	}
 }
 
@@ -485,7 +487,15 @@ static int op_storage_ids(void)
 {
 	wn = 0; wover = 0;
 	if (locked) w32(0);		/* the PIN lock: no storage */
-	else { w32(1); w32(MTP_STORAGE); }
+	else {
+		mu32 id;
+		int i;
+
+		for (i = 0; fs_sid(i) != 0; i++)
+			;
+		w32(i);
+		for (i = 0; (id = fs_sid(i)) != 0; i++) w32(id);
+	}
 	if (send_buf() < 0) return -1;
 	return respond(RC_OK, 0, 0, 0, 0);
 }
@@ -494,8 +504,8 @@ static int op_storage_info(void)
 {
 	mu32 ch, cl, fh, fl;
 
-	if (par[0] != MTP_STORAGE) return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
-	if (fs_space(&ch, &cl, &fh, &fl) < 0) ch = cl = fh = fl = 0xFFFFFFFFUL;
+	if (fs_root(par[0]) == 0) return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
+	if (fs_space(par[0], &ch, &cl, &fh, &fl) < 0) ch = cl = fh = fl = 0xFFFFFFFFUL;
 	wn = 0; wover = 0;
 	w16(0x0004);			/* removable RAM: the SD card */
 	w16(0x0002);			/* generic hierarchical */
@@ -503,7 +513,7 @@ static int op_storage_info(void)
 	w64(ch, cl);
 	w64(fh, fl);
 	w32(0xFFFFFFFFUL);		/* free objects: not known */
-	wstr("SD card");
+	wstr(fs_sname(par[0]));
 	wstr(fs_label());
 	if (send_buf() < 0) return -1;
 	return respond(RC_OK, 0, 0, 0, 0);
@@ -525,11 +535,11 @@ static int op_handles(int count_only)
 	mu32 dir, n = 0, k;
 	int r;
 
-	if (par[0] != MTP_STORAGE && par[0] != MTP_ROOT)
+	if (par[0] != MTP_ROOT && fs_root(par[0]) == 0)
 		return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
 	/* 0 would be "every object in the storage": we list the root only
-	 * (a host asks folder by folder). */
-	if ((dir = parent_of(par[2])) == 0)
+	 * (a host asks folder by folder; all storages: the first one). */
+	if ((dir = parent_of(par[2], par[0])) == 0)
 		return respond(RC_Invalid_ParentObject, 0, 0, 0, 0);
 	if (fs_list_open(dir) != FS_OK)
 		return respond(RC_Invalid_ParentObject, 0, 0, 0, 0);
@@ -575,7 +585,7 @@ static int op_object_info(void)
 
 	if ((e = obj(par[0], &o)) != FS_OK) return respond(fs_rc(e), 0, 0, 0, 0);
 	wn = 0; wover = 0;
-	w32(MTP_STORAGE);
+	w32(fs_store(o.handle));
 	w16(obj_format(&o));
 	w16(0);				/* protection: none */
 	w32(o.dir ? 0 : o.size);
@@ -653,9 +663,9 @@ static int op_send_info(void)
 	drop_pending();
 	if (locked) return respond(RC_Device_Busy, 0, 0, 0, 0);
 	if (rbad) return respond(RC_Invalid_Dataset, 0, 0, 0, 0);
-	if (par[0] != MTP_STORAGE && par[0] != 0)
+	if (par[0] != 0 && fs_root(par[0]) == 0)
 		return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
-	if ((dir = parent_of(par[1])) == 0)
+	if ((dir = parent_of(par[1], par[0])) == 0)
 		return respond(RC_Invalid_ParentObject, 0, 0, 0, 0);
 
 	(void) r32();			/* storage */
@@ -678,8 +688,8 @@ static int op_send_info(void)
 	e = fs_create(dir, name, fmt == FMT_Association, &h);
 	if (e != FS_OK) return respond(fs_rc(e), 0, 0, 0, 0);
 	if (fmt != FMT_Association) { pend = 1; pend_h = h; }
-	if (respond(RC_OK, 3, MTP_STORAGE,
-		    dir == fs_root() ? MTP_ROOT : dir, h) < 0)
+	if (respond(RC_OK, 3, fs_store(dir),
+		    fs_isroot(dir) ? MTP_ROOT : dir, h) < 0)
 		return -1;
 	event(EV_ObjectAdded, h);
 	return 0;
@@ -755,8 +765,10 @@ static int op_move(void)
 	int e;
 
 	if ((e = obj(par[0], &o)) != FS_OK) return respond(fs_rc(e), 0, 0, 0, 0);
-	if (par[1] != MTP_STORAGE) return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
-	if ((dir = parent_of(par[2])) == 0)
+	if (fs_root(par[1]) == 0) return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
+	if (par[1] != fs_store(par[0]))		/* never to another device */
+		return respond(RC_Invalid_StorageID, 0, 0, 0, 0);
+	if ((dir = parent_of(par[2], par[1])) == 0)
 		return respond(RC_Invalid_ParentObject, 0, 0, 0, 0);
 	return respond(fs_rc(fs_move(par[0], dir)), 0, 0, 0, 0);
 }
@@ -908,7 +920,7 @@ void mtp_changed(long now)
 	if (now - chg_last >= 2 || now < chg_last) {
 		chg_last = now;
 		chg_owed = 0;
-		event(EV_StorageInfoChanged, MTP_STORAGE);
+		event(EV_StorageInfoChanged, fs_sid(0));
 	} else {
 		chg_owed = 1;			/* sent by the next step after 2 s */
 	}
@@ -961,7 +973,11 @@ int mtp_step(void)
 
 	was = locked;
 	locked = fs_locked();
-	if (was && !locked && sess) event(EV_StoreAdded, MTP_STORAGE);
+	if (was && !locked && sess) {
+		int i;
+
+		for (i = 0; fs_sid(i) != 0; i++) event(EV_StoreAdded, fs_sid(i));
+	}
 	if (chg_owed && sess) mtp_changed(fs_now());
 
 	if (code != OP_GetDeviceInfo && code != OP_OpenSession && !sess) {

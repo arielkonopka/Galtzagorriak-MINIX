@@ -113,7 +113,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	inpos = 0;
 	outstate = outleft = 0;
 	tr_fd(0, 1);
-	if (fs_init(root) < 0) abort();
+	if (fs_init(root, NULL) < 0) abort();
 	mtp_init();
 	while (mtp_step())
 		;

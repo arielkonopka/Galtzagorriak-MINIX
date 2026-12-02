@@ -1,10 +1,16 @@
 /* mtpd - files to a PC over MTP (spec R10.4; T29a: the core and the test
  * transport).
  *
- * Usage:	mtpd [-r ROOT] [-l LINE]
+ * Usage:	mtpd [-r ROOT] [-R RESCUE] [-L FLAG] [-l LINE]
  *
- * Offers ROOT (default /home/flipper, the same tree as /ext) as the one
- * MTP storage.  The host speaks to it on LINE (a serial line: the QEMU
+ * Offers ROOT (default /home/flipper, the same tree as /ext) as the MTP
+ * storage "SD card" and, next to it, RESCUE (default /rescue on the
+ * Flipper; the PC build only with -R) as the storage "Rescue": the plain
+ * partition that holds the key backup (issue #584), so a key file can be
+ * put there when /home is locked.  While the file FLAG (default
+ * /etc/.home-locked, which /etc/rc makes when /home will not open) exists
+ * /home is not offered, only Rescue.  A storage that is not there is
+ * left out; with neither mtpd ends.  The host speaks to it on LINE (a serial line: the QEMU
  * test line /dev/mtpline) or, without -l, on standard input and output
  * (a pipe: tools/mtphost.py on the PC), in the framed stream of mtpfd.c.
  * It exits when the host goes (end of file, a broken frame); a file the
@@ -28,6 +34,12 @@
 #include "mtp.h"
 
 #define ROOT	"/home/flipper"
+#define LOCKED	"/etc/.home-locked"	/* /etc/rc: /home is locked (#584) */
+#ifdef _MINIX
+#define RESCUE	"/rescue"		/* the plain partition, if mounted */
+#else
+#define RESCUE	NULL			/* on the PC only with -R */
+#endif
 
 void tr_fd(int in, int out);
 
@@ -40,15 +52,18 @@ static void say(const char *s)
 
 int main(int argc, char **argv)
 {
-	const char *root = ROOT, *line = NULL;
+	const char *root = ROOT, *line = NULL, *rescue = RESCUE, *flag = LOCKED;
+	const char *own;
 	struct stat st;
 	int fd, i;
 
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "-r") == 0 && i + 1 < argc) root = argv[++i];
+		else if (strcmp(argv[i], "-R") == 0 && i + 1 < argc) rescue = argv[++i];
+		else if (strcmp(argv[i], "-L") == 0 && i + 1 < argc) flag = argv[++i];
 		else if (strcmp(argv[i], "-l") == 0 && i + 1 < argc) line = argv[++i];
 		else {
-			say("usage: mtpd [-r root] [-l line]");
+			say("usage: mtpd [-r root] [-R rescue] [-L flag] [-l line]");
 			return 2;
 		}
 	}
@@ -61,8 +76,10 @@ int main(int argc, char **argv)
 	} else {
 		tr_fd(0, 1);
 	}
+	if (access(flag, F_OK) == 0) root = NULL;	/* /home is locked */
+	own = root != NULL ? root : rescue;	/* whose rights it runs with */
 	if (geteuid() == 0) {
-		if (stat(root, &st) < 0 || st.st_uid == 0
+		if (own == NULL || stat(own, &st) < 0 || st.st_uid == 0
 		    || setgid(st.st_gid) < 0 || setuid(st.st_uid) < 0
 		    || geteuid() == 0) {
 			say("will not run as root; the root's owner is root");
@@ -70,7 +87,7 @@ int main(int argc, char **argv)
 		}
 	}
 	signal(SIGPIPE, SIG_IGN);	/* a gone host: write() fails */
-	if (fs_init(root) < 0) {
+	if (fs_init(root, rescue) < 0) {
 		say("no storage root");
 		return 1;
 	}
