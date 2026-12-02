@@ -129,7 +129,10 @@ int main(void)
 		} else if (page == 1) card_page();
 		else if (page == 2) ram_page();
 		else flash_page();
-		sprintf(line, "<> %d/%d  BACK", page + 1, NPAGE);
+		/* the galtzagorriak's question, under the system's facts
+		 * (the user, 2026-12-01): "what to do?" */
+		sprintf(line, "%s<> %d/%d  BACK", page == 0 ? "Zer egin?  " : "",
+			page + 1, NPAGE);
 		gui_center(54, line, 0);
 		gui_flush();
 		/* the uptime ticks: redraw every second (the key read gives
