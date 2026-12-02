@@ -22,11 +22,12 @@ the guard): neither region, `pkg flash` refuses, the system runs.
 cache gave way to installs, #510 and #520: gone with the cache,
 2026-12-02.)
 
-These runs boot without the base set in flash (seed=False): the fake
-SFSA of part 2 would cut it off, and the page numbers here count from an
-empty region.  /etc/rc.conf on the test card would have to lower fsck_mem
-for fsck to start from RAM; until then the first boot says "fsck: no
-memory to start it" and goes on.
+Part 1 boots with the base set in flash, like every QEMU test now (the
+set ends at 0xA9000, so the "higher slot" is 0x080C0000).  Part 2 boots
+without it (seed=False: its fake SFSA would cut the set off and its page
+numbers count from an empty region), and there fsck has no RAM to start
+from at boot, so /usr is not mounted and part 2 FAILS until it is
+rebased on the seeded region (to do; not a CI gate).
 """
 import importlib.util
 import os
@@ -190,7 +191,7 @@ def sfsa_main():
 def main():
 	if sys.argv[1:] == ["sfsa"]:
 		return sfsa_main()
-	r = powercut.Run(0, 0, seed=False)
+	r = powercut.Run(0, 0)
 	bad = []
 	try:
 		if not r.login():
@@ -208,7 +209,7 @@ def main():
 		out = r.output("pkg flash /tmp/p 2>&1; echo rc=$?", 120)
 		if out is None or b"radio slot" not in out or b"rc=0" in out:
 			bad.append("install into the slot: %r" % out)
-		r.sh("echo 0x080A0000 > /etc/radio.slot")
+		r.sh("echo 0x080C0000 > /etc/radio.slot")
 		out = r.output("pkg flash /tmp/p 2>&1; echo rc=$?", 120)
 		if out is None or b"rc=0" not in out:
 			bad.append("install below a higher slot: %r" % out)
