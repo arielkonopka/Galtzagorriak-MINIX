@@ -25,6 +25,12 @@ notifications) and RUNNING are described in [Desktop and modules](desktop.md).
   you see.
 - Short notices, such as `unknown user` or `app crashed`, appear on the bottom line for 2
   seconds instead of covering the screen. The list stays visible.
+- `no RAM: close an app` means the app did not start because there is no room for it in RAM
+  right now. An app that is not in internal flash needs room for its code too (20 to 36 KB for a
+  large one). Close an app parked in the background (open it and leave with Back), or end a
+  USB session's long command, and try again. For an app you use every day, root can put it in
+  flash once with `pkg flash /usr/bin/NAME`: then it needs RAM only for its data. Before, such a
+  start just said `not found`.
 
 - **Folders.** Related apps sit in a folder, so the list stays short: `Tools/` (remotes, the
   spectrum, GPIO), `Games/` (Snake, Harriak, Leizea, Kaosa) and `System/` (console, lights, power, charging, about). A folder shows

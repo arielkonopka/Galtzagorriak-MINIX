@@ -218,6 +218,8 @@ static void live(struct ses *s)
  *===========================================================================*/
 static char *status_note(int st)
 {
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 125)
+		return "no RAM: close an app";		/* exec: ENOMEM */
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 127) return "not found";
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 126) return "cannot start";
 	if (WIFSIGNALED(st) && WTERMSIG(st) != SIGTERM
@@ -1137,7 +1139,7 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 		for (fd = 5; fd < OPEN_MAX; fd++) close(fd);
 		signal(SIGPIPE, SIG_DFL);
 		execv(argv[0], argv);
-		_exit(127);
+		_exit(errno == ENOMEM ? 125 : 127);	/* 125: no RAM for it */
 	}
 	close(evp[0]);
 	close(recp[1]);

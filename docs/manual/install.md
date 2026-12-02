@@ -309,7 +309,8 @@ budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is 
 What changes in daily use: a large program that is not in flash (`nfc`, `infrared`, `mined`)
 takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
 With a second large app or a long pipeline in a USB session beside it, a start can be refused:
-the shell says `NAME: no memory to start it`. Close something, or put the large program in flash.
+the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close
+something, or put the large program in flash.
 
 After flashing this firmware over an older card: if the first boot says
 `fsck: no memory to start it` and `reboot fsck`, restart once. The card's old `/etc/rc` checked

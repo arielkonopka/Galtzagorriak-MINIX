@@ -845,6 +845,8 @@ int gui_gid(void)
  * entries past ENVMAX - 2 are dropped. */
 #define ENVMAX	16
 extern char **environ;
+/* exec said ENOMEM: 20 characters, the notice line's width */
+#define NOTE_NOMEM	"no RAM: close an app"
 
 static void style_env(char **env)
 {
@@ -927,7 +929,9 @@ static char *run_arg(struct app *ap, char *extra)
 		}
 		chdir(pw->pw_dir[0] != 0 ? pw->pw_dir : "/");
 		execve(argv[0], argv, env);
-		_exit(127);
+		/* 125: no RAM for it (a program that is not in flash needs
+		 * room for its text too); the notice says what to do */
+		_exit(errno == ENOMEM ? 125 : 127);
 	}
 	/* The app owns the screen and buttons now: long Back ends it.  (Its
 	 * first frames, before this, are not dropped: nobody owned them.) */
@@ -941,6 +945,7 @@ static char *run_arg(struct app *ap, char *extra)
 	}
 	if (gui_open() < 0) exit(1);
 	if (pid < 0) return "cannot start";
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 125) return NOTE_NOMEM;
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 127) return "not found";
 	if (WIFSIGNALED(st) && WTERMSIG(st) != SIGTERM
 	    && WTERMSIG(st) != SIGKILL) return "app crashed";
