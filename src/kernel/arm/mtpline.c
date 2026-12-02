@@ -267,3 +267,28 @@ PRIVATE void line_check()
 	reply(DEV_SELECTED, FS_PROC_NR, LINE_MINOR, SEL_RD);
   }
 }
+
+/*===========================================================================*
+ *				line_ioctl				     *
+ *===========================================================================*/
+PRIVATE int line_ioctl(m_ptr)
+message *m_ptr;
+{
+/* "USB files" (#572, <minix/usbfiles.h>): the MTP interface on demand.
+ * /dev/mtpline is root's (0600), so only root gets here. */
+  phys_bytes user;
+  int v;
+
+  if (m_ptr->TTY_REQUEST != USBIOCSFILES && m_ptr->TTY_REQUEST != USBIOCGFILES)
+	return(ENOTTY);
+  user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, (vir_bytes) sizeof(v));
+  if (user == 0) return(EFAULT);
+  if (m_ptr->TTY_REQUEST == USBIOCSFILES) {
+	phys_copy(user, vir2phys(&v), (phys_bytes) sizeof(v));
+	(void) hal_usb_files(v != 0);
+  } else {
+	v = hal_usb_files(-1);
+	phys_copy(vir2phys(&v), user, (phys_bytes) sizeof(v));
+  }
+  return(OK);
+}

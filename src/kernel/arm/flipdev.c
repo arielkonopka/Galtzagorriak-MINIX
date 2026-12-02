@@ -75,6 +75,7 @@
 #include <minix/fg.h>
 #include <minix/ir.h>
 #include <minix/rtc.h>
+#include <minix/usbfiles.h>
 #include <minix/rfid.h>
 #include <minix/ibutton.h>
 #include <minix/hid.h>
@@ -542,6 +543,7 @@ PUBLIC void flipdev_task()
 	case DEV_IOCTL:
 		r = IS_HID(fm.DEVICE) ? hid_ioctl(&fm)
 		  : fm.DEVICE == RTC_MINOR ? rtc_ioctl(&fm)
+		  : fm.DEVICE == LINE_MINOR ? line_ioctl(&fm)
 		  : fm.DEVICE == RFID_MINOR ? rfid_ioctl(&fm)
 		  : fm.DEVICE == NFC_MINOR ? nfc_ioctl(&fm)
 		  : fm.DEVICE == IBUTTON_MINOR ? ow_run(&fm)
