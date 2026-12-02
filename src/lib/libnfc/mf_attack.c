@@ -53,6 +53,9 @@ unsigned mf_attack_key(const nfc_xfer_t *x, uint32_t uid,
 	return got;
 }
 
+int (*mf_attack_progress)(void *ctx, long keys, const mf_found_t *f);
+void *mf_attack_ctx;
+
 long mf_attack_dict(const nfc_xfer_t *x, uint32_t uid,
 		    mf_found_t *f, const char *dict_path)
 {
@@ -66,6 +69,9 @@ long mf_attack_dict(const nfc_xfer_t *x, uint32_t uid,
 		if(r < 0) continue;	/* skip a malformed line */
 		keys++;
 		mf_attack_key(x, uid, f, &k);
+		if(mf_attack_progress != NULL && keys % MF_PROGRESS_KEYS == 0
+		   && mf_attack_progress(mf_attack_ctx, keys, f) != 0)
+			break;
 	}
 	mf_dict_close(&d);
 	return keys;
