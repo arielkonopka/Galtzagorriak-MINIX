@@ -302,6 +302,25 @@ The internal flash is written **only when you install something** (`pkg flash`,
 cache, which used to copy a program into flash by itself after its third run, is gone (the
 user's decision, 2026-12-02: no needless writes to a memory that cannot be replaced). So a program
 you use often no longer gets faster by itself: if you want it in flash, say so with `pkg flash`.
+
+**What stays in flash: `/etc/flashset`.** The file lists the programs wanted in flash, one path
+a line, in the order they were asked for. `pkg flash` and a package that asks for flash add a
+line, `pkg unflash` and `pkg remove` take it out; you can also edit it (`mined /etc/flashset`).
+After an update or a new system image the flash holds only the built-in set again, so `/etc/rc`
+runs `pkg flashset` at every start: it puts the listed programs back, those that are missing.
+A program that is there costs one question and no write, so a normal start writes nothing. If
+the room runs out, the ones lower in the list run from RAM and the console says which.
+
+**What a package says.** A package tells `pkg` where its programs run with one line of its
+control file:
+
+| `Flash:` | Meaning |
+|---|---|
+| `required` | It cannot run from RAM (`subghz`: 149 KB of code). `pkg install` first checks that it fits and refuses if not: `needs N KB there; M KB are free`. Make room with `pkg unflash` and install again. |
+| `preferred` (or `yes`) | Into flash if there is room, else it runs from RAM. |
+| `no` | Never into flash, also not when an older version was there. |
+| (no line) | From RAM; an upgrade of a program that was in flash stays in flash. |
+
 `free -v` shows how much room is left (`installed programs: N, used of total KB`), and so does
 Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
 budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
