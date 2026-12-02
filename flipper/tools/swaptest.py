@@ -74,9 +74,8 @@ def check(ok, what):
 
 def flash_counts(r):
 	out = r.output("free -v | grep '^flash'", 30)
-	m = out and re.search(rb"cache (\d+) pages erased .*installed (\d+)",
-				out)
-	return (int(m.group(1)), int(m.group(2))) if m else None
+	m = out and re.search(rb"flash: (\d+) pages erased by installs", out)
+	return (0, int(m.group(1))) if m else None	# (no cache, installed)
 
 
 def main():

@@ -342,3 +342,16 @@ test -d /home/flipper && {
 	chgrp gui /home/flipper 2>/dev/null
 	chmod 775 /home/flipper 2>/dev/null
 }
+# No run-time text cache any more (2026-12-02): fsck must run from the
+# flash it is built into, also at the first boot after a DFU, when its
+# text is not bound to /bin/fsck yet.  /etc/rc binds it before the check.
+grep '^pkg bind /bin/fsck$' /etc/rc >/dev/null || {
+	sed '/^fsck -p.* \$root$/i\
+pkg bind /bin/fsck' /etc/rc >/etc/rc.new
+	if grep '^pkg bind /bin/fsck$' /etc/rc.new >/dev/null
+	then chmod 755 /etc/rc.new; mv /etc/rc.new /etc/rc
+	     echo "base: /etc/rc now binds fsck before the first check"
+	else rm -f /etc/rc.new
+	     echo "base: could not add pkg bind /bin/fsck to /etc/rc"
+	fi
+}

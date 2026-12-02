@@ -173,8 +173,8 @@ of stack.
 Info (About) shows the system name, version and uptime on its first page. Left and Right (or Up and
 Down) go on to three more: **CARD** (free of the whole space of `/`, `/usr` and `/home`; a `~` after
 a size means the count is still an estimate from the card's last mount), **RAM** (free RAM and the
-largest hole, as `free`) and **FLASH** (installed programs and their space, the text cache, the
-cache's erases today against its budget, where CPU2's flash starts). Back leaves.
+largest hole, as `free`) and **FLASH** (installed programs and their space, the room left for
+`pkg flash`, the pages installs have erased, where CPU2's flash starts). Back leaves.
 
 ## The launcher's own settings
 

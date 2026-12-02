@@ -55,7 +55,7 @@ an older tree fails cleanly instead of crashing after an incompatible system upd
 | `pkg list`, `pkg info name`, `pkg files name` | what is installed, a control file, a file list |
 | `pkg flash file...`, `pkg unflash file...` | put a program's text into flash, or take it out |
 | `pkg bind file...` | connect files (or every file of a directory) to text already in flash (used by `/etc/rc` at boot) |
-| `pkg budget [pages]` | show or set the run-time cache's daily erase budget |
+| `pkg budget` | show how many flash pages installs have erased (there is no run-time cache and no budget any more; a number is ignored) |
 
 The database is in `/usr/var/pkg/info` (`NAME.control`, `NAME.list`, and the scripts). `pkg`
 needs `/usr` mounted, except for `bind` and `budget`. Dependencies are checked at install
@@ -119,9 +119,10 @@ data and stack. How it works for a package author:
   region** at install time, one page step at a time between other work, checks it, and records it
   by the file's (device, inode, ctime) and a checksum of its start. `exec` then finds it with no
   copy.
-- A program that is not installed this way loads into RAM; after three runs MM copies it into
-  the **run-time cache** in the background, within the daily erase budget.
-- `free -v` shows both regions and the erase counters.
+- A program that is not installed this way loads into RAM, every time: nothing copies it into
+  flash on its own (the run-time cache is gone). It then cannot be swapped or parked, and each
+  running copy has its own text. Mark a large or always-on program for flash.
+- `free -v` shows the region and the erase counter.
 - An unchanged text is never written again: reinstalling the same program adds only a small
   record, and a new version writes its own pages once.
 

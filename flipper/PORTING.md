@@ -101,8 +101,7 @@ Without the buttons (2026-11-14):
   | Register | Use |
   |---|---|
   | BKP19R | "GZ" magic, dev bit, reset cause (watchdog, R4a.4) |
-  | BKP18R | run-time cache erase budget (R2b.11): magic 0xA, budget (8 bits), pages erased today (8), the day (12: from the RTC date, or days of uptime when the RTC does not run) |
-  | BKP17R | run-time cache pages erased in all |
+  | BKP18R, BKP17R | free since 2026-12-02 (they held the run-time text cache's erase budget and count) |
   | BKP16R | installed-region pages erased in all |
   | BKP13R | the RTC alarm's due time, s since 1970 UTC (R7b.1); 0: none |
   | BKP12R | RTC alarm: magic 0xD (top nibble), this boot came from the alarm (bit 16), it fired since it was set (17), the boot lead in s (0-15; 0: 10 s) |
@@ -653,6 +652,24 @@ and nothing printed "not erased", "damaged" or a panic.
   index is a byte; the WB55 has about 160).
 - RAM 0 B.  Flash writes: unchanged (the header is one double word
   written later, not an extra one).
+
+No run-time text cache (2026-12-02, the user's decision; the notes on
+the cache above and below are history).  `src/mm/fcache.c` is gone: exec
+looks a program up in the installed region and otherwise loads its text
+into RAM; nothing writes flash at run time, so the stalls of a background
+erase (22 ms), the CPU2 coordination for them and the S12 threat model of
+the cache are gone with it.  The installed region has the cache's last
+32 KB (`HAL_CACHE_MIN`): 424 KB with BLE full, 384 KB for programs.  MM's
+flash job (`mjob`) lives in `finst.c`; the kernel's `do_flash` accepts
+only the installed region; `hal_flash_count()` / `hal_flash_erased()`
+replace the budget calls and BKP17R/BKP18R are free.  `MI_FCACHE` and
+`MI_FCBUDGET` keep their structs with the cache's fields 0, and
+`pkg budget` only prints the count.  What the cache used to rescue is now
+explicit: `/etc/rc` binds `/bin/fsck` before the first check (after a DFU
+fsck had no RAM for text plus maps and only `fc_sync` saved it), and the
+QEMU tests boot with the base set in flash (`minix-m2.bin`,
+`minix-seed.bin`).  Text in RAM is not shared and such a process is never
+swapped (`swap.c`).  MM: 60 B of static RAM less.
 
 R2b.11, the run-time cache erase budget (2026-11-15): the kernel counts
 every flash erase (`hal_fc_erase_ok`, before the erase).  An erase of

@@ -3123,7 +3123,11 @@ Requirements:
 - **R1.3 [S2]** `relocate()` MUST check every write address (`dbase ≤ adr`,
   `adr + 4 ≤ dbase + data_bytes` for PIC; the text+data range for the old format) and 4-byte
   alignment. Any failure, or `relocate()` returning −1, MUST kill the new image.
-- **R1.4 [S12]** The run-time flash text cache MUST NOT let one user's file supply the text
+- **R1.4 [S12]** *(Superseded 2026-12-02, the user's decision: the run-time flash text cache is
+  removed. `exec` MUST NOT write internal flash; text runs from flash only for programs root
+  installed there (R2b.4), found by `(dev, ino, ctime)`, and from RAM otherwise. The cache rules
+  below are history; `tests/fcpoison` and `tests/fccheck` are removed with the cache.)*
+  The run-time flash text cache MUST NOT let one user's file supply the text
   that runs for another user's file.
   - The cache key MUST include the **owner uid of the program file** (from `stat`), in addition
     to CRC and size. `fc_lookup()` only matches records with the same owner as the file being
@@ -3321,7 +3325,12 @@ Requirements:
     and they match what the stock firmware's "Settings > About" shows.
 - **R2b.8** `free -v` (or `pkg list -f`) shows the installed region's use, the cache's use, and
   `SFSA`.
-- **R2b.11 Run-time cache write budget** (user request 2026-11-15, section L). On top of the
+- **R2b.11 Run-time cache write budget** *(Superseded 2026-12-02: there is no run-time cache, so
+  no budget, no `fcache_budget`, and nothing writes flash at run time. What stays: the total erase
+  counter of the installed region in one backup register (BKP16R), shown by `free -v` as
+  `flash: N pages erased by installs` and by `pkg budget`; BKP17R and BKP18R are free. The
+  installed region takes the cache's 32 KB. AC2b.9 is dropped; AC2b.10 holds without the cache
+  clause. The text below is history.)* (user request 2026-11-15, section L). On top of the
   admission rule from T2 (a program is copied only after 3 runs from RAM):
   - MM MUST NOT erase more than `FC_BUDGET` run-time cache pages per 24 h (32 at first, the size
     of the 128 KB cache, i.e. at most about one cycle per page per day: > 25 years at 10,000

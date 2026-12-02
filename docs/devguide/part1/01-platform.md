@@ -11,7 +11,7 @@ else runs.
 |---|---|
 | CPU | STM32WB55, Cortex-M4 at 64 MHz, Thumb-2 only. Single-precision FPU, opt-in per program (spec R5.7): code is built with `-mfloat-abi=soft` unless it asks for the FPU, see 1.5. |
 | RAM | 192 KB SRAM1 plus two 10 KB pieces of SRAM2. Kernel, MM, FS and INIT take their share; about **105 KB is free in one piece after boot**, shared by every user process. |
-| Flash | 1 MB, of which MINIX uses the lower part: the system image (at most 192 KB), the shared C library (one copy for every program), the *installed region* with program text and the default settings, and the *run-time text cache*. The top belongs to the radio CPU and is never touched. |
+| Flash | 1 MB, of which MINIX uses the lower part: the system image (at most 192 KB), the shared C library (one copy for every program), the *installed region* with program text and the default settings. The top belongs to the radio CPU and is never touched. |
 | Processes | `NR_PROCS` is 16: MM, FS and INIT take three, so at most **13 user processes** exist at once, shells and the launcher included. |
 | Clock | `HZ` is 60: the scheduler, `alarm()` and `sleep()` count in ticks of 16.7 ms. A millisecond timer exists in the kernel (R4b.2) but not yet for programs (`setitimer` subset, **(planned)**). |
 | Screen and buttons | 128x64 monochrome LCD, six buttons (Up, Down, Left, Right, OK, Back). |
@@ -101,9 +101,8 @@ copy live in flash:
   only for data, bss and the stack/heap reserve. The programs used at every boot (`sh`, the
   launcher, `getty`, `login`, `ls`, `cat`, ...) are in flash from the firmware image itself
   (`make base-flash`).
-- **Other programs** load their text into RAM at `exec`. After a program has run three times
-  from RAM, MM copies its text into the run-time cache as background work, within a daily erase
-  budget (`pkg budget`, `free -v`).
+- **Other programs** load their text into RAM at `exec`, every time. Nothing writes flash at
+  run time: keep such programs small, or install them in flash (`pkg flash`, `free -v`).
 
 So the RAM a running program costs is mostly **data + bss + chmem**, not its size on disk. Code
 is cheap; static tables and buffers are not. Make tables `const` (they then stay in flash),

@@ -125,6 +125,7 @@ Pipes are inodes on `PIPE_DEV` with data in the block cache (`src/fs/pipe.c:57`)
 - No separate PR now; PRs in those phases name K.
 
 ## T11. Fewer run-time flash writes (spec R2b.11, R2b.12; user request 2026-11-15): after T1–T5
+- **2026-12-02: the run-time cache is removed altogether (the user's decision); R2b.11 is superseded, see the spec.**
 - R2b.11: run-time cache erase budget per 24 h (`FC_BUDGET`, default 32 pages), counter in a free RTC backup register (0 B RAM; add it to the register map in PORTING.md), total erase counters, `free -v` line, `svrctl` + `fcache_budget=` in `rc.conf`.
 - R2b.12: `pkg bind` rebinds a stale record by SHA-256 instead of letting exec re-copy the text.
 - Acceptance AC2b.9, AC2b.10. RAM: 0 B (4 B in MM only if no backup register is free; say so in the PR).
