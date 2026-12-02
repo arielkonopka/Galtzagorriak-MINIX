@@ -246,6 +246,37 @@ static uint8_t sd_cmd(uint8_t cmd, uint32_t arg)
 	return r;
 }
 
+/* The card's power off and on before atea talks to it (#577), as the
+ * kernel's sd_power_cycle (board.c) and stock's furi_hal_sd_init: the
+ * peripheral 3.3 V switch (PA3, on unless pulled low) off, the bus, card
+ * detect and CS low so the card is not fed through its pins, 250 ms; then
+ * all back, 100 ms.  A reset of the CPU alone never powers the card down,
+ * so atea may meet a card left mid-command by the last start; the bench's
+ * 128 GB SDXC, met that way, later answered the kernel's whole init as a
+ * version 1 card (413 MB, byte addresses). */
+static void sd_power_cycle(void)
+{
+	gpio_set(GPIOA, 3, 0);
+	gpio_cfg(GPIOA, 3, MODE_OUT, 0, 0);
+	gpio_set(GPIOD, 1, 0);
+	gpio_set(GPIOB, 15, 0);
+	gpio_set(GPIOC, 2, 0);
+	gpio_set(GPIOC, 10, 0);
+	gpio_set(GPIOC, 12, 0);
+	gpio_cfg(GPIOD, 1, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOB, 15, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOC, 2, MODE_OUT, 0, 0);
+	gpio_cfg(GPIOC, 10, MODE_OUT, 0, 0);
+	delay_ms(250);
+	gpio_set(GPIOC, 12, 1);			/* CS off */
+	gpio_cfg(GPIOD, 1, MODE_AF, 0, 5);	/* SCK */
+	gpio_cfg(GPIOB, 15, MODE_AF, 0, 5);	/* MOSI */
+	gpio_cfg(GPIOC, 2, MODE_AF, 1, 5);	/* MISO */
+	gpio_cfg(GPIOC, 10, MODE_IN, 1, 0);	/* card detect */
+	gpio_cfg(GPIOA, 3, 3, 0, 0);		/* analog: the switch on */
+	delay_ms(100);
+}
+
 static int sd_init(void *c)
 {
 	uint8_t ocr[4];
@@ -255,6 +286,7 @@ static int sd_init(void *c)
 	(void) c;
 	if (sd_ok)
 		return 0;
+	sd_power_cycle();
 	spi_speed(DIV_INIT);
 	for (tries = 0; ; tries++) {
 		SD_CS(0);
