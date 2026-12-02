@@ -476,7 +476,9 @@ CHMEM_fsck   := 90112	# spec N.4: fsck_mem (64 KB of maps; less if it does not
 			# apps closed first.
 CHMEM_subghz := 16384	# every decoder's state (malloc'd once, ~5 KB),
 			# key files (<= 4 KB), stdio; the 2 KB frame buffer
-			# is bss
+			# is bss.  ocode (#424 item 4) allocates the same
+			# receiver as rx (feeding one slot directly costs
+			# nothing extra) and no RAM bump.
 CHMEM_chargescreen := 2048
 CHMEM_bootscreen := 2048	# issue #399: stdin 64 B, two 25 B lines, stdio; fsck is running beside it
 CHMEM_launcher := 4096
@@ -489,7 +491,11 @@ CHMEM_infrared := 8192	# issue #389: the 4 KB frame is bss; heap: libir's
 			# and Debug fork a reader child (a copy of the app)
 CHMEM_subghzui := 4096	# issue #413, K.8 window app: opendir's 1 KB DIR,
 			# 1 KB of stack (records, two paths); subghz runs
-			# as its own process (CHMEM_subghz)
+			# as its own process (CHMEM_subghz).  Edit RAW and
+			# the Security+ PIN editor (#424) stream a line at a
+			# time (two buffers well under 128 B), no bump.  Save
+			# a reading (#424) reuses the same path/argv buffers
+			# as Read RAW.
 CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
 CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
@@ -1581,7 +1587,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.35
+BASE_VER := 6.36
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
