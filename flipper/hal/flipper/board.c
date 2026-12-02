@@ -2447,7 +2447,7 @@ static void sd_power_cycle(void)
  * step N, R1 0xNN)". */
 #define SD_FAIL(step, r1)	do { why = (step) << 8 | ((r1) & 0xFF); goto fail; } while (0)
 
-int hal_disk_init(void)
+static int sd_init_once(void)
 {
 	uint8_t ocr[4], csd[16];
 	uint32_t start, c_size;
@@ -2529,6 +2529,28 @@ int hal_disk_init(void)
 fail:
 	sd_select(0);
 	return -why;
+}
+
+/* #577: after many resets of the CPU alone (the boot stage's card use
+ * among them) the 128 GB SDXC once answered the whole init as a version 1
+ * card: no CMD8, no CCS, a version 1 CSD (413 MB).  Byte addresses then
+ * sent every read elsewhere (root "invalid", a panic loop) and would have
+ * sent every write into another partition.  So a card that comes out as
+ * byte-addressed (SDSC) gets its power off and a second init, and the
+ * fresh power-up decides; a real SDSC card (up to 2 GB) says the same twice
+ * and costs about 0.4 s more at start. */
+int hal_disk_init(void)
+{
+	int r = sd_init_once();
+
+	if (r == 0 && !sd_block_addr) {
+		sd_ready = 0;
+		sd_select(0);
+		sd_power_cycle();
+		spi2_speed(SPI_DIV_SD_INIT);
+		r = sd_init_once();
+	}
+	return r;
 }
 
 uint32_t hal_disk_sectors(void)
