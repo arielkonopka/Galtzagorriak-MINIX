@@ -5,6 +5,11 @@
  *				programs also run from internal flash (root)
  *	pkg flash file...	run these programs from internal flash
  *	pkg unflash file...	stop that (their flash pages become free)
+ *	pkg flashset		put the programs of /etc/flashset into flash
+ *				again, those that are not there (/etc/rc: after
+ *				an update or a DFU of the firmware); the file
+ *				lists what pkg flash and Flash: packages put
+ *				there, one path a line, the most wanted first
  *	pkg bind file...	give programs built into the firmware (make
  *				base-flash) to these files (/etc/rc, at boot);
  *				a directory: every file in it
@@ -23,7 +28,12 @@
  * flipper/tools/mkpkg.py) holding its files relative to / and a CONTROL
  * directory:
  *	CONTROL/control		Package:, Version:, Depends:, Description:,
- *				Flash: yes (as with install --flash); the
+ *				Flash: required (it cannot run from RAM: the
+ *				install is refused when it does not fit) |
+ *				preferred or yes (as with install --flash:
+ *				into flash if there is room, else it runs
+ *				from RAM) | no (never, also not after an
+ *				older version that was there); the
  *				app manifest (spec F.2): Timers: yes|no,
  *				Notify: alarm|reminder|info, DeskMode:
  *				yes|no, checked here, granted with the
@@ -77,7 +87,10 @@
 static char tmp[64];			/* unpack directory */
 static char tmplist[72];		/* its file list, next to it */
 static int to_flash;			/* install --flash */
-static int ctl_flash;			/* this package says Flash: yes */
+static int ctl_flash;			/* Flash: of this package, F_* */
+enum { F_NO = -1, F_NONE, F_PREFERRED, F_REQUIRED };
+static int flash_missed;		/* a Flash: required program did not go in */
+#define FLASHSET	"/etc/flashset"
 static char ctl_abi[8];			/* Abi: N or any; none = 1 (J.3) */
 static char ctl_libc[12];		/* Libc: shared libc id (R2b.9) */
 static char ctl_furi[12];		/* Furi: shared libfuri id (R2b.9) */
@@ -364,8 +377,13 @@ static int read_control(const char *path)
 			if (!field(ctl_ble, sizeof ctl_ble, v)) why = "Ble: too long";
 		} else if (strcmp(line, "Gui") == 0) {
 			if (!field(ctl_gui, sizeof ctl_gui, v)) why = "Gui: too long";
-		} else if (strcmp(line, "Flash") == 0 && strcmp(v, "yes") == 0) {
-			ctl_flash = 1;	/* spec R2b.5 */
+		} else if (strcmp(line, "Flash") == 0) {	/* spec R2b.5 */
+			if (strcmp(v, "yes") == 0 || strcmp(v, "preferred") == 0)
+				ctl_flash = F_PREFERRED;
+			else if (strcmp(v, "required") == 0)
+				ctl_flash = F_REQUIRED;
+			else if (strcmp(v, "no") == 0) ctl_flash = F_NO;
+			else why = "bad Flash:";
 		} else if (strcmp(line, "Timers") == 0
 			   || strcmp(line, "DeskMode") == 0) {
 			if (strcmp(v, "yes") != 0 && strcmp(v, "no") != 0)
@@ -582,12 +600,78 @@ static int is_program(const char *path)	/* separate I&D a.out? */
 	return n == 4 && h[0] == 0x01 && h[1] == 0x03 && (h[2] & 0x20);
 }
 
+/* /etc/flashset: the programs wanted in flash, one absolute path a line,
+ * in the order they were asked for.  There is no run-time text cache, so
+ * this list is what `pkg flashset` restores after a firmware update.  add:
+ * at the end if not there; else the line goes. */
+static void set_edit(const char *path, int add)
+{
+	char line[PATH_MAX];
+	FILE *in, *out;
+	size_t n;
+	int found = 0;
+
+	if (path[0] != '/') return;		/* only what /etc/rc can find */
+	if ((in = fopen(FLASHSET, "r")) != NULL) {
+		while (!found && fgets(line, sizeof line, in) != NULL) {
+			if ((n = strlen(line)) > 0 && line[n - 1] == '\n')
+				line[n - 1] = 0;
+			found = strcmp(line, path) == 0;
+		}
+		if (found == add) { fclose(in); return; }	/* as wanted */
+		rewind(in);
+	} else if (!add) return;
+	if ((out = fopen(FLASHSET ".new", "w")) == NULL) {
+		if (in != NULL) fclose(in);
+		return;
+	}
+	while (in != NULL && fgets(line, sizeof line, in) != NULL) {
+		if ((n = strlen(line)) > 0 && line[n - 1] == '\n') line[n - 1] = 0;
+		if (line[0] != 0 && strcmp(line, path) != 0)
+			fprintf(out, "%s\n", line);
+	}
+	if (in != NULL) fclose(in);
+	if (add) fprintf(out, "%s\n", path);
+	if (fclose(out) == 0) rename(FLASHSET ".new", FLASHSET);
+	else unlink(FLASHSET ".new");
+}
+
+/* pkg flashset: every listed program that is not in flash goes there
+ * again.  One that is there costs one call and no write; one with no room
+ * left runs from RAM and is said. */
+static int flashset(void)
+{
+	char line[PATH_MAX];
+	FILE *f;
+	size_t n;
+	int e, r = 0;
+
+	if ((f = fopen(FLASHSET, "r")) == NULL) return 0;
+	while (fgets(line, sizeof line, f) != NULL) {
+		if ((n = strlen(line)) > 0 && line[n - 1] == '\n') line[n - 1] = 0;
+		if (line[0] != '/' || !is_program(line)) continue;
+		if ((e = flash_op(line, 0)) == 0) continue;
+		if (e == -EAGAIN) {		/* once, not per file */
+			break;		/* the clock is not set: pkg bind said so */
+		}
+		fprintf(stderr, "pkg: %s stays in RAM: %s\n", line,
+								strerror(-e));
+		r = 1;
+	}
+	fclose(f);
+	return r;
+}
+
 static int flash_files(char **v, int n, int op)
 {
 	int i, e, r = 0;
 
 	for (i = 0; i < n; i++) {
-		if ((e = flash_op(v[i], op)) == 0) continue;
+		if ((e = flash_op(v[i], op)) == 0) {
+			set_edit(v[i], op == 0);	/* kept over updates */
+			continue;
+		}
+		if (op == 1) set_edit(v[i], 0);
 		if (e == -EAGAIN) {
 			fprintf(stderr, "pkg: %s: the clock is not set (RTC): "
 				"it runs from RAM\n", v[i]);
@@ -678,15 +762,73 @@ static int place_files(const char *listpath)
 		/* owner as in the package (chown clears set-uid: first) */
 		chown(line, st.st_uid, st.st_gid);
 		chmod(line, st.st_mode & 07777);
-		/* last: the flash copy is bound to the ctime set just now */
-		if ((to_flash || ctl_flash || had) && S_ISREG(st.st_mode)
-		    && (st.st_mode & 0111)
-		    && is_program(line) && (e = flash_op(line, 0)) != 0)
-			fprintf(stderr, "pkg: %s stays in RAM: %s\n", line,
-								strerror(-e));
+		/* last: the flash copy is bound to the ctime set just now.
+		 * Flash: no keeps a program out, also after an older
+		 * version that was in; --flash is the user's own word. */
+		if ((to_flash || ctl_flash > F_NONE || (had && ctl_flash != F_NO))
+		    && S_ISREG(st.st_mode) && (st.st_mode & 0111)
+		    && is_program(line)) {
+			if (to_flash || ctl_flash > F_NONE) set_edit(line, 1);
+			if ((e = flash_op(line, 0)) != 0) {
+				fprintf(stderr, "pkg: %s stays in RAM: %s\n",
+							line, strerror(-e));
+				if (ctl_flash == F_REQUIRED) flash_missed = 1;
+			}
+		} else if (ctl_flash == F_NO) set_edit(line, 0);
 	}
 	fclose(list);
 	return r;
+}
+
+/* The text of a program file in whole flash pages, 0 if it is none. */
+static unsigned long text_pages(const char *path)
+{
+	unsigned char h[12];
+	int fd, n;
+
+	if (!is_program(path) || (fd = open(path, O_RDONLY)) < 0) return 0;
+	n = read(fd, (char *) h, 12);
+	close(fd);
+	if (n != 12) return 0;
+	return (((unsigned long) h[8] | (unsigned long) h[9] << 8
+		| (unsigned long) h[10] << 16 | (unsigned long) h[11] << 24)
+		+ 4095) / 4096;			/* a_text */
+}
+
+/* Flash: required.  Would the package's programs fit the installed
+ * region?  Counted before anything is put in place: the new texts, less
+ * those of the files they replace (their flash copies go first), against
+ * the free pages; the region's two directory pages and the 32 KB settings
+ * image are not free.  0: yes; else it says why and the install stops. */
+static int required_fits(const char *listpath)
+{
+	char line[PATH_MAX], src[PATH_MAX];
+	struct fcinfo fi;
+	message m;
+	FILE *list;
+	unsigned long need = 0, old = 0, room;
+
+	if ((list = fopen(listpath, "r")) == NULL) return 0;
+	while (list_line(list, line)) {
+		fmt(src, sizeof src, "%s%s", tmp, line);
+		/* a text that is there (built into the firmware, or the
+		 * same program as before) takes no new page */
+		if (text_pages(src) == 0 || flash_op(src, 5) == 0) continue;
+		need += text_pages(src);
+		old += text_pages(line);
+	}
+	fclose(list);
+	m.m1_p1 = (char *) &fi;
+	m.m1_i1 = 0;
+	m.m1_i2 = MI_FCACHE;
+	if (need == 0 || _syscall(MM, MEMINFO, &m) < 0) return 0;
+	room = fi.inst_size / 4096;
+	room = room > 10 + fi.inst_used / 4096 ? room - 10 - fi.inst_used / 4096 : 0;
+	if (need <= room + old) return 0;
+	fprintf(stderr, "pkg: %s needs %lu KB of flash, %lu KB are free: "
+		"pkg unflash, then again\n", ctl_name, need * 4,
+		(room + old) * 4);
+	return -1;
 }
 
 static int install(const char *file)
@@ -772,6 +914,12 @@ static int install(const char *file)
 		}
 	}
 
+	if (ctl_flash == F_REQUIRED && required_fits(tmplist) < 0) {
+		cleanup();
+		return 1;
+	}
+	flash_missed = 0;
+
 	dbpath(buf, ctl_name, "control");
 	upgrade = exists(buf);
 	printf("%s %s %s\n", upgrade ? "Upgrading" : "Installing", ctl_name,
@@ -806,6 +954,11 @@ static int install(const char *file)
 	if (r != 0) {
 		fprintf(stderr, "pkg: %s %s is not set up: pkg install %s "
 				"again\n", ctl_name, ctl_version, file);
+		return 1;
+	}
+	if (flash_missed) {	/* the files are in place; it cannot run yet */
+		fprintf(stderr, "pkg: %s is not in flash: pkg unflash, "
+			"then pkg flashset\n", ctl_name);
 		return 1;
 	}
 	printf("%s %s installed\n", ctl_name, ctl_version);
@@ -851,6 +1004,7 @@ static int remove_pkg(const char *name)
 	if ((list = fopen(buf, "r")) != NULL) {
 		while (list_line(list, line)) {
 			(void) flash_op(line, 1);	/* if it was there */
+			set_edit(line, 0);
 			unlink(line);
 		}
 		fclose(list);
@@ -1062,6 +1216,7 @@ int main(int argc, char **argv)
 		return flash_files(argv + 2, argc - 2, 0);
 	if (argc >= 3 && strcmp(argv[1], "unflash") == 0)
 		return flash_files(argv + 2, argc - 2, 1);
+	if (argc == 2 && strcmp(argv[1], "flashset") == 0) return flashset();
 	if (argc == 3 && strcmp(argv[1], "remove") == 0) return remove_pkg(argv[2]);
 	if (argc == 2 && strcmp(argv[1], "list") == 0) return list_pkgs();
 	if (argc == 3 && strcmp(argv[1], "info") == 0) return cat(argv[2], "control");
@@ -1074,6 +1229,6 @@ int main(int argc, char **argv)
 	}
 	fprintf(stderr, "usage: pkg install [--flash] file.tar | remove name | "
 		"list | info name | files name | get [--flash] | flash file... | "
-		"unflash file... | budget [pages]\n");
+		"unflash file... | flashset | budget\n");
 	return 1;
 }

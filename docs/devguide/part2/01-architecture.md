@@ -140,16 +140,16 @@ Kernel RAM +8 B.
 
 | Region | Written by | Contents |
 |---|---|---|
-| system image, from `0x08000000`, ≤ 172 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 172 KB |
-| shared libc, from `0x0802B000`, ≤ 36 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
-| shared libfuri + libapp, from `0x08034000`, ≤ 56 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
-| libble, from `0x08042000`, ≤ 16 KB | DFU only | the BLE code the BLE programs share (`minix.bin`; slot 2 of `<minix/shlibc.h>`) |
-| libgui, from `0x08046000`, ≤ 8 KB | DFU only | `gui/gui.c`: drawing, fonts, keys, for the GUI programs (`minix.bin`; slot 3) |
-| installed region, from `0x08048000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
+| system image, from `0x08000000`, ≤ 156 KB | DFU only | kernel, MM, FS, INIT (`minix.bin`); the build fails above 156 KB |
+| shared libc, from `0x08027000`, ≤ 36 KB | DFU only | the C library, once, for every program (`minix.bin`; spec R2b.9, see below) |
+| shared libfuri + libapp, from `0x08030000`, ≤ 52 KB | DFU only | the GUI and app library, once, for the apps that use it (`minix.bin`; R2b.9, see below) |
+| libble, from `0x0803D000`, ≤ 4 KB | DFU only | the BLE code the BLE programs share (`minix.bin`; slot 2 of `<minix/shlibc.h>`) |
+| libgui, from `0x0803E000`, ≤ 8 KB | DFU only | `gui/gui.c`: drawing, fonts, keys, for the GUI programs (`minix.bin`; slot 3) |
+| installed region, from `0x08040000` | `make base-flash` (DFU), `pkg` at install | program texts with their directory (two pages); the ROM image (32 KB) right after the directory |
 | guard pages, then the radio stack and FUS | never | the top of flash, from `SFSA` (read from `FLASH->SFR` at boot) |
 
 `hal_flash_layout()` computes the regions at boot. The installed region reaches from
-`0x08048000` up to the guard pages below `SFSA`. There is no run-time text cache (removed
+`0x08040000` up to the guard pages below `SFSA`. There is no run-time text cache (removed
 2026-12-02, the user's decision): `exec` only looks a program up in the installed region
 (`in_lookup()`, by device, inode and ctime) and otherwise loads its text into RAM; it never
 writes flash. MM's one flash job (`mjob`, `src/mm/type.h`) belongs to `finst.c` alone.

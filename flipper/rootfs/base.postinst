@@ -365,3 +365,14 @@ pkg bind /bin/fsck' /etc/rc >/etc/rc.new
 	     echo "base: could not add pkg bind /bin/fsck to /etc/rc"
 	fi
 }
+# /etc/flashset (2026-12-02): the programs put in flash with pkg flash or
+# by Flash: packages go back there after an update or a DFU.
+grep '^pkg flashset$' /etc/rc >/dev/null || {
+	sed '/^pkg bind \/bin \/usr\/bin \/usr\/lib$/a\
+pkg flashset' /etc/rc >/etc/rc.new
+	if grep '^pkg flashset$' /etc/rc.new >/dev/null
+	then chmod 755 /etc/rc.new; mv /etc/rc.new /etc/rc
+	     echo "base: /etc/rc now runs pkg flashset at boot"
+	else rm -f /etc/rc.new
+	fi
+}

@@ -102,6 +102,9 @@ def main():
     ap.add_argument("--notify", choices=("alarm", "reminder", "info"))
     ap.add_argument("--deskmode", action="store_true", help="DeskMode: yes")
     ap.add_argument("--flash", action="store_true", help="Flash: yes")
+    ap.add_argument("--flash-required", action="store_true",
+                    help="Flash: required (it cannot run from RAM)")
+    ap.add_argument("--flash-no", action="store_true", help="Flash: no")
     ap.add_argument("-i", "--icon", help="Icon: the launcher icon (R5.6a.1)")
     ap.add_argument("--icon10", help="Icon10: 10x10 PNG or ##+40 hex (R5.6b.3)")
     ap.add_argument("--window", action="store_true", help="Type: window (K.8)")
@@ -154,7 +157,9 @@ def main():
                + ("Timers: yes\n" if a.timers else "")
                + (f"Notify: {a.notify}\n" if a.notify else "")
                + ("DeskMode: yes\n" if a.deskmode else "")
-               + ("Flash: yes\n" if a.flash else "")
+               + ("Flash: required\n" if a.flash_required else
+                  "Flash: no\n" if a.flash_no else
+                  "Flash: yes\n" if a.flash else "")
                + (f"Icon: {a.icon}\n" if a.icon else "")
                + (f"Icon10: {icon10}\n" if icon10 else "")
                + ("Type: window\n" if a.window else "")

@@ -785,13 +785,13 @@ unsigned hal_disk_mhz;
  * (-device loader) and carries the installed region from one QEMU run to
  * the next (monitor pmemsave, then a loader file), as a CPU2 stack swap
  * would leave it.  The layout is then worked out from it as on the
- * Flipper (hal/flipper/board.c): the programs from 0x48000 up to the 4
+ * Flipper (hal/flipper/board.c): the programs from 0x40000 up to the 4
  * guard pages.  Taken only up
  * to 0xD0000 and page aligned (else, and when 0, today's fixed layout);
  * below QFL_MIN neither region is used.  The word sits in the guard,
  * below CUT_CFG. */
 #define FAKE_SFSA	((volatile uint32_t *) 0x000CFFE0)
-#define QFL_INST	0x00048000u
+#define QFL_INST	0x00040000u
 #define QFL_GUARD	(4u * 4096u)	/* as the Flipper's GUARD_PAGES */
 #define QFL_MIN		(QFL_INST + QFL_GUARD + HAL_INST_MIN)	/* dirs, /dev/rom */
 
@@ -820,17 +820,17 @@ void hal_flash_layout(uint32_t *l)	/* no CPU2: a made-up SFSA */
 		return;
 	}
 	l[HAL_FL_SFSA] = 0x000D0000;
-	l[HAL_FL_INST] = 0x00048000;		/* after 172 KB of system and
-						 * 116 KB of shared libs
+	l[HAL_FL_INST] = 0x00040000;		/* after 156 KB of system and
+						 * 100 KB of shared libs
 						 * libfuri (<minix/shlibc.h>) */
 	/* 528 KB, near the Flipper's (its SFSA is higher still): a
 	 * --flash package as big as subghz (130 KB of text) fits */
 	l[HAL_FL_INST_SIZE] = 0x00084000;	/* up to the 4 guard pages */
-	l[HAL_FL_ROM] = 0x00048000 + HAL_ROM_OFF;
+	l[HAL_FL_ROM] = 0x00040000 + HAL_ROM_OFF;
 	l[HAL_FL_ROM_SIZE] = HAL_ROM_SIZE;
 }
 
-uint32_t hal_rom_base(void) { return 0x00048000 + HAL_ROM_OFF; }
+uint32_t hal_rom_base(void) { return 0x00040000 + HAL_ROM_OFF; }
 
 /* Like the STM32WB's flash, a double word may be programmed only when it
  * is erased (or with zeros: the "dead" marks); otherwise PROGERR.

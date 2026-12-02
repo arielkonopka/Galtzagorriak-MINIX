@@ -5,7 +5,7 @@
  * into internal flash once, at install time, and every exec of that file
  * runs it in place from there - no RAM for text, no run-time flash write.
  *
- * Region (hal_flash_layout(): from 0x08048000, after the shared libraries, up to
+ * Region (hal_flash_layout(): from 0x08040000, after the shared libraries, up to
  * the margin below CPU2's flash):
  *   page 0, 1	directories, ping-pong: header (8 bytes)
  *		magic, generation; then 63 records of 64 bytes, each written
@@ -866,9 +866,10 @@ PRIVATE int in_step()
 /*===========================================================================*
  *				in_bind					     *
  *===========================================================================*/
-PRIVATE int in_bind(fd, s)
+PRIVATE int in_bind(fd, s, ask)
 int fd;				/* the program, open */
 struct stat *s;
+int ask;			/* only: is its text in flash?  No write */
 {
 /* Programs built into the firmware (make base-flash, R2b.6) have records
  * without a binding: give this file the one whose text it holds, or a
@@ -892,6 +893,7 @@ struct stat *s;
 	printf("install: built-in text at %lx is damaged\n", addr);
 	return(EIO);
   }
+  if (ask) return(OK);
   if (!in_clock_set()) return(EAGAIN);	/* see in_clock_set */
   if (in_writable() != OK) return(EIO);	/* may move the records */
   if ((r = in_same(size, sha, S_UNBOUND)) == NULL)	/* an alias */
@@ -916,7 +918,9 @@ PUBLIC int do_install()
  * flash region, 1: mark its records dead (their pages are free once no
  * process runs from them), 2: bind it to a built-in record (in_bind), 3: return
  * the number of built-in records not bound yet (no path), 4: the next step
- * of the caller's install (op 0 answered 1: call again until not 1).
+ * of the caller's install (op 0 answered 1: call again until not 1), 5: is
+ * the program's text in flash already, under any file (OK or ENOENT;
+ * nothing is written: pkg asks before a Flash: required install).
  * Op 0: m1_p2 = the radio slot (R2b.1a, /etc/radio.slot; 0: none), pkg
  * reads it: no program is put at or above it. */
   struct stat s;
@@ -941,10 +945,10 @@ PUBLIC int do_install()
   mbuf[3584 + len - 1] = 0;
   tell_fs(CHDIR, who, FALSE, 0);		/* the caller's directory */
 
-  if (mm_in.m1_i3 == 0 || mm_in.m1_i3 == 2) {	/* install, bind */
+  if (mm_in.m1_i3 == 0 || mm_in.m1_i3 == 2 || mm_in.m1_i3 == 5) {
 	if ((fd = allowed(mbuf + 3584, &s, X_BIT)) < 0) return(fd);
 	rv = mm_in.m1_i3 == 0 ? in_install(fd, &s,
-			(unsigned long) mm_in.m1_p2) : in_bind(fd, &s);
+			(unsigned long) mm_in.m1_p2) : in_bind(fd, &s, mm_in.m1_i3 == 5);
 	if (rv != 1) close(fd);		/* 1: the install job keeps it */
 	return(rv);
   }

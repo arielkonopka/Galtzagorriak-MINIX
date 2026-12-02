@@ -14,19 +14,20 @@ issue #302).
 ## Installing
 
 ```
-pkg install /lib/pkg/subghz_1.0.tar
+pkg install /lib/pkg/subghz_1.1.tar
 ```
 
 The program is large (131 KB) and runs from flash, so it takes little RAM: about 28 KB while
 `subghz rx` listens (27.5 KB measured in QEMU), all freed when it ends.
 
-If `subghz` then says `no memory to start it`, its copy in flash is not in use yet. This
-happens after the install and after every restart (a known problem, #109). Run, as root:
+The package says `Flash: required`: `subghz` cannot run from RAM. Its code is built into the
+firmware (`minix-base.bin`), so the install finds it there and writes nothing. If it is not there
+and the flash has no room for it, `pkg install` refuses and says how much is missing; make room
+with `pkg unflash` (see [Programs in flash and in RAM](install.md)) and install again. It is
+listed in `/etc/flashset`, so it comes back by itself after an update.
 
-```
-pkg flash /usr/bin/subghz     # only after a new system image was flashed
-pkg bind /usr/bin/subghz
-```
+If `subghz` still says `no memory to start it`, run `pkg flashset` as root and look at what it
+prints.
 
 **Listening without gaps.** `subghz rx` takes every edge of the receiver into a 4 KB buffer while it decodes the one before, as the stock firmware does; a short burst of a remote is no longer lost while the previous one is being decoded. It needs 4 KB more heap while it listens. In a test with a Flipper sending five stock remotes, it decoded about a quarter more packets than reading frames one by one.
 
