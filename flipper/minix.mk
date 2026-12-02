@@ -376,6 +376,12 @@ ATEA_CFLAGS := $(ARCH) -std=gnu11 -Os -g -ffreestanding -fno-builtin -fno-common
 	   -ffunction-sections -fdata-sections -Wall -Wextra \
 	   -Wno-unused-parameter -DSTM32WB55xx -Ivendor/cmsis_wb \
 	   -Ivendor/cmsis_core -Iatea -I$(GZSIG_DIR) -I$(MB)/gen
+# make ATEA_CUTTEST=1: a TEST atea that resets itself in the middle of
+# flash operations (#572, the device power-cut test; atea_hw.c).  Never
+# for a release.  Switching it on or off: rm -r $(MB)/atea first.
+ifeq ($(ATEA_CUTTEST),1)
+ATEA_CFLAGS += -DATEA_CUTTEST
+endif
 define ATEA_RULE
 $(MB)/atea/$(notdir $(basename $(1))).o: $(1) $(GZKEYS) atea/atea.h \
 		$(GZSIG_DIR)/gzsig.h
