@@ -571,6 +571,33 @@ static void ed_rc_test(void)
 	(void) unlink("/tmp/edrc");
 	(void) unlink("/tmp/eds");
 	(void) unlink("/tmp/edo");
+/* #567: ": > FILE" crashed the shell (a NULL name in the "cannot redirect"
+ * message).  ":" with redirections now runs, and the standard files come back. */
+static void sh_colon_test(void)
+{
+	pid_t pid;
+	int st, fd, ok;
+	char buf[8];
+	struct stat sb;
+
+	(void) unlink("/tmp/c567a");
+	(void) unlink("/tmp/c567b");
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		execl("/bin/sh", "sh", "-c",
+			": > /tmp/c567a; echo after > /tmp/c567b", (char *) NULL);
+		_exit(99);
+	}
+	ok = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	ok = ok && stat("/tmp/c567a", &sb) == 0 && sb.st_size == 0;
+	buf[0] = 0;
+	fd = open("/tmp/c567b", O_RDONLY);
+	if (fd >= 0) { (void) read(fd, buf, 6); close(fd); }
+	check(ok && memcmp(buf, "after", 5) == 0,
+		"sh: ': > FILE' makes an empty file and does not kill the shell");
+	(void) unlink("/tmp/c567a");
+	(void) unlink("/tmp/c567b");
 }
 
 /* Review of the original MINIX code, 2026-11-28, part 2: errors of FS and
@@ -4277,6 +4304,7 @@ int main(int argc, char **argv)
 	pkg_tests();
 	heredoc_tests();	/* runs sh and cat: after pkg_tests' fc_budget(0) */
 	ed_rc_test();
+	sh_colon_test();
 	origfs_tests();
 	origlibc_tests();
 	shtest_tests();		/* runs sh: after pkg_tests, as heredoc_tests */
