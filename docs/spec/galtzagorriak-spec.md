@@ -3288,6 +3288,16 @@ Requirements:
   - upgrade: write the new copy, write its record, mark the old record dead, then erase the old
     pages if no process still runs them (otherwise at the next boot);
   - `pkg remove` marks records dead the same way.
+  - **R2b.5a The `Flash:` field and `/etc/flashset`** (2026-12-02, after the run-time text cache
+    went, R2b.11). `Flash: required`: the program cannot run from RAM; `pkg install` counts the
+    pages its texts need (a text MM already holds, asked with MEMINFO/MI_INSTALL op 5, no write,
+    counts as none) against the free pages and refuses before anything is put in place when
+    they do not fit. `preferred` (and the older `yes`): into flash if there is room, else from
+    RAM. `no`: never, also not after an older version that was there. `/etc/flashset` lists the
+    programs wanted in flash, one path a line, in the order asked for; `pkg flash`, `pkg install`
+    add to it, `pkg unflash`, `pkg remove` take out. `/etc/rc` runs `pkg flashset` after
+    `pkg bind`: a listed program that is not in flash (after an update or a DFU) goes there
+    again; one that is there costs one call and no flash write.
 - **R2b.6** Firmware build: `make BOARD=flipper base-flash` builds the base programs into the
   installed region of `minix.bin` (host tool computes the records). The records carry a
   "bind at first boot" flag: `/etc/setup` (first boot) fills in `(dev, ino, ctime)` for the files

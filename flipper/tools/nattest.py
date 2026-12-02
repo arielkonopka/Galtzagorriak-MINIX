@@ -1041,7 +1041,7 @@ def subghz(r):
 		"princeton_raw.sub")
 	check(r.sh("pkg install /lib/pkg/tests_1.0.tar", 300) == 0,
 		"install the tests package (sgfake)")
-	check(r.sh("pkg install /lib/pkg/subghz_1.0.tar", 300) == 0,
+	check(r.sh("pkg install /lib/pkg/subghz_1.1.tar", 300) == 0,
 		"install the subghz package")
 	# the capture onto the disk, 12 values a line (the console's line)
 	with open(vec) as f:

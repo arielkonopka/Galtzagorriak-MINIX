@@ -320,6 +320,9 @@ BASE_FLASH := sh launcher getty login cat pkg update mount printroot \
 # of the run-time text cache went to the region, 2026-12-02), checked by
 # mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
+# nfc (the user's decision 2026-12-02): 36 KB of text; from RAM it left
+# 34 KB free, from here 68 KB.  With it the set is the whole region.
+BASE_FLASH += nfc
 BASE_FLASH_KB := 384
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
@@ -868,7 +871,7 @@ $(MB)/cmd/port/subghz.o: cmds/subghz.c $(SUBGHZ_HDR) $(MROOT)/include/minix/subg
 	@mkdir -p $(dir $@)
 	@$(CC) $(SUBGHZ_CFLAGS) -MMD -MP -c $< -o $@
 OBJS_subghz = $(MB)/cmd/port/subghz.o $(SUBGHZ_OBJ)
-# Its own package (subghz_1.0.tar, Flash: yes): 130 KB of text runs in
+# Its own package (subghz_1.1.tar, Flash: required): 130 KB of text runs in
 # place from the installed region, never from RAM.
 SGPROGS	:= subghz
 # libmodem (spec section P, src/lib/modem): the link layer, the RFID line
@@ -1444,7 +1447,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_1.8.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.1.tar $(PKGDIR)/alarm_1.6.tar \
 	   $(PKGDIR)/badusb_1.0.tar \
-	   $(PKGDIR)/usbrem_1.0.tar $(PKGDIR)/subghz_1.0.tar \
+	   $(PKGDIR)/usbrem_1.0.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
@@ -1512,8 +1515,8 @@ $(PKGDIR)/badusb_1.0.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
 # Sub-GHz (spec Phase 9, issue #302): the subghz command with every
 # Unleashed protocol (libsubghz), in place in flash; the user's keystore
 # goes to /home/flipper/subghz/assets (D.3: none shipped).
-$(PKGDIR)/subghz_1.0.tar: $(MB)/bin/subghz tools/mkpkg.py
-	python3 -I tools/mkpkg.py -n subghz -v 1.0 -o $(PKGDIR) --flash \
+$(PKGDIR)/subghz_1.1.tar: $(MB)/bin/subghz tools/mkpkg.py
+	python3 -I tools/mkpkg.py -n subghz -v 1.1 -o $(PKGDIR) --flash-required \
 	   -D "Sub-GHz remotes: rx, decode, tx, tx_from_file, chat (Unleashed protocols)" \
 	   /usr/bin/subghz=$(MB)/bin/subghz
 # U2F (issue #420): the app as the user u2f (group usb), its folder
@@ -1597,7 +1600,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 6.38
+BASE_VER := 6.39
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
