@@ -1,0 +1,1385 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# The simple Sub-GHz protocols, as descriptions for the sgtab engine.
+#
+# Python syntax, never run: flipper/tools/sgtabc.py reads the syntax tree
+# and writes sgtab_gen.c (make -C flipper sgtab).  Each class is one
+# protocol, in the order of the registry it joins (protocol_items.c keeps
+# the order; this file's order is the order of sgtab_protocols[]).
+#
+# Each protocol is the C file it replaced, translated line by line,
+# quirks included (the old files are in src/lib/subghz/reference/, and
+# flipper/tests/subghz/sgdiff.c proves both give the same packets, texts,
+# key files and pulses).
+#
+# Attributes
+#   name      the protocol name in .sub files and on screen
+#   type      static | dynamic
+#   flag      SubGhzProtocolFlag_ names
+#   S L D M   te_short, te_long, te_delta, min_count_bit_for_found; any
+#             other UPPER name is a constant too.  Constant arithmetic is
+#             C's: / divides integers.
+#   keybits   (lo, hi): bit counts a key file may have (default (M, M))
+#   repeat    the encoder's default Repeat;  maxup  its largest upload
+#   flags     "TE" (key files carry TE), "TEREQ" (and must)
+#
+# States (every def other than encode and text; the first is state 0,
+# the one reset returns to).  Each runs on one level/duration pair:
+#   conditions  low  high  dn(a, b): |d - a| < b   tn(a, b): |te_last - a| < b
+#               sn(a, b): |te_last + d - a| < b    d >= a (and > < <=)
+#               te_last >= a   cnt == n (!= >= < >)   aux == n
+#               last_match(): last == data and last != 0
+#               hook(n)   not / and / or   any other expression
+#   actions     go(state)  clr()  bit(0|1)  save(): te_last = d
+#               emit(): the key is data, cnt bits; report it
+#               te = d  te += d  te = 0  tediv(k, m): te /= cnt * k + m
+#               teaddf(mul, div): te += d / div * mul   shin(n, v)
+#               last = data  last = 0  aux += 1  aux = 0  out = expression
+#               return: stop here (C's break)
+# encode: pulse(level, us); bits(stop, one=[...], zero=[...]) sends the key
+#   from its top bit down to bit stop; bit(i, one=..., zero=...) one bit.
+# text: serial = ..., btn = ..., gcnt = ... (the generic counter);
+#   gbtn(available, bits): the button editor's global; if/elif/else;
+#   fmt("printf format", args): u32() u16() u8() rev(v, n) parity(v, n)
+#   ch(x): '1' or '0'   dips(x, m1, m2...): ch(x & m) for each mask
+#   names: out (the key), bits, te, serial, btn, gcnt, name
+
+
+class NiceFlo:
+    name = "Nice FLO"
+    type = "static"
+    flag = "433 315 AM Decodable Load Save Send"
+    S, L, D, M = 700, 1400, 250, 12
+    keybits = (12, 24)
+    repeat, maxup = 3, 52
+
+    def reset():
+        if low and dn(S * 36, D * 29):
+            go(start)
+
+    def start():
+        if low:
+            return
+        elif dn(S, D):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 4:
+                go(start)
+                if cnt >= M:
+                    emit()
+                return
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 36)
+        pulse(1, S)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%06lX\r\nYek:0x%06lX\r\n",
+            name, bits, u32(out), u32(rev(out, bits)))
+
+
+class GateTx:
+    name = "GateTX"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 350, 700, 100, 24
+    repeat, maxup = 3, 52
+
+    def reset():
+        if low and dn(S * 47, D * 47):
+            go(start)
+
+    def start():
+        if high and dn(L, D * 3):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 10 + D:
+                go(start)
+                if cnt == M:
+                    emit()
+                clr()
+                return
+            else:
+                save()
+                go(check)
+
+    def check():
+        if high:
+            if tn(S, D) and dn(L, D * 3):
+                bit(0)
+                go(save)
+            elif tn(L, D * 3) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 49)
+        pulse(1, L)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        serial = (u32(rev(out, bits)) & 0xFF) << 12 | ((u32(rev(out, bits)) >> 8) & 0xFF) << 4 | \
+            ((u32(rev(out, bits)) >> 20) & 0x0F)
+        btn = (u32(rev(out, bits)) >> 16) & 0x0F
+        gbtn(0, 4)
+        fmt("%s %dbit\r\nKey:%06lX\r\nSn:%05lX  Btn:%X\r\n",
+            name, bits, u32(out & 0xFFFFFF), serial, btn)
+
+
+class Ansonic:
+    name = "Ansonic"
+    type = "static"
+    flag = "433 315 FM Decodable Load Save Send"
+    S, L, D, M = 555, 1111, 120, 12
+    SUM_DELTA = 110
+    repeat, maxup = 3, 52
+
+    def reset():
+        if low and dn(S * 35, D * 35):
+            go(start)
+
+    def start():
+        if low:
+            return
+        elif dn(S, D):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 4:
+                go(start)
+                if cnt >= M:
+                    emit()
+                return
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            if not sn(S + L, SUM_DELTA):
+                go(reset)
+                return
+            if tn(S, D) and dn(L, D):
+                bit(1)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(0)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 35)
+        pulse(1, S)
+        bits(0, one=[(0, S), (1, L)], zero=[(0, L), (1, S)])
+
+    def text():
+        gcnt = out & 0xFFF
+        btn = (out >> 1) & 0x3
+        gbtn(0, 2)
+        fmt("%s %dbit\r\nKey:%03lX\r\nBtn:%X\r\nDIP:%c%c%c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(out), btn,
+            dips(gcnt, 0x800, 0x400, 0x200, 0x100, 0x80, 0x40, 0x20, 0x10, 0x1, 0x8))
+
+
+class Linear:
+    name = "Linear"
+    type = "static"
+    flag = "315 AM Decodable Load Save Send"
+    S, L, D, M = 500, 1500, 350, 10
+    repeat, maxup = 3, 28
+
+    def reset():
+        if low and dn(S * 42, D * 15):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if d >= S * 5:
+                go(reset)
+                if not dn(S * 42, D * 15 + 1):
+                    return
+                if tn(S, D):
+                    bit(0)
+                elif tn(L, D):
+                    bit(1)
+                if cnt == M:
+                    emit()
+                return
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S * 42)], zero=[(1, S), (0, S * 44)])
+
+    def text():
+        # Stock's bits are inverted; only the display is turned round (~)
+        fmt("%s %dbit\r\nKey:0x%03lX\r\nYek:0x%03lX\r\nDIP:%c%c%c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(~out & 0x3FF), u32(rev(~out, bits)) & 0x3FF,
+            dips(~out, 0x200, 0x100, 0x80, 0x40, 0x20, 0x10, 0x8, 0x4, 0x2, 0x1))
+
+
+class Elplast:
+    name = "Elplast"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 230, 1550, 160, 18
+    repeat, maxup = 3, 64
+
+    def reset():
+        if low and dn(L * 8, D * 13):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            elif tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif dn(L * 8, D * 13):
+                if tn(L, D):
+                    bit(1)
+                if tn(S, D):
+                    bit(0)
+                if cnt == M:
+                    emit()
+                clr()
+                go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, L * 8)], zero=[(1, S), (0, L * 8)])
+
+    def text():
+        fmt("%s %db\r\nKey: 0x%05lX\r\nYek: 0x%05lX",
+            name, bits, u32(out & 0xFFFFFF), u32(rev(out, bits) & 0x3FFFFFFFFFF))
+
+
+class Doitrand:
+    name = "Doitrand"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 400, 1100, 150, 37
+    repeat, maxup = 3, 128
+
+    def reset():
+        if low and dn(S * 62, D * 30):
+            go(start)
+
+    def start():
+        if high and dn(S * 2, D * 3):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 10 + D:
+                go(start)
+                if cnt == M:
+                    emit()
+                clr()
+                return
+            else:
+                save()
+                go(check)
+
+    def check():
+        if high:
+            if tn(S, D) and dn(L, D * 3):
+                bit(0)
+                go(save)
+            elif tn(L, D * 3) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 62)
+        pulse(1, S * 2 - 100)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        gcnt = (out >> 24) | ((out >> 15) & 0x1)
+        btn = (out >> 18) & 0x3
+        gbtn(0, 2)
+        fmt("%s %dbit\r\nKey:%02lX%08lX\r\nBtn:%X\r\nDIP:%c%c%c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(out >> 32), u32(out), btn,
+            dips(gcnt, 0x1, 0x100, 0x80, 0x40, 0x20, 0x1000, 0x800, 0x400, 0x200, 0x2))
+
+
+class Feron:
+    name = "Feron"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 350, 750, 150, 32
+    repeat, maxup = 3, 256
+
+    def reset():
+        if low and dn(L * 6, D * 4):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            elif dn(S + 150, D):
+                if tn(S, D):
+                    bit(0)
+                if tn(L, D):
+                    bit(1)
+                if cnt == M:
+                    emit()
+                clr()
+                go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S + 150), (1, S + 150), (0, L * 6)],
+            zero=[(1, S), (0, S + 150), (1, S + 150), (0, L * 6)])
+
+    def text():
+        serial = out >> 16
+        fmt("%s %db\r\nKey: 0x%08lX\r\nSerial: 0x%04lX\r\nCommand: 0x%04lX\r\n",
+            name, bits, u32(out), serial, u32(out & 0xFFFF))
+
+
+class Bett:
+    name = "BETT"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 340, 2000, 150, 18
+    repeat, maxup = 3, 52
+
+    def reset():
+        if low and dn(S * 44, D * 15):
+            clr()
+            go(check)
+
+    def save():
+        if low:
+            if dn(S * 44, D * 15):
+                if cnt == M:
+                    emit()
+                else:
+                    go(reset)
+                clr()
+                return
+            else:
+                if dn(S, D) or dn(L, D * 3):
+                    go(check)
+                else:
+                    go(reset)
+
+    def check():
+        if high:
+            if dn(L, D * 3):
+                bit(1)
+                go(save)
+            elif dn(S, D):
+                bit(0)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S + L * 7)], zero=[(1, S), (0, L + L * 7)])
+
+    def text():
+        fmt("%s %dbit\r\nKey:%05lX\r\n  +:   %c%c%c%c%c%c%c%c%c\r\n"
+            "  o:   %c%c%c%c%c%c%c%c%c\r\n  -:   %c%c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(out & 0x3FFFF),
+            trits(out & 0x3FFFF, 3, 16, 14, 12, 10, 8, 6, 4, 2, 0),
+            trits(out & 0x3FFFF, 2, 16, 14, 12, 10, 8, 6, 4, 2, 0),
+            trits(out & 0x3FFFF, 0, 16, 14, 12, 10, 8, 6, 4, 2, 0))
+
+
+class Clemsa:
+    name = "Clemsa"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 385, 2695, 150, 18
+    repeat, maxup = 3, 52
+
+    def reset():
+        if low and dn(S * 51, D * 25):
+            go(save)
+            clr()
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D * 3):
+                bit(0)
+                go(save)
+            elif tn(L, D * 3) and dn(S, D):
+                bit(1)
+                go(save)
+            elif dn(S * 51, D * 25):
+                if tn(S, D):
+                    bit(0)
+                elif tn(L, D * 3):
+                    bit(1)
+                else:
+                    go(reset)
+                if cnt == M:
+                    emit()
+                go(save)
+                clr()
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S + L * 7)], zero=[(1, S), (0, L + L * 7)])
+
+    def text():
+        serial = (out >> 2) & 0xFFFF
+        btn = out & 0x03
+        gbtn(0, 2)
+        fmt("%s %dbit\r\nKey:%05lX   Btn:%X\r\n  +:   %c%c%c%c%c%c%c%c\r\n"
+            "  o:   %c%c%c%c%c%c%c%c\r\n  -:   %c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(out & 0x3FFFF), btn,
+            trits(serial, 3, 14, 12, 10, 8, 6, 4, 2, 0),
+            trits(serial, 2, 14, 12, 10, 8, 6, 4, 2, 0),
+            trits(serial, 0, 14, 12, 10, 8, 6, 4, 2, 0))
+
+
+class Holtek:
+    name = "Holtek"
+    type = "static"
+    flag = "433 868 315 AM Decodable Load Save Send"
+    S, L, D, M = 430, 870, 100, 40
+    HEADER_MASK, HEADER = 0xF000000000, 0x5000000000
+    repeat, maxup = 3, 128
+
+    def reset():
+        if low and dn(S * 36, D * 36):
+            go(start)
+
+    def start():
+        if high and dn(S, D):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 10 + D:
+                if cnt == M:
+                    if (data & HEADER_MASK) == HEADER:
+                        emit()
+                clr()
+                go(start)
+                return
+            else:
+                save()
+                go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            if tn(S, D) and dn(L, D * 2):
+                bit(0)
+                go(save)
+            elif tn(L, D * 2) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 36)
+        pulse(1, S)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        if (out & HEADER_MASK) == HEADER:
+            serial = rev((out >> 16) & 0xFFFFF, 20)
+            if (out & 0xF) != 0xA:
+                btn = 0x10 | (out & 0xF)
+            elif ((out >> 4) & 0xF) != 0xA:
+                btn = 0x20 | ((out >> 4) & 0xF)
+            elif ((out >> 8) & 0xF) != 0xA:
+                btn = 0x30 | ((out >> 8) & 0xF)
+            elif ((out >> 12) & 0xF) != 0xA:
+                btn = 0x40 | ((out >> 12) & 0xF)
+            else:
+                btn = 0
+        else:
+            serial = 0
+            btn = 0
+            gcnt = 0
+        gbtn(0, 4)
+        fmt("%s %dbit\r\nKey:0x%lX%08lX\r\nSn:0x%05lX Btn:%X ",
+            name, bits, u32(out >> 32), u32(out), serial, btn >> 4)
+        if (btn & 0xF) == 0xE:
+            fmt("ON\r\n")
+        elif (btn & 0xF) == 0xB:
+            fmt("OFF\r\n")
+
+
+class Hormann:
+    name = "Hormann HSM"
+    type = "static"
+    flag = "433 868 AM Decodable Load Save Send"
+    S, L, D, M = 500, 1000, 200, 44
+    PATTERN = 0xFE000000003
+    repeat, maxup = 1, 1850
+
+    def reset():
+        if high and dn(S * 24, D * 24):
+            go(start)
+
+    def start():
+        if low and dn(S, D):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if high:
+            if d >= S * 5 and (data & PATTERN) == PATTERN:
+                go(start)
+                if cnt >= M:
+                    emit()
+                return
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        for _ in range(20):
+            pulse(1, S * 24)
+            pulse(0, S)
+            bits(0, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        pulse(1, S * 24)
+
+    def text():
+        btn = (out >> 8) & 0xF
+        gbtn(0, 4)
+        fmt("%s\r\n%dbit\r\nKey:0x%03lX%08lX\r\nBtn:0x%01X\r\n",
+            name, bits, u32(out >> 32), u32(out), btn)
+
+
+class HoneywellWdb:
+    name = "Honeywell"
+    type = "static"
+    flag = "433 315 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 160, 320, 60, 48
+    repeat, maxup = 3, 128
+
+    def reset():
+        if low and dn(S * 3, D):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            if dn(S * 3, D):
+                if cnt == M and (data & 0x01) == parity(data >> 1, M - 1):
+                    emit()
+                go(reset)
+                return
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse(0, S * 3)
+        bits(0, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        pulse(1, S * 3)
+
+    def text():
+        serial = (out >> 28) & 0xFFFFF
+        fmt("%s %dbit\r\nKey:0x%lX%08lX\r\nSn:0x%05lX\r\nDT:%s  Al:%s\r\nSK:%01X R:%01X LBat:%01X\r\n",
+            name, bits, u32(out >> 32), u32(out), serial,
+            "Doorbell" if ((out >> 20) & 0x3) == 2 else
+            "PIR-Motion" if ((out >> 20) & 0x3) == 1 else "Unknown",
+            "Normal" if ((out >> 16) & 0x3) == 0 else
+            "Full" if ((out >> 16) & 0x3) == 3 else "High",
+            (out >> 4) & 0x1, (out >> 3) & 0x1, (out >> 1) & 0x1)
+
+
+class Mastercode:
+    name = "Mastercode"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 1072, 2145, 150, 36
+    repeat, maxup = 3, 72
+
+    def reset():
+        if low and dn(S * 15, D * 15):
+            go(save)
+            clr()
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D * 8):
+                bit(0)
+                go(save)
+            elif tn(L, D * 8) and dn(S, D):
+                bit(1)
+                go(save)
+            elif dn(S * 15, D * 15):
+                if tn(S, D):
+                    bit(0)
+                elif tn(L, D * 8):
+                    bit(1)
+                else:
+                    go(reset)
+                if cnt == M:
+                    emit()
+                go(save)
+                clr()
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S + S * 13)], zero=[(1, S), (0, L + S * 13)])
+
+    def text():
+        serial = (out >> 4) & 0xFFFF
+        btn = (out >> 2) & 0x03
+        gbtn(0, 2)
+        fmt("%s %dbit\r\nKey:%llX   Btn:%X\r\n  +:   %c%c%c%c%c%c%c%c\r\n"
+            "  o:   %c%c%c%c%c%c%c%c\r\n  -:   %c%c%c%c%c%c%c%c\r\n",
+            name, bits, out, btn,
+            trits(serial, 3, 0, 2, 4, 6, 8, 10, 12, 14),
+            trits(serial, 2, 0, 2, 4, 6, 8, 10, 12, 14),
+            trits(serial, 0, 0, 2, 4, 6, 8, 10, 12, 14))
+
+
+class Marantec24:
+    name = "Marantec24"
+    type = "static"
+    flag = "868 AM Decodable Load Save Send"
+    S, L, D, M = 800, 1600, 200, 24
+    GAP = L * 9 + S
+    GAP_DELTA = D * 4
+    repeat, maxup = 3, 256
+
+    def reset():
+        if low and dn(GAP, GAP_DELTA):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(L, D) and dn(S * 3, D):
+                bit(0)
+                go(save)
+            elif tn(S, D) and dn(L * 2, D):
+                bit(1)
+                go(save)
+            elif dn(GAP, GAP_DELTA):
+                if tn(L, D):
+                    bit(0)
+                if tn(S, D):
+                    bit(1)
+                if cnt == M:
+                    emit()
+                clr()
+                go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, S), (0, L * 2)], zero=[(1, L), (0, S * 3)])
+        bit(0, one=[(1, S), (0, GAP)], zero=[(1, L), (0, GAP)])
+
+    def text():
+        serial = out >> 4
+        btn = out & 0xF
+        gbtn(0, 4)
+        fmt("%s %db\r\nKey: 0x%06lX\r\nSerial: 0x%05lX\r\nBtn: %01X",
+            name, bits, u32(out & 0xFFFFFF), serial, btn)
+
+
+class Treadmill37:
+    name = "Treadmill37"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 300, 900, 150, 37
+    repeat, maxup = 3, 128
+
+    def reset():
+        if low and dn(S * 20, D * 4):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            elif dn(S * 20, D * 4):
+                if tn(S, D):
+                    bit(0)
+                if tn(L, D):
+                    bit(1)
+                if cnt == M:
+                    emit()
+                clr()
+                go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S * 20)], zero=[(1, S), (0, S * 20)])
+
+    def text():
+        serial = out >> 17
+        gcnt = (out >> 1) & 0xFFFF
+        fmt("%s %db\r\nKey: 0x%08llX\r\nYek: 0x%08llX\r\nSerial: 0x%06lX\r\nBtn: %04lX",
+            name, bits, out & 0xFFFFFFFFFF, rev(out, bits) & 0xFFFFFFFFFF, serial, gcnt)
+
+
+class NeroSketch:
+    name = "Nero Sketch"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 330, 660, 150, 40
+    repeat, maxup = 3, 256
+
+    def reset():
+        if high and dn(S, D):
+            go(preamble)
+            save()
+            aux = 0
+
+    def preamble():
+        if high:
+            if dn(S, D) or dn(S * 4, D):
+                save()
+            else:
+                go(reset)
+        elif dn(S, D):
+            if tn(S, D):
+                aux += 1
+                return
+            elif tn(S * 4, D):
+                if aux > 40:
+                    go(save)
+                    clr()
+                else:
+                    go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def save():
+        if high:
+            if d >= S * 2 + D * 2:
+                go(reset)
+                if cnt == M:
+                    emit()
+                clr()
+                return
+            else:
+                save()
+                go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        for _ in range(47):
+            pulse(1, S)
+            pulse(0, S)
+        pulse(1, S * 4)
+        pulse(0, S)
+        bits(0, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        pulse(1, S * 3)
+        pulse(0, S)
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%lX%08lX\r\nYek:0x%lX%08lX\r\n",
+            name, bits, u32(out >> 32), u32(out), u32(rev(out, bits) >> 32), u32(rev(out, bits)))
+
+
+class KeyFinder:
+    name = "KeyFinder"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 400, 1200, 150, 24
+    repeat, maxup = 5, 60
+
+    def reset():
+        if low and dn(S * 10, D * 5):
+            clr()
+            go(save)
+
+    def save():
+        if cnt == M:
+            if high and dn(S, D):
+                aux += 1
+                if aux == 4:
+                    go(finish)
+                    aux = 0
+            elif low and dn(S, D):
+                return
+            else:
+                clr()
+                aux = 0
+                go(reset)
+            return
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(1)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(0)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def finish():
+        if cnt == M:
+            emit()
+        clr()
+        aux = 0
+        go(reset)
+
+    def encode():
+        bits(0, one=[(1, S), (0, L)], zero=[(1, L), (0, S)])
+        for _ in range(3):
+            pulse(1, S)
+            pulse(0, S)
+        pulse(1, S)
+        pulse(0, S * 10)
+
+    def text():
+        serial = out >> 4
+        btn = out & 0xF
+        fmt("%s %db\r\nKey: 0x%06lX\r\nYek: 0x%06lX\r\nSerial: 0x%05lX\r\nID: 0x%0X",
+            name, bits, u32(out & 0xFFFFFF), u32(rev(out, bits) & 0xFFFFFF), serial, btn)
+
+
+class KeyFinder2:
+    name = "KeyFinder2"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 350, 1020, 150, 11
+    WS, WL, WD, HEADER_BITS = 1500, 2500, 350, 3
+    repeat, maxup = 5, 32
+
+    def reset():
+        if high and (dn(WS, WD) or dn(WL, WD)):
+            clr()
+            save()
+            go(check_wide)
+
+    def save_wide():
+        if high:
+            save()
+            go(check_wide)
+        else:
+            go(reset)
+
+    def check_wide():
+        if low:
+            if tn(WS, WD) and dn(WL, WD):
+                bit(1)
+            elif tn(WL, WD) and dn(WS, WD):
+                bit(0)
+            else:
+                go(reset)
+                return
+            if cnt == HEADER_BITS:
+                go(save)
+            else:
+                go(save_wide)
+        else:
+            go(reset)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D):
+                bit(1)
+            elif tn(L, D) and dn(S, D):
+                bit(0)
+            else:
+                go(reset)
+                return
+            if cnt == M:
+                emit()
+                go(reset)
+            else:
+                go(save)
+        else:
+            go(reset)
+
+    def encode():
+        top(HEADER_BITS, one=[(1, WS), (0, WL)], zero=[(1, WL), (0, WS)])
+        bits(0, skip=HEADER_BITS, one=[(1, S), (0, L)], zero=[(1, L), (0, S)])
+
+    def text():
+        btn = out & 0x7
+        fmt("%s %db\r\nKey: 0x%03lX\r\nBtn: %01X  %s",
+            name, bits, u32(out & 0x7FF), btn,
+            "Purple" if btn == 3 else "Blue" if btn == 4 else "Green" if btn == 5 else
+            "Red" if btn == 6 else "Unknown")
+
+
+class FaacTm:
+    name = "Faac TM"
+    type = "static"
+    flag = "433 868 AM Decodable Load Save Send"
+    S, L, D, M = 400, 800, 120, 12
+    HEADER_TE, TE_MIN, TE_MAX = 35, 100, 1000
+    repeat, maxup = 3, 52
+    flags = "TE TEREQ"
+
+    def reset():
+        if low and dn(S * HEADER_TE, D * HEADER_TE):
+            go(start)
+
+    def start():
+        if low:
+            return
+        elif dn(S, D):
+            go(save)
+            clr()
+            te = d
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 4:
+                go(start)
+                if cnt == M:
+                    tediv(3, 1)
+                    emit()
+                return
+            save()
+            te += d
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            te += d
+            if tn(S, D) and dn(L, D):
+                bit(1)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(0)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        te_from_file(S, TE_MIN, TE_MAX)
+        pulse(0, te * HEADER_TE)
+        pulse(1, te)
+        bits(0, one=[(0, te), (1, te * 2)], zero=[(0, te * 2), (1, te)])
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%03lX    Te:%luus\r\nDIP:%c%c%c%c%c%c%c%c%c%c%c%c\r\n",
+            name, bits, u32(out & 0xFFF), te,
+            dips(out & 0xFFF, 0x800, 0x400, 0x200, 0x100, 0x080, 0x040, 0x020, 0x010, 0x008,
+                 0x004, 0x002, 0x001))
+
+
+class HoltekHt12x:
+    name = "Holtek_HT12X"
+    ident = "HOLTEK_TH12X"
+    type = "static"
+    flag = "433 868 315 AM FM Decodable Load Save Send"
+    S, L, D, M = 320, 640, 200, 12
+    repeat, maxup = 3, 128
+    flags = "TE TEREQ RSTLAST LAST32"
+
+    def reset():
+        if low and dn(S * 28, D * 20):
+            go(start)
+
+    def start():
+        if high and dn(S, D):
+            go(save)
+            clr()
+            te = d
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 10 + D:
+                if cnt == M:
+                    if last_match():
+                        tediv(3, 1)
+                        emit()
+                    last = data
+                clr()
+                te = 0
+                go(start)
+                return
+            else:
+                save()
+                te += d
+                go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            te += d
+            if tn(L, D * 2) and dn(S, D):
+                bit(1)
+                go(save)
+            elif tn(S, D) and dn(L, D * 2):
+                bit(0)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        te_from_file()
+        pulse(0, te * 36)
+        pulse(1, te)
+        bits(0, one=[(0, te * 2), (1, te)], zero=[(0, te), (1, te * 2)])
+
+    def text():
+        btn = out & 0x0F
+        gcnt = (out >> 4) & 0xFF
+        gbtn(0, 4)
+        fmt("%s %db\r\nKey:0x%03lX\r\nBtn: ", name, bits, u32(out & 0xFFF))
+        fmt("%s%s%s%s\r\n",
+            "B1 " if ((btn >> 3) & 0x1) == 0 else "", "B2 " if ((btn >> 2) & 0x1) == 0 else "",
+            "B3 " if ((btn >> 1) & 0x1) == 0 else "", "B4 " if (btn & 0x1) == 0 else "")
+        fmt("DIP:%c%c%c%c%c%c%c%c\r\nTe:%luus\r\n",
+            ndips(gcnt, 0x80, 0x40, 0x20, 0x10, 0x8, 0x4, 0x2, 0x1), te)
+
+
+class Smc5326:
+    name = "SMC5326"
+    type = "static"
+    flag = "433 868 315 AM Decodable Load Save Send"
+    S, L, D, M = 300, 900, 200, 25
+    repeat, maxup = 3, 128
+    flags = "TE TEREQ RSTLAST LAST32"
+
+    def reset():
+        if low and dn(S * 24, D * 12):
+            go(save)
+            clr()
+            te = 0
+
+    def save():
+        if high:
+            save()
+            te += d
+            go(check)
+
+    def check():
+        if low:
+            if d >= L * 2:
+                go(save)
+                if cnt == M:
+                    if last_match():
+                        tediv(4, 1)
+                        emit()
+                    last = data
+                clr()
+                te = 0
+                return
+            te += d
+            if tn(S, D) and dn(L, D * 3):
+                bit(0)
+                go(save)
+            elif tn(L, D * 3) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        te_from_file()
+        bits(0, one=[(1, te * 3), (0, te)], zero=[(1, te), (0, te * 3)])
+        pulse(1, te)
+        pulse(0, te * 25)
+
+    def text():
+        fmt("%s %ubit\r\nKey:%07lX         Te:%luus\r\n  +:   %c%c%c%c%c%c%c%c\r\n"
+            "  o:   %c%c%c%c%c%c%c%c    ",
+            name, bits, u32(out & 0x1FFFFFF), te,
+            trits((out >> 9) & 0xFFFF, 3, 14, 12, 10, 8, 6, 4, 2, 0),
+            trits((out >> 9) & 0xFFFF, 2, 14, 12, 10, 8, 6, 4, 2, 0))
+        fmt("%s%s%s%s\r\n",
+            "B1 " if ((u8(out >> 1) >> 6) & 0x3) == 0x3 else "",
+            "B2 " if ((u8(out >> 1) >> 4) & 0x3) == 0x3 else "",
+            "B3 " if ((u8(out >> 1) >> 2) & 0x3) == 0x3 else "",
+            "B4 " if (u8(out >> 1) & 0x3) == 0x3 else "")
+        fmt("  -:   %c%c%c%c%c%c%c%c\r\n",
+            trits((out >> 9) & 0xFFFF, 0, 14, 12, 10, 8, 6, 4, 2, 0))
+
+
+class Legrand:
+    name = "Legrand"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 375, 1125, 150, 18
+    repeat, maxup = 3, 37
+    flags = "TE TEREQ RSTLAST LAST32"
+
+    def reset():
+        if low and dn(S * 16, D * 8):
+            go(first)
+            clr()
+            te = 0
+
+    def first():
+        if high:
+            if dn(S, D):
+                bit(0)
+                teaddf(4, 1)
+            if dn(L, D * 3):
+                bit(1)
+                teaddf(4, 3)
+            if cnt > 0:
+                go(save)
+                return
+        go(reset)
+
+    def save():
+        if low:
+            save()
+            te += d
+            go(check)
+            return
+        go(reset)
+
+    def check():
+        if high:
+            if tn(L, D * 3) and dn(S, D):
+                bit(0)
+                te += d
+                if cnt < M:
+                    go(save)
+                    return
+                if last_match():
+                    tediv(4, 0)
+                    emit()
+                last = data
+            elif tn(S, D) and dn(L, D * 3):
+                bit(1)
+                te += d
+                if cnt < M:
+                    go(save)
+                    return
+                if last_match():
+                    tediv(4, 0)
+                    emit()
+                last = data
+        go(reset)
+
+    def encode():
+        te_from_file()
+        pulse(0, te * 16)
+        bits(0, one=[(0, te), (1, te * 3)], zero=[(0, te * 3), (1, te)])
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%05lX\r\nTe:%luus\r\n", name, bits, u32(out & 0xFFFFFF), te)
