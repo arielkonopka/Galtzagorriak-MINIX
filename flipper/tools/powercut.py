@@ -492,7 +492,7 @@ def main():
 		pick |= {last + 50}		# after everything: no cut
 		if a.compact:		# every operation of the compaction
 			dirs = [o[0] for o in ops if o[1] == "erase"
-				and o[2] < 0x40000 + 2 * 4096 and o[0] > ops[0][0]]
+				and o[2] < 0x44000 + 2 * 4096 and o[0] > ops[0][0]]
 			pick = set(range(dirs[0], dirs[1] + 1)) | {last + 50}
 		if a.all:
 			pick = set(range(1, last + 1))

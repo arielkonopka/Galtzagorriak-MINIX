@@ -5451,17 +5451,18 @@ void hal_tone(unsigned hz, unsigned vol)
  * secure area starts (SFSA, FLASH->SFR, in 4 KB pages), as the stock
  * firmware does:
  *	0x08000000  system image (kernel, MM, FS, INIT)	HAL_SYS_IMAGE
- *	0x08027000  shared libc (R2b.9, <minix/shlibc.h>)	HAL_LIBC_SIZE
- *	0x08030000  shared libfuri + libapp (R2b.9)	  (the four libraries
- *	0x0803D000  libble (4 KB)			   of the slot table
- *	0x0803E000  libgui (8 KB)			   together 100 KB)
- *	0x08040000  installed programs (Phase 2b)	up to the margin
+ *	0x0802B000  shared libc (R2b.9, <minix/shlibc.h>)	HAL_LIBC_SIZE
+ *	0x08034000  shared libfuri + libapp (R2b.9)	  (the four libraries
+ *	0x08041000  libble (4 KB)			   of the slot table
+ *	0x08042000  libgui (8 KB)			   together 100 KB)
+ *	0x08044000  installed programs (Phase 2b)	up to the margin
  *	SFSA - 4 pages: a margin (it was 16 "for FUS": with a stack swap that
  *		    deletes first FUS needs none below SFSA, AN5185; stock
  *		    keeps none)
  *	SFSA ..     CPU2 wireless stack and FUS, never touched
  */
-#define HAL_SYS_IMAGE	0x27000u	/* 156 KB (ABI 5) */
+#define HAL_SYS_IMAGE	0x2B000u	/* 172 KB (ABI 6): 16 KB for atea
+					 * (#572) and 156 KB of system */
 #define HAL_LIBC_SIZE	0x19000u	/* 100 KB, SHLIB_END - SHLIBC_BASE: the
 					 * four library slots (<minix/shlibc.h>);
 					 * the libraries are in minix.bin */
