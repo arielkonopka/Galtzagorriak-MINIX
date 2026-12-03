@@ -94,4 +94,29 @@ struct dc_kw {
  * "Format the card" can keep the KEK it has. */
 #define DCIOCSLOT	_IOR('d', 17, int)
 
+/* The backup file, `*.gzkey` (dckey, src/lib/diskcrypt; the cloud's
+ * #588): little endian.
+ *	0	"GZKB"
+ *	4	format version, 1
+ *	5	KDF: 1 = PBKDF2-HMAC-SHA-256
+ *	6	2 bytes 0
+ *	8	iterations (calibrated to about 1.5 s on the Flipper)
+ *	12	salt, DC_SALTLEN bytes
+ *	28	the data key wrapped with the passphrase KEK, DC_WRAPLEN bytes
+ * 68 bytes in all. */
+#define DC_SALTLEN	16
+#define DC_BLOB_MAGIC	"GZKB"
+#define DC_BLOB_VERSION	1
+#define DC_KDF_PBKDF2	1
+#define DC_BLOB_HDR	28
+#define DC_BLOB_LEN	(DC_BLOB_HDR + DC_WRAPLEN)
+
+/* fsck's exit status for an encrypted partition without its key: not
+ * damaged, not repaired, nothing written (/etc/rc: "/home locked"). */
+#define FSCK_LOCKED	16		/* (8 is "could not check") */
+
+/* The names of #588's first header. */
+#define DC_PARTTYPE	DC_PTYPE
+#define DC_WRAPPED	DC_WRAPLEN
+
 #endif /* _MINIX__DISKCRYPT_H */
