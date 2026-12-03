@@ -5,20 +5,21 @@
  * (DATATYPE 10), so memory order is AES order.
  *
  * Decryption needs the decryption key: the unit derives it (MODE 01) into
- * its key registers, which then no longer hold the encryption key.  So a
- * key given here is kept in hal_aes_setkey's copy and written again
+ * its key registers, which then no longer hold the encryption key.  So the
+ * key given to hal_aes_setkey is written again from the caller's memory
+ * (it must stay there until the next setkey or forget: no copy here, RAM)
  * before an encryption that follows a decryption.  (A key loaded by CPU2
  * from its secure storage, #584 step 4, cannot be written again by us:
  * that path will ask CPU2 to load it again.)
  *
  * All of it runs in the caller's context with the unit's registers; one
- * user at a time (the disk task).  RAM: the 32 B key copy and a flag. */
+ * user at a time (the disk task).  RAM: a pointer and three flags. */
 #include <stdint.h>
 #include <string.h>
 #include "stm32wbxx.h"
 #include "hal.h"
 
-static uint32_t akey[8];		/* the key, as KEYR words */
+static const uint8_t *akey;		/* the caller's key (FIPS-197 order) */
 static uint8_t alen;			/* 16 or 32; 0: none */
 static uint8_t aderived;		/* the registers hold the decryption key */
 static uint8_t aslot;			/* a slot's key is in the unit (CPU2 put it) */
@@ -51,15 +52,15 @@ static void aes_clock(void)
 static void key_regs(void)
 {
 	AES1->CR &= ~AES_CR_EN;
+	const uint8_t *k = akey;
+
 	if (alen == 32) {
-		AES1->KEYR7 = akey[0]; AES1->KEYR6 = akey[1];
-		AES1->KEYR5 = akey[2]; AES1->KEYR4 = akey[3];
-		AES1->KEYR3 = akey[4]; AES1->KEYR2 = akey[5];
-		AES1->KEYR1 = akey[6]; AES1->KEYR0 = akey[7];
-	} else {
-		AES1->KEYR3 = akey[0]; AES1->KEYR2 = akey[1];
-		AES1->KEYR1 = akey[2]; AES1->KEYR0 = akey[3];
+		AES1->KEYR7 = be32(k); AES1->KEYR6 = be32(k + 4);
+		AES1->KEYR5 = be32(k + 8); AES1->KEYR4 = be32(k + 12);
+		k += 16;
 	}
+	AES1->KEYR3 = be32(k); AES1->KEYR2 = be32(k + 4);
+	AES1->KEYR1 = be32(k + 8); AES1->KEYR0 = be32(k + 12);
 	aderived = 0;
 }
 
@@ -87,12 +88,11 @@ void hal_aes_prepare(void)
 
 int hal_aes_setkey(const uint8_t *k, unsigned len)
 {
-	unsigned i;
-
 	if (len != 16 && len != 32) return -1;
 	aes_clock();
-	for (i = 0; i < len / 4; i++) akey[i] = be32(k + 4 * i);
+	akey = k;
 	alen = (uint8_t) len;
+	aslot = 0;
 	AES1->CR = len == 32 ? AES_CR_KEYSIZE : 0;
 	key_regs();
 	return 0;
@@ -100,7 +100,7 @@ int hal_aes_setkey(const uint8_t *k, unsigned len)
 
 void hal_aes_forget(void)
 {
-	memset(akey, 0, sizeof akey);
+	akey = NULL;
 	alen = 0;
 	aes_clock();
 	AES1->CR = 0;
@@ -155,8 +155,6 @@ bad:
 }
 
 #ifdef AES_KAT
-int hal_aes_kw_wrap(const uint8_t *in, unsigned n, uint8_t *out);
-int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
 /* FIPS-197 C.1 and C.3, and a CBC round trip: kprintf at boot (bench). */
 void hal_aes_kat(void)
 {
@@ -215,6 +213,17 @@ void hal_aes_kat(void)
  * (furi_hal_crypto_enclave_load_key) and unloads after use.
  *---------------------------------------------------------------------------*/
 
+/* Is CPU2 up, so it takes key storage commands?  It is started here if
+ * nothing started it yet (with Bluetooth off nothing does): the radio
+ * stays silent until "ble up".  It answers some time later: ask again. */
+int hal_aes_ready(void)
+{
+	uint32_t v[4];
+
+	if (hal_cpu2_start() < 0) return 0;
+	return hal_cpu2_info(v) == 1;
+}
+
 /* A new 256-bit key from the hardware RNG into the storage: its slot
  * (1..100), or -1.  The key is wiped from RAM before returning.  FUS writes
  * its secure flash once: call only from the onboarding. */
@@ -247,7 +256,7 @@ int hal_aes_loadslot(int slot)
 	aes_clock();
 	AES1->CR = 0;
 	AES1->CR = AES_CR_KEYSIZE | AES_CR_DATATYPE_1;
-	memset(akey, 0, sizeof akey);
+	akey = NULL;
 	alen = 32;
 	aderived = 0;
 	aslot = 1;
@@ -269,58 +278,4 @@ void hal_aes_unloadslot(int slot)
 	alen = 0;
 	aslot = 0;
 	aderived = 0;
-}
-
-/*---------------------------------------------------------------------------
- * AES key wrap, RFC 3394 (default IV A6A6A6A6A6A6A6A6), with the key in the
- * unit: n bytes of key data (a multiple of 8, at least 16) to n + 8.
- *---------------------------------------------------------------------------*/
-int hal_aes_kw_wrap(const uint8_t *in, unsigned n, uint8_t *out)
-{
-	uint8_t b[16];
-	unsigned j, i, k = n / 8;
-	uint64_t t;
-
-	if (n < 16 || n % 8 || alen == 0) return -1;
-	memset(out, 0xA6, 8);
-	memcpy(out + 8, in, n);
-	for (j = 0; j < 6; j++)
-		for (i = 1; i <= k; i++) {
-			memcpy(b, out, 8);
-			memcpy(b + 8, out + 8 * i, 8);
-			if (hal_aes_crypt(1, NULL, b, b, 16) < 0) return -1;
-			t = (uint64_t) k * j + i;
-			for (n = 0; n < 8; n++) b[7 - n] ^= (uint8_t) (t >> (8 * n));
-			memcpy(out, b, 8);
-			memcpy(out + 8 * i, b + 8, 8);
-		}
-	memset(b, 0, sizeof b);
-	return 0;
-}
-
-/* n + 8 bytes in to n bytes out: 0, -1 on error, -2 when the integrity
- * check fails (a wrong key or damaged data: out is wiped). */
-int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out)
-{
-	uint8_t a[8], b[16];
-	unsigned j, i, k = n / 8, m;
-	uint64_t t;
-
-	if (n < 16 || n % 8 || alen == 0) return -1;
-	memcpy(a, in, 8);
-	memcpy(out, in + 8, n);
-	for (j = 6; j-- > 0; )
-		for (i = k; i >= 1; i--) {
-			t = (uint64_t) k * j + i;
-			memcpy(b, a, 8);
-			for (m = 0; m < 8; m++) b[7 - m] ^= (uint8_t) (t >> (8 * m));
-			memcpy(b + 8, out + 8 * (i - 1), 8);
-			if (hal_aes_crypt(0, NULL, b, b, 16) < 0) return -1;
-			memcpy(a, b, 8);
-			memcpy(out + 8 * (i - 1), b + 8, 8);
-		}
-	memset(b, 0, sizeof b);
-	for (i = 0; i < 8; i++)
-		if (a[i] != 0xA6) { memset(out, 0, n); return -2; }
-	return 0;
 }

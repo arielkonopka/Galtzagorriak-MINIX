@@ -396,12 +396,6 @@ void hal_ble_hid(unsigned svc, unsigned rep, unsigned on);
 int hal_ble_hid_on(void);
 int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 
-#ifdef BOARD_QEMU
-/* The MTP test line (spec R10.4, T29a), QEMU only: CMSDK UART1, QEMU's
- * second -serial, raw bytes for mtpd's stream transport (/dev/mtpline,
- * kernel/arm/mtpline.c).  Not on the Flipper (USB is its MTP, T29b).
- * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
- * interrupt on/off (off also clears a pending one). */
 /* #584: AES1, the hardware AES (hal/flipper/aes.c): a raw key of 16 or 32
  * bytes; blocks of 16 B, ECB (iv NULL) or CBC (iv updated for chaining);
  * enc 1 encrypt, 0 decrypt.  0 or -1. */
@@ -410,11 +404,18 @@ int hal_aes_crypt(int enc, uint8_t *iv, const uint8_t *in, uint8_t *out,
 		  unsigned n);
 void hal_aes_forget(void);
 void hal_aes_prepare(void);		/* before CPU2 loads a slot (stock order) */
+int hal_aes_ready(void);		/* CPU2 takes key storage commands */
 int hal_aes_newkey(void);		/* CPU2's storage: a new key, its slot */
 int hal_aes_loadslot(int slot);
 void hal_aes_unloadslot(int slot);
 int hal_aes_kw_wrap(const uint8_t *in, unsigned n, uint8_t *out);	/* RFC 3394 */
 int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
+#ifdef BOARD_QEMU
+/* The MTP test line (spec R10.4, T29a), QEMU only: CMSDK UART1, QEMU's
+ * second -serial, raw bytes for mtpd's stream transport (/dev/mtpline,
+ * kernel/arm/mtpline.c).  Not on the Flipper (USB is its MTP, T29b).
+ * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
+ * interrupt on/off (off also clears a pending one). */
 void hal_line_init(void);
 int hal_line_irq(void);
 int hal_line_getc(void);

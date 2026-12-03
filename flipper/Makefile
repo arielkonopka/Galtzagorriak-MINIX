@@ -33,13 +33,15 @@ BOARD_SRC := hal/flipper/usb.c hal/flipper/aes.c vendor/libusb_stm32/src/usbd_co
 	   vendor/libusb_stm32/src/usbd_stm32wb55_devfs.c
 else ifeq ($(BOARD),qemu)
 CFLAGS	+= -DBOARD_QEMU -DQEMU_DISK='"$(BUILD)/minix/disk.img"'
+BOARD_SRC := hal/qemu/aes.c
 else
 $(error BOARD must be qemu or flipper)
 endif
 
 # freestanding string routines used by the HAL
 HAL_SRC	:= hal/common/vectors.c hal/common/kprintf.c hal/common/fbcon.c \
-	   hal/common/string.c hal/common/splash.c hal/common/chargeart.c hal/$(BOARD)/board.c \
+	   hal/common/string.c hal/common/splash.c hal/common/chargeart.c hal/common/aeskw.c \
+	   hal/$(BOARD)/board.c \
 	   $(BOARD_SRC)
 SRC	:= $(HAL_SRC) $(PROG)/main.c
 OBJ	:= $(SRC:%.c=$(BUILD)/%.o)
