@@ -409,6 +409,12 @@ int hal_aes_setkey(const uint8_t *key, unsigned len);
 int hal_aes_crypt(int enc, uint8_t *iv, const uint8_t *in, uint8_t *out,
 		  unsigned n);
 void hal_aes_forget(void);
+void hal_aes_prepare(void);		/* before CPU2 loads a slot (stock order) */
+int hal_aes_newkey(void);		/* CPU2's storage: a new key, its slot */
+int hal_aes_loadslot(int slot);
+void hal_aes_unloadslot(int slot);
+int hal_aes_kw_wrap(const uint8_t *in, unsigned n, uint8_t *out);	/* RFC 3394 */
+int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
 void hal_line_init(void);
 int hal_line_irq(void);
 int hal_line_getc(void);
