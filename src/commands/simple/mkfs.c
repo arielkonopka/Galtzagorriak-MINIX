@@ -403,11 +403,13 @@ char *device;
   block_t n;
 
   if ((fd = open(device, O_RDONLY)) == -1) return 0;
-  if (fs_version == 3 && ioctl(fd, DIOCGETPS, &pr) == 0) {
-	/* O.3: in sectors, also past 4 GiB */
+  if (ioctl(fd, DIOCGETPS, &pr) == 0) {
+	/* O.3: in sectors, also past 4 GiB (DIOCGETP gives EOVERFLOW
+	 * there): Rescue, V2, at the end of a large card (#584); at most
+	 * the version's limit */
 	n = pr.count / (BLOCK_SIZE / 512);
 	close(fd);
-	return n > V3_BLOCKS ? V3_BLOCKS : n;
+	return n > max_nrblocks ? max_nrblocks : n;
   }
   if (ioctl(fd, DIOCGETP, &entry) == -1) entry.size = 0;
   close(fd);
