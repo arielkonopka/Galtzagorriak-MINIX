@@ -183,7 +183,7 @@ shlibc: $(SHL)/libc.bin
 KDIR	:= $(MROOT)/src/kernel
 KSRC	:= main.c proc.c system.c clock.c table.c memory.c tty.c driver.c \
 	   drvlib.c misc.c arm/klib.c arm/cons.c arm/shadow.c arm/nodev.c \
-	   arm/disk.c arm/flipdev.c arm/lat.c arm/mpx.S arm/flip.S
+	   arm/disk.c arm/dcrypt.c arm/flipdev.c arm/lat.c arm/mpx.S arm/flip.S
 # The build id (spec J.2): gzbuild.h, rewritten only when it changes.
 GZBUILD	:= $(MB)/gen/gzbuild.h
 .PHONY: gzbuild-check
@@ -1386,7 +1386,7 @@ OBJS_furihello = $(MB)/cmd/furihello.o $(FURI_LINK)
 TESTS	:= sigret unaligned badreloc mpufrag abiexec \
 	   pkgbad pkgplant sticky pwdcheck swapper swapsecret swapsmall \
 	   swaptime swaptime64 swapwear regtest hidfake sgfake alarmrace \
-	   notepost prwtest blktest blksecret
+	   notepost prwtest blktest blksecret dctest
 $(foreach c,$(TESTS),$(eval OBJS_$(c) = $(MB)/cmd/test/$(c).o))
 OBJS_notepost = $(MB)/cmd/test/notepost.o $(FURI_LINK)	# T23c: libapp
 ifneq ($(BOARD),qemu)	# (QEMU: in UPROGS)
