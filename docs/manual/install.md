@@ -73,8 +73,8 @@ same files, without the directories):
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
 come from their packages, and `nfc` and `infrared` (the user's decision, 2026-12-02: from RAM `nfc`
-left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 416 KB that the flash has for
-programs with the full BLE stack (412 KB are used, so `pkg flash` has room for one small program, 4 KB; for more, take one
+left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 400 KB that the flash has for
+programs with the full BLE stack (396 KB are used, so `pkg flash` has room for one small program, 4 KB; for more, take one
 out with `pkg unflash`; `free -v` shows the numbers).
 Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
 section 7).
@@ -379,6 +379,14 @@ same build. Builds that do not touch the library keep its id, and the steps belo
 when they are made with the same compiler: a build from another computer (another GCC version) has
 another id. If you flash first anyway, the Flipper starts without a console (`init: console: Exec
 format error`) until you rewrite the card.)
+
+(**ABI 6, 2026-12-03, the same single reload as ABI 5:** the libraries moved up again by 16 KB
+(libc at `0x0802B000`), because the updater atea needs 16 KB in front of the system image and
+the system would not have fit behind it. The installed programs start at `0x08044000` and have
+400 KB: 16 of the 32 KB that ABI 5 gave them stay. `printroot` and `test` left the built-in
+set to make the room (one runs once at start, the other is built into the shell); 396 KB are
+used. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
+changes for you: one DFU of `minix-base.bin` and one card rewrite with base 7.3 or later.)
 
 (**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image
 and the libraries did not use (16 KB of the image's 172, 4 of libfuri's 56, 12 of libble's 16)

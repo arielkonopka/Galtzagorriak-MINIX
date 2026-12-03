@@ -1787,7 +1787,7 @@ int count;
 			if (d < 0 || i > 13) return(EINVAL);
 			a = a << 4 | (u32_t) d;
 		}
-		if (a < 0x08040000UL || a >= 0x08100000UL || a % 4096 != 0)
+		if (a < 0x08044000UL || a >= 0x08100000UL || a % 4096 != 0)
 			return(EINVAL);
 		par[0] = (u8_t) a; par[1] = (u8_t) (a >> 8);
 		par[2] = (u8_t) (a >> 16); par[3] = (u8_t) (a >> 24);
