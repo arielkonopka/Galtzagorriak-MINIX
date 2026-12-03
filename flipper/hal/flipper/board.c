@@ -2545,8 +2545,16 @@ fail:
  * byte-addressed (SDSC) gets its power off and a second init, and the
  * fresh power-up decides; a real SDSC card (up to 2 GB) says the same twice
  * and costs about 0.4 s more at start. */
+#ifdef AES_KAT
+void hal_aes_kat(void);
+#endif
 int hal_disk_init(void)
 {
+#ifdef AES_KAT
+	static char kat_done;
+
+	if (!kat_done) { kat_done = 1; hal_aes_kat(); }
+#endif
 	int r = sd_init_once();
 
 	if (r == 0 && !sd_block_addr) {

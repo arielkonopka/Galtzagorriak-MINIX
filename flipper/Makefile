@@ -29,17 +29,19 @@ LIBS	:= -lgcc
 ifeq ($(BOARD),flipper)
 CFLAGS	+= -DBOARD_FLIPPER -DSTM32WB55xx -Ivendor/cmsis_wb -Ivendor/cmsis_core \
 	   -Ivendor/libusb_stm32/inc -DUSBD_SOF_DISABLED
-BOARD_SRC := hal/flipper/usb.c vendor/libusb_stm32/src/usbd_core.c \
+BOARD_SRC := hal/flipper/usb.c hal/flipper/aes.c vendor/libusb_stm32/src/usbd_core.c \
 	   vendor/libusb_stm32/src/usbd_stm32wb55_devfs.c
 else ifeq ($(BOARD),qemu)
 CFLAGS	+= -DBOARD_QEMU -DQEMU_DISK='"$(BUILD)/minix/disk.img"'
+BOARD_SRC := hal/qemu/aes.c
 else
 $(error BOARD must be qemu or flipper)
 endif
 
 # freestanding string routines used by the HAL
 HAL_SRC	:= hal/common/vectors.c hal/common/kprintf.c hal/common/fbcon.c \
-	   hal/common/string.c hal/common/splash.c hal/common/chargeart.c hal/$(BOARD)/board.c \
+	   hal/common/string.c hal/common/splash.c hal/common/chargeart.c hal/common/aeskw.c \
+	   hal/$(BOARD)/board.c \
 	   $(BOARD_SRC)
 SRC	:= $(HAL_SRC) $(PROG)/main.c
 OBJ	:= $(SRC:%.c=$(BUILD)/%.o)
