@@ -3,8 +3,19 @@
 mtpd \- files to a PC over MTP (Media Transfer Protocol)
 .SH SYNOPSIS
 .nf
-\fBmtpd\fR [\fB\-r\fR \fIroot\fR] [\fB\-l\fR \fIline\fR]
+\fBmtpd\fR [\fB\-r\fR \fIroot\fR] [\fB\-R\fR \fIrescue\fR] [\fB\-L\fR \fIflag\fR] [\fB\-l\fR \fIline\fR]
 .fi
+.SH OPTIONS
+.TP
+.B \-R \fIrescue\fR
+The plain Rescue partition, offered as a second storage (default
+.B /rescue
+on MINIX).
+.TP
+.B \-L \fIflag\fR
+If the file exists (default
+.BR /etc/.home-locked )
+/home is locked: only Rescue is offered.
 .SH DESCRIPTION
 .B Mtpd
 offers the folder
