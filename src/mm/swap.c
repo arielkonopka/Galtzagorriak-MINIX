@@ -82,6 +82,8 @@
 #define SW_MAGIC	0x57535A47UL	/* "GZSW" */
 #define SW_MAJOR	3		/* WINCHESTER: /dev/hd* (FS dmap) */
 #define SW_TYPE		0x82		/* MBR partition type: swap */
+#define SW_TYPE_DC	0x9F		/* swap the disk driver encrypts (#584) */
+#define SWTYPE(t)	((t) == SW_TYPE_DC || (!crypt && (t) == SW_TYPE))
 #define SW_SUBPART	0x81		/* MINIX: holds subpartitions (R12.34) */
 #define SW_SUBMINOR	128		/* hd1a (drvlib.h MINOR_hd1a) */
 #define RES_KB		16		/* default reserve (R12.5 b) */
@@ -129,6 +131,7 @@ PRIVATE struct {
   unsigned char mode;		/* SW_OFF, SW_PLAIN; | LOST */
   unsigned char armed;		/* a synchronous alarm is set */
   unsigned char trust;		/* reserve job: the header was SWAPHDR's */
+  unsigned char crypt;		/* #584: a 0x9F partition, encrypted */
 } sw;
 
 FORWARD _PROTOTYPE( unsigned short sw_now, (void)			);
@@ -958,7 +961,9 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
 {
 /* MMSWAPON (R12.1 amended): only a primary partition of the SD card with
  * the MBR type 0x82, big enough for 16 slots.  Off, or another device,
- * only while nothing is swapped. */
+ * only while nothing is swapped.  #584: type 0x9F is swap that the disk
+ * driver encrypts (a random key at every boot); SW_CRYPT takes only that
+ * and is SW_PLAIN from then on (MM sees plain sectors). */
   struct mproc *rmp;
   unsigned char *mbr = (unsigned char *) HDR;
   int minor = dev & BYTE;
@@ -966,10 +971,11 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
 
   int blk = mode & SW_BLK;		/* R12.38: blocks too (or only) */
   unsigned long size[4];
-  int r, i, n, par;
+  int r, i, n, par, crypt;
 
   mode &= ~SW_BLK;
-  if (mode == SW_CRYPT) return(ENOSYS);		/* 12b, later */
+  crypt = mode == SW_CRYPT;
+  if (crypt) mode = SW_PLAIN;
   if (mode != SW_OFF && mode != SW_PLAIN) return(EINVAL);
   for (rmp = &mproc[0]; rmp < &mproc[NR_PROCS]; rmp++)
 	if ((rmp->mp_flags & (IN_USE | SWAPPED)) == (IN_USE | SWAPPED))
@@ -1000,8 +1006,8 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
   sw.dev = (dev_t) (SW_MAJOR << MAJOR);		/* hd0: the MBR */
   if (sw_io(DEV_READ, MM_PROC_NR, 0UL, (phys_bytes) mbr, SW_SECT) != OK
 		|| mbr[510] != 0x55 || mbr[511] != 0xAA
-		|| mbr[0x1BE + 16 * (par - 1) + 4]
-				!= (par == minor ? SW_TYPE : SW_SUBPART)) {
+		|| !(par == minor ? SWTYPE(mbr[0x1BE + 16 * (par - 1) + 4])
+			: mbr[0x1BE + 16 * (par - 1) + 4] == SW_SUBPART)) {
 	sw.dev = NO_DEV;
 	return(EINVAL);
   }
@@ -1013,7 +1019,7 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
 	sw.dev = (dev_t) ((SW_MAJOR << MAJOR) | par);
 	if (sw_io(DEV_READ, MM_PROC_NR, 0UL, (phys_bytes) mbr, SW_SECT) != OK
 		|| mbr[510] != 0x55 || mbr[511] != 0xAA
-		|| mbr[0x1BE + 4] != SW_TYPE) {
+		|| !SWTYPE(mbr[0x1BE + 4])) {
 		sw.dev = NO_DEV;
 		return(EINVAL);
 	}
@@ -1023,7 +1029,7 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
   for (r = 0; r < n; r++, i++) {
 	unsigned char *e = mbr + 0x1BE + 16 * i;
 
-	size[r] = e[4] != SW_TYPE ? 0 : e[12] | (unsigned long) e[13] << 8
+	size[r] = !SWTYPE(e[4]) ? 0 : e[12] | (unsigned long) e[13] << 8
 		| (unsigned long) e[14] << 16 | (unsigned long) e[15] << 24;
   }
   mbr = (unsigned char *) HDR;
@@ -1052,6 +1058,7 @@ int mode;			/* SW_OFF, SW_PLAIN, SW_CRYPT */
 	return(r);
   }
   sw.mode = mode;
+  sw.crypt = crypt;
   sw.off = blk_nwipe();		/* R12.40: DISCARD it all, at idle */
   sw_kick();
   return(OK);
@@ -1075,7 +1082,7 @@ PUBLIC int sw_ctl()
 
   if (mm_in.m1_i2 == MI_SWAPINFO) {
 	memset((char *) si, 0, sizeof(*si));
-	si->mode = sw.mode;
+	si->mode = sw.crypt && sw.mode == SW_PLAIN ? SW_CRYPT : sw.mode;
 	si->dev = sw.dev;
 	si->res_kb = sw.res_kb;
 	si->nout = sw.nout;

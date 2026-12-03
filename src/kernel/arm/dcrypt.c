@@ -11,7 +11,10 @@
  *
  * Keys: /home's data key, unwrapped at the first open after a boot with
  * the device KEK that CPU2 loads into AES1 (CPU2 may come up a few seconds
- * after the disk: waited for, once), and swap's, random at every boot.
+ * after the disk: waited for, once), and swap's, random at every boot and
+ * shared by every 0x9F partition (cards >= 32 GB: hd3a swap, hd3b ...
+ * blocks); there the IV counts the card's sectors, so no two sectors of
+ * those partitions share one.
  * Both in RAM here; AES1 holds the one in use (dc_inkey). */
 #include "../kernel.h"
 #include "../driver.h"
@@ -25,7 +28,8 @@
 #define DC_NBIT		(DEV_PER_DRIVE + NR_PARTITIONS * NR_PARTITIONS)
 
 PRIVATE u32_t dc_mask;		/* encrypted minors (dc_bit) */
-PRIVATE short dc_dev[2] = { -1, -1 };	/* the minor of /home and of swap */
+PRIVATE u32_t dc_swmask;	/* those of type 0x9F */
+PRIVATE short dc_home = -1;	/* the minor of /home */
 PRIVATE u8_t dc_key[2][DC_KEYLEN];
 PRIVATE u8_t dc_st[2];		/* DC_LOCKED, DC_OPEN, DC_BLANK */
 PRIVATE u8_t dc_slot;		/* /home's KEK slot, from its key-check sector */
@@ -58,14 +62,13 @@ int minor;
 PRIVATE int dc_which(minor)
 int minor;
 {
-/* -1 plain, 0 /home, 1 swap, 2 another encrypted one (always locked: one
- * /home and one swap per card). */
+/* -1 plain, 0 /home, 1 swap, 2 another 0x9E one (always locked: one
+ * /home per card). */
   int b = dc_bit(minor);
 
   if (b < 0 || !(dc_mask & (1UL << b))) return(-1);
-  if (minor == dc_dev[0]) return(0);
-  if (minor == dc_dev[1]) return(1);
-  return(2);
+  if (dc_swmask & (1UL << b)) return(1);
+  return(minor == dc_home ? 0 : 2);
 }
 
 
@@ -76,8 +79,8 @@ PUBLIC void dc_reset()
 {
 /* The partition tables are read again: forget what they said, and the
  * keys (they are unwrapped again at the next open). */
-  dc_mask = 0;
-  dc_dev[0] = dc_dev[1] = -1;
+  dc_mask = dc_swmask = 0;
+  dc_home = -1;
   memset(dc_key, 0, sizeof(dc_key));
   dc_st[0] = dc_st[1] = DC_LOCKED;
   dc_inkey = -1;
@@ -99,10 +102,10 @@ struct device *dv;		/* as partition() set it up */
   if (b < 0 || (sysind != DC_PTYPE && sysind != DC_PTYPE_SWAP)) return;
   dc_mask |= 1UL << b;
   if (sysind == DC_PTYPE_SWAP) {
-	if (dc_dev[1] < 0) dc_dev[1] = (short) minor;
+	dc_swmask |= 1UL << b;
 	return;
   }
-  if (dc_dev[0] < 0) dc_dev[0] = (short) minor;
+  if (dc_home < 0) dc_home = (short) minor;
   if (dv->dv_size > 0) {	/* the key-check sector is not the FS's */
 	dv->dv_base++;
 	dv->dv_size--;
@@ -137,20 +140,23 @@ int minor;
 /*===========================================================================*
  *				dc_sectors				     *
  *===========================================================================*/
-PUBLIC int dc_sectors(minor, enc, rel, buf, n)
+PUBLIC int dc_sectors(minor, enc, rel, base, buf, n)
 int minor;			/* the partition */
 int enc;			/* 1 encrypt, 0 decrypt */
 unsigned long rel;		/* the first sector's number in the partition */
+unsigned long base;		/* the partition's first sector on the card */
 u8_t *buf;			/* n sectors, in place */
 unsigned n;
 {
-/* AES-256-CBC, each sector with the IV AES_K(its number).  OK (also for a
- * plain partition: nothing to do), or EIO. */
+/* AES-256-CBC, each sector with the IV AES_K(its number: in the partition
+ * for /home, on the card for swap).  OK (also for a plain partition:
+ * nothing to do), or EIO. */
   u8_t iv[16];
   int k = dc_which(minor);
 
   if (k < 0) return(OK);
   if (k > 1 || dc_st[k] != DC_OPEN) return(EKEYLOCKED);
+  if (k == 1) rel += base;
   dc_use(k);
   for (; n > 0; n--, rel++, buf += SECTOR_SIZE) {
 	memset(iv, 0, sizeof(iv));

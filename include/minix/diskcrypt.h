@@ -4,7 +4,8 @@
  * (/home) or DC_PTYPE_SWAP (swap) with AES-256-CBC in the STM32WB's AES1.
  * The IV of a sector is AES_K(its number, little-endian, in a 16-byte
  * block of zeros), under the data key itself (NIST SP 800-38A appendix C);
- * the number counts from the first sector the file system sees (0).
+ * the number counts from the first sector the file system sees (0); for
+ * swap it is the sector's number on the card.
  * Above the driver nothing changes: FS, fsck, mkfs, MM's swap and mtpd see
  * plain sectors.
  *
@@ -18,8 +19,9 @@
  *    kernel has CPU2 load it and unwraps the data key into its RAM;
  *  - with a passphrase KEK (PBKDF2 in userland) in the backup file (GZKB,
  *    written by /etc/setup from what DCIOCNEWKEY or DCIOCREWRAP return).
- * Swap (DC_PTYPE_SWAP): a random key at every boot, never stored; no
- * key-check sector.
+ * Swap (DC_PTYPE_SWAP): a random key at every boot, never stored, one for
+ * all such partitions (swap, blocks: their IVs count the card's sectors);
+ * no key-check sector.  MM's swapon takes it in mode SW_CRYPT.
  *
  * Locked (no key, the wrong key, CPU2 without the KEK): every read, write,
  * DIOCPRW, DIOCDISCARD and DIOCERASE of the partition fails with
