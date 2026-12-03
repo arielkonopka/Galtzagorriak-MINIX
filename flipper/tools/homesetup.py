@@ -14,14 +14,18 @@ Usage: homesetup.py
     folders of a new /home are there, one inode per 256 KB;
     files of 40 KB (single indirect) and 6 MB (double indirect, a 4 KB
     zone holds 1024 zone numbers) and a 60-character name read back the
-    same after umount and mount; fsck of /home is clean.
-  The key layer is not in QEMU: dckey answers "no layer" (exit 3), so the
-  card is plain (no /etc/.home-crypt); the locked paths are tested on the
-  PC (tests/diskcrypt) and by the model of the kernel's ioctls.
+    same after umount and mount.
+  QEMU has the key layer (the kernel's, with a test KEK in slot 13): the
+  card is encrypted (type 9E, /etc/.home-crypt), the passphrase screen
+  waits for Enter on the console.  Then /home is checked the way the
+  launcher's Settings > Storage > Check card does it: /etc/.fsck-boot,
+  the next start runs fsck (a running system has no memory hole for it).
+  The locked paths are tested on the PC (tests/diskcrypt).
 Exit status: the number of failures.
 """
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -85,9 +89,6 @@ def main():
 		      "/rescue is rwxrwxr-x group gui", r)
 		out("echo hello >/rescue/hello; sync")
 		check("hello" in out("cat /rescue/hello"), "a file on Rescue", r)
-		o = out("umount /dev/hd4; fsck -a /dev/hd4 >/tmp/f 2>&1; echo fsck=$?; grep -c zonesize /tmp/f; grep zonesize /tmp/f; grep MODIF /tmp/f", 600)
-		check("zonesize  =  4096" in o and "fsck=0" in o and "MODIFIED" not in o, "/home: 4 KB zones, clean (%s)"
-		      % " ".join(o.split())[-60:], r)
 		o = out("dd if=/dev/hd4 bs=1k skip=1 count=1 2>/dev/null | od -x | sed -n 2p")
 		check("4d5a" in o, "/home is MINIX V3 (magic 4d5a)", r)
 		o = out("mount /dev/hd4 /home; ls /home")
@@ -99,9 +100,21 @@ def main():
 		out("sync; umount /dev/hd4; mount /dev/hd4 /home", 300)
 		b = out("cksum /home/f40 /home/f6m /home/%s" % name, 300)
 		check(a == b and "f6m" in a and name in a, "40 KB, 6 MB (sparse) and a 60-character name read back", r)
-		o = out("umount /dev/hd4; fsck -a /dev/hd4 >/tmp/f 2>&1; echo fsck=$?; tail -3 /tmp/f", 600)
-		check("fsck=0" in o and "MODIFIED" not in o, "fsck after the files: clean (%s)" % " ".join(o.split())[-60:], r)
-		out("mount /dev/hd4 /home")
+		# fsck runs at a restart, not by hand (no memory hole for it, #399):
+		# the way Settings > Storage > Check card goes: the flag file
+		# /etc/.fsck-boot and a restart (/etc/rc runs /etc/fsckrun)
+		out("sync; >/etc/.fsck-boot; sync")
+		time.sleep(5)			# a late prompt must not split the typing
+		n = len(r.out)
+		r.send("reboot")
+		check(r.wait(b"The card was checked", 900) is not None, "the flag file: the next start checks the card", r)
+		txt = r.out[n:].decode(errors="replace")
+		check("zonesize  =  4096" in txt and "MODIFIED" not in txt and "bad inode" not in txt,
+		      "the check of /home: 4 KB zones, nothing to repair", r)
+		check(r.login(), "login after the check (the key opens /home by itself)", r)
+		o = r.output("mount | grep -c home; ls /home | tr '\\n' ' '; cksum /home/f40", 300)
+		check(o is not None and o.split()[0] == "1" and "f40" in o and "flipper" in o,
+		      "after the check: /home mounted, the files are there", r)
 	finally:
 		r.close()
 	print("HOMESETUP PASS" if fails == 0 else "HOMESETUP FAIL (%d)" % fails)
