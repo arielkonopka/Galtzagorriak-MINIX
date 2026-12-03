@@ -79,7 +79,7 @@
 # swap's, random at every boot: 2 x 32 B), which partitions are encrypted
 # and their state (dcrypt.c, 12 B), the disk's current minor (4 B), and
 # AES1's key pointer and flags (HAL; it keeps no copy of the key).
-kernel    168    14992  15160
+kernel    164    15000  15164
 # LCD frame by DMA (#498): kernel +8 B (the frame in flight: pointer, page,
 # busy = 8 B in the HAL; the ms timer table has a seventh client, MT_LCD).
 # No interrupt slot taken.
