@@ -10,7 +10,7 @@ SAN	:= -fsanitize=address,undefined \
 	   -fno-sanitize-recover=undefined
 CFLAGS	:= -std=gnu11 -O1 -g -Wall -Wno-format $(SAN)
 INC	:= -I$(L) -I$(L)/shim -I$(L)/subghz
-SRC	:= $(shell find $(L) -name '*.c')
+SRC	:= $(shell find $(L) -name '*.c' -not -path '*/reference/*')
 HDR	:= $(shell find $(L) -name '*.h')
 VEC	:= ../subghz/vectors
 B	:= build

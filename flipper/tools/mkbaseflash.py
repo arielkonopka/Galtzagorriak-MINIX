@@ -6,10 +6,11 @@ Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--limit=KB] [
 
 --limit=KB: the programs' texts may take at most KB (page by page); more is
 an error.  Without it, DFU would write over CPU2's flash (the stack's
-start, SFSA, depends on the stack installed: BLE full leaves 424 KB).
+start, SFSA, depends on the stack installed: BLE full leaves 456 KB).
 
 out.bin is system.bin padded to REGION_OFFSET (the installed region, which
-starts after the 172 KB system image and the 116 KB of the shared libraries,
+starts after the 172 KB of atea and the system image and the 100 KB of the
+shared libraries,
 libc and libfuri + libapp, R2b.9, on every layout; system.bin = minix.bin,
 which carries them), then the
 region in the format of src/mm/finst.c:

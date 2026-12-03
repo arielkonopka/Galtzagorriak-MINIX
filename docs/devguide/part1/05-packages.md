@@ -12,7 +12,7 @@ directory:
 
 | File | Contents |
 |---|---|
-| `CONTROL/control` | `Package:`, `Version:`, `Depends:` (comma or space separated names), `Description:`, `Abi:` (written by `mkpkg.py` from the programs' headers, or `any`), optionally `Os:`, `Flash: yes`, `Timers: yes`, `Notify:`, `DeskMode: yes` (chapter 6) and `Icon:` (chapter 4) |
+| `CONTROL/control` | `Package:`, `Version:`, `Depends:` (comma or space separated names), `Description:`, `Abi:` (written by `mkpkg.py` from the programs' headers, or `any`), optionally `Os:`, `Flash: required|preferred|yes|no`, `Timers: yes`, `Notify:`, `DeskMode: yes` (chapter 6) and `Icon:` (chapter 4) |
 | `CONTROL/postinst` | optional `sh` script, run after the files are installed |
 | `CONTROL/prerm` | optional `sh` script, run before the files are removed |
 
@@ -33,8 +33,14 @@ python3 -I flipper/tools/mkpkg.py -n tally -v 1.0 -o out \
 
 File modes: 755 for files in a `bin` directory, 644 otherwise; `,MODE` after the source path
 sets one explicitly (`,4755` for a set-uid program, which is then owned by root). Other files are
-owned by `bin`. `--flash` writes `Flash: yes` (install the programs into flash, as `pkg install --flash`
-does); `--timers`, `--notify alarm|reminder|info` and `--deskmode` write the permission fields
+owned by `bin`. `--flash` writes `Flash: yes` (the same as `preferred`: install the programs into flash if
+there is room, as `pkg install --flash` does), `--flash-required` writes `Flash: required` (the
+program cannot run from RAM, for example because its code is larger than the RAM it can get:
+`pkg install` refuses the package when it does not fit the flash) and `--flash-no` writes
+`Flash: no` (never into flash). Programs that go into flash are listed in `/etc/flashset` and
+are put back after a system update. Without the run-time text cache (gone 2026-12-02) a program
+that is not in flash keeps its code in RAM, cannot be swapped or parked and is not shared between
+copies: say `Flash:` for an app that parks or is larger than about 20 KB; `--timers`, `--notify alarm|reminder|info` and `--deskmode` write the permission fields
 of chapter 6; `-i ICON` writes `Icon:` (the launcher icon, chapter 4.4; the `postinst` still
 puts it into the `/etc/apps` line). Planned fields:
 `Blocks:` (the swappable-memory budget, spec 12h, task T20) and `Background:` (spec 12d)

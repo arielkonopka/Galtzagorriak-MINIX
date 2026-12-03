@@ -89,9 +89,9 @@ int main(void)
 					 * since the guard is 4 pages (it
 					 * left 28 KB of cache with 16) */
   T(rd_check(&m, m2.sha, 100540, "2.0.0") == RD_OK);
-  m.addr = 0x08048000 + 0xA000 + 0x4000;	/* no 32 KB left for programs */
+  m.addr = 0x08044000 + 0xA000 + 0x4000;	/* no 32 KB left for programs */
   T(rd_check(&m, m2.sha, 100540, "2.0.0") == RD_ESLOTLOW);
-  m.addr = 0x08048000 + 0xA000 + 0x4000 + 0x8000;	/* just enough */
+  m.addr = 0x08044000 + 0xA000 + 0x4000 + 0x8000;	/* just enough */
   T(rd_check(&m, m2.sha, 100540, "2.0.0") == RD_OK);
   m.addr = 0x08030000;			/* over libc */
   T(rd_check(&m, m2.sha, 100540, "2.0.0") == RD_ESLOTLOW);
@@ -104,7 +104,7 @@ int main(void)
   /* layout, no slot: as R2b.1 today (stock light stack) */
   T(rd_layout(0x080D7000, 0, &l) == 0);
   T(l.guard == 0x080D3000);
-  T(l.inst == 0x08048000 && l.inst_end == l.guard);	/* no cache */
+  T(l.inst == 0x08044000 && l.inst_end == l.guard);	/* no cache */
   /* slot below the guard: installs stop there */
   T(rd_layout(0x080D7000, 0x080D0000, &l) == 0 && l.inst_end == 0x080D0000);
   /* slot for BLE + Zigbee: installs stop there (pkg install --flash) */
@@ -118,14 +118,14 @@ int main(void)
   T(rd_dead(&l, 0x0807C000, 0x1000) && rd_dead(&l, 0x0807A000, 0x2000));
   T(!rd_dead(&l, 0x0807A000, 0x1000));
   /* a big stack: the programs get what is left */
-  T(rd_layout(0x08048000 + 0xA000 + 0x4000 + 0x8000, 0, &l) == 0);
-  T(l.inst_end == 0x0805A000);
-  T(rd_layout(0x08048000 + 0xA000 + 0x4000, 0, &l) == 0
-					&& l.inst_end == 0x08052000);
-  T(rd_layout(0x08048000 + 0xA000 + 0x3000, 0, &l) == -1);
+  T(rd_layout(0x08044000 + 0xA000 + 0x4000 + 0x8000, 0, &l) == 0);
+  T(l.inst_end == 0x08056000);
+  T(rd_layout(0x08044000 + 0xA000 + 0x4000, 0, &l) == 0
+					&& l.inst_end == 0x0804E000);
+  T(rd_layout(0x08044000 + 0xA000 + 0x3000, 0, &l) == -1);
   T(rd_layout(0x08200000, 0, &l) == -1);
   /* a slot below the reserved pages never gives them away */
-  T(rd_layout(0x080D7000, 0x08049000, &l) == 0 && l.inst_end == 0x08052000);
+  T(rd_layout(0x080D7000, 0x08045000, &l) == 0 && l.inst_end == 0x0804E000);
 
   for (n = 0; n < RD_NERR; n++) T(rd_err(n)[0] != '?');
   T(rd_err(-1)[0] == '?');

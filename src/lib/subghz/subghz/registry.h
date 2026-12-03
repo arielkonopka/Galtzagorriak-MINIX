@@ -43,6 +43,9 @@ const SubGhzProtocol* subghz_protocol_registry_get_by_index(
  */
 size_t subghz_protocol_registry_count(const SubGhzProtocolRegistry* protocol_registry);
 
+/** Set before calling a protocol's decoder or encoder alloc. */
+extern const SubGhzProtocol* subghz_alloc_protocol;
+
 #ifdef __cplusplus
 }
 #endif

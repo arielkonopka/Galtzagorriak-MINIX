@@ -2,7 +2,7 @@
  * R2b.9).
  *
  * One copy of the C library's code runs in place from a fixed flash
- * address, right after the 172 KB system image; minix.bin carries it.  It
+ * address, right after the 172 KB of atea and the system image; minix.bin carries it.  It
  * starts with this header and the entry table: one word per exported
  * function, the function's address.  The table's order is frozen for an ABI
  * (flipper/libc.exports, append only): a program calls slot n through a
@@ -31,11 +31,17 @@
 #define _MINIX_SHLIBC_H
 
 #ifdef BOARD_FLIPPER
-#define SHLIBC_BASE	0x0802B000UL	/* FLASH_BASE + 172 KB */
+#define SHLIBC_BASE	0x0802B000UL	/* FLASH_BASE + 172 KB: 16 KB
+					 * for atea (#572), then the
+					 * 156 KB system image */
 #else
 #define SHLIBC_BASE	0x0002B000UL	/* QEMU: flash at 0 */
 #endif
-/* The slot table (ABI 4): SHLIB_NSLOT library slots, one after the other
+/* The slot table (ABI 4; the sizes are those of ABI 5, 2026-12-02: the
+ * slack of the system image, libfuri and libble went to the installed
+ * programs, which started 32 KB lower; ABI 6, 2026-12-03: all slots 16 KB higher
+ * again, the room in front is the updater atea's, #572, so the programs
+ * keep 16 of those 32 KB; they start at SHLIB_END): SHLIB_NSLOT library slots, one after the other
  * from SHLIBC_BASE.  Slot n's header is at SHLIB_BASE(n); a program names
  * the build id of every library it uses in the long a.out header, word n
  * (hdr.a_tbase slot 0, a_dbase 1, a_trsize 2, a_drsize 3; 0: not used);
@@ -47,16 +53,16 @@
 #define SHLIBC_MAX	0x9000UL	/* 36 KB */
 #define SHLIBC_MAGIC	0x434C5A47UL	/* "GZLC" */
 #define SHFURI_BASE	(SHLIBC_BASE + SHLIBC_MAX)	/* + 208 KB */
-#define SHFURI_MAX	0xE000UL	/* 56 KB */
+#define SHFURI_MAX	0xD000UL	/* 52 KB */
 #define SHFURI_MAGIC	0x464C5A47UL	/* "GZLF" */
-#define SHBLE_BASE	(SHFURI_BASE + SHFURI_MAX)	/* + 264 KB */
-#define SHBLE_MAX	0x4000UL	/* 16 KB: libble, the BLE code the
+#define SHBLE_BASE	(SHFURI_BASE + SHFURI_MAX)	/* + 260 KB */
+#define SHBLE_MAX	0x1000UL	/* 4 KB: libble, the BLE code the
 					 * BLE programs share */
 #define SHBLE_MAGIC	0x424C5A47UL	/* "GZLB" */
-#define SHGUI_BASE	(SHBLE_BASE + SHBLE_MAX)	/* + 280 KB */
+#define SHGUI_BASE	(SHBLE_BASE + SHBLE_MAX)	/* + 264 KB */
 #define SHGUI_MAX	0x2000UL	/* 8 KB */
 #define SHGUI_MAGIC	0x474C5A47UL	/* "GZLG" */
-#define SHLIB_END	(SHGUI_BASE + SHGUI_MAX)	/* + 288 KB */
+#define SHLIB_END	(SHGUI_BASE + SHGUI_MAX)	/* + 272 KB */
 
 #define SHLIB_BASE(n)	((n) == 0 ? SHLIBC_BASE : (n) == 1 ? SHFURI_BASE \
 			 : (n) == 2 ? SHBLE_BASE : SHGUI_BASE)

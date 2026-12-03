@@ -76,3 +76,44 @@ protocol and key in decode.txt, encode -> decode round trips for 56
 protocols, 2 million random durations through all decoders.  In QEMU:
 `tools/nattest.py subghz`.  Updating to a newer Unleashed: copy the files
 listed above, `cmp` shows what moved, rerun both.
+
+Table protocols (sgtab/, ours, GPLv3)
+-------------------------------------
+
+The simple fixed-code protocols are no longer C files of their own: each
+is a description in sgtab/protocols.sgt (timings, decoder states, the
+frame it sends, the lines it shows), compiled by flipper/tools/sgtabc.py
+into byte programs (sgtab/sgtab_gen.c, committed; the build does not run
+Python) and run by one engine, sgtab/sgtab.c.  The programs hold no
+pointers, so they stay in flash: one shared pair of vtables, a 48-byte
+decoder state instead of ~100, and per protocol about 280 bytes of code
+instead of ~1 KB.  Names, Bit/Key/TE lines and .sub files are unchanged.
+
+  sgtab/protocols.sgt           the descriptions (its header documents the
+                                language: Python syntax, read with ast,
+                                never executed)
+  sgtab/sgtab.c, sgtab.h        the engine and its byte codes
+  subghz/reference/*            the original C files of the migrated
+                                protocols, byte for byte as before; host
+                                tests only, never linked on the Flipper
+  subghz/protocols/<name>.h     what remains of a migrated protocol: its
+                                NAME and subghz_protocol_<name>, now the
+                                table entry
+
+After changing protocols.sgt: `python3 flipper/tools/sgtabc.py` rewrites
+sgtab_gen.c/.h.  `make -C flipper/tests/subghz sgdiff` builds the test
+twice, once with the reference C files and once with the table, feeds
+both the same pulses (every encoder's frames with jitter, scaling, drops,
+merges, noise; then every boundary value of every timing condition, from
+`sgtabc.py --edges`) and every key file variant, and requires the two
+traces (packets, hashes, text, saved keys, transmitted pulses) to be
+byte for byte the same.  Quirks of the originals are kept on purpose.
+
+First batch (22): Nice FLO, Gate TX, Ansonic, Linear, Elplast, Doitrand,
+Feron, Bett, Clemsa, Holtek, Hormann, Honeywell WDB, Mastercode,
+Marantec24, Treadmill37, Nero Sketch, KeyFinder, KeyFinder2, Faac TM,
+Holtek HT12X, SMC5326, Legrand.  On the Flipper `subghz` went from
+136900 to 127972 bytes of text (-8.9 KB flash) and from 9636 to 7892
+bytes of data (-1.7 KB RAM), and the decoders' heap states shrank too.
+The rolling and crypto protocols (KeeLoq, Nice Flor-S, Security+, ...)
+stay C code.

@@ -898,6 +898,18 @@ are a local-agent check):
   libc-heavy command (each libc call is a stub and a load from flash),
   free flash after `make base-flash`.
 
+ABI 6 (2026-12-03, the user's choice in #110): every slot 16 KB higher than in ABI 5 - libc
+0x0802B000, libfuri + libapp 0x08034000, libble 0x08041000, libgui 0x08042000, installed
+region from 0x08044000 (400 KB of programs with BLE full).  The system image keeps its limit
+of 156 KB (`mkflash.py --sys-max`); the 16 KB between are atea's, which #572 links at
+0x08000000 with the system from 0x08004000.  Until then the system image starts at
+0x08000000 and the 16 KB before the libc are empty.
+
+ABI 5 (2026-12-02): the same four slots, moved and resized - system image 156 KB, libc
+0x08027000 (36 KB), libfuri + libapp 0x08030000 (52 KB), libble 0x0803D000 (4 KB), libgui
+0x0803E000 (8 KB), installed region from 0x08040000 (416 KB of programs with BLE full).  The
+addresses below are those of ABI 4.
+
 R2b.9 part 3, the library table (ABI 4, flash savings, 2026-11-28): four slots in
 `<minix/shlibc.h>` - 0 libc (0x0802B000, 36 KB since part 4; it was 0x0802C000, 32 KB), 1 libfuri + libapp (0x08034000, 56 KB),
 2 libble (0x08042000, 16 KB), 3 libgui (0x08046000, 8 KB) - end at 0x08048000, where the
