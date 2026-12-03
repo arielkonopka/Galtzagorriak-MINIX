@@ -160,7 +160,7 @@ struct kstack {
 /* Swap to the SD card (Phase 12, R12.28).  MMSWAPON and MMSWAPRES are the
  * spec's svrctl() names; here they are MEMINFO requests like the above. */
 #define MI_SWAPON	7	/* root: m1_i1 the partition (0: off), m1_i3
-			 * SW_PLAIN or SW_CRYPT (12b, not yet: ENOSYS) */
+			 * SW_PLAIN or SW_CRYPT (#584: a 0x9F partition) */
 #define MMSWAPON	MI_SWAPON
 #define MI_SWAPRES	8	/* root: m1_i1 the idle reserve, KB (0: off) */
 #define MMSWAPRES	MI_SWAPRES

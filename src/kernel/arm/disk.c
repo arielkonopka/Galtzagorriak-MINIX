@@ -190,16 +190,16 @@ unsigned long *done;		/* bytes moved */
 	rel = sector - w_dv->dv_base;
 	e = OK;
 	if (opcode == DEV_WRITE) {
-		e = dc_sectors(w_minor, 1, rel, (u8_t *) user_phys,
+		e = dc_sectors(w_minor, 1, rel, w_dv->dv_base, (u8_t *) user_phys,
 						count >> SECTOR_SHIFT);
 		r = e != OK ? -1 : hal_disk_write(sector, (void *) user_phys,
 						count >> SECTOR_SHIFT);
-		if (e == OK) e = dc_sectors(w_minor, 0, rel,
+		if (e == OK) e = dc_sectors(w_minor, 0, rel, w_dv->dv_base,
 				(u8_t *) user_phys, count >> SECTOR_SHIFT);
 	} else {
 		r = hal_disk_read(sector, (void *) user_phys,
 						count >> SECTOR_SHIFT);
-		if (r == 0) e = dc_sectors(w_minor, 0, rel,
+		if (r == 0) e = dc_sectors(w_minor, 0, rel, w_dv->dv_base,
 				(u8_t *) user_phys, count >> SECTOR_SHIFT);
 		if ((r != 0 || e != OK) && dc_crypted(w_minor))
 			memset((void *) user_phys, 0, count);	/* no ciphertext */

@@ -15,7 +15,8 @@ the MBR, as /etc/setup will:
          DCIOCNEWKEY (slot 0: a new KEK, QEMU's 13), DC_OPEN, mkfs -3,
          a file with a marker; DCIOCREWRAP; DCIOCUNWRAP while open EEXIST
   host:  the key-check sector says GZDC; the marker is nowhere on hd4
-  boot 3: rc opens /home by itself (the device KEK): the file is there
+  boot 3: rc opens /home by itself (the device KEK): the file is there;
+         swapon /dev/hd3 crypt (MM takes type 9F), and says crypt
   boot 4, the key storage lost (disk.img.nokek): DC_LOCKED, I/O
          EKEYLOCKED, and hd4 unchanged after rc's fsck and mount
   boot 5, lost again: DCIOCUNWRAP with a wrong passphrase KEK: EACCES;
@@ -222,6 +223,12 @@ def main():
 			"boot: rc mounted /home by itself")
 		out = (r.output("grep -c %s /home/mark" % MARK, 30) or b"").decode()
 		check("200" in out, "the file reads back (%s)" % out.strip())
+		check(r.sh("swapon /dev/hd3 crypt", 30) == 0,
+			"swapon /dev/hd3 crypt (type 9F)")
+		out = (r.output("swapon", 30) or b"").decode(errors="replace")
+		check("crypt" in out, "swapon says crypt: %s" % out.strip()
+			.replace("\r\n", " | "))
+		check(r.sh("swapon off", 30) == 0, "swapon off")
 		stop(r)
 		after = digest(img, h4, n4)
 

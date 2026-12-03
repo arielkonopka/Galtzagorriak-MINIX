@@ -4,6 +4,6 @@ _PROTOTYPE( void dc_ptype, (int minor, int sysind, struct device *dv)	);
 _PROTOTYPE( int dc_crypted, (int minor)					);
 _PROTOTYPE( int dc_gate, (int minor)					);
 _PROTOTYPE( int dc_sectors, (int minor, int enc, unsigned long rel,
-					u8_t *buf, unsigned n)		);
+			unsigned long base, u8_t *buf, unsigned n)	);
 _PROTOTYPE( void dc_open, (int minor, struct device *dv)		);
 _PROTOTYPE( int dc_ioctl, (message *m_ptr, int minor, struct device *dv) );
