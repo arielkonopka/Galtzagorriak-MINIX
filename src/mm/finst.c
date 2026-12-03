@@ -5,7 +5,7 @@
  * into internal flash once, at install time, and every exec of that file
  * runs it in place from there - no RAM for text, no run-time flash write.
  *
- * Region (hal_flash_layout(): from 0x08040000, after the shared libraries, up to
+ * Region (hal_flash_layout(): from 0x08044000, after the shared libraries, up to
  * the margin below CPU2's flash):
  *   page 0, 1	directories, ping-pong: header (8 bytes)
  *		magic, generation; then 63 records of 64 bytes, each written

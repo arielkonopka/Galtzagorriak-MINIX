@@ -62,7 +62,8 @@ kernel, the servers and cached user text are in flash and are free, within the f
 below.
 
 **0.2 Flash limits.**
-- The system image (kernel, MM, FS, INIT) must stay under **156 KB** (ABI 5, 2026-12-02: it uses 148 KB, and the 16 KB it did not
+- The system image (kernel, MM, FS, INIT) must stay under **156 KB** (ABI 6, 2026-12-03: the libraries start at 172 KB, and the 16 KB
+  in front of the system image are for the updater atea, #572; ABI 5, 2026-12-02: it uses 148 KB, and the 16 KB it did not
   use went to the installed programs; before that 172 KB; 128 KB at first, 192 KB
   from Phase 2b to fit the drivers of Phases 4b–15, 176 KB and then 172 KB with the flash savings
   of 2026-11-28, which gave the unused room to the shared libraries; the build fails above it).

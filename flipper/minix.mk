@@ -98,7 +98,7 @@ $(MB)/user/crtso.o: $(MROOT)/src/lib/arm/rts/crtso.S
 
 # The shared C library in flash (spec Phase 2b, R2b.9; <minix/shlibc.h>,
 # tools/mkshlibc.py).  The libc-pic objects are linked once, at
-# SHLIBC_BASE (after the 156 KB system image, in minix.bin), and programs
+# SHLIBC_BASE (after the 172 KB of atea and the system image, in minix.bin), and programs
 # call them through 12-byte stubs and the entry table, whose order is
 # frozen in libc.exports (append only; spec J.3).  Members whose
 # per-process data is big (password and group files, mtab, crypt,
@@ -114,7 +114,7 @@ SHB	:= $(MB)/shble
 # GUI program (GUIPROGS) as it did.
 GUI_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/cmd/gui/gui.o)
 BLE_LINK := $(if $(filter 1,$(SHLIBC)),,$(MB)/blescan/blescan.o)
-SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x08027000,0x00027000)
+SHLIBC_BASE := $(if $(filter flipper,$(BOARD)),0x0802B000,0x0002B000)
 SHLIBC_STATIC := getgrent getpwent mtab crypt misc ext_comp \
 	   getttyent ctermid cuserid getlogin getpass popen fsversion \
 	   setlocale localeconv regexp regsub printk difftime hypot \
@@ -289,36 +289,38 @@ $(MB)/.init-$(INIT):
 $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$(INIT)
 	$(call link_server,init,$(MB)/fs.elf)
 
-# The system image (156 KB at most), then the library slots of
-# <minix/shlibc.h> (ABI 5): the shared libc at 156 KB (SHLIBC_BASE, 36 KB at most),
-# libfuri + libapp at 192 KB (SHFURI_BASE, 52 KB at most), libble at 244 KB
-# (SHBLE_BASE, 4 KB at most, the BLE programs' shared code) and libgui
-# at 248 KB (SHGUI_BASE, 8 KB at most); the installed programs start at
-# 256 KB (hal_flash_layout(), R2b.1).
+# The system image (156 KB at most, --sys-max; the 16 KB up to 172 KB are
+# for the updater atea, which #572 puts in front of it), then the library
+# slots of <minix/shlibc.h> (ABI 6): the shared libc at 172 KB (SHLIBC_BASE,
+# 36 KB at most), libfuri + libapp at 208 KB (SHFURI_BASE, 52 KB at most),
+# libble at 260 KB (SHBLE_BASE, 4 KB at most, the BLE programs' shared code)
+# and libgui at 264 KB (SHGUI_BASE, 8 KB at most); the installed programs
+# start at 272 KB (hal_flash_layout(), R2b.1).
 $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
 		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin \
 		 $(SHB)/ble.bin $(SHG)/gui.bin
-	python3 -I tools/mkflash.py --libc=0x27000,$(SHL)/libc.bin \
-	   --lib=0x30000,$(SHF)/furi.bin --lib=0x3D000,$(SHB)/ble.bin \
-	   --lib=0x3E000,$(SHG)/gui.bin \
+	python3 -I tools/mkflash.py --sys-max=0x27000 --libc=0x2B000,$(SHL)/libc.bin \
+	   --lib=0x34000,$(SHF)/furi.bin --lib=0x41000,$(SHB)/ble.bin \
+	   --lib=0x42000,$(SHG)/gui.bin \
 	   $(OBJCOPY) $(NM) $@ $(filter %.elf,$^)
-	@test $$(stat -c %s $@) -le 294912 || \
-	   { echo "$@ is over 256 KB: it would overlap the installed programs"; \
+	@test $$(stat -c %s $@) -le 278528 || \
+	   { echo "$@ is over 272 KB: it would overlap the installed programs"; \
 	     touch -d @0 $@; exit 1; }
 
 # make base-flash: minix-base.bin = minix.bin with the programs used at boot
 # and login built into the installed region (R2b.6, tools/mkbaseflash.py).
 # Flash it with DFU like minix.bin, together with the base package or card
 # of the same build; /etc/rc binds them at the next boot (pkg bind).
-BASE_FLASH := sh launcher getty login cat pkg update mount printroot \
-	      test rfid fsck
+BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
+# printroot and test left the set with ABI 6 (2026-12-03, 8 KB): printroot
+# runs once in /etc/rc, and sh has test and [ built in since #529.
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set must fit the installed region with BLE full: 416 KB of
-# programs (456 KB less the directories and the settings image; the 32 KB
-# of the run-time text cache and the 32 KB of ABI 5 went to the region,
-# 2026-12-02), checked by
+# whole set must fit the installed region with BLE full: 400 KB of
+# programs (440 KB less the directories and the settings image; the 32 KB
+# of the run-time text cache and 16 of the 32 KB of ABI 5 went to the
+# region, the other 16 KB are atea's since ABI 6, 2026-12-03), checked by
 # mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
 # nfc (the user's decision 2026-12-02): 36 KB of text; from RAM it left
@@ -327,14 +329,14 @@ BASE_FLASH += nfc
 # infrared (the user's decision 2026-12-02, with the room of ABI 5): 24 KB
 # of text that took RAM while it ran.
 BASE_FLASH += infrared
-BASE_FLASH_KB := 416
+BASE_FLASH_KB := 400
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
 # place, instead of from RAM.
 $(MB)/minix-base.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		      tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
-	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x40000 \
+	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x44000 \
 	   --limit=$(BASE_FLASH_KB) \
 	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%)
 
@@ -345,7 +347,7 @@ $(MB)/minix-base.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 $(MB)/minix-m2.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		    $(MB)/bin/m2test tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
-	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x40000 \
+	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x44000 \
 	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%) $(MB)/bin/m2test
 
 # The default settings image (spec L.2): /etc as built, read-only, 32 KB;
@@ -1127,7 +1129,7 @@ libapp: $(MB)/libapp.a
 # what they reach is linked (--gc-sections).  Its per-process data (the
 # furi area) follows the libc area in the data of the programs that use
 # it (FURIPROGS, ld/user-shfuri.ld); the others do not carry it.
-SHFURI_BASE := $(if $(filter flipper,$(BOARD)),0x08030000,0x00030000)
+SHFURI_BASE := $(if $(filter flipper,$(BOARD)),0x08034000,0x00034000)
 SHFURI_LIBOBJ := $(FURI_OBJ) $(FURI_GUI_OBJ) $(APP_OBJ)
 $(SHF)/tab.S: furi.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
 	@mkdir -p $(dir $@)
@@ -1155,7 +1157,7 @@ shfuri: $(SHF)/furi.bin
 # code the BLE programs share; so far the scanner core (src/lib/blescan),
 # the HCI parser and tracker kinds.  It sits on the libc, and libgui's area
 # follows its area, so a BLE app with a screen uses both.
-SHBLE_BASE := $(if $(filter flipper,$(BOARD)),0x0803D000,0x0003D000)
+SHBLE_BASE := $(if $(filter flipper,$(BOARD)),0x08041000,0x00041000)
 $(SHB)/tab.S: ble.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkshlibc.py tab $< $@ --ble
@@ -1185,7 +1187,7 @@ shble: $(SHB)/ble.bin
 # libble's (used or not: libble's is small), the furi library's sits at the
 # libble's place, so a program uses the furi library or the others
 # (elf2mnx.py checks the offsets).
-SHGUI_BASE := $(if $(filter flipper,$(BOARD)),0x0803E000,0x0003E000)
+SHGUI_BASE := $(if $(filter flipper,$(BOARD)),0x08042000,0x00042000)
 $(SHG)/tab.S: gui.exports tools/mkshlibc.py $(MROOT)/include/minix/gzversion.h
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkshlibc.py tab $< $@ --gui
@@ -1787,7 +1789,7 @@ card: $(MB)/card.img
 # in flash as on the Flipper (hal/qemu/board.c copies it in at power-on).
 disk: $(MB)/disk.img $(if $(filter qemu,$(BOARD)),$(MB)/minix-seed.bin)
 $(MB)/minix-seed.bin: $(MB)/minix-base.bin
-	python3 -I -c "import sys; open(sys.argv[2], 'wb').write(open(sys.argv[1], 'rb').read()[0x40000:])" $< $@
+	python3 -I -c "import sys; open(sys.argv[2], 'wb').write(open(sys.argv[1], 'rb').read()[0x44000:])" $< $@
 minix: $(MB)/minix.bin
 libc: $(MB)/libc.a
 
