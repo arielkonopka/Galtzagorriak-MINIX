@@ -57,7 +57,7 @@ struct srow {			/* const, in flash */
 extern short sg_val[SG_ROWS];
 
 /* The groups (groups.c): their number, name, title and rows; the call. */
-#define SG_N		9
+#define SG_N		10
 const char *sg_name(int g);
 const char *sg_title(int g);
 const struct srow *sg_rows(int g, int *n);
@@ -85,8 +85,9 @@ int region_fn(int op, int row, void *buf);
 int about_fn(int op, int row, void *buf);
 int bluetooth_fn(int op, int row, void *buf);
 int usb_fn(int op, int row, void *buf);
+int storage_fn(int op, int row, void *buf);
 extern const struct srow display_rows[], sound_rows[], led_rows[],
 	time_rows[], power_rows[], region_rows[], about_rows[], bluetooth_rows[],
-	usb_rows[];
+	usb_rows[], storage_rows[];
 
 #endif

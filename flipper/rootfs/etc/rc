@@ -60,8 +60,9 @@ test -f /etc/.rescue && {
 homefs="$home /home"
 test -f /etc/.setup-done && . /etc/homeopen
 # "sh /etc/fsckboot" asked for a full check and repair, now, with nothing
-# else running: /etc/fsckrun does it and restarts (issue #399).
-test -f /etc/.fsck-boot && test -f /etc/.setup-done && . /etc/fsckrun
+# else running: fsckrun does it and restarts (issue #399; old cards: /rom).
+f=/etc/fsckrun; test -f $f || f=/rom$f
+test -f /etc/.fsck-boot && test -f /etc/.setup-done && . $f
 # Short top-level commands: sh's string space is small (a whole compound is
 # parsed at once).
 rm -f /tmp/fsck.log
