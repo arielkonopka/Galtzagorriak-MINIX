@@ -1,5 +1,9 @@
 #include "registry.h"
 
+/* The protocol whose decoder or encoder alloc runs (receiver.c,
+ * transmitter.c): the table protocols (sgtab) share one alloc. */
+const SubGhzProtocol* subghz_alloc_protocol;
+
 const SubGhzProtocol* subghz_protocol_registry_get_by_name(
     const SubGhzProtocolRegistry* protocol_registry,
     const char* name) {
