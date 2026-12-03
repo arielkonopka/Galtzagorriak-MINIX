@@ -15,7 +15,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 	   spectest pmstattest tztest
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
-     run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
+     run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
      run-tartest run-testtest run-diskcrypt run-mkpart
 
@@ -144,6 +144,11 @@ run-t2tpwd:
 
 run-gzsig:
 	$(MAKE) -C $(MROOT)/flipper/tests/gzsig test STEP=3
+
+# atea (T33b): the boot stage core against a flash that loses power at every
+# erase and double-word write (every 37th cut point here, all with STEP=1).
+run-atea:
+	$(MAKE) -C $(MROOT)/flipper/tests/atea test STEP=37
 
 # test(1) (src/commands/simple/test.c, #118): the POSIX file tests.
 run-testcmd: $(B)/testcmd testcmd.sh

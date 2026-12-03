@@ -55,7 +55,7 @@ TAG = 0x80000000		# a handle on the second storage, "Rescue" (#584)
 RESCUE = None		# --rescue: the second storage's folder on the PC
 FMT_FILE, FMT_DIR = 0x3000, 0x3001
 PR_NAME, PR_SIZE, PR_PARENT, PR_FORMAT = 0xDC07, 0xDC04, 0xDC0B, 0xDC02
-FRAME, F_CANCEL, F_EVENT, F_HANGUP = 1024, 0xFFFF, 0x8000, 0
+FRAME, F_CANCEL, F_EVENT, F_HANGUP, F_END = 1024, 0xFFFF, 0x8000, 0, 0x4000
 
 EXAMPLE = b"Filetype: Flipper SubGhz Key File\nVersion: 1\n" \
 	b"Frequency: 433920000\nPreset: FuriHalSubGhzPresetOok650Async\n" \
@@ -74,6 +74,8 @@ class Link:
 		self.rd, self.wr, self.closer = rd, wr, closer
 		self.bulk = b""
 		self.events = []
+		self.got = 0		# bulk IN bytes taken from the stream
+		self.ends = []		# stream offsets where a frame had F_END
 
 	def send(self, data):
 		for i in range(0, len(data), FRAME):
@@ -97,9 +99,14 @@ class Link:
 		if h & F_EVENT:
 			self.events.append(self._exact(h & ~F_EVENT))
 		else:
+			end = h & F_END
+			h &= ~F_END
 			if h == 0 or h > FRAME:
 				raise AssertionError("bad frame header %#x" % h)
 			self.bulk += self._exact(h)
+			self.got += h
+			if end:
+				self.ends.append(self.got)
 
 	def container(self):
 		while len(self.bulk) < 12:
@@ -109,6 +116,13 @@ class Link:
 		while len(self.bulk) < n:
 			self._frame()
 		c, self.bulk = self.bulk[:n], self.bulk[n:]
+		# T29b: the USB side ends a bulk transfer (short packet or zero
+		# length packet) where the frame says so: exactly at the end of
+		# each container, nowhere else
+		end = self.got - len(self.bulk)
+		assert self.ends and self.ends[0] == end, \
+			"F_END at %r, the container ends at %d" % (self.ends, end)
+		self.ends.pop(0)
 		return c
 
 	def close(self):

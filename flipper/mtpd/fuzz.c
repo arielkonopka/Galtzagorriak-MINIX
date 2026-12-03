@@ -56,7 +56,7 @@ ssize_t fz_write(int fd, const void *buf, size_t n)
 		outhdr[outstate++] = p[i];
 		if (outstate < 2) continue;
 		outstate = 0;
-		f = (outhdr[0] | outhdr[1] << 8) & 0x7FFF;
+		f = (outhdr[0] | outhdr[1] << 8) & 0x3FFF;	/* F_EVENT, F_END off */
 		if (f == 0 || f > 1024) abort();	/* a broken frame */
 		outleft = f;
 	}

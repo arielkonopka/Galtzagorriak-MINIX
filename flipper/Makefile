@@ -87,6 +87,8 @@ dhttest:
 
 # gzsig on the PC (spec RS.4, ACS.1): SHA-512, Ed25519 and the update-file
 # check against RFC 8032 vectors and the bad files of tools/updatetest.py.
+ateatest:
+	$(MAKE) -C tests/atea test
 gzsigtest:
 	$(MAKE) -C tests/gzsig test
 

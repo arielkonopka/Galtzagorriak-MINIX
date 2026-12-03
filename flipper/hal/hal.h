@@ -227,6 +227,9 @@ void hal_cpu2_ecc_recover(void);
  * in a backup register (K.7 Sound). */
 int hal_vol_default(void);
 void hal_vol_default_set(int v);
+/* T33b: atea's state word (backup register BKP9R, flipper/atea/atea.h):
+ * bits in set are turned on, bits in clr off; returns the word. */
+uint32_t hal_atea(uint32_t set, uint32_t clr);
 /* The buttons' interrupts (EXTI, T14b): hal_btn_irq(0, 1, ...) are the
  * NVIC lines, -1 after the last (none: the kernel samples on its tick).
  * hal_btn_arm(1): an interrupt at the next edge of any button; (0): none. */
@@ -410,18 +413,30 @@ int hal_aes_loadslot(int slot);
 void hal_aes_unloadslot(int slot);
 int hal_aes_kw_wrap(const uint8_t *in, unsigned n, uint8_t *out);	/* RFC 3394 */
 int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
-#ifdef BOARD_QEMU
-/* The MTP test line (spec R10.4, T29a), QEMU only: CMSDK UART1, QEMU's
- * second -serial, raw bytes for mtpd's stream transport (/dev/mtpline,
- * kernel/arm/mtpline.c).  Not on the Flipper (USB is its MTP, T29b).
+/* The MTP line (spec R10.4, T29a/T29b): /dev/mtpline, kernel/arm/mtpline.c,
+ * mtpd's framed stream (mtpd/mtpfd.c).  QEMU: CMSDK UART1, QEMU's second
+ * -serial, raw bytes, tools/mtphost.py on the other end.  Flipper: the USB
+ * MTP interface (hal/flipper/usb.c), which makes the frames itself.
  * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
- * interrupt on/off (off also clears a pending one). */
+ * interrupt on/off (QEMU; also clears a pending one); hal_line_write():
+ * as many of the n bytes as can go now (QEMU: all); hal_line_room(): a
+ * hal_line_write() takes bytes (the Flipper's packet buffer is free);
+ * hal_line_open(): a new opener, forget a half written frame;
+ * line_event() (the kernel's, interrupt level): bytes have arrived, or
+ * room for writing, or the host is gone. */
+/* "USB files" (#572): on 1 enumerates again with the MTP interface, 0
+ * without it (a short disconnect when it changes); < 0 only reads.
+ * Returns the state. */
+int hal_usb_files(int on);
 void hal_line_init(void);
-int hal_line_irq(void);
+int hal_line_irq(void);			/* -1: none of its own */
 int hal_line_getc(void);
-void hal_line_putc(int c);
+int hal_line_avail(void);		/* Flipper: getc would give a byte */
+int hal_line_write(const uint8_t *p, unsigned n);
+int hal_line_room(void);
+void hal_line_open(void);
 void hal_line_rx_irq(int on);
-#endif
+void line_event(void);
 
 /* Block storage: the microSD card (SPI mode) on the Flipper, a disk image
  * file on the host (semihosting) in QEMU.  512-byte sectors, polled.

@@ -11,6 +11,11 @@
  *			0		hang up (USB: the cable pulled); a
  *					serial line has no end of file
  *   mtpd -> host	1..1024		that many bytes of bulk IN
+ *			0x4000 | n	the same, the last of a container: the
+ *					USB side ends the bulk transfer after it
+ *					(short packet, or a zero length packet
+ *					when the container fills its last
+ *					packet); a pipe ignores the flag
  *			0x8000 | n	an event container of n bytes (interrupt IN)
  *
  * Anything else from the host is a broken stream: mtpd ends, like an
@@ -25,15 +30,21 @@
 #define F_CANCEL	0xFFFF
 #define F_HANGUP	0
 #define F_EVENT		0x8000
+#define F_END		0x4000
 
 static int in_fd, out_fd = 1;
 static unsigned left;		/* bytes of the current OUT frame */
+/* The container being written: bytes still to go; its length is the first
+ * word of its header (the core always writes a container's 12 byte header
+ * first, in one call), and the frame that completes it carries F_END. */
+static unsigned long cont_left;
 
 void tr_fd(int in, int out)
 {
 	in_fd = in;
 	out_fd = out;
 	left = 0;
+	cont_left = 0;
 }
 
 static int rd_all(void *buf, unsigned n)
@@ -104,12 +115,24 @@ static int frame(const void *buf, unsigned n, unsigned flag)
 
 int tr_write(const void *buf, unsigned n)
 {
-	const char *p = buf;
-	unsigned k;
+	const unsigned char *p = buf;
+	unsigned k, flag;
 
 	while (n > 0) {
 		k = n < FRAME ? n : FRAME;
-		if (frame(p, k, 0) < 0) return TR_ERR;
+		if (cont_left == 0 && n >= 4)
+			cont_left = p[0] | p[1] << 8 | (unsigned long) p[2] << 16
+				  | (unsigned long) p[3] << 24;
+		flag = 0;
+		if (cont_left == 0xFFFFFFFFUL) {	/* length unknown (> 4 GiB) */
+		} else if (k >= cont_left) {
+			k = cont_left > 0 ? (unsigned) cont_left : k;
+			cont_left = 0;
+			flag = F_END;
+		} else {
+			cont_left -= k;
+		}
+		if (frame(p, k, flag) < 0) return TR_ERR;
 		p += k;
 		n -= k;
 	}

@@ -123,11 +123,19 @@ int hal_line_getc(void)
 	return LINE(0x00) & 0xFF;
 }
 
-void hal_line_putc(int c)
+int hal_line_write(const uint8_t *p, unsigned n)
 {
-	while (LINE(0x04) & STATE_TXFULL) ;
-	LINE(0x00) = (uint8_t) c;
+	unsigned i;
+
+	for (i = 0; i < n; i++) {
+		while (LINE(0x04) & STATE_TXFULL) ;
+		LINE(0x00) = p[i];
+	}
+	return (int) n;
 }
+
+int hal_line_room(void) { return 1; }
+void hal_line_open(void) { }
 
 void hal_line_rx_irq(int on)
 {
@@ -203,6 +211,8 @@ int hal_charger_read(unsigned reg) { (void) reg; return -2; }
 int hal_charger_set(int what, int on) { (void) what; (void) on; return -1; }
 static int vol_def = 100;			/* QEMU: no backup register */
 int hal_vol_default(void) { return vol_def; }
+static uint32_t atea_word = 0xE0000000u;
+uint32_t hal_atea(uint32_t set, uint32_t clr) { atea_word = (atea_word | set) & ~clr; return atea_word; }
 void hal_vol_default_set(int v) { vol_def = v < 0 ? 0 : v > 100 ? 100 : v; }
 
 void hal_ow_line(int low) { (void) low; }
@@ -1165,3 +1175,6 @@ int hal_cpu2_shci(unsigned op, const uint8_t *par, unsigned plen,
 	(void) op; (void) par; (void) plen; (void) rsp; (void) rmax;
 	return -1;
 }
+
+/* #572: QEMU's MTP line is a serial port: the state is kept, nothing else */
+int hal_usb_files(int on) { static int st; if (on >= 0) st = on != 0; return st; }
