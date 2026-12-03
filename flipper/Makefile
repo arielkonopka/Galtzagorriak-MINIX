@@ -29,7 +29,7 @@ LIBS	:= -lgcc
 ifeq ($(BOARD),flipper)
 CFLAGS	+= -DBOARD_FLIPPER -DSTM32WB55xx -Ivendor/cmsis_wb -Ivendor/cmsis_core \
 	   -Ivendor/libusb_stm32/inc -DUSBD_SOF_DISABLED
-BOARD_SRC := hal/flipper/usb.c vendor/libusb_stm32/src/usbd_core.c \
+BOARD_SRC := hal/flipper/usb.c hal/flipper/aes.c vendor/libusb_stm32/src/usbd_core.c \
 	   vendor/libusb_stm32/src/usbd_stm32wb55_devfs.c
 else ifeq ($(BOARD),qemu)
 CFLAGS	+= -DBOARD_QEMU -DQEMU_DISK='"$(BUILD)/minix/disk.img"'
