@@ -27,9 +27,9 @@ void dc_kdf(const char *pass, unsigned passlen,
 #define DC_ITER_MAX	20000000UL
 void dc_blob_put(unsigned char out[DC_BLOB_LEN], unsigned long iter,
 		 const unsigned char salt[DC_SALTLEN],
-		 const unsigned char wrapped[DC_WRAPPED]);
+		 const unsigned char wrapped[DC_WRAPLEN]);
 int dc_blob_get(const unsigned char *in, unsigned len, unsigned long *iter,
-		unsigned char salt[DC_SALTLEN], unsigned char wrapped[DC_WRAPPED]);
+		unsigned char salt[DC_SALTLEN], unsigned char wrapped[DC_WRAPLEN]);
 
 /* The passphrase generator (#584, shared with the password app #587): the
  * characters the on-screen keyboard can type except the two quotes (88),

@@ -50,7 +50,7 @@ static unsigned long get32(const unsigned char *p)
 
 void dc_blob_put(unsigned char out[DC_BLOB_LEN], unsigned long iter,
 		 const unsigned char salt[DC_SALTLEN],
-		 const unsigned char wrapped[DC_WRAPPED])
+		 const unsigned char wrapped[DC_WRAPLEN])
 {
 	memset(out, 0, DC_BLOB_LEN);
 	memcpy(out, DC_BLOB_MAGIC, 4);
@@ -58,11 +58,11 @@ void dc_blob_put(unsigned char out[DC_BLOB_LEN], unsigned long iter,
 	out[5] = DC_KDF_PBKDF2;
 	put32(out + 8, iter);
 	memcpy(out + 12, salt, DC_SALTLEN);
-	memcpy(out + DC_BLOB_HDR, wrapped, DC_WRAPPED);
+	memcpy(out + DC_BLOB_HDR, wrapped, DC_WRAPLEN);
 }
 
 int dc_blob_get(const unsigned char *in, unsigned len, unsigned long *iter,
-		unsigned char salt[DC_SALTLEN], unsigned char wrapped[DC_WRAPPED])
+		unsigned char salt[DC_SALTLEN], unsigned char wrapped[DC_WRAPLEN])
 {
 	unsigned long n;
 
@@ -74,7 +74,7 @@ int dc_blob_get(const unsigned char *in, unsigned len, unsigned long *iter,
 	if (n < 1 || n > DC_ITER_MAX) return -1;
 	*iter = n;
 	memcpy(salt, in + 12, DC_SALTLEN);
-	memcpy(wrapped, in + DC_BLOB_HDR, DC_WRAPPED);
+	memcpy(wrapped, in + DC_BLOB_HDR, DC_WRAPLEN);
 	return 0;
 }
 

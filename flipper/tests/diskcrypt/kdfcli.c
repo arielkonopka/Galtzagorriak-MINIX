@@ -22,7 +22,7 @@ static int hex(const char *s, unsigned char *b, int n)
 
 int main(int argc, char **argv)
 {
-	unsigned char salt[DC_SALTLEN], k[DC_KEYLEN], w[DC_WRAPPED], u[32];
+	unsigned char salt[DC_SALTLEN], k[DC_KEYLEN], w[DC_WRAPLEN], u[32];
 	int i;
 
 	if (argc == 5 && strcmp(argv[1], "kdf") == 0) {

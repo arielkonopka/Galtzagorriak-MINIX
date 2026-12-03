@@ -224,8 +224,12 @@ off_t position;			/* file pointer */
 		return(NIL_BUF);
 	}
 
-	/* If we are not writing at EOF, clear the zone, just to be safe. */
-	if ( position != rip->i_size) clear_zone(rip, position, 1);
+	/* If we are not writing at EOF, clear the zone, just to be safe.  A
+	 * directory's new zone is cleared whole too (4 KB zones, #584): fsck
+	 * reads the zone, and on an encrypted partition sectors never written
+	 * decrypt to noise, not zeros. */
+	if ( position != rip->i_size
+	     || (rip->i_mode & I_TYPE) == I_DIRECTORY) clear_zone(rip, position, 1);
 	scale = rip->i_sp->s_log_zone_size;
 	base_block = (block_t) z << scale;
 	zone_size = (zone_t) BLOCK_SIZE << scale;

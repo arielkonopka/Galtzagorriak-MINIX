@@ -42,6 +42,21 @@ def check(ok, what, r=None):
 def main():
 	r = powercut.Run(0, 0)
 	try:
+		# the passphrase screen of the first onboarding: Enter on the console
+		if not r.wait(b"when it is saved", 600):
+			check(False, "the passphrase screen", r)
+			return 1
+		r.send("")
+		# the key is made (a PBKDF2 and the FUS in QEMU's model), then the
+		# "Key file in Rescue" screen waits for a key: Enter again; mkfs
+		# through the software AES of QEMU takes its time
+		for _ in range(90):
+			if r.wait(b"/home is made", 20):
+				break
+			r.send("")
+		else:
+			check(False, "mkfs of the encrypted /home", r)
+			return 1
 		if not r.login():
 			check(False, "first boot and login", r)
 			return 1
@@ -54,12 +69,14 @@ def main():
 		      "no 'out of string space' or 'no memory' in the first boot", r)
 		check("/home is made." in boot, "the first onboarding ends with /home", r)
 		o = out("mkpart -l /dev/hd0")
-		check("3a type 82" in o and "3d type 81" in o and "4  type 81" in o,
+		check("3a type 82" in o and "3d type 81" in o and "4  type 9e" in o,
 		      "layout: swap hd3a, Rescue hd3d, /home hd4 (%s)" % " ".join(o.split())[:80], r)
 		o = out("ls /etc/.setup-done /etc/.rescue /etc/.swap4 /etc/.home-crypt 2>&1")
-		check(".setup-done" in o and ".rescue" in o and ".swap4" in o
-		      and "No such file" in o and "home-crypt: No such" in o,
-		      "flags: done, rescue, swap4; no crypt flag without the key layer", r)
+		check(".setup-done" in o and ".rescue" in o and ".swap4" in o and ".home-crypt" in o
+		      and "No such file" not in o, "flags: done, rescue, swap4, crypt (QEMU has the key layer)", r)
+		o = out("dckey state /dev/hd4; echo rc=$?; dckey check /rescue/home.gzkey; echo check=$?; ls -l /rescue/home.gzkey")
+		check("open" in o and "rc=0" in o and "check=0" in o and " 68 " in o,
+		      "the key is loaded, and /rescue/home.gzkey is a 68 byte key file", r)
 		o = out("mount")
 		check("/dev/hd2 is mounted on /usr" in o and "/dev/hd3d is mounted on /rescue" in o
 		      and "/dev/hd4 is mounted on /home" in o, "usr, rescue and home are mounted", r)
@@ -68,8 +85,8 @@ def main():
 		      "/rescue is rwxrwxr-x group gui", r)
 		out("echo hello >/rescue/hello; sync")
 		check("hello" in out("cat /rescue/hello"), "a file on Rescue", r)
-		o = out("umount /dev/hd4; fsck -a /dev/hd4 2>&1; echo fsck=$?")
-		check("zonesize  =  4096" in o and "fsck=0" in o, "/home: 4 KB zones, clean (%s)"
+		o = out("umount /dev/hd4; fsck -a /dev/hd4 >/tmp/f 2>&1; echo fsck=$?; grep -c zonesize /tmp/f; grep zonesize /tmp/f; grep MODIF /tmp/f", 600)
+		check("zonesize  =  4096" in o and "fsck=0" in o and "MODIFIED" not in o, "/home: 4 KB zones, clean (%s)"
 		      % " ".join(o.split())[-60:], r)
 		o = out("dd if=/dev/hd4 bs=1k skip=1 count=1 2>/dev/null | od -x | sed -n 2p")
 		check("4d5a" in o, "/home is MINIX V3 (magic 4d5a)", r)
@@ -77,13 +94,13 @@ def main():
 		check("flipper" in o and "root" in o, "the folders of a new /home", r)
 		name = "n" * 60
 		out("cd /home; dd if=/bin/sh of=f40 bs=1k count=40 2>/dev/null; "
-		    "echo x | dd of=f6m bs=1k seek=6144 2>/dev/null; echo ok >%s; cd /" % name)
-		a = out("cksum /home/f40 /home/f6m /home/%s" % name)
-		out("sync; umount /dev/hd4; mount /dev/hd4 /home")
-		b = out("cksum /home/f40 /home/f6m /home/%s" % name)
+		    "echo x | dd of=f6m bs=1k seek=6144 2>/dev/null; echo ok >%s; cd /; sync" % name, 600)
+		a = out("cksum /home/f40 /home/f6m /home/%s" % name, 300)
+		out("sync; umount /dev/hd4; mount /dev/hd4 /home", 300)
+		b = out("cksum /home/f40 /home/f6m /home/%s" % name, 300)
 		check(a == b and "f6m" in a and name in a, "40 KB, 6 MB (sparse) and a 60-character name read back", r)
-		o = out("umount /dev/hd4; fsck -a /dev/hd4 2>&1 | tail -4; echo fsck=$?")
-		check("fsck=0" in o and "Free inodes" not in o.split("Regular")[0], "fsck after the files: clean", r)
+		o = out("umount /dev/hd4; fsck -a /dev/hd4 >/tmp/f 2>&1; echo fsck=$?; tail -3 /tmp/f", 600)
+		check("fsck=0" in o and "MODIFIED" not in o, "fsck after the files: clean (%s)" % " ".join(o.split())[-60:], r)
 		out("mount /dev/hd4 /home")
 	finally:
 		r.close()

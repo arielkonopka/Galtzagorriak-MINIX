@@ -24,7 +24,8 @@ test $inodes -gt 2000000 && inodes=2000000
 test $inodes -lt 64 && inodes=64
 echo "Making /home ($blocks KB, $inodes files)..."
 umount $home >/dev/null 2>&1
-erase -q $home
+# an encrypted partition is not erased: the new key makes the old sectors noise
+test -f /etc/.home-crypt || erase -q $home
 test $? = 2 && echo "homenew: this card or driver cannot erase, going on"
 if test -f /etc/.home-crypt
 then

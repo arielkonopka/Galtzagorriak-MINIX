@@ -31,6 +31,7 @@
 #ifndef _MINIX__DISKCRYPT_H
 #define _MINIX__DISKCRYPT_H
 
+#include <sys/types.h>
 #include <sys/ioctl.h>
 
 #define DC_PTYPE	0x9E	/* MBR/subpartition type: /home, data key */

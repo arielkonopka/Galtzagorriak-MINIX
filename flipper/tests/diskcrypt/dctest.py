@@ -90,9 +90,9 @@ check(run([DCKEY, "state", plain])[0] == 2, "state: a plain partition is plain (
 check(run([DCKEY, "state", plain], env={"DCMODEL_NOLAYER": "1"})[0] == 3,
       "state: a kernel without the layer: exit 3 (setup makes /home plain then)")
 rc, out, _ = run([DCKEY, "state", dev])
-check(rc == 1 and out.strip() == "locked", "state: no key yet, locked (exit 1)")
+check(rc == 4 and out.strip() == "blank", "state: no key yet, blank (exit 4)")
 check(run([DCKEY, "state", os.path.join(d, "nothing")])[0] == 3, "state: no device (exit 3)")
-check(run([DCKEY, "wait", dev, "0"])[0] == 1, "wait: still locked")
+check(run([DCKEY, "wait", dev, "0"])[0] == 4, "wait: blank is not waited for (exit 4)")
 
 rc, out, err = run([DCKEY, "new", "-i", "50", dev, key_file])
 pw = out.strip()
@@ -134,6 +134,7 @@ check(not os.path.exists(key_file), "  the key file is wiped from Rescue")
 check(run([DCKEY, "wait", dev, "3"])[0] == 0, "wait: open at once")
 check(run([DCKEY, "state", dev], env={"DCMODEL_NOKEY": "1"})[0] == 1, "no key at boot: locked")
 
+os.unlink(dev + ".slot")
 rc, out, err = run([DCKEY, "new", "-p", "-i", "30", dev, key_file], inp="abcDEF123!?\n")
 check(rc == 0 and out == "", "new -p: the passphrase from stdin, nothing printed")
 os.unlink(dev + ".slot")
@@ -194,5 +195,14 @@ check("homefs=[]" in o, "homeopen: crypt flag and no readable state: stays locke
 o, lg = homeopen(2, [], crypt=False)
 check("homefs=[/dev/hd4 /home]" in o and "homelock" not in lg, "homeopen: plain /home: as before")
 
+
+# the kernel's rules: NEWKEY while open, a KEK slot that does not load
+open(dev + ".slot", "wb").write(b"k" * 32)
+check(run([DCKEY, "new", "-p", "-i", "30", dev, key_file], inp="x\n")[0] == 1, "new while the key is loaded: refused")
+os.unlink(dev + ".slot")
+run([DCKEY, "new", "-p", "-i", "30", dev, key_file], inp="abcDEF123!?\n")
+os.unlink(dev + ".slot")
+rc, _, _ = run([DCKEY, "restore", dev, key_file], inp="abcDEF123!?\n", env={"DCMODEL_NOKEL": "1"})
+check(rc == 0, "restore when this Flipper's KEK slot does not load: a new KEK, still opens")
 print("DCTEST PASS" if fails == 0 else f"DCTEST FAIL ({fails})")
 sys.exit(1 if fails else 0)

@@ -3,3 +3,8 @@
 #ifndef _IORW
 #define _IORW(x, y, t)	_IOWR(x, y, t)
 #endif
+
+#ifndef U8_T_DEFINED
+#define U8_T_DEFINED
+typedef unsigned char u8_t;
+#endif

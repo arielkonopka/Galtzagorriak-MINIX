@@ -7,6 +7,9 @@
 #include <unistd.h>
 #include <minix/diskcrypt.h>
 #include "dcmodel.h"
+#ifndef EKEYLOCKED
+#define EKEYLOCKED 103
+#endif
 
 /*--------------------------- AES-256 ---------------------------*/
 static unsigned char sbox[256], rsbox[256];
@@ -288,32 +291,44 @@ int dc_ioctl(int fd, unsigned long req, void *arg)
 	if (!exists(dev, "enc")) { errno = ENOTTY; return -1; }
 	open_ = exists(dev, "slot") && getenv("DCMODEL_NOKEY") == NULL;
 	if (req == DCIOCSTATE) {
-		*(int *) arg = open_ ? DC_OPEN : DC_LOCKED;
+		*(int *) arg = !exists(dev, "sector0") ? DC_BLANK
+				: open_ ? DC_OPEN : DC_LOCKED;
 		return 0;
 	}
-	if (req == DCIOCNEWKEY) {
-		struct dc_newkey *nk = arg;
+	if (req == DCIOCSLOT) {		/* the KEK's slot in the key-check sector */
+		*(int *) arg = exists(dev, "sector0") ? 13 : 0;
+		return 0;
+	}
+	if (req == DCIOCNEWKEY || req == DCIOCUNWRAP || req == DCIOCREWRAP) {
+		struct dc_kw *kw = arg;
 
-		if (randbytes(key, 32) < 0) { errno = EIO; return -1; }
-		make_sector(key, sec);
-		if (wrfile(dev, "slot", key, 32) < 0 || wrfile(dev, "sector0", sec, 512) < 0) {
-			errno = EIO;
-			return -1;
+		if (req == DCIOCREWRAP) {
+			if (!open_ || rdfile(dev, "slot", key, 32) < 0) { errno = EKEYLOCKED; return -1; }
+			dc_kw_wrap(kw->dk_kek, key, kw->dk_wrapped);
+			return 0;
 		}
-		dc_kw_wrap(nk->kek, key, nk->wrapped);
-		nk->slot = 1;
-		return 0;
-	}
-	if (req == DCIOCUNWRAP) {
-		struct dc_unwrap *uw = arg;
-
+		if (open_) { errno = EEXIST; return -1; }
+		if (kw->dk_sector == NULL) { errno = EINVAL; return -1; }
+		if (kw->dk_slot != 0 && kw->dk_slot != 13) { errno = EIO; return -1; } /* does not load */
+		if (getenv("DCMODEL_NOKEL") != NULL && kw->dk_slot != 0) { errno = EIO; return -1; }
+		if (req == DCIOCNEWKEY) {
+			if (randbytes(key, 32) < 0) { errno = EIO; return -1; }
+			make_sector(key, sec);
+			if (wrfile(dev, "slot", key, 32) < 0 || wrfile(dev, "sector0", sec, 512) < 0) {
+				errno = EIO;
+				return -1;
+			}
+			dc_kw_wrap(kw->dk_kek, key, kw->dk_wrapped);
+			kw->dk_slot = 13;
+			return 0;
+		}
 		if (rdfile(dev, "sector0", sec, 512) < 0) { errno = EIO; return -1; }
-		if (dc_kw_unwrap(uw->kek, uw->wrapped, key) < 0 || !key_fits(key, sec)) {
+		if (dc_kw_unwrap(kw->dk_kek, kw->dk_wrapped, key) < 0 || !key_fits(key, sec)) {
 			errno = EACCES;
 			return -1;
 		}
 		if (wrfile(dev, "slot", key, 32) < 0) { errno = EIO; return -1; }
-		uw->slot = 1;
+		kw->dk_slot = 13;
 		return 0;
 	}
 	errno = ENOTTY;

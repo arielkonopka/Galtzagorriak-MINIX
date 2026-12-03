@@ -1,6 +1,6 @@
 /* dckey - the key of the encrypted /home (issue #584).
  *
- *	dckey state DEV			plain, locked or open (DCIOCSTATE)
+ *	dckey state DEV			plain, locked, open or blank (DCIOCSTATE)
  *	dckey wait DEV [SECS]		wait for the key to be loaded (CPU2 may
  *					answer late), at most SECS (8)
  *	dckey gen [LEN]			print a new passphrase (the on-screen
@@ -24,7 +24,8 @@
  * (<minix/diskcrypt.h>).  The passphrase is stored nowhere.
  *
  * Exit status: 0 done / open; 1 error; 2 usage; state and wait: 0 open,
- * 1 locked, 2 plain (the driver says: not an encrypted partition), 3 no
+ * 1 locked, 2 plain (the driver says: not an encrypted partition), 4
+ * blank (an encrypted partition without a key yet), 3 no
  * such device, or a kernel without the encrypted partition layer (ENOTTY:
  * /etc/setup asks `dckey state /dev/hd1` to know if it may make /home
  * encrypted); restore: 4 wrong passphrase or not this partition's key, 3
@@ -93,7 +94,7 @@ static int dev_state(const char *dev)
 	return st;
 }
 
-static const char *const sname[] = { "plain", "locked", "open" };
+static const char *const sname[] = { "plain", "locked", "open", "blank" };
 
 static int cmd_state(const char *dev)
 {
@@ -104,7 +105,7 @@ static int cmd_state(const char *dev)
 		return 3;
 	}
 	puts(sname[st]);
-	return st == DC_OPEN ? 0 : st == DC_LOCKED ? 1 : 2;
+	return st == DC_OPEN ? 0 : st == DC_LOCKED ? 1 : st == DC_BLANK ? 4 : 2;
 }
 
 static int cmd_wait(const char *dev, int secs)
@@ -113,7 +114,7 @@ static int cmd_wait(const char *dev, int secs)
 
 	for (;;) {
 		if ((st = dev_state(dev)) < 0) return 3;
-		if (st != DC_LOCKED) return st == DC_OPEN ? 0 : 2;
+		if (st != DC_LOCKED) return st == DC_OPEN ? 0 : st == DC_BLANK ? 4 : 2;
 		if (secs-- <= 0) return 1;
 		sleep(1);
 	}
@@ -199,10 +200,28 @@ static unsigned long iterations(unsigned long fixed)
 	return dc_calibrate(2000, (unsigned long) (b - a), CLK_TCK, 1500);
 }
 
+/* DCIOCNEWKEY or DCIOCUNWRAP with the device KEK in slot; EIO (the slot does
+ * not load: this Flipper's CPU2 has another storage) tries a new KEK (0). */
+static int kwcall(int fd, unsigned long req, struct dc_kw *kw, int slot)
+{
+	static char sector[512];
+	int r;
+
+	kw->dk_sector = sector;
+	kw->dk_slot = slot;
+	r = IOCTL(fd, req, kw);
+	if (r < 0 && errno == EIO && slot != 0) {
+		kw->dk_slot = 0;
+		r = IOCTL(fd, req, kw);
+	}
+	return r;
+}
+
 static int cmd_new(const char *dev, const char *file, int fromstdin,
 		   unsigned long iter)
 {
-	struct dc_newkey nk;
+	struct dc_kw nk;
+	int slot = 0;
 	unsigned char salt[DC_SALTLEN], blob[DC_BLOB_LEN];
 	char pass[DC_PASS_MAX + 1];
 	int fd, n;
@@ -221,18 +240,21 @@ static int cmd_new(const char *dev, const char *file, int fromstdin,
 		return 1;
 	}
 	iter = iterations(iter);
-	dc_kdf(pass, n, salt, iter, nk.kek);
+	dc_kdf(pass, n, salt, iter, nk.dk_kek);
 	if ((fd = open(dev, O_RDWR)) < 0) {
 		fprintf(stderr, "dckey: %s: %s\n", dev, strerror(errno));
 		return 1;
 	}
-	if (IOCTL(fd, DCIOCNEWKEY, &nk) < 0) {
+	/* A card with a key-check sector keeps its KEK (Format the card), a
+	 * blank partition gets a new one (0: a FUS flash write, once). */
+	if (IOCTL(fd, DCIOCSLOT, &slot) < 0) slot = 0;
+	if (kwcall(fd, DCIOCNEWKEY, &nk, slot) < 0) {
 		fprintf(stderr, "dckey: no new key (%s)\n", strerror(errno));
 		close(fd);
 		return 1;
 	}
 	close(fd);
-	dc_blob_put(blob, iter, salt, nk.wrapped);
+	dc_blob_put(blob, iter, salt, nk.dk_wrapped);
 	memset(&nk, 0, sizeof(nk));
 	if (putfile(file, blob, sizeof(blob)) < 0) {
 		fprintf(stderr, "dckey: cannot write %s: the key has no backup, "
@@ -249,18 +271,18 @@ static int cmd_new(const char *dev, const char *file, int fromstdin,
 
 static int cmd_restore(const char *dev, const char *file)
 {
-	struct dc_unwrap uw;
+	struct dc_kw uw;
 	unsigned char blob[DC_BLOB_LEN + 1], salt[DC_SALTLEN];
 	char pass[DC_PASS_MAX + 1];
 	unsigned long iter;
-	int fd, n;
+	int fd, n, slot = 0;
 
 	n = getfile(file, blob, sizeof(blob));
 	if (n < 0) {
 		fprintf(stderr, "dckey: %s: %s\n", file, strerror(errno));
 		return 1;
 	}
-	if (dc_blob_get(blob, n, &iter, salt, uw.wrapped) < 0) {
+	if (dc_blob_get(blob, n, &iter, salt, uw.dk_wrapped) < 0) {
 		fprintf(stderr, "dckey: %s is not a key file\n", file);
 		return 3;
 	}
@@ -268,16 +290,22 @@ static int cmd_restore(const char *dev, const char *file)
 		fprintf(stderr, "dckey: no passphrase on standard input\n");
 		return 1;
 	}
-	dc_kdf(pass, n, salt, iter, uw.kek);
+	dc_kdf(pass, n, salt, iter, uw.dk_kek);
 	memset(pass, 0, sizeof(pass));
 	if ((fd = open(dev, O_RDWR)) < 0) {
 		fprintf(stderr, "dckey: %s: %s\n", dev, strerror(errno));
 		return 1;
 	}
-	n = IOCTL(fd, DCIOCUNWRAP, &uw);
+	/* the KEK the key-check sector names, else (a new Flipper) a new one */
+	if (IOCTL(fd, DCIOCSLOT, &slot) < 0) slot = 0;
+	n = kwcall(fd, DCIOCUNWRAP, &uw, slot);
 	close(fd);
 	memset(&uw, 0, sizeof(uw));
 	if (n < 0) {
+		if (errno == EEXIST) {
+			fprintf(stderr, "dckey: the key is loaded already\n");
+			return 1;
+		}
 		if (errno == EACCES) {
 			fprintf(stderr, "dckey: wrong passphrase, or not this card's key\n");
 			return 4;
@@ -291,7 +319,7 @@ static int cmd_restore(const char *dev, const char *file)
 
 static int cmd_check(const char *file)
 {
-	unsigned char blob[DC_BLOB_LEN + 1], salt[DC_SALTLEN], w[DC_WRAPPED];
+	unsigned char blob[DC_BLOB_LEN + 1], salt[DC_SALTLEN], w[DC_WRAPLEN];
 	unsigned long iter;
 	int n = getfile(file, blob, sizeof(blob));
 

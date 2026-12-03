@@ -6,7 +6,8 @@
  *	DEV.slot	the secure storage: the data key (32 bytes)
  *	DEV.sector0	the key-check sector (512 bytes), made by NEWKEY
  * and the environment: DCMODEL_NOKEY=1 acts as if the storage were wiped
- * (locked although DEV.slot exists). */
+ * (locked although DEV.slot exists), DCMODEL_NOKEL=1 the KEK slot
+does not load (EIO).  No DEV.sector0: DC_BLANK. */
 #ifndef DCMODEL_H
 #define DCMODEL_H
 
