@@ -73,7 +73,12 @@ int style;		/* partitioning style: floppy, primary, sub. */
 	device += MINOR_fd0a;
 	break;
   case P_PRIMARY:
+#if (CHIP != ARM_CM)
 	sort(table);		/* sort a primary partition table */
+#endif
+	/* The Flipper: no sort.  hdN is MBR slot N, as mkpart writes them
+	 * and /etc/fstab names them; a partition "@end" (swap and Rescue
+	 * at the end of a large card) would else swap places with /home. */
 	device += 1;
 	break;
   case P_SUB:
