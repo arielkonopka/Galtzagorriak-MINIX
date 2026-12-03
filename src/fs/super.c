@@ -287,9 +287,10 @@ register struct super_block *sp; /* pointer to a superblock */
 	/* Spec O.4: MINIX V3 as util-linux mkfs.minix -3 writes it (native
 	 * byte order only).  Its own layout: 32-bit inode count, 16-bit
 	 * fields moved up by 2, the magic at 24, the block size at 28. */
-	if (w[14] != BLOCK_SIZE || w[6] != 0) {
+	if (w[14] != BLOCK_SIZE || w[6] > 2) {
+		/* (#584: zones of 1, 2 or 4 blocks; /home is made with 4 KB) */
 		printf("FS: V3 file system with %u-byte blocks, zone shift %u: "
-			"only 1024 and 0 work, not mounted\n",
+			"only 1024 and 0 to 2 work, not mounted\n",
 			(unsigned) w[14], (unsigned) w[6]);
 		put_block(bp, ZUPER_BLOCK);
 		return(EINVAL);
@@ -299,7 +300,7 @@ register struct super_block *sp; /* pointer to a superblock */
 	sp->s_imap_blocks = w[3];
 	sp->s_zmap_blocks = w[4];
 	sp->s_firstdatazone = w[5];
-	sp->s_log_zone_size = 0;
+	sp->s_log_zone_size = w[6];
 	sp->s_max_size = (off_t) l[4];
 	sp->s_zones = (zone_t) l[5];
 	sp->s_flags = (w[7] & SF_CLEAN) ? SF_DCLEAN : 0;

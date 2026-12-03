@@ -5,57 +5,67 @@
 # Stage 1 adds the other partitions after it, each on a 4 MiB boundary
 # (the card's erase unit, R12.32), and reboots so the kernel sees them;
 # stage 2 erases them (R12.33, wear levelling) and makes the file
-# systems.  Layout (spec R12.34, O.7):
+# systems.  Layout (spec R12.34, O.7, issue #584): the MBR has four slots
 #	/dev/hd2  /usr   2 GB	programs and packages (MINIX V2)
-#	/dev/hd3  swap		cards below 8 GB: 64 MB, right after /usr;
+#	/dev/hd3  a container (/etc/.swap4) of subpartitions:
+#	  hd3a		swap	cards below 8 GB: 64 MB, right after /usr;
 #				larger cards: at the end of the card, half
 #				of the space after /usr, at most 4 GiB - 1 MiB;
-#				cards of 32 GB or more: hd3 holds four swap
-#				subpartitions hd3a-hd3d of 4 GiB - 1 MiB
-#				(/etc/.swap4), 16 GiB in all; /home takes
-#				all the space between /usr and them (O.7)
-#	/dev/hd4  /home  rest	your files (MINIX V3: names up to 60
-#				characters, any size; its zone map has room
-#				for a /home up to the end of the card)
+#				cards of 32 GB or more: hd3a-hd3c of 4 GiB -
+#				1 MiB, at the end; /home takes all the space
+#				between /usr and them (O.7)
+#	  hd3d		Rescue	32 MB, plain MINIX V2 (/etc/.rescue), mounted
+#				on /rescue, offered by mtpd as the storage
+#				"Rescue": it works with /home locked
+#	/dev/hd4  /home  rest	your files, MINIX V3 (names up to 60
+#				characters, any size), 4 KB zones, one inode
+#				per 256 KB; on a kernel with the encrypted
+#				partition layer MBR type 9E and every sector
+#				encrypted (/etc/.home-crypt), see /etc/homenew
 #
 # setup -H (spec O.7) converts /home of a card made before: /etc/homev3.
+# setup -F makes a new /home (and key) of a locked one: /etc/homenew.
 
 PATH=/bin:/usr/bin
 
 # sh's string space is small: setup -H is its own script, /etc/homev3.
 case "$1" in -H*) exec sh /etc/homev3 $1 ;; esac
+# setup -F: "Format the card" of the /home locked screen (a new /home, a
+# new key; /etc/rc runs it after two confirmations).
+case "$1" in -F) exec sh /etc/homenew -F ;; esac
 
-if test ! -f /etc/.setup-parted
-then
-	mb=`mkpart -s /dev/hd0`
-	if test "$mb" -lt 7000
-	then
-		echo "First boot: adding /usr (2 GB), swap (64 MB) and /home to the SD card."
-		layout="81:2048 82:64 81:*"
-	elif test "$mb" -ge 29000
-	then
-		echo "First boot: adding /usr (2 GB), /home and 16 GB of swap (at the end) to the SD card."
-		layout="81:2048 82/4:*@end 81:*"
-	else
-		echo "First boot: adding /usr (2 GB), /home and swap (at the end) to the SD card."
-		layout="81:2048 82:50%@end 81:*"
-	fi
-	mkpart /dev/hd0 $layout || {
-		echo "setup: partitioning failed, starting without /usr and /home"
-		exit 1
-	}
-	case "$layout" in *82/4*) >/etc/.swap4 ;; esac
-	>/etc/.setup-parted
-	sync
-	echo "Rebooting to use the new partitions."
-	reboot
-	exit 0
-fi
+# sh parses a compound command whole and its string space is small: stage 1
+# is a list of short commands, each skipped (test -n) when it is stage 2.
+test -f /etc/.setup-parted && p2=1
+mb=0
+test -n "$p2" || mb=`mkpart -s /dev/hd0`
+htype=81
+# a kernel that answers "plain" for the root has the encrypted layer
+test -n "$p2" || dckey state /dev/hd1 >/dev/null 2>&1
+test $? = 2 && htype=9E
+what="/usr (2 GB), swap (64 MB), Rescue and /home"
+layout="81:2048 82/1:100 $htype:*"
+test "$mb" -ge 7000 && what="/usr (2 GB), /home, Rescue and swap (at the end)"
+test "$mb" -ge 7000 && layout="81:2048 82/1:50%@end $htype:*"
+test "$mb" -ge 29000 && layout="81:2048 82/4:*@end $htype:*"
+test -n "$p2" || echo "First boot: adding $what to the SD card."
+test -n "$p2" || mkpart -r 32 /dev/hd0 $layout || exit 1
+test -n "$p2" || >/etc/.swap4		# hd3 is a container: swap hd3a, Rescue hd3d
+test $htype = 9E && test -z "$p2" && >/etc/.home-crypt
+test -n "$p2" || >/etc/.setup-parted
+test -n "$p2" || sync
+test -n "$p2" || echo "Rebooting to use the new partitions."
+test -n "$p2" || reboot
+test -n "$p2" || exit 0
 
+. /etc/fstab
 echo "Preparing the card..."
-swap=/dev/hd3
-test -f /etc/.swap4 && swap="/dev/hd3a /dev/hd3b /dev/hd3c /dev/hd3d"
-for p in /dev/hd2 $swap /dev/hd4
+parts="/dev/hd2"
+for x in a b c d
+do
+	mkpart -l /dev/hd0 | grep "^3$x " >/dev/null && parts="$parts /dev/hd3$x"
+done
+for p in $parts
 do
 	erase -q $p
 	case $? in
@@ -65,12 +75,8 @@ do
 	*)	echo "setup: erase $p failed, going on" ;;
 	esac
 done
-echo "First boot: making file systems on /dev/hd2 and /dev/hd4 (takes a while)."
-set `mkpart -l /dev/hd0 | grep '^4 '`
-mb=`mkpart -s /dev/hd0`
-h=`expr $5 / 2`
-g=`expr $mb "*" 1024 - $h`	# -g: /home's start to the card's end
-mkfs /dev/hd2 && mkfs -3 -g $g /dev/hd4 || {
+echo "First boot: making file systems on /usr and Rescue (takes a while)."
+mkfs /dev/hd2 && mkfs $rescue || {
 	echo "setup: mkfs failed"
 	exit 1
 }
@@ -79,12 +85,11 @@ mount /dev/hd2 /usr && {
 	chmod 1777 /usr/tmp
 	umount /dev/hd2
 }
-mount /dev/hd4 /home && {
-	mkdir /home/root /home/flipper /home/flipper/apps_data
-	chgrp gui /home/flipper; chmod 775 /home/flipper	# #521
-	chmod 1777 /home/flipper/apps_data	# /ext/apps_data (libapp settings)
-	umount /dev/hd4
+test -d /rescue || mkdir /rescue
+mount $rescue /rescue && {
+	chgrp gui /rescue; chmod 775 /rescue	# mtpd's nobody:gui may write
+	umount $rescue
 }
->/etc/.setup-done
-sync
-echo "First boot setup done."
+>/etc/.rescue
+# exec: no third sh in the small memory (homenew sets /etc/.setup-done)
+exec sh /etc/homenew -S

@@ -371,7 +371,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger
+	    peek ble blehid logger dckey
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -380,6 +380,8 @@ EDITCMDS := mined
 ZMODEM	:= rz sz
 # Programs for the LCD and buttons (flipper/gui), linked with gui.c.
 GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum infrared bootscreen chargescreen
+# homelock: the "/home locked" and new-key screens of the encrypted /home (#584)
+GUIAPPS	+= homelock
 # Harriak, an original falling-block game drawn upright for a Flipper held
 # on its side (gui/harriakui.c over src/lib/harriak, host-tested rules).
 GUIAPPS	+= harriakui
@@ -980,6 +982,22 @@ $(MB)/pgpenc/pgpenc.o: $(PGPENC_DIR)/pgpenc.c $(PGPENC_DIR)/pgpenc.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(PGPENC_DIR) -MMD -MP -c $< -o $@
 OBJS_pgpenc = $(MB)/cmd/port/pgpenc.o $(MB)/pgpenc/pgpenc.o
+# dckey (issue #584): the key of the encrypted /home, its backup file and the
+# passphrase generator (src/lib/diskcrypt over the SHA-256 of libu2f); the
+# same sources run on the PC (make -C tests/diskcrypt test).
+DCKEY_DIR := $(MROOT)/src/lib/diskcrypt
+$(MB)/cmd/port/dckey.o: cmds/dckey.c $(DCKEY_DIR)/dcutil.h $(MROOT)/include/minix/diskcrypt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(DCKEY_DIR) -MMD -MP -c $< -o $@
+$(MB)/diskcrypt/dcutil.o: $(DCKEY_DIR)/dcutil.c $(DCKEY_DIR)/dcutil.h $(MROOT)/include/minix/diskcrypt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(DCKEY_DIR) -MMD -MP -c $< -o $@
+$(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha256.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
+CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
+CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
 BLEPROGS := blescan
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
@@ -1604,7 +1622,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.0
+BASE_VER := 7.1
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

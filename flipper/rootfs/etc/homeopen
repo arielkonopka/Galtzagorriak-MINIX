@@ -1,0 +1,42 @@
+# /etc/homeopen - sourced by /etc/rc before the file systems are checked:
+# can /home be opened (issue #584)?  Sets $homefs ("DEV /home", or empty:
+# do not check, do not mount, do not write).  An encrypted /home (MBR type
+# 9E, /etc/.home-crypt) needs its key: CPU2 may answer late, so the first
+# look waits a few seconds.  Without it nothing is read as if it were a
+# file system (the driver answers "locked", never ciphertext) and nothing
+# is repaired.  The /home locked screen (homelock) then offers the key file
+# in Rescue, a format, or going on without /home.  Needs $home, $rescue.
+
+hs=plain
+test -f /etc/.home-crypt && hs=locked
+if test -x /bin/dckey
+then
+	dckey wait $home 8 >/dev/null 2>&1
+	case $? in
+	0)	hs=open ;;
+	1)	hs=locked ;;
+	2)	test -f /etc/.home-crypt || hs=plain ;;
+	esac
+fi
+tries=0
+while test $hs = locked
+do
+	tries=`expr $tries + 1`
+	test $tries -gt 3 && break
+	>/etc/.home-locked
+	echo "rc: /home locked: no key"
+	test -x /bin/homelock || break
+	homelock $home /rescue
+	case $? in
+	0)	dckey wait $home 3 >/dev/null 2>&1 && hs=open ;;
+	4)	sh /etc/setup -F && dckey wait $home 3 >/dev/null 2>&1 && hs=open ;;
+	*)	break ;;
+	esac
+done
+homefs="$home /home"
+if test $hs = locked
+then
+	homefs=
+else
+	rm -f /etc/.home-locked
+fi

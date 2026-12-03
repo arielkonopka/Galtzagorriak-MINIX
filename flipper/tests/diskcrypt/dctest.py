@@ -87,6 +87,8 @@ open(dev + ".enc", "w").close()
 key_file = os.path.join(d, "home.gzkey")
 
 check(run([DCKEY, "state", plain])[0] == 2, "state: a plain partition is plain (exit 2)")
+check(run([DCKEY, "state", plain], env={"DCMODEL_NOLAYER": "1"})[0] == 3,
+      "state: a kernel without the layer: exit 3 (setup makes /home plain then)")
 rc, out, _ = run([DCKEY, "state", dev])
 check(rc == 1 and out.strip() == "locked", "state: no key yet, locked (exit 1)")
 check(run([DCKEY, "state", os.path.join(d, "nothing")])[0] == 3, "state: no device (exit 3)")
@@ -139,6 +141,58 @@ check(run([DCKEY, "restore", dev, key_file], inp="abcDEF123!?\n")[0] == 0, "rest
 check(run([DCKEY, "new", "-p", dev, key_file], inp="")[0] == 1, "new -p with nothing on stdin: exit 1")
 check(run([DCKEY, "new", "-p", "-i", "30", dev, os.path.join(d, "nodir", "x")], inp="abc\n")[0] == 1,
       "new with an unwritable file: exit 1 (and it says so)")
+
+
+# --- the on-screen keyboard (homelock.c) offers exactly the generator's characters
+import re, subprocess, stat, shutil, tempfile
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+hl = open(os.path.join(ROOT, "gui", "homelock.c")).read()
+pages = re.search(r"/\* KB-PAGES \*/(.*?)/\* END-KB-PAGES \*/", hl, re.S).group(1)
+kb = set("".join(re.findall(r'"([^"]*)"', pages))) - {" "}
+dcs = open(os.path.join(ROOT, "..", "src", "lib", "diskcrypt", "dcutil.c")).read()
+cs = "".join(re.findall(r'"([^"]*)"', re.search(r"dc_charset\[DC_CHARSET_N \+ 1\] =(.*?);\n", dcs, re.S).group(1)))
+check(kb == set(cs) and len(cs) == 88, "the keyboard pages hold exactly the 88 passphrase characters")
+
+# --- /etc/homeopen against stub dckey / homelock: a locked /home is never touched
+def homeopen(dckey_rc, homelock_rcs, crypt=True):
+    t = tempfile.mkdtemp()
+    for sub in ("etc", "bin"):
+        os.mkdir(os.path.join(t, sub))
+    log = os.path.join(t, "log")
+    def stub(name, body):
+        f = os.path.join(t, "bin", name)
+        open(f, "w").write("#!/bin/sh\n" + body)
+        os.chmod(f, 0o755)
+    stub("dckey", 'echo dckey "$@" >>%s\nexit %s\n' % (log, dckey_rc))
+    stub("homelock", 'echo homelock "$@" >>%s\nr=`cat %s/n 2>/dev/null || echo 0`\n'
+         'set -- %s\nshift $r\necho `expr $r + 1` >%s/n\nexit ${1:-3}\n'
+         % (log, t, " ".join(map(str, homelock_rcs)) or "3", t))
+    stub("expr", 'exec /usr/bin/expr "$@"\n')
+    if crypt:
+        open(os.path.join(t, "etc", ".home-crypt"), "w").close()
+    src = open(os.path.join(ROOT, "rootfs", "etc", "homeopen")).read()
+    src = src.replace("/etc/", t + "/etc/").replace("/bin/", t + "/bin/")
+    src = src.replace("sh " + t + "/etc/setup", "echo setup-F >>" + log + "; false")
+    open(os.path.join(t, "homeopen"), "w").write(src)
+    r = subprocess.run(["sh", "-c", 'PATH=%s/bin:$PATH; home=/dev/hd4; . %s/homeopen; echo "homefs=[$homefs]"; '
+                        'echo "locked=`test -f %s/etc/.home-locked && echo y || echo n`"' % (t, t, t)],
+                       capture_output=True, text=True)
+    lg = open(log).read() if os.path.exists(log) else ""
+    shutil.rmtree(t)
+    return r.stdout, lg
+
+o, lg = homeopen(0, [])
+check("homefs=[/dev/hd4 /home]" in o and "locked=n" in o and "homelock" not in lg, "homeopen: key open: /home is checked and mounted")
+o, lg = homeopen(1, [3])
+check("homefs=[]" in o and "locked=y" in o and lg.count("homelock") == 1,
+      "homeopen: locked, user says continue without: no /home, flag set, no check")
+o, lg = homeopen(1, [0, 0, 0])
+check("homefs=[]" in o and "locked=y" in o and lg.count("homelock") == 3,
+      "homeopen: unlock claims success but the key stays away: three tries, still locked")
+o, lg = homeopen(3, [3])
+check("homefs=[]" in o, "homeopen: crypt flag and no readable state: stays locked")
+o, lg = homeopen(2, [], crypt=False)
+check("homefs=[/dev/hd4 /home]" in o and "homelock" not in lg, "homeopen: plain /home: as before")
 
 print("DCTEST PASS" if fails == 0 else f"DCTEST FAIL ({fails})")
 sys.exit(1 if fails else 0)

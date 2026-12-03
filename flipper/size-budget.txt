@@ -43,4 +43,8 @@ gzupdate   14592
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
 # line, only the sum of all of them did.
-total      741632
+# 2026-12-02 (#584, encrypted /home): 741632 -> 755200 (now 754936): dckey
+# (5.2 KB: PBKDF2, key backup, generator) and homelock (7.1 KB: the unlock,
+# format and first-passphrase screens), plus mkfs -z, mtpd's second storage
+# and fsck's "locked" exit.  XIP flash, no RAM.
+total      755200

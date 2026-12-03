@@ -749,8 +749,8 @@ void getsuper()
 	sb.s_max_size = (long) l[4];
 	sb.s_zones = l[5];
 	sb.s_magic = w[12];
-	if (w[14] != BLOCK_SIZE || w[6] != 0)
-		fatal("V3: only 1 KB blocks and zones");
+	if (w[14] != BLOCK_SIZE || w[6] > 2)
+		fatal("V3: only 1 KB blocks and zones of 1 to 4 blocks");
 	esize = V3_DIRENT_SIZE;
 	nlen = V3_DIRSIZ;
 	noff = 4;

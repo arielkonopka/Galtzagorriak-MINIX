@@ -2,3 +2,4 @@
 root=/dev/hd1
 usr=/dev/hd2
 home=/dev/hd4
+rescue=/dev/hd3d	# the plain Rescue partition (#584), if /etc/.rescue

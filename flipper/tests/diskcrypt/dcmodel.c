@@ -280,6 +280,11 @@ int dc_ioctl(int fd, unsigned long req, void *arg)
 	int open_;
 
 	if (devpath(fd, dev, sizeof dev) < 0) return -1;
+	if (getenv("DCMODEL_NOLAYER")) { errno = ENOTTY; return -1; }	/* an old kernel */
+	if (req == DCIOCSTATE && !exists(dev, "enc")) {
+		*(int *) arg = DC_PLAIN;		/* an ordinary partition */
+		return 0;
+	}
 	if (!exists(dev, "enc")) { errno = ENOTTY; return -1; }
 	open_ = exists(dev, "slot") && getenv("DCMODEL_NOKEY") == NULL;
 	if (req == DCIOCSTATE) {

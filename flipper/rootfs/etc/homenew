@@ -1,0 +1,53 @@
+# /etc/homenew - make /home (issue #584): the end of the first onboarding
+# (/etc/setup) and "Format the card" of a locked /home ("sh /etc/setup -F",
+# which /etc/rc runs after the user confirmed twice).  All of /home is lost.
+#
+#   erase the partition (a plain card) - the sectors written later are the
+#   only ones that exist, so on an encrypted /home there is no re-encryption
+#   a new key (/etc/.home-crypt): the kernel makes it, the Flipper makes the
+#   passphrase and shows it once, the wrapped key goes to /rescue/home.gzkey
+#   mkfs -3 with 4 KB zones and one inode per 256 KB (fewer inodes: a smaller
+#   table, a quicker fsck; the first data zone stays below 65535)
+#   the folders of a new /home
+#
+# Not touched: /usr, swap and Rescue (they only get a new key file).
+# -S: the end of /etc/setup (it sets /etc/.setup-done; a failure is tried
+# again at the next start).  Exit status 0, 1 failed.
+
+PATH=/bin:/usr/bin
+mode=$1
+. /etc/fstab
+set `mkpart -l /dev/hd0 | grep '^4 '`
+blocks=`expr $7 / 2`
+inodes=`expr $blocks / 256`
+test $inodes -gt 2000000 && inodes=2000000
+test $inodes -lt 64 && inodes=64
+echo "Making /home ($blocks KB, $inodes files)..."
+umount $home >/dev/null 2>&1
+erase -q $home
+test $? = 2 && echo "homenew: this card or driver cannot erase, going on"
+if test -f /etc/.home-crypt
+then
+	test -d /rescue || mkdir /rescue
+	mount $rescue /rescue >/dev/null 2>&1
+	rm -f /rescue/*.gzkey		# a key file of the old /home is no use now
+	if test -x /bin/homelock
+	then homelock new $home /rescue/home.gzkey
+	else dckey new $home /rescue/home.gzkey
+	fi
+	st=$?
+	umount $rescue >/dev/null 2>&1
+	test $st = 0 || { echo "homenew: no key made"; exit 1; }
+fi
+mkfs -3 -z 2 -i $inodes $home || { echo "homenew: mkfs failed"; exit 1; }
+mount $home /home && {
+	mkdir /home/root /home/flipper /home/flipper/apps_data
+	chgrp gui /home/flipper; chmod 775 /home/flipper	# #521
+	chmod 1777 /home/flipper/apps_data	# /ext/apps_data (libapp settings)
+	umount $home
+}
+rm -f /etc/.home-locked
+test "$mode" = -S && >/etc/.setup-done	# the first onboarding: done
+sync
+echo "/home is made."
+exit 0

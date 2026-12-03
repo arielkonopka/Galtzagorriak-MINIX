@@ -24,9 +24,11 @@
  * (<minix/diskcrypt.h>).  The passphrase is stored nowhere.
  *
  * Exit status: 0 done / open; 1 error; 2 usage; state and wait: 0 open,
- * 1 locked, 2 plain (not an encrypted partition), 3 no such device or an
- * error; restore: 4 wrong passphrase or not this partition's key, 3 not a
- * key file.
+ * 1 locked, 2 plain (the driver says: not an encrypted partition), 3 no
+ * such device, or a kernel without the encrypted partition layer (ENOTTY:
+ * /etc/setup asks `dckey state /dev/hd1` to know if it may make /home
+ * encrypted); restore: 4 wrong passphrase or not this partition's key, 3
+ * not a key file.
  */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -86,7 +88,7 @@ static int dev_state(const char *dev)
 	int fd, st;
 
 	if ((fd = open(dev, O_RDONLY)) < 0) return -1;
-	if (IOCTL(fd, DCIOCSTATE, &st) < 0) st = errno == ENOTTY ? DC_PLAIN : -1;
+	if (IOCTL(fd, DCIOCSTATE, &st) < 0) st = -1;	/* ENOTTY: no such layer */
 	close(fd);
 	return st;
 }
