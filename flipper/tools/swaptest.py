@@ -8,8 +8,8 @@ qemu) like tools/powercut.py, through the first boot (which makes the swap
 partition /dev/hd3, type 82), logs in as root and checks:
 
   AC12.11  swapon refuses what is not an SD card partition of type 82
-           (/dev/hd1 the root file system, /dev/rom, /dev/ram) and crypt
-           (12b is not there yet)
+           (/dev/hd1 the root file system, /dev/rom, /dev/ram), and crypt
+           on it (crypt needs type 9F, #584)
   AC12.5, AC12.6, AC12.13, R12.6, AC12.1
            /usr/tests/swapper (see tests/swapper.c): image and gap after
            swap-in, a wait waking a swapped parent, N kills without
@@ -130,8 +130,8 @@ def main():
 				"AC12.11: swapon %s refused" % dev)
 		out = r.output("swapon /dev/hd3 crypt; echo st=$?", 30)
 		check(out is not None and b"st=1" in out
-			and b"not there yet" in out,
-			"R12.28: swap=crypt refused with a message")
+			and b"type 9F" in out,
+			"R12.28: crypt on a type 82 partition refused with a message")
 		check(r.sh("su bin -c 'swapon /dev/hd3'", 30) not in (0, None),
 			"R12.1: only root turns swap on")
 		# R12.32, R12.33: 4 MiB alignment, erase
