@@ -38,6 +38,16 @@ const mful_type_t *mful_type_from_version(const uint8_t ver[8])
 	} else if(product == 0x03) {	/* Ultralight EV1 */
 		if(storage == 0x0B) return &types[5];
 		if(storage == 0x0E) return &types[6];
+	} else {			/* another product byte (clones, the
+					 * stock test files): the storage
+					 * size alone decides, as in stock */
+		switch(storage) {
+		case 0x0B: return &types[5];
+		case 0x0E: return &types[6];
+		case 0x0F: return &types[0];
+		case 0x11: return &types[1];
+		case 0x13: return &types[2];
+		}
 	}
 	return NULL;
 }
