@@ -42,3 +42,10 @@ The menu:
 
 `dckey state /dev/hd4` tells plain, locked or open; `dckey gen` prints a passphrase;
 `dckey check FILE` tells if FILE is a key backup.
+
+## Before you rewrite the card
+
+"Format the card" and a rewrite of the SD card lose everything on `/home`. Copy off first (over
+USB, see [Files to a PC](usb-files.md)): your files under `/home/flipper`, the key backup
+`/rescue/home.gzkey` with its passphrase, and your settings that live outside `/home`:
+`/etc/ble.conf` (Bluetooth) and `/var/timers` (alarms and reminders).
