@@ -123,11 +123,19 @@ int hal_line_getc(void)
 	return LINE(0x00) & 0xFF;
 }
 
-void hal_line_putc(int c)
+int hal_line_write(const uint8_t *p, unsigned n)
 {
-	while (LINE(0x04) & STATE_TXFULL) ;
-	LINE(0x00) = (uint8_t) c;
+	unsigned i;
+
+	for (i = 0; i < n; i++) {
+		while (LINE(0x04) & STATE_TXFULL) ;
+		LINE(0x00) = p[i];
+	}
+	return (int) n;
 }
+
+int hal_line_room(void) { return 1; }
+void hal_line_open(void) { }
 
 void hal_line_rx_irq(int on)
 {
@@ -203,6 +211,8 @@ int hal_charger_read(unsigned reg) { (void) reg; return -2; }
 int hal_charger_set(int what, int on) { (void) what; (void) on; return -1; }
 static int vol_def = 100;			/* QEMU: no backup register */
 int hal_vol_default(void) { return vol_def; }
+static uint32_t atea_word = 0xE0000000u;
+uint32_t hal_atea(uint32_t set, uint32_t clr) { atea_word = (atea_word | set) & ~clr; return atea_word; }
 void hal_vol_default_set(int v) { vol_def = v < 0 ? 0 : v > 100 ? 100 : v; }
 
 void hal_ow_line(int low) { (void) low; }
@@ -439,6 +449,7 @@ static uint32_t semihost(uint32_t op, void *arg)
 }
 
 #define SYS_OPEN	0x01
+#define SYS_CLOSE	0x02
 #define SYS_WRITE	0x05
 #define SYS_READ	0x06
 #define SYS_SEEK	0x0A
@@ -540,6 +551,22 @@ int hal_disk_init(void)
 	if (len == (uint32_t) -1) return -1;
 	disk_fd = (int) fd;
 	disk_sectors = len / HAL_SECTOR_SIZE;
+	{	/* #584 tests: a file next to the card, the key storage lost */
+		extern int hal_aes_withheld;
+		static const char nk[] = QEMU_DISK ".nokek",
+				  ok[] = QEMU_DISK ".otherkek";
+		uint32_t a[3] = { (uint32_t) nk, 0, sizeof nk - 1 },
+			 b[3] = { (uint32_t) ok, 0, sizeof ok - 1 }, f;
+
+		if ((f = semihost(SYS_OPEN, a)) != (uint32_t) -1) {
+			hal_aes_withheld = 1;
+			(void) semihost(SYS_CLOSE, &f);
+		}
+		if ((f = semihost(SYS_OPEN, b)) != (uint32_t) -1) {
+			hal_aes_withheld = 2;
+			(void) semihost(SYS_CLOSE, &f);
+		}
+	}
 	{
 		uint8_t m[16];
 		uint32_t sk[2] = { fd, 0x1A8 }, rd[3] = { fd, (uint32_t) m, 16 };
@@ -579,7 +606,13 @@ int hal_disk_id(uint32_t *id)
 
 int hal_disk_fake(int state)
 {
+	extern int hal_aes_withheld;
+
 	if (state == 3) return (int) (disk_wsect & 0x7FFFFFFFu);	/* K.7 */
+	if (state >= 4 && state <= 6) {	/* #584: the key storage lost, */
+		hal_aes_withheld = state == 4 ? 1 : state == 6 ? 2 : 0;
+		return 0;			/* back, another Flipper's */
+	}
 	if (state < 0 || state > 2) return -1;
 	disk_fake = state;
 	return 0;
@@ -1142,3 +1175,6 @@ int hal_cpu2_shci(unsigned op, const uint8_t *par, unsigned plen,
 	(void) op; (void) par; (void) plen; (void) rsp; (void) rmax;
 	return -1;
 }
+
+/* #572: QEMU's MTP line is a serial port: the state is kept, nothing else */
+int hal_usb_files(int on) { static int st; if (on >= 0) st = on != 0; return st; }

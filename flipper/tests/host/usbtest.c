@@ -28,6 +28,9 @@ GPIO_TypeDef t_gpioa;
 
 /* the kernel's HID event hook (T28b): not observed here */
 void hid_event(unsigned what) { (void) what; }
+/* the MTP line's hook (T29b): counted */
+static long n_line_ev;
+void line_event(void) { n_line_ev++; }
 /* the Bluetooth HID routing (#540, board.c): no Bluetooth host here */
 int hal_ble_hid_on(void) { return 0; }
 int hal_ble_hid_send(unsigned kind, const unsigned char *rep, unsigned n)
@@ -42,6 +45,11 @@ static struct {
 	int stalled;
 } ep[NEP];
 static int fails, pend_ev = -1, pend_ep;
+/* what the device wrote into the IN endpoints (the MTP test, T29b) */
+static int pk_n, cap_n;
+static struct { int ep, len; uint8_t d[64]; } pk[64];
+static uint8_t cap[512];		/* control IN data */
+static int cap_on;
 static long iter, n_ctl_in, n_rx, n_tx;
 
 /* What the host expects on the control pipe. */
@@ -104,6 +112,13 @@ static int32_t m_ep_write(uint8_t e, const void *buf, uint16_t blen)
 		return -1;
 	}
 	if (blen) memcpy(sink, buf, blen);	/* ASan: the source is real */
+	if (i == 0 && cap_on && cap_n + blen <= (int) sizeof cap)
+		memcpy(cap + cap_n, buf, blen), cap_n += blen;
+	if (i >= 4 && pk_n < 64) {
+		pk[pk_n].ep = i;
+		pk[pk_n].len = blen;
+		memcpy(pk[pk_n++].d, buf, blen);
+	}
 	if (i == 0 && ctl_in_left >= 0) {
 		ctl_in_left -= blen;
 		if (ctl_in_left < 0) fail("control IN data beyond wLength");
@@ -203,6 +218,252 @@ static void console_reads(void)
 	}
 }
 
+
+/* ---- MTP (T29b): the descriptors, the framed stream, the IN packets ---- */
+#define CHECK(c, why) do { if (!(c)) fail(why); } while (0)
+
+static void setup(const uint8_t *req)
+{
+	memcpy(ep[0].out, req, 8);
+	ep[0].out_len = 8;
+	ep[0].in_busy = 0;
+	ctl_in_left = (req[0] & 0x80) ? req[6] | req[7] << 8 : -1;
+	event(usbd_evt_epsetup, 0);
+}
+
+/* A control IN request: what the device sent. */
+static int ctl_get(const uint8_t *req)
+{
+	cap_n = 0;
+	cap_on = 1;
+	setup(req);
+	while (ep[0].in_busy) {
+		ep[0].in_busy = 0;
+		event(usbd_evt_eptx, 0x80);
+	}
+	cap_on = 0;
+	ep[0].out_len = 0;			/* the status stage */
+	event(usbd_evt_eprx, 0);
+	ep[0].in_busy = 0;
+	return cap_n;
+}
+
+/* A control OUT request with its data. */
+static void ctl_put(const uint8_t *req, const uint8_t *data, int n)
+{
+	setup(req);
+	if (n > 0) {
+		memcpy(ep[0].out, data, n);
+		ep[0].out_len = n;
+		event(usbd_evt_eprx, 0);
+	}
+	ep[0].in_busy = 0;
+}
+
+static void host_packet(const uint8_t *d, int n)	/* bulk OUT of MTP */
+{
+	memcpy(ep[4].out, d, n);
+	ep[4].out_len = n;
+	event(usbd_evt_eprx, 4);
+}
+
+static int line_read(uint8_t *buf, int max)
+{
+	int n = 0, c;
+
+	while (n < max && (c = hal_line_getc()) >= 0) buf[n++] = c;
+	return n;
+}
+
+static void in_done(int e)			/* the host took an IN packet */
+{
+	if (ep[e & 7].in_busy) {
+		ep[e & 7].in_busy = 0;
+		event(usbd_evt_eptx, e);
+	}
+}
+
+void hal_delay_ms(uint32_t ms) { (void) ms; }
+
+/* #572: no MTP interface until USB files is switched on */
+static void files_off_test(void)
+{
+	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
+	static const uint8_t ostr[] = { 0x80, 6, 0xEE, 3, 0, 0, 0xFF, 0 };
+	int n, i, cls6 = 0;
+
+	CHECK(hal_usb_files(-1) == 0, "USB files off at start");
+	n = ctl_get(cfg);
+	CHECK(n == (cap[2] | cap[3] << 8), "config length differs from wTotalLength (files off)");
+	CHECK(n >= 9 && cap[4] == 3, "three interfaces with USB files off");
+	for (i = 0; i + 1 < n && cap[i] > 0; i += cap[i])
+		if (cap[i + 1] == 4 && cap[i + 5] == 6) cls6 = 1;
+	CHECK(!cls6, "no still image interface with USB files off");
+	CHECK(ctl_get(ostr) == 0, "no Microsoft OS string with USB files off");
+	CHECK(hal_usb_files(1) == 1, "USB files on");
+}
+
+static void mtp_test(void)
+{
+	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
+	static const uint8_t ostr[] = { 0x80, 6, 0xEE, 3, 0, 0, 0xFF, 0 };
+	static const uint8_t compat[] = { 0xC0, 0x4D, 0, 0, 4, 0, 0xFF, 0 };
+	static const uint8_t cancel[] = { 0x21, 0x64, 0, 0, 3, 0, 6, 0 };
+	static const uint8_t status[] = { 0xA1, 0x66, 0, 0, 3, 0, 4, 0 };
+	static const uint8_t bad[] = { 0xA1, 0x65, 0, 0, 3, 0, 4, 0 };
+	uint8_t b[300], p[64], frame[80];
+	int n, i, nep = 0, mtpif = 0;
+
+	/* the configuration: four interfaces, the last the still image class */
+	n = ctl_get(cfg);
+	CHECK(n == (b[0] = 0, cap[2] | cap[3] << 8), "config length differs from wTotalLength");
+	CHECK(n >= 9 && cap[4] == 4, "four interfaces");
+	for (i = 0; i + 1 < n && cap[i] > 0; i += cap[i]) {
+		if (cap[i + 1] == 4 && cap[i + 2] == 3) {
+			mtpif = 1;
+			CHECK(cap[i + 4] == 3 && cap[i + 5] == 6 && cap[i + 6] == 1
+			      && cap[i + 7] == 1, "interface 3: class 6, 1, 1");
+		} else if (mtpif && cap[i + 1] == 5) {
+			nep++;
+			CHECK(cap[i + 2] == 0x04 || cap[i + 2] == 0x84
+			      || cap[i + 2] == 0x85, "MTP endpoint address");
+			CHECK(cap[i + 4] == 64 || cap[i + 2] == 0x85, "bulk packets of 64");
+		}
+	}
+	CHECK(mtpif && nep == 3, "MTP interface with three endpoints");
+	/* the Microsoft OS string and the extended compat ID name MTP */
+	n = ctl_get(ostr);
+	CHECK(n == 18 && cap[0] == 18 && cap[1] == 3 && cap[16] == 0x4D
+	      && cap[17] == 0, "OS string descriptor MSFT100 + vendor code");
+	CHECK(n == 18 && memcmp(cap + 2, "M\0S\0F\0T\0" "1\0" "0\0" "0\0", 14) == 0,
+	      "OS string text MSFT100");
+	n = ctl_get(compat);
+	CHECK(n == 40 && cap[0] == 40 && cap[6] == 4 && cap[16] == 3
+	      && memcmp(cap + 18, "MTP", 4) == 0, "extended compat ID names interface 3 MTP");
+	n = ctl_get(status);
+	CHECK(n == 4 && cap[0] == 4 && cap[2] == 0x01 && cap[3] == 0x20,
+	      "Get Device Status: OK");
+	n = ctl_get(bad);
+	CHECK(n == 0, "no extended event data");
+
+	/* host -> mtpd: one frame per packet, a header and the bytes */
+	pk_n = 0;
+	memset(p, 0, sizeof p);
+	for (i = 0; i < 64; i++) p[i] = i + 1;
+	host_packet(p, 5);
+	n = line_read(b, sizeof b);
+	CHECK(n == 7 && b[0] == 5 && b[1] == 0 && !memcmp(b + 2, p, 5), "frame of 5 bytes");
+	host_packet(p, 64);
+	n = line_read(b, sizeof b);
+	CHECK(n == 66 && b[0] == 64 && b[1] == 0 && !memcmp(b + 2, p, 64), "frame of 64 bytes");
+	/* a second packet while the first is unread stays in the endpoint */
+	host_packet(p, 3);
+	host_packet(p + 10, 4);			/* refused by the model: ignored */
+	CHECK(ep[4].out_len == 4, "second packet waits in the endpoint");
+	n = hal_line_getc();			/* the first byte of frame 1 */
+	CHECK(n == 3, "frame header, low byte");
+	n = line_read(b, 2);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 1, "frame header high byte, first data");
+	n = line_read(b, sizeof b);		/* the rest: 2 bytes, then... */
+	CHECK(n == 2 + 2 + 4 && b[0] == 2 && b[1] == 3 && b[2] == 4 && b[3] == 0
+	      && b[4] == 11 && b[7] == 14, "the waiting packet follows, in order");
+	CHECK(!hal_line_avail(), "nothing left");
+
+	/* Cancel is a frame of its own, between frames, once mtpd has been
+	 * talking */
+	ctl_put(cancel, (const uint8_t *) "\x01\x40\x01\x00\x00\x00", 6);
+	n = line_read(b, sizeof b);
+	CHECK(n == 2 && b[0] == 0xFF && b[1] == 0xFF, "Cancel: frame 0xFFFF");
+	/* a bus reset: the hangup frame, once */
+	event(usbd_evt_reset, 0);
+	n = line_read(b, sizeof b);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 0, "gone host: hangup frame");
+	n = line_read(b, sizeof b);
+	CHECK(n == 0, "the hangup only once");
+	/* no hangup for a stream that never started */
+	event(usbd_evt_reset, 0);
+	n = line_read(b, sizeof b);
+	CHECK(n == 0, "no hangup without traffic");
+	n = ctl_get(cfg);			/* re-enumerate and configure */
+	setup((const uint8_t *) "\x00\x09\x01\x00\x00\x00\x00\x00");
+	ep[0].in_busy = 0;
+	CHECK(ep[4].size == 64 && ep[5].size == 16, "MTP endpoints configured");
+
+	/* mtpd -> host: frames of bytes into 64 byte packets, F_END ends the
+	 * transfer (a short packet, or a zero length packet) */
+	hal_line_open();
+	pk_n = 0;
+	memset(frame, 0xA5, sizeof frame);
+	frame[0] = 12; frame[1] = 0x40;			/* 12 B, last */
+	CHECK(hal_line_write(frame, 14) == 14, "12 byte container taken");
+	CHECK(pk_n == 1 && pk[0].ep == 4 && pk[0].len == 12, "short packet of 12");
+	in_done(0x84);
+	pk_n = 0;
+	frame[0] = 64; frame[1] = 0x40;			/* 64 B, last: + ZLP */
+	CHECK(hal_line_write(frame, 66) == 66, "64 byte container taken");
+	CHECK(pk_n == 1 && pk[0].len == 64, "full packet first");
+	in_done(0x84);
+	CHECK(pk_n == 2 && pk[1].len == 0 && pk[1].ep == 4, "then the zero length packet");
+	in_done(0x84);
+	/* a container of 200 bytes in two frames (150 + 50, F_END on the
+	 * last), written while the endpoint is busy half of the time: the
+	 * writer is told to wait, goes on when a packet is taken, and the
+	 * packets are 64, 64, 64, 8 with the bytes in order */
+	pk_n = 0;
+	{
+		uint8_t src[2 + 150 + 2 + 50], got[200];
+		unsigned done = 0, tries = 0, g = 0;
+		int k;
+
+		src[0] = 150 & 0xFF; src[1] = 0;
+		for (k = 0; k < 150; k++) src[2 + k] = k;
+		src[152] = 50; src[153] = 0x40;
+		for (k = 0; k < 50; k++) src[154 + k] = 150 + k;
+		while (done < sizeof src && tries++ < 100) {
+			k = hal_line_write(src + done, sizeof src - done);
+			CHECK(k >= 0 && (unsigned) k <= sizeof src - done, "write count");
+			done += k;
+			if (done < sizeof src) {
+				CHECK(!hal_line_room(), "short write: no room");
+				in_done(0x84);
+				CHECK(hal_line_room() || ep[4].in_busy, "room after a packet left");
+			}
+		}
+		in_done(0x84);
+		in_done(0x84);
+		CHECK(done == sizeof src, "all of the container written");
+		CHECK(pk_n == 4 && pk[0].len == 64 && pk[1].len == 64
+		      && pk[2].len == 64 && pk[3].len == 8, "packets 64, 64, 64, 8");
+		for (k = 0; k < pk_n && k < 4; k++) {
+			memcpy(got + g, pk[k].d, pk[k].len);
+			g += pk[k].len;
+		}
+		for (k = 0; k < 200 && g == 200; k++)
+			if (got[k] != (uint8_t) k) { fail("bytes out of order"); break; }
+	}
+
+	/* an event frame goes to the interrupt endpoint, in one piece */
+	hal_line_open();
+	in_done(0x84);
+	pk_n = 0;
+	frame[0] = 16; frame[1] = 0x80;
+	for (i = 0; i < 16; i++) frame[2 + i] = 0x40 + i;
+	CHECK(hal_line_write(frame, 18) == 18, "event frame taken");
+	CHECK(pk_n == 1 && pk[0].ep == 5 && pk[0].len == 16 && pk[0].d[15] == 0x4F,
+	      "event on the interrupt endpoint");
+	/* a second event while the first is still in the endpoint: dropped */
+	hal_line_write(frame, 18);
+	CHECK(pk_n == 1, "events are not queued");
+	in_done(0x85);
+
+	/* no host: nothing waits */
+	event(usbd_evt_susp, 0);
+	frame[0] = 8; frame[1] = 0x40;
+	CHECK(hal_line_write(frame, 10) == 10, "dropped on a suspended bus, all consumed");
+	CHECK(hal_line_room(), "room on a suspended bus");
+	event(usbd_evt_wkup, 0);
+}
+
 int main(int argc, char **argv)
 {
 	long steps = argc > 1 ? atol(argv[1]) : 2000000;
@@ -228,6 +489,12 @@ int main(int argc, char **argv)
 	event(usbd_evt_epsetup, 0);
 	ep[0].in_busy = 0;
 
+	files_off_test();
+	mtp_test();
+	if (fails) {
+		printf("%d failure(s) in the MTP test\n", fails);
+		return 1;
+	}
 	for (iter = 0; iter < steps && fails < 20; iter++) {
 		switch (rand() % 16) {
 		case 0: case 1: case 2:

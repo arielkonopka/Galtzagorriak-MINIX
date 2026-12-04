@@ -12,9 +12,10 @@
  *
  * Spec Phase 12 (R12.1, R12.5, R12.28).  The device must be a primary
  * partition of the SD card of type 82 (/etc/setup makes /dev/hd3 one):
- * swap never goes to internal flash.  Until encryption (12b) lands the
- * only mode is plain: no encryption, a CRC-32 against card errors, and
- * set-uid programs and Secret: yes packages are never swapped.  /etc/rc
+ * swap never goes to internal flash.  plain: a CRC-32 against card
+ * errors, and set-uid programs and Secret: yes packages are never
+ * swapped.  crypt (#584): the same on a partition of type 9F, which the
+ * disk driver encrypts with a new random key at every boot.  /etc/rc
  * runs it from swap= in /etc/rc.conf.
  */
 #include <lib.h>
@@ -118,9 +119,9 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (mm(MI_SWAPON, (int) sb.st_rdev, mode | blk, NULL) < 0) {
-		if (errno == ENOSYS)
-			fprintf(stderr, "swapon: crypt needs swap encryption, "
-				"which is not there yet: swap stays off\n");
+		if (errno == EINVAL && mode == SW_CRYPT)
+			fprintf(stderr, "swapon: crypt needs a partition of "
+				"type 9F: swap stays off\n");
 		else if (errno == EBUSY)
 			fprintf(stderr, "swapon: busy: processes are swapped "
 				"or hold blocks\n");

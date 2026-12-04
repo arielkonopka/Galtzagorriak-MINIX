@@ -22,11 +22,19 @@ $(B)/mtpd: mtpd.c $(SRC) mtp.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) mtpd.c $(SRC) -o $@
 
-# The test makes its own storage root and removes it afterwards.
+# The test makes its own storage roots and removes them afterwards: the
+# SD card and Rescue (#584), then /home locked (only Rescue).
 test: $(B)/mtpd
-	rm -rf $(B)/root && mkdir -p $(B)/root
-	python3 -I ../tools/mtphost.py test --spawn "$(B)/mtpd -r $(B)/root" \
-	   --root $(B)/root --name-max 60 --record $(B)/seed.bin
+	rm -rf $(B)/root $(B)/rescue && mkdir -p $(B)/root $(B)/rescue
+	python3 -I ../tools/mtphost.py test --spawn \
+	   "$(B)/mtpd -r $(B)/root -R $(B)/rescue -L $(B)/no-flag" \
+	   --root $(B)/root --rescue $(B)/rescue --name-max 60 --record $(B)/seed.bin
+	rm -rf $(B)/root && mkdir -p $(B)/root && touch $(B)/locked
+	python3 -I ../tools/mtphost.py locked --spawn \
+	   "$(B)/mtpd -r $(B)/root -R $(B)/rescue -L $(B)/locked" --rescue $(B)/rescue
+	rm -rf $(B)/root $(B)/rescue $(B)/locked
+	mkdir -p $(B)/root && python3 -I ../tools/mtphost.py test --spawn \
+	   "$(B)/mtpd -r $(B)/root -L $(B)/no-flag" --root $(B)/root --name-max 60
 	rm -rf $(B)/root
 
 # read() and write() of the stream transport go to the fuzzer's input.

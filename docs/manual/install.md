@@ -433,9 +433,11 @@ with a `.sha512` next to it. The file is signed with the project's release key (
 `flipper/keys/release.pub`); the Flipper refuses a file signed with any other key. It holds the whole system from one build: the firmware for the
 Flipper's flash, the base programs on the SD card, the official apps and the release notes.
 
-> **Not finished yet.** The Flipper can already check the file and prepare the update. The step
-> that writes the flash at the next start is `atea`, the new boot stage, and it is not on the
-> Flipper yet (task T33b). Until it is, update with DFU as described above.
+> **Not tried on a Flipper yet.** The step that writes the flash at the next start is `atea`, the
+> boot stage in the first 16 KB of flash (T33b). It passes its tests on the PC and in QEMU (a power
+> cut at every flash write), and the device test (issue #109) comes next. The first time, put it
+> there with DFU (see below): `minix-base.bin` now starts with `atea`. Until it has been tried,
+> keep the DFU way ready.
 
 **The steps:**
 
@@ -474,15 +476,27 @@ gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, rest
 | `needs at least X.Y.Z (running ...)` | The release is too old to update from this file. First install release X.Y.Z, or use DFU. |
 | `not an update file` | The file is something else. |
 
-**Going back to an older release.** An older signed file is installed only after you confirm it on
-the Flipper itself: the screen shows `0.9.0 → 0.8.2 (older). OK: yes, Back: no`. A program cannot
-do this without your button press. If a new release does not start three times in a row, the
-Flipper asks `0.9.0 did not start. Go back to 0.8.2? OK / Back` and, on OK, installs the update file
-it came from (kept as `/usr/.gzupdate/prev.update`). Both questions come from `atea` (T33b).
+**Going back to an older release.** `atea` installs an older signed file only after you confirm it
+on the Flipper itself: the screen shows `Older version. OK = install` (30 seconds, Back or no press
+cancels). A program cannot do this without your button press. If a new release does not start three
+times in a row (the system tells `atea` it came up at the end of the start), `atea` stops with
+`The new version does not start`: **OK** goes to DFU mode, **Back** tries once more. Going back
+by itself to the previous file (kept as `/usr/.gzupdate/prev.update`) is not done yet: the file
+system is not there when `atea` runs, so it is a later step; for now flash the old
+`minix-base.bin` with DFU.
 
-**When DFU is still needed:** the first time you install a build that has `atea` (it moves the
-system up by 16 KB in flash, so the whole `minix-base.bin` has to be written once, and the apps
-installed again); when the project's key changes; when the card is broken or missing (the Flipper
+**What `atea` shows.** Nothing, normally: it adds no time to a start (it reads one backup register
+and starts the system). When an update is waiting it shows the title `atea` and one line:
+`Insert the SD card`, `Staged file changed`, `Update does not fit the flash`, the reason of a
+refused file (the same words as the table above), `Flash does not read back. Recovery: connect to a
+PC (DFU)`. After a good write it shows `Installed. Starting.` and restarts. A power cut in the
+middle only repeats the step at the next start: the first flash page of the system is erased first
+and its vector written last, so a half-written system never starts.
+
+**When DFU is still needed:** the first time you install a build that has `atea` (it takes the
+first 16 KB of flash and the system now starts at 0x08004000, so the whole `minix-base.bin` is
+written once, as with every DFU flash; the libraries and installed programs keep their addresses);
+when the project's key changes; when the card is broken or missing (the Flipper
 then says `Insert the SD card`, or `Recovery: connect to a PC (DFU)`).
 
 **If you build the system yourself:** make a key pair once with `flipper/tools/gzsign --new-key`.

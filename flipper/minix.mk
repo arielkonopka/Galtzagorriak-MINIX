@@ -183,7 +183,7 @@ shlibc: $(SHL)/libc.bin
 KDIR	:= $(MROOT)/src/kernel
 KSRC	:= main.c proc.c system.c clock.c table.c memory.c tty.c driver.c \
 	   drvlib.c misc.c arm/klib.c arm/cons.c arm/shadow.c arm/nodev.c \
-	   arm/disk.c arm/flipdev.c arm/lat.c arm/mpx.S arm/flip.S
+	   arm/disk.c arm/dcrypt.c arm/flipdev.c arm/lat.c arm/mpx.S arm/flip.S
 # The build id (spec J.2): gzbuild.h, rewritten only when it changes.
 GZBUILD	:= $(MB)/gen/gzbuild.h
 .PHONY: gzbuild-check
@@ -289,21 +289,40 @@ $(MB)/.init-$(INIT):
 $(MB)/init.elf: $(MB)/fs.elf $(SRV_init) $(MB)/libc.a ld/server.ld $(MB)/.init-$(INIT)
 	$(call link_server,init,$(MB)/fs.elf)
 
-# The system image (156 KB at most, --sys-max; the 16 KB up to 172 KB are
-# for the updater atea, which #572 puts in front of it), then the library
-# slots of <minix/shlibc.h> (ABI 6): the shared libc at 172 KB (SHLIBC_BASE,
-# 36 KB at most), libfuri + libapp at 208 KB (SHFURI_BASE, 52 KB at most),
-# libble at 260 KB (SHBLE_BASE, 4 KB at most, the BLE programs' shared code)
-# and libgui at 264 KB (SHGUI_BASE, 8 KB at most); the installed programs
-# start at 272 KB (hal_flash_layout(), R2b.1).
+# The system image (156 KB at most, --sys-max), then the library slots of
+# <minix/shlibc.h> (ABI 6): the shared libc at 172 KB (SHLIBC_BASE, 36 KB at
+# most), libfuri + libapp at 208 KB (SHFURI_BASE, 52 KB at most), libble at
+# 260 KB (SHBLE_BASE, 4 KB at most, the BLE programs' shared code) and libgui
+# at 264 KB (SHGUI_BASE, 8 KB at most); the installed programs start at
+# 272 KB (hal_flash_layout(), R2b.1).
+# Offsets from the kernel's start: on the Flipper atea (T33b) takes the first
+# 16 KB of flash, the system image starts at 0x08004000 and the libraries
+# keep their addresses (offsets 16 KB lower).
+ifeq ($(BOARD),flipper)
+SYS_LIBC := 0x27000
+SYS_FURI := 0x30000
+SYS_BLE := 0x3D000
+SYS_GUI := 0x3E000
+SYS_LIMIT := 262144
+SYS_BASE := 0x08004000
+SYS_REGION := 0x40000
+else
+SYS_LIBC := 0x2B000
+SYS_FURI := 0x34000
+SYS_BLE := 0x41000
+SYS_GUI := 0x42000
+SYS_LIMIT := 278528
+SYS_BASE := 0
+SYS_REGION := 0x44000
+endif
 $(MB)/minix.bin: $(MB)/kernel.elf $(MB)/mm.elf $(MB)/fs.elf $(MB)/init.elf \
 		 tools/mkflash.py $(SHL)/libc.bin $(SHF)/furi.bin \
 		 $(SHB)/ble.bin $(SHG)/gui.bin
-	python3 -I tools/mkflash.py --sys-max=0x27000 --libc=0x2B000,$(SHL)/libc.bin \
-	   --lib=0x34000,$(SHF)/furi.bin --lib=0x41000,$(SHB)/ble.bin \
-	   --lib=0x42000,$(SHG)/gui.bin \
+	python3 -I tools/mkflash.py --sys-max=0x27000 --libc=$(SYS_LIBC),$(SHL)/libc.bin \
+	   --lib=$(SYS_FURI),$(SHF)/furi.bin --lib=$(SYS_BLE),$(SHB)/ble.bin \
+	   --lib=$(SYS_GUI),$(SHG)/gui.bin \
 	   $(OBJCOPY) $(NM) $@ $(filter %.elf,$^)
-	@test $$(stat -c %s $@) -le 278528 || \
+	@test $$(stat -c %s $@) -le $(SYS_LIMIT) || \
 	   { echo "$@ is over 272 KB: it would overlap the installed programs"; \
 	     touch -d @0 $@; exit 1; }
 
@@ -333,12 +352,65 @@ BASE_FLASH_KB := 400
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
 # place, instead of from RAM.
-$(MB)/minix-base.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
+$(MB)/minix-sys.bin: $(MB)/minix.bin $(BASE_FLASH:%=$(MB)/bin/%) \
 		      tools/mkbaseflash.py $(MB)/rom.img
 	python3 -I tools/mkbaseflash.py $< $@ \
-	   $(if $(filter flipper,$(BOARD)),0x08000000,0) 0x44000 \
+	   $(SYS_BASE) $(SYS_REGION) \
 	   --limit=$(BASE_FLASH_KB) \
 	   --rom=$(MB)/rom.img $(BASE_FLASH:%=$(MB)/bin/%)
+
+# minix-base.bin, the file for DFU at 0x08000000: on the Flipper atea (T33b,
+# the boot stage, 16 KB) and then the system image above; on QEMU just the
+# system image (no boot stage).  An update file's flash section is
+# minix-sys.bin, loaded at 0x08004000: atea itself changes only by DFU.
+ifeq ($(BOARD),flipper)
+$(MB)/minix-base.bin: $(MB)/atea.bin $(MB)/minix-sys.bin
+	cat $^ > $@
+else
+$(MB)/minix-base.bin: $(MB)/minix-sys.bin
+	cp $< $@
+endif
+
+ifeq ($(BOARD),flipper)
+GZSIG_DIR := $(MROOT)/src/lib/gzsig
+GZKEYS := $(MB)/gen/gzkeys.h
+# atea: its own link (no libc, no kernel); the trusted keys sit at
+# 0x08003F00, 256 bytes before the system image (atea.ld).
+ATEA_SRC := atea/atea_hw.c atea/atea.c hal/common/font4x6.c \
+	    $(GZSIG_DIR)/sha512.c $(GZSIG_DIR)/ed25519.c $(GZSIG_DIR)/gzu.c
+ATEA_OBJ := $(patsubst %.c,$(MB)/atea/%.o,$(notdir $(ATEA_SRC)))
+ATEA_CFLAGS := $(ARCH) -std=gnu11 -Os -g -ffreestanding -fno-builtin -fno-common \
+	   -fno-tree-loop-distribute-patterns -fno-stack-protector \
+	   -ffunction-sections -fdata-sections -Wall -Wextra \
+	   -Wno-unused-parameter -DSTM32WB55xx -Ivendor/cmsis_wb \
+	   -Ivendor/cmsis_core -Iatea -I$(GZSIG_DIR) -I$(MB)/gen
+# make ATEA_CUTTEST=1: a TEST atea that resets itself in the middle of
+# flash operations (#572, the device power-cut test; atea_hw.c).  Never
+# for a release.  Switching it on or off: rm -r $(MB)/atea first.
+ifeq ($(ATEA_CUTTEST),1)
+ATEA_CFLAGS += -DATEA_CUTTEST
+endif
+define ATEA_RULE
+$(MB)/atea/$(notdir $(basename $(1))).o: $(1) $(GZKEYS) atea/atea.h \
+		$(GZSIG_DIR)/gzsig.h
+	@mkdir -p $$(dir $$@)
+	@$(CC) $(ATEA_CFLAGS) -MMD -MP -c $$< -o $$@
+endef
+$(foreach f,$(ATEA_SRC),$(eval $(call ATEA_RULE,$(f))))
+-include $(ATEA_OBJ:.o=.d)
+$(MB)/atea.elf: $(ATEA_OBJ) atea/atea.ld
+	$(CC) $(ARCH) -nostdlib -nostartfiles -Wl,--gc-sections \
+	   -Latea -Tatea/atea.ld -Wl,-Map=$(MB)/atea.map -o $@ $(ATEA_OBJ) -lgcc
+# 16 KB: the code, the keys at 0x3F00, 0xFF for the rest.
+$(MB)/atea.bin: $(MB)/atea.elf
+	$(OBJCOPY) -O binary --gap-fill=0xff $< $@.raw
+	python3 -I -c "import sys; d=open(sys.argv[1],'rb').read(); \
+	  n=16384; assert len(d)<=n, 'atea over 16 KB'; \
+	  open(sys.argv[2],'wb').write(d+b'\xff'*(n-len(d)))" $@.raw $@
+	@$(SIZE) $<
+.PHONY: atea
+atea: $(MB)/atea.bin
+endif
 
 # The M2 run's image (QEMU): the base set and m2test itself built into the
 # installed region, as on the Flipper.  There is no run-time text cache, so
@@ -373,7 +445,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger
+	    peek ble blehid logger devd usbfiles dckey
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -382,6 +454,8 @@ EDITCMDS := mined
 ZMODEM	:= rz sz
 # Programs for the LCD and buttons (flipper/gui), linked with gui.c.
 GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum infrared bootscreen chargescreen
+# homelock: the "/home locked" and new-key screens of the encrypted /home (#584)
+GUIAPPS	+= homelock
 # Harriak, an original falling-block game drawn upright for a Flipper held
 # on its side (gui/harriakui.c over src/lib/harriak, host-tested rules).
 GUIAPPS	+= harriakui
@@ -556,6 +630,9 @@ CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
+CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
+CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
+			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
 			# stack: argv, environment and calls (nattest memuse)
 
@@ -660,7 +737,7 @@ OBJS_guimod = $(MB)/cmd/port/guimod.o $(MB)/cmd/gui/desktop.o
 # Programs linked statically against libc-pic, never the shared libc:
 # its per-process area (608 B of GOT and data) alone would break their
 # RAM budget.  Only for tiny resident programs that call little of libc.
-STATICPROGS := jiggle
+STATICPROGS := jiggle devd usbfiles
 define static_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
@@ -673,6 +750,16 @@ endef
 # object (no -fdata-sections, -fno-merge-constants): its strings share
 # GOT words.  No malloc, no stdio, no signal handler: no MM gap.
 $(MB)/cmd/port/jiggle.o: cmds/jiggle.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
+	   -c $< -o $@
+# devd (T29b): starts mtpd when the PC speaks MTP; the same kind of program.
+$(MB)/cmd/port/devd.o: cmds/devd.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
+	   -c $< -o $@
+# usbfiles (#572): the MTP interface on demand; the same kind of program.
+$(MB)/cmd/port/usbfiles.o: cmds/usbfiles.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -fno-data-sections -fno-merge-constants -MMD -MP \
 	   -c $< -o $@
@@ -817,7 +904,7 @@ $(MB)/cmd/app/gmdemo.o: apps/gmdemo.c $(GM_DIR)/gm.h
 # of the launcher's SETTINGS page (K.8).  Their objects as the window
 # apps' (WIN_CFLAGS below): one GOT word per section, unused rodata in
 # flash.
-SETGROUPS := groups conf display sound led time power region about bluetooth zones afmt
+SETGROUPS := groups conf display sound led time power region about bluetooth usb storage zones afmt
 SET_OBJ	:= $(SETGROUPS:%=$(MB)/cmd/settings/%.o) $(GM_SET_O)
 OBJS_settings = $(MB)/cmd/port/settings.o $(SET_OBJ)
 OBJS_setgroup = $(MB)/cmd/settings/win.o $(SET_OBJ)
@@ -984,6 +1071,22 @@ $(MB)/pgpenc/pgpenc.o: $(PGPENC_DIR)/pgpenc.c $(PGPENC_DIR)/pgpenc.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(PGPENC_DIR) -MMD -MP -c $< -o $@
 OBJS_pgpenc = $(MB)/cmd/port/pgpenc.o $(MB)/pgpenc/pgpenc.o
+# dckey (issue #584): the key of the encrypted /home, its backup file and the
+# passphrase generator (src/lib/diskcrypt over the SHA-256 of libu2f); the
+# same sources run on the PC (make -C tests/diskcrypt test).
+DCKEY_DIR := $(MROOT)/src/lib/diskcrypt
+$(MB)/cmd/port/dckey.o: cmds/dckey.c $(DCKEY_DIR)/dcutil.h $(MROOT)/include/minix/diskcrypt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(DCKEY_DIR) -MMD -MP -c $< -o $@
+$(MB)/diskcrypt/dcutil.o: $(DCKEY_DIR)/dcutil.c $(DCKEY_DIR)/dcutil.h $(MROOT)/include/minix/diskcrypt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(DCKEY_DIR) -MMD -MP -c $< -o $@
+$(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha256.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
+CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
+CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
 BLEPROGS := blescan
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
@@ -1386,7 +1489,7 @@ OBJS_furihello = $(MB)/cmd/furihello.o $(FURI_LINK)
 TESTS	:= sigret unaligned badreloc mpufrag abiexec \
 	   pkgbad pkgplant sticky pwdcheck swapper swapsecret swapsmall \
 	   swaptime swaptime64 swapwear regtest hidfake sgfake alarmrace \
-	   notepost prwtest blktest blksecret
+	   notepost prwtest blktest blksecret dctest
 $(foreach c,$(TESTS),$(eval OBJS_$(c) = $(MB)/cmd/test/$(c).o))
 OBJS_notepost = $(MB)/cmd/test/notepost.o $(FURI_LINK)	# T23c: libapp
 ifneq ($(BOARD),qemu)	# (QEMU: in UPROGS)
@@ -1608,7 +1711,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.3
+BASE_VER := 7.4
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1637,19 +1740,19 @@ base: $(BASEPKG)
 # Until atea (T33b) the flash section starts at the image's own address.
 UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
-UPDATE_LOAD	:= $(if $(filter flipper,$(BOARD)),0x08000000,0)
+UPDATE_LOAD	:= $(SYS_BASE)
 UPDATE_FROM_MIN	?= 0.1.2
 UPDATE_PKGS	:= $(filter-out %/tests_1.0.tar %/hello_1.0.tar,$(PKGS))
 UPDATE_KEYS	= $(wildcard keys/release.pub) \
 		  $(wildcard $(HOME)/.config/galtzagorriak/update.pub)
 .PHONY: update
-update: $(MB)/minix-base.bin $(BASEPKG) $(UPDATE_PKGS) $(GZBUILD) \
+update: $(MB)/minix-sys.bin $(BASEPKG) $(UPDATE_PKGS) $(GZBUILD) \
 	tools/mkupdate.py tools/gzsign tools/gzupdate-check.py
 	python3 -I tools/mkupdate.py -o $(UPDATE).tmp \
 	   --version-h $(MROOT)/include/minix/gzversion.h \
 	   --changelog $(MROOT)/CHANGELOG.md --gzbuild $(GZBUILD) \
 	   --libc $(SHL)/libc.json --furi $(SHF)/furi.json \
-	   --board $(UPDATE_BOARD) --flash $(MB)/minix-base.bin \
+	   --board $(UPDATE_BOARD) --flash $(MB)/minix-sys.bin \
 	   --load $(UPDATE_LOAD) --root $(BASEPKG) \
 	   --from-min $(UPDATE_FROM_MIN) $(UPDATE_PKGS:%=--pkg %)
 	python3 -I tools/gzsign $(UPDATE).tmp || { rm -f $(UPDATE).tmp; exit 1; }

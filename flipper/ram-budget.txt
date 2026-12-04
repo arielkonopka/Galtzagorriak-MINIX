@@ -74,10 +74,21 @@
 # #490 (iButton, Cyfral and Metakom on the Flipper): kernel +20 B: the
 # capture's struct address (4), first level and polls (2), and the TIM1
 # playback's list pointer, length, index and level (HAL, 9 + padding 5).
-kernel    160    14744  14912
+# #584 (encrypted /home and swap): kernel +80 B: the two data keys in
+# RAM (/home's, unwrapped at boot with the KEK in CPU2's storage, and
+# swap's, random at every boot: 2 x 32 B), which partitions are encrypted
+# and their state (dcrypt.c, 12 B), the disk's current minor (4 B), and
+# AES1's key pointer and flags (HAL; it keeps no copy of the key).
+kernel    164    15000  15164
 # LCD frame by DMA (#498): kernel +8 B (the frame in flight: pointer, page,
 # busy = 8 B in the HAL; the ms timer table has a seventh client, MT_LCD).
 # No interrupt slot taken.
+# T29b (MTP over USB, spec R10.4): kernel +160 B (spec allowed +96): the
+# bulk OUT and IN packet buffers of 64 B each in the USB HAL (128 B; the
+# interrupt IN event is collected in the IN buffer, which is empty between
+# containers) and about 32 B of state: the stream's frame, flags and write
+# parser in the HAL, one waiting reader-or-writer record and the select
+# flag in /dev/mtpline.  No ring in the kernel (the packet is the ring).
 # T2 (flash writes as idle work): MM +68 B (runs[] + job), accepted by the owner 2026-11-14
 # (responsiveness first: L6 1.26 s -> 35 ms, L4 40 ms -> 2 us); to be won back (next-tasks).
 # R12.28 plain swap (#180): MM +56 B, the whole swap state (R12.26 allows
@@ -99,7 +110,10 @@ mm        32     10228  10260
 # due tick, 4 registered devices, flags), the alarm asked for (4 B), the
 # DEV_SELECTED count and the pipe-poller count (1 B each), padding 6 B.
 # Spec budget for 4b: FS +400 B.
-fs        20     27372  27392
+# 2026-12-03 (#584): FS +60 B (27348 -> 27408 .bss): a fifth super block slot
+# (NR_SUPERS 5): root, /rom, /usr, /home and the plain Rescue partition
+# (/rescue, the MTP storage that works with /home locked) are mounted at once.
+fs        20     27372  27440
 # T17a (spec N.5): INIT +4 B, the SIGPWR and grace-alarm flags of the
 # orderly halt on low battery (spec allows INIT +16 B).  FS +0 B (N.1).
 init      100    668    768

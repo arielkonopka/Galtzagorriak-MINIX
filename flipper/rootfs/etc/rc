@@ -41,6 +41,11 @@ test -f /etc/.setup-done || sh /etc/setup
 # Check /usr and /home before mounting them (spec N.3; Back skips one),
 # then mount them (see /etc/fstab).  One with errors left, or not
 # checked, is mounted read-only and checked again at the next boot.
+# /home may be encrypted (issue #584): /etc/homeopen sets $homefs to "DEV
+# /home", or to nothing when it cannot be opened (no key: "/home locked";
+# then it is not checked, not repaired, not mounted).  The plain Rescue
+# partition (/etc/.rescue) is mounted on /rescue first: with /home locked
+# it is what mtpd offers, and where the key file goes.
 # setup -H keeps the copy of /home on the swap partition: no scratch.
 # Cards of 32 GB or more (/etc/.swap4, R12.34): swap is /dev/hd3a, and
 # /dev/hd3's first sector holds the subpartition table.
@@ -48,33 +53,43 @@ sw=/dev/hd3
 test -f /etc/.swap4 && sw=/dev/hd3a
 scratch="-T $sw"
 test -f /etc/.home-v3 && scratch=
-# "sh /etc/fsckboot" asked for a full check and repair, now, with nothing
-# else running: /etc/fsckrun does it and restarts (issue #399).
-test -f /etc/.fsck-boot && test -f /etc/.setup-done && . /etc/fsckrun
-test -f /etc/.setup-done && {
-	rm -f /tmp/fsck.log
-	for fs in "$usr /usr" "$home /home"
-	do
-		set $fs
-		# swap is still off: past ~30 000 inodes in use fsck keeps
-		# its counts on the swap partition (spec O.6)
-		fsck -p -v -k -w 5 -m $fsck_mem $scratch -L /tmp/fsck.log $1
-		case $? in
-		0|1)	mount $1 $2 || echo "rc: cannot mount $1 on $2" ;;
-		*)	echo "rc: $1 has errors: mounted read-only, reboot fsck"
-			fsck_err=1
-			mount -r $1 $2 || echo "rc: cannot mount $1 on $2" ;;
-		esac
-	done
-	# keep what was found in /usr/adm/fsck.log (at most ~16 KB)
-	test -s /tmp/fsck.log && {
-		test -d /usr/adm || mkdir /usr/adm
-		cat /tmp/fsck.log >>/usr/adm/fsck.log &&
-		tail -400 /usr/adm/fsck.log >/tmp/fsck.log &&
-		cp /tmp/fsck.log /usr/adm/fsck.log
-	}
-	rm -f /tmp/fsck.log
+test -f /etc/.rescue && {
+	fsck -p -w 5 -m $fsck_mem $rescue
+	mount $rescue /rescue || echo "rc: cannot mount $rescue on /rescue"
 }
+homefs="$home /home"
+test -f /etc/.setup-done && . /etc/homeopen
+# "sh /etc/fsckboot" asked for a full check and repair, now, with nothing
+# else running: fsckrun does it and restarts (issue #399; old cards: /rom).
+f=/etc/fsckrun; test -f $f || f=/rom$f
+test -f /etc/.fsck-boot && test -f /etc/.setup-done && . $f
+# Short top-level commands: sh's string space is small (a whole compound is
+# parsed at once).
+rm -f /tmp/fsck.log
+test -f /etc/.setup-done && for fs in "$usr /usr" "$homefs"
+do
+	set $fs
+	test -n "$1" || continue
+	# swap is still off: past ~30 000 inodes in use fsck keeps
+	# its counts on the swap partition (spec O.6)
+	fsck -p -v -k -w 5 -m $fsck_mem $scratch -L /tmp/fsck.log $1
+	case $? in
+	0|1)	mount $1 $2 || echo "rc: cannot mount $1 on $2" ;;
+	16)	echo "rc: $1 locked: not mounted"
+		homefs= ;;
+	*)	echo "rc: $1 has errors: mounted read-only, reboot fsck"
+		fsck_err=1
+		mount -r $1 $2 || echo "rc: cannot mount $1 on $2" ;;
+	esac
+done
+# keep what was found in /usr/adm/fsck.log (at most ~16 KB)
+test -s /tmp/fsck.log && {
+	test -d /usr/adm || mkdir /usr/adm
+	cat /tmp/fsck.log >>/usr/adm/fsck.log &&
+	tail -400 /usr/adm/fsck.log >/tmp/fsck.log &&
+	cp /tmp/fsck.log /usr/adm/fsck.log
+}
+rm -f /tmp/fsck.log
 # setup -H (spec O.7): the next step of converting /home to MINIX V3.
 test -f /etc/.home-v3 && sh /etc/setup -Hboot
 # The launcher says "Card has errors: reboot fsck" while this file is there.
@@ -86,6 +101,7 @@ test -f /var/log/messages || { >/var/log/messages; chmod 666 /var/log/messages; 
 reset=`ver | sed -n 's/^reset: //p'`
 wd=`cat /dev/power | sed -n 's/.*wd=/wd=/p' | sed 's/ .*//'`
 logger boot "$reset $wd $fsck_err"
+test -f /etc/.home-locked && logger boot "/home locked: no key, not mounted, nothing written"
 
 # Programs built into the firmware's flash (make base-flash): bind them to
 # their files the first time (one hash each), then exec finds them directly.
@@ -114,7 +130,12 @@ test "$blk" = on && blkarg=blk
 case "$swap" in
 plain)	test -f /etc/.setup-done && test ! -f /etc/.home-v3 && swapon $sw plain $blkarg &&
 		{ test -z "$swap_reserve" || swapon -r $swap_reserve; } ;;
-crypt)	echo "rc: swap=crypt is not available yet (no swap encryption): swap is off"
+crypt)	# the encrypted swap (#584) needs the key: not with /home locked
+	if test -f /etc/.home-locked
+	then echo "rc: /home locked: swap stays off"
+	else test -f /etc/.setup-done && test ! -f /etc/.home-v3 && swapon $sw crypt &&
+		{ test -z "$swap_reserve" || swapon -r $swap_reserve; }
+	fi
 	test -n "$blkarg" && echo "rc: blk=on needs swap=plain or off: blocks are off" ;;
 *)	test -n "$blkarg" && test -f /etc/.setup-done && test ! -f /etc/.home-v3 &&
 		swapon $sw blk ;;
@@ -140,8 +161,9 @@ settings apply
 # /etc/ble.conf); in the background, it waits for CPU2.
 test -f /etc/ble.conf && ble boot &
 
-# The boot screen goes: so does its LED, the ikurrina sequence the kernel
-# started with it.
+test -x /bin/usbfiles && usbfiles boot
+test -x /bin/devd && devd &
+# The boot screen goes, and its LED (the ikurrina).
 echo off >/dev/led
 
 # The main screen: replaces the boot screen on the LCD (runs as root, starts

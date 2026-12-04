@@ -240,9 +240,19 @@ class Run:
 	def login(self, pw=PASSWORD):
 		"""Log in as root; on a new card set its password first."""
 		for _ in range(3):
-			m = self.wait(rb"login: |Press Enter to set one", 120)
+			m = self.wait(rb"login: |Press Enter to set one|when it is saved", 120)
 			if m is None:
 				return False
+			if m.group(0) == b"when it is saved":
+				# the first onboarding's passphrase screen (#584, a
+				# kernel with the key layer): Enter, then Enter again
+				# at "Key file in Rescue" until /home is made
+				self.send("")
+				for _ in range(90):
+					if self.wait(b"/home is made", 20):
+						break
+					self.send("")
+				continue
 			if m.group(0) != b"login: ":
 				if not self.set_root_password(pw):
 					return False

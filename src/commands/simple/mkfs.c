@@ -96,6 +96,7 @@ extern char *optarg;
 extern int optind;
 
 int next_zone, next_inode, zone_size, zone_shift = 0, zoff;
+int zshift;			/* -z: V3 zone shift (#584) */
 block_t nrblocks;
 int inode_offset, lct = 0, disk, fd, print = 0, file = 0;
 unsigned int nrinodes;
@@ -186,7 +187,7 @@ char *argv[];
   fs_version = 2;
   inodes_per_block = V2_INODES_PER_BLOCK;
   max_nrblocks = N_BLOCKS;
-  while ((ch = getopt(argc, argv, "13b:dg:i:lot")) != EOF)
+  while ((ch = getopt(argc, argv, "13b:dg:i:lotz:")) != EOF)
 	switch (ch) {
 	    case '1':
 		fs_version = 1;
@@ -211,6 +212,10 @@ char *argv[];
 	    case 'i':
 		i = strtoul(optarg, (char **) NULL, 0);
 		break;
+	    case 'z':
+		zshift = atoi(optarg);		/* V3: zone = 2^z blocks (#584) */
+		if (zshift < 0 || zshift > 2) usage();
+		break;
 	    case 'l':	print = 1;	break;
 	    case 'o':	override = 1;	break;
 	    case 't':	donttest = 1;	break;
@@ -225,6 +230,8 @@ char *argv[];
    */
   if (argc - optind != 2 && (argc - optind != 1 || blocks == 0)) usage();
   if (growto != 0 && fs_version != 3) pexit("-g is for V3 only (-3)");
+  if (zshift != 0 && fs_version != 3) pexit("-z is for V3 only (-3)");
+  zone_shift = zshift;
   if (growto > V3_BLOCKS) growto = V3_BLOCKS;
 
   /* Check special. */
@@ -366,7 +373,6 @@ char *argv[];
 
 	put_block((block_t) 0, zero);	/* Write a null boot block. */
 
-  zone_shift = 0;		/* for future use */
   zones = nrblocks >> zone_shift;
 
   if (fs_version == 3) super3(zones, inodes);
@@ -397,11 +403,13 @@ char *device;
   block_t n;
 
   if ((fd = open(device, O_RDONLY)) == -1) return 0;
-  if (fs_version == 3 && ioctl(fd, DIOCGETPS, &pr) == 0) {
-	/* O.3: in sectors, also past 4 GiB */
+  if (ioctl(fd, DIOCGETPS, &pr) == 0) {
+	/* O.3: in sectors, also past 4 GiB (DIOCGETP gives EOVERFLOW
+	 * there): Rescue, V2, at the end of a large card (#584); at most
+	 * the version's limit */
 	n = pr.count / (BLOCK_SIZE / 512);
 	close(fd);
-	return n > V3_BLOCKS ? V3_BLOCKS : n;
+	return n > max_nrblocks ? max_nrblocks : n;
   }
   if (ioctl(fd, DIOCGETP, &entry) == -1) entry.size = 0;
   close(fd);
@@ -486,7 +494,8 @@ block_t blocks;
   long avail;
 
   if (growto > blocks) blocks = growto;	/* the zone map's room, -g */
-  avail = 65535L - 2 - bitmapsize((bit_t) blocks);
+  /* the first data zone is 16-bit, counted in zones of 2^zone_shift blocks */
+  avail = (65535L << zone_shift) - 2 - bitmapsize((bit_t) (blocks >> zone_shift));
   avail -= avail * V2_INODES_PER_BLOCK / (BLOCK_SIZE * 8) + 1;	/* imap */
   if (avail < 1) return 0;
   return (unsigned long) avail * V2_INODES_PER_BLOCK;
@@ -529,35 +538,40 @@ ino_t inodes;
   unsigned char buf[BLOCK_SIZE];
   u16_t w;
   u32_t l;
-  int imap, zmap, inodeblks;
-  long first, ndata;
+  int imap, zmap, inodeblks, zs = 1 << zone_shift;
+  long first, firstz, ndata;
   block_t i;
 
   memset(buf, 0, sizeof(buf));
   imap = bitmapsize((bit_t) inodes + 1);
   inodeblks = (inodes + V2_INODES_PER_BLOCK - 1) / V2_INODES_PER_BLOCK;
   /* The zone map holds bit 0 and the data zones only: the smallest map
-   * that holds the zones left after it. */
+   * that holds the zones left after it.  Zones are 2^zone_shift blocks
+   * (#584); `first' is the first block after the inode table, firstz the
+   * first data zone, on a zone boundary. */
   zmap = bitmapsize((bit_t) zones);
   while (zmap > 1) {
 	first = 2L + imap + (zmap - 1) + inodeblks;
-	if ((long) zones - first + 1 > (long) (zmap - 1) * BLOCK_SIZE * 8)
+	firstz = (first + zs - 1) >> zone_shift;
+	if ((long) zones - firstz + 1 > (long) (zmap - 1) * BLOCK_SIZE * 8)
 		break;
 	zmap--;
   }
   /* -g: room for the zone map of a later, larger file system (O.7) */
-  if (growto > zones && bitmapsize((bit_t) growto) > zmap)
-	zmap = bitmapsize((bit_t) growto);
+  if ((growto >> zone_shift) > zones
+		&& bitmapsize((bit_t) (growto >> zone_shift)) > zmap)
+	zmap = bitmapsize((bit_t) (growto >> zone_shift));
   first = 2L + imap + zmap + inodeblks;
-  if (first > 65535L) pexit("Too many inodes for V3 (the first data zone is 16-bit)");
-  if (first + 1 >= (long) zones) pexit("Block count too small");
-  ndata = (long) zones - first;
+  firstz = (first + zs - 1) >> zone_shift;
+  if (firstz > 65535L) pexit("Too many inodes for V3 (the first data zone is 16-bit)");
+  if (firstz + 1 >= (long) zones) pexit("Block count too small");
+  ndata = (long) zones - firstz;
 
   l = inodes;		memcpy(&buf[0], &l, 4);
   w = imap;		memcpy(&buf[6], &w, 2);
   w = zmap;		memcpy(&buf[8], &w, 2);
-  w = first;		memcpy(&buf[10], &w, 2);
-  w = 0;		memcpy(&buf[12], &w, 2);	/* zone = block */
+  w = firstz;		memcpy(&buf[10], &w, 2);
+  w = zone_shift;	memcpy(&buf[12], &w, 2);	/* zone = 2^w blocks */
   w = SF_CLEAN;		memcpy(&buf[14], &w, 2);	/* N.1: clean */
   l = 0x7FFFFFFFL;	memcpy(&buf[16], &l, 4);	/* as mkfs.minix -3 */
   l = zones;		memcpy(&buf[20], &l, 4);
@@ -569,9 +583,9 @@ ino_t inodes;
   for (i = 2; i < first; i++) put_block(i, zero);
 
   inode_offset = 2 + imap + zmap;
-  zoff = first - 1;
-  zone_size = 1;
-  next_zone = first;
+  zoff = firstz - 1;
+  zone_size = zs;
+  next_zone = firstz;
   next_inode = 1;
   zone_map = INODE_MAP + imap;
 
@@ -1230,7 +1244,7 @@ block_t n;
 void usage()
 {
   fprintf(stderr,
-	  "Usage: %s [-13dlot] [-b blocks] [-i inodes] [-g blocks] special [proto]\n",
+	  "Usage: %s [-13dlot] [-z shift] [-b blocks] [-i inodes] [-g blocks] special [proto]\n",
 	  progname);
   exit(1);
 }

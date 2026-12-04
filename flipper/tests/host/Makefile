@@ -15,9 +15,9 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 	   spectest pmstattest tztest
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
-     run-mtpd run-gzsig run-nfc run-radio run-flipperpb run-rpcd run-bled \
+     run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-wirefind run-t2tpwd \
-     run-tartest run-testtest
+     run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -89,6 +89,15 @@ run-mtpd:
 	  $(MAKE) -C $(MROOT)/flipper/mtpd fuzz FUZZTIME=60; \
 	else echo "mtpd fuzz: no clang, skipped"; fi
 
+# The encrypted /home's user-space half (issue #584): key derivation, the
+# backup file, the passphrase generator, dckey against a model of the ioctls.
+run-diskcrypt:
+	$(MAKE) -C $(MROOT)/flipper/tests/diskcrypt test
+
+# mkpart's layouts for the first onboarding, the Rescue partition included.
+run-mkpart:
+	$(MAKE) -C $(MROOT)/flipper/tests/mkpart test
+
 # libnfc (Phase 14, #387): Crypto-1, the streaming key dictionary, the
 # MIFARE Classic reader authentication and the dictionary attack against a
 # software card model (make nfctest).
@@ -135,6 +144,11 @@ run-t2tpwd:
 
 run-gzsig:
 	$(MAKE) -C $(MROOT)/flipper/tests/gzsig test STEP=3
+
+# atea (T33b): the boot stage core against a flash that loses power at every
+# erase and double-word write (every 37th cut point here, all with STEP=1).
+run-atea:
+	$(MAKE) -C $(MROOT)/flipper/tests/atea test STEP=37
 
 # test(1) (src/commands/simple/test.c, #118): the POSIX file tests.
 run-testcmd: $(B)/testcmd testcmd.sh

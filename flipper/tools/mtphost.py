@@ -50,10 +50,12 @@ RC = dict(OK=0x2001, General_Error=0x2002, Session_Not_Open=0x2003,
 	Spec_By_Depth_Unsupported=0xA808, No_Valid_ObjectInfo=0x2015)
 RCNAME = {v: k for k, v in RC.items()}
 EV_ADDED, EV_REMOVED = 0x4002, 0x4003
-STORAGE, ROOT = 0x00010001, 0xFFFFFFFF
+STORAGE, STORAGE2, ROOT = 0x00010001, 0x00020001, 0xFFFFFFFF
+TAG = 0x80000000		# a handle on the second storage, "Rescue" (#584)
+RESCUE = None		# --rescue: the second storage's folder on the PC
 FMT_FILE, FMT_DIR = 0x3000, 0x3001
 PR_NAME, PR_SIZE, PR_PARENT, PR_FORMAT = 0xDC07, 0xDC04, 0xDC0B, 0xDC02
-FRAME, F_CANCEL, F_EVENT, F_HANGUP = 1024, 0xFFFF, 0x8000, 0
+FRAME, F_CANCEL, F_EVENT, F_HANGUP, F_END = 1024, 0xFFFF, 0x8000, 0, 0x4000
 
 EXAMPLE = b"Filetype: Flipper SubGhz Key File\nVersion: 1\n" \
 	b"Frequency: 433920000\nPreset: FuriHalSubGhzPresetOok650Async\n" \
@@ -72,6 +74,8 @@ class Link:
 		self.rd, self.wr, self.closer = rd, wr, closer
 		self.bulk = b""
 		self.events = []
+		self.got = 0		# bulk IN bytes taken from the stream
+		self.ends = []		# stream offsets where a frame had F_END
 
 	def send(self, data):
 		for i in range(0, len(data), FRAME):
@@ -95,9 +99,14 @@ class Link:
 		if h & F_EVENT:
 			self.events.append(self._exact(h & ~F_EVENT))
 		else:
+			end = h & F_END
+			h &= ~F_END
 			if h == 0 or h > FRAME:
 				raise AssertionError("bad frame header %#x" % h)
 			self.bulk += self._exact(h)
+			self.got += h
+			if end:
+				self.ends.append(self.got)
 
 	def container(self):
 		while len(self.bulk) < 12:
@@ -107,6 +116,13 @@ class Link:
 		while len(self.bulk) < n:
 			self._frame()
 		c, self.bulk = self.bulk[:n], self.bulk[n:]
+		# T29b: the USB side ends a bulk transfer (short packet or zero
+		# length packet) where the frame says so: exactly at the end of
+		# each container, nowhere else
+		end = self.got - len(self.bulk)
+		assert self.ends and self.ends[0] == end, \
+			"F_END at %r, the container ends at %d" % (self.ends, end)
+		self.ends.pop(0)
 		return c
 
 	def close(self):
@@ -229,8 +245,8 @@ class Mtp:
 	def open(self):
 		self.ok(OP["OpenSession"], [1])
 
-	def handles(self, parent=ROOT, fmt=0):
-		_, d = self.ok(OP["GetObjectHandles"], [STORAGE, fmt, parent])
+	def handles(self, parent=ROOT, fmt=0, st=STORAGE):
+		_, d = self.ok(OP["GetObjectHandles"], [st, fmt, parent])
 		n, = struct.unpack_from("<I", d)
 		return list(struct.unpack_from("<%dI" % n, d, 4))
 
@@ -249,27 +265,27 @@ class Mtp:
 		return dict(storage=st, fmt=fmt, size=size, parent=parent,
 			name=name, mdate=mdate, dir=fmt == FMT_DIR)
 
-	def ls(self, parent=ROOT):
-		return {self.info(h)["name"]: h for h in self.handles(parent)}
+	def ls(self, parent=ROOT, st=STORAGE):
+		return {self.info(h)["name"]: h for h in self.handles(parent, 0, st)}
 
 	def get(self, h):
 		_, d = self.ok(OP["GetObject"], [h])
 		return d
 
-	def objinfo(self, name, size, folder=False):
-		return struct.pack("<IHHIHIIIIIIIHII", STORAGE,
+	def objinfo(self, name, size, folder=False, st=STORAGE):
+		return struct.pack("<IHHIHIIIIIIIHII", st,
 			FMT_DIR if folder else FMT_FILE, 0, size, 0, 0, 0, 0, 0, 0,
 			0, 0, 1 if folder else 0, 0, 0) + pstr(name) + pstr("") \
 			+ pstr("20261118T120000") + pstr("")
 
-	def mkdir(self, name, parent=ROOT):
-		ps, _ = self.ok(OP["SendObjectInfo"], [STORAGE, parent],
-			self.objinfo(name, 0, True))
+	def mkdir(self, name, parent=ROOT, st=STORAGE):
+		ps, _ = self.ok(OP["SendObjectInfo"], [st, parent],
+			self.objinfo(name, 0, True, st))
 		return ps[2]
 
-	def put(self, name, data, parent=ROOT):
-		ps, _ = self.ok(OP["SendObjectInfo"], [STORAGE, parent],
-			self.objinfo(name, len(data)))
+	def put(self, name, data, parent=ROOT, st=STORAGE):
+		ps, _ = self.ok(OP["SendObjectInfo"], [st, parent],
+			self.objinfo(name, len(data), False, st))
 		self.ok(OP["SendObject"], [], data)
 		return ps[2]
 
@@ -362,7 +378,11 @@ def test(m, root, name_max):
 	m.open()
 	m.expect("Session_Already_Open", OP["OpenSession"], [1])
 	_, d = m.ok(OP["GetStorageIDs"])
-	check(struct.unpack("<II", d) == (1, STORAGE), "one storage")
+	if RESCUE:
+		check(struct.unpack("<III", d) == (2, STORAGE, STORAGE2),
+			"two storages: SD card and Rescue")
+	else:
+		check(struct.unpack("<II", d) == (1, STORAGE), "one storage")
 	_, d = m.ok(OP["GetStorageInfo"], [STORAGE])
 	cap, free = struct.unpack_from("<QQ", d, 6)
 	label, _ = gstr(d, gstr(d, 26)[1])
@@ -522,6 +542,9 @@ def test(m, root, name_max):
 	check(rc == RC["Invalid_Dataset"], "a string count past the end")
 	m.ok(OP["GetStorageIDs"])
 
+	if RESCUE:
+		rescue(m, root, RESCUE, top)
+
 	print("mtphost: the example file, then the cable is pulled mid-send")
 	m.ok(OP["DeleteObject"], [hs["big.bin"]])
 	m.ok(OP["DeleteObject"], [h])
@@ -535,6 +558,84 @@ def test(m, root, name_max):
 	m.l.close()
 	print("mtphost: %.1f s" % (time.time() - t0))
 	return top
+
+
+def rescue(m, root, rroot, top):
+	"""The second storage, "Rescue" (#584): its own root and handles, no
+	mixing with the SD card, no object moved between them."""
+	print("mtphost: the second storage, Rescue")
+	before = set(m.ls(top))
+	_, d = m.ok(OP["GetStorageInfo"], [STORAGE2])
+	desc, _ = gstr(d, 26)
+	check(desc == "Rescue", "storage 2 is called %r" % desc)
+	_, d = m.ok(OP["GetStorageInfo"], [STORAGE])
+	check(gstr(d, 26)[0] == "SD card", "storage 1 is still the SD card")
+	m.expect("Invalid_StorageID", OP["GetStorageInfo"], [0x00030001])
+	for n in list(m.ls(ROOT, STORAGE2)):
+		m.ok(OP["DeleteObject"], [m.ls(ROOT, STORAGE2)[n]])
+	key = os.urandom(68)
+	hk = m.put("home.gzkey", key, ROOT, STORAGE2)
+	check(hk & TAG != 0, "a Rescue handle carries the tag bit (%#x)" % hk)
+	check(m.info(hk)["storage"] == STORAGE2 and m.info(hk)["parent"] == 0,
+		"ObjectInfo: storage 2, in its root")
+	check(struct.unpack("<I", m.prop(hk, 0xDC01))[0] == STORAGE2, "property StorageID")
+	check(sha(m.get(hk)) == sha(key), "the key file: 68 B round trip")
+	with open(os.path.join(rroot, "home.gzkey"), "rb") as f:
+		check(f.read() == key, "the same in the Rescue folder")
+	check(not os.path.exists(os.path.join(root, "home.gzkey")),
+		"and not in the SD card's")
+	check(set(m.ls(ROOT, STORAGE2)) == {"home.gzkey"}, "Rescue lists only its own")
+	check("home.gzkey" not in m.ls(ROOT, STORAGE), "the SD card does not list it")
+	check(all(h & TAG == 0 for h in m.handles(ROOT, 0, STORAGE)),
+		"SD card handles carry no tag")
+	both = m.handles(ROOT, 0, ROOT)
+	check(hk not in both, "storage 0xFFFFFFFF with the root: the first storage")
+	sd = m.mkdir("azpi2", top)
+	rs = m.mkdir("azpi", ROOT, STORAGE2)
+	check(rs & TAG != 0 and sd & TAG == 0, "folders: tagged on Rescue, not on the SD card")
+	hs2 = m.put("nested.bin", b"x" * 700, rs, STORAGE2)
+	check(m.info(hs2)["parent"] == rs and set(m.ls(rs, STORAGE2)) == {"nested.bin"},
+		"a file in a Rescue folder (handles(parent) finds the storage by itself)")
+	_, d = m.ok(OP["GetObjectHandles"], [STORAGE2, 0, rs])
+	check(struct.unpack_from("<I", d)[0] == 1, "its parent on Rescue given with the storage")
+	m.expect("Invalid_ParentObject", OP["GetObjectHandles"], [STORAGE, 0, rs])
+	m.expect("Invalid_ParentObject", OP["SendObjectInfo"], [STORAGE, rs],
+		m.objinfo("bad.bin", 1))
+	m.expect("Invalid_ParentObject", OP["SendObjectInfo"], [STORAGE2, top],
+		m.objinfo("bad.bin", 1, False, STORAGE2))
+	m.expect("Invalid_StorageID", OP["MoveObject"], [hk, STORAGE, ROOT])
+	m.expect("Invalid_StorageID", OP["MoveObject"], [hk, STORAGE, sd])
+	m.ok(OP["MoveObject"], [hk, STORAGE2, rs])
+	check(os.path.exists(os.path.join(rroot, "azpi", "home.gzkey")), "moved within Rescue")
+	check(m.rename(hk, "kopia.gzkey") == RC["OK"] and
+		os.path.exists(os.path.join(rroot, "azpi", "kopia.gzkey")), "renamed on Rescue")
+	m.ok(OP["DeleteObject"], [rs])
+	check(os.listdir(rroot) == [], "deleting the folder removes its tree on Rescue")
+	m.expect("Invalid_ObjectHandle", OP["GetObjectInfo"], [hk])
+	m.ok(OP["DeleteObject"], [sd])
+	check(set(m.ls(top)) == before, "the SD card's tree is untouched")
+
+
+def locked(m, rroot):
+	"""/home locked: only Rescue is offered, and a send without a storage
+	goes there."""
+	print("mtphost: /home locked: only Rescue")
+	m.hello()
+	m.open()
+	_, d = m.ok(OP["GetStorageIDs"])
+	check(struct.unpack("<II", d) == (1, STORAGE2), "one storage: Rescue")
+	m.expect("Invalid_StorageID", OP["GetStorageInfo"], [STORAGE])
+	m.expect("Invalid_StorageID", OP["GetObjectHandles"], [STORAGE, 0, ROOT])
+	key = os.urandom(68)
+	ps, _ = m.ok(OP["SendObjectInfo"], [0, 0], m.objinfo("home.gzkey", 68, False, STORAGE2))
+	m.ok(OP["SendObject"], [], key)
+	check(ps[0] == STORAGE2 and ps[2] & TAG != 0, "a send into 'any storage' lands on Rescue")
+	with open(os.path.join(rroot, "home.gzkey"), "rb") as f:
+		check(f.read() == key, "the key file is in the Rescue folder")
+	check(sha(m.get(ps[2])) == sha(key), "and comes back")
+	m.ok(OP["DeleteObject"], [ps[2]])
+	check(os.listdir(rroot) == [], "deleted")
+	m.l.close()
 
 
 def seeds(d):
@@ -591,7 +692,8 @@ def connect(a):
 def main():
 	import argparse
 	p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-	p.add_argument("cmd", choices=["test", "ls", "get", "put", "seeds"])
+	p.add_argument("cmd", choices=["test", "ls", "get", "put", "seeds", "locked"])
+	p.add_argument("--rescue", help="the second storage's folder (Rescue)")
 	p.add_argument("args", nargs="*")
 	p.add_argument("--spawn")
 	p.add_argument("--unix")
@@ -602,8 +704,9 @@ def main():
 	p.add_argument("--quick", action="store_true",
 		help="M2 under QEMU: list, send, get, pulled cable only")
 	a = p.parse_args()
-	global QUICK
+	global QUICK, RESCUE
 	QUICK = a.quick
+	RESCUE = a.rescue
 	if a.cmd == "seeds":
 		seeds(a.args[0])
 		return
@@ -619,6 +722,15 @@ def main():
 			wr(b)
 		link.wr = wrrec
 	m = Mtp(link)
+	if a.cmd == "locked":
+		try:
+			locked(m, a.rescue)
+			link.proc.wait(10)
+		except (AssertionError, Gone) as e:
+			print("MTPHOST FAIL: %s" % (str(e) or "mtpd closed the stream"))
+			sys.exit(1)
+		print("MTPHOST PASS")
+		return
 	if a.cmd != "test":
 		m.open()
 		if a.cmd == "ls":

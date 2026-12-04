@@ -135,7 +135,12 @@ def main():
         " screen\n\n## 0.8.2\n\nold\n", "w")
     put("libc.json", json.dumps({"id": 0x1549C46A}), "w")
     put("furi.json", json.dumps({"id": 0x5FFE7B3F}), "w")
-    flash = put("flash.bin", blob("flash", 4 * 2048 + 100))
+    # What atea expects of a system image (atea.h): vector words, then the
+    # "GZMT" meta word at 0x140 (so the host test of atea can start it).
+    fb = bytearray(blob("flash", 4 * 2048 + 100))
+    fb[0:8] = struct.pack("<II", 0x20030000, 0x08004101)
+    fb[0x140:0x154] = struct.pack("<IIIII", 0x544D5A47, 7, 0, 0, 0x00000900)
+    flash = put("flash.bin", bytes(fb))
     root = put("base.tar", blob("root", 3000))
     pkgs = [put(f"p{i}.tar", blob(f"pkg{i}", n))
             for i, n in enumerate((700, 1300))]

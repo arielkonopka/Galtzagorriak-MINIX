@@ -28,4 +28,14 @@ struct rtc_alarm {
 #define RTCIOCSCAL	_IOW('R', 3, int)
 #define RTCIOCGCAL	_IOR('R', 4, int)
 
+/* T33b: atea's state word in the backup registers (flipper/atea/atea.h).
+ * RTCIOCSATEA: RTC_ATEA_STAGE after gzupdate wrote the pending sector (the
+ * boot stage looks for it at the next reset), RTC_ATEA_COMMIT when the
+ * new system has come up (ends the trial: three starts that do not get
+ * that far stop the boot stage).  RTCIOCGATEA reads the word. */
+#define RTC_ATEA_STAGE	1
+#define RTC_ATEA_COMMIT	2
+#define RTCIOCSATEA	_IOW('R', 5, unsigned long)
+#define RTCIOCGATEA	_IOR('R', 6, unsigned long)
+
 #endif /* _MINIX_RTC_H */

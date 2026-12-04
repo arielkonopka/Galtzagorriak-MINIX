@@ -62,6 +62,10 @@ d--755 0 0
       setup ---644 0 0 rootfs/etc/setup
       homev3 ---644 0 0 rootfs/etc/homev3
       homev3.b ---644 0 0 rootfs/etc/homev3.b
+      homenew ---644 0 0 rootfs/etc/homenew
+      homeopen ---644 0 0 rootfs/etc/homeopen
+      fsckrun ---644 0 0 rootfs/etc/fsckrun
+      fsckboot ---644 0 0 rootfs/etc/fsckboot
       fstab ---644 0 0 rootfs/etc/fstab
       hostname.file ---644 0 0 rootfs/etc/hostname.file
       apps ---644 0 0 rootfs/etc/apps
@@ -76,6 +80,8 @@ d--755 0 0
       $
    $
    usr d--755 0 0
+   $
+   rescue d--755 0 0
    $
    home d--755 0 0
    $

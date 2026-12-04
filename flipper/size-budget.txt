@@ -32,7 +32,9 @@ region     18176
 blktest    16896
 blksecret  16896
 setgroup   15616
-settings   15616
+# 2026-12-04 (#590): 15616 -> 15872 (now 15640 in CI): the settings groups
+# USB files (#572) and Storage ("Check card: next start", #584).
+settings   15872
 # 2026-12-02 (no flash text cache, stage 3): pkg 12544 -> 14080 (now 13920) and the
 # total 740096 -> 741632: Flash: required|preferred|no, /etc/flashset and pkg flashset.
 pkg        14080
@@ -43,4 +45,13 @@ gzupdate   14592
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
 # line, only the sum of all of them did.
-total      741632
+# 2026-12-02 (#584, encrypted /home): 741632 -> 755200 (now 754936): dckey
+# (5.2 KB: PBKDF2, key backup, generator) and homelock (7.1 KB: the unlock,
+# format and first-passphrase screens), plus mkfs -z, mtpd's second storage
+# and fsck's "locked" exit.  XIP flash, no RAM.
+# 2026-12-04 (#590, #572 + #588 + the kernel layer, merged as one):
+# 755200 -> 760320 (now 760164 in CI): setgroup and settings +1 KB each
+# (USB files, Storage), mtpd +0.9 KB (the Rescue storage), usbfiles and
+# devd (MTP on demand), gzupdate, mkfs (sizes in sectors) and fsck +0.2 KB
+# each.  XIP flash, no RAM.
+total      760320

@@ -435,7 +435,7 @@ static const struct {
 	{ "LED", "root", "=/bin/setgroup led" },
 	{ "Time", "root", "=/bin/setgroup time" },
 	{ "Power", "nobody", "/bin/power" },
-	{ "Storage", "", "" },
+	{ "Storage", "root", "=/bin/setgroup storage" },
 	{ "Gestures", "", "" },
 	{ "Launcher", "", "" },
 	{ "Auto off", "root", "=/bin/setgroup power" },
@@ -443,6 +443,7 @@ static const struct {
 	{ "About", "root", "=/bin/setgroup about" },
 	{ "Bluetooth", "root", "=/bin/setgroup bluetooth" },
 	{ "Lock keys", "", "" },
+	{ "USB files", "root", "=/bin/setgroup usb" },
 };
 #define SYS_N		(int) (sizeof(sys_tab) / sizeof(sys_tab[0]))
 #define SYS_LAUNCHER	7
@@ -595,7 +596,7 @@ static void stock_draw(int pg, int sel, int top, const char *note)
 					 * light goes off */
 	if (pg == PG_APPS) {
 		stock_menu(n, sel, stock_app);
-		if (fsck_err) gui_title("CARD HAS ERRORS: RUN FSCK");
+		if (fsck_err) gui_title("CARD HAS ERRORS: STORAGE");
 	} else
 		stock_submenu(pages[pg].title, n, sel, pg == PG_SYS ? stock_sys
 			      : pg == PG_SET ? stock_set : stock_home);
@@ -746,7 +747,7 @@ static void draw(int pg, int sel, int top, const char *note)
 	int hints = (opt & OPT_HINTS) != 0;
 	int vis = GUI_ROWS - 1 - hints, n = page_rows(pg), i, y;
 	const char *title = fsck_err && pg == PG_APPS
-				? "CARD HAS ERRORS: RUN FSCK"
+				? "CARD HAS ERRORS: STORAGE"
 				: pg == PG_APPS && cur[0] != 0 ? cur
 				: p->title;
 

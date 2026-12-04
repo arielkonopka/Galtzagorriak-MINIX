@@ -129,7 +129,9 @@ typedef uint32_t mu32;
 #define DT_UINT128	0x000A
 #define DT_STR		0xFFFF
 
-#define MTP_STORAGE	0x00010001UL	/* the one storage: /home/flipper */
+#define MTP_STORAGE	0x00010001UL	/* "SD card": /home/flipper */
+#define MTP_STORAGE2	0x00020001UL	/* "Rescue": the plain partition (#584) */
+#define MTP_TAG		0x80000000UL	/* a handle on the second storage */
 #define MTP_ROOT	0xFFFFFFFFUL	/* "the storage root" as a parent */
 
 /*===========================================================================*
@@ -150,8 +152,8 @@ int tr_event(const void *buf, unsigned n);
  * The files (mtpfs.c)							     *
  *===========================================================================*/
 struct mtp_obj {
-	mu32 handle;			/* inode number */
-	mu32 parent;			/* parent's inode, 0 = storage root */
+	mu32 handle;			/* inode number (+ MTP_TAG on storage 2) */
+	mu32 parent;			/* parent's handle, 0 = storage root */
 	mu32 size;			/* bytes (files <= 4 GiB - 1, O.3) */
 	long mtime;
 	int dir;			/* a folder */
@@ -167,8 +169,16 @@ struct mtp_obj {
 #define FS_PARTIAL	(-6)
 #define FS_BADPARENT	(-7)
 
-int fs_init(const char *root);	/* 0 or -1 */
-mu32 fs_root(void);		/* the storage root's inode */
+/* The storages: root is /home/flipper, rescue the plain partition; either
+ * may be NULL (/home locked: only Rescue).  0, or -1 when neither is a
+ * folder.  A handle is the inode, with MTP_TAG on the second storage
+ * (inodes are below 2^31). */
+int fs_init(const char *root, const char *rescue);
+mu32 fs_sid(int i);		/* the i-th storage's id, 0 when no such */
+mu32 fs_root(mu32 sid);		/* a storage's root handle, 0 when none */
+mu32 fs_store(mu32 h);		/* the storage id of a handle */
+int fs_isroot(mu32 h);		/* is h a storage's root? */
+const char *fs_sname(mu32 sid);	/* "SD card", "Rescue" */
 int fs_stat(mu32 h, struct mtp_obj *o);
 /* Directory listing: fs_list_open(dir) then fs_list_next() until 0. */
 int fs_list_open(mu32 dir);
@@ -183,7 +193,7 @@ void fs_abandon(void);			/* close and remove the new file */
 int fs_delete(mu32 h);
 int fs_rename(mu32 h, const char *name);
 int fs_move(mu32 h, mu32 dir);
-int fs_space(mu32 *cap_hi, mu32 *cap_lo, mu32 *free_hi, mu32 *free_lo);
+int fs_space(mu32 sid, mu32 *cap_hi, mu32 *cap_lo, mu32 *free_hi, mu32 *free_lo);
 const char *fs_label(void);
 int fs_locked(void);		/* the desktop PIN lock (stub until it exists) */
 long fs_now(void);

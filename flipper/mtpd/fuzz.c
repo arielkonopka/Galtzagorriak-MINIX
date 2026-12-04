@@ -56,7 +56,7 @@ ssize_t fz_write(int fd, const void *buf, size_t n)
 		outhdr[outstate++] = p[i];
 		if (outstate < 2) continue;
 		outstate = 0;
-		f = (outhdr[0] | outhdr[1] << 8) & 0x7FFF;
+		f = (outhdr[0] | outhdr[1] << 8) & 0x3FFF;	/* F_EVENT, F_END off */
 		if (f == 0 || f > 1024) abort();	/* a broken frame */
 		outleft = f;
 	}
@@ -113,7 +113,7 @@ int LLVMFuzzerTestOneInput(const uint8_t *data, size_t size)
 	inpos = 0;
 	outstate = outleft = 0;
 	tr_fd(0, 1);
-	if (fs_init(root) < 0) abort();
+	if (fs_init(root, NULL) < 0) abort();
 	mtp_init();
 	while (mtp_step())
 		;

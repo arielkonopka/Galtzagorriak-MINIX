@@ -40,6 +40,17 @@ void (*const vector_table[16 + NR_IRQ])(void) = {
 	[16 ... 16 + NR_IRQ - 1] = IRQ_Handler,
 };
 
+/* T33b: what atea reads from the flash image (flipper/atea/atea.h,
+ * struct atea_meta, right after the 80 vector words): "GZMT", the epoch
+ * (RS.19) and the release X.Y.Z.  Five words, in flash only. */
+#include "../../../include/minix/gzversion.h"
+__attribute__((section(".gzmeta"), used))
+const unsigned int gz_meta[5] = {
+	0x544D5A47u, GZ_EPOCH,
+	0, 0,				/* the seal: atea writes it last */
+	GZ_MAJOR | GZ_MINOR << 8 | GZ_PATCH << 16,
+};
+
 /* Board hook run before .data/.bss exist (must not touch globals). */
 __attribute__((weak)) void hal_early_boot(void) {}
 

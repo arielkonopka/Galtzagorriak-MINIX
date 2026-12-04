@@ -9,6 +9,7 @@
 #include "drvlib.h"
 #if (CHIP == ARM_CM)
 #include "hal.h"
+#include "arm/dcrypt.h"
 #endif
 
 
@@ -72,7 +73,12 @@ int style;		/* partitioning style: floppy, primary, sub. */
 	device += MINOR_fd0a;
 	break;
   case P_PRIMARY:
+#if (CHIP != ARM_CM)
 	sort(table);		/* sort a primary partition table */
+#endif
+	/* The Flipper: no sort.  hdN is MBR slot N, as mkpart writes them
+	 * and /etc/fstab names them; a partition "@end" (swap and Rescue
+	 * at the end of a large card) would else swap places with /home. */
 	device += 1;
 	break;
   case P_SUB:
@@ -97,6 +103,9 @@ int style;		/* partitioning style: floppy, primary, sub. */
 
 	dv->dv_base = SECS_DV(pe->lowsec);
 	dv->dv_size = SECS_DV(part_limit - pe->lowsec);
+#if (CHIP == ARM_CM)
+	dc_ptype(device + par, pe->sysind, dv);	/* #584: encrypted? */
+#endif
 
 	if (style == P_PRIMARY) {
 		/* Each Minix primary partition can be subpartitioned. */
@@ -172,6 +181,9 @@ unsigned long extbase;	/* sector offset of the base extended partition */
 			if (hi < lo || hi > limit) hi = limit;
 			dv->dv_base = SECS_DV(lo);
 			dv->dv_size = SECS_DV(hi - lo);
+#if (CHIP == ARM_CM)
+			dc_ptype(subdev, pe->sysind, dv);
+#endif
 
 			/* Out of devices? */
 			if (++subdev % NR_PARTITIONS == 0) return;

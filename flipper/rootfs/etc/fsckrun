@@ -1,24 +1,22 @@
-# /etc/fsckrun - sourced by /etc/rc when /etc/.fsck-boot exists (the request
-# of "sh /etc/fsckboot", issue #399): check and repair /usr and /home now,
-# before they are mounted and before the launcher runs, then restart.  The
-# variables ($usr, $home, $scratch, $fsck_mem) are rc's.
+# /etc/fsckrun - sourced by /etc/rc when /etc/.fsck-boot exists (issue #399,
+# "sh /etc/fsckboot"): check and repair /usr and /home, then restart.  rc's
+# variables; $homefs is empty when /home is locked (#584): not touched.
 rm -f /etc/.fsck-boot	# first: a crash or a power cut cannot make a loop
 sync
 echo "Checking the card: do not switch off"
 echo rainbow >/dev/led
 rm -f /tmp/fsck.log
-# the picture and the progress line on the LCD (bootscreen, #399); the text
-# also goes to the console.  Without bootscreen just the console.
+# progress on the LCD (bootscreen, #399); without it the console only
 show=cat
 test -x /bin/bootscreen && show=bootscreen
 (
-	for fs in "$usr /usr" "$home /home"
+	for fs in "$usr /usr" "$homefs"
 	do
 		set $fs
+		test -n "$1" || continue	# /home locked: never repaired
 		fsck -a -v -k -w 5 -m $fsck_mem $scratch -L /tmp/fsck.log $1
 	done
 ) 2>&1 | $show
-# keep what was found (as rc does after the normal check)
 test -s /tmp/fsck.log && mount $usr /usr && {
 	test -d /usr/adm || mkdir /usr/adm
 	cat /tmp/fsck.log >>/usr/adm/fsck.log
@@ -29,5 +27,4 @@ echo off >/dev/led
 sync
 echo "The card was checked: restarting"
 reboot
-# Still here: the restart did not happen.  The request file is already gone,
-# so no loop; go on with the normal start (rc mounts and checks as usual).
+# Still here: no restart; the request file is gone, so no loop: go on.

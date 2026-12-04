@@ -37,7 +37,7 @@ repaired, the summary stays on the screen for a few seconds or until you press a
   file system is then mounted read-only (you can read your files but not change them) and the
   next boot checks it again.
 - If errors are left, the file system is mounted read-only and the launcher's title says "CARD
-  HAS ERRORS: RUN FSCK" until a later boot checks it clean.
+  HAS ERRORS: RUN FSCK" until a later boot checks it clean (Settings > Storage > Check card).
 - What was found on `/usr` and `/home` is kept in `/usr/adm/fsck.log` (the last 400 lines).
 - The first boot after updating to the version that brings this checks every file system once,
   because older cards have no clean mark yet.
@@ -162,6 +162,8 @@ numbers can be wrong until then. `df` counts the data blocks of a file system (w
 and the inode table), so its "total" is a little smaller than the partition.
 
 ## Checking and repairing the card by hand
+
+**Settings > Storage > Check card** asks for it from the launcher (planned, local agent's branch): set it to *next start*; the check runs at the next restart.
 
 `fsck` cannot be started from the shell on a running system: the launcher and the shell leave no
 memory hole big enough (`fsck: no memory to start it`). Ask for the check at the next start

@@ -1915,6 +1915,24 @@ int hal_vol_default(void)
 	return (CHG_REG & VOL_SET) ? (int) (CHG_REG >> 8 & 0xFF) : 100;
 }
 
+/* T33b: atea's state word, BKP9R (flipper/atea/atea.h): magic 0xE in the
+ * top nibble, bit 0 a staged update, bit 1 a new image on trial, bits 4-7
+ * the starts since.  0 B of RAM. */
+uint32_t hal_atea(uint32_t set, uint32_t clr)
+{
+	uint32_t v;
+
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	v = RTC->BKP9R;
+	if ((v & 0xF0000000u) != 0xE0000000u) v = 0xE0000000u;
+	if (set | clr) {
+		v = (v | set) & ~clr;
+		bkp_set(&RTC->BKP9R, v);
+	}
+	return v;
+}
+
 void hal_vol_default_set(int v)
 {
 	if (v < 0) v = 0;
@@ -2545,8 +2563,16 @@ fail:
  * byte-addressed (SDSC) gets its power off and a second init, and the
  * fresh power-up decides; a real SDSC card (up to 2 GB) says the same twice
  * and costs about 0.4 s more at start. */
+#ifdef AES_KAT
+void hal_aes_kat(void);
+#endif
 int hal_disk_init(void)
 {
+#ifdef AES_KAT
+	static char kat_done;
+
+	if (!kat_done) { kat_done = 1; hal_aes_kat(); }
+#endif
 	int r = sd_init_once();
 
 	if (r == 0 && !sd_block_addr) {

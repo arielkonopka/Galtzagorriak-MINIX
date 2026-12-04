@@ -27,6 +27,8 @@
 #include <sys/ioctl.h>
 #include "../proc.h"
 #include "hal.h"
+#include <minix/diskcrypt.h>
+#include "dcrypt.h"
 
 #define MAX_DRIVES	1
 #define NR_DEVICES	(MAX_DRIVES * DEV_PER_DRIVE)
@@ -44,6 +46,7 @@ PRIVATE struct wini {
 } wini[MAX_DRIVES];
 
 PRIVATE struct device *w_dv;		/* current device */
+PRIVATE int w_minor;			/* its minor (#584: encrypted?) */
 #define W_IN		1	/* initialised */
 #define W_OUT		2	/* N.6: pulled out (or a failed return) */
 #define W_OTHER		4	/* N.6: another card is in: never touch it */
@@ -96,6 +99,7 @@ PUBLIC void winchester_task()
 PRIVATE struct device *w_prepare(device)
 int device;
 {
+  w_minor = device;
   if (device < NR_DEVICES) {
 	w_dv = &wini[device / DEV_PER_DRIVE].part[device % DEV_PER_DRIVE];
   } else
@@ -135,11 +139,13 @@ struct iorequest_s *iop;	/* pointer to read or write request */
 
   opcode = iop->io_request & ~OPTIONAL_IO;
 
-  /* A buffer that is only read (a write to the disk) may be constant. */
-  user_phys = opcode == DEV_WRITE
+  /* A buffer that is only read (a write to the disk) may be constant,
+   * unless it is encrypted in place (#584). */
+  user_phys = opcode == DEV_WRITE && !dc_crypted(w_minor)
 	? numap_src(proc_nr, (vir_bytes) iop->io_buf, nbytes)
 	: numap(proc_nr, (vir_bytes) iop->io_buf, nbytes);
   if (user_phys == 0) return(iop->io_nbytes = EFAULT);	/* not the caller's memory */
+  if ((r = dc_gate(w_minor)) != OK) return(iop->io_nbytes = r);	/* #584 */
   if ((r = w_card()) != OK) return(iop->io_nbytes = r);	/* N.6 */
 
   /* The sector in the partition (R12.39, drvlib.c; past 2 TiB is EOF). */
@@ -169,22 +175,39 @@ unsigned long *done;		/* bytes moved */
 {
 /* Straight between the card and the caller's memory (R2a.3: no bounce
  * buffer; the SPI moves bytes, so any alignment does).  The caller must
- * stay where it is meanwhile: no shadow swap (p_physio). */
-  unsigned long count;
+ * stay where it is meanwhile: no shadow swap (p_physio).
+ * An encrypted partition (#584): what is read is decrypted in the buffer;
+ * what is written is encrypted there, written, and decrypted back. */
+  unsigned long count, rel;
   struct proc *rp;
-  int r;
+  int r, e;
 
   *done = 0;
   rp = proc_addr(proc_nr);
   rp->p_physio = TRUE;
   while (nbytes > 0) {
 	count = nbytes < BLOCK_SIZE ? nbytes : BLOCK_SIZE;
-	if (opcode == DEV_WRITE)
-		r = hal_disk_write(sector, (void *) user_phys,
+	rel = sector - w_dv->dv_base;
+	e = OK;
+	if (opcode == DEV_WRITE) {
+		e = dc_sectors(w_minor, 1, rel, w_dv->dv_base, (u8_t *) user_phys,
 						count >> SECTOR_SHIFT);
-	else
+		r = e != OK ? -1 : hal_disk_write(sector, (void *) user_phys,
+						count >> SECTOR_SHIFT);
+		if (e == OK) e = dc_sectors(w_minor, 0, rel, w_dv->dv_base,
+				(u8_t *) user_phys, count >> SECTOR_SHIFT);
+	} else {
 		r = hal_disk_read(sector, (void *) user_phys,
 						count >> SECTOR_SHIFT);
+		if (r == 0) e = dc_sectors(w_minor, 0, rel, w_dv->dv_base,
+				(u8_t *) user_phys, count >> SECTOR_SHIFT);
+		if ((r != 0 || e != OK) && dc_crypted(w_minor))
+			memset((void *) user_phys, 0, count);	/* no ciphertext */
+	}
+	if (e != OK) {
+		rp->p_physio = FALSE;
+		return(e);
+	}
 	if (hal_disk_errors != w_errors) {	/* retried: CRC, timeout */
 		w_errors = hal_disk_errors;
 		printf("%s: %lu transfer(s) retried in all, bus at %u MHz\n",
@@ -354,12 +377,19 @@ struct driver *dp;
 message *m_ptr;
 {
 /* DIOCFAKECARD (QEMU only, tests of N.6): 0 card in, 1 out, 2 another;
+ * #584: 4 the key storage lost, 5 back, 6 another Flipper's;
  * 3 puts the number of sectors written since boot in its int (K.7 ACK7.2).
  * DIOCDISCARD (R12.40): tell the card a range of the partition is unused.
  * DIOCERASE (R12.33): erase a range of the partition (install time). */
   int state, r;
   phys_bytes user;
 
+  if ((m_ptr->REQUEST & 0xFFFF) >= (('d' << 8) | 13)	/* DCIOC*: #584 */
+      && (m_ptr->REQUEST & 0xFFFF) <= (('d' << 8) | 17)) {
+	if (w_prepare(m_ptr->DEVICE) == NIL_DEV) return(ENXIO);
+	if ((r = w_card()) != OK) return(r);
+	return(dc_ioctl(m_ptr, w_minor, w_dv));
+  }
   if (m_ptr->REQUEST == DIOCDISCARD) return(w_discard(m_ptr, FALSE));
   if (m_ptr->REQUEST == DIOCERASE) return(w_discard(m_ptr, TRUE));
   if (m_ptr->REQUEST == DIOCPRW) return(w_prw(m_ptr));
@@ -401,6 +431,7 @@ int erase;			/* ERASE (R12.33) instead of DISCARD */
   size = w_dv->dv_size;
   if (rg.count == 0 || rg.first >= size || rg.count > size - rg.first)
 	return(EINVAL);
+  if ((r = dc_gate(w_minor)) != OK) return(r);		/* #584 */
   if ((r = w_card()) != OK) return(r);			/* N.6 */
   sector = w_dv->dv_base + rg.first;
   while (rg.count > 0) {
@@ -454,6 +485,7 @@ message *m_ptr;
 	rg.count = w_dv->dv_size;
 	phys_copy(vir2phys(&rg), user, (phys_bytes) n);
   } else if (m_ptr->REQUEST == DIOCSETP) {
+	if (dc_crypted(w_minor)) return(EPERM);	/* #584: the shift stays */
 	phys_copy(user, vir2phys(&entry), (phys_bytes) n);
 	w_dv->dv_base = entry.base >> SECTOR_SHIFT;
 	w_dv->dv_size = entry.size >> SECTOR_SHIFT;
@@ -491,10 +523,11 @@ message *m_ptr;
 	|| rw.sector >= w_dv->dv_size || rw.count > w_dv->dv_size - rw.sector)
 	return(EINVAL);
   nbytes = (unsigned long) rw.count << SECTOR_SHIFT;
-  user = rw.write
+  user = rw.write && !dc_crypted(w_minor)
 	? numap_src(m_ptr->PROC_NR, (vir_bytes) rw.buf, nbytes)
 	: numap(m_ptr->PROC_NR, (vir_bytes) rw.buf, nbytes);
   if (user == 0) return(EFAULT);
+  if ((r = dc_gate(w_minor)) != OK) return(r);		/* #584 */
   if ((r = w_card()) != OK) return(r);			/* N.6 */
   return(w_xfer(m_ptr->PROC_NR, rw.write ? DEV_WRITE : DEV_READ,
 			w_dv->dv_base + rw.sector, user, nbytes, &done));
@@ -533,7 +566,12 @@ message *m_ptr;
 
   if (!(wn->present & W_IN) && w_init() != OK) return(ENXIO);
   if (w_prepare(m_ptr->DEVICE) == NIL_DEV) return(ENXIO);
-  if (wn->open_ct++ == 0) partition(&w_dtab, 0, P_PRIMARY);
+  if (wn->open_ct++ == 0) {
+	dc_reset();				/* #584 */
+	partition(&w_dtab, 0, P_PRIMARY);
+	(void) w_prepare(m_ptr->DEVICE);
+  }
+  dc_open(w_minor, w_dv);	/* #584: /home's key (locked: still open) */
   return(OK);
 }
 
