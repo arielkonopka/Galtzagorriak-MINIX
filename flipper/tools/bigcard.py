@@ -58,7 +58,7 @@ def add_hole(img):
 		mbr = bytearray(f.read(512))
 		e = 0x1BE + 16 * 3
 		start, size = struct.unpack_from("<II", mbr, e + 8)
-		if mbr[e + 4] != 0x81 or size == 0:
+		if mbr[e + 4] not in (0x81, 0x9E) or size == 0:	# 9E: encrypted (#584)
 			return None
 		mbr[0x1A8:0x1B8] = b"GZ-HOLE!" + struct.pack("<II", start, HOLE)
 		struct.pack_into("<I", mbr, e + 8, start + HOLE)
@@ -85,7 +85,7 @@ def main():
 		r.p.kill()
 		r.p.wait()
 		start = add_hole(os.path.join(keep, "build/qemu/minix/disk.img"))
-		check(start is not None, "/home (hd4, type 81) moved to sector %s"
+		check(start is not None, "/home (hd4, type 81 or 9E) moved to sector %s"
 			% start)
 		if start is None:
 			return fails
@@ -95,7 +95,7 @@ def main():
 			check(False, "login with /home past 4 GiB")
 			return fails + 1
 		out = r.output("mkpart -l /dev/hd0", 30) or b""
-		check(re.search(rb"^4 +type 81 +start +%d " % start, out, re.M)
+		check(re.search(rb"^4 +type (?:81|9e) +start +%d " % start, out, re.M)
 			is not None, "mkpart -l: %s" % out.strip().decode(
 				errors="replace").replace("\r\n", " | "))
 		out = r.output("df", 30) or b""
