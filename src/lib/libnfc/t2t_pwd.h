@@ -42,6 +42,11 @@ struct t2t_cfg {
 	/* random bytes: fills n bytes, returns 0 (the caller's RNG) */
 	int (*rng)(unsigned char *buf, int n);
 	const char *note;	/* appended as a comment to a new line */
+	/* T2T_RANDOM: the password the card already opened with (from the
+	 * dictionary), or NULL.  A card that has one keeps it: a new random
+	 * password is made only for a card without one (user, 2026-12-05:
+	 * the dictionary must not grow with every rewrite of one tag). */
+	const unsigned char *keep;
 };
 
 /* PACK is the 2-byte answer to PWD_AUTH; this port makes it from the
@@ -56,6 +61,11 @@ struct t2t_cfg {
  * default FFFFFFFF, 00000000) are refused for T2T_OWN and never made. */
 int t2t_pwd_choose(const struct t2t_cfg *cfg, const unsigned char uid[7],
 		   unsigned char pwd[4], unsigned char pack[2]);
+
+/* A new random password on request (Write settings, "New password"):
+ * stored in the dictionary and as the last one, so T2T_PREVIOUS uses it
+ * for the copies that follow.  T2T_OK, T2T_ERR or T2T_BADCFG (no RNG). */
+int t2t_pwd_new(const struct t2t_cfg *cfg, unsigned char pwd[4]);
 
 /* Is the password in the dictionary?  1 yes, 0 no, -1 no file/error. */
 int t2t_pwd_known(const char *dict, const unsigned char pwd[4]);

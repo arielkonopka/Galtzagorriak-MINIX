@@ -45,6 +45,18 @@ static int dict_has(const char *path, const char *hex)
 	return r;
 }
 
+static long lines(const char *path)
+{
+	FILE *f = fopen(path, "r");
+	long n = 0;
+	int c;
+
+	if(!f) return 0;
+	while((c = fgetc(f)) != EOF) if(c == '\n') n++;
+	fclose(f);
+	return n;
+}
+
 /* ---- the Classic card as the reader sees it ---- */
 
 static nfc_xfer_t xf_mfc(cm_mfc_t *k)
@@ -56,6 +68,23 @@ static nfc_xfer_t xf_mfc(cm_mfc_t *k)
 	x.field = cm_mfc_field;
 	x.ctx = k;
 	return x;
+}
+
+/* A CUID (gen2) card as the bench one behaved (2026-12-05): after block 0
+ * is written it answers the next wake-up (WUPA/REQA) with the new UID, and
+ * Crypto-1 then runs with that UID. */
+static int cuid_xfer(void *ctx, const uint8_t *tx, size_t bits, uint8_t *rx,
+		     size_t room, size_t *rxb, uint32_t fwt, uint32_t flags)
+{
+	cm_mfc_t *k = ctx;
+
+	if(bits == 7 && (tx[0] == 0x52 || tx[0] == 0x26)
+	   && memcmp(k->a.uid, k->block[0], 4)) {
+		memcpy(k->a.uid, k->block[0], 4);
+		k->uid = (uint32_t)k->block[0][0] << 24 | (uint32_t)k->block[0][1] << 16
+			 | (uint32_t)k->block[0][2] << 8 | k->block[0][3];
+	}
+	return cm_mfc_xfer(ctx, tx, bits, rx, room, rxb, fwt, flags);
 }
 
 static void card_fresh(cm_mfc_t *k, unsigned sectors)
@@ -286,6 +315,19 @@ int main(void)
 	rc = mf_write_card(&x, &d, &f, &o, &r);
 	CHECK(rc == 0 && r.uid_done && !r.magic && !memcmp(k.block[0], d.mfc.block[0].data, 16),
 	      "Classic: block 0 (UID) written on a gen2 card");
+	/* the card takes the new UID at once: the sectors after block 0
+	 * must authenticate with it (the bench "Write failed", 2026-12-05) */
+	card_fresh(&k, 16);
+	x.transceive = cuid_xfer;
+	d.mfc.block[0].data[0] = 0x15;			/* another UID, its BCC */
+	d.mfc.block[0].data[4] = 0x15 ^ d.mfc.block[0].data[1] ^ d.mfc.block[0].data[2]
+				 ^ d.mfc.block[0].data[3];
+	rc = mf_write_card(&x, &d, &f, &o, &r);
+	CHECK(rc == 0 && r.uid_done && r.failed == 0 && r.written == 48
+	      && k.a.uid[0] == 0x15 && data_equal(&k, &d),
+	      "Classic: a CUID card that answers with its new UID at once is written in one go");
+	x.transceive = cm_mfc_xfer;
+	file_1k(&d);
 	card_fresh(&k, 16);
 	d.mfc.block[0].data[4] ^= 0x55;
 	rc = mf_write_card(&x, &d, &f, &o, &r);
@@ -385,6 +427,45 @@ int main(void)
 		rc = mful_write_card(&x, &d, &uo, &r);
 		CHECK(rc == NFC_WERR_LOCK && u.pwd_tries == tries,
 		      "NTAG215: a card that counts wrong passwords is not guessed at");
+	}
+
+	/* Random on a card that opened with a dictionary password: it keeps
+	 * that password, the dictionary gets no new line (user, 2026-12-05) */
+	{
+		uint8_t old[4];
+		long n0, n1;
+
+		cm_mful_ntag215(&u);
+		memcpy(old, "\x5A\x17\xC3\x2E", 4);
+		(void)t2t_pwd_add(pdict, old, "Tokia");
+		u.mem[131][3] = 4; memcpy(u.pwd, old, 4);
+		cfg.mode = T2T_RANDOM;
+		n0 = lines(pdict);
+		rc = mful_write_card(&x, &d, &uo, &r);
+		n1 = lines(pdict);
+		CHECK(rc == 0 && r.pwd_set && !memcmp(r.pwd, old, 4) && !memcmp(u.pwd, old, 4),
+		      "NTAG215: Random keeps the password the card opened with");
+		CHECK(n1 == n0, "NTAG215: ... and adds no line to the dictionary");
+		/* a card without a password still gets a new one */
+		cm_mful_ntag215(&u);
+		rc = mful_write_card(&x, &d, &uo, &r);
+		CHECK(rc == 0 && r.pwd_set && memcmp(r.pwd, old, 4) && lines(pdict) == n1 + 1,
+		      "NTAG215: an unprotected card gets a new random password");
+	}
+
+	/* New password on request: in the dictionary and the last file, so
+	 * Previous writes it */
+	{
+		uint8_t np[4];
+		long n0 = lines(pdict);
+
+		CHECK(t2t_pwd_new(&cfg, np) == T2T_OK && lines(pdict) == n0 + 1
+		      && t2t_pwd_known(pdict, np) == 1, "New password: stored in the dictionary");
+		cm_mful_ntag215(&u);
+		cfg.mode = T2T_PREVIOUS;
+		rc = mful_write_card(&x, &d, &uo, &r);
+		CHECK(rc == 0 && r.pwd_set && !memcmp(u.pwd, np, 4) && lines(pdict) == n0 + 1,
+		      "New password: Previous puts it on the next card, no new line");
 	}
 
 	/* a weak own password is refused after the data, the card is not locked */

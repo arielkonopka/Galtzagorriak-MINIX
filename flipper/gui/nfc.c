@@ -82,7 +82,7 @@ static const char *scandict;		/* the dictionary it used */
 static char file[PATHMAX];		/* the saved file shown */
 static char top;			/* window on top: m r s f c n x k a */
 static int lfirst;
-static char wnote;			/* the note on top is a write result */
+static char wnote;			/* the note on top: 1 a write result, 2 from Write settings */
 /* Add manually */
 static int add_type;			/* 0 Classic 1K, 1 NTAG215 */
 static char add_uid[21] = "04A1B2C3D4E5F6";
@@ -928,6 +928,7 @@ static void w_wset(void)
 	gm_input("wown", "Own (8 hex)", wr_own, 8);
 	sprintf(ib, "%lu", wr_idx % 10000);
 	gm_input("widx", "Dict. line", wr_idx ? ib : "", 4);
+	gm_item("wnew", "New password", "");
 	gm_show();
 	top = 'w';
 }
@@ -1139,6 +1140,25 @@ static void ok(const char *win, const char *key)
 		wnote = 0;
 		w_note("Format tag", l1, l2[0] ? l2 : NULL);
 	} else if (!strcmp(win, "extra") && !strcmp(key, "wset")) w_wset();
+	else if (!strcmp(win, "wset") && !strcmp(key, "wnew")) {
+		/* on request: a new random password, in the dictionary first,
+		 * then Previous for the copies that follow (user, 2026-12-05) */
+		struct t2t_cfg c;
+		unsigned char pw[4];
+		static char hx[9];
+
+		memset(&c, 0, sizeof c);
+		c.rng = hw_rng;
+		if (t2t_pwd_new(&c, pw) != T2T_OK) {
+			w_note("New password", "Cannot save it in", "assets/t2t_pwd_user.nfc");
+		} else {
+			sprintf(hx, "%02X%02X%02X%02X", pw[0], pw[1], pw[2], pw[3]);
+			wr_pw = T2T_PREVIOUS;
+			wr_save();
+			w_note("New password", hx, "saved; mode: Previous");
+		}
+		wnote = 2;
+	}
 	else if (!strcmp(win, "file") && !strcmp(key, "del")) w_confirm();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
@@ -1195,7 +1215,8 @@ static void back(const char *win)
 	else if (!strcmp(win, "fmtq")) top = 'x';
 	else if (!strcmp(win, "hit")) top = 'S';
 	else if (!strcmp(win, "scan")) { scan_free(); top = 'm'; }
-	else if (!strcmp(win, "note")) top = wnote ? 'f' : card ? 'r' : 'm';
+	else if (!strcmp(win, "note"))
+		top = wnote == 2 ? 'w' : wnote ? 'f' : card ? 'r' : 'm';
 	else top = 'm';
 }
 

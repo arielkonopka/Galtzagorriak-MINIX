@@ -324,8 +324,17 @@ static void eword(int addr, unsigned long data)
 	put_us(1, 1480 + 9340);			/* power check, EEPROM write */
 }
 
+/* The most durations one T5577 block write takes: start, opcode, the
+ * password (-with), lock bit, 32 data bits, address (2 each), program
+ * and the reset after it. */
+#define WR_BLOCK(pw)	(2 * (2 + ((pw) ? 32 : 0) + 1 + 32 + 3) + 8)
+
 static int send(int fd)
 {
+	if (nt >= dmax) {			/* put_us() dropped some */
+		fprintf(stderr, "rfid: the write does not fit its buffer\n");
+		return -1;
+	}
 	if (nt % 2 == 0) put_us(1, 8);		/* odd: ends with the field */
 	if (write(fd, dp, nt * 4) != nt * 4) {
 		perror("rfid: write");
@@ -1224,14 +1233,20 @@ static int tag_args(int argc, char **argv, int i, uint8_t *data)
 	return p;
 }
 
+static int stream_read(int fd, int secs, uint8_t *data);
+
 /* Read the tag back as protocol p with data: 1 yes, 0 something else
- * (got[] then holds what), -1 nothing. */
+ * (got[] then holds what), -1 nothing.  As a plain read: the short
+ * captures, then the stream, which most ASK protocols but EM4100 need
+ * (Viking, FDX-B, Jablotron ... never read back without it: every write
+ * of them "failed" after 20 silent tries, the bench 2026-12-05). */
 static int verify_lf(int fd, int p, const uint8_t *data, int *gotp,
 	uint8_t *got)
 {
 	int n;
 
 	*gotp = read_any(fd, 4, 0, got, &n);
+	if (*gotp == -1) *gotp = stream_read(fd, 2, got);
 	if (*gotp < 0) return -1;
 	return *gotp == p && memcmp(got, data, lf_size(p)) == 0;
 }
@@ -1247,7 +1262,7 @@ static int write_lf(int p, uint8_t *data, int tries, int em_only)
 	LFRFIDWriteRequest req, ereq;
 	uint8_t got[LFRFID_DATA_MAX];
 	const char *name = protocol_dict_get_name(lf(), p);
-	int fd, i, v = -1, gp, can_em, readable;
+	int fd, i, v = -1, gp, can_em, readable, try;
 	uint32_t cfg;
 
 	protocol_dict_set_data(lf(), p, data, lf_size(p));
@@ -1274,15 +1289,38 @@ static int write_lf(int p, uint8_t *data, int tries, int em_only)
 		return 1;
 	}
 	if (!readable) tries = 1;
-	while (tries-- > 0) {
+	for (try = 1; tries-- > 0; try++) {
+		if (try == 2) fprintf(stderr, "rfid: not read back yet, "
+				"trying again (%d more)\n", tries + 1);
 		if (!em_only) {
+			unsigned long *big = NULL;
+
+			/* about WR_BLOCK durations a block: 8 blocks (HIDExt,
+			 * Indala224) do not fit d[] */
+			i = ((int) req.t5577.blocks_to_write + 1)
+						* WR_BLOCK(wsend) + 8;
+			if (i > MAXD) {
+				dmax = i;
+				if ((big = malloc(dmax * sizeof *big)) == NULL) {
+					fprintf(stderr, "rfid: no memory for "
+						"the write\n");
+					return 1;
+				}
+				dp = big;
+			}
 			nt = 0;
 			for (i = 1; i < (int) req.t5577.blocks_to_write; i++)
 				wblock(i, req.t5577.block[i]);
 			if (wpass) wblock(7, wpass);
 			wblock(0, cfg | (wpass || (wsend && !wlock) ? T5577_PWD : 0));
 			wreset();
-			if (send(fd) < 0) return 1;
+			i = send(fd);
+			if (big != NULL) {
+				free(big);
+				dp = d;
+				dmax = MAXD;
+			}
+			if (i < 0) return 1;
 			if (!readable) {
 				printf("written (T5577%s), not read back: %s is %s, "
 					"which rfid reads after T19b\n",
