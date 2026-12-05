@@ -137,6 +137,12 @@ moves like Archive and the settings. One list a screen, OK opens, Back goes up:
   and stays protected). A tag that answers with SAK 00 and a 4-byte UID but has no Ultralight
   pages is taken for a CUID tag whose block 0 was spoiled: it gets a sane block 0 again. From
   the console: `nfc -F`.
+- **Extra actions → Remove password** — asks first, then opens the NTAG in the field with the
+  password dictionary and takes its protection off: no protected page (AUTH0 `FF`), the
+  password back to `FFFFFFFF` and its answer to `0000`, as a new tag. The data stays, and so
+  does the password in the dictionary. A tag that counts wrong passwords (AUTHLIM) is not
+  guessed at. Writing with **Legacy** does not do this: it only sets no new password. From
+  the console: `nfc -P`.
 - While a Classic is read or written, a **Trying keys** window counts the dictionary keys tried
   and the sector keys found; **Back** stops the search, and what was found is used.
 - From the console, `nfc -w FILE` writes a saved card with the Write settings; `-f` after it
@@ -289,7 +295,7 @@ because a guess would use the card up.
 
 ### Copying a card with a password
 
-When the copier writes an NTAG or Ultralight copy, it can give the copy a password too. In **Extra actions → Write settings → NTAG password** you choose: **Random** (a new one for each copy, the default; from the hardware random generator), **Own** (eight hex digits you typed under *Own*; an all-equal one such as `FFFFFFFF` is refused), **Previous** (the one of the last copy), **Dictionary** (the line of `/home/flipper/nfc/assets/t2t_pwd_user.nfc` whose number you typed under *Dict. line*) or **Legacy** (no password, as stock does). Whatever is chosen is written into that dictionary file first, with a note, and only then onto the card, so a copy that was cut short can still be opened with the Flipper. The order on the card: the data, then the password and its answer, and the protection last (the first protected page is the file's, or page 4: the card then refuses writes, not reads, without the password); the app proves it by authenticating with the new password before it says *Password set*. A card with no configuration pages (the plain Ultralight) gets no password. Keep an eye on the file: it holds your secrets, and it never leaves the SD card.
+When the copier writes an NTAG or Ultralight copy, it can give the copy a password too. In **Extra actions → Write settings → NTAG password** you choose: **Random** (the default: a new one from the hardware random generator for a card that has no password yet; a card the app opened with a password from the dictionary keeps that password, so rewriting one tag does not add a line each time), **Own** (eight hex digits you typed under *Own*; an all-equal one such as `FFFFFFFF` is refused), **Previous** (the one of the last copy), **Dictionary** (the line of `/home/flipper/nfc/assets/t2t_pwd_user.nfc` whose number you typed under *Dict. line*) or **Legacy** (no password, as stock does). Whatever is chosen is written into that dictionary file first, with a note, and only then onto the card, so a copy that was cut short can still be opened with the Flipper. The order on the card: the data, then the password and its answer, and the protection last (the first protected page is the file's, or page 4: the card then refuses writes, not reads, without the password); the app proves it by authenticating with the new password before it says *Password set*. A card with no configuration pages (the plain Ultralight) gets no password. Keep an eye on the file: it holds your secrets, and it never leaves the SD card. **New password** at the end of Write settings makes a new random password on request: it goes into the dictionary and becomes the last one, the screen shows it, and the mode switches to **Previous**, so the copies that follow all get it until you ask for another.
 
 ```
 Write settings           # Extra actions -> Write settings, kept in /home/flipper/nfc/write.conf
