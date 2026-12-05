@@ -1453,6 +1453,22 @@ CHMEM_tagcan := 3584	# K.8 (<= 4.5 KB open): the tags (12 x 48 B), the
 			# follower table (320 B), blescan's 640 B and the H4
 			# packet; no heap, no handler, so no MM gap.  Not
 			# measured yet (nattest memuse)
+# sbctl (spec 16.4, R16.4.1-R16.4.7): the remote for Storz & Bickel vaporizers,
+# a window app on libgm.  The protocol (sbproto.c) and the GATT client over
+# /dev/ble (sbgatt.c) are host-tested (apps/sbctl, make test); the app runs as
+# the user sbctl, group ble, and opens /dev/ble itself.  Package sbctl.
+WINAPPS	+= sbctl
+$(MB)/cmd/win/sbctl/%.o: apps/sbctl/%.c apps/sbctl/sbproto.h apps/sbctl/sbgatt.h \
+		$(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+OBJS_sbctl = $(MB)/cmd/win/sbctl/sbapp.o $(MB)/cmd/win/sbctl/sbproto.o \
+		$(MB)/cmd/win/sbctl/sbgatt.o $(GM_WIN_O)
+CHMEM_sbctl := 3584	# K.8 (<= 4.5 KB open): the state (about 0.3 KB), the
+			# handles (54 B), the devices (48 B), the event buffer
+			# (100 B) and the stack of a register read (about
+			# 0.3 KB); no heap, no handler, so no MM gap.  Not
+			# measured yet (nattest memuse)
 # Berry (spec Phase 7c, R7c.1, R7c.4, R7c.5; issue #385): the interpreter
 # (src/lib/berry, upstream MIT, berry_conf.h) and its launcher gzberry.c,
 # one program `berry' in the installed region; its text runs in place, so
@@ -1560,7 +1576,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_1.8.tar 
 	   $(PKGDIR)/badusb_1.0.tar \
 	   $(PKGDIR)/usbrem_1.0.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1648,6 +1664,15 @@ $(PKGDIR)/tagcan_1.0.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst
 	   --postinst rootfs/tagcan.postinst --prerm rootfs/tagcan.prerm \
 	   -D "Tag canary: trackers around you, the ones that follow you (window app)" \
 	   /usr/bin/tagcan=$(MB)/bin/tagcan
+# sbctl (spec 16.4): the app as the user sbctl (group ble); it opens /dev/ble
+# itself, so Bluetooth must be on (Settings > Bluetooth, or: ble up).
+$(PKGDIR)/sbctl_1.0.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
+		rootfs/sbctl.prerm
+	python3 -I tools/mkpkg.py -n sbctl -v 1.0 -o $(PKGDIR) --flash \
+	   --window --background exit -i @ble \
+	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
+	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \
+	   /usr/bin/sbctl=$(MB)/bin/sbctl
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.
 $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \

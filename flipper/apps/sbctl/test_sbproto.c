@@ -199,10 +199,33 @@ static void decode_tests(void)
 	CHECK(sizeof(struct sb_state) <= 64, "state <= 64 B");
 }
 
+static void transport_tests(void)
+{
+	unsigned char u[16], u2[16];
+	struct sb_write w;
+
+	uuid("00000001" SBT, u);
+	CHECK(sb_notify_uuid(SB_VENTY, u2) == 1 && memcmp(u, u2, 16) == 0,
+		"venty notifies on 00000001");
+	CHECK(sb_notify_uuid(SB_VEAZY, u2) == 1, "veazy too");
+	CHECK(sb_notify_uuid(SB_VOLCANO, u2) == 0
+		&& sb_notify_uuid(SB_CRAFTY, u2) == 0, "the others are read");
+	CHECK(sb_charno(u) >= 0 && sb_charno(u) < SB_NCHARS, "charno");
+	uuid("00000001" CRT, u2);	/* Crafty's family: another one */
+	CHECK(sb_charno(u2) != sb_charno(u), "families differ");
+	uuid("12345678" SBT, u2);
+	CHECK(sb_charno(u2) == -1, "charno unknown");
+	CHECK(sb_request(SB_VENTY, &w) == 1 && w.len == 20 && w.data[0] == 0x01
+		&& w.data[1] == 0 && memcmp(w.uuid, u, 16) == 0
+		&& w.response == 0 && w.delay == 0, "status request");
+	CHECK(sb_request(SB_VOLCANO, &w) == 0, "volcano needs none");
+}
+
 int main(void)
 {
 	encode_tests();
 	decode_tests();
+	transport_tests();
 	printf("%d checks, %d failed\n", checks, fails);
 	return fails != 0;
 }
