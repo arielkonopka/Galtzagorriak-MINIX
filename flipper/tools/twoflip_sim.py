@@ -22,6 +22,7 @@ class World:
 		self.mx_em = None	# hex the MINIX one emulates (EM4100)
 		self.ikey = None	# (type, hex) the Unleashed one emulates
 		self.sg_tx = 0		# time the Unleashed tx ends
+		self.ul_app = "Passport"	# open on the Unleashed screen
 		self.ul = self.mx = None
 
 
@@ -136,6 +137,21 @@ class UlSim(Sim):
 			self.w.sg_tx = time.time() + 1.5
 			threading.Thread(target=self.tx_end, daemon=True).start()
 			return
+		# an application open on the screen (Passport: a button was
+		# pressed): "loader close" does not close it, Back does
+		if a == ["loader", "info"]:
+			self.out('Application "%s" is running\r\n' % self.w.ul_app
+				if self.w.ul_app else "No application is running\r\n")
+			return self.prompt()
+		if a == ["loader", "close"]:
+			if self.w.ul_app:
+				self.out('Application "%s" has to be closed manually'
+					"\r\n" % self.w.ul_app)
+			return self.prompt()
+		if a[:3] == ["input", "send", "back"] and len(a) == 4:
+			if a[3] == "release":
+				self.w.ul_app = None
+			return self.prompt()
 		if a[:2] == ["info", "device"]:
 			self.out("firmware.version              : unlshd-083\r\n")
 			return self.prompt()
@@ -341,7 +357,11 @@ def selftest(tf, opt, rows):
 	if who != ("unleashed", "login"):
 		print("selftest: FAIL probe() said %s %s" % who)
 		return 1
-	if not ul.sync() or not tf.login(mx, "Kaixo-test1") or not mx.sync():
+	if not ul.sync() or ul.close_app() is not None or w.ul_app is not None:
+		print("selftest: FAIL the application open on the simulated "
+			"Unleashed Flipper was not closed")
+		return 1
+	if not tf.login(mx, "Kaixo-test1") or not mx.sync():
 		print("selftest: FAIL no prompt or login on the simulated Flippers")
 		return 1
 	tf.finish(ul, mx, opt, rows)
