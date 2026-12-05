@@ -322,6 +322,18 @@ test -x /bin/devd && devd &' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv
 	else echo "base: could not add usbfiles to /etc/rc"
 	fi
 }
+# Cards made before 2026-12-05: "test ... && devd &" kept a copy of the
+# boot shell waiting for devd (15 KB of RAM for good); exec replaces it.
+grep '&& devd &$' /etc/rc >/dev/null && {
+	sed -e 's/&& devd &$/\&\& exec devd \&/' \
+	    -e 's/&& ble boot &$/\&\& exec ble boot \&/' /etc/rc >/etc/rc.new
+	if grep '&& exec devd &$' /etc/rc.new >/dev/null
+	then chmod 755 /etc/rc.new; mv /etc/rc.new /etc/rc
+	     echo "base: /etc/rc starts devd without a waiting shell (15 KB of RAM)"
+	else rm -f /etc/rc.new
+	     echo "base: could not change the devd line of /etc/rc"
+	fi
+}
 # Group ble (#507): /dev/ble stays closed to everyone else; the tagcan
 # package adds the user that is in it.  Not touched when the card has it.
 grep '^ble:' /etc/group >/dev/null || {

@@ -158,11 +158,13 @@ cfcat /etc/motd 2>/dev/null
 settings apply
 
 # Bluetooth LE from boot when Settings > Bluetooth is on (start=yes in
-# /etc/ble.conf); in the background, it waits for CPU2.
-test -f /etc/ble.conf && ble boot &
+# /etc/ble.conf); in the background, it waits for CPU2.  "a && b &" runs
+# in a copy of this shell that waits for b: exec, so no copy stays
+# (devd's kept 15 KB of RAM for good, found 2026-12-05).
+test -f /etc/ble.conf && exec ble boot &
 
 test -x /bin/usbfiles && usbfiles boot
-test -x /bin/devd && devd &
+test -x /bin/devd && exec devd &
 # The boot screen goes, and its LED (the ikurrina).
 echo off >/dev/led
 
