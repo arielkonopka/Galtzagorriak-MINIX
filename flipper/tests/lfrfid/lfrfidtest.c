@@ -601,10 +601,8 @@ int main(int argc, char** argv) {
 
         printf(" %s %d%s", protocol_dict_get_name(dict, fixed[i].p), nseg,
                i + 1 < COUNT_OF(fixed) ? "," : "\n");
-        /* -1 for FSK: its oscillator's phase does not come back to the
-         * same place for more than the 40000 runs looked at, so no loop
-         * of whole frames fits; it is far over 512 segments anyway */
-        if(nseg < 0 && fsk(fixed[i].p)) continue;
+        /* every protocol has a loop (IoProxXSF's FSK oscillator only
+         * well into its stream: lfrfid_read.c, WARM_LONG) */
         cases++;
         res = nseg > 0 ? decide(dict, feature, 0, got, &other) : PROTOCOL_NO;
         if(res == (ProtocolId)fixed[i].p && other == PROTOCOL_NO &&
@@ -613,6 +611,33 @@ int main(int argc, char** argv) {
         fails++;
         printf("FAIL %s: its emulation (%d segments) does not read back\n",
                protocol_dict_get_name(dict, fixed[i].p), nseg);
+    }
+    /* IoProxXSF: how long its oscillator takes to fall into its loop
+     * depends on the data (1A 2B 3C 4D: more than 400 runs; twoflip
+     * rfid-IoProxXSF-m2u, "a frame never repeats exactly") */
+    {
+        static const uint8_t io[][4] = {
+            {0x1A, 0x2B, 0x3C, 0x4D}, {0x00, 0x00, 0x00, 0x00}, {0x7F, 0x01, 0x80, 0xFE},
+            {0x12, 0x34, 0x56, 0x78}, {0xA5, 0x5A, 0xC3, 0x3C},
+        };
+        static uint16_t runs[4 * 512];
+
+        for(i = 0; i < COUNT_OF(io); i++) {
+            uint8_t got[LFRFID_DATA_MAX];
+            ProtocolId res = PROTOCOL_NO, other = PROTOCOL_NO;
+            int nseg = emulate(dict, LFRFIDProtocolIOProxXSF, io[i]);
+            int nr = lfrfid_emu_runs(LFRFIDProtocolIOProxXSF, io[i], 4, runs, 256);
+
+            cases++;
+            if(nseg > 0) res = decide(dict, LFRFIDFeatureASK, 0, got, &other);
+            if(nseg > 0 && nr > 0 && res == LFRFIDProtocolIOProxXSF && other == PROTOCOL_NO &&
+               memcmp(got, io[i], 4) == 0)
+                continue;
+            fails++;
+            printf("FAIL IoProxXSF %02X %02X %02X %02X: emulation %d segments, %d runs (rfid has room for 256), read back: %s\n",
+                   io[i][0], io[i][1], io[i][2], io[i][3], nseg, nr,
+                   res == PROTOCOL_NO ? "nothing" : protocol_dict_get_name(dict, res));
+        }
     }
     /* R9.0.6: the same frames as run lists for RFIDIOCEMURUN (512 runs at
      * most): expanded, the runs are the segments, one for one */
@@ -626,7 +651,7 @@ int main(int argc, char** argv) {
 
         printf(" %s %d%s", protocol_dict_get_name(dict, fixed[i].p), nr,
                i + 1 < COUNT_OF(fixed) ? "," : "\n");
-        if(ns < 0) continue; /* FSK: no loop (above) */
+        if(ns < 0) continue; /* no loop: counted above */
         cases++;
         for(k = 0; ok && k < nr; k++)
             for(c = 0; ok && c < runs[4 * k + 2]; c++, j++)

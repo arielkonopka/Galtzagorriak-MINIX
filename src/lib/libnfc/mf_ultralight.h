@@ -21,6 +21,7 @@
 
 #define MFUL_CMD_READ		0x30
 #define MFUL_CMD_GET_VERSION	0x60
+#define MFUL_CMD_AUTH_C		0x1A	/* Ultralight C: 3DES AUTHENTICATE */
 
 /* Known subtypes: the page count and a name for the file. */
 typedef struct mful_type {

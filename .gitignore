@@ -7,3 +7,8 @@ flipper/lib/*/build/
 flipper/apps/*/build/
 flipper/tests/*/build/
 flipper/mtpd/build/
+flipper/apps/canary/test_canary
+flipper/apps/canary/test_rf
+flipper/apps/canary/test_tag
+flipper/apps/canary/test_usb
+flipper/apps/wirefind/test_wf

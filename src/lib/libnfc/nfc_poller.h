@@ -28,6 +28,14 @@ int nfc_poll_identify(const nfc_xfer_t *x, nfc_device_t *d);
  * blocks read. */
 int nfc_poll_read_mfc(const nfc_xfer_t *x, nfc_device_t *d, const mf_found_t *f);
 
+struct mful_type;
+/* The subtype of the selected card: by GET_VERSION, and for a card that
+ * has none (it NAKs and goes idle: it is woken and selected again here)
+ * by the Ultralight C's AUTHENTICATE and the NTAG203's last page; what is
+ * left is an original Ultralight.  The card is left selected.  NULL: the
+ * card is gone. */
+const struct mful_type *nfc_poll_ul_type(const nfc_xfer_t *x);
+
 /* Read an identified Ultralight/NTAG into d->ul_page/ul_pages.  Uses
  * GET_VERSION to size the card, then reads every page.  Returns NFC_OK if
  * at least one page was read. */

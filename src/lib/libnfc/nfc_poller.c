@@ -90,9 +90,48 @@ int nfc_poll_read_mfc(const nfc_xfer_t *x, nfc_device_t *d, const mf_found_t *f)
 	return read;
 }
 
-int nfc_poll_read_ul(const nfc_xfer_t *x, nfc_device_t *d)
+/* The cards with no GET_VERSION, told apart as stock does. */
+static const mful_type_t type_c = { "MF0ICU2", 48 };	/* Ultralight C */
+static const mful_type_t type_203 = { "NTAG203", 42 };
+static const mful_type_t type_ul = { "MF0ICU1", 16 };	/* the original */
+
+/* A card NAKs a command it does not have and goes back to idle; one left
+ * in a half-done authentication drops the first wake-up.  Wake and select
+ * it again before the next command (stock: halt, then activate). */
+static int reselect(const nfc_xfer_t *x)
+{
+	iso14443_3a_tag_t t;
+
+	if(iso14443_3a_poll(x, 1, &t) == NFC_OK) return NFC_OK;
+	return iso14443_3a_poll(x, 1, &t);
+}
+
+const mful_type_t *nfc_poll_ul_type(const nfc_xfer_t *x)
 {
 	const mful_type_t *t = mful_get_version(x);
+	uint8_t tx[2], rx[20];
+	size_t rxb = 0;
+
+	if(t != NULL) return t;
+	if(reselect(x) != NFC_OK) return NULL;
+	/* Ultralight C: the first step of its 3DES AUTHENTICATE answers
+	 * AF and eight bytes; the step is not finished (no key is tried) */
+	tx[0] = MFUL_CMD_AUTH_C;
+	tx[1] = 0x00;
+	if(nfc_transceive(x, tx, NFC_BITS(2), rx, sizeof rx * 8, &rxb, 0,
+			  NFC_XF_CRC_TX | NFC_XF_CRC_RX) == NFC_OK
+	   && rxb >= NFC_BITS(9) && rx[0] == 0xAF)
+		t = &type_c;
+	if(reselect(x) != NFC_OK) return NULL;
+	if(t != NULL) return t;
+	/* NTAG203: page 41 is its last; an original Ultralight has 16 */
+	if(mful_read_page(x, 41, rx) == NFC_OK) return &type_203;
+	return reselect(x) == NFC_OK ? &type_ul : NULL;
+}
+
+int nfc_poll_read_ul(const nfc_xfer_t *x, nfc_device_t *d)
+{
+	const mful_type_t *t = nfc_poll_ul_type(x);
 	uint16_t pages = t ? t->total_pages : 16, got = 0;
 	int r;
 
