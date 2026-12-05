@@ -128,6 +128,16 @@ int mful_pwd_auth(const nfc_xfer_t *x, const uint8_t pwd[4], uint8_t pack[2]);
 int mful_user_end(uint16_t total_pages);
 int mful_cfg_page(uint16_t total_pages);
 
+/* Remove the password of the NTAG in the field (Extra actions, the user
+ * 2026-12-05): opened with the dictionary `dict` (NULL: T2T_DICT_USER),
+ * then AUTH0 = FF (no page protected) first, PWD back to FFFFFFFF and PACK
+ * to 0000 as from the factory.  The password stays in the dictionary.
+ * NFC_OK (r->written 3; 0: it had no protection), NFC_WERR_TYPE (no
+ * configuration pages), NFC_WERR_LOCK (no password found, or the card
+ * counts wrong ones), NFC_ERR_TIMEOUT, NFC_ERR_PROTO. */
+int mful_remove_pwd(const nfc_xfer_t *x, const char *dict,
+		    struct nfc_wreport *r);
+
 /* Write the Ultralight/NTAG file `d` to the card in the field. */
 int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 		    const struct mful_wopts *o, struct nfc_wreport *r);

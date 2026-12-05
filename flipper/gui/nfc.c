@@ -948,8 +948,43 @@ static void w_extra(void)
 	gm_item("keys", "MIFARE Classic keys", "");
 	gm_item("wset", "Write settings", "");
 	gm_item("fmt", "Format tag", "");
+	gm_item("unpw", "Remove password", "");
 	gm_show();
 	top = 'x';
+}
+
+static void w_pconfirm(void)
+{
+	gm_win("pwq", "confirm", "Remove password", 0, 0);
+	gm_line("NTAG: no password, as new?");
+	gm_line("It stays in the dictionary");
+	gm_action("yes", "Remove");
+	gm_show();
+	top = 'P';
+}
+
+/* ---- Remove password (the user, 2026-12-05): the NTAG in the field is
+ * opened with the password dictionary and left with no protection (AUTH0
+ * FF, PWD FFFFFFFF, PACK 0000); its data stays. */
+static int do_unpw(char **l1, char **l2)
+{
+	static char a[28];
+	struct nfc_wreport r;
+	int rc;
+
+	*l1 = a; *l2 = "";
+	(void) nfc_field(&xf, 1, NFC_TECH_A);
+	rc = mful_remove_pwd(&xf, NULL, &r);
+	(void) nfc_field(&xf, 0, 0);
+	switch (rc) {
+	case 0: strcpy(a, r.written ? "Password removed" : "It has no password");
+		return 0;
+	case NFC_ERR_TIMEOUT: strcpy(a, "No card"); *l2 = "Hold it to the back"; break;
+	case NFC_WERR_TYPE: strcpy(a, "Not an NTAG"); *l2 = "(no password pages)"; break;
+	case NFC_WERR_LOCK: strcpy(a, "Card is protected"); *l2 = "password unknown"; break;
+	default: sprintf(a, "Failed (%d)", rc);
+	}
+	return -1;
 }
 
 static void w_fconfirm(void)
@@ -1077,6 +1112,7 @@ static void redraw(void)
 	case 'w': w_wset(); break;
 	case 'q': w_wconfirm(); break;
 	case 'F': w_fconfirm(); break;
+	case 'P': w_pconfirm(); break;
 	case 'k': w_keys(); break;
 	case 'a': w_add(); break;
 	case 'S': case 'h': if (scan) { w_scan(); break; } w_main(); break;
@@ -1128,6 +1164,15 @@ static void ok(const char *win, const char *key)
 		card_free();
 		w_note("Write", l1, l2[0] ? l2 : NULL);
 		wnote = 1;
+	} else if (!strcmp(win, "extra") && !strcmp(key, "unpw")) w_pconfirm();
+	else if (!strcmp(win, "pwq") && !strcmp(key, "yes")) {
+		char *l1, *l2;
+
+		if (!have_reader()) { no_reader(); return; }
+		progress_on();
+		do_unpw(&l1, &l2);
+		progress_off();
+		w_note("Remove password", l1, l2[0] ? l2 : NULL);
 	} else if (!strcmp(win, "extra") && !strcmp(key, "fmt")) w_fconfirm();
 	else if (!strcmp(win, "fmtq") && !strcmp(key, "yes")) {
 		char *l1, *l2;
@@ -1212,7 +1257,7 @@ static void back(const char *win)
 	else if (!strcmp(win, "delq")) top = 'f';
 	else if (!strcmp(win, "keys") || !strcmp(win, "wset")) top = 'x';
 	else if (!strcmp(win, "wrq")) top = 'f';
-	else if (!strcmp(win, "fmtq")) top = 'x';
+	else if (!strcmp(win, "fmtq") || !strcmp(win, "pwq")) top = 'x';
 	else if (!strcmp(win, "hit")) top = 'S';
 	else if (!strcmp(win, "scan")) { scan_free(); top = 'm'; }
 	else if (!strcmp(win, "note"))
@@ -1406,6 +1451,16 @@ int main(int argc, char **argv)
 	/* -w FILE [-f]: write a saved card from the console (the window's
 	 * Write to card, with its Write settings); -f takes a tag answering
 	 * SAK 00 as the file's Classic type, to mend a spoiled CUID block 0 */
+	if (argc > 1 && !strcmp(argv[1], "-P")) {	/* Remove password */
+		char *l1, *l2;
+		int r;
+
+		nfc_open();
+		if (nfcfd < 0) { printf("nfc: no %s\n", DEV_NFC); return 1; }
+		r = do_unpw(&l1, &l2);
+		printf("nfc: %s%s%s\n", l1, l2[0] ? ", " : "", l2);
+		return r < 0;
+	}
 	if (argc > 1 && !strcmp(argv[1], "-F")) {	/* Format tag */
 		char *l1, *l2;
 		int r;
@@ -1443,7 +1498,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && !strcmp(argv[1], "-L")) loopback = 1;
 	else if (argc > 1) {
-		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | scan [-L] [DICT]]\n");
+		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | -P | scan [-L] [DICT]]\n");
 		return 2;
 	}
 	nfc_open();

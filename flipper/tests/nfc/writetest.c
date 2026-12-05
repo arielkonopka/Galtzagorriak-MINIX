@@ -468,6 +468,37 @@ int main(void)
 		      "New password: Previous puts it on the next card, no new line");
 	}
 
+	/* Remove password: opened with the dictionary, AUTH0 FF, PWD FFFFFFFF,
+	 * PACK 0000, the data kept (the user, 2026-12-05) */
+	{
+		uint8_t pw[4] = { 0x3C, 0x91, 0x0E, 0x77 }, keep[4];
+
+		(void)t2t_pwd_add(pdict, pw, "Tokia");
+		cm_mful_ntag215(&u);
+		u.mem[131][3] = 4; memcpy(u.pwd, pw, 4);
+		memcpy(keep, u.mem[10], 4);
+		rc = mful_remove_pwd(&x, pdict, &r);
+		CHECK(rc == 0 && r.written == 3 && u.mem[131][3] == 0xFF
+		      && !memcmp(u.pwd, "\xFF\xFF\xFF\xFF", 4) && !u.pack[0] && !u.pack[1],
+		      "Remove password: no protection, factory PWD and PACK");
+		CHECK(!memcmp(u.mem[10], keep, 4) && t2t_pwd_known(pdict, pw) == 1,
+		      "Remove password: data kept, the password stays in the dictionary");
+		{
+			iso14443_3a_tag_t tg;
+
+			(void)iso14443_3a_poll(&x, 1, &tg);
+		}
+		CHECK(mful_write_page(&x, 10, (const uint8_t *)"\1\2\3\4") == NFC_OK,
+		      "Remove password: a write needs no password now");
+		rc = mful_remove_pwd(&x, pdict, &r);
+		CHECK(rc == 0 && r.written == 0, "Remove password: a tag without one is left alone");
+		cm_mful_ntag215(&u);
+		u.mem[131][3] = 4; memcpy(u.pwd, "\x01\x02\x03\x04", 4);
+		rc = mful_remove_pwd(&x, pdict, &r);
+		CHECK(rc == NFC_WERR_LOCK && u.mem[131][3] == 4,
+		      "Remove password: an unknown password, the tag is untouched");
+	}
+
 	/* a weak own password is refused after the data, the card is not locked */
 	cm_mful_ntag215(&u);
 	cfg.mode = T2T_OWN; memset(cfg.own, 0xAB, 4);

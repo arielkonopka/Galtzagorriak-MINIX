@@ -516,6 +516,44 @@ static int unlock_dict(const nfc_xfer_t *x, const char *dict, uint16_t cfg,
 
 static int is_zero4(const uint8_t *p) { return all_zero(p, 4); }
 
+int mful_remove_pwd(const nfc_xfer_t *x, const char *dict,
+		    struct nfc_wreport *r)
+{
+	iso14443_3a_tag_t tag;
+	const mful_type_t *t;
+	uint8_t cur[4], own[4];
+	static const uint8_t ffff[4] = { 0xFF, 0xFF, 0xFF, 0xFF };
+	static const uint8_t zero[4] = { 0, 0, 0, 0 };
+	int cfg, rc;
+
+	memset(r, 0, sizeof *r);
+	if(iso14443_3a_poll(x, 1, &tag) != NFC_OK)
+		return fail(r, NFC_ERR_TIMEOUT);
+	if(tag.sak != 0x00) return fail(r, NFC_WERR_TYPE);
+	t = mful_get_version(x);
+	if(!t) return fail(r, NFC_ERR_TIMEOUT);
+	cfg = mful_cfg_page(t->total_pages);
+	if(cfg < 0) return fail(r, NFC_WERR_TYPE);
+	if(mful_read_page(x, (uint8_t)cfg, cur) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	if(cur[3] >= t->total_pages) return 0;		/* nothing protected */
+	rc = unlock_dict(x, dict ? dict : T2T_DICT_USER, (uint16_t)cfg, &tag, own);
+	if(rc != NFC_OK) return fail(r, rc);
+	/* AUTH0 first: cut short after it, the card is open, never locked
+	 * with a password nobody wrote down */
+	cur[3] = 0xFF;
+	if(mful_write_page(x, (uint8_t)cfg, cur) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	r->written++;
+	if(mful_write_page(x, (uint8_t)(cfg + 2), ffff) != NFC_OK
+	   || (r->written++, mful_write_page(x, (uint8_t)(cfg + 3), zero)) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	r->written++;
+	if(mful_read_page(x, (uint8_t)cfg, cur) != NFC_OK || cur[3] != 0xFF)
+		return fail(r, NFC_ERR_CRC);
+	return 0;
+}
+
 int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 		    const struct mful_wopts *o, struct nfc_wreport *r)
 {

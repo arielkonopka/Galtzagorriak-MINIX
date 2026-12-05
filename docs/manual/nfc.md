@@ -137,6 +137,12 @@ moves like Archive and the settings. One list a screen, OK opens, Back goes up:
   and stays protected). A tag that answers with SAK 00 and a 4-byte UID but has no Ultralight
   pages is taken for a CUID tag whose block 0 was spoiled: it gets a sane block 0 again. From
   the console: `nfc -F`.
+- **Extra actions → Remove password** — asks first, then opens the NTAG in the field with the
+  password dictionary and takes its protection off: no protected page (AUTH0 `FF`), the
+  password back to `FFFFFFFF` and its answer to `0000`, as a new tag. The data stays, and so
+  does the password in the dictionary. A tag that counts wrong passwords (AUTHLIM) is not
+  guessed at. Writing with **Legacy** does not do this: it only sets no new password. From
+  the console: `nfc -P`.
 - While a Classic is read or written, a **Trying keys** window counts the dictionary keys tried
   and the sector keys found; **Back** stops the search, and what was found is used.
 - From the console, `nfc -w FILE` writes a saved card with the Write settings; `-f` after it
