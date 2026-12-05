@@ -217,6 +217,30 @@ class Unleashed(Port):
 			self.stop()
 		return ok, self.text(start)
 
+	def close_app(self):
+		"""Close an application left open on the Flipper's screen: with
+		one open the CLI refuses every radio command ("this command
+		cannot be run while an application is open") and a whole run is
+		BLOCKED or FAIL (a button pressed while the Flippers were laid
+		out had opened Passport, 2026-12-05).  "loader close" first;
+		Passport and others "have to be closed manually": then Back,
+		as the button gives it.  None when nothing is open (any more),
+		else the name of the application that stays."""
+		name = None
+		for i in range(4):
+			ok, out = self.run("loader info", 5)
+			m = re.search(r'Application "([^"]*)" is running', out)
+			if m is None:
+				return None
+			name = m.group(1)
+			if i == 0:
+				self.run("loader close", 5)
+			else:
+				for kind in ("press", "short", "release"):
+					self.run("input send back " + kind, 5)
+			time.sleep(0.5)
+		return name
+
 	def start(self, cmd, ready=UL_READY, secs=5):
 		self.mark()
 		self.started = self.pos
@@ -1506,6 +1530,11 @@ def main():
 	if not ul.sync():
 		sys.exit("twoflip: no '>: ' prompt from the Unleashed Flipper on "
 			+ uport)
+	app = ul.close_app()
+	if app is not None:
+		sys.exit("twoflip: the application %s is open on the Unleashed "
+			"Flipper and does not close: its CLI refuses the radio "
+			"commands; close it with Back and run again" % app)
 	if not login(mx, opt.password or os.environ.get("TWOFLIP_PASSWORD")) \
 			or not mx.sync():
 		sys.exit("twoflip: no root shell on the MINIX Flipper on %s"

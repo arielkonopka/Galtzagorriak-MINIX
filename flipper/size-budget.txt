@@ -16,10 +16,13 @@ launcher   37120
 # gen1a, NTAG writer, +4.3 KB) and t2t_pwd.c linked in, the Write screens.
 # 2026-12-01 (#566, Format tag, Trying keys window, nfc -w/-F): 35584 -> 37632
 # (now 37572): do_format, the progress window and its hook. XIP flash, no RAM.
-# 2026-12-05 (writing on the bench cards): 37632 -> 38656 (now 38124): a CUID
-# card selected again after block 0, Random keeps a tag's password and the
-# New password row (t2t_pwd_new); room for #594's probe too. XIP flash, no RAM.
-nfc        38656
+# 2026-12-05 (cards with no GET_VERSION): 37632 -> 38144 (now about 37860):
+# the Ultralight C / NTAG203 / original Ultralight probe with its select
+# again (the read gave 0 pages before). XIP flash, no RAM.
+# 2026-12-05 (writing on the bench cards): 38144 -> 38912: a CUID card
+# selected again after block 0, Random keeps a tag's password and the New
+# password row (t2t_pwd_new), +0.6 KB. XIP flash, no RAM.
+nfc        38912
 # 2026-11-30 (#484): 28672 -> 29184 (now 28840): the model index and the
 # one-block match with the replacement of learned buttons (irmatch.c).
 infrared   29184
@@ -57,6 +60,7 @@ gzupdate   14592
 # (USB files, Storage), mtpd +0.9 KB (the Rescue storage), usbfiles and
 # devd (MTP on demand), gzupdate, mkfs (sizes in sectors) and fsck +0.2 KB
 # each.  XIP flash, no RAM.
-# 2026-12-05 (writing on the bench cards): 760320 -> 761344: nfc +0.6 KB,
+# 2026-12-05: 760320 -> 760832: nfc +0.3 KB (cards with no GET_VERSION).
+# 2026-12-05 (writing on the bench cards): 760832 -> 761856: nfc +0.6 KB,
 # rfid +0.3 KB (the read-back stream, the long-write buffer). XIP flash.
-total      761344
+total      761856

@@ -373,7 +373,21 @@ typedef struct card_ul {
 	uint8_t mem[MFUL_MAX_PAGES][4];
 	uint8_t version[8];
 	int has_version;
+	int is_c;			/* Ultralight C: answers AUTHENTICATE */
+	int idle;			/* NAKed: silent until selected again */
+	int deaf;			/* in an authentication: drops one WUPA */
+	int naks;
 } card_ul_t;
+
+/* A command the card does not have: a 4-bit NAK, and back to idle. */
+static int card_ul_nak(card_ul_t *k, uint8_t *rx, size_t *rx_bits)
+{
+	k->idle = 1;
+	k->naks++;
+	rx[0] = 0x00;
+	*rx_bits = 4;
+	return NFC_OK;
+}
 
 static int card_ul_xfer(void *ctx,
 	const uint8_t *tx, size_t tx_bits,
@@ -381,24 +395,87 @@ static int card_ul_xfer(void *ctx,
 	uint32_t fwt, uint32_t flags)
 {
 	card_ul_t *k = ctx;
+	int r;
 	(void)fwt; (void)flags; (void)rx_room;
 
+	if(tx_bits == 7 && k->deaf) {		/* active: to idle, no answer */
+		k->deaf = 0;
+		k->idle = 1;
+		return NFC_ERR_TIMEOUT;
+	}
+	r = card_a_activate(&k->a, tx, tx_bits, rx, rx_bits);
+	if(r == NFC_OK) {
+		if(tx_bits == 7) k->idle = 1;
+		if(tx_bits == 56 && rx[0] == k->a.sak) k->idle = 0;
+		return r;
+	}
+	if(k->idle) return NFC_ERR_TIMEOUT;
 	if(tx_bits == 8 && tx[0] == MFUL_CMD_GET_VERSION) {
-		if(!k->has_version) return NFC_ERR_TIMEOUT;
+		if(!k->has_version) return card_ul_nak(k, rx, rx_bits);
 		memcpy(rx, k->version, 8);
 		*rx_bits = 64;
+		return NFC_OK;
+	}
+	if(tx_bits == 16 && tx[0] == MFUL_CMD_AUTH_C && k->is_c) {
+		rx[0] = 0xAF;
+		memcpy(rx + 1, "\x11\x22\x33\x44\x55\x66\x77\x88", 8);
+		*rx_bits = NFC_BITS(9);
+		k->deaf = 1;
 		return NFC_OK;
 	}
 	if(tx_bits == 16 && tx[0] == MFUL_CMD_READ) {
 		uint8_t p = tx[1];
 		int i;
-		if(p >= k->pages) return NFC_ERR_TIMEOUT;
+		/* an Ultralight C's key pages (44..47) are never read */
+		if(p >= (k->is_c ? 44 : k->pages))
+			return card_ul_nak(k, rx, rx_bits);
 		for(i = 0; i < 4; i++)			/* 4 pages, wrapping */
 			memcpy(rx + i * 4, k->mem[(p + i) % k->pages], 4);
 		*rx_bits = NFC_BITS(16);
 		return NFC_OK;
 	}
-	return card_a_activate(&k->a, tx, tx_bits, rx, rx_bits);
+	return card_ul_nak(k, rx, rx_bits);
+}
+
+/* The cards with no GET_VERSION: they NAK it and go idle, so the reader
+ * must select again before it reads (twoflip nfc-Ultralight_C-u2m read 0
+ * pages on the device, 2026-12-05). */
+static void test_ul_noversion(void)
+{
+	static const struct { int is_c; uint16_t pages, read; const char *name; }
+	tab[] = {
+		{ 1, 48, 44, "MF0ICU2" },	/* Ultralight C */
+		{ 0, 42, 42, "NTAG203" },
+		{ 0, 16, 16, "MF0ICU1" },	/* the original Ultralight */
+	};
+	static card_ul_t k;
+	static nfc_device_t d;
+	nfc_xfer_t x;
+	unsigned i;
+	int p;
+
+	for(i = 0; i < sizeof tab / sizeof tab[0]; i++) {
+		memset(&k, 0, sizeof k);
+		k.a = (card_a_t){ {0x04,0xBA,0xFF,0xCA,0x4D,0x5D,0x80}, 7,
+				  {0x00,0x44}, 0x00 };
+		k.pages = tab[i].pages;
+		k.is_c = tab[i].is_c;
+		for(p = 0; p < k.pages; p++) {
+			k.mem[p][0] = (uint8_t)p; k.mem[p][1] = 0xC3;
+		}
+		memset(&x, 0, sizeof x); x.transceive = card_ul_xfer; x.ctx = &k;
+		CHECK(nfc_poll_identify(&x, &d) == NFC_OK, "no version: identify");
+		CHECK(nfc_poll_read_ul(&x, &d) == NFC_OK, "no version: read");
+		CHECK(k.naks >= 1, "no version: GET_VERSION was NAKed");
+		CHECK(strcmp(d.ul_subtype, tab[i].name) == 0, tab[i].name);
+		CHECK(d.ul_pages == tab[i].read, "no version: every page read");
+		CHECK(d.ul_page[tab[i].read - 1][0] == tab[i].read - 1
+		      && d.ul_page[5][1] == 0xC3, "no version: page content");
+	}
+	/* a version of an unknown product: the storage size decides, as stock */
+	CHECK(mful_type_from_version((const uint8_t *)
+		"\x00\x34\x21\x01\x01\x00\x0E\x03")->total_pages == 41,
+	      "version 34 21 .. 0E: 41 pages (Ultralight EV1 128)");
 }
 
 static void test_ultralight(void)
@@ -593,6 +670,7 @@ int main(void)
 	test_nfc_file();
 	test_iso14443_3a();
 	test_ultralight();
+	test_ul_noversion();
 	test_mfc_read();
 	test_sha1();
 	if(fails) { printf("%d FAILED\n", fails); return 1; }

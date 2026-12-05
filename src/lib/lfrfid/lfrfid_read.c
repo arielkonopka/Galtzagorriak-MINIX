@@ -66,6 +66,26 @@ bool lfrfid_normalize(ProtocolDict* dict, ProtocolId p, LFRFIDWriteRequest* req)
 #define WARM 4 /* runs skipped first: an encoder's first run can differ from
                   the same place a frame later (PAC/Stanley splits a run at
                   its start, the FSK oscillator starts at phase 0) */
+/* IoProxXSF (FSK at RF/64, the others at RF/50): its oscillator starts at
+ * a phase that never comes back and needs up to some 1000 runs (a frame
+ * is about 930) to fall into its loop of one to three frames; from run 4
+ * no shift repeats ("a frame never repeats exactly").  When nothing
+ * repeats from WARM, the search starts over this far in. */
+#define WARM_LONG 4096
+static long emu_warm = WARM;
+
+/* The repeat's length from WARM, else from WARM_LONG; emu_warm is the one
+ * that gave it, for the caller's own encoder. */
+static long emu_len(const ProtocolBase* b, const uint8_t* data, size_t size);
+static long emu_len_any(const ProtocolBase* b, const uint8_t* data, size_t size) {
+    long L;
+
+    emu_warm = WARM;
+    if((L = emu_len(b, data, size)) >= 0) return L;
+    emu_warm = WARM_LONG;
+    if((L = emu_len(b, data, size)) < 0) emu_warm = WARM;
+    return L;
+}
 
 /* The waveform as runs: an encoder whose equal levels in a row are merged.
  * A run is its duration << 1 | its level. */
@@ -135,8 +155,8 @@ static bool emu_period(const ProtocolBase* b, const uint8_t* data, size_t size, 
 
     if(lim < EMU_MINY) lim = EMU_MINY;
     if(lim > MAXY) lim = MAXY;
-    emu_new(&x, b, data, size, WARM);
-    emu_new(&y, b, data, size, WARM + L);
+    emu_new(&x, b, data, size, emu_warm);
+    emu_new(&y, b, data, size, emu_warm + L);
     for(i = 0; i < lim; i++)
         if(emu_run(&x) != emu_run(&y)) break;
     b->free(x.e);
@@ -159,8 +179,8 @@ static long emu_len(const ProtocolBase* b, const uint8_t* data, size_t size) {
     long L = -1, i;
     EmuRun r, t;
 
-    emu_new(&r, b, data, size, WARM);
-    emu_new(&t, b, data, size, WARM);
+    emu_new(&r, b, data, size, emu_warm);
+    emu_new(&t, b, data, size, emu_warm);
     for(i = 1; i < HASHW; i++)
         bw *= HASHB; /* HASHB^(HASHW-1) */
     for(i = 0; i < HASHW; i++)
@@ -183,13 +203,13 @@ int lfrfid_emu_runs(
     uint16_t* runs,
     int max) {
     const ProtocolBase* b = lfrfid_protocols[p];
-    long L = emu_len(b, data, size), i;
+    long L = emu_len_any(b, data, size), i;
     int n = 0;
     uint32_t w;
     EmuRun r;
 
     if(L < 2) return -1;
-    emu_new(&r, b, data, size, WARM);
+    emu_new(&r, b, data, size, emu_warm);
     w = emu_run(&r);
     if(!(w & 1)) w = emu_run(&r);
     for(i = 0; i < L; i += 2) {
@@ -229,11 +249,11 @@ int lfrfid_emu_segments(
     int nseg = 0;
     EmuRun r;
 
-    L = emu_len(b, data, size);
+    L = emu_len_any(b, data, size);
     if(L < 0 || L < 2) return -1; /* none, or never loaded and unloaded */
     /* L runs from a loaded one: segments of a loaded run and the unloaded
      * one after it, round to the start again */
-    emu_new(&r, b, data, size, WARM);
+    emu_new(&r, b, data, size, emu_warm);
     w = emu_run(&r);
     if(!(w & 1)) w = emu_run(&r);
     for(i = 0; i < L; i += 2) {
