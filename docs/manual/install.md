@@ -362,8 +362,8 @@ R10.4), also from Windows and macOS.
 
 Rewriting the card (section 4) always works but erases `/home`. To keep your files:
 
-(**From 0.1.1 to 0.1.2 or later** the steps below do not work: that step changes the ABI, the
-shared C library and the place of the installed programs at once. Back up `/home` as above,
+(**From 0.1.1 to 0.1.2, and from 0.1.2 to 0.1.4,** the steps below do not work: each step
+changes the ABI, the shared C library and the place of the installed programs at once. Back up `/home` as above,
 write the new card image (section 4), flash the new `minix-base.bin` (section 5) and install
 your app packages again. The release notes in `CHANGELOG.md` say when a release needs this.)
 

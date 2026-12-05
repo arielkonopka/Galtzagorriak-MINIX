@@ -6,6 +6,43 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+## 0.1.4 (2026-12-05): stock apps, Bluetooth, writing NFC and RFID cards, encrypted /home
+
+**A patch release.** Much of M2 and M3 is merged, but the device checks (#109) and the
+two-Flipper tests against Unleashed (`tools/twoflip.py`) are still open, so no phase counts as
+complete and only the patch number goes up (spec J.1).
+
+**About 0.1.3.** The tag `v0.1.3` (2026-11-25) was made on GitHub only: the system still said
+0.1.2 and this file had no section for it. Its changes are listed here with the rest; 0.1.4 is
+the first release since 0.1.2 that the Flipper itself reports (`uname -r`, `ver`, Info).
+
+**Install from scratch (full re-flash).** The ABI went from 2 to 6 (32-bit inode numbers: 3;
+the shared libraries as a table of slots: 4; no run-time flash text cache: 5; the libraries
+16 KB higher to make room for the updater `atea`: 6), and new cards get a Rescue partition and
+an encrypted `/home`. A card or flash from 0.1.2 cannot be upgraded with `pkg`: back up `/home`
+(manual, `install.md`), write the new `card.img`, flash the new `minix-base.bin` and install
+the app packages again. From this release on, the signed update file
+(`Galtzagorriak-0.1.4.update`) is attached to the release when the user approves the tag's
+release job.
+
+What is new since 0.1.2, in short (the full list follows):
+- **Stock apps:** Sub-GHz (Read RAW, RAW and map editors, Remote, transmit in the region's
+  bands), Infrared (learn, remotes, library match), iButton (every stock protocol), RFID and NFC
+  (read, write, copy with a password kept in the dictionary), Archive, GPIO, Music Player,
+  Clock, Dice, Passport, Snake, Settings, launcher folders, Auto lock.
+- **Radio:** BLE from MINIX (CPU2 stack changed by MINIX alone), Bluetooth keyboard and mouse,
+  phone leash, tag canary, `blescan`, `ble beep`.
+- **USB:** keyboard, mouse and media keys; files over MTP on demand.
+- **Storage and safety:** encrypted `/home` and swap, Rescue partition, `fsck` at the next start,
+  a system log on the card, the signed update path (`gzupdate`, `atea`), no flash writes while
+  the system runs.
+- **Ordua (alarms and reminders):** many tunes, own chirp, segment clock, lock-screen clock.
+- **Games and toys:** Harriak, Leizea, Kaosa.
+- **Fixes:** errors of the original MINIX code (FS, MM, libc, shell, `ed`), kernel holes from
+  two security reviews, watchdog resets on battery with BLE.
+- **RAM:** with base 7.7 the bench Flipper has about 100 KB free after boot (devd, timed and
+  the launcher running).
+
 - (found on the bench 2026-12-05) **15 KB more free RAM after boot: `/etc/rc` no longer keeps a waiting shell for devd.** `test -x /bin/devd && devd &` ran the and-list in a forked copy of the boot shell that waited for devd for good (the same for `ble boot` while it ran). Both lines now `exec` the program, so no copy stays. On the device the free RAM after boot went from 85 KB to 100 KB, 99 KB of it in one piece. Base 7.7 changes the two lines on cards made before (`/etc/rc` is not replaced by an update).
 
 - (found on the bench 2026-12-05, real T5577 tag) **`rfid write` reads back what it wrote as a plain read does.** The read-back after a write used only the short captures, so Viking, FDX-B, Jablotron, Gallagher, Electra, Noralsy, GProxII, PAC/Stanley and EM4100/32 never verified: each write went on for 20 silent rounds (over 90 s) and ended "written, but it does not read back", though the tag was written right. It now falls back to the stream reader, as `rfid` does, and says when a round did not read back. Checked on the device: all of them now "written (T5577)" at the first or second round.
