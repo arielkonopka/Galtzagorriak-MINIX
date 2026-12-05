@@ -10,6 +10,7 @@
  *
  *	stocktest [-d]		-d: print every frame (for the manual)
  */
+#include <stdio.h>	/* not through furi.h with every compiler (gcc 14) */
 #include <furi.h>
 #include <gui/canvas.h>
 #include <gui/view.h>
