@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's Venty, 2026-12-06; device-tested) **S&B remote works with a real Venty, and sets its boost offsets, boost timeout and charging.** Fixed on the device: the app read the STM32WB stack's GATT events in the older BlueNRG layout (notification: connection, handle, length, value, AN5270 3.4.14), so no status ever reached it (Target showed 40 C, the heater mode was unknown and Boost to On stayed in boost); an ATT "Attribute Not Found" that ends a characteristic search was taken for a failure (`Not a S&B device?`). The Venty's status gives what it heats to now (Target + Boost + Super, at most 210 C): the Target row shows the target without boost, a short-lived reading during a mode change no longer shows a wrong target (Super seen with Boost's 190: 130), and a device met in Super at 210 says `Target: ? in Super` instead of a guess. New rows for the Venty and the Veazy: Boost +, Super +, Boost stays (no timeout), Eco charge, Charge to 90%, Vibration, Boost shown; Light is read from the device; the battery is in the window's title. Package `sbctl` 1.1. Manual: [S&B remote](docs/manual/sbctl.md).
+
 - (the user's ear, 2026-12-06) **The `troll` alarm tune no longer plays a wrong note.** Its third phrase went A, E, A where the theme (In the Hall of the Mountain King, here in E minor) goes A, F, A. One note in the tune table of libapp (shared libfuri), so base 7.8. Manual: [Reminders and alarms](docs/manual/remind-alarm.md).
 
 ## 0.1.4 (2026-12-05): stock apps, Bluetooth, writing NFC and RFID cards, encrypted /home

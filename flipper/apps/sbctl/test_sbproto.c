@@ -93,6 +93,43 @@ static void encode_tests(void)
 		&& wr(&w[0], "00000001" SBT,
 			"0d01000000000000000000000000000000000000", 20, 0),
 		"venty find");
+	/* settings (snb-ble venty.py): offsets, the byte-14 bits with their
+	 * byte-15 mask, cmd 0x06 bytes 5 and 6 */
+	CHECK(sb_encode(&st, SB_BOOSTOFF, 25, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0104000000001900000000000000000000000000", 20, 0),
+		"venty boost offset");
+	CHECK(sb_encode(&st, SB_SUPEROFF, 35, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0108000000000023000000000000000000000000", 20, 0),
+		"venty superboost offset");
+	CHECK(sb_encode(&st, SB_BOOSTOFF, 51, w) == SB_ERANGE, "venty offset 0-50");
+	CHECK(sb_encode(&st, SB_ECOCHARGE, 1, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0180000000000000000000000000080800000000", 20, 0),
+		"venty eco charge on");
+	CHECK(sb_encode(&st, SB_CHARGELIM, 0, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0180000000000000000000000000002000000000", 20, 0),
+		"venty charge limit off");
+	CHECK(sb_encode(&st, SB_BOOSTVIS, 1, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0180000000000000000000000000404000000000", 20, 0),
+		"venty boost visualisation on");
+	CHECK(sb_encode(&st, SB_VIBRATION, 0, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0608000000000000000000000000000000000000", 20, 0),
+		"venty vibration off");
+	CHECK(sb_encode(&st, SB_BOOSTKEEP, 1, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0610000000000100000000000000000000000000", 20, 0),
+		"venty boost does not time out");
+	CHECK(sb_encode(&st, SB_ECOCHARGE, 2, w) == SB_ERANGE, "venty 0/1");
+	CHECK(sb_request_settings(SB_VENTY, w) == 1
+		&& wr(&w[0], "00000001" SBT,
+			"0600000000000000000000000000000000000000", 20, 0),
+		"venty settings request");
+	CHECK(sb_request_settings(SB_CRAFTY, w) == 0, "crafty: no settings request");
 	CHECK(sb_encode(&st, SB_PUMP, 1, w) == SB_ENOTSUP, "venty no pump");
 	CHECK(sb_encode(&st, SB_AUTOOFF, 60, w) == SB_ENOTSUP, "venty no auto");
 	sb_init(&st, SB_VEAZY);
@@ -154,6 +191,61 @@ static void decode_tests(void)
 		&& st.battery == 85 && st.countdown == 30 && st.heater == 1
 		&& st.charger == 1 && st.fahrenheit == 1 && st.ready == 1,
 		"venty fields");
+	/* boost and superboost: bytes 4-5 are the target + the offsets,
+	 * at most 210 (a real Venty: 165, +25, +35 gave 190 and 210) */
+	sb_init(&st, SB_VENTY);
+	CHECK(dec(&st, "00000001" SBT,
+		"0100008072061923551e0001000100000000000000") == 0
+		&& st.target == 1650 && st.setpoint == 1650, "venty on 165");
+	CHECK(dec(&st, "00000001" SBT,
+		"010000806c071923551e0002000100000000000000") == 0
+		&& st.target == 1650 && st.setpoint == 1900, "venty boost 190");
+	CHECK(dec(&st, "00000001" SBT,
+		"010000803408192355" "1e0003000100000000000000") == 0
+		&& st.target == 1650 && st.setpoint == 2100,
+		"venty superboost cut at 210: the target stays");
+	/* met in superboost at the limit: the target is not guessed */
+	{
+		struct sb_state x;
+
+		sb_init(&x, SB_VENTY);
+		CHECK(dec(&x, "00000001" SBT,
+			"010000803408192355" "1e0003000100000000000000") == 0
+			&& x.target == SB_TEMP_NONE && x.setpoint == 2100,
+			"venty: met at the limit, target unknown");
+	}
+	/* superboost seen with boost's 190 (the user switched fast): no 130 */
+	CHECK(dec(&st, "00000001" SBT,
+		"010000806c071923551e0003000100000000000000") == 0
+		&& st.target == 1650 && st.setpoint == 1900,
+		"venty: mode before setpoint, target stays");
+	CHECK(dec(&st, "00000001" SBT,
+		"01000080d0071923551e0003000100000000000000") == 0
+		&& st.target == 1650 && st.setpoint == 2000,
+		"venty: a new target, once, does not count yet");
+	CHECK(dec(&st, "00000001" SBT,
+		"01000080d0071923551e0003000100000000000000") == 0
+		&& st.target == 1400 && st.setpoint == 2000,
+		"venty: twice in a row: target 200 - 60");
+	/* settings bits in the status, and the settings answer */
+	{
+		struct sb_state x;
+
+		sb_init(&x, SB_VENTY);
+		CHECK(x.eco_charge == 255 && x.vibration == 255, "venty: unknown");
+		CHECK(dec(&x, "00000001" SBT,
+			"0100008072061923551e0001000168000000000000") == 0
+			&& x.eco_charge == 1 && x.charge_limit == 1
+			&& x.boost_vis == 1 && x.fahrenheit == 0,
+			"venty: eco charge, limit, boost shown");
+		CHECK(dec(&x, "00000001" SBT, "06010700000001") == 0
+			&& x.brightness == 7 && x.vibration == 0
+			&& x.boost_keep == 1, "venty: vibration, boost kept");
+		sb_init(&x, SB_VEAZY);
+		CHECK(dec(&x, "00000001" SBT,
+			"0100008072061923551e0001000100000000000000") == 0
+			&& x.boost_vis == 1, "veazy: boost shown bit inverted");
+	}
 	CHECK(dec(&st, "00000001" SBT, "0601070000") == 0
 		&& st.brightness == 7, "venty settings");
 	CHECK(dec(&st, "00000001" SBT, "01000080") == -1, "venty short pkt");

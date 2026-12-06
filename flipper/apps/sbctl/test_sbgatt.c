@@ -155,9 +155,14 @@ int main(void)
 	hexu("00000001-5354-4f52-5a26-4249434b454c", u);
 	status(0xFD16, 0);
 	{
-		unsigned char p[2 + 1 + 21] = { 0x40, 0, 21, 0x24, 0, 0x1C, 0x25, 0 };
+		/* AN5270 3.4.17: connection, attribute handle, length, value
+		 * (properties, value handle, UUID); then the end of the range
+		 * (Attribute Not Found from 0x0026 on), then complete */
+		unsigned char p[2 + 2 + 1 + 21] = { 0x40, 0, 0x24, 0, 21, 0x1C,
+						    0x25, 0 };
 
-		vend(0x0C12, p, 3 + 21);
+		vend(0x0C12, p, 2 + 2 + 1 + 21);
+		vend(0x0C11, (const unsigned char *) "\x40\x00\x08\x26\x00\x0A", 6);
 		vend(0x0C10, (const unsigned char *) "\x40\x00\x00", 3);
 	}
 	CHECK(sbg_find(&g, u, &vh) == 0 && vh == 0x25, "find");
@@ -166,8 +171,15 @@ int main(void)
 	      && b[4] == 0x40 && b[6] == 1 && b[8] == 0xFF && b[9] == 0xFF
 	      && b[10] == 2 && b[11] == 0x4c && b[26] == 0x00, "find command");
 	status(0xFD16, 0);
-	vend(0x0C11, (const unsigned char *) "\x40\x00\x0A", 3);
-	CHECK(sbg_find(&g, u, &vh) == SBG_FAIL, "find: error response");
+	vend(0x0C11, (const unsigned char *) "\x40\x00\x08\x01\x00\x0A", 6);
+	vend(0x0C10, (const unsigned char *) "\x40\x00\x00", 3);
+	vh = 0;
+	CHECK(sbg_find(&g, u, &vh) == SBG_FAIL && vh == 0,
+	      "find: Attribute Not Found and nothing found");
+	sent(b, sizeof b);
+	status(0xFD16, 0);
+	vend(0x0C11, (const unsigned char *) "\x40\x00\x08\x01\x00\x05", 6);
+	CHECK(sbg_find(&g, u, &vh) == SBG_FAIL, "find: another error fails");
 	sent(b, sizeof b);
 	status(0xFD16, 0);
 	vend(0x0C10, (const unsigned char *) "\x40\x00\x00", 3);
@@ -221,8 +233,9 @@ int main(void)
 
 	/* a notification, between and after */
 	{
-		unsigned char p[3 + 5] = { 0x40, 0, 5, 0x25, 0, 1, 2, 3 };
-		unsigned char q[3 + 4] = { 0x40, 0, 4, 0x25, 0, 9, 9 };
+		/* AN5270 3.4.14: connection, attribute handle, length, value */
+		unsigned char p[2 + 2 + 1 + 3] = { 0x40, 0, 0x25, 0, 3, 1, 2, 3 };
+		unsigned char q[2 + 2 + 1 + 2] = { 0x40, 0, 0x25, 0, 2, 9, 9 };
 
 		vend(0x0C0F, p, 8);
 		vend(0x0C0F, q, 7);
@@ -234,7 +247,7 @@ int main(void)
 	got_n = 0;
 	status(0xFD18, 0);
 	{
-		unsigned char p[3 + 3] = { 0x40, 0, 3, 0x25, 0, 7 };
+		unsigned char p[2 + 2 + 1 + 1] = { 0x40, 0, 0x25, 0, 1, 7 };
 
 		vend(0x0C0F, p, 6);
 	}
