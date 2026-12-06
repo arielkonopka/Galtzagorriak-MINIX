@@ -95,10 +95,12 @@ static void generic(struct sbg *g)
 		h = g->pk[4] | g->pk[5] << 8;
 		if (h == g->conn) g->conn = SBG_NOCONN;
 	} else if (e == EV_NOTIFY && g->evn >= 10) {
-		n = g->pk[7];
-		if (n >= 2 && 8 + n <= (unsigned) g->evn && g->notify != 0)
-			g->notify(g->ctx, g->pk[8] | g->pk[9] << 8, g->pk + 10,
-								(int) n - 2);
+		/* AN5270 3.4.14: connection (2), attribute handle (2), value
+		 * length (1), value */
+		n = g->pk[9];
+		if (10 + n <= (unsigned) g->evn && g->notify != 0)
+			g->notify(g->ctx, g->pk[7] | g->pk[8] << 8, g->pk + 10,
+								(int) n);
 	}
 }
 
@@ -262,8 +264,16 @@ static int proc(struct sbg *g, int ms)
 		if (r == 0) continue;
 		e = ecode(g);
 		if (e == EV_COMPLETE) return 0;
-		if (e == EV_ERROR) return SBG_FAIL;
-		if (e == EV_FOUND && g->pk[7] >= 5 && g->evn >= 13)
+		/* an ATT error response: Attribute Not Found (0x0A) only ends a
+		 * discovery (the end of the handle range), its procedure still
+		 * completes; any other error fails it */
+		if (e == EV_ERROR) {
+			if (g->evn >= 11 && g->pk[10] == 0x0A) continue;
+			return SBG_FAIL;
+		}
+		/* AN5270 3.4.17: connection (2), attribute handle (2), value
+		 * length (1), value: properties (1), value handle (2), UUID */
+		if (e == EV_FOUND && g->pk[9] >= 3 && g->evn >= 13)
 			g->vh = (unsigned short) (g->pk[11] | g->pk[12] << 8);
 		else if (e == EV_READ && g->rd != 0 && g->pk[7] <= g->evn - 8) {
 			int n = g->pk[7];

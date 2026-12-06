@@ -22,8 +22,18 @@ enum sb_req {
 			 * (Venty, Veazy; the others have no such write) */
 	SB_BRIGHTNESS,	/* Volcano, Crafty 0-100; Venty, Veazy 1-9 */
 	SB_AUTOOFF,	/* seconds (Volcano, Crafty) */
-	SB_FIND		/* "find my device" (Venty, Veazy, Crafty) */
+	SB_FIND,	/* "find my device" (Venty, Veazy, Crafty) */
+	/* Venty, Veazy only (snb-ble venty.py, the vendor app): */
+	SB_BOOSTOFF,	/* boost offset, degrees C 0-50 */
+	SB_SUPEROFF,	/* superboost offset, degrees C 0-50 */
+	SB_BOOSTKEEP,	/* 1: boost and superboost do not time out */
+	SB_ECOCHARGE,	/* 1: charge with less current (slower, kinder) */
+	SB_CHARGELIM,	/* 1: charge to about 90 % only */
+	SB_VIBRATION,	/* 0/1 */
+	SB_BOOSTVIS	/* 1: the display shows boost */
 };
+#define SB_OFF_MAX	50	/* boost offsets: ours, the device stops
+				 * at its limit anyway */
 
 #define SB_TEMP_NONE	(-32768)	/* temperature not known/reported */
 
@@ -37,8 +47,21 @@ struct sb_state {
 	unsigned char charger;		/* charger connected */
 	unsigned char fahrenheit;	/* the device shows degrees F */
 	unsigned char brightness;
+	/* Venty, Veazy settings, 0/1, 255 unknown: the first three come
+	 * with every status, the other two with the settings answer */
+	unsigned char eco_charge, charge_limit, boost_vis;
+	unsigned char vibration, boost_keep;
 	short cur;			/* tenths C, SB_TEMP_NONE */
-	short target;			/* tenths C, SB_TEMP_NONE */
+	short target;			/* tenths C, SB_TEMP_NONE; Venty/Veazy:
+					 * the set target, without boost */
+	short setpoint;			/* Venty/Veazy: what it heats to now
+					 * (target + boost offsets, at most
+					 * the limit), tenths C */
+	short tcand;			/* Venty/Veazy: the target the last
+					 * status gave, kept until a second
+					 * one agrees (mode changes are seen
+					 * before the new setpoint) */
+	unsigned char hcand;		/* the mode of that status */
 	short boost;			/* Crafty: boost offset, tenths C;
 					 * Venty/Veazy: boost offset, degrees */
 	short superboost;		/* Venty/Veazy: superboost offset, deg. */
@@ -70,6 +93,7 @@ int sb_encode(const struct sb_state *st, int req, long value,
 					struct sb_write *w);	/* count or < 0 */
 int sb_decode(struct sb_state *st, const unsigned char *uuid,
 		const unsigned char *data, int len);	/* 0, or -1 unknown */
+int sb_request_settings(int model, struct sb_write *w);	/* 0 or 1 */
 int sb_reads(int model, unsigned char (*uuid)[16], int max); /* to poll */
 int sb_temp_limits(int model, short *lo, short *hi);
 /* For the transport: which characteristic a UUID is (0 .. SB_NCHARS-1, or
