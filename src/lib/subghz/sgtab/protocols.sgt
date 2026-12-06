@@ -20,7 +20,9 @@
 #             C's: / divides integers.
 #   keybits   (lo, hi): bit counts a key file may have (default (M, M))
 #   repeat    the encoder's default Repeat;  maxup  its largest upload
-#   flags     "TE" (key files carry TE), "TEREQ" (and must)
+#   flags     "TE" (key files carry TE), "TEREQ" (and must), "TENOLOAD" (the
+#             decoder writes TE but does not read it back), "NOREPEAT" (the
+#             key file's Repeat is ignored)
 #
 # States (every def other than encode and text; the first is state 0,
 # the one reset returns to).  Each runs on one level/duration pair:
@@ -35,7 +37,9 @@
 #               teaddf(mul, div): te += d / div * mul   shin(n, v)
 #               last = data  last = 0  aux += 1  aux = 0  out = expression
 #               return: stop here (C's break)
-# encode: pulse(level, us); bits(stop, one=[...], zero=[...]) sends the key
+# encode: te_from_file() (TE required), te_from_file(default) (any TE the file
+#   has), te_from_file(default, lo, hi) (default unless lo < TE < hi);
+#   pulse(level, us); bits(stop, one=[...], zero=[...]) sends the key
 #   from its top bit down to bit stop; bit(i, one=..., zero=...) one bit.
 # text: serial = ..., btn = ..., gcnt = ... (the generic counter);
 #   gbtn(available, bits): the button editor's global; if/elif/else;
@@ -1383,3 +1387,112 @@ class Legrand:
 
     def text():
         fmt("%s %dbit\r\nKey:0x%05lX\r\nTe:%luus\r\n", name, bits, u32(out & 0xFFFFFF), te)
+
+
+class AllstarFirefly:
+    name = "Allstar Firefly"
+    type = "static"
+    flag = "315 AM Decodable Load Save Send"
+    S, L, D, M = 600, 4000, 300, 18
+    repeat, maxup = 5, 256
+
+    def reset():
+        if low and dn(S * 50, D * 5):
+            clr()
+            go(save)
+
+    def save():
+        if high:
+            save()
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            elif tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif dn(S * 50, D * 5):
+                if tn(L, D):
+                    bit(1)
+                if tn(S, D):
+                    bit(0)
+                if cnt == M:
+                    emit()
+                clr()
+                go(reset)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        bits(1, one=[(1, L), (0, S)], zero=[(1, S), (0, L)])
+        bit(0, one=[(1, L), (0, S * 50 + 400)], zero=[(1, S), (0, S * 50 + 400)])
+
+    def text():
+        fmt("%s %db\r\nKey:0x%05lX Yek:0x%05lX\r\n  +:   %s%s%s%s%s%s%s%s%s\r\n  o:   %s%s%s%s%s%s%s%s%s\r\n  -:   %s%s%s%s%s%s%s%s%s\r\n",
+            name, bits, u32(out & 0xFFFFF), u32(rev(out, bits)) & 0xFFFFF,
+            "*" if ((out >> 16) & 0x3) == 0x3 else "_", "*" if ((out >> 14) & 0x3) == 0x3 else "_", "*" if ((out >> 12) & 0x3) == 0x3 else "_", "*" if ((out >> 10) & 0x3) == 0x3 else "_", "*" if ((out >> 8) & 0x3) == 0x3 else "_", "*" if ((out >> 6) & 0x3) == 0x3 else "_", "*" if ((out >> 4) & 0x3) == 0x3 else "_", "*" if ((out >> 2) & 0x3) == 0x3 else "_", "*" if ((out >> 0) & 0x3) == 0x3 else "_",
+            "*" if ((out >> 16) & 0x3) == 0x2 else "_", "*" if ((out >> 14) & 0x3) == 0x2 else "_", "*" if ((out >> 12) & 0x3) == 0x2 else "_", "*" if ((out >> 10) & 0x3) == 0x2 else "_", "*" if ((out >> 8) & 0x3) == 0x2 else "_", "*" if ((out >> 6) & 0x3) == 0x2 else "_", "*" if ((out >> 4) & 0x3) == 0x2 else "_", "*" if ((out >> 2) & 0x3) == 0x2 else "_", "*" if ((out >> 0) & 0x3) == 0x2 else "_",
+            "*" if ((out >> 16) & 0x3) == 0x0 else "_", "*" if ((out >> 14) & 0x3) == 0x0 else "_", "*" if ((out >> 12) & 0x3) == 0x0 else "_", "*" if ((out >> 10) & 0x3) == 0x0 else "_", "*" if ((out >> 8) & 0x3) == 0x0 else "_", "*" if ((out >> 6) & 0x3) == 0x0 else "_", "*" if ((out >> 4) & 0x3) == 0x0 else "_", "*" if ((out >> 2) & 0x3) == 0x0 else "_", "*" if ((out >> 0) & 0x3) == 0x0 else "_")
+
+
+class Doorbell32:
+    name = "Doorbell32"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send Sensors"
+    S, L, D, M = 515, 1545, 200, 32
+    GUARD = 14
+    repeat, maxup = 10, 68
+    flags = "TE TENOLOAD NOREPEAT LAST32"
+
+    def reset():
+        if low and dn(S * GUARD, D * GUARD / 2):
+            clr()
+            te = 0
+            go(save)
+
+    def save():
+        if high:
+            save()
+            te += d
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if d >= L * 2:
+                if cnt == M and last_match():
+                    tediv(4, 1)
+                    emit()
+                last = data
+                clr()
+                te = 0
+                go(save)
+                return
+            te += d
+            if tn(S, D) and dn(L, D * 2):
+                bit(0)
+                go(save)
+            elif tn(L, D * 2) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        te_from_file(S)
+        bits(0, one=[(1, te * 3), (0, te)], zero=[(1, te), (0, te * 3)])
+        pulse(1, te)
+        pulse(0, te * GUARD)
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%08lX\r\nTe:%luus  GT:Te*%u", name, bits, u32(out), te, GUARD)

@@ -514,7 +514,7 @@ static SubGhzProtocolStatus sgtab_decoder_deserialize(void* context, FlipperForm
 
     d->out = g.data;
     d->outbits = g.data_count_bit;
-    if(ret == SubGhzProtocolStatusOk && (t->flags & SGF_TE)) {
+    if(ret == SubGhzProtocolStatusOk && (t->flags & SGF_TE) && !(t->flags & SGF_TENOLOAD)) {
         if(!flipper_format_rewind(ff)) {
             FURI_LOG_E(TAG, "Rewind error");
             return SubGhzProtocolStatusErrorParserOthers;
@@ -562,13 +562,13 @@ static void* sgtab_encoder_alloc(SubGhzEnvironment* environment) {
 }
 
 /* A pulse word: level << 15 | value: value us, or value times the TE of
- * the key file (te non-zero: the program starts with SGN_TE). */
+ * the key file (scaled: the program starts with SGN_TE). */
 static const uint8_t*
-    pulses(const uint8_t* p, int n, LevelDuration* out, size_t* i, uint32_t te) {
+    pulses(const uint8_t* p, int n, LevelDuration* out, size_t* i, bool scaled, uint32_t te) {
     while(n-- > 0) {
         uint32_t v = u16_at(p);
         uint32_t us = v & 0x7FFF;
-        if(te) us = te * us;
+        if(scaled) us = te * us;
         if(out) out[*i] = level_duration_make(v >> 15, us);
         (*i)++;
         p += 2;
@@ -579,7 +579,8 @@ static const uint8_t*
 /* Run the encoder program; out NULL: only count. */
 static size_t upload(const uint8_t* p, const SgEnc* e, LevelDuration* out) {
     const SubGhzBlockGeneric* g = &e->generic;
-    uint32_t te = *p == SGN_TE ? e->te : 0;
+    bool scaled = *p == SGN_TE;
+    uint32_t te = scaled ? e->te : 0;
     const uint8_t* loop = NULL;
     unsigned left = 0;
     size_t i = 0;
@@ -633,9 +634,9 @@ static size_t upload(const uint8_t* p, const SgEnc* e, LevelDuration* out) {
         const uint8_t* zero = one + 2 * p[0] + 1;
         for(int b = hi; b > lo; b--) {
             if(bit_read(g->data, b - 1))
-                pulses(one, p[0], out, &i, te);
+                pulses(one, p[0], out, &i, scaled, te);
             else
-                pulses(zero, zero[-1], out, &i, te);
+                pulses(zero, zero[-1], out, &i, scaled, te);
         }
         p = zero + 2 * zero[-1];
     }
@@ -654,10 +655,10 @@ static SubGhzProtocolStatus enc_te(SgEnc* e, const uint8_t* p, FlipperFormat* ff
             FURI_LOG_E(TAG, "Missing TE");
             return SubGhzProtocolStatusErrorParserTe;
         }
-    } else { /* optional, used when lo < TE < hi */
+    } else { /* optional, used when lo < TE < hi (mode 3: any TE) */
         e->te = u16_at(p + 5);
         if(flipper_format_rewind(ff) && flipper_format_read_uint32(ff, "TE", &te, 1) &&
-           te > u16_at(p + 1) && te < u16_at(p + 3))
+           (p[0] == 3 || (te > u16_at(p + 1) && te < u16_at(p + 3))))
             e->te = te;
     }
     return SubGhzProtocolStatusOk;
@@ -673,7 +674,8 @@ static SubGhzProtocolStatus sgtab_encoder_deserialize(void* context, FlipperForm
     if(ret != SubGhzProtocolStatusOk) return ret;
     if(prog[0] == SGN_TE && (ret = enc_te(e, prog + 1, ff)) != SubGhzProtocolStatusOk)
         return ret;
-    flipper_format_read_uint32(ff, "Repeat", (uint32_t*)&e->encoder.repeat, 1);
+    if(!(t->flags & SGF_NOREPEAT))
+        flipper_format_read_uint32(ff, "Repeat", (uint32_t*)&e->encoder.repeat, 1);
     n = upload(prog, e, NULL);
     if(n > t->maxup) {
         FURI_LOG_E(TAG, "Size upload exceeds allocated encoder buffer.");
