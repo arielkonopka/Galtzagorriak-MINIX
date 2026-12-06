@@ -45,6 +45,7 @@
 #include <sys/stat.h>
 #include <sys/times.h>
 #include <minix/fg.h>
+#include <minix/hid.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <pwd.h>
@@ -847,10 +848,10 @@ int gui_gid(void)
 
 /* The Bluetooth keyboard on demand (the user's choice 2026-12-06): an app
  * whose user is in group usb may type (Teklatua, Slides, Bad USB: the HID
- * files).  With Settings > Bluetooth > keyboard, "ble hid" starts blehid
- * for it; it ends with the app.  No radio while nothing types, and the
- * stack is free for the other Bluetooth apps (S&B remote) meanwhile.  1:
- * this app started it. */
+ * files).  With Bluetooth on, "ble hid" starts blehid for it; it ends
+ * with the app.  No radio while nothing types, and the stack is free for
+ * the other Bluetooth apps (S&B remote) meanwhile.  0: not such an app;
+ * else 2, and 1 added when this app started blehid. */
 static int hid_up(const struct passwd *pw)
 {
 	int g = group_gid("usb"), st;
@@ -861,16 +862,22 @@ static int hid_up(const struct passwd *pw)
 		execl("/bin/ble", "ble", "hid", (char *) 0);
 		_exit(127);
 	}
-	if (p < 0) return 0;
+	if (p < 0) return 2;
 	while (waitpid(p, &st, 0) < 0) ;
-	return WIFEXITED(st) && WEXITSTATUS(st) == 0;	/* blehid detached */
+	return 2 | (WIFEXITED(st) && WEXITSTATUS(st) == 0);	/* detached */
 }
 
-static void hid_down(int started)
+static void hid_down(int h)
 {
-	int k;
+	int k, v = HID_VIA_AUTO;
 
-	if (!started) return;
+	if (!(h & 2)) return;
+	/* the way the app chose (Teklatua's Via) is not left to the next */
+	if ((k = open("/dev/hidkbd", O_WRONLY)) >= 0) {
+		(void) ioctl(k, HIDIOCSVIA, &v);
+		close(k);
+	}
+	if (!(h & 1)) return;
 	if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
 		(void) write(k, "k", 1);	/* blehid -k */
 		close(k);

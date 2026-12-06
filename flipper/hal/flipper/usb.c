@@ -889,13 +889,18 @@ int hal_usb_getc(void)
  * about 2 ms for the one before it (AC10.R): the caller, the device task,
  * spins with interrupts enabled while the USB interrupt (usb_int ->
  * hal_usb_poll) completes the last one.  No queue: no RAM. */
+static uint8_t hid_via;		/* HID_VIA_*: 0 auto, 1 USB, 2 BLE */
+
+void hal_hid_via(unsigned via) { hid_via = (uint8_t) (via > 2 ? 0 : via); }
+
 uint32_t hal_hid_state(void)
 {
 	uint32_t st = 0;
 
-	if (hal_ble_hid_on())		/* a Bluetooth host listens (#540) */
-		return HAL_HID_ATTACHED | HAL_HID_CONFIGURED
+	if (hid_via != 1 && hal_ble_hid_on())	/* a Bluetooth host listens */
+		return HAL_HID_ATTACHED | HAL_HID_CONFIGURED | HAL_HID_BLE
 			| (uint32_t) hid_led << 16;
+	if (hid_via == 2) return 0;		/* only Bluetooth: none */
 	if (started) st |= HAL_HID_ATTACHED;
 	if (configured) st |= HAL_HID_CONFIGURED;
 	if (started == 2) st |= HAL_HID_SUSPENDED;
@@ -907,7 +912,9 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	uint8_t pkt[HID_SZ];
 	uint32_t s, spin;
 
-	if (hal_ble_hid_send(kind, rep, n) == 0) return 0;	/* #540 */
+	if (hid_via != 1 && hal_ble_hid_send(kind, rep, n) == 0)
+		return 0;				/* #540 */
+	if (hid_via == 2) return -1;		/* only Bluetooth */
 	if (kind > HAL_HID_CONS || n + 1 > HID_SZ || !configured
 						|| started != 1) return -1;
 	pkt[0] = (uint8_t) (kind == HAL_HID_KBD ? RID_KBD
