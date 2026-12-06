@@ -140,11 +140,15 @@ ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTA
 `/etc/ble.conf`) the Flipper is a Bluetooth keyboard, mouse and media keys **while an app that
 types is open**: Teklatua, Slides or Bad USB. Opening one starts `blehid` (the launcher runs
 `ble hid`), which advertises and lets a paired computer or phone connect; leaving the app stops
-it. While no such app is open nothing advertises, and other apps (the S&B remote, `ble scan`,
-`ble beep`) have the stack to themselves. To pair, open Teklatua and pair the Flipper from the
-computer or phone (no PIN: it pairs like most remotes and keyboards). While a host is connected,
-everything that types or clicks over USB (Teklatua, Slides, Bad USB) goes over Bluetooth
-instead. `blehid` from a shell runs it by hand; `blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
+it, unless the jiggler started there runs on (then the keyboard stays until it stops). While no
+such app is open nothing advertises, and other apps (the S&B remote, `ble scan`, `ble beep`)
+have the stack to themselves. To pair, open Teklatua and pair the Flipper from the computer or
+phone (no PIN: it pairs like most remotes and keyboards). Teklatua's **Via** row chooses USB or
+Bluetooth ([USB gadgets](usb-gadgets.md)); for the other apps a connected Bluetooth host that
+listens wins over the cable. `blehid` from a shell runs it by hand; `blehid -k` or `ble down`
+stops it. The stack is set up once at boot (`blehid -S`, from `ble boot`) and the keyboard
+starts without resetting it: a reset of a stack that had a host connected left CPU2 answering
+nothing now and then, until a restart. The pairings are kept in `/etc/flipper/bt.keys` on the card
 (root only), so a paired computer connects again after a restart. **Settings > Bluetooth > Paired**
 lists them (by address) and forgets one or all (`blehid -f N` or `blehid -f all` from a shell).
 At boot `ble boot` puts them in place before anything starts the stack (`blehid -L`); a stack

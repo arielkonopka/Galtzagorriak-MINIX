@@ -12,8 +12,8 @@
  *				keyboard's notifications, press Num Lock
  *				every 3 s
  *		-d		run in the background, quietly (what
- *				"ble boot" starts when /etc/ble.conf says
- *				hid=yes: Settings > Bluetooth > keyboard)
+ *				"ble hid" starts for an app that types,
+ *				and "ble boot" for the leash)
  *		-l		the phone leash (below) without the keyboard:
  *				the kernel's HID reports stay on USB
  *	blehid -S [NAME]	the bonds into SRAM2, then the stack set up as

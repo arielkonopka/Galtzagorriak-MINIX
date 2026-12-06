@@ -55,8 +55,9 @@ later the Flipper says `Ready`: *lurruna prest*. Choose **Boost** for the next d
   while the window is open), firmware updates, and the vendor's cloud and analytics (never).
 - The device must be in range (a few metres) and not connected to the vendor's app or a phone at
   the same time: these devices accept one central at a time.
-- While the Flipper is a Bluetooth keyboard (Settings > Bluetooth > keyboard, `blehid`), the
-  radio is busy with that: switch the keyboard off first if the scan finds nothing.
+- The Bluetooth keyboard runs only while Teklatua, Slides or Bad USB is open (or the jiggler
+  started there), and the leash all the time: with one of them on, the radio is busy with it,
+  so close it first if the scan finds nothing.
 - The app keeps its list and the device's state in RAM only (about 3 KB while it is open) and
   writes no file: 0 flash writes.
 
