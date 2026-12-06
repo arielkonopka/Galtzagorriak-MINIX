@@ -3222,6 +3222,85 @@ uint32_t hal_crumb_last(void)
 	return RTC->BKP10R;
 }
 
+/* The screen in DFU (the user's wish, 2026-12-06): "Galtzagorriak" and
+ * "updating..." at twice the 4x6 font's size, drawn just before the jump
+ * to ST's loader, which leaves the display alone: the ST7567 keeps the
+ * picture until the new image starts and sets it up again.  Every way
+ * into DFU passes here (reboot -d, Left at reset, a dev board's watchdog).
+ * Early boot: no globals, delays by loops, the reset clock (MSI 4 MHz:
+ * SPI2 at 250 kHz, about 40 ms), polled; afterwards SPI2 is reset and its
+ * pins are analog again, as the ROM expects them, while CS and RST stay
+ * driven inactive. */
+static void dfu_text2(uint8_t *pg, unsigned page, int x, int y,
+							const char *s)
+{
+	int gx, gy, bits;
+
+	for (; *s; s++, x += 8)
+		for (gy = 0; gy < 12; gy++) {
+			bits = font_4x6[(unsigned char) *s - 32][gy >> 1];
+			for (gx = 0; gx < 8; gx++)
+				cm_pix(pg, page, x + gx, y + gy,
+						bits & (0x80 >> (gx >> 1)));
+		}
+}
+
+static void dfu_send(const uint8_t *b, unsigned n, int data)
+{
+	gpio_set(GPIOB, 1, data);			/* A0 */
+	gpio_set(GPIOC, 11, 0);				/* CS */
+	while (n-- > 0) (void) spi2_xfer(*b++);
+	spi2_wait_idle();
+	gpio_set(GPIOC, 11, 1);
+}
+
+static void dfu_splash(void)
+{
+	static const uint8_t init_erc[] =
+		{ 0xE2, 0xA2, 0xA0, 0xC8, 0x40, 0x25, 0x81, 0x20, 0x2F, 0xA4, 0xAF };
+	static const uint8_t init_mgg[] =
+		{ 0xE2, 0xA2, 0xA0, 0xC8, 0x40, 0x26, 0x81, 0x1C, 0x2F, 0xA4, 0xAF };
+	uint8_t pg[LCD_W], addr[3];
+	unsigned page, x;
+	volatile uint32_t d;
+
+	RCC->AHB2ENR |= RCC_AHB2ENR_GPIOBEN | RCC_AHB2ENR_GPIOCEN
+						| RCC_AHB2ENR_GPIODEN;
+	(void) RCC->AHB2ENR;
+	gpio_set(GPIOC, 11, 1);				/* the display's CS, */
+	gpio_cfg(GPIOC, 11, MODE_OUT, PULL_NONE, 0);
+	gpio_set(GPIOC, 12, 1);				/* the card's: off */
+	gpio_cfg(GPIOC, 12, MODE_OUT, PULL_NONE, 0);
+	gpio_cfg(GPIOB, 1, MODE_OUT, PULL_NONE, 0);	/* A0 */
+	gpio_set(GPIOB, 0, 0);				/* RST held */
+	gpio_cfg(GPIOB, 0, MODE_OUT, PULL_NONE, 0);
+	spi2_init();
+	for (d = 0; d < 4000; d++) ;
+	gpio_set(GPIOB, 0, 1);
+	for (d = 0; d < 4000; d++) ;
+	if (lcd_is_mgg()) dfu_send(init_mgg, sizeof init_mgg, 0);
+	else dfu_send(init_erc, sizeof init_erc, 0);
+	for (page = 0; page < LCD_H / 8; page++) {
+		for (x = 0; x < LCD_W; x++) pg[x] = 0;
+		dfu_text2(pg, page, 12, 18, "Galtzagorriak");
+		dfu_text2(pg, page, 20, 36, "updating...");
+		addr[0] = 0xB0 | page;
+		addr[1] = 0x10;
+		addr[2] = 0x00;
+		dfu_send(addr, sizeof addr, 0);
+		dfu_send(pg, LCD_W, 1);
+	}
+	SPI2->CR1 = 0;
+	RCC->APB1RSTR1 |= RCC_APB1RSTR1_SPI2RST;
+	RCC->APB1RSTR1 &= ~RCC_APB1RSTR1_SPI2RST;
+	RCC->APB1ENR1 &= ~RCC_APB1ENR1_SPI2EN;
+	gpio_cfg(GPIOD, 1, MODE_ANALOG, PULL_NONE, 0);	/* SCK */
+	gpio_cfg(GPIOB, 15, MODE_ANALOG, PULL_NONE, 0);	/* MOSI */
+	gpio_cfg(GPIOC, 2, MODE_ANALOG, PULL_NONE, 0);	/* MISO */
+	RCC->AHB2ENR &= ~(RCC_AHB2ENR_GPIOBEN | RCC_AHB2ENR_GPIOCEN
+						| RCC_AHB2ENR_GPIODEN);
+}
+
 void hal_early_boot(void)
 {
 	const volatile uint32_t *sysmem = (const volatile uint32_t *) SYSMEM_BASE;
@@ -3286,6 +3365,7 @@ void hal_early_boot(void)
 		return;
 	}
 
+	dfu_splash();
 	sp = sysmem[0];
 	pc = sysmem[1];
 	SYSCFG->MEMRMP = (SYSCFG->MEMRMP & ~SYSCFG_MEMRMP_MEM_MODE) | SYSCFG_MEMRMP_MEM_MODE_0;
