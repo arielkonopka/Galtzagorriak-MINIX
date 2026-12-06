@@ -115,6 +115,7 @@ static int save_due;			/* when to save the bonds, 0: no */
  * stack started without them must not overwrite the card's copy (it did,
  * 2026-12-06: ble up, then blehid, saved an empty list). */
 static char keys_ok;
+static char ready;		/* set up: a disconnection advertises again */
 
 static void say(const char *a, const char *b)
 {
@@ -491,8 +492,11 @@ static void handle_event(unsigned char *pk, int r)
 			ring("Phone out of range");
 		conn = 0xFFFF;
 		notif = 0;
-		tell();
-		(void) advertise();
+		if (ready) {	/* not while setting up: an earlier user's
+				 * link ending, before GAP is ready */
+			tell();
+			(void) advertise();
+		}
 	} else if (pk[1] == 0x08 && r >= 7) {
 		hex("encryption ", pk[6]);
 		if (pk[3] == 0 && pk[6] != 0) lsh_encrypted(&lsh);
@@ -748,6 +752,7 @@ int main(int argc, char **argv)
 	if (bg) {			/* the parent returns, the child goes on */
 		if ((t = fork()) < 0) return 1;
 		if (t > 0) return 0;
+		(void) setsid();	/* no hangup from the starter's end */
 		if ((t = open("/dev/null", O_RDWR)) >= 0) {
 			(void) dup2(t, 0); (void) dup2(t, 1); (void) dup2(t, 2);
 			if (t > 2) close(t);
@@ -759,6 +764,8 @@ int main(int argc, char **argv)
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
 		if (errno != EAGAIN || t == 60) {
 			say("cannot open /dev/ble", (const char *) 0);
+			cardlog("blehid", "cannot open /dev/ble");
+			(void) unlink(FIFO);
 			return 1;
 		}
 		nap(50);
@@ -777,7 +784,11 @@ int main(int argc, char **argv)
 		quit();
 		return 0;
 	}
-	if (advertise() < 0) return 1;
+	ready = 1;
+	if (advertise() < 0) {
+		(void) unlink(FIFO);
+		return 1;
+	}
 	for (;;) {
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
 		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
