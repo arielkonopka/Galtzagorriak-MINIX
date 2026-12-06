@@ -595,15 +595,18 @@ static void read_cccd(void)
 {
 	unsigned char p[8], r[8];
 	unsigned char n = 0;
-	int i;
+	int i, st;
 
 	if (conn == 0xFFFF) return;
 	for (i = 0; i < 3; i++) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = (unsigned char) cccd[i]; p[3] = (unsigned char) (cccd[i] >> 8);
 		p[4] = 0; p[5] = 0; p[6] = 2; p[7] = 0;
-		if (cmd(0xFD2B, p, 8, r, (int) sizeof r) == 0 && r[2] >= 1
-		    && (r[4] & 1)) n |= (unsigned char) (1 << i);
+		r[2] = r[4] = 0;
+		st = cmd(0xFD2B, p, 8, r, (int) sizeof r);
+		hex("CCCD read ", (unsigned) ((st & 0xFF) << 8 | r[4]));
+		if (st == 0 && r[2] >= 1 && (r[4] & 1))
+			n |= (unsigned char) (1 << i);
 	}
 	if (n != notif) {
 		notif = n;
