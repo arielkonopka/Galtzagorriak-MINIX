@@ -11,10 +11,12 @@
  *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
  *			"start=yes" (Settings > Bluetooth writes it), else
  *			nothing, and without opening /dev/ble; with
- *			"hid=yes" too nothing at all: the keyboard runs on
- *			demand (ble hid, below; the user's choice
- *			2026-12-06: no radio while no app types, and the
- *			stack is free for other apps); with "leash=yes"
+ *			"hid=yes" too the bonds are put in place (blehid
+ *			-L) and the stack starts with every GAP role but
+ *			no advertising: the keyboard runs on demand (ble hid,
+ *			below; the user's choice 2026-12-06: no radio
+ *			while no app types, and the stack is free for other
+ *			apps); with "leash=yes"
  *			(the phone leash, #550) it starts blehid in the
  *			background, all the time (blehid -d, or -l
  *			without the keyboard: a phone out of reach rings)
@@ -45,6 +47,7 @@
  * Exit status: 0, 1 an error, 2 usage.
  */
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -58,6 +61,7 @@
 static int fd;
 static int hidmode;			/* /etc/ble.conf: hid=yes */
 static int leashmode;			/* leash=yes: the phone leash */
+static int noadv;			/* up(): the roles only, no advertising */
 
 static void say(const char *s)
 {
@@ -186,6 +190,7 @@ static int up(const char *arg, const char *ims)
 	if (step("GATT", 0xFD01, p, 0) < 0) return 1;
 	p[0] = 0x0F; p[1] = 0; p[2] = (unsigned char) l;	/* every role */
 	if (step("GAP", 0xFC8A, p, 3) < 0) return 1;
+	if (noadv) return 0;
 	p[0] = 0;				/* connectable, undirected */
 	p[1] = (unsigned char) iv; p[2] = (unsigned char) (iv >> 8);
 	p[3] = p[1]; p[4] = p[2];		/* every ms milliseconds */
@@ -427,7 +432,24 @@ int main(int argc, char **argv)
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 0;
-		if (hidmode && !leashmode) return 0;	/* on demand: ble hid */
+		if (hidmode && !leashmode) {	/* on demand: ble hid */
+			pid_t pid;
+			int st;
+
+			/* the bonds go to SRAM2 before the stack starts, so
+			 * it has them when blehid comes later */
+			if ((pid = vfork()) == 0) {
+				execl("/bin/blehid", "blehid", "-L", (char *) 0);
+				execl("/usr/bin/blehid", "blehid", "-L", (char *) 0);
+				_exit(1);
+			}
+			if (pid > 0) (void) waitpid(pid, &st, 0);
+			/* then the stack with every GAP role and no
+			 * advertising: other apps (sbctl) may scan */
+			if (openble() != 0) return 0;
+			noadv = 1;
+			return up((char *) 0, (char *) 0);
+		}
 		if (leashmode) {	/* blehid -d: it detaches; -l: the
 					 * leash without the keyboard */
 			const char *fl = hidmode ? "-d" : "-dl";

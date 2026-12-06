@@ -16,6 +16,10 @@
  *				hid=yes: Settings > Bluetooth > keyboard)
  *		-l		the phone leash (below) without the keyboard:
  *				the kernel's HID reports stay on USB
+ *	blehid -L		only put the bonds of the card into SRAM2 for
+ *				the stack's start, then end: "ble boot" does
+ *				it with the keyboard on demand, so the stack
+ *				has them whoever opens /dev/ble first
  *	blehid -k		stop the running one ("ble down" does too):
  *				one byte into its FIFO /tmp/blehid
  *	blehid -f N		forget the bonded host N (0, 1, ... as listed);
@@ -106,6 +110,11 @@ static short alertpid;				/* the alert that rings, or 0 */
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
 static unsigned char nvm[NVMLEN];	/* .bss: one copy (bsscheck: <= 4 KB) */
 static int save_due;			/* when to save the bonds, 0: no */
+/* The card's bonds may be written: the stack has them (loaded now, or at
+ * boot by "blehid -L": it reports bonded hosts), or the card has none.  A
+ * stack started without them must not overwrite the card's copy (it did,
+ * 2026-12-06: ble up, then blehid, saved an empty list). */
+static char keys_ok;
 
 static void say(const char *a, const char *b)
 {
@@ -510,15 +519,19 @@ static void load_keys(void)
 	int k, m;
 	long mark = MAGIC;
 
-	if ((k = open(KEYS, O_RDONLY)) < 0) return;
+	if ((k = open(KEYS, O_RDONLY)) < 0) {
+		keys_ok = 1;			/* none on the card */
+		return;
+	}
 	if (read(k, nvm, NVMLEN) != NVMLEN) { close(k); return; }
 	close(k);
 	if ((m = open("/dev/mem", O_WRONLY)) < 0) return;
 	if (lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
 	    && write(m, nvm, NVMLEN) == NVMLEN
-	    && write(m, (char *) &mark, 4) == 4)
+	    && write(m, (char *) &mark, 4) == 4) {
 		say("bonds loaded from ", KEYS);
-	else
+		keys_ok = 1;
+	} else
 		say("bonds not loaded (the stack runs already: restart)",
 		    (const char *) 0);
 	close(m);
@@ -544,6 +557,7 @@ static void save_keys(void)
 {
 	int m, k, n;
 
+	if (!keys_ok) return;		/* the card's copy is the one */
 	if ((m = open("/dev/mem", O_RDONLY)) < 0) return;
 	if (lseek(m, (off_t) NVM, SEEK_SET) == (off_t) -1
 	    || read(m, nvm, NVMLEN) != NVMLEN) { close(m); return; }
@@ -579,6 +593,12 @@ static void list_bonds(void)
 	if (cmd(0xFCA3, (unsigned char *) 0, 0, r, (int) sizeof r) != 0) return;
 	n = r[0] > 8 ? 8 : r[0];
 	nbonds = (unsigned char) n;
+	if (n > 0) keys_ok = 1;		/* the stack has bonds: from the card */
+	if (!keys_ok) {
+		say("the stack started without the card's bonds: they are kept"
+		    " (restart to use them)", (const char *) 0);
+		return;
+	}
 	if ((k = open(LIST ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	for (i = 0; i < n; i++) {
@@ -681,6 +701,10 @@ int main(int argc, char **argv)
 			return 0;
 		}
 	}
+	if (argc == 2 && strcmp(argv[1], "-L") == 0) {
+		load_keys();
+		return 0;
+	}
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-t") == 0) test = 1;
 		else if (strcmp(argv[i], "-d") == 0) bg = 1;
@@ -688,7 +712,7 @@ int main(int argc, char **argv)
 		else break;
 	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [-d] [-l] [NAME] | -k | -f N|all", (const char *) 0);
+		say("usage: blehid [-t] [-d] [-l] [NAME] | -L | -k | -f N|all", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -730,8 +754,8 @@ int main(int argc, char **argv)
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
 		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
 			save_due = 0;
+			list_bonds();		/* first: it may set keys_ok */
 			save_keys();
-			list_bonds();
 		}
 		if (read(kfd, &c, 1) == 1) {		/* -k, -f */
 			if (c == 'k') {
