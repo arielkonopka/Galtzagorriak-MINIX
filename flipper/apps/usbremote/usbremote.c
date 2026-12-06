@@ -38,8 +38,9 @@
  *
  * The second row of every page is the way, Via: USB or Bluetooth (the
  * user's request, 2026-12-06: one clear way, HIDIOCSVIA; at the start
- * Bluetooth when it is on in Settings and no USB cable is in, else USB;
- * back to the kernel's auto at the end).  The last line is the state of
+ * Bluetooth when a host there listens, or when it is on in Settings and
+ * no USB cable is in, else USB; back to the kernel's auto at the end,
+ * unless the jiggler goes on).  The last line is the state of
  * that way (HIDIOCSTATE): ready, no host, busy (another USB persona,
  * R11.3.7), no access; for Bluetooth ready, waiting for the host, or off.
  *
@@ -261,21 +262,32 @@ static void set_via(int v)
 	if (dev(F_KBD) >= 0) (void) ioctl(s.fd[F_KBD], HIDIOCSVIA, &v);
 }
 
-/* At the start: Bluetooth when it is on and no cable is in, else USB. */
+/* At the start: Bluetooth when a host there listens already (the
+ * jiggler's, 2026-12-06: the app came back with USB for the cable and the
+ * jiggler went to the computer), or when it is on and no cable is in;
+ * else USB. */
 static void pick_via(void)
 {
 	int st = 0;
 
 	s.via = HID_VIA_USB;
-	set_via(HID_VIA_USB);
+	set_via(HID_VIA_AUTO);
 	if (s.fd[F_KBD] >= 0 && ioctl(s.fd[F_KBD], HIDIOCSTATE, &st) == 0
-	    && !(st & HID_ATTACHED) && bt_on())
+	    && ((st & HID_BLE) || (!(st & HID_ATTACHED) && bt_on())))
 		s.via = HID_VIA_BLE;
 	set_via(s.via);
 }
 
+/* The way back to the kernel's auto, unless the jiggler goes on: then
+ * the launcher leaves it too. */
 static void bye(void)
 {
+	int k;
+
+	if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0) {
+		close(k);
+		return;
+	}
 	set_via(HID_VIA_AUTO);
 }
 
