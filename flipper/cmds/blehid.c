@@ -116,6 +116,7 @@ static short alertpid;				/* the alert that rings, or 0 */
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
 static unsigned char nvm[NVMLEN];	/* .bss: one copy (bsscheck: <= 4 KB) */
 static int save_due;			/* when to save the bonds, 0: no */
+static int ccc_due;			/* when to read the host's CCCDs */
 /* The card's bonds may be written: the stack has them (loaded now, or at
  * boot by "blehid -L": it reports bonded hosts), or the card has none.  A
  * stack started without them must not overwrite the card's copy (it did,
@@ -557,7 +558,10 @@ static void handle_event(unsigned char *pk, int r)
 		}
 	} else if (pk[1] == 0x08 && r >= 7) {
 		hex("encryption ", pk[6]);
-		if (pk[3] == 0 && pk[6] != 0) lsh_encrypted(&lsh);
+		if (pk[3] == 0 && pk[6] != 0) {
+			lsh_encrypted(&lsh);
+			ccc_due = 1;	/* a bonded host's CCCDs: read soon */
+		}
 	} else if (pk[1] == 0xFF && r >= 5) {
 		h = (unsigned) (pk[3] | pk[4] << 8);
 		if (h == 0x0C01 && r >= 11) {		/* attribute modified */
@@ -579,6 +583,32 @@ static void handle_event(unsigned char *pk, int r)
 			(void) cmd(0xFC95, p, 2, (unsigned char *) 0, 0);
 			say("bond lost: pairing again", (const char *) 0);
 		}
+	}
+}
+
+/* Which reports the host listens to, as the stack keeps it: a bonded
+ * host does not write its CCCDs again when it reconnects (the stack has
+ * them from the bond), so no "attribute modified" came and the kernel
+ * thought nobody listened (2026-12-06: the phone connected, the mouse
+ * stayed silent).  ACI_GATT_GET_ATTRIBUTE_VALUE, per connection. */
+static void read_cccd(void)
+{
+	unsigned char p[8], r[8];
+	unsigned char n = 0;
+	int i;
+
+	if (conn == 0xFFFF) return;
+	for (i = 0; i < 3; i++) {
+		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
+		p[2] = (unsigned char) cccd[i]; p[3] = (unsigned char) (cccd[i] >> 8);
+		p[4] = 0; p[5] = 0; p[6] = 2; p[7] = 0;
+		if (cmd(0xFD2B, p, 8, r, (int) sizeof r) == 0 && r[2] >= 1
+		    && (r[4] & 1)) n |= (unsigned char) (1 << i);
+	}
+	if (n != notif) {
+		notif = n;
+		hex("notifications (kept) ", notif);
+		tell();
 	}
 }
 
@@ -860,6 +890,10 @@ int main(int argc, char **argv)
 	}
 	for (;;) {
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
+		if (ccc_due && ++ccc_due > 4) {		/* ~1 s after encryption */
+			ccc_due = 0;
+			read_cccd();
+		}
 		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
 			save_due = 0;
 			list_bonds();		/* first: it may set keys_ok */
