@@ -873,12 +873,22 @@ static void via_auto(void)
 	}
 }
 
+static char jigkept;		/* our blehid waits for the jiggler ('j') */
+
 static int hid_up(const struct passwd *pw)
 {
-	int g = group_gid("usb"), st;
+	int g = group_gid("usb"), st, k;
 	pid_t p;
 
 	if (g < 0 || pw->pw_gid != (gid_t) g) return 0;
+	if (jigkept) {			/* ours again: it ends with this app */
+		jigkept = 0;
+		if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
+			(void) write(k, "u", 1);
+			close(k);
+			return 3;
+		}
+	}
 	if (!jiggling()) via_auto();	/* a way left by a jiggler that ended */
 	if ((p = vfork()) == 0) {	/* the child only execs (R2c.2) */
 		execl("/bin/ble", "ble", "hid", (char *) 0);
@@ -903,6 +913,7 @@ static void hid_down(int h)
 	if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
 		(void) write(k, j ? "j" : "k", 1);	/* blehid -k */
 		close(k);
+		jigkept = (char) j;
 	}
 }
 

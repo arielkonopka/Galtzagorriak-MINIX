@@ -933,6 +933,7 @@ int main(int argc, char **argv)
 				return 0;
 			}
 			if (c == 'j') jigwait = 1;	/* the launcher */
+			if (c == 'u') jigwait = 0;	/* an app again */
 			if (c == 'a') forget(-1);
 			else if (c >= '0' && c <= '7') forget(c - '0');
 		}

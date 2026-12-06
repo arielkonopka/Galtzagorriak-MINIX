@@ -460,6 +460,22 @@ static void jiggle(int start)
 
 	argv[0] = "jiggle";
 	if (start) {
+		int k, t;
+
+		/* one runs (with other settings): it stops first, as -k does,
+		 * and the new one starts when it has gone (2026-12-06: Start
+		 * with tiny after numlock said "runs" and kept numlock) */
+		if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0) {
+			(void) write(k, "k", 1);
+			close(k);
+			for (t = 0; t < 4; t++) {	/* its desktop record
+							 * goes too */
+				sleep(1);
+				if ((k = open("/tmp/jiggle", O_WRONLY
+					      | O_NONBLOCK)) < 0) break;
+				close(k);
+			}
+		}
 		argv[1] = "-i";
 		argv[2] = num(a, s.every);
 		argv[3] = "-p";
