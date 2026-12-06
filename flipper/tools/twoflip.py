@@ -898,7 +898,7 @@ UL_DECODES_INVERTED = {"Linear": 10}
 UL_RX_NAMES = {"Intertechno_V3": "Intertechno", "Phoenix_V2": "V2 Phoenix"}
 # The reference prints nothing for these whoever sends them: it does not
 # have them (UL_TX_CRASH), so it cannot judge MINIX's signal.
-UL_RX_DEAF = ("Proteco", "Freezer", "Doorbell32")
+UL_RX_DEAF = ()
 
 
 def judge_sub(f, out, who, nothing):
@@ -907,8 +907,8 @@ def judge_sub(f, out, who, nothing):
 		else f["proto"]
 	if name not in out:
 		if who == "Unleashed" and f["proto"] in UL_RX_DEAF:
-			return "BLOCKED", ("Unleashed unlshd-093 has no %s (added to "
-				"Unleashed after its build): no judge for MINIX's signal"
+			return "BLOCKED", ("Unleashed has no %s (newer than its "
+				"build): no judge for MINIX's signal"
 				% f["proto"])
 		return nothing
 	if who == "Unleashed" and f["proto"] in UL_DECODES_INVERTED:
@@ -949,15 +949,14 @@ SUB_REPEAT = 10
 # (or a burst that comes before it listens) misses it.  So the file is sent
 # SUB_SENDS times in a row inside the window.
 SUB_SENDS = 4
-# Protocols the reference's firmware does not have: unlshd-093 was built
-# 2026-09-12 and Unleashed added these later (first commits: Freezer
-# 2e9d147e 2026-11-03, Proteco 57d47186 2026-11-09, Doorbell32 197ed204
-# 2026-10-04).  Its tx_from_file says "Error transmitter" (no such protocol)
-# and then reboots (its USB port goes away), and its rx decodes none of
-# them (UL_RX_DEAF): it can judge neither direction.
-UL_TX_CRASH = {p: "Unleashed unlshd-093 has no %s (added to Unleashed after "
-	"its build): it reboots on tx_from_file of the file" % p
-	for p in ("Proteco", "Freezer", "Doorbell32")}
+# Protocols the reference's firmware does not have: it reboots on their
+# tx_from_file ("Error transmitter") and decodes none of them, so it can
+# judge neither direction.  Empty since the reference runs unlshd-097
+# (2026-12-06): unlshd-093 (built 2026-09-12) lacked Doorbell32, Freezer
+# and Proteco, which Unleashed added later; they were listed here as its
+# own bug until then.  With 097 all three pass both ways.
+UL_TX_CRASH = {p: "Unleashed has no %s (newer than its build): it reboots "
+	"on tx_from_file of the file" % p for p in ()}
 # (Dooya was here until 2026-12-06, blamed on the reference's transmitter in
 # #383: the inverted levels and the lost 4.8 ms start pulse were MINIX's own
 # receiver, which took any carrier longer than 4 ms for a wrong phase.  With
