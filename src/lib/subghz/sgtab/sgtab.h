@@ -138,7 +138,8 @@ enum {
     SGN_ENDL,
     SGN_PULSET, /* level8 k16: k times TE */
     SGN_TE, /* mode8 lo16 hi16 default16 (first, if at all): TE from the key
-               file; mode 1: required, 2: default unless lo < TE < hi */
+               file; mode 1: required, 2: default unless lo < TE < hi,
+               3: default only when the file has none */
 };
 
 /* desc.flags */
@@ -146,6 +147,8 @@ enum {
 #define SGF_TEREQ 0x02 /* decoder deserialize fails without TE */
 #define SGF_RSTLAST 0x04 /* reset clears last too */
 #define SGF_LAST32 0x08 /* last is 32 bits wide */
+#define SGF_TENOLOAD 0x20 /* deserialize does not read TE (serialize still writes it) */
+#define SGF_NOREPEAT 0x40 /* the key file's Repeat is ignored */
 #define SGF_HASHN 0x10 /* hash over count / 8 bytes (not + 1) */
 
 typedef struct {

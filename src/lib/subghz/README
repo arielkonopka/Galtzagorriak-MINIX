@@ -115,5 +115,7 @@ Marantec24, Treadmill37, Nero Sketch, KeyFinder, KeyFinder2, Faac TM,
 Holtek HT12X, SMC5326, Legrand.  On the Flipper `subghz` went from
 136900 to 127972 bytes of text (-8.9 KB flash) and from 9636 to 7892
 bytes of data (-1.7 KB RAM), and the decoders' heap states shrank too.
+Second batch (2): Allstar Firefly, Doorbell32 (-1.4 KB of text).  Linear Delta3
+waits: its last gap is 36.5 ms and a bit's pulse word holds 15 bits.
 The rolling and crypto protocols (KeeLoq, Nice Flor-S, Security+, ...)
 stay C code.
