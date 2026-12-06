@@ -757,6 +757,7 @@ static void hid_put(int c)
 }
 
 uint32_t hal_hid_state(void) { return hid_st; }
+void hal_hid_via(unsigned via) { (void) via; }	/* no Bluetooth here */
 
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 {

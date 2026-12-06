@@ -65,4 +65,9 @@ gzupdate   14592
 # 2026-12-05 (writing on the bench cards): 760832 -> 762880: nfc +1.7 KB
 # (CUID, password reuse, Remove password), rfid +0.3 KB (the read-back
 # stream, the long-write buffer). XIP flash.
-total      762880
+# 2026-12-06 (the Bluetooth keyboard on demand, #601): 762880 -> 765952
+# (CI 765360): blehid (boot setup -S, the kept GATT handles, the CCCD
+# read-back, the jiggler hand-over), ble (hid, hid end: the logic moved
+# out of the launcher's base flash), Teklatua's Via row; the launcher
+# -0.2 KB.  XIP flash, card programs.
+total      765952

@@ -1574,7 +1574,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_1.8.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.1.tar $(PKGDIR)/alarm_1.6.tar \
 	   $(PKGDIR)/badusb_1.0.tar \
-	   $(PKGDIR)/usbrem_1.0.tar $(PKGDIR)/subghz_1.1.tar \
+	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
@@ -1616,9 +1616,9 @@ $(PKGDIR)/alarm_1.6.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
 # (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.0.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+$(PKGDIR)/usbrem_1.1.tar: $(MB)/bin/usbremote tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.0 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.1 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
 	   -D "Teklatua: USB keyboard, numpad, media keys, mouse (window app)" \
@@ -1736,7 +1736,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.10
+BASE_VER := 7.11
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

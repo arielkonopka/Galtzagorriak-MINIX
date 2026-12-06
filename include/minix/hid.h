@@ -48,6 +48,7 @@
 #define HID_ATTACHED	0x01		/* a cable to a host (VBUS) */
 #define HID_CONFIGURED	0x02		/* the host configured us */
 #define HID_SUSPENDED	0x04		/* the host suspended the bus */
+#define HID_BLE		0x08		/* the host is a Bluetooth one (#540) */
 #define HID_PERSONA(s)	((int) ((s) >> 8 & 0xFF))
 #define HID_LEDS(s)	((int) ((s) >> 16 & 0xFF))
 
@@ -64,6 +65,15 @@
 
 #define HIDIOCSTATE	_IOR('H', 1, int)	/* the state; clears POLLIN */
 #define HIDIOCSPERSONA	_IOW('H', 2, int)	/* take (HIDP_*) / give back (0) */
+/* HIDIOCSVIA: where the reports go, for everyone until set again (the
+ * launcher sets HID_VIA_AUTO after an app of group usb): auto Bluetooth
+ * when a host there listens, else USB; or only USB, or only Bluetooth
+ * (then HIDIOCSTATE is Bluetooth's: attached and configured with HID_BLE
+ * while a host listens, else 0).  The user, 2026-12-06: one clear way. */
+#define HIDIOCSVIA	_IOW('H', 5, int)
+#define HID_VIA_AUTO	0
+#define HID_VIA_USB	1
+#define HID_VIA_BLE	2
 /* Test hooks, QEMU only (ENOTTY on the Flipper): HIDIOCFAKE sets the bus
  * bits and the LED byte (bits 16-23) as a host would; HIDIOCLINE gives
  * the FNV-1a hash (32 bits) of the last "hid< ..." console line, without

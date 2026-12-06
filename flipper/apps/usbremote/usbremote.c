@@ -36,8 +36,13 @@
  *		  (B, black screen), OK twice stops it (Esc).  "usbremote
  *		  slides" (the launcher's Slides entry) opens this pad at once
  *
- * The last line of every page is the USB state (HIDIOCSTATE): ready, no
- * host, busy (another USB persona, R11.3.7), no access.
+ * The second row of every page is the way, Via: USB or Bluetooth (the
+ * user's request, 2026-12-06: one clear way, HIDIOCSVIA; at the start
+ * Bluetooth when a host there listens, or when it is on in Settings and
+ * no USB cable is in, else USB; back to the kernel's auto at the end,
+ * unless the jiggler goes on).  The last line is the state of
+ * that way (HIDIOCSTATE): ready, no host, busy (another USB persona,
+ * R11.3.7), no access; for Bluetooth ready, waiting for the host, or off.
  *
  * No stdio, no malloc, no signal handler (libgm ignores SIGPIPE), so no
  * MM gap; the layout is a 256 B buffer on main's stack (R11.3.2).  Idle
@@ -96,6 +101,7 @@ static const char layouts[] = "en-US|de-DE";	/* the layout row */
 static struct {
 	signed char fd[3];		/* open device files, -1 */
 	char page;			/* P_* */
+	char via;			/* HID_VIA_USB or HID_VIA_BLE */
 	char in_pad;			/* a pad window is up: 1 mouse, 2 slides */
 	char layout;			/* index in layouts[] */
 	char kl_ok;			/* that layout is loaded */
@@ -236,7 +242,56 @@ static char *num(char *t, unsigned v)
 	return p;
 }
 
-/* The USB state for the last line. */
+/* Bluetooth on in Settings: "start=yes" in /etc/ble.conf. */
+static int bt_on(void)
+{
+	char b[160];
+	int fd, n;
+
+	if ((fd = open("/etc/ble.conf", O_RDONLY)) < 0) return 0;
+	n = (int) read(fd, b, sizeof b - 1);
+	close(fd);
+	if (n <= 0) return 0;
+	b[n] = 0;
+	return strstr(b, "start=yes") != NULL;
+}
+
+/* The way for every report from now (the kernel's, HIDIOCSVIA). */
+static void set_via(int v)
+{
+	if (dev(F_KBD) >= 0) (void) ioctl(s.fd[F_KBD], HIDIOCSVIA, &v);
+}
+
+/* At the start: Bluetooth when a host there listens already (the
+ * jiggler's, 2026-12-06: the app came back with USB for the cable and the
+ * jiggler went to the computer), or when it is on and no cable is in;
+ * else USB. */
+static void pick_via(void)
+{
+	int st = 0;
+
+	s.via = HID_VIA_USB;
+	set_via(HID_VIA_AUTO);
+	if (s.fd[F_KBD] >= 0 && ioctl(s.fd[F_KBD], HIDIOCSTATE, &st) == 0
+	    && ((st & HID_BLE) || (!(st & HID_ATTACHED) && bt_on())))
+		s.via = HID_VIA_BLE;
+	set_via(s.via);
+}
+
+/* The way back to the kernel's auto, unless the jiggler goes on: then
+ * the launcher leaves it too. */
+static void bye(void)
+{
+	int k;
+
+	if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0) {
+		close(k);
+		return;
+	}
+	set_via(HID_VIA_AUTO);
+}
+
+/* The state of the way for the last line. */
 static const char *state(void)
 {
 	int i, st;
@@ -251,6 +306,11 @@ static const char *state(void)
 		i = F_KBD;
 	}
 	if (ioctl(s.fd[i], HIDIOCSTATE, &st) < 0) return "USB: ?";
+	if (s.via == HID_VIA_BLE) {
+		if (st & HID_CONFIGURED) return "Bluetooth: ready";
+		return bt_on() ? "Bluetooth: waiting for the host"
+			       : "Bluetooth: off (Settings)";
+	}
 	if (HID_PERSONA(st) != HIDP_NONE) return "USB busy: another persona";
 	if (!(st & HID_ATTACHED)) return "USB: no cable";
 	if (st & HID_SUSPENDED) return "USB: host asleep";
@@ -264,6 +324,7 @@ static void w_main(void)
 
 	gm_win_live("main", "list", "Teklatua", 1);
 	gm_enum("page", "Page", s.page, pages);
+	gm_enum("via", "Via", s.via == HID_VIA_BLE, "USB|Bluetooth");
 	switch (s.page) {
 	case P_KBD:
 		gm_enum("layout", "Layout", s.layout, layouts);
@@ -320,7 +381,10 @@ static void w_main(void)
 		break;
 	}
 	gm_line(state());
-	if (gm_show() < 0) _exit(0);	/* the desktop is gone */
+	if (gm_show() < 0) {
+		bye();
+		_exit(0);
+	}	/* the desktop is gone */
 }
 
 static void w_pad(void)
@@ -331,7 +395,10 @@ static void w_pad(void)
 	gm_line("Back + Up/Down: wheel");
 	gm_line("Back alone: leave");
 	gm_line(state());
-	if (gm_show() < 0) _exit(0);
+	if (gm_show() < 0) {
+		bye();
+		_exit(0);
+	}
 }
 
 static void w_slides(void)
@@ -342,7 +409,10 @@ static void w_slides(void)
 	gm_line("OK: start, pause/resume");
 	gm_line("OK twice: stop");
 	gm_line(state());
-	if (gm_show() < 0) _exit(0);
+	if (gm_show() < 0) {
+		bye();
+		_exit(0);
+	}
 }
 
 static void redraw(void)
@@ -390,6 +460,22 @@ static void jiggle(int start)
 
 	argv[0] = "jiggle";
 	if (start) {
+		int k, t;
+
+		/* one runs (with other settings): it stops first, as -k does,
+		 * and the new one starts when it has gone (2026-12-06: Start
+		 * with tiny after numlock said "runs" and kept numlock) */
+		if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0) {
+			(void) write(k, "k", 1);
+			close(k);
+			for (t = 0; t < 4; t++) {	/* its desktop record
+							 * goes too */
+				sleep(1);
+				if ((k = open("/tmp/jiggle", O_WRONLY
+					      | O_NONBLOCK)) < 0) break;
+				close(k);
+			}
+		}
 		argv[1] = "-i";
 		argv[2] = num(a, s.every);
 		argv[3] = "-p";
@@ -472,6 +558,11 @@ static void values(char **f, unsigned char *kl)
 						 * closes the keyboard)
 						 * unless full */
 			if (typed(kl, v)) show = 1;
+		} else if (strcmp(k, "via") == 0) {
+			s.via = *v == '1' ? HID_VIA_BLE : HID_VIA_USB;
+			set_via(s.via);
+			note = NULL;
+			show = 1;		/* the state line */
 		} else if (strcmp(k, "page") == 0) {
 			s.page = (char) (*v - '0');
 			if (s.page < 0 || s.page > P_SLIDE) s.page = 0;
@@ -620,6 +711,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	(void) hid_kl_load(kl, HID_KL_US);
+	pick_via();
 	if (argc == 2) {			/* the Slides entry: the pad */
 		s.page = P_SLIDE;
 		s.in_pad = 2;
@@ -663,7 +755,10 @@ int main(int argc, char **argv)
 				pad(f[1], f[2]);
 			break;
 		case GM_BACK:		/* out of the pad: all buttons up */
-			if (s.in_pad == 2 && argc == 2) return 0;
+			if (s.in_pad == 2 && argc == 2) {
+				bye();
+				return 0;
+			}
 			if (s.in_pad) {
 				s.in_pad = 0;
 				s.held = 0;
@@ -676,6 +771,7 @@ int main(int argc, char **argv)
 			redraw();
 			break;
 		case GM_CLOSE:
+			bye();
 			return 0;
 		}
 	}

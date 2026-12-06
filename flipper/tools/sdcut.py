@@ -229,7 +229,7 @@ def install(r):
 	"""pkg install usbrem; again after a pause if its postinst found no
 	memory (#271: right after a boot, rc's programs may still run)."""
 	for _ in range(3):
-		if r.sh("pkg install /lib/pkg/usbrem_1.0.tar >/dev/null && sync",
+		if r.sh("pkg install /lib/pkg/usbrem_1.1.tar >/dev/null && sync",
 			120) == 0:
 			return True
 		time.sleep(5)
