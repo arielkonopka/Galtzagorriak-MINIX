@@ -604,9 +604,21 @@ static void read_cccd(void)
 		p[4] = 0; p[5] = 0; p[6] = 2; p[7] = 0;
 		r[2] = r[4] = 0;
 		st = cmd(0xFD2B, p, 8, r, (int) sizeof r);
+		if (st != 0) {		/* BLE stack 1.20: unknown (0x01) */
+			p[0] = p[2]; p[1] = p[3];
+			p[2] = 0; p[3] = 0; p[4] = 2; p[5] = 0;
+			r[2] = r[4] = 0;
+			st = cmd(0xFD2A, p, 6, r, (int) sizeof r);
+		}
 		hex("CCCD read ", (unsigned) ((st & 0xFF) << 8 | r[4]));
-		if (st == 0 && r[2] >= 1 && (r[4] & 1))
-			n |= (unsigned char) (1 << i);
+		if (st != 0) {
+			/* nothing to read it with: a bonded HID host keeps
+			 * its CCCDs (HOGP 1.0, 6.2: the device remembers
+			 * them), so all are taken as on */
+			n = 7;
+			break;
+		}
+		if (r[2] >= 1 && (r[4] & 1)) n |= (unsigned char) (1 << i);
 	}
 	if (n != notif) {
 		notif = n;
