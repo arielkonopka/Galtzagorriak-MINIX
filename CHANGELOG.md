@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's choice, 2026-12-06) **The Bluetooth keyboard runs only while an app types.** Settings > Bluetooth is now `off`, `on` or `leash`: `on` starts the stack at boot without advertising, and opening Teklatua, Slides or Bad USB starts `blehid` (the launcher runs `ble hid`) until the app ends. Other apps, such as the S&B remote, can scan while no such app is open (before, the keyboard mode left them `status 0c`). The pairings are loaded at boot (`blehid -L`), and `blehid` no longer overwrites `/etc/flipper/bt.keys` with an empty list when the stack started without them (it did on the bench: `ble up`, then `blehid`).
 - (the user's ear, 2026-12-06) **The `troll` alarm tune no longer plays a wrong note.** Its third phrase went A, E, A where the theme (In the Hall of the Mountain King, here in E minor) goes A, F, A. One note in the tune table of libapp (shared libfuri), so base 7.8. Manual: [Reminders and alarms](docs/manual/remind-alarm.md).
 
 ## 0.1.4 (2026-12-05): stock apps, Bluetooth, writing NFC and RFID cards, encrypted /home

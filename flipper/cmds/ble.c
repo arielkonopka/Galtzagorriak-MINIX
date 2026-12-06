@@ -8,22 +8,22 @@
  *			/etc/ble.conf, else 1000 (stock's slow rate; 100
  *			draws about twice the battery of BLE off, 2026-11-29)
  *	ble down	stop advertising (and a running blehid)
- *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
- *			"start=yes" (Settings > Bluetooth writes it), else
- *			nothing, and without opening /dev/ble; with
- *			"hid=yes" too the bonds are put in place (blehid
- *			-L) and the stack starts with every GAP role but
- *			no advertising: the keyboard runs on demand (ble hid,
- *			below; the user's choice 2026-12-06: no radio
- *			while no app types, and the stack is free for other
- *			apps); with "leash=yes"
- *			(the phone leash, #550) it starts blehid in the
- *			background, all the time (blehid -d, or -l
- *			without the keyboard: a phone out of reach rings)
+ *	ble boot	what /etc/rc runs, when /etc/ble.conf has
+ *			"start=yes" (Settings > Bluetooth writes it; else
+ *			nothing, and without opening /dev/ble): the bonds
+ *			are put in place (blehid -L) and the stack starts
+ *			with every GAP role but no advertising; the
+ *			keyboard runs on demand (ble hid, below; the
+ *			user's choice 2026-12-06: no radio while no app
+ *			types, the stack free for other apps, and no
+ *			keyboard switch: Bluetooth on is enough); with
+ *			"leash=yes" (the phone leash, #550) it starts
+ *			blehid in the background, all the time instead
+ *			(blehid -d with "hid=yes", else -dl: the leash
+ *			without the keyboard, a phone out of reach rings)
  *	ble hid		what the launcher runs before an app that may type
  *			(its user is in group usb: Teklatua, Slides, Bad
- *			USB): with "start=yes" and "hid=yes" and no blehid
- *			running, start "blehid -d NAME" (the Flipper as a
+ *			USB): with "start=yes" and no blehid running, start "blehid -d NAME" (the Flipper as a
  *			Bluetooth keyboard, #540); exit 0 when it did, 1
  *			when not (the launcher then ends it with the app)
  *	ble status	start at boot, name and interval as set, and whether
@@ -59,7 +59,7 @@
 #define NAME_MAX_BLE	26
 #define ADV_MS		1000		/* the default advertising interval */
 static int fd;
-static int hidmode;			/* /etc/ble.conf: hid=yes */
+static int hidmode;			/* hid=yes: the leash's blehid types too */
 static int leashmode;			/* leash=yes: the phone leash */
 static int noadv;			/* up(): the roles only, no advertising */
 
@@ -381,7 +381,8 @@ static int status(void)
 	write(1, start ? "on" : "off", start ? 2 : 3);
 	write(1, "\nname: ", 7);
 	write(1, name, strlen(name));
-	if (hidmode) write(1, "\nmode: keyboard (blehid)", 24);
+	write(1, leashmode ? "\nkeyboard: " : "\nkeyboard: on demand", leashmode ? 11 : 20);
+	if (leashmode) write(1, hidmode ? "with the leash" : "off", hidmode ? 14 : 3);
 	if (leashmode) write(1, "\nphone leash: on", 16);
 	write(1, "\ninterval: ", 11);
 	for (i = 8, n[--i] = 0; ms > 0 || i == 7; ms /= 10) n[--i] = '0' + ms % 10;
@@ -415,7 +416,7 @@ int main(int argc, char **argv)
 
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
-		if (!start || !hidmode) return 1;
+		if (!start) return 1;
 		if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
 			close(k);		/* runs already: not ours */
 			return 1;
@@ -432,7 +433,7 @@ int main(int argc, char **argv)
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 0;
-		if (hidmode && !leashmode) {	/* on demand: ble hid */
+		if (!leashmode) {		/* the keyboard on demand */
 			pid_t pid;
 			int st;
 
@@ -450,17 +451,14 @@ int main(int argc, char **argv)
 			noadv = 1;
 			return up((char *) 0, (char *) 0);
 		}
-		if (leashmode) {	/* blehid -d: it detaches; -l: the
-					 * leash without the keyboard */
-			const char *fl = hidmode ? "-d" : "-dl";
-
-			execl("/bin/blehid", "blehid", fl, nm, (char *) 0);
-			execl("/usr/bin/blehid", "blehid", fl, nm, (char *) 0);
-			say("blehid is not installed");
-			return 1;
-		}
-		if (openble() != 0) return 0;
-		return up((char *) 0, (char *) 0);
+		/* the leash: blehid -d, it detaches; -l: the leash without
+		 * the keyboard */
+		execl("/bin/blehid", "blehid", hidmode ? "-d" : "-dl", nm,
+		      (char *) 0);
+		execl("/usr/bin/blehid", "blehid", hidmode ? "-d" : "-dl", nm,
+		      (char *) 0);
+		say("blehid is not installed");
+		return 1;
 	}
 	if (argc < 2 || argc > 4
 	    || (strcmp(argv[1], "up") != 0 && strcmp(argv[1], "down") != 0

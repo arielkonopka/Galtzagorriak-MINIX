@@ -129,29 +129,37 @@ restart it goes on by itself (the job is the file `/etc/radio.todo`) and the con
 ```
 ble up [-i MS] [NAME]   (root) start the stack and advertise under NAME every MS ms
 ble down           stop advertising
-ble boot           what /etc/rc runs: `ble up` if /etc/ble.conf has `start=yes`, else nothing
+ble boot           what /etc/rc runs: with `start=yes` in /etc/ble.conf, the stack (no advertising)
+ble hid            what the launcher runs before an app that types: the keyboard, if Bluetooth is on
 ble status         start at boot, name and interval as set, and whether CPU2 has a stack
 ble scan [SECS]    listen for SECS seconds (10) and write the reports as HCI events
 ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTAG)
 ```
 
-**As a Bluetooth keyboard (#540).** Settings > Bluetooth > **keyboard** (or `hid=yes` with
-`start=yes` in `/etc/ble.conf`) starts `blehid` at boot instead of the plain advertising: the
-Flipper is then a Bluetooth keyboard, mouse and media keys. Pair it from the computer or phone
-(no PIN: it pairs like most remotes and keyboards). While a host is connected, everything that
-types or clicks over USB (Teklatua, Slides, Bad USB, `jiggle`) goes over Bluetooth instead.
-`blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
+**As a Bluetooth keyboard (#540).** With **Settings > Bluetooth: on** (`start=yes` in
+`/etc/ble.conf`) the Flipper is a Bluetooth keyboard, mouse and media keys **while an app that
+types is open**: Teklatua, Slides or Bad USB. Opening one starts `blehid` (the launcher runs
+`ble hid`), which advertises and lets a paired computer or phone connect; leaving the app stops
+it. While no such app is open nothing advertises, and other apps (the S&B remote, `ble scan`,
+`ble beep`) have the stack to themselves. To pair, open Teklatua and pair the Flipper from the
+computer or phone (no PIN: it pairs like most remotes and keyboards). While a host is connected,
+everything that types or clicks over USB (Teklatua, Slides, Bad USB) goes over Bluetooth
+instead. `blehid` from a shell runs it by hand; `blehid -k` or `ble down` stops it. The pairings are kept in `/etc/flipper/bt.keys` on the card
 (root only), so a paired computer connects again after a restart. **Settings > Bluetooth > Paired**
 lists them (by address) and forgets one or all (`blehid -f N` or `blehid -f all` from a shell).
+At boot `ble boot` puts them in place before anything starts the stack (`blehid -L`); a stack
+started some other way first (`ble up`, or an app while Bluetooth was off) does not have them,
+and `blehid` then leaves the card's copy as it is and says so: restart the Flipper.
 
-`ble up` makes the Flipper visible to phones and computers. The name is the argument, else
+`ble up` makes the Flipper visible to phones and computers (by hand: Bluetooth on does not
+advertise until an app types). The name is the argument, else
 the line `name=...` in `/etc/ble.conf`, else `Galtzagorriak MINIX`; at most 26 characters.
 It advertises once a second: `-i MS` (20 to 10240), else a line `interval=MS` in
 `/etc/ble.conf`. Shorter makes a phone find it sooner and costs battery: on the bench, about
 4.6 mA on battery at 1000 ms against about 6.7 mA at 100 ms (the gauge's average, 2026-11-30).
-It lasts until the next restart, unless `start=yes` is in `/etc/ble.conf`: then `/etc/rc`
-advertises again at every boot (`ble boot`, in the background, so the boot is not slowed; with no
-stack on CPU2 it says so and ends). **Settings > Bluetooth** writes `name=` and `start=` there
+It lasts until the next restart. With `start=yes` in `/etc/ble.conf`, `/etc/rc` starts the
+stack at every boot without advertising (`ble boot`, in the background, so the boot is not
+slowed; with no stack on CPU2 it says so and ends). **Settings > Bluetooth** writes `name=` and `start=` there
 (see [Launcher](launcher.md)); `ble status` shows what is set. Advertising uses the battery. Nothing can connect to the Flipper yet; the Flipper itself
 can connect to a key finder (`ble beep`).
 
@@ -181,14 +189,15 @@ Nothing is paired and nothing is kept. Many of these tags also beep once when th
 ends; that is the tag, not the Flipper. To walk towards a tag instead, use `blescan -F`.
 
 It all needs a BLE stack on CPU2 (`ble: no BLE stack on CPU2` otherwise: see `radio install`),
-and BLE full to scan or to beep; BLE light can only advertise. Run `ble up` once after a
-restart first.
+and BLE full to scan or to beep; BLE light can only advertise. Bluetooth on (Settings) or
+`ble up` once after a restart first.
 
 ### Phone leash: a warning when the phone goes out of reach
 
 The Flipper can warn you when you walk away from your phone, or the phone from it. Pair the
-phone with the Flipper first (**Settings > Bluetooth** to `keyboard` or `leash`, then pair it
-from the phone's Bluetooth settings; the pairing is kept on the card, as for the keyboard). Then
+phone with the Flipper first (**Settings > Bluetooth** to `leash`, or `on` with Teklatua open,
+then pair it from the phone's Bluetooth settings; the pairing is kept on the card, as for the
+keyboard). Then
 choose **Settings > Bluetooth: leash** (or put `leash=yes` and `start=yes` in `/etc/ble.conf`;
 `hid=yes` as well makes the Flipper a keyboard too). `blehid -l` does it from a shell.
 
