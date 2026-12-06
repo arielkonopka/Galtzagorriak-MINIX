@@ -1,15 +1,27 @@
-# sbctl protocol core: host unit tests (spec task T6).
-#   make test     build and run them with the host compiler
+# sbctl cores: host unit tests (spec task T6, R16.4).
+#   make test          build and run them with the host compiler
+#   make target-check  the same sources with the ARM compiler, and their size
 CC	?= cc
-CFLAGS	?= -O2 -Wall -Wextra -std=c99
+CFLAGS	?= -O1 -g -Wall -Wextra -std=gnu99 -fsanitize=address,undefined
+ARM	= arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -Os -std=gnu89 -Wall \
+	  -Wextra -Werror -ffreestanding
 
-test: test_sbproto
+test: test_sbproto test_sbgatt
 	./test_sbproto
+	./test_sbgatt
 
 test_sbproto: test_sbproto.c sbproto.c sbproto.h
 	$(CC) $(CFLAGS) -o $@ test_sbproto.c sbproto.c
 
-clean:
-	-rm -f test_sbproto
+test_sbgatt: test_sbgatt.c sbgatt.c sbgatt.h sbproto.c sbproto.h
+	$(CC) $(CFLAGS) -o $@ test_sbgatt.c sbgatt.c sbproto.c
 
-.PHONY: test clean
+target-check:
+	$(ARM) -c sbproto.c -o sbproto.o
+	arm-none-eabi-size sbproto.o
+	-rm -f sbproto.o
+
+clean:
+	-rm -f test_sbproto test_sbgatt sbproto.o
+
+.PHONY: test target-check clean

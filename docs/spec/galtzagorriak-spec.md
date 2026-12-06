@@ -6366,6 +6366,15 @@ GATT write sent ≤ 150 ms + one connection interval.
 RAM: kernel 0 B; `bled` +1 KB GATT client (shared with 16.1, only while running); `sbctl`
 ≈ 3 KB while open, 0 B in the background (≈ 2 KB for < 1 s per poll). Flash: ≈ 10 KB installed.
 
+**Status (2026-12-05, the user's go).** Version 1 is built (package `sbctl`, manual `sbctl.md`):
+`sbgatt.c` is the GATT client of R16.4.1 (in the app, over `/dev/ble`, group `ble`; no `bled`
+socket was needed), `sbapp.c` the window of R16.4.3 (Target as a live row, Heater, Pump or
+Off/On/Boost/Super, Light, Auto-off, Find; writes coalesced 150 ms), with the limits of R16.4.7
+and an in-app `Ready` notice. Left for later: the known-devices file (R16.4.4), the background
+`--poll` (R16.4.5), workflows, the Crafty's boost offset row and the Information service read.
+Opcodes and event codes of ST's ACI are from the documentation as remembered: the device test
+list (#109) confirms them (R16.4.8).
+
 ### 16.5 BLE canary: who connects and what do they probe? (section M, user request 2026-11-15)
 
 - **R16.5.1 Bait (peripheral; works with the light stack):** `bled` advertises a connectable

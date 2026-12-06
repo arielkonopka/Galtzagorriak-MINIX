@@ -72,5 +72,13 @@ int sb_decode(struct sb_state *st, const unsigned char *uuid,
 		const unsigned char *data, int len);	/* 0, or -1 unknown */
 int sb_reads(int model, unsigned char (*uuid)[16], int max); /* to poll */
 int sb_temp_limits(int model, short *lo, short *hi);
+/* For the transport: which characteristic a UUID is (0 .. SB_NCHARS-1, or
+ * -1), the one a model sends its status on (1, with its UUID; 0: none, read
+ * the registers instead) and the write that makes a Venty/Veazy send its
+ * status again (1; 0: not needed). */
+#define SB_NCHARS	27
+int sb_charno(const unsigned char *uuid);
+int sb_notify_uuid(int model, unsigned char *uuid);
+int sb_request(int model, struct sb_write *w);
 
 #endif

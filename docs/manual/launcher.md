@@ -354,7 +354,7 @@ A line `[Label:icon]` starts a **folder** and the app lines after it are inside 
 End the last folder with `[]`: an app that a package adds later is put at the end of the file, and
 lands on the top level then. A package can name the folder its app belongs to: a label written
 `Tools/Teklatua` puts the app into the folder `Tools` wherever the line stands (the packages
-Teklatua, Slides, Bad USB, U2F, Passport, Self test and Tag canary use `Tools/`, Dice uses `Games/`).
+Teklatua, Slides, Bad USB, U2F, Passport, Self test, Tag canary and S&B remote use `Tools/`, Dice uses `Games/`).
 The folder may be defined anywhere in the file; if the file has no such folder, the app shows on the
 top level under the name after the slash. A folder is known by the first 15 characters of its name. A `[]` before the next `[Folder]` is not needed: the
 next folder line ends the one before.

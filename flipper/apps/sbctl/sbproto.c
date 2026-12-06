@@ -46,6 +46,9 @@ chars[NCHARS] = {
 	{ 0x00000071UL, F_CRAFTY }, { 0x000001b3UL, F_CRAFTY },
 };
 
+/* sbproto.h's SB_NCHARS must be NCHARS (a negative size breaks the build) */
+typedef char nchars_check[SB_NCHARS == NCHARS ? 1 : -1];
+
 /* Temperature limits per model, tenths of a degree C (R16.4.7). */
 static const short tlimit[5][2] = {
 	{ 0, 0 }, { 400, 2300 }, { 400, 2100 }, { 400, 2100 }, { 400, 2100 }
@@ -266,6 +269,29 @@ int sb_encode(const struct sb_state *st, int req, long v, struct sb_write *w)
 	default:		/* boost is the device's own button */
 		return SB_ENOTSUP;
 	}
+}
+
+int sb_charno(const unsigned char *uuid)
+{
+	return char_of(uuid);
+}
+
+int sb_notify_uuid(int model, unsigned char *uuid)
+{
+	if (model != SB_VENTY && model != SB_VEAZY) return 0;
+	uuid_of(Q_MAIN, uuid);
+	return 1;
+}
+
+/* A status query: the status command with no field selected, so nothing is
+ * changed and the device answers with its status notification. */
+int sb_request(int model, struct sb_write *w)
+{
+	int n = 0;
+
+	if (model != SB_VENTY && model != SB_VEAZY) return 0;
+	qvap(w, &n, Q_CMD_STATUS, 0);
+	return n;
 }
 
 /* The characteristics to read for a full update (the qvap devices send
