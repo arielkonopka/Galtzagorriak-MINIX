@@ -11,10 +11,19 @@
  *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
  *			"start=yes" (Settings > Bluetooth writes it), else
  *			nothing, and without opening /dev/ble; with
- *			"hid=yes" too it starts blehid in the background
- *			instead (the Flipper as a Bluetooth keyboard, #540);
- *			so it does with "leash=yes" (the phone leash, #550:
- *			blehid -l, a phone out of reach rings an alarm)
+ *			"hid=yes" too nothing at all: the keyboard runs on
+ *			demand (ble hid, below; the user's choice
+ *			2026-12-06: no radio while no app types, and the
+ *			stack is free for other apps); with "leash=yes"
+ *			(the phone leash, #550) it starts blehid in the
+ *			background, all the time (blehid -d, or -l
+ *			without the keyboard: a phone out of reach rings)
+ *	ble hid		what the launcher runs before an app that may type
+ *			(its user is in group usb: Teklatua, Slides, Bad
+ *			USB): with "start=yes" and "hid=yes" and no blehid
+ *			running, start "blehid -d NAME" (the Flipper as a
+ *			Bluetooth keyboard, #540); exit 0 when it did, 1
+ *			when not (the launcher then ends it with the app)
  *	ble status	start at boot, name and interval as set, and whether
  *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
@@ -395,6 +404,22 @@ int main(int argc, char **argv)
 		argc -= 2;
 	}
 	if (argc == 2 && strcmp(argv[1], "status") == 0) return status();
+	if (argc == 2 && strcmp(argv[1], "hid") == 0) {
+		char nm[NAME_MAX_BLE + 1];
+		int ms = ADV_MS, start = 0, k;
+
+		strcpy(nm, "Galtzagorriak MINIX");
+		conf(nm, &ms, &start);
+		if (!start || !hidmode) return 1;
+		if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
+			close(k);		/* runs already: not ours */
+			return 1;
+		}
+		execl("/bin/blehid", "blehid", "-d", nm, (char *) 0);
+		execl("/usr/bin/blehid", "blehid", "-d", nm, (char *) 0);
+		say("blehid is not installed");
+		return 1;
+	}
 	if (argc == 2 && strcmp(argv[1], "boot") == 0) {
 		char nm[NAME_MAX_BLE + 1];
 		int ms = ADV_MS, start = 0;
@@ -402,8 +427,9 @@ int main(int argc, char **argv)
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 0;
-		if (hidmode || leashmode) {	/* blehid -d: it detaches; -l:
-						 * the leash without the keyboard */
+		if (hidmode && !leashmode) return 0;	/* on demand: ble hid */
+		if (leashmode) {	/* blehid -d: it detaches; -l: the
+					 * leash without the keyboard */
 			const char *fl = hidmode ? "-d" : "-dl";
 
 			execl("/bin/blehid", "blehid", fl, nm, (char *) 0);
@@ -419,7 +445,7 @@ int main(int argc, char **argv)
 		&& strcmp(argv[1], "scan") != 0 && strcmp(argv[1], "beep") != 0)
 	    || (argc == 3 && argv[1][0] == 'd')
 	    || (argc == 4 && argv[1][0] != 'b')) {
-		say("usage: ble up [-i MS] [NAME] | down | boot | status | scan [SECS] | beep [NAME [SECS]]");
+		say("usage: ble up [-i MS] [NAME] | down | boot | hid | status | scan [SECS] | beep [NAME [SECS]]");
 		return 2;
 	}
 	if (openble() != 0) return 1;

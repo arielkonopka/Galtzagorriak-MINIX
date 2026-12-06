@@ -796,12 +796,12 @@ static void draw(int pg, int sel, int top, const char *note)
 /*===========================================================================*
  *				Running an app				     *
  *===========================================================================*/
-/* The gid of group "gui" in /etc/group, or -1.  Read in small pieces on
+/* The gid of group "want" in /etc/group, or -1.  Read in small pieces on
  * the stack: getgrnam() would keep 1.3 KB of buffers in .bss for this one
  * number (the room the desktop's tiles take, spec K.6). */
-int gui_gid(void)
+static int group_gid(const char *want)
 {
-	static const char want[] = "gui";
+	int wl = (int) strlen(want);
 	char b[64], ch;
 	int fd = open("/etc/group", O_RDONLY), n, i, col = 0, field = 0;
 	int match = 1, digits = 0;
@@ -817,14 +817,14 @@ int gui_gid(void)
 				match = 1;
 				gid = 0;
 			} else if (ch == ':') {
-				if (field == 0 && col != 3) match = 0;
+				if (field == 0 && col != wl) match = 0;
 				if (++field == 3 && match && digits > 0) {
 					close(fd);
 					return (int) gid;
 				}
 				col = 0;
 			} else if (field == 0) {
-				if (col >= 3 || ch != want[col]) match = 0;
+				if (col >= wl || ch != want[col]) match = 0;
 				col++;
 			} else if (field == 2 && match) {
 				if (ch < '0' || ch > '9' || gid > 30000) match = 0;
@@ -838,6 +838,43 @@ int gui_gid(void)
 	}
 	close(fd);
 	return field == 2 && match && digits > 0 ? (int) gid : -1;
+}
+
+int gui_gid(void)
+{
+	return group_gid("gui");
+}
+
+/* The Bluetooth keyboard on demand (the user's choice 2026-12-06): an app
+ * whose user is in group usb may type (Teklatua, Slides, Bad USB: the HID
+ * files).  With Settings > Bluetooth > keyboard, "ble hid" starts blehid
+ * for it; it ends with the app.  No radio while nothing types, and the
+ * stack is free for the other Bluetooth apps (S&B remote) meanwhile.  1:
+ * this app started it. */
+static int hid_up(const struct passwd *pw)
+{
+	int g = group_gid("usb"), st;
+	pid_t p;
+
+	if (g < 0 || pw->pw_gid != (gid_t) g) return 0;
+	if ((p = vfork()) == 0) {	/* the child only execs (R2c.2) */
+		execl("/bin/ble", "ble", "hid", (char *) 0);
+		_exit(127);
+	}
+	if (p < 0) return 0;
+	while (waitpid(p, &st, 0) < 0) ;
+	return WIFEXITED(st) && WEXITSTATUS(st) == 0;	/* blehid detached */
+}
+
+static void hid_down(int started)
+{
+	int k;
+
+	if (!started) return;
+	if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
+		(void) write(k, "k", 1);	/* blehid -k */
+		close(k);
+	}
 }
 
 /* The child's environment (R5.6b, K.2): the launcher's own, with
@@ -863,19 +900,13 @@ static void style_env(char **env)
 /* Run an app as its user and wait for it.  NULL, or a notice to show.
  * extra: one more argument, the file a window app asked to open in this
  * app (its "run" record, issue #413), or NULL. */
+static char *run_arg2(struct app *ap, char *extra, struct passwd *pw);
+
 static char *run_arg(struct app *ap, char *extra)
 {
-	char cmd[CMDMAX], *argv[MAXARGS + 1], *env[ENVMAX], *p;
 	struct passwd *pw;
-	int argc = 0, st, fg, gid;
-	pid_t pid;
-
-	strcpy(cmd, ap->cmd);
-	for (p = strtok(cmd, " "); p != NULL && argc < MAXARGS; p = strtok(NULL, " "))
-		argv[argc++] = p;
-	if (argc == 0) return NULL;
-	if (extra != NULL && argc < MAXARGS) argv[argc++] = extra;
-	argv[argc] = NULL;
+	char *r;
+	int hid;
 
 	if ((pw = getpwnam(ap->user)) == NULL) {
 		if (opt & (OPT_HINTS | OPT_STOCK)) return "unknown user";
@@ -886,6 +917,25 @@ static char *run_arg(struct app *ap, char *extra)
 		sleep(2);
 		return NULL;
 	}
+	hid = hid_up(pw);
+	r = run_arg2(ap, extra, pw);
+	hid_down(hid);
+	return r;
+}
+
+static char *run_arg2(struct app *ap, char *extra, struct passwd *pw)
+{
+	char cmd[CMDMAX], *argv[MAXARGS + 1], *env[ENVMAX], *p;
+	int argc = 0, st, fg, gid;
+	pid_t pid;
+
+	strcpy(cmd, ap->cmd);
+	for (p = strtok(cmd, " "); p != NULL && argc < MAXARGS; p = strtok(NULL, " "))
+		argv[argc++] = p;
+	if (argc == 0) return NULL;
+	if (extra != NULL && argc < MAXARGS) argv[argc++] = extra;
+	argv[argc] = NULL;
+
 	if (ap->cmd[0] == '=') {	/* a window app: the launcher draws */
 		char *note, *l, *f;
 

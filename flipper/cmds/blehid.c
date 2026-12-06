@@ -18,7 +18,10 @@
  *				the kernel's HID reports stay on USB
  *	blehid -k		stop the running one ("ble down" does too):
  *				one byte into its FIFO /tmp/blehid
- *	blehid -f N		forget the bonded host N (0, 1, ... as listed)
+ *	blehid -f N		forget the bonded host N (0, 1, ... as listed);
+ *				not running, it starts the stack with the
+ *				bonds, forgets, and ends (the keyboard runs on
+ *				demand: Settings > Bluetooth > Paired)
  *	blehid -f all		forget them all
  * The bonded hosts (address, type) are listed in /etc/flipper/bt.list,
  * one a line, after the start and every change (Settings > Bluetooth >
@@ -286,7 +289,10 @@ static int setup(const char *name)
 	p[2] = f[0]; p[3] = f[1]; p[4] = f[4]; p[5] = f[5]; p[6] = f[6]; p[7] = f[7];
 	if (step("address", 0xFC0C, p, 8, r, 0) < 0) return -1;
 	if (step("GATT init", 0xFD01, p, 0, r, 0) < 0) return -1;
-	p[0] = 0x01; p[1] = 0; p[2] = (unsigned char) l;	/* peripheral */
+	/* every role, as "ble up": the stack keeps the roles of its first
+	 * GAP init, and a central (S&B remote, ble beep) must be able to
+	 * scan and connect after the keyboard has run */
+	p[0] = 0x0F; p[1] = 0; p[2] = (unsigned char) l;
 	if (step("GAP init", 0xFC8A, p, 3, r, 6) < 0) return -1;
 	gap = (unsigned short) (r[0] | r[1] << 8);
 	appear = (unsigned short) (r[4] | r[5] << 8);
@@ -646,7 +652,7 @@ int main(int argc, char **argv)
 	unsigned char pk[84];
 	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
 	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	int test = 0, bg = 0, i = 1, r, t, st;
+	int test = 0, bg = 0, i = 1, r, t, st, forget_now = -1;
 	time_t last = 0, lastrssi = 0;
 	char c;
 
@@ -664,11 +670,16 @@ int main(int argc, char **argv)
 				(void) unlink(LIST);
 				return 0;
 			}
-			say("not running", (const char *) 0);
-			return 1;
+			if (c == 'k') {
+				say("not running", (const char *) 0);
+				return 1;
+			}
+			forget_now = c - '0';	/* below: start, forget, end */
+			argc = 1;
+		} else {
+			(void) write(t, &c, 1);
+			return 0;
 		}
-		(void) write(t, &c, 1);
-		return 0;
 	}
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-t") == 0) test = 1;
@@ -709,6 +720,11 @@ int main(int argc, char **argv)
 		    (const char *) 0);
 	tell();
 	list_bonds();
+	if (forget_now >= 0) {		/* -f N with no blehid running */
+		forget(forget_now);
+		quit();
+		return 0;
+	}
 	if (advertise() < 0) return 1;
 	for (;;) {
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
