@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's ear, 2026-12-06) **The `troll` alarm tune no longer plays a wrong note.** Its third phrase went A, E, A where the theme (In the Hall of the Mountain King, here in E minor) goes A, F, A. One note in the tune table of libapp (shared libfuri), so base 7.8. Manual: [Reminders and alarms](docs/manual/remind-alarm.md).
+
 ## 0.1.4 (2026-12-05): stock apps, Bluetooth, writing NFC and RFID cards, encrypted /home
 
 **A patch release.** Much of M2 and M3 is merged, but the device checks (#109) and the
