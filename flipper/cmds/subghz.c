@@ -233,6 +233,9 @@ static SubGhzReceiver *receiver(SubGhzEnvironment **env)
  * (subghz_worker.c). */
 #define RS_WORDS	1024		/* 2 halves of 512 edges: 4 KB */
 #define FILTER_US	30
+/* Longer than any protocol's carrier (Hormann's 12 ms start), shorter than
+ * the quiet between remotes' bursts and the noise's own silences. */
+#define SILENCE_US	15000
 
 static SubGhzReceiver *fl_rx;
 static bool fl_level;
@@ -318,10 +321,13 @@ static int rx_stream(int fd, SubGhzReceiver *rx)
 				 * level: the first level was read from the pin at
 				 * the start, which noise can get wrong (then every
 				 * level is the other one and most protocols read
-				 * nothing).  A silence of more than 4 ms is the
-				 * carrier off, a low level; if it came out high,
-				 * the phase is the other one. */
-				if (d > 4000 && lv) {
+				 * nothing).  A silence of more than SILENCE_US is
+				 * the carrier off, a low level; if it came out
+				 * high, the phase is the other one.  (It was 4 ms:
+				 * Allstar Firefly's 4 ms, Dooya's 4.8 ms, Somfy's
+				 * 9.4 ms and Hormann's 12 ms carrier then flipped
+				 * every level after them.) */
+				if (d > SILENCE_US && lv) {
 					lv = 0;
 					fl_dur = 0;
 					if (rx != NULL) subghz_receiver_reset(rx);

@@ -896,9 +896,9 @@ UL_DECODES_INVERTED = {"Linear": 10}
 # in the key file (seen on unlshd-093, 2026-11-28: these two rows said
 # "decoded nothing" while the reference had printed the right key).
 UL_RX_NAMES = {"Intertechno_V3": "Intertechno", "Phoenix_V2": "V2 Phoenix"}
-# The reference prints nothing for these whoever sends them (and reboots
-# when it sends them itself, UL_TX_CRASH): it cannot judge MINIX's signal.
-UL_RX_DEAF = ("Proteco", "Freezer")
+# The reference prints nothing for these whoever sends them: it does not
+# have them (UL_TX_CRASH), so it cannot judge MINIX's signal.
+UL_RX_DEAF = ()
 
 
 def judge_sub(f, out, who, nothing):
@@ -907,8 +907,8 @@ def judge_sub(f, out, who, nothing):
 		else f["proto"]
 	if name not in out:
 		if who == "Unleashed" and f["proto"] in UL_RX_DEAF:
-			return "BLOCKED", ("Unleashed unlshd-093 decodes no %s at all "
-				"(and reboots sending it): no judge for MINIX's signal"
+			return "BLOCKED", ("Unleashed has no %s (newer than its "
+				"build): no judge for MINIX's signal"
 				% f["proto"])
 		return nothing
 	if who == "Unleashed" and f["proto"] in UL_DECODES_INVERTED:
@@ -949,16 +949,18 @@ SUB_REPEAT = 10
 # (or a burst that comes before it listens) misses it.  So the file is sent
 # SUB_SENDS times in a row inside the window.
 SUB_SENDS = 4
-# Unleashed unlshd-093 says "Error transmitter" and then reboots (its USB
-# port goes away) on tx_from_file with these files.
-UL_TX_CRASH = {"Proteco": "Unleashed unlshd-093 reboots on tx_from_file of this file (its own bug)", "Freezer": "Unleashed unlshd-093 reboots on tx_from_file "
-	"of this file (its own bug)",
-	# #383, 2026-12-01: MINIX recorded the reference's Dooya and replayed it;
-	# the reference decodes MINIX's own Dooya but not the replay of its own
-	# transmission (levels inverted, no 4.8 ms start pulse), while the same
-	# replay chain gives back its Princeton: its transmitter is at fault.
-	"Dooya": "Unleashed unlshd-093 sends a Dooya frame that its own decoder "
-	"does not take either (replay test, #383): no judge for MINIX's receiver"}
+# Protocols the reference's firmware does not have: it reboots on their
+# tx_from_file ("Error transmitter") and decodes none of them, so it can
+# judge neither direction.  Empty since the reference runs unlshd-097
+# (2026-12-06): unlshd-093 (built 2026-09-12) lacked Doorbell32, Freezer
+# and Proteco, which Unleashed added later; they were listed here as its
+# own bug until then.  With 097 all three pass both ways.
+UL_TX_CRASH = {p: "Unleashed has no %s (newer than its build): it reboots "
+	"on tx_from_file of the file" % p for p in ()}
+# (Dooya was here until 2026-12-06, blamed on the reference's transmitter in
+# #383: the inverted levels and the lost 4.8 ms start pulse were MINIX's own
+# receiver, which took any carrier longer than 4 ms for a wrong phase.  With
+# that fixed, Dooya passes both ways.)
 
 
 def subghz_decode_u2m(ul, mx, opt, f):
