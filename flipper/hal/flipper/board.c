@@ -4404,7 +4404,8 @@ struct cpu2_map {
 				 * bit 1: the flash activity control was
 				 * set (c2_flash_ctl); bit 2: the bonds are
 				 * kept in SRAM2 (SHCI_C2_Config, #540);
-				 * bits 8-15: BLE HID, bit 8+k: report k's
+				 * bit 4: CPU2's system events are given
+				 * back (c2_sys_take); bits 8-15: BLE HID, bit 8+k: report k's
 				 * notifications are on and a host is
 				 * connected (blehid says so) */
 	uint16_t bh_svc;	/* BLE HID (#540): the HID service's handle, */
@@ -4511,10 +4512,6 @@ int hal_cpu2_start(void)
 	return 0;
 }
 
-/* The ready event's SysStatus, 0x100 added, once the BLE stack runs and
- * c2_sys_take() frees the system queue; 0 before. */
-static unsigned c2_sysst;
-
 /* -1: not started; 0: started, no ready event yet; 1: ready, v[] =
  * FUS version, stack version, InfoStack, the ready event's SysStatus
  * (0 the wireless stack runs, 1 FUS; 0xFF unknown). */
@@ -4530,12 +4527,13 @@ int hal_cpu2_info(uint32_t v[4])
 		v[2] = m->ref[3];		/* sp */
 		return 2;
 	}
-	if (c2_sysst != 0) {		/* the BLE stack ran: c2_sys_take() has
-					 * given its events back, ready too */
+	if (m->ble_up & 0x10u) {	/* c2_sys_take() gave the system
+					 * events back, the ready one too: it
+					 * was the wireless stack's (status 0) */
 		v[0] = m->devinfo[1];
 		v[1] = m->devinfo[4];
 		v[2] = m->devinfo[6];
-		v[3] = c2_sysst & 0xFFu;
+		v[3] = 0;
 		return 1;
 	}
 	/* the ready event: IPCC channel 2 flagged, or (once hal_cpu2_shci
@@ -4691,7 +4689,7 @@ static void c2_sys_take(void)
 	unsigned k;
 
 	if (!(cpu2.ble_up & 1) || !(IPCC->C2TOC1SR & (1u << 1))) return;
-	c2_sysst = 0x100u;	/* the stack's ready event said 0, or no BLE */
+	cpu2.ble_up |= 0x10u;	/* bit 4: the ready event (status 0) taken */
 	for (k = 0; k < 16 && q->next != C2_ADDR(q); k++) {
 		e = (struct cpu2_list *) q->next;
 		q->next = e->next;
