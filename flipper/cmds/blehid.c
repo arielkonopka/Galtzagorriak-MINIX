@@ -117,6 +117,8 @@ static short alertpid;				/* the alert that rings, or 0 */
 static unsigned char nvm[NVMLEN];	/* .bss: one copy (bsscheck: <= 4 KB) */
 static int save_due;			/* when to save the bonds, 0: no */
 static int ccc_due;			/* when to read the host's CCCDs */
+static char jigwait;			/* 'j': end when the jiggler ends */
+static time_t jigt;
 /* The card's bonds may be written: the stack has them (loaded now, or at
  * boot by "blehid -L": it reports bonded hosts), or the card has none.  A
  * stack started without them must not overwrite the card's copy (it did,
@@ -905,6 +907,17 @@ int main(int argc, char **argv)
 	}
 	for (;;) {
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
+		if (jigwait && time((time_t *) 0) - jigt >= 2) {
+			int k;
+
+			jigt = time((time_t *) 0);
+			if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0)
+				close(k);	/* it still runs */
+			else {
+				quit();
+				return 0;
+			}
+		}
 		if (ccc_due && ++ccc_due > 4) {		/* ~1 s after encryption */
 			ccc_due = 0;
 			read_cccd();
@@ -919,6 +932,7 @@ int main(int argc, char **argv)
 				quit();
 				return 0;
 			}
+			if (c == 'j') jigwait = 1;	/* the launcher */
 			if (c == 'a') forget(-1);
 			else if (c >= '0' && c <= '7') forget(c - '0');
 		}

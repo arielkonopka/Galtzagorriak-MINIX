@@ -852,12 +852,34 @@ int gui_gid(void)
  * with the app.  No radio while nothing types, and the stack is free for
  * the other Bluetooth apps (S&B remote) meanwhile.  0: not such an app;
  * else 2, and 1 added when this app started blehid. */
+/* The jiggler runs (its FIFO has a reader): it goes on after Teklatua. */
+static int jiggling(void)
+{
+	int k;
+
+	if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) < 0) return 0;
+	close(k);
+	return 1;
+}
+
+/* Reports go the kernel's own way again (Teklatua's Via is its own). */
+static void via_auto(void)
+{
+	int k, v = HID_VIA_AUTO;
+
+	if ((k = open("/dev/hidkbd", O_WRONLY)) >= 0) {
+		(void) ioctl(k, HIDIOCSVIA, &v);
+		close(k);
+	}
+}
+
 static int hid_up(const struct passwd *pw)
 {
 	int g = group_gid("usb"), st;
 	pid_t p;
 
 	if (g < 0 || pw->pw_gid != (gid_t) g) return 0;
+	if (!jiggling()) via_auto();	/* a way left by a jiggler that ended */
 	if ((p = vfork()) == 0) {	/* the child only execs (R2c.2) */
 		execl("/bin/ble", "ble", "hid", (char *) 0);
 		_exit(127);
@@ -867,19 +889,19 @@ static int hid_up(const struct passwd *pw)
 	return 2 | (WIFEXITED(st) && WEXITSTATUS(st) == 0);	/* detached */
 }
 
+/* After the app: the way and the keyboard as before it, unless the
+ * jiggler it started goes on (the user, 2026-12-06): then both stay, and
+ * blehid ends when the jiggler does ('j'). */
 static void hid_down(int h)
 {
-	int k, v = HID_VIA_AUTO;
+	int k, j;
 
 	if (!(h & 2)) return;
-	/* the way the app chose (Teklatua's Via) is not left to the next */
-	if ((k = open("/dev/hidkbd", O_WRONLY)) >= 0) {
-		(void) ioctl(k, HIDIOCSVIA, &v);
-		close(k);
-	}
+	j = jiggling();
+	if (!j) via_auto();
 	if (!(h & 1)) return;
 	if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
-		(void) write(k, "k", 1);	/* blehid -k */
+		(void) write(k, j ? "j" : "k", 1);	/* blehid -k */
 		close(k);
 	}
 }
