@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing.
 
@@ -94,6 +94,35 @@ The maths is a library (`src/lib/chaos`: whole numbers only, no floating point) 
 butterfly, the logistic map has period 1, 2, 4 and 3 at the known values of r, and life, computed
 a whole row at a time on 64-bit words, equals a plain neighbour count for 60 generations of every
 start. The app (`kaosui`) only draws it and reads the buttons.
+
+## Hegan
+
+**Hegan** (Basque for "in flight") is a cave flyer, in the `Games/` folder. A small jet sits at the
+left of the screen and the cave scrolls past it. Gravity pulls the ship down; **hold Up or OK** to
+fire the engine and climb. Touch a wall and the flight is over (**ERORI DA!**, "it fell"); **OK**
+flies again, **Back** leaves.
+
+| Button | Does |
+|---|---|
+| Up or OK (held) | the engine: a push up, and a pixel of flame behind the ship |
+| Back | leave the game |
+
+The screen is the black title bar (the name and your score), the cave as two thick lines, and the
+bottom line with the keys and the **fuel gauge**. The engine burns fuel while it fires and the tank
+lasts about 12 seconds of full thrust, so let the ship fall and glide when you can. Rings lie in the
+cave: fly through one and the tank gains a third. The cave leans and bends, and the farther you fly
+the narrower it gets (from 34 rows down to 17) and the faster it goes (a tick of 50 ms down to
+28 ms). The score is the distance (one point for each 8 ticks) and 10 for every ring.
+
+Example: the cave ahead dips and a ring hangs low in it. Let go of **Up**, let the ship sink along
+the slope, take the ring, and press **Up** again before the floor rises.
+
+Hegan is about 2 KB of program on the card (loaded into RAM only while it runs) and 2 KB of RAM
+with the frame buffer; the cave is 384 bytes. Nothing is saved: no files, no flash writes, no
+high-score list. The rules are a small library (`src/lib/hegan`) with host unit tests
+(`flipper/tests/hegan`, among them an autopilot that has to fly 12000 ticks through 300 different
+caves, so none of them is too narrow to fly), and the app (`heganui`) only draws and reads the
+buttons.
 
 ## Sprites for game makers
 

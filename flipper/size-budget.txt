@@ -70,4 +70,6 @@ gzupdate   14592
 # read-back, the jiggler hand-over), ble (hid, hid end: the logic moved
 # out of the launcher's base flash), Teklatua's Via row; the launcher
 # -0.2 KB.  XIP flash, card programs.
-total      765952
+# 2026-12-06 (Hegan, the cave flyer): 765952 -> 769536 (CI measured +3.8 KB):
+# heganui 2.1 KB of text, gui.c's 1.8 KB of data.  A card program, XIP flash.
+total      769536
