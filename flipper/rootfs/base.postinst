@@ -104,6 +104,13 @@ Kaosa:nobody:@game:/bin/kaosui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.
 	rm -f /etc/apps.new
 	grep '^Kaosa:' /etc/apps >/dev/null && echo "base: the launcher now has Kaosa"
 }
+# Hegan (the cave flyer) goes into the Games folder, after Kaosa.
+test -f /etc/apps && grep '^Hegan:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Kaosa:nobody:/a\
+Hegan:nobody:@game:/bin/heganui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Hegan:' /etc/apps >/dev/null && echo "base: the launcher now has Hegan"
+}
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^\[Tools:/a\
