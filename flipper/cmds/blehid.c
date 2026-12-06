@@ -238,6 +238,9 @@ static int step(const char *what, unsigned op, const unsigned char *p,
 	if (st == 0) return 0;
 	if (st < 0) say(what, ": no answer");
 	else hex(what, (unsigned) st);
+	/* started by the launcher (-d), nobody sees the above: the log does */
+	cardlog3("blehid", what, st < 0 ? ": no answer" : ": refused",
+		 (const char *) 0);
 	return -1;
 }
 
@@ -283,8 +286,20 @@ static int setup(const char *name)
 {
 	unsigned char p[48], r[8], f[8];
 	unsigned short gap, appear;
-	int l = (int) strlen(name), i;
+	int l = (int) strlen(name), i, q;
 
+	/* what an earlier user of the stack left in the queue (the
+	 * disconnection after its end, 2026-12-06: a second start in a row
+	 * failed) is not ours: dropped, so cmd() does not act on it */
+	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
+		if (read(fd, p, sizeof p) >= 0) {
+			q = 0;
+			continue;
+		}
+		if (errno != EAGAIN) break;
+		q++;
+		nap(20);
+	}
 	if (step("reset", 0x0C03, p, 0, r, 0) < 0) return -1;
 	/* the public address, as ble up: the chip's unique number */
 	if ((i = open("/dev/mem", O_RDONLY)) < 0
@@ -657,7 +672,17 @@ static void quit(void)
 	if (conn != 0xFFFF) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
-		(void) cmd(0xFC93, p, 3, (unsigned char *) 0, 0);
+		if (cmd(0xFC93, p, 3, (unsigned char *) 0, 0) == 0) {
+			unsigned char e[84];
+			int t, r;
+
+			/* its end, so it is not left to the next user */
+			for (t = 0; t < 50; t++) {
+				if ((r = (int) read(fd, e, sizeof e)) >= 3
+				    && e[1] == 0x05) break;
+				if (r < 0) nap(20);
+			}
+		}
 		conn = 0xFFFF;
 	}
 	notif = 0;
@@ -738,7 +763,10 @@ int main(int argc, char **argv)
 		}
 		nap(50);
 	}
-	if (setup(advname) < 0) return 1;
+	if (setup(advname) < 0) {
+		(void) unlink(FIFO);		/* not left to look as if it ran */
+		return 1;
+	}
 	if (rep[1] != rep[0] + 4 || rep[2] != rep[0] + 8)
 		say("report handles not 4 apart: the kernel's routing breaks",
 		    (const char *) 0);
