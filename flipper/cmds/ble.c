@@ -11,8 +11,8 @@
  *	ble boot	what /etc/rc runs, when /etc/ble.conf has
  *			"start=yes" (Settings > Bluetooth writes it; else
  *			nothing, and without opening /dev/ble): the bonds
- *			are put in place (blehid -L) and the stack starts
- *			with every GAP role but no advertising; the
+ *			are put in place and the stack is set up for the
+ *			keyboard but not advertising (blehid -S); the
  *			keyboard runs on demand (ble hid, below; the
  *			user's choice 2026-12-06: no radio while no app
  *			types, the stack free for other apps, and no
@@ -437,16 +437,20 @@ int main(int argc, char **argv)
 			pid_t pid;
 			int st;
 
-			/* the bonds go to SRAM2 before the stack starts, so
-			 * it has them when blehid comes later */
+			/* blehid -S: the bonds to SRAM2 before the stack
+			 * starts, then the stack set up once (every GAP role,
+			 * the keyboard's services) and not advertising: a
+			 * later blehid starts without a reset, and other
+			 * apps (sbctl) may scan */
+			(void) unlink("/tmp/blehid.gatt");
 			if ((pid = vfork()) == 0) {
-				execl("/bin/blehid", "blehid", "-L", (char *) 0);
-				execl("/usr/bin/blehid", "blehid", "-L", (char *) 0);
+				execl("/bin/blehid", "blehid", "-S", nm, (char *) 0);
+				execl("/usr/bin/blehid", "blehid", "-S", nm, (char *) 0);
 				_exit(1);
 			}
-			if (pid > 0) (void) waitpid(pid, &st, 0);
-			/* then the stack with every GAP role and no
-			 * advertising: other apps (sbctl) may scan */
+			if (pid > 0 && waitpid(pid, &st, 0) == pid
+			    && WIFEXITED(st) && WEXITSTATUS(st) == 0) return 0;
+			/* no blehid: the stack alone */
 			if (openble() != 0) return 0;
 			noadv = 1;
 			return up((char *) 0, (char *) 0);
@@ -469,7 +473,10 @@ int main(int argc, char **argv)
 		return 2;
 	}
 	if (openble() != 0) return 1;
-	if (argv[1][0] == 'u') return up(argc == 3 ? argv[2] : (char *) 0, ims);
+	if (argv[1][0] == 'u') {	/* a reset: blehid's setup is gone */
+		(void) unlink("/tmp/blehid.gatt");
+		return up(argc == 3 ? argv[2] : (char *) 0, ims);
+	}
 	if (argv[1][0] == 'b') {
 		t = argc == 4 ? atoi(argv[3]) : 3;
 		return beep(argc >= 3 ? argv[2] : "iTAG",

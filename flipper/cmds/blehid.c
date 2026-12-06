@@ -16,6 +16,11 @@
  *				hid=yes: Settings > Bluetooth > keyboard)
  *		-l		the phone leash (below) without the keyboard:
  *				the kernel's HID reports stay on USB
+ *	blehid -S [NAME]	the bonds into SRAM2, then the stack set up as
+ *				below but not advertising, and end: "ble boot"
+ *				does it with Bluetooth on; a later blehid then
+ *				finds the setup (/tmp/blehid.gatt) and starts
+ *				without resetting the stack
  *	blehid -L		only put the bonds of the card into SRAM2 for
  *				the stack's start, then end: "ble boot" does
  *				it with the keyboard on demand, so the stack
@@ -105,6 +110,7 @@ static short alertpid;				/* the alert that rings, or 0 */
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
 #define LIST	"/etc/flipper/bt.list"
+#define GATTF	"/tmp/blehid.gatt"	/* the handles of this boot's setup */
 #define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
 #define NVMLEN	(507 * 4)
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
@@ -283,15 +289,14 @@ static int update(unsigned short s, unsigned short c, const unsigned char *v,
 	return 0;
 }
 
-static int setup(const char *name)
+/* What an earlier user of the stack left in the queue (the disconnection
+ * after its end, 2026-12-06: a second start in a row failed) is not ours:
+ * dropped, so cmd() does not act on it. */
+static void drain(void)
 {
-	unsigned char p[48], r[8], f[8];
-	unsigned short gap, appear;
-	int l = (int) strlen(name), i, q;
+	unsigned char p[84];
+	int i, q;
 
-	/* what an earlier user of the stack left in the queue (the
-	 * disconnection after its end, 2026-12-06: a second start in a row
-	 * failed) is not ours: dropped, so cmd() does not act on it */
 	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
 		if (read(fd, p, sizeof p) >= 0) {
 			q = 0;
@@ -301,6 +306,59 @@ static int setup(const char *name)
 		q++;
 		nap(20);
 	}
+}
+
+/* The handles of the setup, kept for the next start in this boot: the
+ * stack keeps its GATT database, and a start without the reset finds it.
+ * The reset of a stack that had run (and had a host) left CPU2 taking no
+ * command after it, now and then (2026-12-06, three times: "address: no
+ * answer" right after "reset"; only a restart helped).  "ble boot" and
+ * "ble up" remove the file: they reset the stack. */
+static void gatt_save(void)
+{
+	unsigned short h[7];
+	int k;
+
+	h[0] = 0x4748; h[1] = svc; h[2] = rep[0]; h[3] = rep[1]; h[4] = rep[2];
+	h[5] = batsvc; h[6] = batch;
+	if ((k = open(GATTF, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0) return;
+	(void) write(k, (char *) h, sizeof h);
+	close(k);
+}
+
+static int gatt_load(void)
+{
+	unsigned short h[7];
+	int k, n, i;
+
+	if ((k = open(GATTF, O_RDONLY)) < 0) return -1;
+	n = (int) read(k, (char *) h, sizeof h);
+	close(k);
+	if (n != (int) sizeof h || h[0] != 0x4748 || h[1] == 0) return -1;
+	{	/* still this boot's: the stack has the HID service there (a
+		 * file left from an earlier boot, /tmp is kept) */
+		unsigned char p[6], r[8];
+
+		p[0] = (unsigned char) h[1]; p[1] = (unsigned char) (h[1] >> 8);
+		p[2] = 0; p[3] = 0; p[4] = 8; p[5] = 0;
+		if (cmd(0xFD2A, p, 6, r, (int) sizeof r) != 0
+		    || r[2] != 2 || r[4] != 0x12 || r[5] != 0x18) return -1;
+	}
+	svc = h[1];
+	for (i = 0; i < 3; i++) {
+		rep[i] = h[2 + i];
+		cccd[i] = (unsigned short) (rep[i] + 2);
+	}
+	batsvc = h[5]; batch = h[6];
+	return 0;
+}
+
+static int setup(const char *name)
+{
+	unsigned char p[48], r[8], f[8];
+	unsigned short gap, appear;
+	int l = (int) strlen(name), i;
+
 	if (step("reset", 0x0C03, p, 0, r, 0) < 0) return -1;
 	/* the public address, as ble up: the chip's unique number */
 	if ((i = open("/dev/mem", O_RDONLY)) < 0
@@ -701,7 +759,7 @@ int main(int argc, char **argv)
 	unsigned char pk[84];
 	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
 	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	int test = 0, bg = 0, i = 1, r, t, st, forget_now = -1;
+	int test = 0, bg = 0, i = 1, r, t, st, forget_now = -1, setonly = 0;
 	time_t last = 0, lastrssi = 0;
 	char c;
 
@@ -738,10 +796,11 @@ int main(int argc, char **argv)
 		if (strcmp(argv[i], "-t") == 0) test = 1;
 		else if (strcmp(argv[i], "-d") == 0) bg = 1;
 		else if (strcmp(argv[i], "-l") == 0) leashon = 2;
+		else if (strcmp(argv[i], "-S") == 0) setonly = 1;
 		else break;
 	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [-d] [-l] [NAME] | -L | -k | -f N|all", (const char *) 0);
+		say("usage: blehid [-t] [-d] [-l] [NAME] | -S [NAME] | -L | -k | -f N|all", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -758,7 +817,7 @@ int main(int argc, char **argv)
 			if (t > 2) close(t);
 		}
 	}
-	if (own_fifo() < 0) return 1;
+	if (!setonly && own_fifo() < 0) return 1;
 	conf_interval();
 	load_keys();
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
@@ -770,9 +829,19 @@ int main(int argc, char **argv)
 		}
 		nap(50);
 	}
-	if (setup(advname) < 0) {
-		(void) unlink(FIFO);		/* not left to look as if it ran */
+	drain();
+	if (setonly) (void) unlink(GATTF);
+	if (!setonly && gatt_load() == 0)
+		say("set up at boot: no reset", (const char *) 0);
+	else if (setup(advname) < 0) {
+		if (!setonly) (void) unlink(FIFO);	/* not left to look
+							 * as if it ran */
 		return 1;
+	} else
+		gatt_save();
+	if (setonly) {			/* "ble boot": the stack ready, quiet */
+		tell();
+		return 0;
 	}
 	if (rep[1] != rep[0] + 4 || rep[2] != rep[0] + 8)
 		say("report handles not 4 apart: the kernel's routing breaks",
