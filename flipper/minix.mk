@@ -465,6 +465,9 @@ GUIAPPS	+= leizeaui
 # Kaosa: Lorenz attractor, logistic map and game of life (gui/kaosui.c over
 # src/lib/chaos, host-tested integer maths).
 GUIAPPS	+= kaosui
+# Hegan, an original cave flyer (gui/heganui.c over src/lib/hegan, host-tested
+# rules).
+GUIAPPS	+= heganui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -597,6 +600,8 @@ CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
 			# buffer, which are bss: no malloc, no stdio
 CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
+CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
+			# rest is stack
 CHMEM_kaosui := 2560	# one union of about 0.4 KB (.bss) and gui.c's frame buffer
 			# (bss); the rest is stack (a 64-bit logistic column, life's
 			# 24-row scratch)
@@ -872,6 +877,14 @@ $(MB)/cmd/gui/kaosui.o: gui/kaosui.c gui/gui.h $(CHAOS_DIR)/chaoscore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(CHAOS_DIR) -MMD -MP -c $< -o $@
 OBJS_kaosui += $(MB)/chaos/chaoscore.o
+HEGAN_DIR := $(MROOT)/src/lib/hegan
+$(MB)/hegan/hegancore.o: $(HEGAN_DIR)/hegancore.c $(HEGAN_DIR)/hegancore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(HEGAN_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/heganui.o: gui/heganui.c gui/gui.h $(HEGAN_DIR)/hegancore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(HEGAN_DIR) -MMD -MP -c $< -o $@
+OBJS_heganui += $(MB)/hegan/hegancore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1736,7 +1749,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.10
+BASE_VER := 7.11
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
