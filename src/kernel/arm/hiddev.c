@@ -144,6 +144,7 @@ message *m_ptr;
 
   switch (m_ptr->TTY_REQUEST) {
   case HIDIOCSTATE: case HIDIOCSPERSONA: case HIDIOCFAKE: case HIDIOCLINE:
+  case HIDIOCSVIA:
 	break;
   default:
 	return(ENOTTY);
@@ -166,6 +167,14 @@ message *m_ptr;
 	hid_hold = v == HIDP_NONE ? 0 : m_ptr->PROC_NR + 1;
 	lock();
 	hid_fl |= HF_STATE;
+	unlock();
+	return(OK);
+  case HIDIOCSVIA:
+	phys_copy(user, vir2phys(&v), (phys_bytes) sizeof(int));
+	if (v < HID_VIA_AUTO || v > HID_VIA_BLE) return(EINVAL);
+	hal_hid_via((unsigned) v);
+	lock();
+	hid_fl |= HF_STATE;		/* the state is another's now */
 	unlock();
 	return(OK);
   case HIDIOCFAKE:			/* QEMU: play the host */

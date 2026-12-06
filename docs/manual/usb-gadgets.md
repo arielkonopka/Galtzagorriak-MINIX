@@ -57,11 +57,15 @@ The tests (`M2`, and `nattest` for the apps to come) check these lines.
 ## Teklatua: the Flipper as keyboard and mouse
 
 **Teklatua** (Basque for keyboard) is on the launcher once the `usbrem` package is installed
-(`pkg install /lib/pkg/usbrem_1.0.tar`). It is a window app, so the desktop draws it and it
+(`pkg install /lib/pkg/usbrem_1.1.tar`). It is a window app, so the desktop draws it and it
 takes about 3 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
 one user in group `usb` that may write the HID files.
 
-The first row of every page is **Page**: Left/Right turn the pages.
+The first row of every page is **Page**: Left/Right turn the pages. The second is **Via**: `USB`
+or `Bluetooth`, the one way everything goes while Teklatua is open. It starts on `Bluetooth`
+when a Bluetooth host is connected already, or when Bluetooth is on (Settings) and no USB cable
+is in; else on `USB`. With Bluetooth on, opening Teklatua starts the Bluetooth keyboard
+([Radio](radio.md)); pair the computer or phone with it while Teklatua is open.
 
 | Page | What it does |
 |---|---|
@@ -70,12 +74,13 @@ The first row of every page is **Page**: Left/Right turn the pages.
 | **Media** | Volume +, Volume −, Mute, Play/Pause, Next track, Previous track |
 | **Mouse** | **Mouse pad** opens the pad: the arrows move the pointer (faster the longer you hold them: 1, 2, 4, then 8 pixels a step), **OK** clicks, **OK held** half a second clicks the right button, **Back held with Up/Down** turns the wheel. **Back alone** leaves the pad |
 | **Clicker** | clicks by itself, **Rate** 1–50 clicks a second with the **Button** you choose; **Start**/**Stop**. It clicks only while this page is open |
-| **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse. |
+| **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Start jiggle** again while one runs restarts it with the new settings (it takes a second or two). **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse; a phone takes that as activity, while **zero** keeps few hosts awake. Started with Via `Bluetooth`, the jiggler keeps the Bluetooth keyboard and that way after Teklatua is closed, until it stops. |
 | **Slides** | **Presenter pad** turns the Flipper into a presentation remote: **Up** the next slide, **Down** the previous one, **Left**/**Right** volume down/up, **OK** starts the show (F5) and then pauses and resumes it (B, black screen), **OK twice** stops it (Esc). Back leaves the pad. The launcher's own **Slides** entry opens the pad at once. |
 
-The last line of each page tells what the USB side is doing: `USB: ready`, `USB: no cable`,
+The last line of each page tells what the chosen way is doing: `USB: ready`, `USB: no cable`,
 `USB: waiting for the host`, `USB: host asleep`, `USB busy: another persona` (the canary or a
-reader mode holds the port) or `No access (group usb)`. Settings are not saved: Teklatua starts
+reader mode holds the port) or `No access (group usb)`; for Bluetooth `Bluetooth: ready` (a
+host is connected and listens), `Bluetooth: waiting for the host` or `Bluetooth: off (Settings)`. Settings are not saved: Teklatua starts
 with the defaults (en-US, 10 clicks/s, 30 s) every time, and writes nothing to the card or flash.
 
 ## `jiggle`: keep the computer awake

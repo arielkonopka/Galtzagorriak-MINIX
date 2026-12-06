@@ -4404,7 +4404,8 @@ struct cpu2_map {
 				 * bit 1: the flash activity control was
 				 * set (c2_flash_ctl); bit 2: the bonds are
 				 * kept in SRAM2 (SHCI_C2_Config, #540);
-				 * bits 8-15: BLE HID, bit 8+k: report k's
+				 * bit 4: CPU2's system events are given
+				 * back (c2_sys_take); bits 8-15: BLE HID, bit 8+k: report k's
 				 * notifications are on and a host is
 				 * connected (blehid says so) */
 	uint16_t bh_svc;	/* BLE HID (#540): the HID service's handle, */
@@ -4525,6 +4526,15 @@ int hal_cpu2_info(uint32_t v[4])
 		v[1] = m->ref[2];		/* lr */
 		v[2] = m->ref[3];		/* sp */
 		return 2;
+	}
+	if (m->ble_up & 0x10u) {	/* c2_sys_take() gave the system
+					 * events back, the ready one too: it
+					 * was the wireless stack's (status 0) */
+		v[0] = m->devinfo[1];
+		v[1] = m->devinfo[4];
+		v[2] = m->devinfo[6];
+		v[3] = 0;
+		return 1;
 	}
 	/* the ready event: IPCC channel 2 flagged, or (once hal_cpu2_shci
 	 * has acknowledged the flag) still in the system event queue */
@@ -4664,6 +4674,31 @@ static void c2_evt_done(uint32_t e)
 	IPCC->C1SCR = 1u << (16 + 3);
 }
 
+/* CPU2's system events once the BLE stack runs (ST's HW_IPCC_SYS_EvtNot,
+ * TL_MM_EvtDone): every event on the system queue given back, the flag
+ * cleared.  The config of #540 asks for "BLE NVM RAM update" (0x9203)
+ * whenever the bonds change, and nothing took them: the flag stayed up,
+ * the buffers were not returned, and after a few connections CPU2 took no
+ * command any more (blehid "reset: no answer", IPCC 0x200201, 2026-12-06;
+ * only a restart helped).  The ready event is remembered first, as
+ * hal_cpu2_info reads it there.  Called where /dev/ble is used. */
+static void c2_sys_take(void)
+{
+	struct cpu2_map *m = &cpu2;
+	struct cpu2_list *q = &m->sys_q, *e;
+	unsigned k;
+
+	if (!(cpu2.ble_up & 1) || !(IPCC->C2TOC1SR & (1u << 1))) return;
+	cpu2.ble_up |= 0x10u;	/* bit 4: the ready event (status 0) taken */
+	for (k = 0; k < 16 && q->next != C2_ADDR(q); k++) {
+		e = (struct cpu2_list *) q->next;
+		q->next = e->next;
+		((struct cpu2_list *) e->next)->prev = C2_ADDR(q);
+		c2_evt_done(C2_ADDR(e));
+	}
+	IPCC->C1SCR = 1u << 1;			/* events taken */
+}
+
 /* A BLE command (HCI, or ST's ACI) to the wireless stack, T30b: type 0x01,
  * opcode, length, parameters in the command buffer, IPCC channel 1
  * flagged; the answer is an event on the BLE queue (0x0E command complete
@@ -4723,6 +4758,7 @@ static int c2_hci(unsigned op, const uint8_t *par, unsigned plen,
 	int r = -2;
 
 	if (hal_cpu2_info(v) != 1 || v[3] != 0 || plen > 255) return -1;
+	c2_sys_take();
 	if (IPCC->C1TOC2SR & (1u << 1 | 1u << 0)) return -2;
 	for (i = 0; i < 8; i++) c[i] = 0;
 	c[8] = 0x01;
@@ -4791,6 +4827,7 @@ int hal_cpu2_evt(uint8_t *b, unsigned max)
 	unsigned i, len;
 
 	if (!(PWR->CR4 & PWR_CR4_C2BOOT) || max < 2) return 0;
+	c2_sys_take();
 	if (a[0] != 0) {
 		len = a[0];
 		for (i = 0; i < len && i < max; i++) b[i] = a[1 + i];

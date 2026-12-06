@@ -11,6 +11,7 @@ int hal_usb_peekc(void);
 #define HAL_HID_ATTACHED	0x01
 #define HAL_HID_CONFIGURED	0x02
 #define HAL_HID_SUSPENDED	0x04
+#define HAL_HID_BLE		0x08
 #define HAL_HID_KBD		0
 #define HAL_HID_MOUSE		1
 #define HAL_HID_CONS		2
@@ -20,6 +21,7 @@ void hid_event(unsigned what);
 int hal_ble_hid_on(void);
 int hal_ble_hid_send(unsigned kind, const unsigned char *rep, unsigned n);
 uint32_t hal_hid_state(void);
+void hal_hid_via(unsigned via);
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 /* USB files on demand (#572) */
 int hal_usb_files(int on);

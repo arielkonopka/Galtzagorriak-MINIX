@@ -12,13 +12,25 @@
  *				keyboard's notifications, press Num Lock
  *				every 3 s
  *		-d		run in the background, quietly (what
- *				"ble boot" starts when /etc/ble.conf says
- *				hid=yes: Settings > Bluetooth > keyboard)
+ *				"ble hid" starts for an app that types,
+ *				and "ble boot" for the leash)
  *		-l		the phone leash (below) without the keyboard:
  *				the kernel's HID reports stay on USB
+ *	blehid -S [NAME]	the bonds into SRAM2, then the stack set up as
+ *				below but not advertising, and end: "ble boot"
+ *				does it with Bluetooth on; a later blehid then
+ *				finds the setup (/tmp/blehid.gatt) and starts
+ *				without resetting the stack
+ *	blehid -L		only put the bonds of the card into SRAM2 for
+ *				the stack's start, then end: "ble boot" does
+ *				it with the keyboard on demand, so the stack
+ *				has them whoever opens /dev/ble first
  *	blehid -k		stop the running one ("ble down" does too):
  *				one byte into its FIFO /tmp/blehid
- *	blehid -f N		forget the bonded host N (0, 1, ... as listed)
+ *	blehid -f N		forget the bonded host N (0, 1, ... as listed);
+ *				not running, it starts the stack with the
+ *				bonds, forgets, and ends (the keyboard runs on
+ *				demand: Settings > Bluetooth > Paired)
  *	blehid -f all		forget them all
  * The bonded hosts (address, type) are listed in /etc/flipper/bt.list,
  * one a line, after the start and every change (Settings > Bluetooth >
@@ -98,11 +110,21 @@ static short alertpid;				/* the alert that rings, or 0 */
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
 #define LIST	"/etc/flipper/bt.list"
+#define GATTF	"/tmp/blehid.gatt"	/* the handles of this boot's setup */
 #define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
 #define NVMLEN	(507 * 4)
 #define MAGIC	0x4B455953L		/* the marker after it: loaded */
 static unsigned char nvm[NVMLEN];	/* .bss: one copy (bsscheck: <= 4 KB) */
 static int save_due;			/* when to save the bonds, 0: no */
+static int ccc_due;			/* when to read the host's CCCDs */
+static char jigwait;			/* 'j': end when the jiggler ends */
+static time_t jigt;
+/* The card's bonds may be written: the stack has them (loaded now, or at
+ * boot by "blehid -L": it reports bonded hosts), or the card has none.  A
+ * stack started without them must not overwrite the card's copy (it did,
+ * 2026-12-06: ble up, then blehid, saved an empty list). */
+static char keys_ok;
+static char ready;		/* set up: a disconnection advertises again */
 
 static void say(const char *a, const char *b)
 {
@@ -226,6 +248,9 @@ static int step(const char *what, unsigned op, const unsigned char *p,
 	if (st == 0) return 0;
 	if (st < 0) say(what, ": no answer");
 	else hex(what, (unsigned) st);
+	/* started by the launcher (-d), nobody sees the above: the log does */
+	cardlog3("blehid", what, st < 0 ? ": no answer" : ": refused",
+		 (const char *) 0);
 	return -1;
 }
 
@@ -267,6 +292,70 @@ static int update(unsigned short s, unsigned short c, const unsigned char *v,
 	return 0;
 }
 
+/* What an earlier user of the stack left in the queue (the disconnection
+ * after its end, 2026-12-06: a second start in a row failed) is not ours:
+ * dropped, so cmd() does not act on it. */
+static void drain(void)
+{
+	unsigned char p[84];
+	int i, q;
+
+	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
+		if (read(fd, p, sizeof p) >= 0) {
+			q = 0;
+			continue;
+		}
+		if (errno != EAGAIN) break;
+		q++;
+		nap(20);
+	}
+}
+
+/* The handles of the setup, kept for the next start in this boot: the
+ * stack keeps its GATT database, and a start without the reset finds it.
+ * The reset of a stack that had run (and had a host) left CPU2 taking no
+ * command after it, now and then (2026-12-06, three times: "address: no
+ * answer" right after "reset"; only a restart helped).  "ble boot" and
+ * "ble up" remove the file: they reset the stack. */
+static void gatt_save(void)
+{
+	unsigned short h[7];
+	int k;
+
+	h[0] = 0x4748; h[1] = svc; h[2] = rep[0]; h[3] = rep[1]; h[4] = rep[2];
+	h[5] = batsvc; h[6] = batch;
+	if ((k = open(GATTF, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0) return;
+	(void) write(k, (char *) h, sizeof h);
+	close(k);
+}
+
+static int gatt_load(void)
+{
+	unsigned short h[7];
+	int k, n, i;
+
+	if ((k = open(GATTF, O_RDONLY)) < 0) return -1;
+	n = (int) read(k, (char *) h, sizeof h);
+	close(k);
+	if (n != (int) sizeof h || h[0] != 0x4748 || h[1] == 0) return -1;
+	{	/* still this boot's: the stack has the HID service there (a
+		 * file left from an earlier boot, /tmp is kept) */
+		unsigned char p[6], r[8];
+
+		p[0] = (unsigned char) h[1]; p[1] = (unsigned char) (h[1] >> 8);
+		p[2] = 0; p[3] = 0; p[4] = 8; p[5] = 0;
+		if (cmd(0xFD2A, p, 6, r, (int) sizeof r) != 0
+		    || r[2] != 2 || r[4] != 0x12 || r[5] != 0x18) return -1;
+	}
+	svc = h[1];
+	for (i = 0; i < 3; i++) {
+		rep[i] = h[2 + i];
+		cccd[i] = (unsigned short) (rep[i] + 2);
+	}
+	batsvc = h[5]; batch = h[6];
+	return 0;
+}
+
 static int setup(const char *name)
 {
 	unsigned char p[48], r[8], f[8];
@@ -286,7 +375,10 @@ static int setup(const char *name)
 	p[2] = f[0]; p[3] = f[1]; p[4] = f[4]; p[5] = f[5]; p[6] = f[6]; p[7] = f[7];
 	if (step("address", 0xFC0C, p, 8, r, 0) < 0) return -1;
 	if (step("GATT init", 0xFD01, p, 0, r, 0) < 0) return -1;
-	p[0] = 0x01; p[1] = 0; p[2] = (unsigned char) l;	/* peripheral */
+	/* every role, as "ble up": the stack keeps the roles of its first
+	 * GAP init, and a central (S&B remote, ble beep) must be able to
+	 * scan and connect after the keyboard has run */
+	p[0] = 0x0F; p[1] = 0; p[2] = (unsigned char) l;
 	if (step("GAP init", 0xFC8A, p, 3, r, 6) < 0) return -1;
 	gap = (unsigned short) (r[0] | r[1] << 8);
 	appear = (unsigned short) (r[4] | r[5] << 8);
@@ -461,11 +553,17 @@ static void handle_event(unsigned char *pk, int r)
 			ring("Phone out of range");
 		conn = 0xFFFF;
 		notif = 0;
-		tell();
-		(void) advertise();
+		if (ready) {	/* not while setting up: an earlier user's
+				 * link ending, before GAP is ready */
+			tell();
+			(void) advertise();
+		}
 	} else if (pk[1] == 0x08 && r >= 7) {
 		hex("encryption ", pk[6]);
-		if (pk[3] == 0 && pk[6] != 0) lsh_encrypted(&lsh);
+		if (pk[3] == 0 && pk[6] != 0) {
+			lsh_encrypted(&lsh);
+			ccc_due = 1;	/* a bonded host's CCCDs: read soon */
+		}
 	} else if (pk[1] == 0xFF && r >= 5) {
 		h = (unsigned) (pk[3] | pk[4] << 8);
 		if (h == 0x0C01 && r >= 11) {		/* attribute modified */
@@ -490,6 +588,47 @@ static void handle_event(unsigned char *pk, int r)
 	}
 }
 
+/* Which reports the host listens to, as the stack keeps it: a bonded
+ * host does not write its CCCDs again when it reconnects (the stack has
+ * them from the bond), so no "attribute modified" came and the kernel
+ * thought nobody listened (2026-12-06: the phone connected, the mouse
+ * stayed silent).  ACI_GATT_GET_ATTRIBUTE_VALUE, per connection. */
+static void read_cccd(void)
+{
+	unsigned char p[8], r[8];
+	unsigned char n = 0;
+	int i, st;
+
+	if (conn == 0xFFFF) return;
+	for (i = 0; i < 3; i++) {
+		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
+		p[2] = (unsigned char) cccd[i]; p[3] = (unsigned char) (cccd[i] >> 8);
+		p[4] = 0; p[5] = 0; p[6] = 2; p[7] = 0;
+		r[2] = r[4] = 0;
+		st = cmd(0xFD2B, p, 8, r, (int) sizeof r);
+		if (st != 0) {		/* BLE stack 1.20: unknown (0x01) */
+			p[0] = p[2]; p[1] = p[3];
+			p[2] = 0; p[3] = 0; p[4] = 2; p[5] = 0;
+			r[2] = r[4] = 0;
+			st = cmd(0xFD2A, p, 6, r, (int) sizeof r);
+		}
+		hex("CCCD read ", (unsigned) ((st & 0xFF) << 8 | r[4]));
+		if (st != 0) {
+			/* nothing to read it with: a bonded HID host keeps
+			 * its CCCDs (HOGP 1.0, 6.2: the device remembers
+			 * them), so all are taken as on */
+			n = 7;
+			break;
+		}
+		if (r[2] >= 1 && (r[4] & 1)) n |= (unsigned char) (1 << i);
+	}
+	if (n != notif) {
+		notif = n;
+		hex("notifications (kept) ", notif);
+		tell();
+	}
+}
+
 /* An input report as a notification: kind 0 keyboard, 1 mouse, 2 media */
 static int send(int kind, const unsigned char *r)
 {
@@ -504,15 +643,19 @@ static void load_keys(void)
 	int k, m;
 	long mark = MAGIC;
 
-	if ((k = open(KEYS, O_RDONLY)) < 0) return;
+	if ((k = open(KEYS, O_RDONLY)) < 0) {
+		keys_ok = 1;			/* none on the card */
+		return;
+	}
 	if (read(k, nvm, NVMLEN) != NVMLEN) { close(k); return; }
 	close(k);
 	if ((m = open("/dev/mem", O_WRONLY)) < 0) return;
 	if (lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
 	    && write(m, nvm, NVMLEN) == NVMLEN
-	    && write(m, (char *) &mark, 4) == 4)
+	    && write(m, (char *) &mark, 4) == 4) {
 		say("bonds loaded from ", KEYS);
-	else
+		keys_ok = 1;
+	} else
 		say("bonds not loaded (the stack runs already: restart)",
 		    (const char *) 0);
 	close(m);
@@ -538,6 +681,7 @@ static void save_keys(void)
 {
 	int m, k, n;
 
+	if (!keys_ok) return;		/* the card's copy is the one */
 	if ((m = open("/dev/mem", O_RDONLY)) < 0) return;
 	if (lseek(m, (off_t) NVM, SEEK_SET) == (off_t) -1
 	    || read(m, nvm, NVMLEN) != NVMLEN) { close(m); return; }
@@ -573,6 +717,12 @@ static void list_bonds(void)
 	if (cmd(0xFCA3, (unsigned char *) 0, 0, r, (int) sizeof r) != 0) return;
 	n = r[0] > 8 ? 8 : r[0];
 	nbonds = (unsigned char) n;
+	if (n > 0) keys_ok = 1;		/* the stack has bonds: from the card */
+	if (!keys_ok) {
+		say("the stack started without the card's bonds: they are kept"
+		    " (restart to use them)", (const char *) 0);
+		return;
+	}
 	if ((k = open(LIST ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	for (i = 0; i < n; i++) {
@@ -631,7 +781,17 @@ static void quit(void)
 	if (conn != 0xFFFF) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
-		(void) cmd(0xFC93, p, 3, (unsigned char *) 0, 0);
+		if (cmd(0xFC93, p, 3, (unsigned char *) 0, 0) == 0) {
+			unsigned char e[84];
+			int t, r;
+
+			/* its end, so it is not left to the next user */
+			for (t = 0; t < 50; t++) {
+				if ((r = (int) read(fd, e, sizeof e)) >= 3
+				    && e[1] == 0x05) break;
+				if (r < 0) nap(20);
+			}
+		}
 		conn = 0xFFFF;
 	}
 	notif = 0;
@@ -639,6 +799,7 @@ static void quit(void)
 	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);
 	save_keys();
 	(void) unlink(FIFO);
+	(void) unlink("/tmp/blehid.jig");	/* kept for the jiggler: no more */
 }
 
 int main(int argc, char **argv)
@@ -646,7 +807,7 @@ int main(int argc, char **argv)
 	unsigned char pk[84];
 	static const unsigned char nl[8] = { 0, 0, 0x53, 0, 0, 0, 0, 0 };
 	static const unsigned char up[8] = { 0, 0, 0, 0, 0, 0, 0, 0 };
-	int test = 0, bg = 0, i = 1, r, t, st;
+	int test = 0, bg = 0, i = 1, r, t, st, forget_now = -1, setonly = 0;
 	time_t last = 0, lastrssi = 0;
 	char c;
 
@@ -664,20 +825,30 @@ int main(int argc, char **argv)
 				(void) unlink(LIST);
 				return 0;
 			}
-			say("not running", (const char *) 0);
-			return 1;
+			if (c == 'k') {
+				say("not running", (const char *) 0);
+				return 1;
+			}
+			forget_now = c - '0';	/* below: start, forget, end */
+			argc = 1;
+		} else {
+			(void) write(t, &c, 1);
+			return 0;
 		}
-		(void) write(t, &c, 1);
+	}
+	if (argc == 2 && strcmp(argv[1], "-L") == 0) {
+		load_keys();
 		return 0;
 	}
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-t") == 0) test = 1;
 		else if (strcmp(argv[i], "-d") == 0) bg = 1;
 		else if (strcmp(argv[i], "-l") == 0) leashon = 2;
+		else if (strcmp(argv[i], "-S") == 0) setonly = 1;
 		else break;
 	}
 	if (argc > i + 1) {
-		say("usage: blehid [-t] [-d] [-l] [NAME] | -k | -f N|all", (const char *) 0);
+		say("usage: blehid [-t] [-d] [-l] [NAME] | -S [NAME] | -L | -k | -f N|all", (const char *) 0);
 		return 2;
 	}
 	advname = i < argc ? argv[i] : "Galtzagorriak MINIX";
@@ -688,40 +859,82 @@ int main(int argc, char **argv)
 	if (bg) {			/* the parent returns, the child goes on */
 		if ((t = fork()) < 0) return 1;
 		if (t > 0) return 0;
+		(void) setsid();	/* no hangup from the starter's end */
 		if ((t = open("/dev/null", O_RDWR)) >= 0) {
 			(void) dup2(t, 0); (void) dup2(t, 1); (void) dup2(t, 2);
 			if (t > 2) close(t);
 		}
 	}
-	if (own_fifo() < 0) return 1;
+	if (!setonly && own_fifo() < 0) return 1;
 	conf_interval();
 	load_keys();
 	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
 		if (errno != EAGAIN || t == 60) {
 			say("cannot open /dev/ble", (const char *) 0);
+			cardlog("blehid", "cannot open /dev/ble");
+			(void) unlink(FIFO);
 			return 1;
 		}
 		nap(50);
 	}
-	if (setup(advname) < 0) return 1;
+	drain();
+	if (setonly) (void) unlink(GATTF);
+	if (!setonly && gatt_load() == 0)
+		say("set up at boot: no reset", (const char *) 0);
+	else if (setup(advname) < 0) {
+		if (!setonly) (void) unlink(FIFO);	/* not left to look
+							 * as if it ran */
+		return 1;
+	} else
+		gatt_save();
+	if (setonly) {			/* "ble boot": the stack ready, quiet */
+		tell();
+		return 0;
+	}
 	if (rep[1] != rep[0] + 4 || rep[2] != rep[0] + 8)
 		say("report handles not 4 apart: the kernel's routing breaks",
 		    (const char *) 0);
 	tell();
 	list_bonds();
-	if (advertise() < 0) return 1;
+	if (forget_now >= 0) {		/* -f N with no blehid running */
+		forget(forget_now);
+		quit();
+		return 0;
+	}
+	ready = 1;
+	if (advertise() < 0) {
+		(void) unlink(FIFO);
+		return 1;
+	}
 	for (;;) {
 		if ((r = idle_event(pk, sizeof pk)) > 0) handle_event(pk, r);
+		if (jigwait && time((time_t *) 0) - jigt >= 2) {
+			int k;
+
+			jigt = time((time_t *) 0);
+			if ((k = open("/tmp/jiggle", O_WRONLY | O_NONBLOCK)) >= 0)
+				close(k);	/* it still runs */
+			else {
+				quit();
+				return 0;
+			}
+		}
+		if (ccc_due && ++ccc_due > 4) {		/* ~1 s after encryption */
+			ccc_due = 0;
+			read_cccd();
+		}
 		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
 			save_due = 0;
+			list_bonds();		/* first: it may set keys_ok */
 			save_keys();
-			list_bonds();
 		}
 		if (read(kfd, &c, 1) == 1) {		/* -k, -f */
 			if (c == 'k') {
 				quit();
 				return 0;
 			}
+			if (c == 'j') jigwait = 1;	/* the launcher */
+			if (c == 'u') jigwait = 0;	/* an app again */
 			if (c == 'a') forget(-1);
 			else if (c >= '0' && c <= '7') forget(c - '0');
 		}

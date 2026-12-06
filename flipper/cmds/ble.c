@@ -8,13 +8,29 @@
  *			/etc/ble.conf, else 1000 (stock's slow rate; 100
  *			draws about twice the battery of BLE off, 2026-11-29)
  *	ble down	stop advertising (and a running blehid)
- *	ble boot	what /etc/rc runs: "ble up" when /etc/ble.conf has
- *			"start=yes" (Settings > Bluetooth writes it), else
- *			nothing, and without opening /dev/ble; with
- *			"hid=yes" too it starts blehid in the background
- *			instead (the Flipper as a Bluetooth keyboard, #540);
- *			so it does with "leash=yes" (the phone leash, #550:
- *			blehid -l, a phone out of reach rings an alarm)
+ *	ble boot	what /etc/rc runs, when /etc/ble.conf has
+ *			"start=yes" (Settings > Bluetooth writes it; else
+ *			nothing, and without opening /dev/ble): the bonds
+ *			are put in place and the stack is set up for the
+ *			keyboard but not advertising (blehid -S); the
+ *			keyboard runs on demand (ble hid, below; the
+ *			user's choice 2026-12-06: no radio while no app
+ *			types, the stack free for other apps, and no
+ *			keyboard switch: Bluetooth on is enough); with
+ *			"leash=yes" (the phone leash, #550) it starts
+ *			blehid in the background, all the time instead
+ *			(blehid -d with "hid=yes", else -dl: the leash
+ *			without the keyboard, a phone out of reach rings)
+ *	ble hid		what the launcher runs before an app that may type
+ *			(its user is in group usb: Teklatua, Slides, Bad
+ *			USB): the HID way back to auto (unless a jiggler
+ *			runs), and with "start=yes" and no blehid running,
+ *			start "blehid -d NAME" (the Flipper as a
+ *			Bluetooth keyboard, #540), or take one kept for a
+ *			jiggler; exit 0 when the app has it, 1 when not
+ *	ble hid end [1]	after the app: the way back to auto unless a
+ *			jiggler runs; with 1 (the app had blehid) blehid
+ *			ends, or waits for the jiggler and ends with it
  *	ble status	start at boot, name and interval as set, and whether
  *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
@@ -36,6 +52,8 @@
  * Exit status: 0, 1 an error, 2 usage.
  */
 #include <sys/types.h>
+#include <sys/wait.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -43,12 +61,14 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <minix/hid.h>
 
 #define NAME_MAX_BLE	26
 #define ADV_MS		1000		/* the default advertising interval */
 static int fd;
-static int hidmode;			/* /etc/ble.conf: hid=yes */
+static int hidmode;			/* hid=yes: the leash's blehid types too */
 static int leashmode;			/* leash=yes: the phone leash */
+static int noadv;			/* up(): the roles only, no advertising */
 
 static void say(const char *s)
 {
@@ -177,6 +197,7 @@ static int up(const char *arg, const char *ims)
 	if (step("GATT", 0xFD01, p, 0) < 0) return 1;
 	p[0] = 0x0F; p[1] = 0; p[2] = (unsigned char) l;	/* every role */
 	if (step("GAP", 0xFC8A, p, 3) < 0) return 1;
+	if (noadv) return 0;
 	p[0] = 0;				/* connectable, undirected */
 	p[1] = (unsigned char) iv; p[2] = (unsigned char) (iv >> 8);
 	p[3] = p[1]; p[4] = p[2];		/* every ms milliseconds */
@@ -339,6 +360,32 @@ static int beep(const char *name, int secs)
 	return r;
 }
 
+#define HFIFO	"/tmp/blehid"
+#define HKEPT	"/tmp/blehid.jig"	/* blehid kept for the jiggler */
+#define JFIFO	"/tmp/jiggle"
+
+/* A FIFO somebody reads (blehid's, jiggle's) */
+static int live(const char *f)
+{
+	int k;
+
+	if ((k = open(f, O_WRONLY | O_NONBLOCK)) < 0) return 0;
+	close(k);
+	return 1;
+}
+
+/* The HID reports the kernel's own way again (Teklatua's Via was the
+ * app's) */
+static void via_auto(void)
+{
+	int k, v = HID_VIA_AUTO;
+
+	if ((k = open("/dev/hidkbd", O_WRONLY)) >= 0) {
+		(void) ioctl(k, HIDIOCSVIA, &v);
+		close(k);
+	}
+}
+
 /* /dev/ble opened: 0, or 1 with a message (CPU2 starts: ~3 s) */
 static int openble(void)
 {
@@ -367,7 +414,8 @@ static int status(void)
 	write(1, start ? "on" : "off", start ? 2 : 3);
 	write(1, "\nname: ", 7);
 	write(1, name, strlen(name));
-	if (hidmode) write(1, "\nmode: keyboard (blehid)", 24);
+	write(1, leashmode ? "\nkeyboard: " : "\nkeyboard: on demand", leashmode ? 11 : 20);
+	if (leashmode) write(1, hidmode ? "with the leash" : "off", hidmode ? 14 : 3);
 	if (leashmode) write(1, "\nphone leash: on", 16);
 	write(1, "\ninterval: ", 11);
 	for (i = 8, n[--i] = 0; ms > 0 || i == 7; ms /= 10) n[--i] = '0' + ms % 10;
@@ -395,6 +443,41 @@ int main(int argc, char **argv)
 		argc -= 2;
 	}
 	if (argc == 2 && strcmp(argv[1], "status") == 0) return status();
+	if (argc >= 2 && argc <= 4 && strcmp(argv[1], "hid") == 0) {
+		char nm[NAME_MAX_BLE + 1];
+		int ms = ADV_MS, start = 0, k, jig = live(JFIFO);
+
+		if (!jig) via_auto();	/* none left by an app or a jiggler */
+		if (argc >= 3) {		/* hid end [1]: after the app */
+			if (argc == 4 && (k = open(HFIFO, O_WRONLY
+						   | O_NONBLOCK)) >= 0) {
+				/* ours: it ends, or waits for the jiggler
+				 * the app started (the user, 2026-12-06) */
+				(void) write(k, jig ? "j" : "k", 1);
+				close(k);
+				if (jig) close(creat(HKEPT, 0600));
+			}
+			return 0;
+		}
+		strcpy(nm, "Galtzagorriak MINIX");
+		conf(nm, &ms, &start);
+		if (!start) return 1;
+		if ((k = open(HFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
+			/* runs already: kept for the jiggler, it is this
+			 * app's now ('u'); else not ours (by hand, leash) */
+			if (unlink(HKEPT) == 0) {
+				(void) write(k, "u", 1);
+				close(k);
+				return 0;
+			}
+			close(k);
+			return 1;
+		}
+		execl("/bin/blehid", "blehid", "-d", nm, (char *) 0);
+		execl("/usr/bin/blehid", "blehid", "-d", nm, (char *) 0);
+		say("blehid is not installed");
+		return 1;
+	}
 	if (argc == 2 && strcmp(argv[1], "boot") == 0) {
 		char nm[NAME_MAX_BLE + 1];
 		int ms = ADV_MS, start = 0;
@@ -402,28 +485,50 @@ int main(int argc, char **argv)
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 0;
-		if (hidmode || leashmode) {	/* blehid -d: it detaches; -l:
-						 * the leash without the keyboard */
-			const char *fl = hidmode ? "-d" : "-dl";
+		if (!leashmode) {		/* the keyboard on demand */
+			pid_t pid;
+			int st;
 
-			execl("/bin/blehid", "blehid", fl, nm, (char *) 0);
-			execl("/usr/bin/blehid", "blehid", fl, nm, (char *) 0);
-			say("blehid is not installed");
-			return 1;
+			/* blehid -S: the bonds to SRAM2 before the stack
+			 * starts, then the stack set up once (every GAP role,
+			 * the keyboard's services) and not advertising: a
+			 * later blehid starts without a reset, and other
+			 * apps (sbctl) may scan */
+			(void) unlink("/tmp/blehid.gatt");
+			if ((pid = vfork()) == 0) {
+				execl("/bin/blehid", "blehid", "-S", nm, (char *) 0);
+				execl("/usr/bin/blehid", "blehid", "-S", nm, (char *) 0);
+				_exit(1);
+			}
+			if (pid > 0 && waitpid(pid, &st, 0) == pid
+			    && WIFEXITED(st) && WEXITSTATUS(st) == 0) return 0;
+			/* no blehid: the stack alone */
+			if (openble() != 0) return 0;
+			noadv = 1;
+			return up((char *) 0, (char *) 0);
 		}
-		if (openble() != 0) return 0;
-		return up((char *) 0, (char *) 0);
+		/* the leash: blehid -d, it detaches; -l: the leash without
+		 * the keyboard */
+		execl("/bin/blehid", "blehid", hidmode ? "-d" : "-dl", nm,
+		      (char *) 0);
+		execl("/usr/bin/blehid", "blehid", hidmode ? "-d" : "-dl", nm,
+		      (char *) 0);
+		say("blehid is not installed");
+		return 1;
 	}
 	if (argc < 2 || argc > 4
 	    || (strcmp(argv[1], "up") != 0 && strcmp(argv[1], "down") != 0
 		&& strcmp(argv[1], "scan") != 0 && strcmp(argv[1], "beep") != 0)
 	    || (argc == 3 && argv[1][0] == 'd')
 	    || (argc == 4 && argv[1][0] != 'b')) {
-		say("usage: ble up [-i MS] [NAME] | down | boot | status | scan [SECS] | beep [NAME [SECS]]");
+		say("usage: ble up [-i MS] [NAME] | down | boot | hid [end [1]] | status | scan [SECS] | beep [NAME [SECS]]");
 		return 2;
 	}
 	if (openble() != 0) return 1;
-	if (argv[1][0] == 'u') return up(argc == 3 ? argv[2] : (char *) 0, ims);
+	if (argv[1][0] == 'u') {	/* a reset: blehid's setup is gone */
+		(void) unlink("/tmp/blehid.gatt");
+		return up(argc == 3 ? argv[2] : (char *) 0, ims);
+	}
 	if (argv[1][0] == 'b') {
 		t = argc == 4 ? atoi(argv[3]) : 3;
 		return beep(argc >= 3 ? argv[2] : "iTAG",

@@ -425,7 +425,7 @@ def ordua(r):
 
 def teklatua(r):
 	"""AC11.3.2, ACK8.3: Teklatua through the launcher of /etc/rc."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.0.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.1.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
 		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",

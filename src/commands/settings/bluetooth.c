@@ -5,9 +5,11 @@
  * /etc/flipper/bluetooth.conf, so both rows are S_NOSAVE here and this
  * group writes the file itself, once, when the screen is left and only
  * if a row changed.  /etc/rc runs `ble boot`, which starts the stack
- * when the file says start=yes.  Turning it on here starts it at once
- * (`ble up`); turning it off stops the advertising (`ble down`) and the
- * stack idles until the next restart.
+ * when the file says start=yes; the keyboard then starts with an app that
+ * types (`ble hid`, run by the launcher), so there is no keyboard row
+ * (the user, 2026-12-06: Bluetooth on is enough).  Turning it on here
+ * does the same at once (`ble boot`); turning it off stops the
+ * advertising (`ble down`) and the stack idles until the next restart.
  * RAM: the name (27 B) and a flag; the rest is on the stack. */
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -23,7 +25,7 @@
 #define NAME_DEF	"Galtzagorriak MINIX"
 
 const struct srow bluetooth_rows[] = {
-	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 3, 1, "", "off|on|keyboard|leash" },
+	{ "Bluetooth", S_ENUM, S_NOSAVE, 0, 2, 1, "", "off|on|leash" },
 	{ "Name", S_INPUT, S_NOSAVE, 0, NAME_MAX_BLE, 0, "", "" },
 	{ "Paired", S_ITEM, S_NOSAVE, 0, 0, 0, "", "" },
 };
@@ -32,7 +34,7 @@ const struct srow bluetooth_rows[] = {
 
 static char name[NAME_MAX_BLE + 1];
 static char dirty;
-static char leashkeep;		/* hid=yes with leash=yes by hand: kept */
+static char hidkeep;		/* hid=yes: the leash types too (by hand) */
 
 static void load(void)
 {
@@ -41,7 +43,7 @@ static void load(void)
 
 	strcpy(name, NAME_DEF);
 	sg_val[0] = 0;
-	leashkeep = 0;
+	hidkeep = 0;
 	if ((fd = open(CONF, O_RDONLY)) >= 0) {
 		n = (int) read(fd, b, sizeof b - 1);
 		close(fd);
@@ -55,14 +57,13 @@ static void load(void)
 		    && strlen(l + 5) <= NAME_MAX_BLE) strcpy(name, l + 5);
 		else if (strncmp(l, "start=", 6) == 0)
 			sg_val[0] = (sg_val[0] & 2) | (strcmp(l + 6, "yes") == 0);
-		else if (strncmp(l, "hid=", 4) == 0 && strcmp(l + 4, "yes") == 0)
+		else if (strncmp(l, "hid=", 4) == 0)
+			hidkeep = strcmp(l + 4, "yes") == 0;
+		else if (strncmp(l, "leash=", 6) == 0 && strcmp(l + 6, "yes") == 0)
 			sg_val[0] |= 2;
-		else if (strncmp(l, "leash=", 6) == 0)
-			leashkeep = strcmp(l + 6, "yes") == 0;
 	}
-	if (sg_val[0] == 2) sg_val[0] = 0;	/* hid without start: off */
-	else if (sg_val[0] == 3) sg_val[0] = 2;	/* keyboard */
-	else if (sg_val[0] == 1 && leashkeep) sg_val[0] = 3;	/* leash */
+	if (sg_val[0] == 2) sg_val[0] = 0;	/* leash without start: off */
+	else if (sg_val[0] == 3) sg_val[0] = 2;	/* leash */
 }
 
 /* The file again: our two lines, the others as they were. */
@@ -90,9 +91,8 @@ static void save(void)
 	strcpy(p, "name=");
 	strcat(p, name);
 	strcat(p, sg_val[0] ? "\nstart=yes\n" : "\nstart=no\n");
-	strcat(p, sg_val[0] == 2 ? "hid=yes\n" : "hid=no\n");
-	strcat(p, sg_val[0] == 3 || (sg_val[0] == 2 && leashkeep)
-	       ? "leash=yes\n" : "leash=no\n");
+	strcat(p, hidkeep ? "hid=yes\n" : "hid=no\n");
+	strcat(p, sg_val[0] == 2 ? "leash=yes\n" : "leash=no\n");
 	if ((fd = open(CONF ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	n = (int) strlen(o);
@@ -104,8 +104,8 @@ static void save(void)
 	}
 }
 
-/* ble down (which also ends a running blehid), then ble up or ble boot
- * (the keyboard: boot starts blehid as the file now says), not waited for
+/* ble down (which also ends a running blehid), then ble boot (as the
+ * file now says: the stack, or the leash's blehid), not waited for
  * (it takes seconds when the stack starts); init takes the child over
  * when this program has gone. */
 static void run(const char *arg)
@@ -213,7 +213,7 @@ int bluetooth_fn(int op, int row, void *buf)
 	case SG_LEAVE:
 		if (!dirty) break;
 		save();
-		run(sg_val[0] >= 2 ? "boot" : sg_val[0] ? "up" : "down");
+		run(sg_val[0] ? "boot" : "down");
 		break;
 	}
 	(void) row;

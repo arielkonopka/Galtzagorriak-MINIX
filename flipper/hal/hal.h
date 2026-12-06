@@ -382,6 +382,7 @@ int hal_usb_peekc(void);		/* the same byte, left in place */
 #define HAL_HID_ATTACHED	0x01
 #define HAL_HID_CONFIGURED	0x02
 #define HAL_HID_SUSPENDED	0x04
+#define HAL_HID_BLE		0x08
 #define HAL_HID_KBD		0
 #define HAL_HID_MOUSE		1
 #define HAL_HID_CONS		2
@@ -391,6 +392,7 @@ uint32_t hal_hid_state(void);
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n);
 int hal_hid_fake(uint32_t st);
 int hal_hid_line(uint32_t *hash);
+void hal_hid_via(unsigned via);		/* HID_VIA_*: 0 auto, 1 USB, 2 BLE */
 void hid_event(unsigned what);		/* the kernel's; interrupt level */
 /* BLE HID (#540): blehid's report handles and which reports a connected
  * host listens to (bit 0 keyboard, 1 mouse, 2 media); hal_hid_send()
