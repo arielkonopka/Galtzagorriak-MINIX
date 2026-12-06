@@ -23,9 +23,14 @@
  *			without the keyboard, a phone out of reach rings)
  *	ble hid		what the launcher runs before an app that may type
  *			(its user is in group usb: Teklatua, Slides, Bad
- *			USB): with "start=yes" and no blehid running, start "blehid -d NAME" (the Flipper as a
- *			Bluetooth keyboard, #540); exit 0 when it did, 1
- *			when not (the launcher then ends it with the app)
+ *			USB): the HID way back to auto (unless a jiggler
+ *			runs), and with "start=yes" and no blehid running,
+ *			start "blehid -d NAME" (the Flipper as a
+ *			Bluetooth keyboard, #540), or take one kept for a
+ *			jiggler; exit 0 when the app has it, 1 when not
+ *	ble hid end [1]	after the app: the way back to auto unless a
+ *			jiggler runs; with 1 (the app had blehid) blehid
+ *			ends, or waits for the jiggler and ends with it
  *	ble status	start at boot, name and interval as set, and whether
  *			CPU2 has a BLE stack (this starts CPU2, as all do)
  *	ble scan [SECS]	listen for SECS seconds (10) and write what the
@@ -48,6 +53,7 @@
  */
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -55,6 +61,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <minix/hid.h>
 
 #define NAME_MAX_BLE	26
 #define ADV_MS		1000		/* the default advertising interval */
@@ -353,6 +360,32 @@ static int beep(const char *name, int secs)
 	return r;
 }
 
+#define HFIFO	"/tmp/blehid"
+#define HKEPT	"/tmp/blehid.jig"	/* blehid kept for the jiggler */
+#define JFIFO	"/tmp/jiggle"
+
+/* A FIFO somebody reads (blehid's, jiggle's) */
+static int live(const char *f)
+{
+	int k;
+
+	if ((k = open(f, O_WRONLY | O_NONBLOCK)) < 0) return 0;
+	close(k);
+	return 1;
+}
+
+/* The HID reports the kernel's own way again (Teklatua's Via was the
+ * app's) */
+static void via_auto(void)
+{
+	int k, v = HID_VIA_AUTO;
+
+	if ((k = open("/dev/hidkbd", O_WRONLY)) >= 0) {
+		(void) ioctl(k, HIDIOCSVIA, &v);
+		close(k);
+	}
+}
+
 /* /dev/ble opened: 0, or 1 with a message (CPU2 starts: ~3 s) */
 static int openble(void)
 {
@@ -410,15 +443,34 @@ int main(int argc, char **argv)
 		argc -= 2;
 	}
 	if (argc == 2 && strcmp(argv[1], "status") == 0) return status();
-	if (argc == 2 && strcmp(argv[1], "hid") == 0) {
+	if (argc >= 2 && argc <= 4 && strcmp(argv[1], "hid") == 0) {
 		char nm[NAME_MAX_BLE + 1];
-		int ms = ADV_MS, start = 0, k;
+		int ms = ADV_MS, start = 0, k, jig = live(JFIFO);
 
+		if (!jig) via_auto();	/* none left by an app or a jiggler */
+		if (argc >= 3) {		/* hid end [1]: after the app */
+			if (argc == 4 && (k = open(HFIFO, O_WRONLY
+						   | O_NONBLOCK)) >= 0) {
+				/* ours: it ends, or waits for the jiggler
+				 * the app started (the user, 2026-12-06) */
+				(void) write(k, jig ? "j" : "k", 1);
+				close(k);
+				if (jig) close(creat(HKEPT, 0600));
+			}
+			return 0;
+		}
 		strcpy(nm, "Galtzagorriak MINIX");
 		conf(nm, &ms, &start);
 		if (!start) return 1;
-		if ((k = open("/tmp/blehid", O_WRONLY | O_NONBLOCK)) >= 0) {
-			close(k);		/* runs already: not ours */
+		if ((k = open(HFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
+			/* runs already: kept for the jiggler, it is this
+			 * app's now ('u'); else not ours (by hand, leash) */
+			if (unlink(HKEPT) == 0) {
+				(void) write(k, "u", 1);
+				close(k);
+				return 0;
+			}
+			close(k);
 			return 1;
 		}
 		execl("/bin/blehid", "blehid", "-d", nm, (char *) 0);
@@ -469,7 +521,7 @@ int main(int argc, char **argv)
 		&& strcmp(argv[1], "scan") != 0 && strcmp(argv[1], "beep") != 0)
 	    || (argc == 3 && argv[1][0] == 'd')
 	    || (argc == 4 && argv[1][0] != 'b')) {
-		say("usage: ble up [-i MS] [NAME] | down | boot | hid | status | scan [SECS] | beep [NAME [SECS]]");
+		say("usage: ble up [-i MS] [NAME] | down | boot | hid [end [1]] | status | scan [SECS] | beep [NAME [SECS]]");
 		return 2;
 	}
 	if (openble() != 0) return 1;

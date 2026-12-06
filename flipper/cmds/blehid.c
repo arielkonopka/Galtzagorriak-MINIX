@@ -799,6 +799,7 @@ static void quit(void)
 	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);
 	save_keys();
 	(void) unlink(FIFO);
+	(void) unlink("/tmp/blehid.jig");	/* kept for the jiggler: no more */
 }
 
 int main(int argc, char **argv)
