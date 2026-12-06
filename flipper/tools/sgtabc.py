@@ -26,7 +26,7 @@ SGE = {n: i for i, n in enumerate(
     "last u32 u8 u16 str setcnt cntf drop".split())}
 SGN = dict(end=0, pulse=1, bits=2, bit=3, top=4, loop=5, endl=6, pulset=7, te=8)
 TYPES = dict(static="SubGhzProtocolTypeStatic", dynamic="SubGhzProtocolTypeDynamic")
-FLAGS = dict(TE=1, TEREQ=2, RSTLAST=4, LAST32=8, HASHN=16)
+FLAGS = dict(TE=1, TEREQ=2, RSTLAST=4, LAST32=8, HASHN=16, TENOLOAD=32, NOREPEAT=64)
 
 
 class Err(Exception):
@@ -470,7 +470,10 @@ def enc_stmts(p, a, body):
             continue
         if name == "te_from_file":
             # te_from_file(): required;  te_from_file(default, lo, hi)
-            if c.args:
+            if len(c.args) == 1:  # optional, any value is taken
+                a.put(SGN["te"], 3, 0, 0, 0, 0)
+                a.u16(p.const(c.args[0]), st)
+            elif c.args:
                 a.put(SGN["te"], 2)
                 for v in (c.args[1], c.args[2], c.args[0]):
                     a.u16(p.const(v), st)
