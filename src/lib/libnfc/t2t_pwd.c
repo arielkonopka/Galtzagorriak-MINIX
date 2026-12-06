@@ -138,6 +138,10 @@ int t2t_pwd_choose(const struct t2t_cfg *c, const unsigned char uid[7],
 		if (t2t_pwd_nth(dict, c->index, pwd) < 0) return T2T_BADCFG;
 		break;
 	case T2T_RANDOM:
+		if (c->keep) {			/* the card's own: kept */
+			memcpy(pwd, c->keep, 4);
+			break;
+		}
 		if (!c->rng) return T2T_BADCFG;
 		for (tries = 0; tries < 16; tries++) {
 			if (c->rng(pwd, 4) != 0) return T2T_BADCFG;
@@ -156,4 +160,16 @@ int t2t_pwd_choose(const struct t2t_cfg *c, const unsigned char uid[7],
 	pack[0] = (unsigned char)(pwd[0] ^ pwd[2] ^ uid[0]);
 	pack[1] = (unsigned char)(pwd[1] ^ pwd[3] ^ uid[1]);
 	return T2T_OK;
+}
+
+int t2t_pwd_new(const struct t2t_cfg *c, unsigned char pwd[4])
+{
+	struct t2t_cfg n = *c;
+	unsigned char uid[7], pack[2];
+
+	memset(uid, 0, sizeof uid);
+	n.mode = T2T_RANDOM;
+	n.keep = NULL;
+	n.note = "new";
+	return t2t_pwd_choose(&n, uid, pwd, pack);
 }

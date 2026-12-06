@@ -159,10 +159,10 @@ settings apply
 
 # Bluetooth LE from boot when Settings > Bluetooth is on (start=yes in
 # /etc/ble.conf); in the background, it waits for CPU2.
-test -f /etc/ble.conf && ble boot &
+test -f /etc/ble.conf && exec ble boot &
 
 test -x /bin/usbfiles && usbfiles boot
-test -x /bin/devd && devd &
+test -x /bin/devd && exec devd &
 # The boot screen goes, and its LED (the ikurrina).
 echo off >/dev/led
 

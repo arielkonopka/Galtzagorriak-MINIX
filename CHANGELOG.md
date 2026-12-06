@@ -6,6 +6,50 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+## 0.1.4 (2026-12-05): stock apps, Bluetooth, writing NFC and RFID cards, encrypted /home
+
+**A patch release.** Much of M2 and M3 is merged, but the device checks (#109) and the
+two-Flipper tests against Unleashed (`tools/twoflip.py`) are still open, so no phase counts as
+complete and only the patch number goes up (spec J.1).
+
+**About 0.1.3.** The tag `v0.1.3` (2026-11-25) was made on GitHub only: the system still said
+0.1.2 and this file had no section for it. Its changes are listed here with the rest; 0.1.4 is
+the first release since 0.1.2 that the Flipper itself reports (`uname -r`, `ver`, Info).
+
+**Install from scratch (full re-flash).** The ABI went from 2 to 6 (32-bit inode numbers: 3;
+the shared libraries as a table of slots: 4; no run-time flash text cache: 5; the libraries
+16 KB higher to make room for the updater `atea`: 6), and new cards get a Rescue partition and
+an encrypted `/home`. A card or flash from 0.1.2 cannot be upgraded with `pkg`: back up `/home`
+(manual, `install.md`), write the new `card.img`, flash the new `minix-base.bin` and install
+the app packages again. From this release on, the signed update file
+(`Galtzagorriak-0.1.4.update`) is attached to the release when the user approves the tag's
+release job.
+
+What is new since 0.1.2, in short (the full list follows):
+- **Stock apps:** Sub-GHz (Read RAW, RAW and map editors, Remote, transmit in the region's
+  bands), Infrared (learn, remotes, library match), iButton (every stock protocol), RFID and NFC
+  (read, write, copy with a password kept in the dictionary), Archive, GPIO, Music Player,
+  Clock, Dice, Passport, Snake, Settings, launcher folders, Auto lock.
+- **Radio:** BLE from MINIX (CPU2 stack changed by MINIX alone), Bluetooth keyboard and mouse,
+  phone leash, tag canary, `blescan`, `ble beep`.
+- **USB:** keyboard, mouse and media keys; files over MTP on demand.
+- **Storage and safety:** encrypted `/home` and swap, Rescue partition, `fsck` at the next start,
+  a system log on the card, the signed update path (`gzupdate`, `atea`), no flash writes while
+  the system runs.
+- **Ordua (alarms and reminders):** many tunes, own chirp, segment clock, lock-screen clock.
+- **Games and toys:** Harriak, Leizea, Kaosa.
+- **Fixes:** errors of the original MINIX code (FS, MM, libc, shell, `ed`), kernel holes from
+  two security reviews, watchdog resets on battery with BLE.
+- **RAM:** with base 7.7 the bench Flipper has about 100 KB free after boot (devd, timed and
+  the launcher running).
+
+- (found on the bench 2026-12-05) **15 KB more free RAM after boot: `/etc/rc` no longer keeps a waiting shell for devd.** `test -x /bin/devd && devd &` ran the and-list in a forked copy of the boot shell that waited for devd for good (the same for `ble boot` while it ran). Both lines now `exec` the program, so no copy stays. On the device the free RAM after boot went from 85 KB to 100 KB, 99 KB of it in one piece. Base 7.7 changes the two lines on cards made before (`/etc/rc` is not replaced by an update).
+
+- (found on the bench 2026-12-05, real T5577 tag) **`rfid write` reads back what it wrote as a plain read does.** The read-back after a write used only the short captures, so Viking, FDX-B, Jablotron, Gallagher, Electra, Noralsy, GProxII, PAC/Stanley and EM4100/32 never verified: each write went on for 20 silent rounds (over 90 s) and ended "written, but it does not read back", though the tag was written right. It now falls back to the stream reader, as `rfid` does, and says when a round did not read back. Checked on the device: all of them now "written (T5577)" at the first or second round.
+- (found on the bench 2026-12-05) **`rfid write` of HIDExt and Indala224 no longer fails with "write: Invalid argument".** Their 8 T5577 blocks need about 670 field changes and the buffer held 512; the rest was dropped and the driver refused the even count. Long writes get a buffer of their own, and a write that would be cut is refused with a message. Checked on the device on a T5577.
+- (found on the bench 2026-12-05, a CUID card) **Writing a MIFARE Classic file onto a CUID card works at the first try.** After block 0 the card answered with the new UID, but the writer kept authenticating with the old one: "Write failed (-3), 0 ok, 64 failed" with the UID already changed, and a second try worked. The card is selected again after sector 0 and the UID it gives is used. Host test with a card model that takes the new UID at once; checked on the device both ways.
+- (the user's wish 2026-12-05) **NTAG passwords: the dictionary grows only when it must.** In Random mode a tag that opened with a password from the dictionary keeps it (two writes of one tag gave two passwords before); a tag without one still gets a new one. Write settings has **New password**: a new random password on request, stored in the dictionary first, then the mode is Previous so the following copies get it. Checked on the device: the pendant written twice, the dictionary unchanged.
+- (the user's wish 2026-12-05) **NFC: Extra actions → Remove password.** Writing with Legacy only sets no new password, so a protected NTAG could not be made open again. The new action (asked first; `nfc -P` on the console) opens the tag with the password dictionary and sets AUTH0 FF first, then the factory password FFFFFFFF and PACK 0000; the data and the dictionary line stay, and a tag that counts wrong passwords is not guessed at. Checked on the device on the NTAG215 pendant.
 - (spec 16.4, the user's go 2026-12-05) **S&B remote: a Bluetooth remote for Storz & Bickel vaporizers.** New package `sbctl` (user `sbctl` uid 27, group `ble`, launcher `Tools/S&B remote`, a window app): scan for 6 s, connect, then the target (limited per model: 40-210 °C, Volcano 40-230 °C, checked before every write), heater (Off/On/Boost/Super on Venty and Veazy), Volcano pump, light, auto-off (minutes, never 0) and Find; a `Ready` notice when the target is reached. The protocol core `sbproto.c` (T6) gained `sb_charno`, `sb_notify_uuid` and `sb_request`; new `sbgatt.c` is the BLE central and GATT client over `/dev/ble` (ACI discover by 128-bit UUID, read, write with and without response, CCCD, notifications; a key press cancels a wait), host-tested against a scripted controller (`make -C flipper/apps/sbctl test`, 103 checks). No file is written: 0 flash writes. Venty and Veazy are the reference; Volcano and Crafty are untested. Not in this version: workflows, favourites, remembered devices, the background notice with the app closed. RAM +0 B kernel; the app CHMEM 3584, not measured. **Not tested on the device** (#109, needs a real vaporizer). Manual: sbctl.md.
 - (tools) **`twoflip` closes an application left open on the reference Flipper before it starts.** With one open (a button pressed while the Flippers were laid out opened Passport, 2026-12-05) the stock CLI refuses every radio command and a whole run came out BLOCKED and FAIL. `loader close` first, then Back as the buttons give it (`input send back`); if the application stays, twoflip stops and says so. The selftest's simulated Flipper starts with Passport open.
 - (#210, twoflip `rfid-IoProxXSF-m2u`) **`rfid emulate` plays IoProxXSF.** It refused with "a frame never repeats exactly": the loop was looked for from the start of the encoder's stream, and this protocol's FSK oscillator (RF/64; the other FSK ones are RF/50) needs up to some 1000 runs to fall into its loop of one to three frames. When nothing repeats from the start, the search now starts again 4096 runs in. The other protocols' lists are unchanged. Host test: five tags' emulation reads back, and a protocol without a loop now fails `make lfrfidtest`. On the device the emulation starts in 0.6 to 1.0 s (466 segments or 45 runs).

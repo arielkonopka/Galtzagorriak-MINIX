@@ -419,6 +419,18 @@ int mf_write_card(const nfc_xfer_t *x, const nfc_device_t *d, mf_found_t *f,
 			continue;
 		}
 		r->written += (uint16_t)n;
+		/* A CUID card may answer the next wake-up with the UID just
+		 * written, and Crypto-1 runs with the UID it answers with:
+		 * select it again and go on with that one (the old UID made
+		 * every later sector fail, the bench card 2026-12-05). */
+		if(s == 0 && r->uid_done) {
+			(void)nfc_field(x, 0, 0);
+			nfc_delay_us(x, 5000);
+			(void)nfc_field(x, 1, NFC_TECH_A);
+			nfc_delay_us(x, 5000);
+			if(iso14443_3a_poll(x, 1, &tag) == NFC_OK)
+				uid = mf_uid_cl1(tag.uid, tag.uid_len);
+		}
 		if(e) {
 			r->failed += (uint16_t)(any - n);
 			fail(r, e);
@@ -485,7 +497,7 @@ int mful_pwd_auth(const nfc_xfer_t *x, const uint8_t pwd[4], uint8_t pack[2])
 /* Open a protected card with the dictionary: refused when the card counts
  * failed tries (AUTHLIM), where a wrong guess uses up the card. */
 static int unlock_dict(const nfc_xfer_t *x, const char *dict, uint16_t cfg,
-		       iso14443_3a_tag_t *tag)
+		       iso14443_3a_tag_t *tag, uint8_t found[4])
 {
 	uint8_t c1[4], pw[4], pk[2];
 	unsigned long i;
@@ -493,7 +505,10 @@ static int unlock_dict(const nfc_xfer_t *x, const char *dict, uint16_t cfg,
 	if(mful_read_page(x, (uint8_t)(cfg + 1), c1) != NFC_OK) return NFC_WERR_LOCK;
 	if(c1[0] & 0x07) return NFC_WERR_LOCK;
 	for(i = 0; i < 64 && t2t_pwd_nth(dict, i, pw) == 0; i++) {
-		if(mful_pwd_auth(x, pw, pk) == NFC_OK) return NFC_OK;
+		if(mful_pwd_auth(x, pw, pk) == NFC_OK) {
+			memcpy(found, pw, 4);
+			return NFC_OK;
+		}
 		if(iso14443_3a_poll(x, 1, tag) != NFC_OK) return NFC_ERR_TIMEOUT;
 	}
 	return NFC_WERR_LOCK;
@@ -501,14 +516,52 @@ static int unlock_dict(const nfc_xfer_t *x, const char *dict, uint16_t cfg,
 
 static int is_zero4(const uint8_t *p) { return all_zero(p, 4); }
 
+int mful_remove_pwd(const nfc_xfer_t *x, const char *dict,
+		    struct nfc_wreport *r)
+{
+	iso14443_3a_tag_t tag;
+	const mful_type_t *t;
+	uint8_t cur[4], own[4];
+	static const uint8_t ffff[4] = { 0xFF, 0xFF, 0xFF, 0xFF };
+	static const uint8_t zero[4] = { 0, 0, 0, 0 };
+	int cfg, rc;
+
+	memset(r, 0, sizeof *r);
+	if(iso14443_3a_poll(x, 1, &tag) != NFC_OK)
+		return fail(r, NFC_ERR_TIMEOUT);
+	if(tag.sak != 0x00) return fail(r, NFC_WERR_TYPE);
+	t = mful_get_version(x);
+	if(!t) return fail(r, NFC_ERR_TIMEOUT);
+	cfg = mful_cfg_page(t->total_pages);
+	if(cfg < 0) return fail(r, NFC_WERR_TYPE);
+	if(mful_read_page(x, (uint8_t)cfg, cur) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	if(cur[3] >= t->total_pages) return 0;		/* nothing protected */
+	rc = unlock_dict(x, dict ? dict : T2T_DICT_USER, (uint16_t)cfg, &tag, own);
+	if(rc != NFC_OK) return fail(r, rc);
+	/* AUTH0 first: cut short after it, the card is open, never locked
+	 * with a password nobody wrote down */
+	cur[3] = 0xFF;
+	if(mful_write_page(x, (uint8_t)cfg, cur) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	r->written++;
+	if(mful_write_page(x, (uint8_t)(cfg + 2), ffff) != NFC_OK
+	   || (r->written++, mful_write_page(x, (uint8_t)(cfg + 3), zero)) != NFC_OK)
+		return fail(r, NFC_ERR_PROTO);
+	r->written++;
+	if(mful_read_page(x, (uint8_t)cfg, cur) != NFC_OK || cur[3] != 0xFF)
+		return fail(r, NFC_ERR_CRC);
+	return 0;
+}
+
 int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 		    const struct mful_wopts *o, struct nfc_wreport *r)
 {
 	iso14443_3a_tag_t tag;
 	const mful_type_t *t;
 	uint16_t tp, p, last = 3;
-	int ue, cfg, w3 = 0, rc;
-	uint8_t cur[4], pg[4];
+	int ue, cfg, w3 = 0, rc, opened = 0;
+	uint8_t cur[4], pg[4], own[4];
 
 	memset(r, 0, sizeof *r);
 	if(d->type != NFC_DEV_MF_ULTRALIGHT) return fail(r, NFC_WERR_TYPE);
@@ -527,6 +580,8 @@ int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 
 		if(mful_pwd_auth(x, o->auth_pwd, pk) != NFC_OK)
 			return fail(r, NFC_WERR_PWD);
+		memcpy(own, o->auth_pwd, 4);
+		opened = 1;
 	} else if(cfg >= 0) {
 		/* a card that is protected from a page we write: it needs its
 		 * password first (no guess unless the card is not counting) */
@@ -534,8 +589,9 @@ int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 			return fail(r, NFC_WERR_LOCK);
 		if(cur[3] <= ue) {
 			rc = unlock_dict(x, o->dict ? o->dict : T2T_DICT_USER,
-					 (uint16_t)cfg, &tag);
+					 (uint16_t)cfg, &tag, own);
 			if(rc != NFC_OK) return fail(r, rc);
+			opened = 1;
 		}
 	}
 
@@ -576,10 +632,13 @@ int mful_write_card(const nfc_xfer_t *x, const nfc_device_t *d,
 		unsigned char uid7[7], pw[4], pk[2];
 		uint8_t pk2[2], page[4];
 		uint8_t a0;
+		struct t2t_cfg c = *o->pwd;
 
+		/* Random: a card that opened with a password keeps it */
+		if(opened && c.mode == T2T_RANDOM) c.keep = own;
 		memset(uid7, 0, sizeof uid7);
 		memcpy(uid7, tag.uid, tag.uid_len > 7 ? 7 : tag.uid_len);
-		rc = t2t_pwd_choose(o->pwd, uid7, pw, pk);
+		rc = t2t_pwd_choose(&c, uid7, pw, pk);
 		if(rc != T2T_OK) return fail(r, NFC_WERR_PWD);
 		a0 = d->ul_page[cfg][3];
 		if(a0 < 4 || a0 > ue) a0 = 4;
