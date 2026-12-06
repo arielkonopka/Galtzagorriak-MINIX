@@ -7,7 +7,7 @@ sets the target temperature, the heater, the pump, boost, the light and the auto
 your own device on your own desk: nothing is paired, no cloud and no vendor app is involved, and
 nothing is written to the card.
 
-    pkg install /lib/pkg/sbctl_1.0.tar     # adds S&B remote to Tools/
+    pkg install /lib/pkg/sbctl_1.1.tar     # adds S&B remote to Tools/
 
 It needs Bluetooth on (Settings > Bluetooth, or `ble up`) and the full BLE stack on CPU2. The app
 runs as the user `sbctl` in group `ble`, the only group besides root that may open `/dev/ble`.
@@ -25,18 +25,29 @@ runs as the user `sbctl` in group `ble`, the only group besides root that may op
    device it hears appears as a row with its model and signal (`Venty  -48 dBm`). Any key stops
    the scan early.
 3. **OK on the device** connects (up to eight seconds, the screen shows it is busy). The device
-   window then shows:
+   window's title is the model and its battery (`Venty 41% chg` while charging), so the battery
+   stays in sight however far the list scrolls. The window then shows:
 
 | Row | Does |
 |---|---|
-| `Now 185.4C Bat 80%` | the temperature now (Volcano, Crafty) and the battery, `chg` while charging. The Venty and the Veazy do not report the current temperature, so this line shows the battery only |
-| **Target** | Left/Right change it by 1 °C, held it repeats; sent to the device 150 ms after the last change. Venty, Veazy and Crafty 40-210 °C, Volcano 40-230 °C: the app cannot ask for more |
+| `Now 185.4C` | the temperature now (Volcano, Crafty). The Venty and the Veazy do not report it, so they have no such line |
+| **Target** | Left/Right change it by 1 °C, held it repeats; sent to the device 150 ms after the last change. Venty, Veazy and Crafty 40-210 °C, Volcano 40-230 °C: the app cannot ask for more. On the Venty and the Veazy this is the target **without** boost: in Boost the device heats to Target + `Boost +`, in Super to Target + `Boost +` + `Super +`, at most 210 °C (Target 165, +25, +35: 190 and 210). When the app meets a device already in Boost or Super at 210 °C it cannot tell the target, so the row reads `Target: ? in Super` until the heater is On (a guessed value would be sent back the moment you touched it) |
 | **Heater** | on/off (Volcano, Crafty). On the Venty and the Veazy: **Off, On, Boost, Super**: pick one with Left/Right |
 | **Pump** | the Volcano's air pump on/off |
 | **Light** | brightness: Venty and Veazy 1-9, Volcano and Crafty 0-100 % in steps of 10 |
 | **Auto-off** | Volcano and Crafty, in minutes, never below 1: the app cannot turn the device's own auto-off off. The Venty and the Veazy keep theirs as set on the device |
+| **Boost +**, **Super +** | Venty, Veazy: how far Boost and Super heat above the target, 0-50 °C |
+| **Boost stays** | Venty, Veazy: **on** = Boost and Super do not time out by themselves |
+| **Eco charge** | Venty, Veazy: charge with less current (slower, kinder to the battery) |
+| **Charge to 90%** | Venty, Veazy: stop charging at about 90 % (longer battery life) |
+| **Vibration** | Venty, Veazy: the device's vibration on/off |
+| **Boost shown** | Venty, Veazy: the device's display shows Boost |
 | **Find device** | OK: the device flashes or buzzes (Venty, Veazy, Crafty) |
-| last line | `Heating...`, `Ready` (the target is reached; the Flipper also posts the notice `Ready`), or `Heater off` |
+| last line | `Heating...`, `Ready` (the target is reached; the Flipper also posts the notice `Ready`), `Heater off`, or in Boost and Super what it heats to: `Super 210.0C ready` |
+
+The Venty and Veazy rows from **Boost +** down appear once the device has told their values (a
+moment after connecting). On a Venty a change of Heater from Boost or Super to **On** is sent as
+Off and then On, 0.3 s apart: the device does not leave boost on a plain On.
 
 Back leaves the device window: the app disconnects, **the heater is not touched**: it keeps
 heating as you left it and the device's own auto-off ends it, as with the vendor's app. A second

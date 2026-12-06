@@ -1576,7 +1576,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_1.8.tar 
 	   $(PKGDIR)/badusb_1.0.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.0.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1666,9 +1666,9 @@ $(PKGDIR)/tagcan_1.0.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst
 	   /usr/bin/tagcan=$(MB)/bin/tagcan
 # sbctl (spec 16.4): the app as the user sbctl (group ble); it opens /dev/ble
 # itself, so Bluetooth must be on (Settings > Bluetooth, or: ble up).
-$(PKGDIR)/sbctl_1.0.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
+$(PKGDIR)/sbctl_1.1.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
 		rootfs/sbctl.prerm
-	python3 -I tools/mkpkg.py -n sbctl -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n sbctl -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @ble \
 	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
 	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \

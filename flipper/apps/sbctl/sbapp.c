@@ -61,6 +61,11 @@
 #define P_LIGHT		0x08
 #define P_AUTO		0x10
 #define P_FIND		0x20
+#define P_SET		0x40	/* Venty/Veazy settings: s.pset */
+
+/* the settings rows: keys, in the order of SB_BOOSTOFF .. SB_BOOSTVIS */
+static const char setkey[] = "oskecvz";
+#define NSET		7
 
 static struct sbg g;
 static struct sb_state st;
@@ -78,6 +83,7 @@ static struct {
 	short w_target;		/* what was asked for */
 	unsigned char w_heater, w_pump, w_light;
 	unsigned short w_auto;	/* seconds */
+	unsigned char w_set[NSET], pset;	/* settings asked for, which */
 	long edit_at;		/* the last change */
 	long poll_at;		/* the next status request */
 	long draw_at;		/* the last redraw */
@@ -201,6 +207,16 @@ static void ask_status(void)
 		(void) sbg_write(&g, vh, w.data, w.len, w.response);
 }
 
+/* Venty and Veazy: the settings (brightness, vibration, boost timeout). */
+static void ask_settings(void)
+{
+	struct sb_write w;
+	unsigned vh;
+
+	if (sb_request_settings(st.model, &w) == 1 && handle_of(w.uuid, &vh) == 0)
+		(void) sbg_write(&g, vh, w.data, w.len, w.response);
+}
+
 static void update(int all)
 {
 	if (is_qvap(st.model)) ask_status();
@@ -230,7 +246,12 @@ static void flush(void)
 	int r = 0, p = s.pend;
 
 	s.pend = 0;
-	if (p & P_TARGET) r |= send_req(SB_TARGET, s.w_target);
+	if (p & P_TARGET) {
+		int e = send_req(SB_TARGET, s.w_target);
+
+		r |= e;
+		if (e == 0) st.target = s.w_target;	/* sent: shown at once */
+	}
 	if (p & P_HEATER) {
 		if (is_qvap(st.model)) r |= send_req(SB_MODE, s.w_heater);
 		else r |= send_req(SB_HEATER, s.w_heater);
@@ -239,6 +260,14 @@ static void flush(void)
 	if (p & P_LIGHT) r |= send_req(SB_BRIGHTNESS, s.w_light);
 	if (p & P_AUTO) r |= send_req(SB_AUTOOFF, s.w_auto);
 	if (p & P_FIND) r |= send_req(SB_FIND, 1);
+	if (p & P_SET) {
+		int i, ps = s.pset;
+
+		s.pset = 0;
+		for (i = 0; i < NSET; i++)
+			if (ps & 1 << i) r |= send_req(SB_BOOSTOFF + i, s.w_set[i]);
+	}
+	if (p & (P_SET | P_LIGHT) && is_qvap(st.model)) ask_settings();
 	note = r == 0 ? NULL : "Not accepted";
 	s.poll_at = now_ms() + 300;	/* look at what it did, soon */
 	s.edit_at = now_ms();
@@ -274,29 +303,36 @@ static void w_main(void)
 
 static void w_dev(void)
 {
-	char l[32], *p;
+	char l[32], tl[24], *p;
 	short lo = 0, hi = 0;
 	int m = st.model, t, b;
 
 	(void) sb_temp_limits(m, &lo, &hi);
-	gm_win_live("dev", "list", mname(m), 1);
-	p = l;
-	if (st.cur != SB_TEMP_NONE) {
-		p = put(p, "Now ");
-		p = putt(p, st.cur);
-		p = put(p, "C ");
-	}
+	/* the battery in the title: seen however far the list scrolls */
+	p = put(tl, mname(m));
 	if (st.battery != 255) {
-		p = putn(put(p, "Bat "), st.battery);
+		p = putn(put(p, " "), st.battery);
 		p = put(p, st.charger ? "% chg" : "%");
 	}
 	*p = 0;
-	if (p != l) gm_line(l);
+	gm_win_live("dev", "list", tl, 1);
+	if (st.cur != SB_TEMP_NONE) {
+		p = put(l, "Now ");
+		p = putt(p, st.cur);
+		p = put(p, "C");
+		*p = 0;
+		gm_line(l);
+	}
 	t = st.target == SB_TEMP_NONE ? lo : st.target;
 	t = (t + 5) / 10;
 	if (t < (lo + 9) / 10) t = (lo + 9) / 10;
 	if (t > hi / 10) t = hi / 10;
-	gm_int("t", "Target", (lo + 9) / 10, hi / 10, 1, t, "C");
+	/* a Venty met in boost at its limit does not say its target: no
+	 * row to change (a guess would be sent back), until it does */
+	if (is_qvap(m) && st.target == SB_TEMP_NONE && st.heater >= 2)
+		gm_line(st.heater == 2 ? "Target: ? in Boost"
+				       : "Target: ? in Super");
+	else gm_int("t", "Target", (lo + 9) / 10, hi / 10, 1, t, "C");
 	if (is_qvap(m))
 		gm_enum("h", "Heater", st.heater > 3 ? 0 : st.heater,
 			"Off|On|Boost|Super");
@@ -313,10 +349,31 @@ static void w_dev(void)
 		gm_int("a", "Auto-off", 1, 120, 1, t < 1 ? 1 : t > 120 ? 120 : t,
 		       "min");
 	}
+	if (is_qvap(m)) {	/* the settings, once the device has told them */
+		if (st.boost != SB_TEMP_NONE && st.superboost != SB_TEMP_NONE) {
+			gm_int("o", "Boost +", 0, SB_OFF_MAX, 1,
+			       st.boost > SB_OFF_MAX ? SB_OFF_MAX : st.boost, "C");
+			gm_int("s", "Super +", 0, SB_OFF_MAX, 1, st.superboost
+			       > SB_OFF_MAX ? SB_OFF_MAX : st.superboost, "C");
+		}
+		if (st.boost_keep != 255) gm_bool("k", "Boost stays", st.boost_keep);
+		if (st.eco_charge != 255) gm_bool("e", "Eco charge", st.eco_charge);
+		if (st.charge_limit != 255)
+			gm_bool("c", "Charge to 90%", st.charge_limit);
+		if (st.vibration != 255) gm_bool("v", "Vibration", st.vibration);
+		if (st.boost_vis != 255) gm_bool("z", "Boost shown", st.boost_vis);
+	}
 	if (m != SB_VOLCANO) gm_action("f", "Find device");
 	if (note != NULL) gm_line(note);
 	else if (st.heater == 0) gm_line("Heater off");
-	else gm_line(st.ready ? "Ready" : "Heating...");
+	else if (st.heater >= 2 && st.setpoint != SB_TEMP_NONE) {
+		/* boost: it heats past the target, say to what */
+		p = put(l, st.heater == 2 ? "Boost " : "Super ");
+		p = putt(p, st.setpoint);
+		p = put(p, st.ready ? "C ready" : "C heating");
+		*p = 0;
+		gm_line(l);
+	} else gm_line(st.ready ? "Ready" : "Heating...");
 	if (gm_show() < 0) _exit(0);
 	s.win = WIN_DEV;
 	s.dirty = 0;
@@ -400,6 +457,7 @@ static int connect_dev(int i)
 		nhandle = vh;
 	}
 	update(1);
+	if (is_qvap(st.model)) ask_settings();
 	(void) gm_busy(0);
 	if (g.conn == SBG_NOCONN) {
 		g.cancelfd = GM_EVFD;
@@ -447,6 +505,14 @@ static void submit(char **f)
 			  s.pend |= P_LIGHT; break;
 		case 'a': s.w_auto = (unsigned short) (val < 1 ? 60 : val * 60);
 			  s.pend |= P_AUTO; break;
+		default: {
+			const char *c = strchr(setkey, k[0]);
+
+			if (c == NULL || k[0] == 0) break;
+			s.w_set[c - setkey] = (unsigned char) (val > 255 ? 255 : val);
+			s.pset |= (unsigned char) (1 << (c - setkey));
+			s.pend |= P_SET;
+		}
 		}
 	}
 	s.edit_at = now_ms();

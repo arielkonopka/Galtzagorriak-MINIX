@@ -63,6 +63,14 @@ static const short tlimit[5][2] = {
 #define Q_CMD_FIND	0x0D
 #define Q_MASK_TEMP	0x02
 #define Q_MASK_HEATER	0x20
+#define Q_MASK_BOOST	0x04
+#define Q_MASK_SUPER	0x08
+#define Q_MASK_SETTINGS	0x80		/* bytes 14 (values) and 15 (which) */
+#define Q_SET_ECOCHARGE	0x08
+#define Q_SET_ECOVOLT	0x20
+#define Q_SET_BOOSTVIS	0x40
+#define Q_S6_VIBRATION	0x08		/* cmd 0x06: byte 5 */
+#define Q_S6_BOOSTKEEP	0x10		/* cmd 0x06: byte 6, 1 = no timeout */
 #define Q_SET_FAHR	0x01
 #define Q_SET_REACHED	0x02
 #define Q_TEMP_NONE	0x8000
@@ -139,6 +147,9 @@ void sb_init(struct sb_state *st, int model)
 	st->model = model;
 	st->battery = 255;
 	st->cur = st->target = st->boost = st->superboost = SB_TEMP_NONE;
+	st->setpoint = st->tcand = SB_TEMP_NONE;
+	st->eco_charge = st->charge_limit = st->boost_vis = 255;
+	st->vibration = st->boost_keep = 255;
 }
 
 int sb_temp_limits(int model, short *lo, short *hi)
@@ -237,6 +248,36 @@ int sb_encode(const struct sb_state *st, int req, long v, struct sb_write *w)
 	case SB_FIND:
 		qvap(w, &n, Q_CMD_FIND, 0x01);
 		return n;
+	case SB_BOOSTOFF:
+	case SB_SUPEROFF:
+		if (v < 0 || v > SB_OFF_MAX) return SB_ERANGE;
+		if (req == SB_BOOSTOFF)
+			qvap(w, &n, Q_CMD_STATUS, Q_MASK_BOOST)->data[6] = v;
+		else qvap(w, &n, Q_CMD_STATUS, Q_MASK_SUPER)->data[7] = v;
+		return n;
+	case SB_ECOCHARGE:
+	case SB_CHARGELIM:
+	case SB_BOOSTVIS: {
+		/* one bit of byte 14; byte 15 says which, so the device
+		 * leaves the others alone (venty.py _write_setting_bit) */
+		int bit = req == SB_ECOCHARGE ? Q_SET_ECOCHARGE
+			: req == SB_CHARGELIM ? Q_SET_ECOVOLT : Q_SET_BOOSTVIS;
+
+		if (v != 0 && v != 1) return SB_ERANGE;
+		if (req == SB_BOOSTVIS && m == SB_VEAZY) v = !v; /* inverted */
+		x = qvap(w, &n, Q_CMD_STATUS, Q_MASK_SETTINGS);
+		x->data[14] = v ? bit : 0;
+		x->data[15] = bit;
+		return n;
+	}
+	case SB_VIBRATION:
+		if (v != 0 && v != 1) return SB_ERANGE;
+		qvap(w, &n, Q_CMD_SETTINGS, Q_S6_VIBRATION)->data[5] = v;
+		return n;
+	case SB_BOOSTKEEP:
+		if (v != 0 && v != 1) return SB_ERANGE;
+		qvap(w, &n, Q_CMD_SETTINGS, Q_S6_BOOSTKEEP)->data[6] = v;
+		return n;
 	default:
 		return SB_ENOTSUP;
 	}
@@ -291,6 +332,17 @@ int sb_request(int model, struct sb_write *w)
 
 	if (model != SB_VENTY && model != SB_VEAZY) return 0;
 	qvap(w, &n, Q_CMD_STATUS, 0);
+	return n;
+}
+
+/* Venty and Veazy: ask for the settings (brightness, vibration, boost
+ * timeout); the answer comes as a notification, as the status does. */
+int sb_request_settings(int model, struct sb_write *w)
+{
+	int n = 0;
+
+	if (model != SB_VENTY && model != SB_VEAZY) return 0;
+	qvap(w, &n, Q_CMD_SETTINGS, 0);
 	return n;
 }
 
@@ -361,10 +413,37 @@ int sb_decode(struct sb_state *st, const unsigned char *uuid,
 			v = u16(d + 2);
 			st->cur = v == Q_TEMP_NONE || v == 0 || v > 2500
 						? SB_TEMP_NONE : (short) v;
+			/* bytes 4-5 are what it heats to now: in boost the
+			 * target + the boost offset, in superboost + both
+			 * offsets, at most the limit (a real Venty: 165, +25,
+			 * +35 gave 1650, 1900, 2100).  The set target comes
+			 * back by taking the offsets away; when the limit
+			 * cut it, the target known before stays (none known:
+			 * it stays unknown, a guess would be written back the
+			 * moment the user touches it).  Right after
+			 * a mode change the device may send the new mode with
+			 * the old setpoint (superboost with 190: "130"), so a
+			 * new target counts only when two statuses in a row,
+			 * in the same mode, give it. */
 			v = u16(d + 4);
 			if (v >= (unsigned) tlimit[st->model][0]
-					&& v <= (unsigned) tlimit[st->model][1])
-				st->target = v;
+					&& v <= (unsigned) tlimit[st->model][1]) {
+				unsigned off = d[11] == 2 ? d[6]
+					     : d[11] == 3 ? d[6] + d[7] : 0;
+				short c = SB_TEMP_NONE;
+
+				st->setpoint = (short) v;
+				if (off == 0) c = (short) v;
+				else if (v < (unsigned) tlimit[st->model][1]
+				    && v >= tlimit[st->model][0] + off * 10)
+					c = (short) (v - off * 10);
+				if (c != SB_TEMP_NONE
+				    && (st->target == SB_TEMP_NONE
+					|| (c == st->tcand && d[11] == st->hcand)))
+					st->target = c;
+				st->tcand = c;
+				st->hcand = d[11];
+			}
 			st->boost = d[6];
 			st->superboost = d[7];
 			st->battery = d[8];
@@ -372,10 +451,16 @@ int sb_decode(struct sb_state *st, const unsigned char *uuid,
 			st->heater = d[11] <= 3 ? d[11] : 0;
 			st->charger = d[13] != 0;
 			st->fahrenheit = (d[14] & Q_SET_FAHR) != 0;
+			st->eco_charge = (d[14] & Q_SET_ECOCHARGE) != 0;
+			st->charge_limit = (d[14] & Q_SET_ECOVOLT) != 0;
+			st->boost_vis = ((d[14] & Q_SET_BOOSTVIS) != 0)
+					^ (st->model == SB_VEAZY);
 			st->ready = (d[14] & Q_SET_REACHED) != 0;
 		} else if (d[0] == Q_CMD_SETTINGS) {
 			if (len < 3) return -1;
 			st->brightness = d[2];
+			if (len > 5) st->vibration = d[5] != 0;
+			if (len > 6) st->boost_keep = d[6] != 0;
 		} else return -1;
 		break;
 
