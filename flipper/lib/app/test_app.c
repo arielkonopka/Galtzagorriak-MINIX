@@ -3,6 +3,7 @@
  * saving (Phase 2d), the file format, the spool and settings.
  *	make -C flipper/lib/app test
  */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -405,6 +406,91 @@ static void chirps(void)
 	CHECK(tune_chirp_text(txt, 20, &c) == -1, "chirp text: small buffer");
 }
 
+static const unsigned char ref_bolero[][2] = {
+	{72, 12},{71, 2},{72, 2},{74, 2},{72, 2},{71, 2},{69, 2},{72, 4},
+	{72, 2},{71, 2},{72, 12},{71, 2},{72, 2},{69, 2},{67, 2},{64, 2},
+	{65, 2},{67, 24},{67, 2},{69, 2},{71, 2},{69, 2},{67, 2},{65, 2},
+	{64, 2},{62, 2},{64, 2},{62, 2},{60, 8},{60, 2},{62, 2},{64, 4},
+	{65, 4},{62, 8},{67, 32},{0, 8},{74, 14},{72, 2},{71, 2},{69, 2},
+	{71, 2},{72, 2},{74, 2},{72, 2},{71, 6},{72, 2},{71, 2},{69, 2},
+	{72, 2},{71, 2},{69, 2},{65, 6},{65, 2},{65, 2},{65, 4},{69, 4},
+	{72, 2},{69, 2},{71, 2},{67, 2},{65, 4},{65, 2},{65, 2},{65, 4},
+	{69, 4},{71, 2},{67, 2},{69, 2},{65, 2},{62, 4},{62, 2},{60, 2},
+	{62, 12},{62, 2},{62, 2},{62, 4},{65, 4},{69, 2},{65, 2},{67, 2},
+	{64, 2},{62, 4},{62, 2},{60, 2},{62, 12},{62, 2},{60, 2},{62, 4},
+	{64, 2},{65, 2},{67, 16},{67, 2},{65, 2},{64, 2},{62, 2},{60, 48},
+};
+static const unsigned char ref_toccata[][2] = {
+	{83, 1},{81, 1},{83, 14},{81, 2},{79, 2},{78, 2},{76, 2},{75, 2},
+	{76, 22},{0, 8},{71, 1},{69, 1},{71, 14},{69, 2},{67, 2},{66, 2},
+	{64, 2},{63, 2},{64, 22},{0, 8},{76, 2},{74, 2},{72, 2},{71, 2},
+	{69, 2},{67, 2},{66, 2},{63, 2},{64, 32},
+};
+static const unsigned char ref_rising[][2] = {
+	{72, 8},{72, 2},{74, 2},{75, 8},{75, 2},{77, 2},{79, 6},{77, 4},
+	{75, 2},{75, 2},{72, 8},{84, 2},{84, 6},{84, 4},{84, 2},{82, 10},
+	{84, 2},{79, 18},{84, 4},{84, 2},{84, 10},{72, 2},{75, 2},{75, 8},
+	{77, 2},{79, 2},{79, 4},{77, 4},{75, 2},{75, 2},{72, 6},{0, 2},
+	{79, 2},{79, 2},{77, 6},{75, 4},{72, 2},{67, 6},{67, 2},{70, 2},
+	{72, 12},
+};
+
+/* The melodies against the music itself: the notes as MIDI numbers and
+ * lengths in the tune's smallest unit (written down again, apart from the
+ * RTTTL), rendered by tune_parse and compared: every pitch within half a
+ * Hz of 440 * 2^((m - 69) / 12), every length within 4 ms of the exact
+ * one.  A 1-unit rest after a note is the gap before a repeated note; the
+ * tie of two same-pitch pieces is one note. */
+static int melody(const char *name, const unsigned char ref[][2], int nref,
+		  int bpm, int base)
+{
+	unsigned char n[4 * TUNE_MAX];
+	int c, i, k = 0, bad = 0, gap, open = 0;
+	unsigned lh = 0, lm = 0, hzs[TUNE_MAX], mss[TUNE_MAX];
+	double unit = 240000.0 / bpm / base;
+
+	c = tune_parse(tune_builtin(name), n, TUNE_MAX);
+	if (c < 1 || c >= TUNE_MAX) { printf("FAIL: %s parse %d\n", name, c); return 1; }
+	for (i = 0; i < c; i++) {
+		unsigned f = hz(n, i), m = ms(n, i);
+
+		gap = f == 0 && k > 0 && hzs[k - 1] != 0 && m <= unit + 1.5
+		      && i + 1 < c;
+		if (gap) { mss[k - 1] += m; open = 0; continue; }
+		if (k > 0 && open && f == hzs[k - 1]) { mss[k - 1] += m; continue; }
+		hzs[k] = f; mss[k] = m; k++;
+		open = f != 0;
+	}
+	(void) lh; (void) lm;
+	if (k != nref) { printf("FAIL: %s has %d notes, the score %d\n", name, k, nref); return 1; }
+	for (i = 0; i < k; i++) {
+		double want = ref[i][0] ? 440.0 * pow(2.0, (ref[i][0] - 69) / 12.0) : 0;
+		double wms = ref[i][1] * unit;
+
+		if (fabs(hzs[i] - want) > 0.51 || fabs(mss[i] - wms) > 4.0) {
+			printf("FAIL: %s note %d: %u Hz %u ms, wanted %.2f Hz %.1f ms\n",
+				name, i, hzs[i], mss[i], want, wms);
+			bad = 1;
+		}
+	}
+	return bad;
+}
+
+static void melodies(void)
+{
+	int b;
+
+	b = melody("bolero", ref_bolero, sizeof ref_bolero / 2, 84, 32);
+	fails += b; checks++;
+	b = melody("toccata", ref_toccata, sizeof ref_toccata / 2, 72, 32);
+	fails += b; checks++;
+	b = melody("rising", ref_rising, sizeof ref_rising / 2, 144, 16);
+	fails += b; checks++;
+	/* the removed tune still plays: as the Bolero */
+	CHECK(tune_builtin("troll") == tune_builtin("bolero")
+		&& tune_builtin("bolero") != NULL, "troll is the Bolero now");
+}
+
 /* Tones (7b.2): built-in, RTTTL, FMF; the alarm's fields. */
 static void tunes(void)
 {
@@ -438,14 +524,14 @@ static void tunes(void)
 	CHECK(tune_builtin("nope") == NULL, "unknown tone");
 	/* d=4 at 120 bpm: 500 ms; a4 440 Hz; 8c#6: 1109 Hz, 250 ms */
 	c = tune_parse("t:d=4,o=5,b=120:a4,8c#6,p,4e.,16b#", n, TUNE_MAX);
-	CHECK(c == 5 && hz(n, 0) == 440 && ms(n, 0) == 500 && hz(n, 1) == 1108
-		&& ms(n, 1) == 250 && hz(n, 2) == 0 && hz(n, 3) == 660
-		&& ms(n, 3) == 750 && hz(n, 4) == 1048 && ms(n, 4) == 125,
+	CHECK(c == 5 && hz(n, 0) == 440 && ms(n, 0) == 500 && hz(n, 1) == 1109
+		&& ms(n, 1) == 250 && hz(n, 2) == 0 && hz(n, 3) == 659
+		&& ms(n, 3) == 750 && hz(n, 4) == 1047 && ms(n, 4) == 125,
 		"RTTTL notes");
 	c = tune_parse("Filetype: Flipper Music Format\nVersion: 0\nBPM: 60\n"
 		"Duration: 8\nOctave: 4\nNotes: A, 4C5, P, 2G#3.\n", n, TUNE_MAX);
-	CHECK(c == 4 && hz(n, 0) == 440 && ms(n, 0) == 500 && hz(n, 1) == 524
-		&& ms(n, 1) == 1000 && hz(n, 2) == 0 && hz(n, 3) == 207
+	CHECK(c == 4 && hz(n, 0) == 440 && ms(n, 0) == 500 && hz(n, 1) == 523
+		&& ms(n, 1) == 1000 && hz(n, 2) == 0 && hz(n, 3) == 208
 		&& ms(n, 3) == 3000, "FMF notes");
 	CHECK(tune_parse("t:d=4,o=5,b=120:a,b,c,d,e,f,g,a", n, 3) == 3,
 		"at most max notes");
@@ -626,6 +712,7 @@ int main(void)
 	format();
 	spool();
 	tunes();
+	melodies();
 	wavs();
 	logs();
 	printf("libapp: %d checks, %d failed\n", checks, fails);
