@@ -12,7 +12,7 @@ test: $(B)/test_app
 
 $(B)/test_app: test_app.c $(SRC) include/app.h
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) -DAPP_ROOT='"root"' -Iinclude -o $@ test_app.c $(SRC)
+	$(CC) $(CFLAGS) -DAPP_ROOT='"root"' -Iinclude -o $@ test_app.c $(SRC) -lm
 
 clean:
 	-rm -rf $(B)

@@ -20,7 +20,8 @@
 const char *const tune_names[] = {
 	"beep", "chime", "rise", "classic", "gentle", "pips",
 	"watch", "hourly", "jingle", "catch", "eggs", "game", "duel",
-	"marsel", "saints", "ode", "elise", "troll", "korob", "moon", "spy", "chirp", NULL
+	"marsel", "saints", "ode", "elise", "bolero", "korob", "moon", "spy",
+	"toccata", "rising", "chirp", NULL
 };
 static const char *const tune_text[] = {
 	"beep:d=16,o=7,b=150:b6,p,b6,p,b6",		/* ~2 kHz x3 */
@@ -48,13 +49,26 @@ static const char *const tune_text[] = {
 	"saints:d=8,o=5,b=140:4c,4e,4f,2g,4c,4e,4f,2g,4c,4e,4f,g,e,4c,4e,2d",
 	"ode:d=4,o=5,b=130:e,e,f,g,g,f,e,d,c,c,d,e,4e.,8d,2d",
 	"elise:d=16,o=6,b=120:e,d#,e,d#,e,b5,d,c,4a5,p,c5,e5,a5,4b5,p,e5,g#5,b5,4c,p,e5,e,d#,e,d#,e,b5,d,c,4a5",
-	"troll:d=8,o=5,b=140:e,f#,g,a,b,g,4b,a#,f#,4a#,a,f,4a,e,f#,g,a,b,g,b,e6,d6,b,g,b,2d6",
+	/* Ravel, Bolero (public domain): the theme, bars 3 to 19 of the
+	 * user's piano reduction (right hand, 3/4, in C, written pitch),
+	 * a 32nd as the unit; a repeated note ends a 32nd early so the
+	 * strokes can be heard; tempo 84 (the original is slower) */
+	"bolero:d=4,o=5,b=84:4c.5,16b4,16c5,16d5,16c5,16b4,16a4,16c.5,32p,16c5,16b4,4c.5,16b4,16c5,16a4,16g4,16e4,16f4,2g4,8g.4,32g4,32p,16g4,16a4,16b4,16a4,16g4,16f4,16e4,16d4,16e4,16d4,8c.4,32c4,32p,16c4,16d4,8e4,8f4,4d4,1g4,4p,4d.5,16d5,16c5,16b4,16a4,16b4,16c5,16d5,16c5,8b.4,16c5,16b4,16a4,16c5,16b4,16a4,8f4,32f4,32p,32f4,32p,32f4,32p,8f4,8a4,16c5,16a4,16b4,16g4,16f.4,32p,32f4,32p,32f4,32p,8f4,8a4,16b4,16g4,16a4,16f4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,32d4,32p,32d4,32p,8d4,8f4,16a4,16f4,16g4,16e4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,16d4,16c4,8d4,16e4,16f4,4g.4,16g.4,32p,16g4,16f4,16e4,16d4,1c.4",
 	"korob:d=4,o=6,b=140:e,8b5,8c,d,8c,8b5,a5,8a5,8c,e,d,8c,8b5,4c.,8d,e,c,a5,4a5,2p",
 	/* Beethoven, Moonlight Sonata (public domain): the triplet
 	 * arpeggio, then the melody entering over it, a little faster
 	 * than adagio */
 	"moon:d=8,o=5,b=130:12g#4,12c#5,12e5,12g#4,12c#5,12e5,12g#4,12c#5,12e5,12g#4,12c#5,12e5,4g#5,12g#4,12c#5,12e5,4a5,12g#4,12c#5,12e5,4g#5,12g#4,12c#5,12e5,4b5,12g#4,12c#5,12e5,4g#5,12f#4,12a4,12d#5,4g#5,12e4,12g#4,12c#5,2c#6",
 	"spy:d=8,o=5,b=150:a,c6,a,e,4a,p,g,b,g,d,4g,p,a,c6,e6,c6,a,4e6,2a",
+	/* Bach, Toccata and Fugue in D minor (public domain), the opening
+	 * motif as in the user's guitar sheet, E minor: the mordent and the
+	 * held note, the run down, again an octave lower, then the run down
+	 * the scale to the low E */
+	"toccata:d=4,o=5,b=72:32b5,32a5,4b.5,16b5,16a5,16g5,16f#5,16e5,16d#5,2e5,8e.5,4p,32b4,32a4,4b.4,16b4,16a4,16g4,16f#4,16e4,16d#4,2e4,8e.4,4p,16e5,16d5,16c5,16b4,16a4,16g4,16f#4,16d#4,1e4",
+	/* House of the Rising Sun (traditional): the melody of the trumpet
+	 * line of the user's sheet (6/8), at concert pitch (C minor) an
+	 * octave up, where the piezo is louder */
+	"rising:d=4,o=5,b=144:4c.5,16c5,16p,8c5,8d5,4d#.5,16d#5,16p,8d#5,8f5,4g.5,4f5,16d#5,16p,8d#5,2c5,16c6,16p,4c6,16c6,16p,8c.6,16p,8c6,2a#5,8a#5,8c6,1g5,8g5,8c.6,16p,16c6,16p,2c6,8c6,8c5,16d#5,16p,2d#5,8f5,16g5,16p,4g5,4f5,16d#5,16p,8d#5,4c.5,8p,16g5,16p,8g5,4f.5,4d#5,8c5,4g4,16g4,16p,8g4,8a#4,2c.5",
 	/* a synthetic alarm: fast chirps up and down the piezo's loudest
 	 * range (2 to 4 kHz), each a sweep c7..b7..c7 */
 	"chirp:d=32,o=7,b=200:c7,d7,e7,f7,g7,a7,b7,a7,g7,f7,e7,d7,c7,8p,c7,d7,e7,f7,g7,a7,b7,a7,g7,f7,e7,d7,c7,8p,c7,d7,e7,f7,g7,a7,b7,a7,g7,f7,e7,d7,c7,8p,c7,d7,e7,f7,g7,a7,b7,a7,g7,f7,e7,d7,c7,8p",
@@ -66,12 +80,17 @@ const char *tune_builtin(const char *name)
 
 	for (i = 0; tune_names[i] != NULL; i++)
 		if (strcmp(name, tune_names[i]) == 0) return tune_text[i];
+	if (strcmp(name, "troll") == 0)		/* removed 2026-12-06: its
+						 * users get the Bolero */
+		return tune_builtin("bolero");
 	return NULL;
 }
 
-/* C4 .. B4 in Hz. */
-static const unsigned short c4[12] = {
-	262, 277, 294, 311, 330, 349, 370, 392, 415, 440, 466, 494
+/* C9 .. B9 in Hz, rounded; an octave o is this shifted right by 9 - o,
+ * rounded: every note is the nearest whole Hz (the old C4 table shifted
+ * left carried its rounding up, 2.4 cents at worst, and floored down) */
+static const unsigned short c9[12] = {
+	8372, 8870, 9397, 9956, 10548, 11175, 11840, 12544, 13290, 14080, 14917, 15804
 };
 static const signed char semi[7] = { 9, 11, 0, 2, 4, 5, 7 };	/* a..g */
 
@@ -124,8 +143,8 @@ static int notes(const char *p, int defd, int defo, int bpm,
 		while (*p != 0 && *p != ',' && *p != '\n') p++;
 		if (s == 12) { s = 0; o++; }		/* b# */
 		if (o > 8) o = 8;
-		hz = s < 0 ? 0 : o >= 4 ? (unsigned long) c4[s] << (o - 4)
-					: (unsigned long) c4[s] >> (4 - o);
+		hz = s < 0 ? 0 : ((unsigned long) c9[s]
+			+ (1UL << (8 - o))) >> (9 - o);
 		ms = 240000UL / ((unsigned long) bpm * d);
 		if (dot) ms += ms / 2;
 		if (ms == 0) ms = 1;

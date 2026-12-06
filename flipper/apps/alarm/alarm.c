@@ -367,6 +367,7 @@ static int tone_index(void)
 				return nb + i;
 		return 0;
 	}
+	if (strcmp(cur, "troll") == 0) cur = "bolero";	/* removed tune */
 	for (i = 0; i < nb; i++)
 		if (strcmp(cur, tune_names[i]) == 0) return i;
 	return 0;
@@ -566,7 +567,7 @@ static void chirp_load(void)
  * volume note first, on its own: a tune fills the driver's 64). */
 static void chirp_try(void)
 {
-	unsigned char n[4 * TUNE_MAX], vn[4];
+	unsigned char n[4 * TUNE_CHIRP], vn[4];
 	int fd, k, v = r.t.volume ? r.t.volume : 100;
 
 	if ((fd = r.spk) < 0) {
@@ -574,7 +575,7 @@ static void chirp_try(void)
 		w_msg();
 		return;
 	}
-	if ((k = tune_chirp(&r.ch, n, TUNE_MAX)) <= 0) return;
+	if ((k = tune_chirp(&r.ch, n, TUNE_CHIRP)) <= 0) return;
 	vn[0] = vn[1] = 0xFF; vn[2] = (unsigned char) v; vn[3] = 0;
 	if (write(fd, vn, 4) != 4 || write(fd, n, 4 * k) != 4 * k) {
 		r.msg = "The speaker is busy: try again.";

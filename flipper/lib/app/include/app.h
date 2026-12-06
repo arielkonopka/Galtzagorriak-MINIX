@@ -187,7 +187,8 @@ extern const char *const app_cats[3];
  * little endian.  tune_parse() takes RTTTL ("name:d=4,o=5,b=100:8e,c6")
  * or the Flipper Music Format (BPM:, Duration:, Octave:, Notes: lines),
  * or an own chirp (below), and returns the number of notes (at most max), -1 if it is neither. */
-#define TUNE_MAX	64		/* notes per /dev/speaker write */
+#define TUNE_MAX	128		/* notes per /dev/speaker write (Bolero 112) */
+#define TUNE_CHIRP	64		/* notes of a chirp (the alarm window) */
 int tune_parse(const char *src, unsigned char *out, int max);
 const char *tune_builtin(const char *name);	/* RTTTL text or NULL */
 extern const char *const tune_names[];		/* NULL-terminated */
