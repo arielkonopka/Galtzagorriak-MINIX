@@ -395,7 +395,7 @@ format error`) until you rewrite the card.)
 the system would not have fit behind it. The installed programs start at `0x08044000` and have
 400 KB: 16 of the 32 KB that ABI 5 gave them stay. `printroot` and `test` left the built-in
 set to make the room (one runs once at start, the other is built into the shell); 396 KB were
-used then, 360 KB since base 7.30. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
+used then, 360 KB since base 7.32. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
 changes for you: one DFU of `minix-base.bin` and one card rewrite with base 7.3 or later.)
 
 (**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image
