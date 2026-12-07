@@ -24,7 +24,7 @@ SGE = {n: i for i, n in enumerate(
     "end data out bits cnt te k8 k16 k32 k64 serial btn name shr shl and or "
     "xor add sub mul not eq ne lt rev par lnot setser setbtn fmt jz jmp gbtn "
     "last u32 u8 u16 str setcnt cntf drop".split())}
-SGN = dict(end=0, pulse=1, bits=2, bit=3, top=4, loop=5, endl=6, pulset=7, te=8)
+SGN = dict(end=0, pulse=1, bits=2, bit=3, top=4, loop=5, endl=6, pulset=7, pulseb=8, te=9)
 TYPES = dict(static="SubGhzProtocolTypeStatic", dynamic="SubGhzProtocolTypeDynamic")
 FLAGS = dict(TE=1, TEREQ=2, RSTLAST=4, LAST32=8, HASHN=16, TENOLOAD=32, NOREPEAT=64)
 
@@ -467,6 +467,15 @@ def enc_stmts(p, a, body):
                 a.put(SGN["pulset"], p.const(c.args[0])); a.u16(k, st)
             else:
                 a.put(SGN["pulse"], p.const(c.args[0])); a.u16(p.const(c.args[1]), st)
+            continue
+        if name == "pulse_by_bits":
+            # pulse_by_bits(level, default_us, (bits, us), ...)
+            a.put(SGN["pulseb"], p.const(c.args[0]))
+            a.u16(p.const(c.args[1]), st)
+            a.put(len(c.args) - 2)
+            for t in c.args[2:]:
+                a.put(p.const(t.elts[0]))
+                a.u16(p.const(t.elts[1]), st)
             continue
         if name == "te_from_file":
             # te_from_file(): required;  te_from_file(default, lo, hi)

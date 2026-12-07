@@ -30,7 +30,8 @@
 #               sn(a, b): |te_last + d - a| < b    d >= a (and > < <=)
 #               te_last >= a   cnt == n (!= >= < >)   aux == n
 #               last_match(): last == data and last != 0
-#               hook(n)   not / and / or   any other expression
+#               hook(n)   (C code in sgtab.c: 0 is CAME's foreign 12-bit test)
+#               not / and / or   any other expression
 #   actions     go(state)  clr()  bit(0|1)  save(): te_last = d
 #               emit(): the key is data, cnt bits; report it
 #               te = d  te += d  te = 0  tediv(k, m): te /= cnt * k + m
@@ -39,7 +40,8 @@
 #               return: stop here (C's break)
 # encode: te_from_file() (TE required), te_from_file(default) (any TE the file
 #   has), te_from_file(default, lo, hi) (default unless lo < TE < hi);
-#   pulse(level, us); bits(stop, one=[...], zero=[...]) sends the key
+#   pulse(level, us); pulse_by_bits(level, default_us, (bits, us), ...): a
+#   pulse whose length depends on the key's bit count; bits(stop, one=[...], zero=[...]) sends the key
 #   from its top bit down to bit stop; bit(i, one=..., zero=...) one bit.
 # text: serial = ..., btn = ..., gcnt = ... (the generic counter);
 #   gbtn(available, bits): the button editor's global; if/elif/else;
@@ -1496,3 +1498,183 @@ class Doorbell32:
 
     def text():
         fmt("%s %dbit\r\nKey:0x%08lX\r\nTe:%luus  GT:Te*%u", name, bits, u32(out), te, GUARD)
+
+
+class Freezer:
+    name = "Freezer"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 250, 500, 120, 24
+    GAP_MIN, GAP = 30, 36
+    SYM_MIN, SYM_SPLIT, SYM_MAX = 120, 375, 700
+    repeat, maxup = 3, 64
+    flags = "RSTLAST LAST32"
+
+    def reset():
+        if low and d >= S * GAP_MIN:
+            clr()
+            go(start)
+
+    def start():
+        if high and d >= SYM_MIN and d <= SYM_SPLIT:
+            go(save)
+        else:
+            go(reset)
+
+    def save():
+        if high:
+            go(reset)
+            return
+        if d >= S * GAP_MIN:
+            if cnt == M and last_match():
+                emit()
+            if cnt == M:
+                last = data
+            else:
+                last = 0
+            clr()
+            go(start)
+            return
+        save()
+        go(check)
+
+    def check():
+        if low:
+            go(reset)
+            return
+        if te_last >= SYM_MIN and te_last <= SYM_SPLIT and d > SYM_SPLIT and d <= SYM_MAX:
+            bit(1)
+            go(save)
+        elif te_last > SYM_SPLIT and te_last <= SYM_MAX and d >= SYM_MIN and d <= SYM_SPLIT:
+            bit(0)
+            go(save)
+        else:
+            last = 0
+            go(reset)
+
+    def encode():
+        pulse(1, S)
+        bits(0, one=[(0, S), (1, L)], zero=[(0, L), (1, S)])
+        pulse(0, S * GAP)
+
+    def text():
+        serial = (out >> 4) & 0xFFFFF
+        btn = out & 0xF
+        fmt("%s %dbit\r\nKey:0x%06lX\r\nSn:0x%05lX Btn:%X\r\n", name, bits, u32(out & 0xFFFFFF), serial, btn)
+
+
+class DickertMahs:
+    name = "Dickert_MAHS"
+    type = "static"
+    flag = "433 AM Decodable Load Save Send"
+    S, L, D, M = 400, 800, 100, 36
+    keybits = (36, 255)
+    repeat, maxup = 3, 128
+
+    def reset():
+        if cnt >= M:
+            emit()
+            clr()
+        if low and dn(L * 50, D * 70):
+            go(initial)
+
+    def initial():
+        if low:
+            return
+        elif dn(S, D):
+            go(recording)
+            clr()
+        else:
+            go(reset)
+
+    def recording():
+        if low and aux == 0:
+            save()
+            aux += 1
+        elif high and aux == 1:
+            if sn(1200, D):
+                if tn(L, D):
+                    bit(1)
+                elif tn(S, D):
+                    bit(0)
+                aux = 0
+            else:
+                aux = 0
+                go(reset)
+        else:
+            aux = 0
+            go(reset)
+
+    def encode():
+        pulse(0, S * 112)
+        pulse(1, S)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        fmt("%s\r\nUser-Dips:\t%s%s%s%s%s%s%s%s%s%s\r\nFac-Code:\t%s%s%s%s%s%s%s%s\r\n", name,
+            "0" if ((out >> 34) & 3) == 1 else ("-" if ((out >> 34) & 3) == 0 else ("+" if ((out >> 34) & 3) == 3 else "?")), "0" if ((out >> 32) & 3) == 1 else ("-" if ((out >> 32) & 3) == 0 else ("+" if ((out >> 32) & 3) == 3 else "?")), "0" if ((out >> 30) & 3) == 1 else ("-" if ((out >> 30) & 3) == 0 else ("+" if ((out >> 30) & 3) == 3 else "?")), "0" if ((out >> 28) & 3) == 1 else ("-" if ((out >> 28) & 3) == 0 else ("+" if ((out >> 28) & 3) == 3 else "?")), "0" if ((out >> 26) & 3) == 1 else ("-" if ((out >> 26) & 3) == 0 else ("+" if ((out >> 26) & 3) == 3 else "?")), "0" if ((out >> 24) & 3) == 1 else ("-" if ((out >> 24) & 3) == 0 else ("+" if ((out >> 24) & 3) == 3 else "?")), "0" if ((out >> 22) & 3) == 1 else ("-" if ((out >> 22) & 3) == 0 else ("+" if ((out >> 22) & 3) == 3 else "?")), "0" if ((out >> 20) & 3) == 1 else ("-" if ((out >> 20) & 3) == 0 else ("+" if ((out >> 20) & 3) == 3 else "?")), "0" if ((out >> 18) & 3) == 1 else ("-" if ((out >> 18) & 3) == 0 else ("+" if ((out >> 18) & 3) == 3 else "?")), "0" if ((out >> 16) & 3) == 1 else ("-" if ((out >> 16) & 3) == 0 else ("+" if ((out >> 16) & 3) == 3 else "?")),
+            "0" if ((out >> 14) & 3) == 1 else ("-" if ((out >> 14) & 3) == 0 else ("+" if ((out >> 14) & 3) == 3 else "?")), "0" if ((out >> 12) & 3) == 1 else ("-" if ((out >> 12) & 3) == 0 else ("+" if ((out >> 12) & 3) == 3 else "?")), "0" if ((out >> 10) & 3) == 1 else ("-" if ((out >> 10) & 3) == 0 else ("+" if ((out >> 10) & 3) == 3 else "?")), "0" if ((out >> 8) & 3) == 1 else ("-" if ((out >> 8) & 3) == 0 else ("+" if ((out >> 8) & 3) == 3 else "?")), "0" if ((out >> 6) & 3) == 1 else ("-" if ((out >> 6) & 3) == 0 else ("+" if ((out >> 6) & 3) == 3 else "?")), "0" if ((out >> 4) & 3) == 1 else ("-" if ((out >> 4) & 3) == 0 else ("+" if ((out >> 4) & 3) == 3 else "?")), "0" if ((out >> 2) & 3) == 1 else ("-" if ((out >> 2) & 3) == 0 else ("+" if ((out >> 2) & 3) == 3 else "?")), "0" if ((out >> 0) & 3) == 1 else ("-" if ((out >> 0) & 3) == 0 else ("+" if ((out >> 0) & 3) == 3 else "?")))
+
+
+class Came:
+    name = "CAME"
+    type = "static"
+    flag = "433 315 AM Decodable Load Save Send"
+    S, L, D, M = 320, 640, 150, 12
+    keybits = (0, 42)
+    repeat, maxup = 3, 128
+
+    def reset():
+        if low and dn(S * 56, D * 63):
+            go(start)
+
+    def start():
+        if low:
+            return
+        elif dn(S, D):
+            go(save)
+            clr()
+            te = d
+        else:
+            go(reset)
+
+    def save():
+        if low:
+            if d >= S * 4:
+                go(start)
+                if cnt == 12 or cnt == 18 or cnt == 25 or cnt == 24:
+                    # a Faac TM running fast also fits CAME's 12 bit windows: its gap
+                    # after the frame is 35 Te, CAME's 47 (42 to 52 Te)
+                    if hook(0):
+                        return
+                    emit()
+                return
+            save()
+            te += d
+            go(check)
+        else:
+            go(reset)
+
+    def check():
+        if high:
+            te += d
+            if tn(S, D) and dn(L, D):
+                bit(0)
+                go(save)
+            elif tn(L, D) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def encode():
+        pulse_by_bits(0, S * 16, (24, S * 76), (42, S * 76), (12, S * 47), (18, S * 47), (25, S * 36))
+        pulse(1, S)
+        bits(0, one=[(0, L), (1, S)], zero=[(0, S), (1, L)])
+
+    def text():
+        fmt("%s %dbit\r\nKey:0x%08lX\r\nYek:0x%08lX\r\n",
+            "Prastel" if bits == 25 or bits == 42 else ("Airforce" if bits == 18 else name),
+            bits, u32(out), u32(rev(out, bits)))
