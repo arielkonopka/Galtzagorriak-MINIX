@@ -45,7 +45,11 @@ The menu:
 
 ## Before you rewrite the card
 
-"Format the card" and a rewrite of the SD card lose everything on `/home`. Copy off first (over
+"Format the card" loses everything on `/home`. A rewrite of the SD card keeps it when this
+Flipper still has its key, and keeps Rescue with the key backup (#606: before, the first start
+made a new key over it, which was refused, and set up Rescue again, without the backup); on
+another Flipper the card's `/home` comes up locked, with the menu above. For an empty `/home`
+after a rewrite, use `sh /etc/setup -F` (Format the card) as root. Copy off first anyway (over
 USB, see [Files to a PC](usb-files.md)): your files under `/home/flipper`, the key backup
 `/rescue/home.gzkey` with its passphrase, and your settings that live outside `/home`:
 `/etc/ble.conf` (Bluetooth) and `/var/timers` (alarms and reminders).
