@@ -7,7 +7,9 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include "gm.h"
 
@@ -410,3 +412,6 @@ char *gm_kv(char *pair, char **val)
 	*val = e + 1;
 	return pair;
 }
+
+#include "dirrow.c"
+#include "pick.c"
