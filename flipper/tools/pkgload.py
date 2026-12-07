@@ -33,13 +33,13 @@ _spec.loader.exec_module(powercut)
 
 LOAD = ("(while test ! -f /tmp/stop; do cat /etc/passwd >/dev/null; "
 	"ls / >/dev/null; od /etc/rc >/dev/null; done) &")
-PKGS = ("timed_2.1", "remind_1.3", "alarm_1.9")
+PKGS = ("timed_2.2", "remind_1.4", "alarm_2.0")
 # What each postinst makes: a command that prints 1 if it is there.
 # timed's makes nothing a fresh card lacks: the line it prints.
-SAYS = {"timed_2.1": rb"timed: timers in /var/timers"}
+SAYS = {"timed_2.2": rb"timed: timers in /var/timers"}
 MADE = {
-	"remind_1.3": "grep -c '^remind:.:21:11:' /etc/passwd",
-	"alarm_1.9": "grep -c '^Ordua:alarm:@alarm:=/usr/bin/alarm$' /etc/apps",
+	"remind_1.4": "grep -c '^remind:.:21:11:' /etc/passwd",
+	"alarm_2.0": "grep -c '^Ordua:alarm:@alarm:=/usr/bin/alarm$' /etc/apps",
 }
 
 

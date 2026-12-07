@@ -9,7 +9,9 @@
  * Chirp:	Chirp: sweep / A: 2100 / B: 4000 / Rate: 2 / Duty: 80 /
  *		Balance: 50 / Length: 2 (two tones in Hz, app.h)
  * A note in RTTTL or FMF: [duration]letter[#][.][octave][.]; letters a-g (h
- * is b), p is a rest.  The tunes are short: the alert writes one
+ * is b), p is a rest.  A chord (the user's wish, 2026-12-07): pitches
+ * joined by '+', "4c5+d#5+g5"; the alert plays it as an arpeggio, a=MS
+ * in the RTTTL settings (FMF: Arpeggio: MS) a pitch, 5-100, default 25.  The tunes are short: the alert writes one
  * /dev/speaker block (TUNE_MAX notes) per ring, longer tunes are cut.
  */
 #include <string.h>
@@ -162,39 +164,59 @@ static int number(const char **p)
 	return any ? v : -1;
 }
 
-/* The notes from p up to the end of the line or string. */
-static int notes(const char *p, int defd, int defo, int bpm,
+/* The notes from p up to the end of the line or string.  A chord is
+ * pitches joined by '+' ("4c5+d#5+g5"): every pitch but the last is put
+ * with TUNE_CHORD | arp (the arpeggio's step, ms) as its length, the
+ * last with the chord's length; a chord that does not fit is left out
+ * whole. */
+static int notes(const char *p, int defd, int defo, int bpm, int arp,
 					unsigned char *out, int max)
 {
-	int n = 0, d, o, l, s, dot;
+	int n = 0, d, o, l, s, dot, c0;
 	unsigned long hz, ms;
 
 	if (bpm < 1 || defd < 1 || defo < 0) return -1;
+	if (arp < 5) arp = 5;
+	if (arp > 100) arp = 100;
 	while (n < max) {
 		while (*p == ' ' || *p == '\t' || *p == ',') p++;
 		if (*p == 0 || *p == '\n' || *p == '\r') break;
 		if ((d = number(&p)) < 1) d = defd;
-		l = lower(*p++);
-		if (l == 'h') l = 'b';
-		if (l != 'p' && (l < 'a' || l > 'g')) return -1;
-		s = l == 'p' ? -1 : semi[l - 'a'];
 		dot = 0;
-		if (*p == '#') {
+		c0 = n;				/* the chord's first */
+		for (;;) {
+			l = lower(*p++);
+			if (l == 'h') l = 'b';
+			if (l != 'p' && (l < 'a' || l > 'g')) return -1;
+			s = l == 'p' ? -1 : semi[l - 'a'];
+			if (*p == '#') {
+				p++;
+				if (s >= 0) s++;
+			}
+			if (*p == '.') { p++; dot = 1; }
+			if ((o = number(&p)) < 0) o = defo;
+			if (*p == '.') { p++; dot = 1; }
+			while (*p != 0 && *p != ',' && *p != '\n' && *p != '+')
+				p++;
+			if (s == 12) { s = 0; o++; }		/* b# */
+			if (o > 8) o = 8;
+			hz = s < 0 ? 0 : ((unsigned long) c9[s]
+				+ (1UL << (8 - o))) >> (9 - o);
+			if (*p != '+') break;
 			p++;
-			if (s >= 0) s++;
+			if (s < 0) return -1;		/* no rest in a chord */
+			if (n == max) return c0;	/* the chord does not fit */
+			out[4*n] = hz & 0xFF; out[4*n+1] = hz >> 8;
+			out[4*n+2] = arp & 0xFF;
+			out[4*n+3] = (TUNE_CHORD | arp) >> 8;
+			n++;
 		}
-		if (*p == '.') { p++; dot = 1; }
-		if ((o = number(&p)) < 0) o = defo;
-		if (*p == '.') { p++; dot = 1; }
-		while (*p != 0 && *p != ',' && *p != '\n') p++;
-		if (s == 12) { s = 0; o++; }		/* b# */
-		if (o > 8) o = 8;
-		hz = s < 0 ? 0 : ((unsigned long) c9[s]
-			+ (1UL << (8 - o))) >> (9 - o);
+		if (s < 0 && n > c0) return -1;
+		if (n == max) return c0;
 		ms = 240000UL / ((unsigned long) bpm * d);
 		if (dot) ms += ms / 2;
 		if (ms == 0) ms = 1;
-		if (ms > 65535) ms = 65535;
+		if (ms >= TUNE_CHORD) ms = TUNE_CHORD - 1;
 		out[4*n] = hz & 0xFF; out[4*n+1] = hz >> 8;
 		out[4*n+2] = ms & 0xFF; out[4*n+3] = ms >> 8;
 		n++;
@@ -355,7 +377,7 @@ int tune_chirp_text(char *buf, int size, const struct tune_chirp *cp)
 int tune_parse(const char *src, unsigned char *out, int max)
 {
 	const char *p, *q;
-	int d = 4, o = 6, b = 63, v;
+	int d = 4, o = 6, b = 63, a = 25, v;
 
 	if (fmf_key(src, "Chirp") != NULL) {
 		struct tune_chirp c;
@@ -367,7 +389,8 @@ int tune_parse(const char *src, unsigned char *out, int max)
 		if ((p = fmf_key(src, "BPM")) != NULL) b = number(&p);
 		if ((p = fmf_key(src, "Duration")) != NULL) d = number(&p);
 		if ((p = fmf_key(src, "Octave")) != NULL) o = number(&p);
-		return notes(fmf_key(src, "Notes"), d, o, b, out, max);
+		if ((p = fmf_key(src, "Arpeggio")) != NULL) a = number(&p);
+		return notes(fmf_key(src, "Notes"), d, o, b, a, out, max);
 	}
 	/* RTTTL: name, then d=,o=,b= settings, then the notes. */
 	if ((p = strchr(src, ':')) == NULL || (q = strchr(p + 1, ':')) == NULL)
@@ -382,7 +405,8 @@ int tune_parse(const char *src, unsigned char *out, int max)
 		if (k == 'd') d = v;
 		else if (k == 'o') o = v;
 		else if (k == 'b') b = v;
+		else if (k == 'a') a = v;	/* ours: the arpeggio's step */
 		else return -1;
 	}
-	return notes(q + 1, d, o, b, out, max);
+	return notes(q + 1, d, o, b, a, out, max);
 }

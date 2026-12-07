@@ -193,8 +193,12 @@ extern const char *const app_cats[3];
 /* Tunes for /dev/speaker (tune.c): 4 bytes a note, Hz and ms, 16-bit
  * little endian.  tune_parse() takes RTTTL ("name:d=4,o=5,b=100:8e,c6")
  * or the Flipper Music Format (BPM:, Duration:, Octave:, Notes: lines),
- * or an own chirp (below), and returns the number of notes (at most max), -1 if it is neither. */
+ * or an own chirp (below), and returns the number of notes (at most max), -1 if it is neither.
+ * A chord ("4c5+d#5+g5") is one note a pitch: all but the last have
+ * TUNE_CHORD | the arpeggio's step (ms) as their length and sound with
+ * the next, the last has the chord's length (at most 32767 ms). */
 #define TUNE_MAX	160		/* notes a tune (Jingle Bells 159) */
+#define TUNE_CHORD	0x8000		/* a chord's pitch, not its last */
 #define TUNE_CHIRP	64		/* notes of a chirp (the alarm window) */
 int tune_parse(const char *src, unsigned char *out, int max);
 const char *tune_builtin(const char *name);	/* RTTTL text or NULL */
