@@ -228,6 +228,59 @@ static void slots(void)
 	CHECK(gz_choose(a, b, &r) == 0 && r.done == 9);
 }
 
+static void lock(void)
+{
+	GzPet p, q;
+	uint8_t a[GZ_SLOT], b[GZ_SLOT];
+	uint8_t order[GZ_NLOCK];
+	int i, word = -1, seen[GZ_NLOCK] = { 0 };
+
+	gz_born(&p, 55, 0);
+	CHECK(p.lock_word < GZ_NLOCK);
+	gz_lock_order(p.seed, order);
+	for (i = 0; i < GZ_NLOCK; i++) {
+		CHECK(order[i] < GZ_NLOCK);
+		CHECK(!seen[order[i]]);
+		seen[order[i]] = 1;
+	}
+	/* the same seed gives the same order every time */
+	{
+		uint8_t order2[GZ_NLOCK];
+
+		gz_lock_order(p.seed, order2);
+		CHECK(memcmp(order, order2, GZ_NLOCK) == 0);
+	}
+	/* trying one word at a time eventually opens it, and never loses it
+	 * once open; it never tries more than GZ_NLOCK in total */
+	for (i = 0; i < GZ_NLOCK && !p.lock_open; i++) gz_lock_try(&p, 1, &word);
+	CHECK(p.lock_open == 1);
+	CHECK(word == p.lock_word);
+	CHECK(p.lock_tries <= GZ_NLOCK);
+	CHECK(gz_lock_try(&p, 5, &word) == 1);		/* stays open */
+	CHECK(p.lock_tries <= GZ_NLOCK);		/* no further tries wasted */
+
+	/* a big n is capped, never runs past the order */
+	gz_born(&p, 9, 0);
+	CHECK(gz_lock_try(&p, 1000, &word) == 1);
+	CHECK(p.lock_tries <= GZ_NLOCK && p.lock_tries >= 1);
+	CHECK(word == p.lock_word);
+	CHECK(gz_lock_try(&p, 1000, &word) == 1);	/* stays capped, stays open */
+	CHECK(p.lock_tries <= GZ_NLOCK);
+
+	/* round trips through the slot */
+	gz_born(&p, 123, 0);
+	gz_lock_try(&p, 3, &word);
+	gz_pack(&p, a);
+	CHECK(gz_unpack(a, &q) == 0);
+	CHECK(q.lock_word == p.lock_word && q.lock_tries == p.lock_tries
+		&& q.lock_open == p.lock_open);
+	/* a version-1 slot (no lock fields) is refused, not misread */
+	memcpy(b, a, GZ_SLOT);
+	b[1] = 1;
+	b[GZ_SLOT - 2] = b[GZ_SLOT - 1] = 0;	/* CRC no longer matches either */
+	CHECK(gz_unpack(b, &q) == -1);
+}
+
 static void tasks(void)
 {
 	GzTask t;
@@ -242,6 +295,8 @@ static void tasks(void)
 	CHECK(t.needs == GZN_POWER && t.flags == (GZF_CK | GZF_BG));
 	CHECK(gz_task_parse("a01\tnoise\t5\tradio,sd\t-\tListening", &t) == 0);
 	CHECK(t.needs == (GZN_RADIO | GZN_SD) && t.flags == 0);
+	CHECK(gz_task_parse("l01\tlock\t1\t-\t-\tPicking at the toy lock", &t) == 0);
+	CHECK(t.kind == GZ_K_LOCK);
 	CHECK(gz_task_parse("# comment", &t) == -1);
 	CHECK(gz_task_parse("", &t) == -1);
 	CHECK(gz_task_parse("x\tnosuchkind\t5\t-\t-\tTitle", &t) == -1);
@@ -285,7 +340,7 @@ static void clock(void)
 int main(void)
 {
 	limits(); resilience(); use(); care(); traits(); friends(); items();
-	slots(); tasks(); clock();
+	slots(); lock(); tasks(); clock();
 	printf(fails ? "galtz: %d FAILED\n" : "galtz: all ok\n", fails);
 	return fails != 0;
 }

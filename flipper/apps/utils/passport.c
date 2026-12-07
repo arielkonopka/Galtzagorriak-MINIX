@@ -116,8 +116,17 @@ static uint32_t seed(void)
 
 static int runnable(const GzTask *t)
 {
-	return t->kind == GZ_K_FICTION || t->kind == GZ_K_GAME;
+	return t->kind == GZ_K_FICTION || t->kind == GZ_K_GAME
+		|| t->kind == GZ_K_LOCK;
 }
+
+/* The toy lock's words: a little guessing game the pet plays with itself
+ * (gz_lock_order/_try, src/lib/galtz).  Nothing to do with the real root
+ * account: pwdauth (spec R3.3) would refuse `nobody` anyway. */
+static const char *const lockword[GZ_NLOCK] = {
+	"txori", "harri", "lore", "sagar", "itsaso", "mendi", "ilargi",
+	"eguzki", "gau", "egun", "sugar", "elur", "haize", "lurrin", "izar", "ur"
+};
 
 /* The n-th runnable task (n < 0: how many there are); the count or 1/0. */
 static int task_nth(int n, GzTask *out)
@@ -253,6 +262,7 @@ static void w_main(void)
 	gm_action("food", "Give food");
 	gm_action("work", "Work");
 	gm_action("dress", "Dress");
+	if (pet.lock_open) gm_action("relock", "Relock");
 	gm_action("info", "Info");
 	gm_show();
 }
@@ -372,9 +382,19 @@ static void w_job(uint32_t secs)
 
 static void job_end(int full)
 {
+	int word = -1, opened = 0;
+
+	if (job.kind == GZ_K_LOCK && !pet.lock_open)
+		opened = gz_lock_try(&pet, full ? job.minutes : job.minutes / 2, &word);
 	gz_work_done(&pet, now, full);
 	save();
-	strcpy(said, full ? "It worked hard." : "It stopped early.");
+	if (opened) {
+		strcpy(said, "Opened: ");
+		strcat(said, lockword[word]);
+		strcat(said, ". Relock to play again.");
+	} else {
+		strcpy(said, full ? "It worked hard." : "It stopped early.");
+	}
 	in_job = 0;
 }
 
@@ -446,6 +466,12 @@ int main(int argc, char **argv)
 				} else if (!strcmp(f[2], "food")) w_food();
 				else if (!strcmp(f[2], "work")) w_work();
 				else if (!strcmp(f[2], "dress")) w_dress();
+				else if (!strcmp(f[2], "relock")) {
+					gz_relock(&pet, seed());
+					save();
+					strcpy(said, "A new lock word is hidden.");
+					w_main();
+				}
 				else if (!strcmp(f[2], "info")) w_info();
 			} else if (!strcmp(f[1], "pass")) {
 				w_info();

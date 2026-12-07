@@ -96,7 +96,9 @@ for the Flipper, polishing the buttons and so on; pick one and the pet works for
 Back stops it; stopped after half the time still counts for half. The jobs are lines in
 `/usr/share/pet/tasks` (one per line, tab separated: id, kind, minutes, needs, flags, title), so an
 update can bring more. **Dress** lets it wear what it has earned: a hat on day 3, a scarf on day 7,
-boots on day 14, a cloak after 20 jobs, glasses after 50.
+boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **picking at its own
+toy lock** (16 silly words, nothing to do with the real root account: `pwdauth`, spec R3.3, would
+refuse a mere pet anyway); open it and **Relock** hides a new word to try again.
 
 **Using the Flipper counts as work.** Every minute the screen is on pushes the work clock forward
 by four minutes, up to eight hours a day, so if you use the Flipper daily the galtzagorri never needs
