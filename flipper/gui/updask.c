@@ -68,7 +68,8 @@ static int mykey(void)
 	struct stat st;
 
 	if (stat(path, &st) < 0) return -1;
-	sprintf(key, "%ld %ld\n", (long) st.st_size, (long) st.st_mtime);
+	/* a change mark only: a wrapped time still differs from the last */
+	sprintf(key, "%ld %ld\n", (long) st.st_size, (long) st.st_mtime); /* timecheck: ok */
 	return 0;
 }
 
