@@ -84,4 +84,5 @@ gzupdate  15104
 # on main and on the branch).  Card program, XIP flash.
 # 2026-12-07 (#620, gzupdate stages in the right swap area): gzupdate 14592 -> 15104
 # (CI-equal local 15056), total 784256 -> 785152.
-total      785152
+# Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
+total      785408

@@ -887,8 +887,8 @@ static void hints(struct ses *s, struct wr_win *w, char *h)
 		struct wr_row *r = &w->row[w->sel];
 
 		if (s->edit)
-			t = r->kind == RK_DAYS ? "<> Day  ^v Toggle  OK Done"
-					       : "<> Field  ^v Change  OK Done";
+			t = r->kind == RK_DAYS ? "<> Day  ^/v Toggle  OK Done"
+					       : "<> Field  ^/v Change  OK Done";
 		else switch (r->kind) {
 		case RK_ITEM: t = "OK Open  Back"; break;
 		case RK_INT: case RK_ENUM: case RK_BOOL: t = "<> Change  Back"; break;
@@ -910,7 +910,7 @@ static void hints(struct ses *s, struct wr_win *w, char *h)
 			strcat(h, "  ");
 		}
 		t = w->kind == WK_CONFIRM ? "Back No"
-		  : w->kind == WK_TEXT && w->nrows > VIS ? "^v Scroll  Back" : "Back";
+		  : w->kind == WK_TEXT && w->nrows > VIS ? "^/v Scroll  Back" : "Back";
 	}
 	strcat(h, t);
 }
