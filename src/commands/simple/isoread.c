@@ -706,7 +706,7 @@ char *buffer;
 {
   int bytes_read;
 
-  if (lseek(Device, offset, SEEK_SET) < 0L) 
+  if (lseek(Device, offset, SEEK_SET) == (off_t) -1) 
   {
 	fflush (stdout);
 	fprintf (STDERR, "seek error\n");

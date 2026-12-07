@@ -139,7 +139,7 @@ static int check(const char *path, long epoch, const unsigned char *rel,
 		return 2;
 	}
 	size = lseek(fd, (off_t) 0, SEEK_END);
-	if (size < 0 || size > 0x7fffffffL) {
+	if (size == (off_t) -1 || size > 0x7fffffffL) {
 		close(fd);
 		say("not an update file");
 		return 1;
