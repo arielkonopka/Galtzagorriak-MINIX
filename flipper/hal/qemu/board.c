@@ -209,6 +209,9 @@ int hal_lcd_flush(const uint8_t *fb)
 int hal_gauge_read(unsigned cmd) { (void) cmd; return -2; }
 int hal_charger_read(unsigned reg) { (void) reg; return -2; }
 int hal_charger_set(int what, int on) { (void) what; (void) on; return -1; }
+static uint32_t chl_bkp[2];		/* the charging light (no charger) */
+uint32_t hal_chl_get(int i) { return chl_bkp[i != 0]; }
+void hal_chl_set(int i, uint32_t v) { chl_bkp[i != 0] = v & 0x0FFFFFFFu; }
 static int vol_def = 100;			/* QEMU: no backup register */
 int hal_vol_default(void) { return vol_def; }
 static uint32_t atea_word = 0xE0000000u;

@@ -454,8 +454,8 @@ CPU briefly up to 25 times a second:
 ```
 echo blink red >/dev/led
 echo pulse blue >/dev/led
-echo double #ff8000 >/dev/led
-echo morph #ff8000 blue >/dev/led
+echo 'double #ff8000' >/dev/led
+echo 'morph #ff8000 blue' >/dev/led
 echo off >/dev/led
 ```
 
@@ -471,13 +471,23 @@ echo off >/dev/led
 | `dualsoft A B` | A and B, 1 s each, gliding into the other in 0.2 s |
 | `morph A B` | glides from A to B and back, 10 s for the round |
 | `console C` | a short flash of colour C whenever data goes over the USB console, in either direction: you see that the computer is talking to the Flipper |
+| `charge M [A [B]]` | the charging light (Settings > Power): what shows while the battery charges, `M` one of `off`, `colour A`, `morph A B`, `ikurrina`, `rainbow`. It does not light the LED now; the kernel shows it when the charger charges (it looks every 2 s) |
+| `full off` or `full C` | with power in and the battery full: dark, or colour C |
+
+In the shell, put a line with a `#rrggbb` colour in quotes: an unquoted `#` starts a comment, and
+only the words before it would reach the LED.
 
 Colours: `red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `white`, or any `#rrggbb` (hex,
 as on the web, corrected for the LEDs so that `#ff8000` looks orange; very dark colours such as
-`#080808` are refused). An unknown pattern or
-colour fails with "Invalid argument" (EINVAL). Setting the colour with three bytes, or `off`,
+`#080808` are refused; the charging light keeps 4 bits a channel). An unknown pattern or
+colour fails with "Invalid argument" (EINVAL) and leaves the charging light as it was. Setting the colour with three bytes, or `off`,
 stops the pattern; the screen's backlight does not (the chip has three
 program engines: one fades the backlight, two run the LED). The pattern stops with a reset.
+The charging light is the LED's own: a program that lights the LED has it until it writes `off`
+(or three zero bytes), and then the charging light comes back if the battery is charging. Its
+settings are kept in two of the RTC's backup registers (BKP17R, BKP18R), so they survive a
+restart; at every start `/etc/rc` sends them again from Settings, if they were set there (lines
+set with `echo` alone stay as they are).
 
 `echo console cyan >/dev/led` is useful when the Flipper is driven from a computer (scripts,
 `tools/twoflip.py`): every burst of USB console traffic flashes the LED for 40 ms, with at least
