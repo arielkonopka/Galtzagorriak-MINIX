@@ -629,6 +629,22 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 					usbd_rqc_callback *callback)
 {
 	(void) callback;
+	/* K5 (security review 2026-11-16): the host halts the console's IN
+	 * endpoint or clears the halt.  A packet in flight is gone then and
+	 * no completion event comes: tx_busy stayed set, and output stopped
+	 * until the cable was pulled.  Nothing is in flight any more; when
+	 * the halt is cleared (done here, as the library would) the ring
+	 * goes on.  A halted endpoint refuses the packet (see tx_kick). */
+	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE))
+	    == (USB_REQ_ENDPOINT | USB_REQ_STANDARD) && req->wIndex == TXD_EP
+	    && (req->bRequest == USB_STD_SET_FEATURE
+		|| req->bRequest == USB_STD_CLEAR_FEATURE)) {
+		tx_busy = last_full = 0;
+		if (req->bRequest == USB_STD_SET_FEATURE) return usbd_fail;
+		dev->driver->ep_setstall(TXD_EP, 0);
+		tx_kick();
+		return usbd_ack;
+	}
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)

@@ -691,7 +691,9 @@ int signo;
   p += 6;
   {
 	char nb[8];
-	int k = 0, v = rmp->mp_realuid;
+	int k = 0;
+	unsigned v = (unsigned short) rmp->mp_realuid;	/* uid_t is a short:
+				 * a negative one indexed before sig_digits */
 
 	do nb[k++] = sig_digits[v % 10]; while ((v /= 10) != 0 && k < 7);
 	while (k > 0) *p++ = nb[--k];

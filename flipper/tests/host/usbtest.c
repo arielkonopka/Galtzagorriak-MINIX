@@ -107,6 +107,7 @@ static int32_t m_ep_write(uint8_t e, const void *buf, uint16_t blen)
 
 	if (!ep[i].size) return -1;
 	if (ep[i].in_busy) return -1;		/* still VALID: refused */
+	if (ep[i].stalled && i != 0) return -1;	/* halted: refused */
 	if (blen > ep[i].size) {
 		fail("IN packet longer than the endpoint");
 		return -1;
@@ -130,7 +131,13 @@ static int32_t m_ep_write(uint8_t e, const void *buf, uint16_t blen)
 	return blen;
 }
 
-static void m_ep_setstall(uint8_t e, bool s) { ep[e & 7].stalled = s; }
+/* A halt takes the packet in flight with it, and no completion event
+ * comes (K5); a halted IN endpoint takes no packet. */
+static void m_ep_setstall(uint8_t e, bool s)
+{
+	ep[e & 7].stalled = s;
+	if (e & 0x80) ep[e & 7].in_busy = 0;
+}
 static bool m_ep_isstalled(uint8_t e) { return ep[e & 7].stalled; }
 
 static void m_poll(usbd_device *dev, usbd_evt_callback cb)
@@ -301,6 +308,38 @@ static void files_off_test(void)
 	CHECK(!cls6, "no still image interface with USB files off");
 	CHECK(ctl_get(ostr) == 0, "no Microsoft OS string with USB files off");
 	CHECK(hal_usb_files(1) == 1, "USB files on");
+}
+
+/* K5: the host halts the console's IN endpoint with a packet in flight,
+ * then clears the halt: output goes on (it stopped until a USB reset). */
+static void halt_test(void)
+{
+	long before;
+
+	ep[1].in_busy = 0;
+	event(usbd_evt_eptx, 0x81);		/* whatever was out: taken */
+	while (ep[1].in_busy) {
+		ep[1].in_busy = 0;
+		event(usbd_evt_eptx, 0x81);
+	}
+	CHECK(hal_usb_write("kaixo", 5) == 5 && ep[1].in_busy,
+	      "a packet in flight");
+	memcpy(ep[0].out, "\x02\x03\x00\x00\x81\x00\x00\x00", 8);
+	ep[0].out_len = 8;
+	event(usbd_evt_epsetup, 0);		/* SET_FEATURE(ENDPOINT_HALT) */
+	ep[0].in_busy = 0;
+	CHECK(ep[1].stalled, "the IN endpoint is halted");
+	before = n_tx;
+	(void) hal_usb_write("agur", 4);
+	CHECK(n_tx == before, "nothing goes out of a halted endpoint");
+	memcpy(ep[0].out, "\x02\x01\x00\x00\x81\x00\x00\x00", 8);
+	ep[0].out_len = 8;
+	event(usbd_evt_epsetup, 0);		/* CLEAR_FEATURE */
+	ep[0].in_busy = 0;
+	CHECK(!ep[1].stalled, "the halt is cleared");
+	CHECK(n_tx == before + 4, "K5: output goes on after the halt");
+	ep[1].in_busy = 0;
+	event(usbd_evt_eptx, 0x81);
 }
 
 static void mtp_test(void)
@@ -489,6 +528,7 @@ int main(int argc, char **argv)
 	event(usbd_evt_epsetup, 0);
 	ep[0].in_busy = 0;
 
+	halt_test();
 	files_off_test();
 	mtp_test();
 	if (fails) {
