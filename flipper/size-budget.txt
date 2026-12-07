@@ -50,7 +50,8 @@ settings   17152
 pkg        14080
 # 2026-11-27: 14848 -> 15360: scanf_tests (sscanf checks, 552 B).
 m2test     15360
-gzupdate  15104
+# #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
+gzupdate  16384
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
@@ -85,5 +86,5 @@ gzupdate  15104
 # 2026-12-07 (#620, gzupdate stages in the right swap area): gzupdate 14592 -> 15104
 # (CI-equal local 15056), total 784256 -> 785152.
 # Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
-# 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 789504.
-total      789504
+# 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 790528 (+1 KB more for gzupdate's pkgs).
+total      790528

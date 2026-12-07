@@ -464,7 +464,8 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    while the bar is showing.** If the power goes anyway, the next start carries on where it
    stopped.
 5. The new system starts. On its first start it switches the base programs on the card (one line
-   `gztree: ...` per file on the console) and starts as usual. Your files in `/home`, your
+   `gztree: ...` per file on the console), installs the new version of every app package you had
+   (from the same file; apps you never installed stay out) and starts as usual. Your files in `/home`, your
    settings and your alarms stay.
 
 From the console you can do the same as root:
