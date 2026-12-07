@@ -25,7 +25,7 @@ The device facts Passport showed (name, system, uptime, battery) stay, one scree
 the app opens it compares them with the RTC (UTC, the project's time model). No daemon, no tick, no
 write while closed. This is the whole RAM trick: the resident cost of a living pet is 0 B.
 
-State file `/home/flipper/pet/state`, two 64-byte slots with a counter and a CRC (the newer valid slot
+State file `/home/flipper/.pet`, two 96-byte slots with a counter and a CRC (the newer valid slot
 wins, so a card pulled during a write loses at most one action). Fields (minutes since 2026-01-01 in 32
 bits unless said):
 
@@ -38,14 +38,14 @@ bits unless said):
 - `friends`: up to 8 entries of 4 bytes (peer id 24 bits, liking 8 bits)
 
 Writes: only on an action of yours (water, food, dress, finishing a task, a meeting): a few a day, each
-64 bytes on the SD card, **never internal flash**. Big compute state goes to `/home/flipper/pet/ck`
+96 bytes on the SD card, **never internal flash**. Big compute state goes to `/home/flipper/.pet.ck`
 (section 5.C) and is written at most every 10 minutes while a task runs.
 
 Two programs, so the big one costs RAM only while it works:
 
 | Program | Role | RAM while running | On the card |
 |---------|------|-------------------|-------------|
-| `passport` | window app (spec K.8, same style as today's Passport: no stdio, no malloc): screen, needs, items, meetings | about 1.5 KB stack and frame (chmem 1536 now) + 128 B state/slot + 96 B task line | about 6 KB |
+| `passport` | window app (spec K.8, same style as today's Passport: no stdio, no malloc): screen, needs, items, meetings | chmem 2048: stack with the 128 B buffers, about 100 B of pet, a task of 52 B in .bss | about 6 KB |
 | `petwork` | runs one task, exits | 0.3 KB for housekeeping tasks, up to 4.5 KB for the Mersenne search (three numbers of 311 words) | about 10 KB |
 
 Task, item and food definitions are **text files read line by line** (never held in RAM): the catalogue can

@@ -1,0 +1,16 @@
+# The work of the galtzagorri (Passport): one task a line, TAB separated:
+#   id  kind  minutes  needs  flags  title
+# kind: fiction or game run in Passport itself; other kinds need petwork.
+# Added lines arrive with updates; keep a title under 40 characters.
+f01	fiction	2	-	-	Knitting a scarf for the Flipper
+f02	fiction	1	-	-	Polishing the buttons
+f03	fiction	2	-	-	Sweeping the corners of the screen
+f04	fiction	3	-	-	Counting the beans in the pantry
+f05	fiction	1	-	-	Carrying stones to the SD card
+f06	fiction	2	-	-	Counting the pixels, twice
+f07	fiction	1	-	-	Practising a bow
+f08	fiction	3	-	-	Arguing with its own reflection
+f09	fiction	2	-	-	Oiling the hinges of the lid
+f10	fiction	1	-	-	Whistling a tune to the piezo
+f11	fiction	2	-	-	Sorting the screws by mood
+f12	fiction	3	-	-	Stacking the milliwatts neatly
