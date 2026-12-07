@@ -6845,6 +6845,13 @@ RAM budget: **0 B** (DMA uses existing buffers).
   Build those with `-std=gnu11 -Wall -Wextra -Wformat=2 -Werror=implicit-function-declaration
   -Werror=return-type`.
 - **R20b.2 [M7]** `-flto` for kernel, servers and user programs, if R20b.1 is done for the files involved.
+  *Measured 2026-12-07 (first step done):* `-flto` over everything does not link, because the shared libc
+  loses `errno` and `environ` (its per-process area is laid out by symbol scripts). LTO over a program's own
+  objects only, libraries untouched, links and runs. For the flash set: subghz 125796 to 120716 B, rfid 52280
+  to 48244, nfc 36972 to 35928, infrared 24624 to 23832; each crosses a 4 KB page, so the set goes from 396
+  to 380 KB. These four are `LTOPROGS` in `flipper/minix.mk`. Left out: sh (-1.2 KB), remind (-0.9), fsck
+  (-0.5), launcher (-0.4) free no page today; alarm and remind grow their GOT (RAM) by 1.3 KB together. Kernel
+  and servers: not tried.
 - **R20b.3 [M13]** `-fstack-usage` report per task, checked against the stack sizes in `table.c` by a build script.
 - **R20b.4 [M12]** MM and FS run unprivileged with MPU regions (FS: its data plus SRAM2a/2b).
   Relocation, painting and swap I/O go through kernel calls. Remove the FS D-segment stretch (`klib.c:192`).

@@ -71,7 +71,18 @@ $(MB)/libc.a: $(LIBC_OBJ)
 # built a second time that way; kernel and servers keep the plain one.
 PICFLAGS := -fpic -msingle-pic-base -mpic-register=r9 \
 	    -mno-pic-data-is-text-relative
-UCFLAGS	:= $(LIBCFLAGS) $(PICFLAGS)
+# LTOFLAG is set for the objects of LTOPROGS only (below): UCFLAGS is
+# expanded when a recipe runs.
+UCFLAGS	= $(LIBCFLAGS) $(PICFLAGS) $(LTOFLAG)
+# Link-time optimisation for the largest programs of the flash set (#494,
+# measured 2026-12-07): the program's own objects only, the libraries stay
+# as they are (the shared libc with LTO loses errno and environ).  Each of
+# these four drops below a 4 KB page boundary: subghz -5.1 KB, rfid -4.0,
+# nfc -1.0, infrared -0.8 = 16 KB of the installed region.  Not alarm and
+# remind: their GOT (RAM) grows by 1.3 KB.  The objects are fat
+# (-ffat-lto-objects), so another program may link them without LTO.
+LTOPROGS := subghz rfid nfc infrared
+lto_ld	= $(if $(filter $(1),$(LTOPROGS)),-flto $(LIBCFLAGS) $(PICFLAGS))
 # R5.7: code that uses the FPU (float in hardware; double stays in software,
 # the FPU is single precision).  softfp keeps the soft-float calling
 # convention, so it links with the one libc.  The kernel saves such a
@@ -336,7 +347,8 @@ BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set must fit the installed region with BLE full: 400 KB of
+# whole set (380 KB with LTOPROGS, 2026-12-07) must fit the installed
+# region with BLE full: 400 KB of
 # programs (440 KB less the directories and the settings image; the 32 KB
 # of the run-time text cache and 16 of the 32 KB of ABI 5 went to the
 # region, the other 16 KB are atea's since ABI 6, 2026-12-03), checked by
@@ -762,7 +774,7 @@ define static_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -Tld/user-pic.ld -Wl,-Map=$$@.map \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -Tld/user-pic.ld -Wl,-Map=$$@.map \
 	   $(MB)/user/crtso.o $(call objs_of,$(1)) $(MB)/libc-pic.a -lgcc -o $$@
 endef
 # jiggle (spec R11.3.6, T28e): a <= 1 KB process.  Static (above): data
@@ -1141,7 +1153,7 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
 		$(SHL)/stubs.o $(MB)/libc-static.a ld/user-shlibc.ld \
 		$(SHL)/shlibc-syms.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -Tld/user-shlibc.ld \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -L$(SHL) -Tld/user-shlibc.ld \
 	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
 	   $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
 endef
@@ -1152,7 +1164,7 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
 		$(SHF)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a \
 		ld/user-shfuri.ld $(SHL)/shlibc-syms.ld $(SHF)/shfuri-syms.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -L$(SHF) -Tld/user-shfuri.ld \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -L$(SHL) -L$(SHF) -Tld/user-shfuri.ld \
 	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
 	   $(SHF)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
 endef
@@ -1164,7 +1176,7 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
 		ld/user-shgui.ld $(SHL)/shlibc-syms.ld $(SHG)/shgui-syms.ld \
 		$(SHB)/shble-syms.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -L$(SHG) -L$(SHB) -Tld/user-shgui.ld \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -L$(SHL) -L$(SHG) -L$(SHB) -Tld/user-shgui.ld \
 	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
 	   $(SHG)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
 endef
@@ -1175,7 +1187,7 @@ $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso-sh.o \
 		$(SHB)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a \
 		ld/user-shble.ld $(SHL)/shlibc-syms.ld $(SHB)/shble-syms.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -L$(SHB) -Tld/user-shble.ld \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -L$(SHL) -L$(SHB) -Tld/user-shble.ld \
 	   -Wl,-Map=$$@.map $(MB)/user/crtso-sh.o $(call objs_of,$(1)) \
 	   $(SHB)/stubs.o $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $$@
 endef
@@ -1188,7 +1200,7 @@ define user_prog
 $(MB)/user/$(1).elf: $(call objs_of,$(1)) $(MB)/user/crtso.o $(MB)/libc-pic.a \
 		ld/user-pic.ld
 	@mkdir -p $$(dir $$@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -Tld/user-pic.ld -Wl,-Map=$$@.map \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -Tld/user-pic.ld -Wl,-Map=$$@.map \
 	   $(MB)/user/crtso.o $(call objs_of,$(1)) $(MB)/libc-pic.a -lgcc -o $$@
 endef
 endif
@@ -1569,7 +1581,7 @@ $(MB)/cmd/test/regstart.o: tests/regstart.S
 $(MB)/user/regchild.elf: $(MB)/cmd/test/regstart.o $(MB)/cmd/test/regtest.o \
 		$(SHL)/stubs.o $(MB)/libc-static.a ld/user-shlibc.ld $(SHL)/shlibc-syms.ld
 	@mkdir -p $(dir $@)
-	@$(CC) $(MLDFLAGS) -Wl,-q -L$(SHL) -Tld/user-shlibc.ld \
+	@$(CC) $(MLDFLAGS) $(call lto_ld,$(1)) -Wl,-q -L$(SHL) -Tld/user-shlibc.ld \
 	   -Wl,-Map=$@.map $(MB)/cmd/test/regstart.o $(MB)/cmd/test/regtest.o \
 	   $(SHL)/stubs.o $(MB)/libc-static.a -lgcc -o $@
 $(MB)/cmd/test/%.o: tests/%.c tests/t.h
@@ -1604,6 +1616,7 @@ $(foreach p,$(FURIPROGS),$(eval $(call furi_prog,$(p))))
 $(foreach p,$(GUIPROGS),$(eval $(call gui_prog,$(p))))
 $(foreach p,$(BLEPROGS),$(eval $(call ble_prog,$(p))))
 $(foreach p,$(STATICPROGS),$(eval $(call static_prog,$(p))))
+$(foreach p,$(LTOPROGS),$(eval $(call objs_of,$(p)): LTOFLAG := -flto -ffat-lto-objects))
 $(MB)/cmd/app/%.o: apps/%.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
