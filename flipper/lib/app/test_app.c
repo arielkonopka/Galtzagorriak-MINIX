@@ -280,6 +280,17 @@ static void format(void)
 		&& strstr(buf, "\nVolume: 35\n") != NULL
 		&& timer_parse(&u, buf) == 0 && u.volume == 35,
 		"Volume: 35 parsed, formatted, parsed again");
+	parse(&t, "Kind: daily\nTime: 07:00\nCategory: alarm\nVibe: rhythm\n");
+	CHECK(t.vibe == 1 && timer_format(&t, buf, sizeof buf) > 0
+		&& strstr(buf, "\nVibe: rhythm\n") != NULL
+		&& timer_parse(&u, buf) == 0 && u.vibe == 1,
+		"Vibe: rhythm parsed, formatted, parsed again");
+	parse(&t, "Kind: daily\nTime: 07:00\nCategory: alarm\nVibe: insistent\n");
+	CHECK(t.vibe == 0 && timer_format(&t, buf, sizeof buf) > 0
+		&& strstr(buf, "Vibe") == NULL, "Vibe: insistent, the default, not written");
+	strcpy(buf, "Kind: daily\nTime: 07:00\nVibe: loud\n");
+	CHECK(timer_parse(&u, buf) == -1,
+		"Vibe: an unknown value refused");
 	parse(&t, "Kind: once\nAt: 1700000000\nTry: 3\nRetry: 1700000060\n");
 	CHECK(t.tries == 3 && t.retry == 1700000060
 		&& timer_format(&t, buf, sizeof buf) > 0
@@ -427,6 +438,26 @@ static const unsigned char ref_bolero[][2] = {
 	/* 18 */ {67, 16},{67, 2},{65, 2},{64, 2},{62, 2},
 	/* 19 */ {60, 4},{0, 16},
 };
+/* Jingle Bells, the user's sheet (trumpet in B flat, written G major),
+ * at concert pitch an octave up: written D4 E4 G4 A4 B4 C5 D5 E5 sound
+ * C5 D5 F5 G5 A5 B-flat5 C6 D6 (72 74 77 79 81 82 84 86); in 32nds. */
+#define JB_V1	{72, 4},{81, 4},{79, 4},{77, 4},{72, 12},{72, 4}
+#define JB_V2	{72, 4},{81, 4},{79, 4},{77, 4},{74, 12},{74, 4}
+#define JB_C1	{81, 4},{81, 4},{81, 8},{81, 4},{81, 4},{81, 8}
+#define JB_C2	{81, 4},{84, 4},{77, 6},{79, 2},{81, 8},{0, 8}
+#define JB_C3	{82, 4},{82, 4},{82, 6},{82, 2},{82, 4},{81, 4},{81, 4},{81, 2},{81, 2}
+static const unsigned char ref_bells[][2] = {
+	/* 1, 2 */ JB_V1, JB_V2,
+	/* 3 */ {74, 4},{82, 4},{81, 4},{79, 4},{84, 12},{84, 4},
+	/* 4 */ {86, 4},{84, 4},{82, 4},{79, 4},{81, 12},{72, 4},
+	/* 5, 6 */ JB_V1, JB_V2,
+	/* 7 */ {74, 4},{82, 4},{81, 4},{79, 4},{84, 4},{84, 4},{84, 4},{84, 4},
+	/* 8 */ {86, 4},{84, 4},{82, 4},{79, 4},{77, 8},{84, 8},
+	/* 9-11 */ JB_C1, JB_C2, JB_C3,
+	/* 12 */ {81, 4},{79, 4},{79, 4},{81, 4},{79, 8},{84, 8},
+	/* 13-15 */ JB_C1, JB_C2, JB_C3,
+	/* 16 */ {84, 4},{84, 4},{82, 4},{79, 4},{77, 8},{77, 16},
+};
 static const unsigned char ref_toccata[][2] = {
 	{83, 1},{81, 1},{83, 14},{81, 2},{79, 2},{78, 2},{76, 2},{75, 2},
 	{76, 22},{0, 8},{71, 1},{69, 1},{71, 14},{69, 2},{67, 2},{66, 2},
@@ -448,8 +479,8 @@ static const unsigned char ref_rising[][2] = {
  * Hz of 440 * 2^((m - 69) / 12), every length within 4 ms of the exact
  * one.  A 1-unit rest after a note is the gap before a repeated note; the
  * tie of two same-pitch pieces is one note. */
-static int melody(const char *name, const unsigned char ref[][2], int nref,
-		  int bpm, int base)
+static int melody(const char *name, const char *src,
+		  const unsigned char ref[][2], int nref, int bpm, int base)
 {
 	unsigned char n[4 * (TUNE_MAX + 1)];
 	int c, i, k = 0, bad = 0, gap, open = 0;
@@ -458,7 +489,7 @@ static int melody(const char *name, const unsigned char ref[][2], int nref,
 
 	/* room for one note more: a tune of TUNE_MAX notes fits, a longer
 	 * one would be cut on the speaker */
-	c = tune_parse(tune_builtin(name), n, TUNE_MAX + 1);
+	c = tune_parse(src, n, TUNE_MAX + 1);
 	if (c < 1 || c > TUNE_MAX) { printf("FAIL: %s parse %d\n", name, c); return 1; }
 	for (i = 0; i < c; i++) {
 		unsigned f = hz(n, i), m = ms(n, i);
@@ -489,12 +520,39 @@ static void melodies(void)
 {
 	int b;
 
-	b = melody("bolero", ref_bolero, sizeof ref_bolero / 2, 84, 32);
+	b = melody("bolero", tune_builtin("bolero"), ref_bolero, sizeof ref_bolero / 2, 84, 32);
 	fails += b; checks++;
-	b = melody("toccata", ref_toccata, sizeof ref_toccata / 2, 72, 32);
+	b = melody("toccata", tune_builtin("toccata"), ref_toccata, sizeof ref_toccata / 2, 72, 32);
 	fails += b; checks++;
-	b = melody("rising", ref_rising, sizeof ref_rising / 2, 144, 16);
+	b = melody("rising", tune_builtin("rising"), ref_rising, sizeof ref_rising / 2, 144, 16);
 	fails += b; checks++;
+	/* Bolero's vibro track: the snare's two bars, 10 and 14 strokes,
+	 * eighths and sixteenth triplets at 84 */
+	{
+		unsigned char v[4 * 32];
+		int c = tune_parse(tune_vibe("bolero"), v, 32), i, bad = 0;
+		long sum = 0;
+
+		for (i = 0; i < c; i++) {
+			sum += ms(v, i);
+			if (hz(v, i) == 0 || (ms(v, i) != 357 && ms(v, i) != 119))
+				bad = 1;
+		}
+		CHECK(c == 24 && !bad && sum > 4270 && sum < 4300
+			&& tune_vibe("troll") == tune_vibe("bolero")
+			&& tune_vibe("chime") == NULL && tune_vibe(NULL) == NULL,
+			"bolero vibro track: 24 strokes, two bars of 3/4 at 84");
+	}
+	b = melody("bells", tune_season(12, 24), ref_bells,
+		   sizeof ref_bells / 2, 100, 32);
+	fails += b; checks++;
+	CHECK(tune_season(12, 6) == tune_season(12, 24)
+		&& tune_season(12, 25) && tune_season(12, 26)
+		&& !tune_season(12, 5) && !tune_season(12, 7)
+		&& !tune_season(12, 23) && !tune_season(12, 27)
+		&& !tune_season(1, 6) && !tune_season(11, 24)
+		&& tune_builtin("bells") == NULL,
+		"Jingle Bells on 6, 24, 25, 26 December only, not a choice");
 	/* the removed tune still plays: as the Bolero */
 	CHECK(tune_builtin("troll") == tune_builtin("bolero")
 		&& tune_builtin("bolero") != NULL, "troll is the Bolero now");

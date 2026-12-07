@@ -226,6 +226,9 @@ int timer_parse(struct app_timer *t, char *buf)
 			   && (strcmp(v, "single") == 0
 			       || strcmp(v, "multi") == 0)) {
 			t->single = v[0] == 's';
+		} else if (strcmp(k, "Vibe") == 0) {
+			t->vibe = strcmp(v, "rhythm") == 0;
+			n = !t->vibe && strcmp(v, "insistent") != 0;
 		} else if (strcmp(k, "Log") == 0) {
 			n = !app_id_ok(v);
 			copy(t->log, v, sizeof t->log);
@@ -347,6 +350,7 @@ int timer_format(const struct app_timer *t, char *buf, int size)
 		n = put(buf, size, n, "\nStep: ");
 		n = put(buf, size, n, num(nb + sizeof nb, t->step));
 	}
+	if (t->vibe) n = put(buf, size, n, "\nVibe: rhythm");
 	if (t->volume != 0) {
 		n = put(buf, size, n, "\nVolume: ");
 		n = put(buf, size, n, num(nb + sizeof nb, t->volume));

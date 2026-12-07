@@ -217,6 +217,7 @@ int app_alert(const struct app_timer *t, int cat, int flags, int vol,
 		argv[n++] = sb;
 	}
 	if (t->single) argv[n++] = "-1";
+	if (t->vibe) argv[n++] = "-b";
 	if (vol != 100) {
 		argv[n++] = "-v";
 		argv[n++] = vb;

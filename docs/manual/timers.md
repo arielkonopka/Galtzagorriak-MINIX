@@ -12,7 +12,7 @@ from the shell.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.0.tar
+pkg install /lib/pkg/timed_2.1.tar
 ```
 
 This puts `timed` and `alert` in `/usr/lib`, makes the spool `/var/timers` (owner root, group
@@ -52,6 +52,7 @@ Snooze: 5
 | `Action` | `notify` (default): show an alert; `run` with `Program: /path`: start it as the file's owner with `--timer ID` |
 | `Title`, `Text` | the alert's text (23 and 63 characters) |
 | `Out` | what the alert uses: any of `sound`, `vibro`, `led`, `screen` (blinks the backlight), comma-separated, or `none`. Default `sound,vibro,led`. Older files: `Sound:`, `Vibro:`, `Led:` `yes`/`no` |
+| `Vibe` | alarms: `insistent` (default, not written): the growing vibration rhythm; `rhythm`: the vibration plays along with the melody (the tune's own drum part if it has one, `bolero` so far, else a pulse on each new note) |
 | `Sound` | `multi` (default): the melody of `Tone:`; `single`: beeps of one tone (its first note) |
 | `Snooze` | minutes Up/Down snooze for, 0–60 (0: no snooze) |
 | `Tone` | a built-in tone (`beep`, `chime`, `rise`, `classic`, `gentle`, `pips`) or the full path of an RTTTL or `.fmf` file the owner may read |
@@ -103,7 +104,7 @@ otherwise — and the screen flash) and waits for a button:
 Without a button it gives up after the timer's `Ring:` time (default 10 minutes for alarms,
 1 minute otherwise). A key stops it within 0.1 s, also while it flashes or vibrates; the backlight
 is set back as it was. It also writes one line to
-the console log, for example `alert: 09:30 reminder: Water: Drink a glass of water`. An alarm's vibration runs from the first ring in its own rhythm: 0.2 s on and 1 s off at first, the pulse growing and the pause shrinking evenly over 10 s to 0.5 s on and 0.1 s off, then so to the end. Reminders and other alerts give one short pulse a ring.
+the console log, for example `alert: 09:30 reminder: Water: Drink a glass of water`. An alarm's vibration runs from the first ring in its own rhythm: 0.2 s on and 1 s off at first, the pulse growing and the pause shrinking evenly over 10 s to 0.5 s on and 0.1 s off, then so to the end. Reminders and other alerts give one short pulse a ring. With `Vibe: rhythm` (`alert -b`) an alarm's vibration plays along with the melody instead, and the insistent rhythm fills the time between rings. With `screen` in `Out:` and the vibration on, an alarm's screen lights together with each pulse instead of once a ring. On 6, 24, 25 and 26 December an alarm plays Jingle Bells instead of its `Tone:` (see [Reminders and alarms](remind-alarm.md)).
 
 The alert comes **over any app** (spec R7b.2): it takes the screen and the buttons, and when it
 ends the picture of the app underneath comes back as it was; the app keeps running meanwhile.
@@ -118,6 +119,7 @@ time.
 /usr/lib/alert -c alarm Wake "Time to get up"
 /usr/lib/alert -c alarm -t rise -r 5 -R Wake "Time to get up"   # tone, ring 5 min, escalating
 /usr/lib/alert -c alarm -f 17 -1 -v 30 Wake "Up"   # sound + screen flash, single tone, volume 30
+/usr/lib/alert -c alarm -f 19 -b -t bolero Wake "Up" # sound + vibro + screen, vibro plays along
 rtc                            # the alarm timed has set
 ```
 

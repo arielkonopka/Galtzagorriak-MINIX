@@ -53,7 +53,7 @@ static const char *const tune_text[] = {
 	 * user's sheet (cello and piano; the cello's line, 3/4, in C, an
 	 * octave up), a 32nd as the unit; a repeated note ends a 32nd early
 	 * so the strokes can be heard; tempo 84 (the sheet: 72).  128 notes,
-	 * TUNE_MAX: the whole theme in one /dev/speaker block. */
+	 * the whole theme fits TUNE_MAX. */
 	"bolero:d=4,o=5,b=84:4c.5,16b4,16c5,16d5,16c5,16b4,16a4,16c.5,32p,16c5,16a4,4c.5,16b4,16c5,16a4,16g4,16e4,16f4,2g4,16g4,16f4,16e4,16d4,16e4,16f4,16g4,16a4,4g.4,16g.4,32p,16g4,16a4,16b4,16a4,16g4,16f4,16e4,16d4,16e4,16d4,8c.4,16p,16c4,16d4,8e4,8f4,4d4,1g4,4p,4d.5,16d5,16c5,16b4,16a4,16b4,16c5,16d5,16c5,8b.4,16c5,16b4,16a4,16c5,16b4,16a4,8f4,32f4,32p,32f4,32p,32f4,32p,8f4,8a4,16c5,16a4,16b4,16g4,16f.4,32p,32f4,32p,32f4,32p,8f4,8a4,16b4,16g4,16a4,16f4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,32d4,32p,32d4,32p,8d4,8f4,16a4,16f4,16g4,16e4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,16d4,16c4,8d4,16e4,16f4,4g.4,16g.4,32p,16g4,16f4,16e4,16d4,8c4,2p",
 	"korob:d=4,o=6,b=140:e,8b5,8c,d,8c,8b5,a5,8a5,8c,e,d,8c,8b5,4c.,8d,e,c,a5,4a5,2p",
 	/* Beethoven, Moonlight Sonata (public domain): the triplet
@@ -85,6 +85,51 @@ const char *tune_builtin(const char *name)
 						 * users get the Bolero */
 		return tune_builtin("bolero");
 	return NULL;
+}
+
+/* The vibro tracks of Vibe: rhythm (app.h): Bolero's snare, the two-bar
+ * ostinato of the user's sheet (the piano's left hand): an eighth and a
+ * triplet of sixteenths twice, then two eighths; again, then two
+ * triplets. */
+static const struct { const char *name, *track; } vibes[] = {
+	{ "bolero", "bolerov:d=8,o=5,b=84:c,24c,24c,24c,c,24c,24c,24c,c,c,"
+		    "c,24c,24c,24c,c,24c,24c,24c,24c,24c,24c,24c,24c,24c" },
+};
+
+const char *tune_vibe(const char *name)
+{
+	unsigned i;
+
+	if (name == NULL) return NULL;
+	if (strcmp(name, "troll") == 0) name = "bolero";  /* tune_builtin */
+	for (i = 0; i < sizeof vibes / sizeof vibes[0]; i++)
+		if (strcmp(name, vibes[i].name) == 0) return vibes[i].track;
+	return NULL;
+}
+
+/* Jingle Bells (J. L. Pierpont, 1857; public domain): the 16 bars of the
+ * user's sheet (trumpet in B flat and piano), the trumpet's line at
+ * concert pitch (F major) an octave up, where the piezo is louder; 100 a
+ * quarter; the last G held.  A repeated note ends a 32nd early. */
+static const char bells[] =
+	"bells:d=8,o=5,b=100:8c5,8a5,8g5,8f5,4c5,16c.5,32p,16c.5,32p"
+	",8c5,8a5,8g5,8f5,4d5,16d.5,32p,16d.5,32p,8d5,8a#5,8a5,8g5"
+	",4c6,16c.6,32p,8c6,8d6,8c6,8a#5,8g5,4a.5,16c.5,32p,8c5,8a5"
+	",8g5,8f5,4c5,16c.5,32p,16c.5,32p,8c5,8a5,8g5,8f5,4d5,16d.5"
+	",32p,16d.5,32p,8d5,8a#5,8a5,8g5,16c.6,32p,16c.6,32p,16c.6"
+	",32p,8c6,8d6,8c6,8a#5,8g5,4f5,4c6,16a.5,32p,16a.5,32p,8a.5"
+	",32a5,32p,16a.5,32p,16a.5,32p,8a.5,32a5,32p,8a5,8c6,8f.5"
+	",16g5,4a5,4p,16a#.5,32p,16a#.5,32p,8a#5,32a#5,32p,32a#5,32p"
+	",8a#5,16a.5,32p,16a.5,32p,32a5,32p,32a5,32p,8a5,16g.5,32p"
+	",8g5,8a5,4g5,4c6,16a.5,32p,16a.5,32p,8a.5,32a5,32p,16a.5,32p"
+	",16a.5,32p,8a.5,32a5,32p,8a5,8c6,8f.5,16g5,4a5,4p,16a#.5,32p"
+	",16a#.5,32p,8a#5,32a#5,32p,32a#5,32p,8a#5,16a.5,32p,16a.5"
+	",32p,32a5,32p,16a5,16c.6,32p,8c6,8a#5,8g5,8f.5,32f5,32p,2f5";
+
+const char *tune_season(int mon, int mday)
+{
+	return mon == 12 && (mday == 6 || (mday >= 24 && mday <= 26))
+		? bells : NULL;
 }
 
 /* C9 .. B9 in Hz, rounded; an octave o is this shifted right by 9 - o,

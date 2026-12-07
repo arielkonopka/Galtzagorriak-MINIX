@@ -42,6 +42,12 @@
  *					go sparse, denser, full).  "Ramp:
  *					yes" in older files = escalating
  *	Step: 30			escalating: seconds per stage, 5-120
+ *	Vibe: rhythm			alarm, with vibro in Out: the vibro
+ *					keeps the beat of the melody (the
+ *					tune's own track, tune_vibe(), or a
+ *					pulse at each note) while it plays;
+ *					insistent (default, not written):
+ *					0.2 s on 1 s off growing to 0.5/0.1
  *	Volume: 100			1-100 (/dev/speaker's cubic curve).
  *					Alarm: its volume (default 100,
  *					whatever the policy says); other
@@ -134,6 +140,7 @@ struct app_timer {
 	unsigned char single;		/* 1: Sound: single (one tone) */
 	unsigned char volume;		/* 1-100, 0 = the default */
 	char log[APP_ID_MAX + 1];	/* the app whose log OK appends to */
+	unsigned char vibe;		/* 1: Vibe: rhythm */
 };
 
 /* #272: a timer that could not start is tried again after APP_RETRY
@@ -187,10 +194,20 @@ extern const char *const app_cats[3];
  * little endian.  tune_parse() takes RTTTL ("name:d=4,o=5,b=100:8e,c6")
  * or the Flipper Music Format (BPM:, Duration:, Octave:, Notes: lines),
  * or an own chirp (below), and returns the number of notes (at most max), -1 if it is neither. */
-#define TUNE_MAX	128		/* notes per /dev/speaker write (Bolero 112) */
+#define TUNE_MAX	160		/* notes a tune (Jingle Bells 159) */
 #define TUNE_CHIRP	64		/* notes of a chirp (the alarm window) */
 int tune_parse(const char *src, unsigned char *out, int max);
 const char *tune_builtin(const char *name);	/* RTTTL text or NULL */
+/* A built-in tune's vibro track for Vibe: rhythm, as RTTTL at the tune's
+ * tempo: each note a pulse at its start (the pitch does not matter), a
+ * rest none; it repeats while the melody plays.  NULL: none (a pulse at
+ * each note of the melody). */
+const char *tune_vibe(const char *name);
+/* The tune every alarm plays on a feast day instead of its own (the
+ * user's wish: Jingle Bells on 6, 24, 25 and 26 December), RTTTL; NULL
+ * on other days.  mon 1-12, mday 1-31, local time.  Not in tune_names:
+ * it cannot be chosen. */
+const char *tune_season(int mon, int mday);
 extern const char *const tune_names[];		/* NULL-terminated */
 
 /* An own chirp (tune.c, #480), a text "Chirp: sweep|jump" with the lines
