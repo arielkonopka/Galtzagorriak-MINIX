@@ -18,13 +18,14 @@
  * of /home/flipper by itself.
  *
  * A small C program like jiggle: no stdio, no malloc, no signal handler,
- * no MM gap (CHMEM_devd in minix.mk).  Exit status: 1 (it only ends when
- * it cannot open the line).
+ * no MM gap (CHMEM_devd in minix.mk).  Exit status: none (it never ends:
+ * a line that cannot be opened is tried again after 2 s).
  */
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <unistd.h>
 
 #define LINE	"/dev/mtpline"
@@ -40,8 +41,15 @@ int main(void)
 	struct pollfd p;
 	int status;
 
+	/* A ^C on the console reaches the rc shell's background jobs: devd
+	 * must outlive it (#620).  Ignoring is not a handler. */
+	signal(SIGINT, SIG_IGN);
+	signal(SIGQUIT, SIG_IGN);
 	for (;;) {
-		if ((p.fd = open(LINE, O_RDWR)) < 0) return 1;
+		if ((p.fd = open(LINE, O_RDWR)) < 0) {
+			sleep(2);		/* the line may come back */
+			continue;
+		}
 		p.events = POLLIN;
 		(void) poll(&p, 1, -1);		/* until the host speaks */
 		close(p.fd);
@@ -49,6 +57,8 @@ int main(void)
 		case -1:
 			break;
 		case 0:
+			signal(SIGINT, SIG_DFL);
+			signal(SIGQUIT, SIG_DFL);
 			execv(MTPD, mtpd_argv);
 			_exit(1);
 		default:

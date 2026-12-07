@@ -165,7 +165,15 @@ static int check(const char *path, long epoch, const unsigned char *rel,
 
 /* ---- apply (RS.10) ---- */
 
-#define STAGE	"/dev/hd3"	/* the swap partition (spec S.1) */
+/* The staging area (spec S.1) is the first swap partition: a type 82 entry
+ * of the MBR (/dev/hdN), or, on a card made with an "82/4" container (a
+ * type 81 partition whose sector 0 is the table of the swap
+ * subpartitions, #584, mkpart), its first subpartition (/dev/hdNa).  The
+ * container's sector 0 must never be written: it is that table.  atea
+ * (flipper/atea/atea.c find_swap) makes the same choice. */
+static char stage_path[12] = "/dev/hd3";
+static gz_u32 stage_secs;		/* its size in sectors */
+#define STAGE	stage_path
 #define TOPDIR	"/.gzupdate"
 #define USRDIR	"/usr/.gzupdate"
 #define CUR	USRDIR "/cur.update"	/* the running system's file */
@@ -225,14 +233,73 @@ static int copy_out(int fd, gz_u32 off, gz_u32 n, int out,
 /* Step 2: the whole file, raw, from sector 0 of the staging partition,
  * then read back and compare the hashes.  The sector after it is the
  * pending sector: cleared before, written last (pend). */
+static gz_u32 le32r(const gz_u8 *p)
+{
+	return p[0] | (gz_u32) p[1] << 8 | (gz_u32) p[2] << 16 | (gz_u32) p[3] << 24;
+}
+
+/* Reads sector `sec` of the whole card (/dev/hd0) into b; 0 or -1. */
+static int card_sector(gz_u32 sec, gz_u8 *b)
+{
+	int d, r;
+
+	if ((d = open("/dev/hd0", O_RDONLY)) < 0) return -1;
+	r = lseek(d, (off_t) sec * GZU_SECTOR, SEEK_SET) == (off_t) sec * GZU_SECTOR
+	    && read(d, b, GZU_SECTOR) == GZU_SECTOR ? 0 : -1;
+	close(d);
+	return r;
+}
+
+/* Chooses stage_path and stage_secs as atea's find_swap does: the first
+ * 0x82 MBR entry; else the first subpartition (0x82, first entry of its
+ * table, 55 AA) of a 0x81 container.  0, or -1 (nothing identified: nothing
+ * is written). */
+static int pick_stage(void)
+{
+	gz_u8 mbr[GZU_SECTOR], t[GZU_SECTOR];
+	int i;
+
+	if (card_sector(0, mbr) < 0 || mbr[510] != 0x55 || mbr[511] != 0xAA)
+		return -1;
+	for (i = 0; i < 4; i++)
+		if (mbr[446 + 16 * i + 4] == 0x82) {
+			sprintf(stage_path, "/dev/hd%d", i + 1);
+			stage_secs = le32r(mbr + 446 + 16 * i + 12);
+			return 0;
+		}
+	for (i = 0; i < 4; i++) {
+		const gz_u8 *e = mbr + 446 + 16 * i;
+
+		if (e[4] != 0x81 || card_sector(le32r(e + 8), t) < 0
+		    || t[510] != 0x55 || t[511] != 0xAA || t[446 + 4] != 0x82)
+			continue;
+		sprintf(stage_path, "/dev/hd%da", i + 1);
+		stage_secs = le32r(t + 446 + 12);
+		return 0;
+	}
+	return -1;
+}
+
 static int stage(int fd)
 {
 	struct gz_sha512 h;
 	gz_u8 want[64], got[64];
 	int dev;
 	gz_u32 n = info.size;
+	gz_u8 first[GZU_SECTOR];
 
+	if (pick_stage() < 0)
+		return fail("no swap partition to stage in (nothing written)", NULL);
+	if ((n + GZU_SECTOR - 1) / GZU_SECTOR + 1 > stage_secs)
+		return fail("the file does not fit in", STAGE);
 	if ((dev = open(STAGE, O_RDWR)) < 0) return fail("cannot open", STAGE);
+	/* never over a partition table */
+	if (read(dev, first, GZU_SECTOR) == GZU_SECTOR
+	    && first[510] == 0x55 && first[511] == 0xAA) {
+		close(dev);
+		return fail("sector 0 looks like a partition table, not staging in", STAGE);
+	}
+	lseek(dev, 0L, SEEK_SET);
 	memset(buf, 0, GZU_SECTOR);
 	if (lseek(dev, (off_t) n, SEEK_SET) != (off_t) n
 	    || wr(dev, buf, GZU_SECTOR) < 0 || lseek(dev, 0L, SEEK_SET) != 0) {
@@ -513,7 +580,26 @@ static int finish(void)
 
 static int commit(void)
 {
+	char ep[12];
+	int fd, n = -1;
+
 	if (geteuid() != 0) return fail("commit needs root", NULL);
+	/* The update the trial file names must be the one that is running:
+	 * if the old system started again (atea refused or skipped it), it
+	 * was not installed.  Take the file back out of the way (#620). */
+	if ((fd = open(TRIAL, O_RDONLY)) >= 0) {
+		n = read(fd, ep, sizeof ep - 1);
+		close(fd);
+	}
+	if (n > 0 && atol((ep[n] = 0, ep)) != GZ_EPOCH) {
+		printf("gzupdate: the update to epoch %ld was not installed "
+		       "(running %ld)\n", atol(ep), (long) GZ_EPOCH);
+		if (access(PREV, F_OK) == 0) (void) rename(PREV, CUR);
+		else (void) unlink(CUR);
+		(void) unlink(TRIAL);
+		sync();
+		return 0;
+	}
 	if (unlink(TRIAL) < 0 && errno != ENOENT)
 		return fail("cannot remove", TRIAL);
 	if (atea_state(RTC_ATEA_COMMIT) < 0)
