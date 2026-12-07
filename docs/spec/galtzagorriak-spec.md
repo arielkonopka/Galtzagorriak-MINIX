@@ -6852,6 +6852,10 @@ RAM budget: **0 B** (DMA uses existing buffers).
   to 380 KB. These four are `LTOPROGS` in `flipper/minix.mk`. Left out: sh (-1.2 KB), remind (-0.9), fsck
   (-0.5), launcher (-0.4) free no page today; alarm and remind grow their GOT (RAM) by 1.3 KB together. Kernel
   and servers: not tried.
+  *Packing, 2026-12-07:* `mkbaseflash.py` lays the texts of the built-in set one after the other on click
+  (256 B) boundaries, not each from a 4 KB page: 380 to 360 KB. exec maps a text by clicks, so nothing changes
+  there. MM (`finst.c`) counts a page as used while any live text touches it (`in_used`, `in_info`); run-time
+  installs still start on a page they erased themselves. No RAM, no extra flash write.
 - **R20b.3 [M13]** `-fstack-usage` report per task, checked against the stack sizes in `table.c` by a build script.
 - **R20b.4 [M12]** MM and FS run unprivileged with MPU regions (FS: its data plus SRAM2a/2b).
   Relocation, painting and swap I/O go through kernel calls. Remove the FS D-segment stretch (`klib.c:192`).
