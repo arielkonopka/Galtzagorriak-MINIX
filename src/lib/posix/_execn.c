@@ -18,5 +18,5 @@ char *name;			/* pointer to file to be exec'd */
   m.m1_i2 = sizeof(stack);
   m.m1_p1 = name;
   m.m1_p2 = stack;
-  (void) _syscall(MM, EXEC, &m);
+  return(_syscall(MM, EXEC, &m));
 }
