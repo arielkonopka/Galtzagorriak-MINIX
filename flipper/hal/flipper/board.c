@@ -2541,6 +2541,10 @@ static int sd_init_once(void)
 		uint32_t c_size_mult = ((csd[9] & 0x03) << 1) | (csd[10] >> 7);
 		c_size = ((uint32_t) (csd[6] & 0x03) << 10)
 			| ((uint32_t) csd[7] << 2) | (csd[8] >> 6);
+		/* K8 (security review 2026-11-16): the standard knows blocks
+		 * of 512, 1024 and 2048 bytes only; another value made the
+		 * shift count negative or too large. */
+		if (read_bl_len < 9 || read_bl_len > 11) SD_FAIL(7, 0);
 		sd_nsectors = (c_size + 1) << (c_size_mult + 2 + read_bl_len - 9);
 	}
 	/* The CRC unit is CPU2's once CPU2 runs (see hal_cpu2_start) */

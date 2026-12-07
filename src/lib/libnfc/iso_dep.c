@@ -19,6 +19,7 @@
 #define FWI_DEFAULT	4
 #define FWT(fwi)	((uint32_t)4096u << (fwi))	/* 256 * 16 / fc * 2^FWI */
 #define WTX_MAX		64	/* a card asking for more is stuck */
+#define CHAIN_MAX	4096	/* a chained answer longer than this: refused */
 #define XF_CRC		(NFC_XF_CRC_TX | NFC_XF_CRC_RX)
 
 static const uint16_t fsc_tab[9] = { 16, 24, 32, 40, 48, 64, 96, 128, 256 };
@@ -162,6 +163,10 @@ int iso_dep_xchg(iso_dep_t *d, const uint8_t *cmd, size_t n,
 			} else over = 1;
 		}
 		if(!(pcb & PCB_CHAIN)) break;
+		/* A card (or what plays one) that chains without an end
+		 * kept the reader here for good (security review
+		 * 2026-12-07): no answer of ours is that long. */
+		if(got > CHAIN_MAX) return NFC_ERR_PROTO;
 		d->tx[0] = PCB_RACK | d->bn;
 		r = block(d, 1, &bl);
 		if(r != NFC_OK) return r;
