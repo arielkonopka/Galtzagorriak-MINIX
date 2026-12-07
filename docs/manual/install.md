@@ -74,8 +74,11 @@ The programs in `minix-base.bin` run in place from flash, found at boot by the h
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
 come from their packages, and `nfc` and `infrared` (the user's decision, 2026-12-02: from RAM `nfc`
 left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 400 KB that the flash has for
-programs with the full BLE stack (380 KB are used since the four largest are built with link-time optimisation, 2026-12-07, so
-`pkg flash` has 20 KB of room; for more, take one out with `pkg unflash`; `free -v` shows the numbers).
+programs with the full BLE stack (360 KB are used, 2026-12-07: the four largest are built with link-time optimisation, and the built-in
+programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has 40 KB of room;
+for more, take one out with `pkg unflash`; `free -v` shows the numbers. A built-in program taken out frees only
+the pages it has to itself: the page it shares with a neighbour stays used. What `pkg flash` adds starts on a page
+of its own, as before).
 Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
 section 7).
 
@@ -392,7 +395,7 @@ format error`) until you rewrite the card.)
 the system would not have fit behind it. The installed programs start at `0x08044000` and have
 400 KB: 16 of the 32 KB that ABI 5 gave them stay. `printroot` and `test` left the built-in
 set to make the room (one runs once at start, the other is built into the shell); 396 KB were
-used then, 380 KB since base 7.29. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
+used then, 360 KB since base 7.30. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
 changes for you: one DFU of `minix-base.bin` and one card rewrite with base 7.3 or later.)
 
 (**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image

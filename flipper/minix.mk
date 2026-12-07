@@ -347,7 +347,8 @@ BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set (380 KB with LTOPROGS, 2026-12-07) must fit the installed
+# whole set (360 KB with LTOPROGS and packed on 256 B boundaries by
+# mkbaseflash.py, 2026-12-07) must fit the installed
 # region with BLE full: 400 KB of
 # programs (440 KB less the directories and the settings image; the 32 KB
 # of the run-time text cache and 16 of the 32 KB of ABI 5 went to the
@@ -1789,7 +1790,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.29
+BASE_VER := 7.30
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
