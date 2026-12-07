@@ -56,6 +56,13 @@ test -f /etc/apps && grep '^Spectrum:' /etc/apps >/dev/null || test ! -f /etc/ap
 	echo 'Spectrum:nobody:@subghz:/bin/spectrum' >> /etc/apps
 	echo "base: the launcher now has Spectrum"
 }
+# The Sub-GHz jamming canary (spec M.2), after Spectrum.
+test -f /etc/apps && grep '^Jam canary:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Spectrum:nobody:/a\
+Jam canary:nobody:@subghz:/bin/jamcan' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Jam canary:' /etc/apps >/dev/null && echo "base: the launcher now has Jam canary"
+}
 # Issue #413: the Sub-GHz, iButton and GPIO window apps on the launcher.
 for a in 'Sub-GHz:nobody:@subghz:=/bin/subghzui' \
 	 'iButton:nobody:@ibutton:=/bin/ibuttonui' 'GPIO:nobody:@gpio:=/bin/gpioui'
