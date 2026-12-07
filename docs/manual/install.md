@@ -90,7 +90,8 @@ libfuri ..."), and `free -v` shows both libraries (`shared libc:`, `shared libfu
 library's id is a checksum of the compiled code, so it changes with the compiler. The images on
 GitHub are built with Ubuntu 24.04's GCC; a build on your computer (or on another computer with
 another GCC version) has another id. Pick one source and stay with it. Switching sources means
-writing a new card, which erases `/home`: back it up first (section 7, *Backing up your files*).
+writing a new card. That keeps an encrypted `/home` the Flipper still has the key of, and erases a
+plain one; back it up first either way (section 7, *Backing up your files*).
 
 **(planned)** Signed release images (spec R17.2) and a stock-updater package (`.fuf`) that the
 stock firmware or qFlipper can install from the SD card without `dfu-util` (spec R17.3).
@@ -362,7 +363,11 @@ R10.4), also from Windows and macOS.
 
 ### Updating to a newer build without erasing the card
 
-Rewriting the card (section 4) always works but erases `/home`. To keep your files:
+Rewriting the card (section 4) always works. An encrypted `/home` whose key this Flipper still
+holds is kept, and so is Rescue with the key backup: the first start says `setup: /home has its
+key: kept, with Rescue`, makes `/usr` again and asks for root's password; install your packages
+and copy back the settings outside `/home` (`/etc/flipper`, `/etc/ble.conf`, `/etc/TZ`,
+`/var/timers`). A plain `/home` is erased. To keep your files without rewriting the card:
 
 (**From 0.1.1 to 0.1.2, and from 0.1.2 to 0.1.4,** the steps below do not work: each step
 changes the ABI, the shared C library and the place of the installed programs at once. Back up `/home` as above,
@@ -387,7 +392,7 @@ format error`) until you rewrite the card.)
 the system would not have fit behind it. The installed programs start at `0x08044000` and have
 400 KB: 16 of the 32 KB that ABI 5 gave them stay. `printroot` and `test` left the built-in
 set to make the room (one runs once at start, the other is built into the shell); 396 KB were
-used then, 380 KB since base 7.26. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
+used then, 380 KB since base 7.29. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
 changes for you: one DFU of `minix-base.bin` and one card rewrite with base 7.3 or later.)
 
 (**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image
