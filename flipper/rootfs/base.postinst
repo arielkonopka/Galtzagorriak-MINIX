@@ -118,6 +118,13 @@ Hegan:nobody:@game:/bin/heganui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps
 	rm -f /etc/apps.new
 	grep '^Hegan:' /etc/apps >/dev/null && echo "base: the launcher now has Hegan"
 }
+# Meatzari (the digging game) goes into the Games folder, after Hegan.
+test -f /etc/apps && grep '^Meatzari:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Hegan:nobody:/a\
+Meatzari:nobody:@game:/bin/meatzariui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Meatzari:' /etc/apps >/dev/null && echo "base: the launcher now has Meatzari"
+}
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^\[Tools:/a\
