@@ -28,11 +28,13 @@ Inputs, by how they reach the kernel:
 | Infrared receiver | `arm/flipdev.c` (`ir_int`, `ir_drain`) | reviewed |
 | iButton / 1-Wire | `flipdev.c` (`ow_*`) | reviewed |
 | GPIO, ADC, buttons | `flipdev.c`, `board.c` | reviewed (no interrupts or parsing from GPIO) |
-| BLE / CPU2 mailbox and shared RAM | not implemented yet | review when it lands |
+| BLE / CPU2 mailbox and shared RAM | `board.c` (`hal_cpu2_*`, `c2_*`), `arm/flipdev.c` (`/dev/ble`), `src/lib/blescan`, `ble`, `blehid`, `sbctl` | reviewed (2026-12-07); `rpcd` next |
 | Sub-GHz (CC1101) receive: RSSI, raw frames, the gapless stream | `arm/flipdev.c` (`pulse_read`, `rs_start`), `board.c` (`hal_subghz_*`) | reviewed (2026-11-19, stream 2026-11-23); transmit and packets when the device path lands |
 | 125 kHz RFID (read, stream, emulation) | `arm/flipdev.c` (`rfid_*`, `rs_*`, `er_*`) | reviewed (2026-11-19) |
 | Swap partition and block space (sizes from the card) | `src/mm/swap.c`, `src/mm/blk.c` | reviewed (2026-11-23) |
-| NFC (ST25R3916) | libraries only (`src/lib/nfc`, host-tested), no device path yet | review when it lands |
+| NFC (ST25R3916) | `arm/flipdev.c` (`nfc_ioctl`), `board.c` (`hal_nfc_*`), `src/lib/libnfc` (ISO-DEP, Type 4, AID scan) | reviewed (2026-12-07); Classic and Ultralight readers, the card writer next |
+| USB host: HID and MTP interfaces | `usb.c`, `arm/hiddev.c`, `arm/mtpline.c`; `mtpd` (own fuzzer) | kernel side reviewed (2026-12-07) |
+| SD encryption (header and key slot from the card) | `arm/dcrypt.c`, `flipper/hal/flipper/aes.c` | reviewed (2026-12-07) |
 | Wi-Fi module (ESP32-S2 on USART1) | Phase 22 | review when it lands |
 
 **What is not a weakness by itself.** Canary apps (spec section M) and

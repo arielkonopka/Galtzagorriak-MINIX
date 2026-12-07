@@ -168,6 +168,44 @@ static void test_chain_cmd(void) {
               && iso_dep_sw(resp, rn) == 0x9000, "chain: a second exchange");
 }
 
+/* A "card" that chains its answer without an end: every block an I-block
+ * with the chaining bit and the block number expected (security review
+ * 2026-12-07: the reader stayed in iso_dep_xchg for good). */
+static unsigned endless_frames;
+static int endless_xfer(void* ctx, const uint8_t* tx, size_t bits, uint8_t* rx, size_t room,
+                        size_t* rxb, uint32_t fwt, uint32_t flags) {
+    (void)ctx; (void)bits; (void)fwt; (void)flags;
+    if(room < 8 * 40 || ++endless_frames > 100000) return NFC_ERR_TIMEOUT;
+    /* the I-block in answer to ours has our number; after an R(ACK) with
+     * number n the next I-block has n too */
+    rx[0] = (uint8_t)(0x12 | (tx[0] & 1));
+    memset(rx + 1, 0x55, 39);
+    *rxb = 8 * 40;
+    return NFC_OK;
+}
+
+static void test_endless_chain(void) {
+    nfc_xfer_t x;
+    iso_dep_t d;
+    uint8_t cmd[5] = {0x00, 0xB0, 0, 0, 0}, resp[32];
+    size_t rn;
+    char s[40];
+    /* an NDEF record whose 4-byte payload length is near 2^32 */
+    static const uint8_t big[] = {0xC1, 0x01, 0xFF, 0xFF, 0xFF, 0xF0, 'U', 0x04, 'a', '.', 'e', 'u'};
+
+    memset(&x, 0, sizeof x);
+    x.transceive = endless_xfer;
+    memset(&d, 0, sizeof d);
+    d.x = &x;
+    d.fsc = 64;
+    d.fwt = 4096;
+    CHECK(iso_dep_xchg(&d, cmd, sizeof cmd, resp, sizeof resp, &rn) == NFC_ERR_PROTO,
+          "endless chain: refused");
+    CHECK(endless_frames < 1000, "endless chain: after a bounded number of blocks");
+    t4t_ndef_summary(big, sizeof big, s, sizeof s);
+    CHECK(!strcmp(s, "URI https://a.eu"), "NDEF: a length beyond the message is cut");
+}
+
 static const char* dict_path = "/tmp/t4test_aid.txt";
 
 static void write_dict(void) {
@@ -286,6 +324,7 @@ int main(void) {
     test_t4t_long();
     test_t4t_no_ndef();
     test_chain_cmd();
+    test_endless_chain();
     test_dict();
     test_scan(0, 0);
     test_scan(24, 0);
