@@ -18,6 +18,7 @@ iButton:nobody:@ibutton:=/bin/ibuttonui
 Card detect:nobody:@rfid:/bin/carddet
 Sub-GHz Remote:nobody:@subghz:=/bin/subrem
 Spectrum:nobody:@subghz:/bin/spectrum
+Jam canary:nobody:@subghz:/bin/jamcan
 GPIO:nobody:@gpio:=/bin/gpioui
 [Games:@game]
 Snake:nobody:@game:=/bin/snakeui

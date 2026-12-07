@@ -72,4 +72,6 @@ gzupdate   14592
 # -0.2 KB.  XIP flash, card programs.
 # 2026-12-06 (Hegan, the cave flyer): 765952 -> 769536 (CI measured +3.8 KB):
 # heganui 2.1 KB of text, gui.c's 1.8 KB of data.  A card program, XIP flash.
-total      769536
+# 2026-12-07 (Jam canary, jamcan): 769536 -> 774144: 2.4 KB of text and gui.c's
+# 1.9 KB of data.  A card program, XIP flash.
+total      774144
