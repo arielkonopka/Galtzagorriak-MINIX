@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing.
 
@@ -123,6 +123,40 @@ high-score list. The rules are a small library (`src/lib/hegan`) with host unit 
 (`flipper/tests/hegan`, among them an autopilot that has to fly 12000 ticks through 300 different
 caves, so none of them is too narrow to fly), and the app (`heganui`) only draws and reads the
 buttons.
+
+## Meatzari
+
+**Meatzari** (Basque for "the miner") is a digging game, in the `Games/` folder. You are a miner in
+an underground map of 32 x 20 tiles; the screen shows a window of 16 x 6 that follows you. Dig
+through the earth by walking into it, take **every gem** (the number after the star in the title
+bar), then walk into the exit (the shaft with a square in it). The exit stays shut until the last
+gem is in your pocket.
+
+| Button | Does |
+|---|---|
+| arrows | step: dig earth, take a gem or key, push a rock sideways, open a door |
+| OK | wait a moment (rocks and moles move); after a run, go on |
+| Back | leave the game |
+
+Rocks hang in the earth. Dig out what holds one and it **falls**, and a rock that is falling when
+it lands on you ends the run (**HIL ZARA!**, "you died"). A rock that already rests on you is
+harmless, and you can push a rock to the side (not up or down, and not into another rock). A rock
+also rolls off a rock. A **key** opens a **door** (the key is used up): behind it a small vault holds
+gems. **Teleporters** come in pairs: step on one and you come out of the other. **Moles** (from
+level 2) walk the open tunnels, following the wall, and kill on touch; drop a rock on one and it turns
+into a gem. A gem is 10 points, a door 5 and the exit 50; every level has more gems, more rocks
+and more moles. After a death **OK** plays the same level again.
+
+Levels are made from a seed: each game gets a new seed, and a level is only accepted when you can
+reach every gem, key and the exit by digging. Example: a rock sits above a gem. Dig a tunnel beside
+it, step out of the way, and take the gem when the rock has dropped past it; do not stand under it
+while it is falling.
+
+Meatzari is about 4.6 KB of program on the card (loaded into RAM only while it runs) and 2.5 KB of
+RAM with the frame buffer; the mine is 0.7 KB. Nothing is saved: no files, no flash writes. The rules
+and the level generator are a small library (`src/lib/meatzari`) with host unit tests
+(`flipper/tests/meatzari`: 2100 levels from 300 seeds are checked for solvability, plus the rock,
+mole, key and teleporter rules), and the app (`meatzariui`) only draws and reads the buttons.
 
 ## Sprites for game makers
 
