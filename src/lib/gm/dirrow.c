@@ -197,3 +197,18 @@ int gm_dirload(const char *file, char *dir, int size, const char *def)
 	strcpy(dir, def);
 	return 0;
 }
+
+/* The longest file name dir takes: 60 on a V3 file system, 14 on V1/V2
+ * (told by the first entry "." in the raw directory, as above); -1 when dir
+ * cannot be read.  A longer name is cut without an error on a V2. */
+int gm_namemax(const char *dir)
+{
+	char b[8];
+	int fd, k;
+
+	if ((fd = FB_OPEN(dir)) < 0)
+		return -1;
+	k = (int) FB_READ(fd, b, sizeof b);
+	FB_CLOSE(fd);
+	return k >= 6 && b[4] == '.' && b[5] == 0 ? 60 : 14;
+}

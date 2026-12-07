@@ -38,10 +38,13 @@ alarm      18176
 region     18176
 blktest    16896
 blksecret  16896
-setgroup   15616
+setgroup   16384
+# 2026-12-07 (#618, Settings > Power LED while charging, which merged with these two
+# over their caps; found in #619's CI): settings 15872 -> 17152 (CI 17148), setgroup
+# 15616 -> 16384 (CI 16276): +1.5 KB each, the one settings object.
 # 2026-12-04 (#590): 15616 -> 15872 (now 15640 in CI): the settings groups
 # USB files (#572) and Storage ("Check card: next start", #584).
-settings   15872
+settings   17152
 # 2026-12-02 (no flash text cache, stage 3): pkg 12544 -> 14080 (now 13920) and the
 # total 740096 -> 741632: Flash: required|preferred|no, /etc/flashset and pkg flashset.
 pkg        14080
@@ -76,4 +79,7 @@ gzupdate   14592
 # 1.9 KB of data.  A card program, XIP flash.
 # 2026-12-07 (Meatzari, the digging game): 774144 -> 780800 (estimate, CI to
 # confirm): about 4.6 KB of text and rodata (rules 2.5 KB, sprites, app 1.5 KB) plus gui.c's 1.9 KB.  A card program.
-total      780800
+# 2026-12-07 (#608 stage 2, RFID folder picker): 780800 -> 784256 (CI measured 784240): the picker (ui_pick),
+# migrate_old and the new save names in lfrfid, +0.84 KB measured locally (same gcc
+# on main and on the branch).  Card program, XIP flash.
+total      784256

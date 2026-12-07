@@ -155,6 +155,8 @@ static void run(int size)
 	CHECK(gm_dirrow("/nowhere", NULL, -1, nm[0], kd) == -1);
 	/* past the end */
 	CHECK(gm_dirrow("/home/flipper", ".nfc", 99, nm[0], kd) == 0);
+	CHECK(gm_namemax("/home/flipper") == (size == 64 ? 60 : 14));
+	CHECK(gm_namemax("/nowhere") == -1);
 	/* root sees everything */
 	euid = 0;
 	list("/home/flipper", ".nfc", nm, kd, &n);

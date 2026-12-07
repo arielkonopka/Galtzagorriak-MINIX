@@ -484,3 +484,4 @@ gm_dirjoin
 gm_dirsave
 gm_dirload
 gm_pick
+gm_namemax
