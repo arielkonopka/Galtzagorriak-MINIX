@@ -18,8 +18,8 @@
  *	edit	time, repeat (once / on days), days, label, on, Ring
  *		settings, Save, Delete
  *	ring	mode (escalating / steady), stage, volume, beep, sound
- *		(melody / single), melody, vibro, LED blink, screen flash,
- *		snooze, ring time
+ *		(melody / single), melody, vibro (off / on / rhythm), LED
+ *		blink, screen flash, snooze, ring time
  *	clock	the desktop's big clock with the next alarm in its two lines;
  *		the desktop ticks the minute, the app makes 0 wakeups
  *
@@ -495,7 +495,8 @@ static void w_ring(void)
 	/* a list of its own: the names do not fit one record (128 B) */
 	gm_item("tone", "Melody", tone_name(tone_index()));
 	gm_item("chirp", "Own chirp", "");
-	gm_bool("vibro", "Vibro", t->flags & NF_VIBRO);
+	gm_enum("vibro", "Vibro", !(t->flags & NF_VIBRO) ? 0 : t->vibe ? 2 : 1,
+		"off|on|rhythm");
 	gm_bool("led", "LED blink", t->flags & NF_LED);
 	gm_bool("flash", "Screen flash", t->flags & NF_SCREEN);
 	gm_enum("snooze", "Snooze", idx(snoozes, NSNOOZE, t->snooze),
@@ -695,9 +696,11 @@ static void values(const char *win, char **f)
 			else if (strcmp(k, "beep") == 0)
 				t->flags = (unsigned char) (x ? t->flags | NF_SOUND
 							      : t->flags & ~NF_SOUND);
-			else if (strcmp(k, "vibro") == 0)
+			else if (strcmp(k, "vibro") == 0) {
 				t->flags = (unsigned char) (x ? t->flags | NF_VIBRO
 							      : t->flags & ~NF_VIBRO);
+				t->vibe = x == 2;	/* off|on|rhythm */
+			}
 			else if (strcmp(k, "led") == 0)
 				t->flags = (unsigned char) (x ? t->flags | NF_LED
 							      : t->flags & ~NF_LED);

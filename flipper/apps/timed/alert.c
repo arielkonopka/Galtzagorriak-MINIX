@@ -3,7 +3,7 @@
  * and by libapp's notify_post().
  *
  * Usage:	alert [-c CATEGORY] [-f FLAGS] [-z MINUTES ID] [-u UID]
- *		      [-t TONE] [-r MINUTES] [-R] [-S SECONDS] [-1]
+ *		      [-t TONE] [-r MINUTES] [-R] [-S SECONDS] [-1] [-b]
  *		      [-v VOLUME] [-l APP ID] TITLE TEXT
  *	-c	alarm, reminder or info (default info)
  *	-f	what notify_flags() allowed: 1 sound, 2 vibro, 4 LED,
@@ -18,6 +18,9 @@
  *	-S	escalating: SECONDS per stage (5-120, default 30)
  *	-1	single tone (Sound: single): beeps of the tone's first note
  *		instead of the melody
+ *	-b	an alarm's vibro keeps the beat while the melody plays
+ *		(Vibe: rhythm): the tune's own track (tune_vibe), or a pulse
+ *		at each note; the insistent rhythm while it does not
  *	-v	the speaker volume, 1-100 (default 100; libapp's
  *		notify_volume(): an alarm's own, else the policy's)
  *	-l	OK appends "TIME ID" to APP_DATA/APP/log, written as UID
@@ -89,6 +92,13 @@ static int ntune, shown, btn = -1, bl = -1, bl_lit = -1;
 static unsigned char bl_old[4];		/* level, timeout, forced mode */
 static unsigned f0;			/* Hz of the single tone */
 static int vol = 100;			/* -v */
+static int beat;			/* -b: Vibe: rhythm */
+static const char *season;		/* an alarm's feast-day tune, or NULL */
+/* Vibe: rhythm.  The tune's vibro track (tune_vibe) as tune_parse gives
+ * it, nvt notes (0: a pulse at each note of the melody instead). */
+#define VT_MAX		32
+static unsigned char vt[4 * VT_MAX];
+static int nvt;
 static int ends = KEY_OK | KEY_BACK;	/* the keys that end it (+ snooze) */
 
 /* The rhythm, escalating: s from one ring's start to the next (owner,
@@ -123,13 +133,17 @@ static void clean(char *s)
  * (not a device or FIFO that could block). */
 static void load_tune(const char *name, int cat, int uid)
 {
-	char buf[APP_FILE_MAX];
+	static char buf[8 * TUNE_MAX + 64];	/* a tone file: ~5 chars a note */
 	const char *src = NULL;
 	struct stat st;
 	int fd, m = 0, r = 0, ms = 0, i;
 
 	char path[sizeof APP_DATA + 48];
 
+	if (season != NULL) {		/* tune_season(): instead of any */
+		src = season;
+		name = NULL;
+	}
 	if (name != NULL && name[0] != '/' && strchr(name, '/') != NULL
 	    && strlen(name) < 48 && strstr(name, "..") == NULL) {
 		strcpy(path, APP_DATA "/");	/* "alarm/tone.rtttl" */
@@ -165,6 +179,11 @@ static void load_tune(const char *name, int cat, int uid)
 	for (i = 0, f0 = 0; i < ntune && f0 == 0; i++)	/* the single tone */
 		f0 = tune[4*i] | tune[4*i+1] << 8;
 	if (f0 == 0) f0 = 2000;
+	/* Vibe: rhythm: a built-in tune's own track (a file: none) */
+	nvt = name != NULL && src != NULL && src != buf
+	      && tune_vibe(name) != NULL
+		? tune_parse(tune_vibe(name), vt, VT_MAX) : 0;
+	if (nvt < 0) nvt = 0;
 }
 
 /* Note i of a ring's sound (full: the melody, or three beeps when
@@ -194,14 +213,14 @@ static unsigned rnote(int full, int single, int i, unsigned *hz)
 static long ms_since(clock_t t0);
 
 /* An alarm's vibro pulse, if one is due at t (ms into the ring): starts
- * it (it ends by itself) and sets *next.  Checked between tune pieces
+ * it (it ends by itself), sets *next and returns its ms (0: none).  Checked between tune pieces
  * and before waits, so a pulse is at most PIECE ms late. */
-static void vib_due(int vib, long t, long *next)
+static int vib_due(int vib, long t, long *next)
 {
 	long on, off, r;
 	char vb[4];
 
-	if (vib < 0 || t < *next) return;
+	if (vib < 0 || t < *next) return 0;
 	r = t < VIB_RAMP ? t : VIB_RAMP;
 	on = VIB_ON0 + (VIB_ON1 - VIB_ON0) * r / VIB_RAMP;
 	off = VIB_OFF0 - (VIB_OFF0 - VIB_OFF1) * r / VIB_RAMP;
@@ -210,6 +229,50 @@ static void vib_due(int vib, long t, long *next)
 	vb[2] = '0' + on % 10;
 	(void) write(vib, vb, 3);
 	*next = t + on + off;
+	return (int) on;
+}
+
+/* Vibe: rhythm, a pulse of a beat note of ms: longer for long notes
+ * (the user's trial, 2026-12-07: 110 ms an eighth, 55 a triplet). */
+static int vib_beat(int vib, unsigned ms)
+{
+	char vb[4];
+	unsigned on = ms >= 250 ? 110 : 55;
+
+	if (vib < 0) return 0;
+	if (on + 20 > ms) on = ms > 40 ? ms - 20 : 20;
+	vb[0] = '0' + on / 100;
+	vb[1] = '0' + on / 10 % 10;
+	vb[2] = '0' + on % 10;
+	(void) write(vib, vb, 3);
+	return (int) on;
+}
+
+/* The track's next pulse at or after pos ms into the melody (the track
+ * repeats): its time into *at and its note's ms into *len; 0 if the
+ * track has none. */
+static int vt_next(long pos, long *at, unsigned *len)
+{
+	long t = 0, cyc = 0;
+	int i, any = 0;
+	unsigned d;
+
+	for (i = 0; i < nvt; i++) cyc += vt[4*i+2] | vt[4*i+3] << 8;
+	for (i = 0; i < nvt; i++)
+		if (vt[4*i] | vt[4*i+1]) any = 1;
+	if (cyc <= 0 || !any) return 0;
+	t = pos / cyc * cyc;
+	for (;;) {
+		for (i = 0; i < nvt; i++) {
+			d = vt[4*i+2] | vt[4*i+3] << 8;
+			if (t >= pos && (vt[4*i] | vt[4*i+1])) {
+				*at = t;
+				*len = d;
+				return 1;
+			}
+			t += d;
+		}
+	}
 }
 
 static int key_now(int *empty)
@@ -339,7 +402,9 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 	char vb[4];
 	unsigned char p[8];
 	unsigned hz, d;
-	long t, start = 0, per, q, scr_off = -1, vnext = 0;
+	long t, start = 0, per, q, scr_off = -1, vnext = 0, pos, vat = 0;
+	unsigned vlen = 0, phz;
+	int rhy, vhave, sync, on;
 	int spk = -1, vib = -1, key = 0, n = 0, st, other, led_on = 0;
 	int v, sv = -1, i, np, full, empty;
 
@@ -358,6 +423,11 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 	if ((flags & NF_SOUND)
 	    && (spk = open("/dev/speaker", O_WRONLY)) < 0) flags &= ~NF_SOUND;
 	if (flags & NF_VIBRO) vib = open("/dev/vibro", O_WRONLY);
+	/* an alarm's screen flash goes with its vibro pulses (the user,
+	 * 2026-12-07): lit while one runs, dark between */
+	sync = cat == TC_ALARM && vib >= 0 && (flags & NF_SCREEN) && bl >= 0;
+#define FLASH(on) do { if (sync && (on) > 0) { bl_lit = -1; screen(1); \
+		scr_off = ms_since(t0) + (on); } } while (0)
 	while (key == 0 && (t = ms_since(t0)) < ring_ms) {
 		/* A ring starts: its stage, its rhythm, its volume. */
 		start = t;
@@ -367,6 +437,9 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 		else per = n < (int) sizeof rhythm ? rhythm[n] * 1000L : RHY_END;
 		n++;
 		full = st >= 2;
+		/* Vibe: rhythm while the melody plays (else insistent) */
+		rhy = beat && cat == TC_ALARM && vib >= 0 && spk >= 0
+		      && full && !single;
 		v = vol;			/* a fifth of vol up to vol */
 		if (ramp && t < 3 * stage) {
 			v = vol / 5 + (int) ((vol - vol / 5) * t / (3 * stage));
@@ -381,8 +454,9 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					    : "pulse #0000ff\n");
 			led_on = 1;
 		}
-		if (cat == TC_ALARM) vib_due(vib, t, &vnext);
-		else if (other && vib >= 0) {
+		if (cat == TC_ALARM) {
+			if (!rhy) { on = vib_due(vib, t, &vnext); FLASH(on); }
+		} else if (other && vib >= 0) {
 			q = 200;
 			vb[0] = '0' + q / 100;
 			vb[1] = '0' + q / 10 % 10;
@@ -391,19 +465,41 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 		}
 		/* The light on at every ring: a write restarts its idle
 		 * timeout, so no OK goes to waking it (#196). */
-		if (shown || (other && (flags & NF_SCREEN))) {
+		if (!sync && (shown || (other && (flags & NF_SCREEN)))) {
 			if (bl >= 0) {
 				bl_lit = -1;
 				screen(1);
 			} else gui_backlight(255);
 		}
-		if (other && (flags & NF_SCREEN) && bl >= 0)
+		if (!sync && other && (flags & NF_SCREEN) && bl >= 0)
 			scr_off = start + SCR_MS;
 		/* The sound, in pieces with a look at the buttons between. */
+		pos = 0;			/* ms into the melody */
+		phz = 0;
+		vhave = rhy && nvt > 0 && vt_next(0, &vat, &vlen);
 		for (i = 0; spk >= 0 && key == 0
 		     && (d = rnote(full, single, i, &hz)) != 0; i++) {
+			/* no track: a pulse as a note starts (not a tie) */
+			if (rhy && nvt == 0 && hz != 0 && hz != phz) {
+				on = vib_beat(vib, d);
+				FLASH(on);
+			}
+			phz = hz;
 			while (d > 0 && key == 0 && spk >= 0) {
+				/* the track's pulses due now; the piece ends
+				 * at the next, so it starts with its note */
+				while (vhave && vat <= pos) {
+					on = vib_beat(vib, vlen);
+					FLASH(on);
+					vhave = vt_next(vat + 1, &vat, &vlen);
+				}
 				q = d < PIECE ? d : PIECE;
+				if (vhave && vat - pos < q) q = vat - pos;
+				if (sync && scr_off >= 0) {	/* the flash's end */
+					t = scr_off - ms_since(t0);
+					if (t < 1) t = 1;
+					if (t < q) q = t;
+				}
 				np = 0;
 				if (v != sv) {	/* a volume note first */
 					p[0] = p[1] = 0xFF;
@@ -423,8 +519,11 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					spk = -1;
 				} else if (shown) key = key_now(&empty);
 				d -= q;
-				if (cat == TC_ALARM)
-					vib_due(vib, ms_since(t0), &vnext);
+				pos += q;
+				if (cat == TC_ALARM && !rhy) {
+					on = vib_due(vib, ms_since(t0), &vnext);
+					FLASH(on);
+				}
 				if (scr_off >= 0 && ms_since(t0) >= scr_off) {
 					screen(0);
 					scr_off = -1;
@@ -446,14 +545,18 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					scr_off = -1;
 				} else if (scr_off < q) q = scr_off;
 			}
-			if (cat == TC_ALARM && vib >= 0) {
-				vib_due(vib, t, &vnext);
+			if (cat == TC_ALARM && vib >= 0 && !rhy) {
+				if ((on = vib_due(vib, t, &vnext)) > 0 && sync) {
+					FLASH(on);
+					if (scr_off < q) q = scr_off;
+				}
 				if (vnext < q) q = vnext;
 			}
 			if (q - t < 1) q = t + 1;
 			key = wait_key((int) (q - t));
 		}
 	}
+#undef FLASH
 	if (led_on) led("off\n");
 	if (spk >= 0) close(spk);
 	if (vib >= 0) {
@@ -524,6 +627,7 @@ static int snooze(const char *id, int min, int cat, int flags, int uid,
 	t.ring = o_ring;
 	t.ramp = o_ramp;
 	t.step = o_step;
+	t.vibe = beat;
 	t.single = o_single;
 	t.volume = o_vol;
 	t.id[0] = '_';
@@ -605,6 +709,8 @@ int main(int argc, char **argv)
 			if (step < 5 || step > 120) step = 0;
 		} else if (strcmp(argv[i], "-1") == 0) {
 			single = 1;
+		} else if (strcmp(argv[i], "-b") == 0) {
+			beat = 1;
 		} else if (strcmp(argv[i], "-v") == 0 && i + 1 < argc) {
 			vol = atoi(argv[++i]);
 			if (vol < 1 || vol > 100) vol = 100;
@@ -619,7 +725,7 @@ int main(int argc, char **argv)
 	if (argc - i != 2) {
 		put(2, "usage: alert [-c CATEGORY] [-f FLAGS] [-z MINUTES ID] "
 		       "[-u UID] [-t TONE] [-r MINUTES] [-R] [-S SECONDS] "
-		       "[-1] [-v VOLUME] [-l APP ID] TITLE TEXT\n");
+		       "[-1] [-b] [-v VOLUME] [-l APP ID] TITLE TEXT\n");
 		return 2;
 	}
 	title = argv[i];
@@ -633,8 +739,9 @@ int main(int argc, char **argv)
 	o_step = step;
 	o_single = single;
 	flags &= NF_OUT;
-	load_tune(tone, cat, uid);
 	tm = localtime(&now);
+	if (cat == TC_ALARM) season = tune_season(tm->tm_mon + 1, tm->tm_mday);
+	load_tune(tone, cat, uid);
 	now_s[0] = '0' + tm->tm_hour / 10; now_s[1] = '0' + tm->tm_hour % 10;
 	now_s[2] = ':';
 	now_s[3] = '0' + tm->tm_min / 10; now_s[4] = '0' + tm->tm_min % 10;
@@ -678,7 +785,14 @@ int main(int argc, char **argv)
 		gui_text(0, GUI_H - 6, id != NULL ? "Back:off OK:done ^v:snooze"
 						  : "Back:off  OK:done", 1);
 		gui_flush();
-	} else shown = 0;
+	} else if (shown) {
+		/* preempted but no screen to draw on: give the screen and the
+		 * buttons back now, or the app under us (the launcher) stays
+		 * frozen for the whole ring with its own picture showing (the
+		 * user saw that, 2026-12-07); ring without showing */
+		(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
+		shown = 0;
+	}
 	if (shown) btn = open("/dev/buttons", O_RDONLY | O_NONBLOCK);
 	bl_save();				/* to set it back at the end */
 
