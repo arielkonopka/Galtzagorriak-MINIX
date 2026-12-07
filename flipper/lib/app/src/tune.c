@@ -50,10 +50,11 @@ static const char *const tune_text[] = {
 	"ode:d=4,o=5,b=130:e,e,f,g,g,f,e,d,c,c,d,e,4e.,8d,2d",
 	"elise:d=16,o=6,b=120:e,d#,e,d#,e,b5,d,c,4a5,p,c5,e5,a5,4b5,p,e5,g#5,b5,4c,p,e5,e,d#,e,d#,e,b5,d,c,4a5",
 	/* Ravel, Bolero (public domain): the theme, bars 3 to 19 of the
-	 * user's piano reduction (right hand, 3/4, in C, written pitch),
-	 * a 32nd as the unit; a repeated note ends a 32nd early so the
-	 * strokes can be heard; tempo 84 (the original is slower) */
-	"bolero:d=4,o=5,b=84:4c.5,16b4,16c5,16d5,16c5,16b4,16a4,16c.5,32p,16c5,16b4,4c.5,16b4,16c5,16a4,16g4,16e4,16f4,2g4,8g.4,32g4,32p,16g4,16a4,16b4,16a4,16g4,16f4,16e4,16d4,16e4,16d4,8c.4,32c4,32p,16c4,16d4,8e4,8f4,4d4,1g4,4p,4d.5,16d5,16c5,16b4,16a4,16b4,16c5,16d5,16c5,8b.4,16c5,16b4,16a4,16c5,16b4,16a4,8f4,32f4,32p,32f4,32p,32f4,32p,8f4,8a4,16c5,16a4,16b4,16g4,16f.4,32p,32f4,32p,32f4,32p,8f4,8a4,16b4,16g4,16a4,16f4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,32d4,32p,32d4,32p,8d4,8f4,16a4,16f4,16g4,16e4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,16d4,16c4,8d4,16e4,16f4,4g.4,16g.4,32p,16g4,16f4,16e4,16d4,1c.4",
+	 * user's sheet (cello and piano; the cello's line, 3/4, in C, an
+	 * octave up), a 32nd as the unit; a repeated note ends a 32nd early
+	 * so the strokes can be heard; tempo 84 (the sheet: 72).  128 notes,
+	 * TUNE_MAX: the whole theme in one /dev/speaker block. */
+	"bolero:d=4,o=5,b=84:4c.5,16b4,16c5,16d5,16c5,16b4,16a4,16c.5,32p,16c5,16a4,4c.5,16b4,16c5,16a4,16g4,16e4,16f4,2g4,16g4,16f4,16e4,16d4,16e4,16f4,16g4,16a4,4g.4,16g.4,32p,16g4,16a4,16b4,16a4,16g4,16f4,16e4,16d4,16e4,16d4,8c.4,16p,16c4,16d4,8e4,8f4,4d4,1g4,4p,4d.5,16d5,16c5,16b4,16a4,16b4,16c5,16d5,16c5,8b.4,16c5,16b4,16a4,16c5,16b4,16a4,8f4,32f4,32p,32f4,32p,32f4,32p,8f4,8a4,16c5,16a4,16b4,16g4,16f.4,32p,32f4,32p,32f4,32p,8f4,8a4,16b4,16g4,16a4,16f4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,32d4,32p,32d4,32p,8d4,8f4,16a4,16f4,16g4,16e4,16d.4,32p,16d4,16c4,4d4,16d.4,32p,16d4,16c4,8d4,16e4,16f4,4g.4,16g.4,32p,16g4,16f4,16e4,16d4,8c4,2p",
 	"korob:d=4,o=6,b=140:e,8b5,8c,d,8c,8b5,a5,8a5,8c,e,d,8c,8b5,4c.,8d,e,c,a5,4a5,2p",
 	/* Beethoven, Moonlight Sonata (public domain): the triplet
 	 * arpeggio, then the melody entering over it, a little faster
