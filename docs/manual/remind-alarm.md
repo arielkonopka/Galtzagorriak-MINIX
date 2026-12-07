@@ -121,6 +121,7 @@ keeps the form.
 | LED blink, Screen flash | on/off each; the screen flash blinks the backlight and leaves it as it was afterwards. With the vibration on, an alarm's screen lights together with each pulse |
 | Snooze | off, 5, 10, 15, 20, 30 minutes |
 | Ring for | 1, 5, 10, 15, 30, 60 minutes before it gives up |
+| Test | rings with these settings in 2 to 3 s, as the alarm will once it is at full strength: the melody at **Volume**, the vibration, LED and screen flash from the start (an escalating alarm's quiet first stages are skipped). Back stops it, and it gives up after a minute; no snooze. The alarm need not be saved first, and the test does not save it (it is a one-off timer `alarm-test`, which `timed` rings and deletes) |
 
 An alarm **always rings** as set — its outputs and its own volume — also in do-not-disturb and
 when the volume of reminders (`/etc/notify.conf`, `Volume`) is 0. It does not need Ordua or the

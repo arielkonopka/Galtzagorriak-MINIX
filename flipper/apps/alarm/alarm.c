@@ -19,7 +19,8 @@
  *		settings, Save, Delete
  *	ring	mode (escalating / steady), stage, volume, beep, sound
  *		(melody / single), melody, vibro (off / on / rhythm), LED
- *		blink, screen flash, snooze, ring time
+ *		blink, screen flash, snooze, ring time, Test (rings it now
+ *		as timed would, as the one-off timer alarm-test)
  *	clock	the desktop's big clock with the next alarm in its two lines;
  *		the desktop ticks the minute, the app makes 0 wakeups
  *
@@ -287,6 +288,49 @@ static const char *save(void)
 	return NULL;
 }
 
+/* Test (the user's wish, 2026-12-07): the form's ring as a one-off timer
+ * TEST due in 2 s, so timed rings it as root with alert, exactly as it
+ * would the alarm (the outputs need group gui, which Ordua has dropped):
+ * steady (the melody, vibro, LED and flash at once, at its Volume; the
+ * escalating start is one quiet beep a ring for 20 s and sounded like
+ * another alarm), for a minute at most, no snooze, no log.  Back stops
+ * it, and timed deletes the timer when it has fired.  The alarm itself
+ * is not saved.  NULL, or what is wrong. */
+#define TEST	PREFIX "test"
+static const char *test(void)
+{
+	struct app_timer *t = &r.t;	/* changed for the save, then back
+					   (a copy is 200 B more of stack) */
+	char id[APP_ID_MAX + 1], text[sizeof t->text];
+	time_t at = t->at;
+	unsigned char kind = t->kind, missed = t->missed,
+		      snooze = t->snooze, ring = t->ring, ramp = t->ramp;
+	int e;
+
+	strcpy(id, t->id);
+	strcpy(text, t->text);
+	strcpy(t->id, TEST);
+	t->kind = TK_ONCE;
+	t->at = time((time_t *) 0) + 2;	/* timer_add() arms only a time
+					   after now: "now" armed nothing */
+	t->missed = 1;			/* late (timed busy): ring all the same */
+	t->snooze = 0;
+	t->ring = 1;
+	t->ramp = 0;			/* steady: the melody at once, not the
+					   escalating beeps of the first stages */
+	strcpy(t->text, "Test");
+	e = timer_add(t);
+	strcpy(t->id, id);
+	strcpy(t->text, text);
+	t->at = at;
+	t->kind = kind;
+	t->missed = missed;
+	t->snooze = snooze;
+	t->ring = ring;
+	t->ramp = ramp;
+	return e < 0 ? "Cannot start the test." : NULL;
+}
+
 static void delete(void)
 {
 	char path[64];
@@ -503,6 +547,7 @@ static void w_ring(void)
 		"off|5 min|10 min|15 min|20 min|30 min");
 	gm_enum("ring", "Ring for", idx(rings, NRING, t->ring),
 		"1 min|5 min|10 min|15 min|30 min|60 min");
+	gm_action("test", "Test");
 	gm_show();
 	r.cur = W_RING;
 }
@@ -767,6 +812,9 @@ static void ok(const char *win, const char *key)
 		 * two windows: showing Ring from here upset its stack) */
 		tone_set(num(key + 1));
 		w_tones(r.tfirst);
+	} else if (strcmp(win, "ring") == 0 && strcmp(key, "test") == 0) {
+		if ((r.msg = test()) != NULL) w_msg();
+		else (void) gm_busy(0);
 	} else if (strcmp(win, "ring") == 0 && strcmp(key, "chirp") == 0) {
 		chirp_load();
 		w_chirp();
