@@ -2,8 +2,9 @@
  * T33a part 3).
  *
  *	gzupdate check FILE	check it as atea will; print what it updates
- *	gzupdate apply [-n] FILE	check, ask, stage it and set it pending
- *				(root; RS.10); -n: do not restart
+ *	gzupdate apply [-n|-y] FILE	check, ask, stage it and set it pending
+ *				(root; RS.10); -n: do not restart; -y: do not
+ *				ask (updask has, on the screen)
  *	gzupdate finish		first boot of the new system (rc, RS.15)
  *	gzupdate commit		the new system started (rc, RS.16)
  *
@@ -654,9 +655,13 @@ int main(int argc, char **argv)
 	if (argc == 4 && strcmp(argv[1], "apply") == 0
 	    && strcmp(argv[2], "-n") == 0)
 		return apply(argv[3], 0, 0, epoch, rel);
+	/* -y: the screen (updask) has asked already */
+	if (argc == 4 && strcmp(argv[1], "apply") == 0
+	    && strcmp(argv[2], "-y") == 0)
+		return apply(argv[3], 1, 1, epoch, rel);
 #ifdef BOARD_QEMU
 usage:
 #endif
-	fprintf(stderr, "usage: gzupdate check FILE | apply [-n] FILE | finish | commit\n");
+	fprintf(stderr, "usage: gzupdate check FILE | apply [-n|-y] FILE | finish | commit\n");
 	return 2;
 }

@@ -85,4 +85,5 @@ gzupdate  15104
 # 2026-12-07 (#620, gzupdate stages in the right swap area): gzupdate 14592 -> 15104
 # (CI-equal local 15056), total 784256 -> 785152.
 # Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
-total      785408
+# 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 789504.
+total      789504

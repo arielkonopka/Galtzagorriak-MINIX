@@ -1,0 +1,212 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * updask - the question about a new system update (#627, spec S RS.8).
+ *
+ * Looks in /home/flipper for a file *.update, has `gzupdate check` look at
+ * it and, when it is good, asks on the screen:
+ *
+ *	System update
+ *	0.1.4 -> 0.1.5
+ *	first lines of the notes
+ *	OK:install  Back:later
+ *
+ * OK runs `gzupdate apply -y FILE` (it stages the file and restarts; atea
+ * installs it).  Back is "later": the file's size and time go to
+ * /home/flipper/.update-later and it is not asked about again; a new copy
+ * of the file (another size or time) is.  A file that is refused (bad
+ * signature, older, another board) is shown once, with the reason.
+ *
+ * Started by /etc/rc at boot and by devd when the PC lets go of MTP, as
+ * root; it takes the screen as alert does (FGIOCPREEMPT) and gives it back.
+ * No file: it exits at once, silent.  RAM: the frame buffer and a few
+ * hundred bytes; the only write is the 24 byte "later" mark.
+ */
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <dirent.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include <minix/fg.h>
+#include "gui.h"
+
+#define DIR_	"/home/flipper"
+#define LATER	DIR_ "/.update-later"
+#define LINES	6
+#define LW	34
+
+static char path[96];
+static char key[32];
+static char line[LINES][LW + 1];
+static int nline;
+
+/* The first FILE.update of the folder (not hidden), its path in `path`. */
+static int find(void)
+{
+	DIR *d;
+	struct dirent *e;
+	int n, found = 0;
+
+	if (!(d = opendir(DIR_))) return 0;
+	while ((e = readdir(d)) != NULL) {
+		n = (int) strlen(e->d_name);
+		if (e->d_name[0] == '.' || n < 8 || n > 60
+		    || strcmp(e->d_name + n - 7, ".update") != 0)
+			continue;
+		sprintf(path, DIR_ "/%s", e->d_name);
+		found = 1;
+		break;
+	}
+	closedir(d);
+	return found;
+}
+
+static int mykey(void)
+{
+	struct stat st;
+
+	if (stat(path, &st) < 0) return -1;
+	sprintf(key, "%ld %ld\n", (long) st.st_size, (long) st.st_mtime);
+	return 0;
+}
+
+static int was_asked(void)
+{
+	char b[32];
+	int fd, n;
+
+	if ((fd = open(LATER, O_RDONLY)) < 0) return 0;
+	n = read(fd, b, sizeof b - 1);
+	close(fd);
+	if (n <= 0) return 0;
+	b[n] = 0;
+	return strcmp(b, key) == 0;
+}
+
+static void remember(void)
+{
+	int fd;
+
+	if ((fd = open(LATER, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
+		(void) write(fd, key, strlen(key));
+		close(fd);
+	}
+}
+
+/* `gzupdate check FILE`: its lines into line[]; 0 good, 1 refused. */
+static int check(void)
+{
+	int p[2], st = 1, n, i;
+	char b[256], *s, *e;
+	pid_t pid;
+
+	if (pipe(p) < 0) return 1;
+	if ((pid = fork()) == 0) {
+		close(p[0]);
+		dup2(p[1], 1);
+		close(p[1]);
+		execl("/bin/gzupdate", "gzupdate", "check", path, (char *) 0);
+		_exit(127);
+	}
+	close(p[1]);
+	if (pid < 0) { close(p[0]); return 1; }
+	for (n = 0; n < (int) sizeof b - 1; ) {
+		i = read(p[0], b + n, sizeof b - 1 - n);
+		if (i <= 0) break;
+		n += i;
+	}
+	b[n] = 0;
+	close(p[0]);
+	if (waitpid(pid, &st, 0) != pid) st = 1;
+	for (s = b, nline = 0; *s && nline < LINES; s = e + 1) {
+		e = strchr(s, '\n');
+		if (e) *e = 0;
+		while (*s == ' ') s++;
+		if (*s && strncmp(s, "OK install", 10) != 0) {
+			strncpy(line[nline], s, LW);
+			line[nline++][LW] = 0;
+		}
+		if (!e) break;
+	}
+	return st != 0;
+}
+
+static void show(const char *title, const char *hint, int from)
+{
+	int i;
+
+	gui_clear();
+	gui_title(title);
+	for (i = from; i < nline; i++)
+		gui_text(2, 10 + (i - from) * 8, line[i], 0);
+	gui_text(0, GUI_H - 6, hint, 1);
+	gui_flush();
+}
+
+static int ask(const char *title, const char *hint, int from)
+{
+	struct gui_in in;
+	int k;
+
+	memset(&in, 0, sizeof in);
+	show(title, hint, from);
+	do k = gui_input(&in, KEY_BACK, -1) & ~KEY_LONG;
+	while (k != KEY_OK && k != KEY_BACK);
+	return k;
+}
+
+int main(void)
+{
+	int fg, ok, k, st;
+	pid_t pid;
+	unsigned char under[1024];
+	int saved = 0;
+
+	if (geteuid() != 0 || !find() || mykey() < 0 || was_asked()) return 0;
+	ok = check() == 0;
+	if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
+	if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
+		close(fg);
+		return 1;		/* an alert shows: the next boot asks */
+	}
+	if (read(fg, (char *) under, sizeof under) == sizeof under) saved = 1;
+	if (gui_open() == 0) {
+		if (!ok) {
+			/* "gzupdate: why": one line, shown once */
+			remember();
+			ask("Update refused", "OK", 0);
+		} else if (ask("System update", "OK:install  Back:later", 1)
+			   == KEY_OK) {
+			nline = 0;
+			strcpy(line[nline++], "Installing, restarting...");
+			show("System update", "", 0);
+			if ((pid = fork()) == 0) {
+				execl("/bin/gzupdate", "gzupdate", "apply",
+				      "-y", path, (char *) 0);
+				_exit(127);
+			}
+			st = 1;
+			if (pid > 0) (void) waitpid(pid, &st, 0);
+			if (st != 0) {
+				remember();
+				nline = 0;
+				strcpy(line[nline++], "The update failed.");
+				strcpy(line[nline++], "gzupdate apply has");
+				strcpy(line[nline++], "the reason.");
+				(void) ask("System update", "OK", 0);
+			}
+		} else {
+			remember();
+		}
+		gui_close();
+	}
+	if (saved) {
+		lseek(fg, 0L, SEEK_SET);
+		(void) write(fg, (char *) under, sizeof under);
+	}
+	(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
+	close(fg);
+	return 0;
+}
