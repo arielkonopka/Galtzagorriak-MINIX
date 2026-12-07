@@ -353,15 +353,6 @@ static uint32_t nr_wait(uint32_t want, unsigned ms)
 	return acc;
 }
 
-static void nr_fifo_w(const uint8_t *p, unsigned n)
-{
-	NFC_CS(1);
-	(void) spi1_xfer(0x80);
-	while (n-- > 0) (void) spi1_xfer(*p++);
-	while (SPI1->SR & SPI_SR_BSY) ;
-	NFC_CS(0);
-}
-
 static void nr_fifo_r(uint8_t *p, unsigned n)
 {
 	NFC_CS(1);
@@ -1647,18 +1638,67 @@ static void cm_draw(int soc, int charging, int phase)
 	}
 }
 
-/* The ikurrina sequence of the kernel (red, green, white; 1 s each, 0.2 s
- * glide into the colour) in 40 ms steps, for the loops that run without the
- * kernel's LED task. */
-static void cm_led(unsigned n)
-{
-	static const uint8_t col[3][3] = {
-		{ 200, 0, 0 }, { 0, 128, 0 }, { 200, 128, 96 } };
-	unsigned c = n / 30 % 3, k = n % 30, p = (c + 2) % 3, i, v[3];
+/* The charging light of the kernel (flipdev.c, chl_apply) for the loops
+ * that run without it, in 40 ms steps n: the user's choice in BKP17R and
+ * BKP18R (Settings > Auto off; the user, 2026-12-07: the charging screen
+ * showed only the ikurrina).  Never set: the ikurrina, as before.  done:
+ * the charger is done, so the full colour (or dark).  Rainbow and ikurrina
+ * 1 s a colour with a 0.2 s glide into it, morph 5 s there and 5 s back;
+ * 4 bits a channel, gamma and white balance as the kernel's. */
+#define CHL_REG0	(RTC->BKP17R)
+#define CHL_REG1	(RTC->BKP18R)
+#define CHL_MAGIC	0xA0000000u
 
-	for (i = 0; i < 3; i++)
-		v[i] = k < 5 ? (col[p][i] * (4 - k) + col[c][i] * (k + 1)) / 5
-			     : col[c][i];
+static void cm_rgb(uint32_t c, unsigned *v)
+{
+	static const uint8_t white[3] = { 200, 128, 96 };
+	unsigned i, x;
+
+	for (i = 0; i < 3; i++) {
+		x = (c >> (8 - 4 * i) & 0xF) * 17;
+		v[i] = (x * x * white[i] + 32512) / 65025;
+	}
+}
+
+static void cm_led(unsigned n, int done)
+{
+	static const uint8_t col[9][3] = {
+		{ 200, 0, 0 }, { 0, 128, 0 }, { 200, 128, 96 },	/* ikurrina */
+		{ 200, 0, 0 }, { 200, 32, 0 }, { 200, 128, 0 },	/* rainbow */
+		{ 0, 128, 0 }, { 0, 0, 96 }, { 120, 0, 96 } };
+	uint32_t w;
+	unsigned m, nc, c, k, p, i, v[3], a[3], b[3];
+	const uint8_t (*t)[3];
+
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	w = done ? CHL_REG1 : CHL_REG0;
+	if ((CHL_REG0 & 0xF0000000u) != CHL_MAGIC) m = 3;	/* never set */
+	else if ((w & 0xF0000000u) != CHL_MAGIC) m = 0;
+	else m = done ? 1 : w >> 24 & 7;
+	if (m == 1 || m == 2) {
+		cm_rgb(done ? w : w >> 12, a);
+		cm_rgb(w, b);
+	}
+	if (m == 0 || m > 4) {			/* off */
+		v[0] = v[1] = v[2] = 0;
+	} else if (m == 1) {			/* one colour */
+		for (i = 0; i < 3; i++) v[i] = a[i];
+	} else if (m == 2) {			/* morph */
+		k = n % 250;
+		if (k > 125) k = 250 - k;
+		for (i = 0; i < 3; i++)
+			v[i] = (a[i] * (125 - k) + b[i] * k) / 125;
+	} else {				/* ikurrina, rainbow */
+		t = m == 3 ? col : col + 3;
+		nc = m == 3 ? 3 : 6;
+		c = n / 30 % nc;
+		k = n % 30;
+		p = (c + nc - 1) % nc;
+		for (i = 0; i < 3; i++)
+			v[i] = k < 5 ? (t[p][i] * (4 - k) + t[c][i] * (k + 1)) / 5
+				     : t[c][i];
+	}
 	hal_led_pwm(v[0], v[1], v[2]);
 }
 
@@ -1666,7 +1706,7 @@ void hal_charge_mode(void)
 {
 	uint32_t back = 0, t0;
 	unsigned n = 0, gone = 0;
-	int r, soc;
+	int r, soc, done = 0;
 
 	if (!(boot_reg() & BOOT_POR)) return;
 	boot_reg_set(boot_reg() & ~BOOT_POR);	/* once per start */
@@ -1678,7 +1718,7 @@ void hal_charge_mode(void)
 	for (;;) {
 		hal_wdt_kick();
 		t0 = DWT->CYCCNT;
-		cm_led(n);
+		cm_led(n, done);
 		if (n % 25 == 0) {		/* every second */
 			soc = hal_gauge_read(HAL_GAUGE_SOC);
 			r = hal_charger_read(HAL_CHG_STATUS);
@@ -1688,6 +1728,7 @@ void hal_charge_mode(void)
 		}
 		r = hal_charger_read(HAL_CHG_STATUS);
 		gone = (r >= 0 && (r >> 5) == 0) ? gone + 1 : 0;
+		if (r >= 0) done = (r >> 3 & 3) == 3;
 		if (gone >= 12) {			/* the cable is out */
 			hal_led(0, 0, 0);
 			hal_power_off();
@@ -1902,6 +1943,28 @@ int hal_charger_set(int what, int on)
 	bkp_set(&CHG_REG, CHG_MAGIC | (CHG_REG & VOL_BITS) | s);
 	charger_apply(s);
 	return 0;
+}
+
+/* The charging light (flipdev.c; the user's wish, 2026-12-07): BKP17R,
+ * magic 0xA in the top nibble, the mode (bits 24-26), colour 1 (bits
+ * 12-23) and colour 2 (bits 0-11), 4 bits a channel (R, G, B from the
+ * top); BKP18R, magic 0xA, the colour when full (bits 0-11, 0: dark).
+ * Kept over resets, 0 B of RAM.  Never set: 0, no light. */
+/* (CHL_REG0, CHL_REG1, CHL_MAGIC: above, at the charging mode) */
+
+uint32_t hal_chl_get(int i)
+{
+	uint32_t v;
+
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	v = i ? CHL_REG1 : CHL_REG0;
+	return (v & 0xF0000000u) == CHL_MAGIC ? v & 0x0FFFFFFFu : 0;
+}
+
+void hal_chl_set(int i, uint32_t v)
+{
+	bkp_set(i ? &CHL_REG1 : &CHL_REG0, CHL_MAGIC | (v & 0x0FFFFFFFu));
 }
 
 /* The system's default speaker volume (K.7 Sound), 0-100, in bits 8-15 of
@@ -2504,7 +2567,7 @@ static int sd_init_once(void)
 	v2 = 0;
 	if (!((r = sd_cmd(CMD8, 0x1AA)) & R1_ILLEGAL)) {	/* SD v2+ */
 		for (i = 0; i < 4; i++) ocr[i] = spi2_xfer(0xFF);
-		if (ocr[2] != 0x01 || ocr[3] != 0xAA) SD_FAIL(3, ocr[2] << 4 | ocr[3] & 0x0F);
+		if (ocr[2] != 0x01 || ocr[3] != 0xAA) SD_FAIL(3, ocr[2] << 4 | (ocr[3] & 0x0F));
 		v2 = 1;
 	}
 	start = DWT->CYCCNT;

@@ -541,7 +541,11 @@ int wr_field(struct wr_win *w, int i, int field, int dir)
 }
 
 /* The keyboard's text into input row i.  0, or -1 if too long or the
- * pool is full. */
+ * pool is full.  A longer text moves the row's strings to the pool's end
+ * once, with room for MAX characters: then every later keystroke fits in
+ * place.  (Each longer text moved them again, leaving the old copy: in
+ * Settings > Auto off the third colour typed found the pool full and
+ * stopped at "#00", the user, 2026-12-07.) */
 int wr_set_text(struct wr_win *w, int i, const char *s)
 {
 	struct wr_row *r = &w->row[i];
@@ -552,16 +556,17 @@ int wr_set_text(struct wr_win *w, int i, const char *s)
 	if (r->kind != RK_INPUT || (int) n > r->val) return -1;
 	t = (char *) wr_third(w, i);
 	if (strcmp(t, s) == 0) return 0;
-	if (n > strlen(t)) {		/* longer: the row's strings to the end */
+	if (n > strlen(t) && !(r->flags & RF_ROOM)) {	/* to the end */
 		lk = strlen(wr_key(w, i)) + 1;
 		ll = strlen(wr_label(w, i)) + 1;
-		if (w->used + lk + ll + n + 1 > WR_POOL) return -1;
+		if (w->used + lk + ll + (size_t) r->val + 1 > WR_POOL) return -1;
 		o = w->used;
 		memmove(w->pool + o, w->pool + r->off, lk + ll);
 		r->off = o;
 		w->used = (unsigned short) (o + lk + ll);
 		t = w->pool + w->used;
-		w->used = (unsigned short) (w->used + n + 1);
+		w->used = (unsigned short) (w->used + r->val + 1);
+		r->flags |= RF_ROOM;
 	}
 	memcpy(t, s, n + 1);
 	r->flags |= RF_CHANGED;
@@ -575,7 +580,7 @@ void wr_commit(struct wr_win *w)
 
 	for (i = 0; i < w->nrows; i++) {
 		w->row[i].orig = w->row[i].val;
-		if (w->row[i].kind == RK_INPUT) w->row[i].flags = 0;
+		if (w->row[i].kind == RK_INPUT) w->row[i].flags &= ~RF_CHANGED;
 	}
 }
 

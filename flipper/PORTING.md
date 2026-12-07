@@ -101,7 +101,8 @@ Without the buttons (2026-11-14):
   | Register | Use |
   |---|---|
   | BKP19R | "GZ" magic, dev bit, reset cause (watchdog, R4a.4) |
-  | BKP18R, BKP17R | free since 2026-12-02 (they held the run-time text cache's erase budget and count) |
+  | BKP17R | the charging light (flipdev.c, 2026-12-07): magic 0xA (top nibble), the mode (bits 24-26), colour 1 (bits 12-23) and colour 2 (bits 0-11), 4 bits a channel |
+  | BKP18R | the charging light: magic 0xA, the colour when full (bits 0-11; 0: dark). (BKP17R and BKP18R held the run-time text cache's erase budget and count until 2026-12-02) |
   | BKP16R | installed-region pages erased in all |
   | BKP13R | the RTC alarm's due time, s since 1970 UTC (R7b.1); 0: none |
   | BKP12R | RTC alarm: magic 0xD (top nibble), this boot came from the alarm (bit 16), it fired since it was set (17), the boot lead in s (0-15; 0: 10 s) |

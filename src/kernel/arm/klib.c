@@ -834,11 +834,16 @@ PUBLIC void pm_vbus()
 
   if (hal_usb_awake()) {
 	pm_busy &= ~PM_VBUS;
+	/* for the charging light only (flipdev_charge): its state every 2 s;
+	 * awake on USB this costs nothing in sleep */
+	if (flipdev_charge_due())
+		flipdev_charge(hal_charger_read(HAL_CHG_STATUS));
 	return;
   }
   r = hal_charger_read(HAL_CHG_STATUS);
   if (r >= 0 && (r & 0x04)) pm_busy |= PM_VBUS;		/* PG_STAT */
   else pm_busy &= ~PM_VBUS;
+  flipdev_charge(r);		/* the charging light (flipdev.c) */
 }
 
 PRIVATE void pm_wake()

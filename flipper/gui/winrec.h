@@ -45,6 +45,7 @@
 #define WS_SHOWN	2		/* show seen: complete */
 
 #define RF_CHANGED	1		/* input: the text was edited */
+#define RF_ROOM		2		/* input: room for MAX characters */
 
 /* One row: 8 bytes.  Its strings sit one after the other in the pool at
  * off: key, label, then the third string (item RIGHT, int UNIT, enum

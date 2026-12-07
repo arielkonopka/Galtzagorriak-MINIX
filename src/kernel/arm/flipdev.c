@@ -218,6 +218,7 @@ PRIVATE int sp_waiting, sp_caller, sp_proc, sp_count;
 #define IR_DEC(v)	((v) & 0x8000 ? (u32_t) ((v) & 0x7FFF) << 6 : (u32_t) (v))
 
 PRIVATE volatile u16_t rb;		/* the rainbow (R7b.5, see rb_step) */
+PRIVATE volatile u8_t chl_st;		/* the charging light (CHL_*, below) */
 PRIVATE volatile u8_t tx_h, tx_t;
 PRIVATE volatile u8_t rtc_fired;	/* SIGRTC to INIT is due (R7b.1) */
 PRIVATE volatile u8_t ir_rd;		/* a reader waits */
@@ -310,12 +311,36 @@ PRIVATE const u8_t rb_col[6][3] = {	/* PWM, white = 200:128:96 */
 	{ 200, 0, 0 }, { 200, 32, 0 }, { 200, 128, 0 },
 	{ 0, 128, 0 }, { 0, 0, 96 }, { 120, 0, 96 },
 };
+PRIVATE const u8_t rb_white[3] = { 200, 128, 96 };	/* white in PWM */
 PRIVATE const u8_t rb_iku[3][3] = {	/* red, green, white (PWM) */
 	{ 200, 0, 0 }, { 0, 128, 0 }, { 200, 128, 96 },
 };
 /* (rb, the rainbow's state, is declared next to the IR ring indices:
  * there it fills their padding, 0 B) */
 PRIVATE u8_t rb_user[2][3];		/* dual, dualsoft, morph: PWM */
+/* The charging LED (the user's wish, 2026-12-07; "echo charge MODE
+ * [COLOUR [COLOUR]] >/dev/led", "echo full off|COLOUR >/dev/led", from
+ * Settings > Power at boot): while the charger charges, MODE (one colour,
+ * morph between two, ikurrina, rainbow); when it is done with power still
+ * in, the full colour or dark.  The clock task gives the charger's state
+ * (flipdev_charge); a program that lights the LED (an alert) has it until
+ * it writes "off", then the charging light comes back.  The settings
+ * are kept in backup registers (hal_chl_get, 4 bits a channel); 1 B RAM. */
+#define CHL_OFF		0
+#define CHL_COLOUR	1
+#define CHL_MORPH	2
+#define CHL_IKU		3
+#define CHL_RAINBOW	4
+#define CHL_STATE	0x03		/* chl_st: 0 none, 1 charging, 2 full */
+#define CHL_NEW		0x04		/* the state changed: apply */
+#define CHL_FREE	0x08		/* no program's light (0 at boot: the
+					 * splash's, until rc's "off") */
+#define CHL_SEC		0xF0		/* the last read's second, mod 16 */
+/* (chl_st is declared next to rb: it fills padding, 0 B) */
+FORWARD _PROTOTYPE( void chl_rgb, (u32_t c, u8_t *pwm)			);
+FORWARD _PROTOTYPE( void chl_apply, (void)				);
+FORWARD _PROTOTYPE( int led_bad, (int free)				);
+FORWARD _PROTOTYPE( void rb_start, (int m)				);
 FORWARD _PROTOTYPE( void rb_step, (void)				);
 FORWARD _PROTOTYPE( void rb_iku_start, (void)			);
 extern const unsigned char splash_fb[];	/* hal/common/splash.c */
@@ -2135,11 +2160,11 @@ message *m_ptr;
   case LED_MINOR:
 	if (m_ptr->m_type != DEV_WRITE) return(EINVAL);
 	if (m_ptr->DEVICE == LED_MINOR) {
+		if (count != 3) return(led_text(user, count));
 		lock();				/* a new colour: no rainbow */
 		rb = 0;
 		mt_arm(MT_LED, 0);
 		unlock();
-		if (count != 3) return(led_text(user, count));
 	}
 	if (count > 4) count = 4;
 	if (count == 4 && m_ptr->DEVICE != BL_MINOR) return(EINVAL);
@@ -2178,9 +2203,14 @@ message *m_ptr;
 		}
 	}
 	else if (count == 3) {
+		lock();			/* dark: the charging light may come */
+		if (buf[0] | buf[1] | buf[2]) chl_st &= ~CHL_FREE;
+		else chl_st |= CHL_FREE | CHL_NEW;
+		unlock();
 		if (last_buttons & GE_SAVED) {	/* a gesture blinks: later */
 			ge_led[0] = buf[0]; ge_led[1] = buf[1]; ge_led[2] = buf[2];
 		} else hal_led(buf[0], buf[1], buf[2]);
+		if (!(buf[0] | buf[1] | buf[2])) chl_apply();
 	}
 	else return(EINVAL);
 	return(count);
@@ -2417,37 +2447,77 @@ int count;
 {
 /* R7b.5: "PATTERN [COLOUR [COLOUR]]" or "off", one line ("echo blink red
  * >/dev/led", "echo morph #ff8000 blue >/dev/led").  Three bytes stay
- * the binary R, G, B. */
-  static const u8_t white[3] = { 200, 128, 96 };
-  char line[40], *wd[4];
-  unsigned long rgb[2];
+ * the binary R, G, B.  "charge MODE [COLOUR [COLOUR]]" and "full
+ * off|COLOUR" set the charging light (above) and leave the LED's owner. */
+  static const char chl_name[5][9] = { "off", "colour", "morph",
+				       "ikurrina", "rainbow" };
+  char line[48], *wd[5];
+  unsigned long rgb[3];
   int n, nw, m, i, j;
 
   n = count < (int) sizeof(line) - 1 ? count : (int) sizeof(line) - 1;
   phys_copy(user, vir2phys(line), (phys_bytes) n);
   line[n] = 0;
-  for (nw = 0, i = 0; nw < 4; nw++) {	/* words */
+  for (nw = 0, i = 0; nw < 5; nw++) {	/* words */
 	while (line[i] == ' ' || line[i] == '\n') line[i++] = 0;
 	if (line[i] == 0) break;
 	wd[nw] = &line[i];
 	while (line[i] != ' ' && line[i] != '\n' && line[i] != 0) i++;
   }
-  if (nw == 0 || nw == 4) return(EINVAL);
+  if (nw == 0 || nw == 5) return(EINVAL);
+  if (led_streq(wd[0], "charge") || led_streq(wd[0], "full")) {
+	j = led_streq(wd[0], "charge") ? 2 : 1;	/* the first colour word */
+	if (nw < 2) return(EINVAL);
+	m = 0;
+	if (j == 2) {
+		for (m = 0; m < 5 && !led_streq(wd[1], chl_name[m]); m++) ;
+		if (m == 5 || nw != (m == CHL_COLOUR ? 3 : m == CHL_MORPH ? 4
+								: 2))
+			return(EINVAL);
+	} else if (nw != 2) return(EINVAL);
+	else if (led_streq(wd[1], "off")) nw = 1;	/* no colour: dark */
+	rgb[0] = rgb[1] = 0;
+	for (i = j; i < nw; i++)
+		if (led_colour(wd[i], &rgb[i - j]) < 0) return(EINVAL);
+	for (i = 0; i < 2; i++)		/* 4 bits a channel: 0xRGB */
+		rgb[i] = (rgb[i] >> 12 & 0xF00) | (rgb[i] >> 8 & 0xF0)
+			 | (rgb[i] >> 4 & 0xF);
+	if (m == CHL_COLOUR) rgb[1] = hal_chl_get(0) & 0xFFF;	/* kept */
+	if (j == 2) {
+		if (m == CHL_COLOUR || m == CHL_MORPH)
+			hal_chl_set(0, (u32_t) m << 24 | rgb[0] << 12 | rgb[1]);
+		else hal_chl_set(0, (hal_chl_get(0) & 0xFFFFFF)
+							| (u32_t) m << 24);
+	} else hal_chl_set(1, rgb[0]);
+	lock();
+	chl_st |= CHL_NEW;
+	unlock();
+	chl_apply();
+	return(count);
+  }
   for (i = 1; i < nw; i++)
-	if (led_colour(wd[i], &rgb[i-1]) < 0) return(EINVAL);
+	if (nw > 3 || led_colour(wd[i], &rgb[i-1]) < 0) return(EINVAL);
+  lock();				/* a new colour: no rainbow */
+  rb = 0;
+  mt_arm(MT_LED, 0);
+  j = chl_st & CHL_FREE;		/* for led_bad */
+  if (nw == 1 && led_streq(wd[0], "off")) chl_st |= CHL_FREE | CHL_NEW;
+  else chl_st &= ~CHL_FREE;
+  unlock();
   if (nw == 1 && led_streq(wd[0], "off")) {
 	hal_led(0, 0, 0);
+	chl_apply();			/* charging: its light again */
 	return(count);
   }
   if (led_streq(wd[0], "console")) {	/* flash on USB console traffic */
-	if (nw != 2) return(EINVAL);
+	if (nw != 2) return(led_bad(j));
 	for (i = 0; i < 3; i++) {
 		unsigned long v = rgb[0] >> (16 - 8 * i) & 0xFF;
 
-		rb_user[0][i] = (u8_t) ((v * v * white[i] + 32512) / 65025);
+		rb_user[0][i] = (u8_t) ((v * v * rb_white[i] + 32512) / 65025);
 	}
 	if ((rb_user[0][0] | rb_user[0][1] | rb_user[0][2]) == 0)
-		return(EINVAL);
+		return(led_bad(j));
 	hal_led(0, 0, 0);			/* engines off, direct */
 	lock();
 	rb = RB_CONS;
@@ -2460,23 +2530,131 @@ int count;
   }
   for (m = 0; m < 4 && !led_streq(wd[0], rb_mode[m].name); m++) ;
   if (m < 4) {				/* a sequence */
-	if (nw != (m == 0 ? 1 : 3)) return(EINVAL);
+	if (nw != (m == 0 ? 1 : 3)) return(led_bad(j));
 	for (j = 0; j < nw - 1; j++)	/* gamma 2 and white balance */
 		for (i = 0; i < 3; i++) {
 			unsigned long v = rgb[j] >> (16 - 8 * i) & 0xFF;
 
-			rb_user[j][i] = (u8_t) ((v * v * white[i] + 32512)
+			rb_user[j][i] = (u8_t) ((v * v * rb_white[i] + 32512)
 								/ 65025);
 		}
-	hal_led(0, 0, 0);			/* engines off, direct */
-	lock();
-	rb = RB_ON | m << 12 | (rb_mode[m].ncol - 1) << 8 | rb_mode[m].glide;
-	unlock();
-	rb_step();				/* the first colour next */
+	rb_start(m);
 	return(count);
   }
-  if (nw != 2 || hal_led_pattern(wd[0], rgb[0]) < 0) return(EINVAL);
+  if (nw != 2 || hal_led_pattern(wd[0], rgb[0]) < 0) return(led_bad(j));
   return(count);
+}
+
+PRIVATE int led_bad(free)
+int free;
+{
+/* A line not understood ("echo nonsense >/dev/led") takes no LED: free
+ * before, the charging light comes back (it stayed away until the next
+ * "off": the cable out, the full light still on; 2026-12-07). */
+  if (free) {
+	lock();
+	chl_st |= CHL_FREE | CHL_NEW;
+	unlock();
+	chl_apply();
+  }
+  return(EINVAL);
+}
+
+
+/*===========================================================================*
+ *				rb_start				     *
+ *===========================================================================*/
+PRIVATE void rb_start(m)
+int m;
+{
+/* Sequence m of rb_mode from its first colour (rb_user set for 1-3). */
+  hal_led(0, 0, 0);			/* engines off, direct */
+  lock();
+  rb = RB_ON | m << 12 | (rb_mode[m].ncol - 1) << 8 | rb_mode[m].glide;
+  unlock();
+  rb_step();				/* the first colour next */
+}
+
+
+/*===========================================================================*
+ *				chl_apply				     *
+ *===========================================================================*/
+PRIVATE void chl_apply()
+{
+/* The charging light for the state now, unless a program has the LED (task
+ * work: from do_hardint, or after a write that changed it). */
+  u8_t pwm[2][3];
+  u32_t w;
+  int s, m;
+
+  lock();
+  s = chl_st;
+  chl_st &= ~CHL_NEW;
+  unlock();
+  if ((s & (CHL_NEW | CHL_FREE)) != (CHL_NEW | CHL_FREE)) return;
+  lock();
+  rb = 0;
+  mt_arm(MT_LED, 0);
+  unlock();
+  s &= CHL_STATE;
+  w = hal_chl_get(s == 2 ? 1 : 0);
+  m = s == 1 ? (int) (w >> 24 & 7) : CHL_COLOUR;
+  chl_rgb(w >> 12, pwm[0]);
+  chl_rgb(w, pwm[1]);
+  if (s == 0 || (s == 1 && m == CHL_OFF)) hal_led(0, 0, 0);
+  else if (m == CHL_RAINBOW) rb_start(0);
+  else if (m == CHL_IKU) rb_iku_start();
+  else if (m == CHL_MORPH) {
+	for (m = 0; m < 6; m++) rb_user[m / 3][m % 3] = pwm[m / 3][m % 3];
+	rb_start(3);
+  } else if (s == 1) hal_led(pwm[0][0], pwm[0][1], pwm[0][2]);
+  else hal_led(pwm[1][0], pwm[1][1], pwm[1][2]);	/* full (0: dark) */
+}
+
+PRIVATE void chl_rgb(c, pwm)
+u32_t c;
+u8_t *pwm;
+{
+/* 0xRGB (low 12 bits of c) as PWM: each 4 bits times 17, then gamma 2
+ * and white balance as the other colours. */
+  unsigned long v;
+  int i;
+
+  for (i = 0; i < 3; i++) {
+	v = (c >> (8 - 4 * i) & 0xF) * 17;
+	pwm[i] = (u8_t) ((v * v * rb_white[i] + 32512) / 65025);
+  }
+}
+
+
+/*===========================================================================*
+ *				flipdev_charge				     *
+ *===========================================================================*/
+PUBLIC int flipdev_charge_due()
+{
+/* The clock task, USB awake: read the charger now?  Every 2 s at most. */
+  unsigned s = (unsigned) ((unsigned long) get_uptime() / HZ) & 0xF;
+
+  if (((s - (chl_st >> 4)) & 0xF) < 2) return(0);
+  lock();
+  chl_st = (chl_st & ~CHL_SEC) | s << 4;
+  unlock();
+  return(1);
+}
+
+PUBLIC void flipdev_charge(r)
+int r;
+{
+/* The clock task: the charger's status register (HAL_CHG_STATUS, or < 0).
+ * Power good and charging (pre or fast): 1; done: 2; else 0.  A change
+ * wakes this task for the light (I2C: task work). */
+  int s = r < 0 || !(r & 0x04) ? 0 : (r >> 3 & 3) == 3 ? 2 : (r >> 3 & 3) ? 1 : 0;
+
+  if ((chl_st & CHL_STATE) == s) return;
+  lock();
+  chl_st = (chl_st & ~CHL_STATE) | s | CHL_NEW;
+  unlock();
+  interrupt(PRINTER);
 }
 
 
@@ -2602,6 +2780,7 @@ PRIVATE void do_hardint()
 	if (r < 0 || (proc_addr(r)->p_flags & P_SLOT_FREE)) fg_release();
   }
   bl_apply();
+  if (chl_st & CHL_NEW) chl_apply();	/* the charger's state changed */
   if (last_buttons & (FG_LONG | FG_KILL)) {	/* R4b.8, here: not in the
 						 * interrupt handler */
 	unsigned b, sec = (unsigned) ((unsigned long) get_uptime() / HZ);
@@ -2764,7 +2943,7 @@ clock_t now;
 {
 /* Tickless idle (T14b): the ticks until flipdev_tick has work, 0 if it
  * has some on every tick (a tune, an IR reader or frame, the LCD console
- * waiting for the bus).  The backlight's next step: see bl_want. */
+ * waiting for the bus). */
   u32_t st = hal_bl_state();
   clock_t t = (clock_t) HAL_BL_TIMEOUT(st) * HZ, idle = TDIFF(now, k_input), d;
 
@@ -3019,6 +3198,9 @@ PRIVATE void ge_task()
 		/* at once: the goodbye screen and the ikurrina LED, so that one sees
 		 * the kernel is alive while init ends the programs (owner) */
 		hal_lcd_flush(splash_bye_fb);
+		lock();
+		chl_st &= ~CHL_FREE;		/* the goodbye light stays */
+		unlock();
 		rb_iku_start();
 		cause_sig(INIT_PROC_NR, SIGPWR);	/* init: the orderly halt */
 	} else if ((a = ge_match(b)) != 0) {

@@ -346,6 +346,34 @@ static void limits(void)
 		T(i < 8, "input: no room in the pool -> -1, not an overflow");
 		T(w.used <= WR_POOL, "pool within its size");
 	}
+	/* typed a key at a time, as the live keyboard sends it: three colour
+	 * rows of 7 in a window whose pool is nearly full (Settings > Auto
+	 * off, the user, 2026-12-07: the third stopped at "#00") */
+	p = t + sprintf(t, "win\tm\tlist\tT\n");
+	for (i = 0; i < 8; i++)
+		p += sprintf(p, "enum\tk%d\t%08d\t0\t%030d\n", i, i, i);
+	for (i = 0; i < 3; i++)
+		p += sprintf(p, "input\tc%d\tColour %d\t#00ff00\t7\n", i, i);
+	strcpy(p, "show\n");
+	T(feed(&w, t) == WR_SHOW, "8 enums and 3 colours");
+	{
+		static const char *typed = "#ff8000";
+		char k[8];
+		int j, ok = 1;
+
+		for (i = 8; i < 11; i++) {
+			ok &= wr_set_text(&w, i, "") == 0;
+			for (j = 1; j <= 7; j++) {
+				memcpy(k, typed, (size_t) j);
+				k[j] = 0;
+				ok &= wr_set_text(&w, i, k) == 0;
+			}
+			ok &= strcmp(wr_third(&w, i), typed) == 0;
+		}
+		T(ok && w.used <= WR_POOL, "input: a key at a time, three rows");
+		T(strcmp(wr_label(&w, 10), "Colour 2") == 0
+			&& strcmp(wr_key(&w, 7), "k7") == 0, "and the rows intact");
+	}
 }
 
 /* libgm -> pipe -> parser, and events -> libgm */
