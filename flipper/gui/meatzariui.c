@@ -15,6 +15,7 @@
  */
 #include <sys/types.h>
 #include <sys/times.h>
+#include <time.h>
 #include <string.h>
 #include <unistd.h>
 #include "gui.h"
@@ -157,12 +158,24 @@ static void draw(void)
 	gui_flush();
 }
 
+/* The world moves on its own: a turn of waiting when no key came for
+ * IDLE_MS, so a rock or a mole does not stand still while the miner does. */
+#define IDLE_MS	600
+
+static long now(void)
+{
+	struct tms t;
+
+	return (long) times(&t);
+}
+
 int main(void)
 {
 	struct gui_in in;
 	struct tms t;
 	unsigned long seed;
-	int k;
+	long next;
+	int k, ms;
 
 	if (gui_open() < 0) return 1;
 	memset(&in, 0, sizeof in);
@@ -172,13 +185,27 @@ int main(void)
 	if (seed == 0) seed = 0x2468ACEu;
 	mz_init(&game, (uint32_t) seed);
 	draw();
+	next = now() + (long) IDLE_MS * CLK_TCK / 1000;
 	for (;;) {
-		k = gui_input(&in, KEY_BACK, -1) & ~KEY_LONG;
+		ms = -1;			/* after a run: wait for a key */
+		if (game.state == MZ_PLAY) {
+			ms = (int) ((next - now()) * 1000 / CLK_TCK);
+			if (ms < 0) ms = 0;
+		}
+		k = gui_input(&in, KEY_BACK, ms) & ~KEY_LONG;
 		if (k == KEY_BACK) break;
+		if (game.state == MZ_PLAY && k == 0) {
+			if (now() < next) continue;
+			mz_turn(&game, 0);
+			next = now() + (long) IDLE_MS * CLK_TCK / 1000;
+			draw();
+			continue;
+		}
 		if (game.state != MZ_PLAY) {
 			if (k == KEY_OK) {
 				if (game.state == MZ_WON) mz_next(&game);
 				else mz_restart(&game);
+				next = now() + (long) IDLE_MS * CLK_TCK / 1000;
 				draw();
 			}
 			continue;
@@ -189,6 +216,7 @@ int main(void)
 		else if (k == KEY_RIGHT) mz_turn(&game, MZ_RIGHT);
 		else if (k == KEY_OK) mz_turn(&game, 0);
 		else continue;
+		next = now() + (long) IDLE_MS * CLK_TCK / 1000;
 		draw();
 	}
 	gui_close();
