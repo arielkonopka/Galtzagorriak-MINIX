@@ -1783,7 +1783,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.26
+BASE_VER := 7.28
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1814,7 +1814,10 @@ UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
 UPDATE_LOAD	:= $(SYS_BASE)
 UPDATE_FROM_MIN	?= 0.1.2
-UPDATE_PKGS	:= $(filter-out %/tests_1.0.tar %/hello_1.0.tar,$(PKGS))
+# test and demo packages are not part of a release (at most 16 sections)
+UPDATE_NOT	:= tests hello stest gmdemo
+UPDATE_PKGS	:= $(foreach p,$(PKGS),$(if $(filter $(UPDATE_NOT),\
+		   $(firstword $(subst _, ,$(notdir $(p))))),,$(p)))
 UPDATE_KEYS	= $(wildcard keys/release.pub) \
 		  $(wildcard $(HOME)/.config/galtzagorriak/update.pub)
 .PHONY: update

@@ -1,28 +1,13 @@
 # /etc/setup - first-boot setup of the SD card, run by /etc/rc; and
 # "sh /etc/setup -H", which converts an existing /home to MINIX V3.
 #
-# The card arrives with only the root file system (partition 1, /dev/hd1).
-# Stage 1 adds the other partitions after it, each on a 4 MiB boundary
-# (the card's erase unit, R12.32), and reboots so the kernel sees them;
-# stage 2 erases them (R12.33, wear levelling) and makes the file
-# systems.  Layout (spec R12.34, O.7, issue #584): the MBR has four slots
-#	/dev/hd2  /usr   2 GB	programs and packages (MINIX V2)
-#	/dev/hd3  a container (/etc/.swap4) of subpartitions:
-#	  hd3a		swap	cards below 8 GB: 64 MB, right after /usr;
-#				larger cards: at the end of the card, half
-#				of the space after /usr, at most 4 GiB - 1 MiB;
-#				cards of 32 GB or more: hd3a-hd3c of 4 GiB -
-#				1 MiB, at the end; /home takes all the space
-#				between /usr and them (O.7)
-#	  hd3d		Rescue	32 MB, plain MINIX V2 (/etc/.rescue), mounted
-#				on /rescue, offered by mtpd as the storage
-#				"Rescue": it works with /home locked
-#	/dev/hd4  /home  rest	your files, MINIX V3 (names up to 60
-#				characters, any size), 4 KB zones, one inode
-#				per 256 KB; on a kernel with the encrypted
-#				partition layer MBR type 9E and every sector
-#				encrypted (/etc/.home-crypt), see /etc/homenew
-#
+# The card arrives with only the root file system (/dev/hd1).  Stage 1
+# adds the other partitions, each on a 4 MiB boundary (R12.32), and
+# reboots; stage 2 erases them (R12.33) and makes the file systems.
+# Layout (R12.34, O.7, #584; docs/manual/install.md): hd2 /usr 2 GB; hd3 a
+# container (/etc/.swap4): hd3a-c swap, hd3d Rescue 32 MB (/etc/.rescue);
+# hd4 /home, the rest, MINIX V3, encrypted on a kernel with the key layer
+# (type 9E, /etc/.home-crypt, see /etc/homenew).
 # setup -H (spec O.7) converts /home of a card made before: /etc/homev3.
 # setup -F makes a new /home (and key) of a locked one: /etc/homenew.
 
@@ -59,12 +44,21 @@ test -n "$p2" || reboot
 test -n "$p2" || exit 0
 
 . /etc/fstab
+# #606: a card written again over an encrypted /home that still has its
+# key (0 open, 1 locked): keep /home and Rescue (home.gzkey); homeopen does
+# the rest.  4 blank, 2 plain: as before.
+keep=
+test -f /etc/.home-crypt && dckey wait $home 8 >/dev/null 2>&1
+case $? in 0|1) test -f /etc/.home-crypt && keep=1 ;; esac
+test -n "$keep" && echo "setup: /home has its key: kept, with Rescue"
 echo "Preparing the card..."
 parts="/dev/hd2"
-for x in a b c d
+for x in a b c
 do
 	mkpart -l /dev/hd0 | grep "^3$x " >/dev/null && parts="$parts /dev/hd3$x"
 done
+mkpart -l /dev/hd0 | grep "^3d " >/dev/null && test -z "$keep" &&
+	parts="$parts /dev/hd3d"
 for p in $parts
 do
 	erase -q $p
@@ -76,10 +70,12 @@ do
 	esac
 done
 echo "First boot: making file systems on /usr and Rescue (takes a while)."
-mkfs /dev/hd2 && mkfs $rescue || {
-	echo "setup: mkfs failed"
-	exit 1
-}
+# a kept Rescue only if it mounts
+test -d /rescue || mkdir /rescue
+test -n "$keep" && mount $rescue /rescue >/dev/null 2>&1 && kr=1
+test -n "$kr" && umount $rescue >/dev/null 2>&1
+mkfs /dev/hd2 || { echo "setup: mkfs failed"; exit 1; }
+test -n "$kr" || mkfs $rescue || { echo "setup: mkfs failed"; exit 1; }
 mount /dev/hd2 /usr && {
 	mkdir /usr/bin /usr/lib /usr/tmp /usr/var /usr/var/pkg /usr/var/pkg/info
 	chmod 1777 /usr/tmp
@@ -91,5 +87,6 @@ mount $rescue /rescue && {
 	umount $rescue
 }
 >/etc/.rescue
+test -n "$keep" && { rm -f /etc/.home-locked; >/etc/.setup-done; sync; exit 0; }
 # exec: no third sh in the small memory (homenew sets /etc/.setup-done)
 exec sh /etc/homenew -S
