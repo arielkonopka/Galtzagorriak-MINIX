@@ -22,7 +22,7 @@ while `subghz rx` listens (27.5 KB measured in QEMU before the protocol table be
 less now), all freed when it ends.
 
 **How the protocols are stored.** The simple fixed-code protocols (Nice FLO, Gate TX, Holtek,
-Linear, SMC5326, Allstar Firefly, Doorbell32 and others, 24 so far) are not separate pieces of code but short descriptions in
+Linear, SMC5326, Allstar Firefly, Doorbell32 and others, 27 so far) are not separate pieces of code but short descriptions in
 a table, read by one shared engine; that saves about 9 KB of flash and 1.7 KB of RAM. Nothing
 changes for you: the names, the `Bit`/`Key`/`TE` lines and `.sub` files are the same as in the
 stock firmware, and every one of them was checked against its original code. The rolling-code

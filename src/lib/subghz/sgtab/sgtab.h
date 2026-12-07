@@ -137,6 +137,8 @@ enum {
     SGN_LOOP, /* n8: what follows, up to SGN_ENDL, n times */
     SGN_ENDL,
     SGN_PULSET, /* level8 k16: k times TE */
+    SGN_PULSEB, /* level8 default16 n8 {bits8 us16}*n: a pulse whose length
+                   depends on the key's bit count (CAME's header) */
     SGN_TE, /* mode8 lo16 hi16 default16 (first, if at all): TE from the key
                file; mode 1: required, 2: default unless lo < TE < hi,
                3: default only when the file has none */

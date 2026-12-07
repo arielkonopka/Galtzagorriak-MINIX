@@ -294,12 +294,22 @@ static void ctx_dec(Ctx* c, const SgDec* d) {
 
 /* ---- decoder ---- */
 
-/* Protocol quirks too odd for the byte code; none yet. */
+/* Protocol quirks too odd for the byte code (hook(n) in protocols.sgt).
+ * 0: CAME's 12 bit frame that is really a fast Faac TM's: judged by the
+ * gap that follows (dur) in units of the frame's mean Te: CAME repeats
+ * every 47 Te (42 to 52), Faac TM every 35.  Only frames slower than any
+ * CAME remote (Te 340 us and up) are tested. */
 static bool sgtab_hook(uint8_t n, SgDec* d, bool level, uint32_t dur) {
-    UNUSED(d);
     UNUSED(level);
-    UNUSED(dur);
-    UNUSED(n);
+    if(n == 0) {
+        uint32_t te, gap_te;
+
+        if(d->cnt != 12) return false;
+        te = d->te / (12 * 3 + 1);
+        if(te < 340) return false;
+        gap_te = dur / te;
+        return gap_te < 42 || gap_te > 52;
+    }
     furi_crash("sgtab: no hook");
     return false;
 }
@@ -602,6 +612,18 @@ static size_t upload(const uint8_t* p, const SgEnc* e, LevelDuration* out) {
             if(out) out[i] = level_duration_make(p[0], v);
             i++;
             p += 3;
+            continue;
+        }
+        case SGN_PULSEB: { /* level8 default16 n8 {bits8 us16}...: by key length */
+            uint8_t level = p[0];
+            uint32_t v = u16_at(p + 1);
+            unsigned n = p[3];
+
+            p += 4;
+            for(; n > 0; n--, p += 3)
+                if(p[0] == g->data_count_bit) v = u16_at(p + 1);
+            if(out) out[i] = level_duration_make(level, v);
+            i++;
             continue;
         }
         case SGN_LOOP:
