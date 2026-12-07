@@ -56,7 +56,7 @@ Snooze: 5
 | `Snooze` | minutes Up/Down snooze for, 0–60 (0: no snooze) |
 | `Tone` | a built-in tone (`beep`, `chime`, `rise`, `classic`, `gentle`, `pips`) or the full path of an RTTTL or `.fmf` file the owner may read |
 | `Ring` | minutes the alert rings, 1–60 (default: alarms 10, others 1) |
-| `Mode` | `steady` (default): every output at its full level from the start, one ring every second for alarms and every 5 s otherwise. `escalating`: the alert gets stronger the longer nobody answers. The rings come closer: 5, 5, 4, 4, 3, 3, 2, 2 s apart, then every second (counted from the start of each ring). Per `Step:` stage: one beep a ring in the first two stages, the full sound (melody, or three beeps) from the third, then vibro, LED and screen flash on top. The volume rises from a fifth of `Volume:` to all of it over the first three stages; with the default `Step:` of 10 s it reaches full together with the rhythm, about 30 s in. Without sound the other outputs ring from the start. Older files: `Ramp: yes` |
+| `Mode` | `steady` (default): every output at its full level from the start, one ring every second for alarms and every 5 s otherwise. `escalating`: the alert gets stronger the longer nobody answers. The rings come closer: 5, 5, 4, 4, 3, 3, 2, 2 s apart, then every second (counted from the start of each ring). Per `Step:` stage: one beep a ring in the first two stages, the full sound (melody, or three beeps) from the third, then vibro, LED and screen flash on top (an alarm's vibro starts at once instead, see below). The volume rises from a fifth of `Volume:` to all of it over the first three stages; with the default `Step:` of 10 s it reaches full together with the rhythm, about 30 s in. Without sound the other outputs ring from the start. Older files: `Ramp: yes` |
 | `Step` | `escalating`: seconds per stage, 5–120 (default 10) |
 | `Volume` | the speaker volume, 1–100 (default 100). An alarm keeps its own; a reminder or info gets at most `Volume` from the settings below |
 | `Log` | an app name: OK on the alert appends `TIME ID` to `/home/flipper/apps_data/APP/log`, as the timer's owner |
@@ -103,7 +103,7 @@ otherwise — and the screen flash) and waits for a button:
 Without a button it gives up after the timer's `Ring:` time (default 10 minutes for alarms,
 1 minute otherwise). A key stops it within 0.1 s, also while it flashes or vibrates; the backlight
 is set back as it was. It also writes one line to
-the console log, for example `alert: 09:30 reminder: Water: Drink a glass of water`.
+the console log, for example `alert: 09:30 reminder: Water: Drink a glass of water`. An alarm's vibration runs from the first ring in its own rhythm: 0.2 s on and 1 s off at first, the pulse growing and the pause shrinking evenly over 10 s to 0.5 s on and 0.1 s off, then so to the end. Reminders and other alerts give one short pulse a ring.
 
 The alert comes **over any app** (spec R7b.2): it takes the screen and the buttons, and when it
 ends the picture of the app underneath comes back as it was; the app keeps running meanwhile.

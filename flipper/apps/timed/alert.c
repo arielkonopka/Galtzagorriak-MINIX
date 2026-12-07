@@ -35,7 +35,10 @@
  * volume reach full together, about 30 s in): stages 0 and 1 ring one
  * beep of the tone, stage 2 the full sound (the melody, or three beeps
  * when single), stage 3 adds vibro, LED and screen flash on top (without
- * sound these come from the start).  The volume (-v) holds for the whole
+ * sound these come from the start).  An alarm's vibro is the exception:
+ * it runs from the first ring in its own rhythm, a pulse that grows from
+ * 0.2 s to 0.5 s while the pause shrinks from 1 s to 0.1 s over 10 s,
+ * then stays so (the user, 2026-12-07; VIB_*).  The volume (-v) holds for the whole
  * ring when steady; escalating ramps it from a fifth of -v at the start
  * to all of -v at the end of the third stage (/dev/speaker's volume note:
  * a cubic curve, so the low end is quiet indeed).
@@ -45,7 +48,8 @@
  * time to the next ring is a poll() on /dev/buttons with a ms timeout
  * (DEV_SELECT, R4b.6; alarm() had whole seconds).  Between pieces it
  * looks at the buttons, so a key ends the alert within PIECE ms.  Vibro
- * pulses end by themselves (the kernel's ms timer), the LED pattern runs
+ * pulses end by themselves (the kernel's ms timer; an alarm's next one is
+ * started between pieces or by the wait's timeout), the LED pattern runs
  * in the LED chip, and the screen flash writes the backlight on and off.
  * The backlight is set back as it was (level, timeout, forced mode) when
  * the alert ends.  One line also goes to standard error (the console log
@@ -93,6 +97,15 @@ static const unsigned char rhythm[] = { 5, 5, 4, 4, 3, 3, 2, 2 };
 #define RHY_END		1000
 #define STEADY_MS(cat)	((cat) == TC_ALARM ? 1000L : 5000L)
 #define SCR_MS		300		/* screen flash: on per ring */
+/* An alarm's vibro (the user, 2026-12-07): its own rhythm from the first
+ * ring, apart from the rings: VIB_ON0 ms on, VIB_OFF0 off, the pulse
+ * growing and the pause shrinking evenly over VIB_RAMP ms to VIB_ON1 on,
+ * VIB_OFF1 off, then so to the end (/dev/vibro takes at most 999 ms). */
+#define VIB_ON0		200
+#define VIB_OFF0	1000
+#define VIB_ON1		500
+#define VIB_OFF1	100
+#define VIB_RAMP	10000L
 
 static void put(int fd, const char *s)
 {
@@ -179,6 +192,25 @@ static unsigned rnote(int full, int single, int i, unsigned *hz)
  * Our own non-blocking descriptor: an empty queue is EAGAIN, a
  * preemption (R7b.2) 0 bytes; neither is a key.  *empty: nothing read. */
 static long ms_since(clock_t t0);
+
+/* An alarm's vibro pulse, if one is due at t (ms into the ring): starts
+ * it (it ends by itself) and sets *next.  Checked between tune pieces
+ * and before waits, so a pulse is at most PIECE ms late. */
+static void vib_due(int vib, long t, long *next)
+{
+	long on, off, r;
+	char vb[4];
+
+	if (vib < 0 || t < *next) return;
+	r = t < VIB_RAMP ? t : VIB_RAMP;
+	on = VIB_ON0 + (VIB_ON1 - VIB_ON0) * r / VIB_RAMP;
+	off = VIB_OFF0 - (VIB_OFF0 - VIB_OFF1) * r / VIB_RAMP;
+	vb[0] = '0' + on / 100;
+	vb[1] = '0' + on / 10 % 10;
+	vb[2] = '0' + on % 10;
+	(void) write(vib, vb, 3);
+	*next = t + on + off;
+}
 
 static int key_now(int *empty)
 {
@@ -307,7 +339,7 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 	char vb[4];
 	unsigned char p[8];
 	unsigned hz, d;
-	long t, start = 0, per, q, scr_off = -1;
+	long t, start = 0, per, q, scr_off = -1, vnext = 0;
 	int spk = -1, vib = -1, key = 0, n = 0, st, other, led_on = 0;
 	int v, sv = -1, i, np, full, empty;
 
@@ -349,8 +381,9 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					    : "pulse #0000ff\n");
 			led_on = 1;
 		}
-		if (other && vib >= 0) {
-			q = cat != TC_ALARM ? 200 : full ? 400 : 150;
+		if (cat == TC_ALARM) vib_due(vib, t, &vnext);
+		else if (other && vib >= 0) {
+			q = 200;
 			vb[0] = '0' + q / 100;
 			vb[1] = '0' + q / 10 % 10;
 			vb[2] = '0' + q % 10;
@@ -390,6 +423,8 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					spk = -1;
 				} else if (shown) key = key_now(&empty);
 				d -= q;
+				if (cat == TC_ALARM)
+					vib_due(vib, ms_since(t0), &vnext);
 				if (scr_off >= 0 && ms_since(t0) >= scr_off) {
 					screen(0);
 					scr_off = -1;
@@ -410,6 +445,10 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					screen(0);
 					scr_off = -1;
 				} else if (scr_off < q) q = scr_off;
+			}
+			if (cat == TC_ALARM && vib >= 0) {
+				vib_due(vib, t, &vnext);
+				if (vnext < q) q = vnext;
 			}
 			if (q - t < 1) q = t + 1;
 			key = wait_key((int) (q - t));
