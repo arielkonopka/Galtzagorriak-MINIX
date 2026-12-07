@@ -74,4 +74,6 @@ gzupdate   14592
 # heganui 2.1 KB of text, gui.c's 1.8 KB of data.  A card program, XIP flash.
 # 2026-12-07 (Jam canary, jamcan): 769536 -> 774144: 2.4 KB of text and gui.c's
 # 1.9 KB of data.  A card program, XIP flash.
-total      774144
+# 2026-12-07 (Meatzari, the digging game): 774144 -> 780800 (estimate, CI to
+# confirm): about 4.6 KB of text and rodata (rules 2.5 KB, sprites, app 1.5 KB) plus gui.c's 1.9 KB.  A card program.
+total      780800

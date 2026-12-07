@@ -26,6 +26,7 @@ Harriak:nobody:@game:/bin/harriakui
 Leizea:nobody:@game:/bin/leizeaui
 Kaosa:nobody:@game:/bin/kaosui
 Hegan:nobody:@game:/bin/heganui
+Meatzari:nobody:@game:/bin/meatzariui
 []
 [System:@settings]
 Console:nobody:@console:/bin/console

@@ -17,7 +17,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-sbctl run-wirefind run-t2tpwd \
-     run-hegan run-tartest run-testtest run-diskcrypt run-mkpart
+     run-hegan run-meatzari run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -30,6 +30,10 @@ run-libapp:
 # Hegan's rules (the cave flyer): a cave an autopilot can fly.
 run-hegan:
 	$(MAKE) -C $(MROOT)/flipper/tests/hegan test
+
+# Meatzari's rules: levels from 300 seeds are all solvable by digging.
+run-meatzari:
+	$(MAKE) -C $(MROOT)/flipper/tests/meatzari test
 
 # libblk (spec 12h, R12.38): frames over swappable memory blocks, against
 # a fake block space (make -C tests/libblk).
