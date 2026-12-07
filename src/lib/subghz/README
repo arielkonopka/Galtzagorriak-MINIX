@@ -117,5 +117,7 @@ Holtek HT12X, SMC5326, Legrand.  On the Flipper `subghz` went from
 bytes of data (-1.7 KB RAM), and the decoders' heap states shrank too.
 Second batch (2): Allstar Firefly, Doorbell32 (-1.4 KB of text).  Linear Delta3
 waits: its last gap is 36.5 ms and a bit's pulse word holds 15 bits.
+Third batch (3): Freezer, Dickert MAHS, CAME (-1.3 KB of text; the engine
+gained pulse_by_bits and hook(0), CAME's check for a fast Faac TM frame).
 The rolling and crypto protocols (KeeLoq, Nice Flor-S, Security+, ...)
 stay C code.
