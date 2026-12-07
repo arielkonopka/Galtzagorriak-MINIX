@@ -167,8 +167,8 @@ static void draw_view(void)
 			strcpy(p, " dBm");
 		}
 		hints(s);
-	} else hints(wfall ? "<>Cursor ^vZoom OK Bars Back"
-			   : "<>Cursor ^vZoom OK Wfall Back");
+	} else hints(wfall ? "<>Cursor ^/v Zoom OK Bars Back"
+			   : "<>Cursor ^/v Zoom OK Wfall Back");
 	gui_flush();
 }
 
@@ -303,7 +303,7 @@ static int choose(int sel)
 			gui_text(6, y, presets[i].name, i == sel);
 			if (i == sel) gui_text(1, y, ">", 1);
 		}
-		hints("^v Pick  OK Start  Back Quit");
+		hints("^/v Pick  OK Start  Back Quit");
 		gui_flush();
 		k = gui_key();
 		if (k == KEY_BACK || k == 0) return -1;
@@ -337,8 +337,8 @@ static int custom(void)
 			gui_text(x + i * 4, 18, c, s[i] != '.' && di == d);
 		}
 		gui_text(x + i * 4, 18, " MHz", 0);
-		gui_text(6, 28, "Span   2.00M (zoom with ^v)", 0);
-		hints("<>Digit ^vChange OK Start Back");
+		gui_text(6, 28, "Span   2.00M (zoom with ^/v)", 0);
+		hints("<>Digit ^/v Edit OK Start Back");
 		gui_flush();
 		k = gui_key();
 		if (k == KEY_BACK || k == 0) return 0;

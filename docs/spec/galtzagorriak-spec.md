@@ -1069,6 +1069,8 @@ tiles, notification list, app menu), extended by modules.
     `key action` style (`<Back  OK Run  >More`, `OK Toggle  Back Done`). It names every button
     that does something on that screen, and only those. Long Back is not listed (it always ends
     or parks the app, R4b.8, R12.20).
+    Up and Down are written `^/v` (never `^v`, which reads as Ctrl+V; the Flipper has no such key),
+    Left and Right `<>`.
   - **Selection**: a full-width inverted bar; `>` at x = 1 in lists of things to start or open.
   - **Values** of settings in brackets, right-aligned or after the name: `Icons   [on]`.
   - **Scrolling**: a 1-pixel scroll mark at x = 127 when a list or text is longer than the screen.
