@@ -238,14 +238,18 @@ static gz_u32 le32r(const gz_u8 *p)
 	return p[0] | (gz_u32) p[1] << 8 | (gz_u32) p[2] << 16 | (gz_u32) p[3] << 24;
 }
 
-/* Reads sector `sec` of the whole card (/dev/hd0) into b; 0 or -1. */
-static int card_sector(gz_u32 sec, gz_u8 *b)
+/* Reads sector 0 of /dev/hdN (N 0: the whole card, its MBR) into b; 0 or
+ * -1.  Sector 0 of the partition's own device, not sector `start` of
+ * /dev/hd0: off_t is 32 bits, and a container past 4 GiB (every homev3
+ * card: it sits at the end) would be read from a wrapped offset (#620). */
+static int part_sector0(int n, gz_u8 *b)
 {
+	char dev[12];
 	int d, r;
 
-	if ((d = open("/dev/hd0", O_RDONLY)) < 0) return -1;
-	r = lseek(d, (off_t) sec * GZU_SECTOR, SEEK_SET) == (off_t) sec * GZU_SECTOR
-	    && read(d, b, GZU_SECTOR) == GZU_SECTOR ? 0 : -1;
+	sprintf(dev, n == 0 ? "/dev/hd0" : "/dev/hd%d", n);
+	if ((d = open(dev, O_RDONLY)) < 0) return -1;
+	r = read(d, b, GZU_SECTOR) == GZU_SECTOR ? 0 : -1;
 	close(d);
 	return r;
 }
@@ -259,7 +263,7 @@ static int pick_stage(void)
 	gz_u8 mbr[GZU_SECTOR], t[GZU_SECTOR];
 	int i;
 
-	if (card_sector(0, mbr) < 0 || mbr[510] != 0x55 || mbr[511] != 0xAA)
+	if (part_sector0(0, mbr) < 0 || mbr[510] != 0x55 || mbr[511] != 0xAA)
 		return -1;
 	for (i = 0; i < 4; i++)
 		if (mbr[446 + 16 * i + 4] == 0x82) {
@@ -270,7 +274,7 @@ static int pick_stage(void)
 	for (i = 0; i < 4; i++) {
 		const gz_u8 *e = mbr + 446 + 16 * i;
 
-		if (e[4] != 0x81 || card_sector(le32r(e + 8), t) < 0
+		if (e[4] != 0x81 || part_sector0(i + 1, t) < 0
 		    || t[510] != 0x55 || t[511] != 0xAA || t[446 + 4] != 0x82)
 			continue;
 		sprintf(stage_path, "/dev/hd%da", i + 1);
