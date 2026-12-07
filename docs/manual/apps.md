@@ -34,7 +34,10 @@ where 4 is one beat. The letter is `A`–`G`, or `P` for a rest. The octave is 0
 leave out takes the header's value (`Duration`, `Octave`, or RTTTL's `d=`, `o=`). One dot makes a
 note 1.5 times as long, and each further dot adds half of what the previous one added.
 
-- **The list** shows the songs, paged when there are many. OK plays one.
+- **The list** shows the songs, paged when there are many. OK plays one. The first row,
+  **Songs folder**, opens the [folder picker](#the-folder-picker): choose any folder you may read and
+  the app plays the songs from there from now on. The choice is kept in `/home/flipper/.music-folder`
+  (one line); if that folder is gone, the app goes back to `/home/flipper/music_player`.
 - **The playing screen** shows the song's name and its state (`Playing, 120 BPM`, `Done`,
   `Stopped`, or `Error: bad note, line 6`). **Volume** (0–100 %) changes at once with
   Left/Right. OK on **Stop** stops the song, and OK on **Play again** starts it over. Back goes to
@@ -45,6 +48,25 @@ memory than a short one. Notes go to the speaker in pieces of at most 100 ms, so
 take effect within 100 ms. The volume is kept only while the app runs, and nothing is written.
 The package brings one song, `scale.fmf`, to try it out. Copy your own songs there over USB
 ([Files to a PC](usb-files.md)), with `pkg get`, or with an SD card reader.
+
+## The folder picker
+
+Window apps can ask for a file or a folder with one shared picker (libgm, `gm_pick`). It is one
+window: the first row of a folder pick is **Use this folder**; then **..** (one folder up, also above
+the app's own folder, all the way to `/`), the folders (marked `>`) and, when the app asks for a file,
+the files of its type. OK on a folder goes into it, OK on a file chooses it, and **Back** returns to
+the app without choosing (Back is the desktop's: it goes one window back, so it does not step up a
+folder). Only what the app may use is listed: a folder it may not enter and a file it may not read
+are left out (the check uses the app's own user and group), and names that start with a dot are
+hidden. Rows are read from the folder one page of 8 at a time, so a folder of thousands of files
+costs no RAM.
+
+Music Player uses it to choose where its songs are. For app writers: `gm_dirrow` (a folder as rows
+asked for by index), `gm_dirup`, `gm_dirjoin`, `gm_pick`, and `gm_dirsave`/`gm_dirload` to keep a
+chosen folder (for example an app's folder for its assets) in a one-line file the app names; they
+are in `src/lib/gm` with a host test (`flipper/tests/gmdir`). A path that is handed on to another
+app with Open must fit one window record (about 115 characters); the picker itself takes paths up
+to 255.
 
 ## Clock
 

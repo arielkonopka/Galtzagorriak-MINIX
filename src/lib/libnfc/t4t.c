@@ -147,7 +147,9 @@ void t4t_ndef_summary(const uint8_t *m, size_t len, char *out, size_t n)
 	if(len < i + tl + il) goto bad;
 	type = m + i;
 	pay = type + tl + il;
-	if(pay + pl > m + len) pl = (size_t)(m + len - pay);	/* cut */
+	/* cut (compared as lengths: a 4-byte length near 2^32 wrapped the
+	 * pointer and was not cut; security review 2026-12-07) */
+	if(pl > (size_t)(m + len - pay)) pl = (size_t)(m + len - pay);
 	if(tnf == 0) { put(out, n, (const uint8_t *)"Empty", 5); return; }
 	if(tnf == 1 && tl == 1 && type[0] == 'U' && pl >= 1) {
 		const char *pre = pay[0] < sizeof uri_pre / sizeof uri_pre[0]
