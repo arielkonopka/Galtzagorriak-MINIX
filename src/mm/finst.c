@@ -497,8 +497,10 @@ unsigned long addr, n;
 	r = RECP(in_dir, i);
 	if (FREE_SLOT(r)) break;
 	if (!LIVE(r) && !in_running(r->addr)) continue;
-	e = r->addr + (r->size + PAGE - 1) / PAGE * PAGE;
-	if (r->addr < addr + n && addr < e) return(TRUE);
+	/* the pages it touches: a text of the base set may start inside a
+	 * page, after another one (mkbaseflash.py packs them, 2026-12-07) */
+	e = (r->addr + r->size + PAGE - 1) & ~(PAGE - 1);
+	if ((r->addr & ~(PAGE - 1)) < addr + n && addr < e) return(TRUE);
   }
   return(FALSE);
 }
@@ -974,7 +976,10 @@ PUBLIC void in_info(entries, used)
 int *entries;
 unsigned long *used;
 {
+/* used: the pages that hold a live text, each once (an alias shares its
+ * text, and the texts of the base set share pages). */
   struct inrec *r, *q;
+  unsigned long a;
   int i, j;
 
   *entries = 0;
@@ -985,11 +990,14 @@ unsigned long *used;
 	if (FREE_SLOT(r)) break;
 	if (!LIVE(r)) continue;
 	(*entries)++;
-	for (j = 0; j < i; j++) {	/* a text shared with an alias: once */
-		q = RECP(in_dir, j);
-		if (LIVE(q) && q->addr == r->addr) break;
+	for (a = r->addr & ~(PAGE - 1); a < r->addr + r->size; a += PAGE) {
+		for (j = 0; j < i; j++) {
+			q = RECP(in_dir, j);
+			if (LIVE(q) && q->addr < a + PAGE
+					&& a < q->addr + q->size) break;
+		}
+		if (j == i) *used += PAGE;
 	}
-	if (j == i) *used += (r->size + PAGE - 1) / PAGE * PAGE;
   }
 }
 
