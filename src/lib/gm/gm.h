@@ -75,4 +75,38 @@ int gm_pending(const char *buf);
 int gm_wait(const char *buf, int ms);
 char *gm_kv(char *pair, char **val);
 
+/* The folder chooser (dirrow.c, #608): a folder as rows asked for by index.
+ * Row 0 is ".." (kind GM_DIR_UP, not in "/"), then the folders, then the
+ * files whose name ends in ext (NULL: all).  Only what this process may
+ * enter or read is listed.  n < 0: the number of rows; else the n-th row's
+ * name in name (GM_DIRNAME + 1 bytes) and its kind in *kind, returning 1
+ * (0: no such row).  -1: dir cannot be read.  Paths up to GM_PATHMAX. */
+#define GM_DIRNAME	60
+#define GM_PATHMAX	255
+#define GM_DIR_UP	1
+#define GM_DIR_FOLDER	2
+#define GM_DIR_FILE	3
+/* ext GM_ONLYDIRS lists no files: a folder picker (the app takes the
+ * current folder with its own "Choose this folder" row). */
+#define GM_ONLYDIRS	"/"
+int gm_dirrow(const char *dir, const char *ext, int n, char *name, int *kind);
+/* dir without its last name, in place ("/a/b" -> "/a", "/a" -> "/"). */
+void gm_dirup(char *dir);
+/* dir/name in dir (size bytes); -1 if it does not fit. */
+int gm_dirjoin(char *dir, int size, const char *name);
+/* The picker window for window apps (pick.c): modal, one window; ev is the
+ * app's gm_event buffer; returns 1
+ * (path is the choice), 0 (Back: draw your own window again) or -1 (the
+ * desktop is gone).  dirs: GM_PICK_DIR picks a folder ("Use this folder"
+ * row), GM_PICK_FILE a file of type ext (NULL: any).  path starts it and
+ * gets the answer (size bytes). */
+#define GM_PICK_FILE	0
+#define GM_PICK_DIR	1
+int gm_pick(char *ev, int evsize, char *path, int size, const char *title,
+	    const char *ext, int dirs);
+/* Keep a chosen folder in a one-line file; 0 or -1. */
+int gm_dirsave(const char *file, const char *dir);
+/* The kept folder if it is still enterable (1), else def (0), else -1. */
+int gm_dirload(const char *file, char *dir, int size, const char *def);
+
 #endif /* GM_H */

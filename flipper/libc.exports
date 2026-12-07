@@ -478,3 +478,9 @@ _tm_tzset
 _tm_gmtime
 _tm_mktime
 _tm_local
+gm_dirrow
+gm_dirup
+gm_dirjoin
+gm_dirsave
+gm_dirload
+gm_pick

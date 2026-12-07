@@ -33,6 +33,7 @@
 #include "fmf.h"
 
 #define SDIR	"/home/flipper/music_player"	/* /ext/music_player */
+#define CONF	"/home/flipper/.music-folder"	/* the folder chosen (#608) */
 #define NAMEMAX	60				/* V3 entries (spec O.4) */
 #define PAGE	16				/* rows of a list window */
 #define CHUNK	100				/* ms of sound per write */
@@ -40,6 +41,9 @@
 
 enum { W_LIST, W_PLAY };
 enum { S_PLAY, S_DONE, S_STOP, S_ERROR, S_NODEV };
+
+static char sdir[128];			/* the songs' folder */
+static char evb[128];			/* gm_event's buffer (the picker shares it) */
 
 static struct {
 	char song[NAMEMAX + 1];
@@ -86,7 +90,7 @@ static int dir_scan(int n, char *name)
 	char b[256], nm[NAMEMAX + 1];
 	int fd, i, k, count = 0, esz = 0, nl;
 
-	if ((fd = open(SDIR, O_RDONLY)) < 0) return -1;
+	if ((fd = open(sdir, O_RDONLY)) < 0) return -1;
 	while ((k = (int) read(fd, b, sizeof b)) > 0) {
 		if (esz == 0) esz = k >= 6 && b[4] == '.' && b[5] == 0 ? 64 : 16;
 		nl = esz - (esz == 64 ? 4 : 2);
@@ -124,6 +128,7 @@ static void w_list(int first)
 	if (first < 0 || first >= n) first = 0;
 	a.first = (short) first;
 	gm_win("list", "list", "Music Player", n > PAGE ? n : 0, first);
+	gm_item("dir", "Songs folder", ">");
 	for (row = first; row < first + PAGE && row < n; row++) {
 		if (dir_scan(row, nm) != 1) break;
 		shown(nm);
@@ -134,7 +139,7 @@ static void w_list(int first)
 	if (n == 0) {
 		gm_line("No songs: put .fmf or");
 		gm_line("RTTTL .txt files in");
-		gm_line("/ext/music_player");
+		gm_line(sdir);
 	}
 	gm_show();
 	a.cur = W_LIST;
@@ -200,10 +205,11 @@ static void stop(int st)
 
 static void start(void)
 {
-	char path[sizeof SDIR + NAMEMAX + 1];
+	char path[sizeof sdir + NAMEMAX + 1];
 
 	stop(S_STOP);
-	strcpy(path, SDIR "/");
+	strcpy(path, sdir);
+	strcat(path, "/");
 	strcat(path, a.song);
 	fmf_init(&a.m);
 	if ((a.fd = open(path, O_RDONLY)) < 0) {
@@ -289,9 +295,26 @@ static void values(char **f)
 	}
 }
 
+/* Choose the songs' folder with the picker; it is kept in CONF. */
+static void pick_dir(void)
+{
+	char p[sizeof sdir];
+
+	strcpy(p, sdir);
+	if (gm_pick(evb, sizeof evb, p, sizeof p, "Songs folder", NULL,
+		    GM_PICK_DIR) == 1) {
+		strcpy(sdir, p);
+		(void) gm_dirsave(CONF, sdir);
+		a.first = 0;
+	}
+	w_list(a.first);
+}
+
 static void ok(const char *win, const char *key)
 {
-	if (strcmp(win, "list") == 0 && key[0] == 's') {
+	if (strcmp(win, "list") == 0 && strcmp(key, "dir") == 0) {
+		pick_dir();
+	} else if (strcmp(win, "list") == 0 && key[0] == 's') {
 		if (dir_scan(atoi(key + 1), a.song) != 1) {
 			w_list(a.first);
 			return;
@@ -310,7 +333,7 @@ static void ok(const char *win, const char *key)
 
 int main(int argc, char **argv)
 {
-	char buf[128], ev[128], *f[GM_FIELDS];
+	char buf[128], *f[GM_FIELDS];
 	static const char use[] = "music: start the Music Player from the "
 		"launcher\n";
 
@@ -320,16 +343,17 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	a.fd = a.sp = -1;
+	(void) gm_dirload(CONF, sdir, sizeof sdir, SDIR);
 	a.vol = 80;
 	a.st = S_STOP;
 	w_list(0);
 	for (;;) {
 		/* playing: a chunk, then only a look at the events */
-		if (a.st == S_PLAY && !gm_wait(ev, 0)) {
+		if (a.st == S_PLAY && !gm_wait(evb, 0)) {
 			play();
 			continue;
 		}
-		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
+		switch (gm_event(evb, sizeof evb, f, GM_FIELDS)) {
 		case GM_OK:
 			if (f[1] != NULL && f[2] != NULL) ok(f[1], f[2]);
 			break;
