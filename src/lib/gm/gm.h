@@ -104,6 +104,8 @@ int gm_dirjoin(char *dir, int size, const char *name);
 #define GM_PICK_DIR	1
 int gm_pick(char *ev, int evsize, char *path, int size, const char *title,
 	    const char *ext, int dirs);
+/* The longest file name dir takes (14, or 60 on V3); -1: cannot read. */
+int gm_namemax(const char *dir);
 /* Keep a chosen folder in a one-line file; 0 or -1. */
 int gm_dirsave(const char *file, const char *dir);
 /* The kept folder if it is still enterable (1), else def (0), else -1. */

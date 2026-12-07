@@ -24,10 +24,12 @@
 #include <unistd.h>
 #include "gui.h"
 #include "ui.h"
+#include "gm.h"
 #include "../cmds/rfid_pw.h"
 
-#define DIR_RFID	"/home/lfrfid"
-#define PATHMAX		64
+#define DIR_RFID	"/home/flipper/lfrfid"	/* as Archive, Card detect and MTP */
+#define DIR_OLD		"/home/lfrfid"		/* before #608 */
+#define PATHMAX		128
 
 static unsigned long dur[128], pulse[128];	/* the EM4100 waveform */
 
@@ -138,21 +140,38 @@ static int write_tag(unsigned char id[5])
 
 /* The number lives in the file's contents (the stock .rfid "Data:" line),
  * not its name, so a tag keeps working after it is renamed.  A new save is
- * named by its number ("<num>.rfid" would be 15 characters and MINIX file
- * names stop at 14, so no extension); Rename gives it any name up to 14. */
+ * named by its number, <10 hex>.rfid (a hex digit less on a V1/V2 /home);
+ * Rename gives it any name the file system takes. */
 static void name_of(unsigned char id[5], char *s)
 {
 	sprintf(s, "%02X%02X%02X%02X%02X", id[0], id[1], id[2], id[3], id[4]);
 }
 
+/* The file name of a new save: <10 hex>.rfid, which is 15 characters, so
+ * on a V1/V2 /home (names stop at 14) the first hex digit is left out. */
+static void save_name(unsigned char id[5], char *base)
+{
+	char hex[11];
+
+	name_of(id, hex);
+	sprintf(base, "%s.rfid", hex + (gm_namemax(DIR_RFID) >= 60 ? 0 : 1));
+}
+
+static int load_tag(const char *path, unsigned char id[5]);
+
 static int save_tag(unsigned char id[5])
 {
-	char path[64], base[16];
+	char path[PATHMAX], base[20];
+	unsigned char old[5];
 	FILE *f;
 
+	mkdir("/home/flipper", 0755);
 	mkdir(DIR_RFID, 0755);			/* harmless if it exists */
-	name_of(id, base);
+	save_name(id, base);
 	sprintf(path, "%s/%s", DIR_RFID, base);
+	/* a name already taken by another number (V2 leaves a digit out) */
+	if (access(path, F_OK) == 0 && !(load_tag(path, old) && memcmp(old, id, 5) == 0))
+		return 0;
 	if ((f = fopen(path, "w")) == NULL) return 0;
 	fprintf(f, "Filetype: Flipper RFID key\nVersion: 1\n"
 		"Key type: EM4100\nData: %02X %02X %02X %02X %02X\n",
@@ -188,34 +207,31 @@ static int load_tag(const char *path, unsigned char id[5])
 	return ok;
 }
 
-/* Saved tag i (counting only real tags) into path; the count when i < 0.
- * One directory pass a call: a list asks only for the rows on screen. */
-static int saved_tag(int i, char *path, char *name)
+/* Files saved before #608 sat in /home/lfrfid with no extension: move
+ * them to the shared folder once, adding .rfid where the name allows (a
+ * name that is taken, or too long, stays where it is). */
+static void migrate_old(void)
 {
 	DIR *d;
 	struct dirent *e;
-	unsigned char id[5];
-	char p[PATHMAX];
-	int n = 0;
+	char from[PATHMAX], to[PATHMAX], nm[64];
+	int max;
 
-	if ((d = opendir(DIR_RFID)) == NULL) return i < 0 ? 0 : -1;
+	if ((d = opendir(DIR_OLD)) == NULL) return;
+	mkdir("/home/flipper", 0755);
+	mkdir(DIR_RFID, 0755);
+	max = gm_namemax(DIR_RFID);
 	while ((e = readdir(d)) != NULL) {
-		if (e->d_name[0] == '.') continue;		/* . and .. */
-		if (strlen(DIR_RFID) + strlen(e->d_name) + 2 > PATHMAX) continue;
-		sprintf(p, "%s/%s", DIR_RFID, e->d_name);
-		if (!load_tag(p, id)) continue;			/* a real tag */
-		if (n++ == i) {
-			if (path) strcpy(path, p);
-			if (name) {
-				strncpy(name, e->d_name, UI_ITEM - 1);
-				name[UI_ITEM - 1] = 0;
-			}
-			closedir(d);
-			return 0;
-		}
+		if (e->d_name[0] == '.' || strlen(e->d_name) + 6 > sizeof nm) continue;
+		strcpy(nm, e->d_name);
+		if (strlen(nm) < 5 || strcmp(nm + strlen(nm) - 5, ".rfid") != 0)
+			strcat(nm, ".rfid");
+		if ((int) strlen(nm) > max) continue;
+		sprintf(from, "%s/%s", DIR_OLD, e->d_name);
+		sprintf(to, "%s/%s", DIR_RFID, nm);
+		if (access(to, F_OK) != 0) (void) rename(from, to);
 	}
 	closedir(d);
-	return i < 0 ? n : -1;
 }
 
 /* Rename a saved tag (in its folder); 1 on success, path is the new one. */
@@ -348,12 +364,18 @@ static void do_saved_one(const char *file)
 			ui_note(write_tag(id) ? "written" : "not written (locked?)",
 				"BACK to return");
 		} else if (a == 2) {			/* Rename (max 14 chars) */
-			char nn[15];
+			char nn[56], full[64];
+			int max = gm_namemax(DIR_RFID) - 5, l;
 
 			strncpy(nn, b ? b + 1 : path, sizeof nn - 1);
 			nn[sizeof nn - 1] = 0;
-			if (ui_text("NAME", nn, sizeof nn) && !rename_tag(path, nn))
-				ui_note("rename failed", NULL);
+			l = (int) strlen(nn);
+			if (l > 5 && strcmp(nn + l - 5, ".rfid") == 0) nn[l - 5] = 0;
+			if (ui_text("NAME", nn, max + 1 < (int) sizeof nn ? max + 1 : (int) sizeof nn)) {
+				sprintf(full, "%s.rfid", nn);
+				if (!rename_tag(path, full))
+					ui_note("rename failed", NULL);
+			}
 		} else {
 			unlink(path);
 			return;
@@ -361,25 +383,18 @@ static void do_saved_one(const char *file)
 	}
 }
 
-static int saved_item(void *ctx, int i, char *buf)
-{
-	(void) ctx;
-	return saved_tag(i, NULL, buf);
-}
-
+/* Saved: the folder picker over the saved tags (any folder this app may
+ * read, above /home/flipper too); a file's actions, then the picker again
+ * in the same folder.  Back goes up a folder and, in the first one, out. */
 static void do_saved(void)
 {
-	char path[PATHMAX];
-	int n, sel = 0;
+	char path[PATHMAX], *s;
 
+	strcpy(path, DIR_RFID);
 	for (;;) {
-		if ((n = saved_tag(-1, NULL, NULL)) == 0) {
-			ui_note("no saved tags", "BACK to return");
-			return;
-		}
-		sel = ui_list("SAVED", saved_item, NULL, n, sel, 0, NULL);
-		if (sel < 0) return;
-		if (saved_tag(sel, path, NULL) == 0) do_saved_one(path);
+		if (!ui_pick("SAVED", path, sizeof path, ".rfid", 0)) return;
+		do_saved_one(path);
+		if ((s = strrchr(path, '/')) != NULL && s != path) *s = 0;
 	}
 }
 
@@ -435,6 +450,7 @@ int main(int argc, char **argv)
 	int sel;
 
 	if (gui_open() < 0) return 1;
+	migrate_old();				/* /home/lfrfid -> the shared folder */
 	if (argc > 1 && argv[1][0] == '/') {	/* Archive's Open (#413) */
 		do_saved_one(argv[1]);
 		gui_led(0, 0, 0);

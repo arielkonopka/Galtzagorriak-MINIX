@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include "gui.h"
 #include "ui.h"
+#include "gm.h"
 
 int ui_list(const char *title, ui_item_fn item, void *ctx, int n, int sel,
 	int right, int *key)
@@ -79,6 +80,70 @@ void ui_note(const char *l1, const char *l2)
 {
 	ui_msg(l1, l2);
 	gui_key();
+}
+
+/* ---- the folder picker ---- */
+
+#define PK_PATH 128
+
+struct pick { char dir[PK_PATH]; const char *ext; int dirs; };
+
+static int pick_item(void *ctx, int i, char *buf)
+{
+	struct pick *p = ctx;
+	char name[GM_DIRNAME + 1];
+	int kind;
+
+	if (p->dirs) {
+		if (i == 0) { strcpy(buf, "[Use this folder]"); return 0; }
+		i--;
+	}
+	if (gm_dirrow(p->dir, p->ext, i, name, &kind) != 1) return -1;
+	strncpy(buf, name, UI_ITEM - 2);
+	buf[UI_ITEM - 2] = 0;
+	if (kind == GM_DIR_FOLDER) strcat(buf, "/");
+	return 0;
+}
+
+int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
+{
+	struct pick p;
+	char start[PK_PATH], name[GM_DIRNAME + 1];
+	int n, sel = 0, kind, i;
+
+	if (strlen(path) >= PK_PATH || gm_dirrow(path, NULL, -1, name, NULL) < 0)
+		strcpy(start, "/");
+	else strcpy(start, path);
+	strcpy(p.dir, start);
+	p.ext = dirs ? GM_ONLYDIRS : ext;
+	p.dirs = dirs ? 1 : 0;
+	for (;;) {
+		n = gm_dirrow(p.dir, p.ext, -1, name, NULL);
+		if (n < 0) n = 0;
+		n += p.dirs;
+		if (n == 0) { ui_note("nothing here", "BACK to return"); i = -1; }
+		else i = ui_list(title, pick_item, &p, n, sel, 0, NULL);
+		sel = 0;
+		if (i < 0) {				/* Back */
+			if (strcmp(p.dir, start) == 0) return 0;
+			gm_dirup(p.dir);
+			continue;
+		}
+		if (p.dirs && i == 0) {
+			if ((int) strlen(p.dir) >= size) return 0;
+			strcpy(path, p.dir);
+			return 1;
+		}
+		if (gm_dirrow(p.dir, p.ext, i - p.dirs, name, &kind) != 1) continue;
+		if (kind == GM_DIR_UP) gm_dirup(p.dir);
+		else if (gm_dirjoin(p.dir, sizeof p.dir, name) < 0) {
+			ui_note("path too long", NULL);
+		} else if (kind == GM_DIR_FILE) {
+			if ((int) strlen(p.dir) >= size) { gm_dirup(p.dir); continue; }
+			strcpy(path, p.dir);
+			return 1;
+		}
+	}
 }
 
 /* As lfrfid's keyboard: three rows of ten characters (the current case),

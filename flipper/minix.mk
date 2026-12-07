@@ -749,7 +749,7 @@ $(MB)/cmd/gui/jamcan.o: gui/jamcan.c gui/gui.h gui/specmath.h apps/canary/jamdet
 # the Infrared app (issue #389): libir (src/lib/infrared) and the list UI
 OBJS_infrared += $(MB)/cmd/gui/ui.o $(LIBIR_OBJ)
 # lfrfid on the shared list, message and keyboard screens (issue #413)
-OBJS_lfrfid += $(MB)/cmd/gui/ui.o
+OBJS_lfrfid += $(MB)/cmd/gui/ui.o $(GM_O)
 # carddet: RFID and NFC taking turns, over rfid and nfc -r (stack only)
 OBJS_carddet += $(MB)/cmd/gui/ui.o
 # the desktop's module records (spec K.3, K.6): guimod builds them
@@ -1126,6 +1126,9 @@ CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
 BLEPROGS := blescan
+# the picker in ui.c and lfrfid.c use libgm's folder rows (#608)
+$(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: UCFLAGS += -I$(GM_DIR)
+$(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: $(GM_DIR)/gm.h
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) $(FONT_SHARED) -MMD -MP -c $< -o $@
@@ -1773,7 +1776,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.24
+BASE_VER := 7.27
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

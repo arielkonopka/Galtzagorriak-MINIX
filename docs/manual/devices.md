@@ -315,9 +315,14 @@ above do; the FSK and PSK ones are **(planned)**.
 The **RFID** app on the launcher ties reading, saving, writing and emulating together:
 
 - **Read** — hold a tag to the back; the number is shown, OK saves it to the SD card as
-  `/home/lfrfid/<number>.rfid` (the stock `.rfid` format).
-- **Saved** — the saved numbers; pick one to **Emulate** (hold the Flipper to a reader),
-  **Write to tag** (onto a blank fob) or **Delete**.
+  `/home/flipper/lfrfid/<number>.rfid` (the stock `.rfid` format, the folder Archive and the PC see
+  over USB; on a V1/V2 `/home` the first hex digit is left out of the name, as names stop at 14
+  characters). Files saved by older versions in `/home/lfrfid` are moved there the first time the app starts.
+- **Saved** — the **folder picker**: it lists the `.rfid` files of `/home/flipper/lfrfid` and the folders
+  (`name/`), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
+  Back goes up one folder (out of the app's list from the first one). Every `.rfid` file is listed; one of a
+  protocol the app cannot play says so when you open it. Pick a number to **Emulate** (hold the Flipper to a reader),
+  **Write to tag** (onto a blank fob) or **Rename** or **Delete**.
 - **Add manually** — type a number (Left/Right pick a byte, Up/Down change it) and save it.
 
 Reading and writing use the `rfid` command underneath; emulating is `RFIDIOCEMU`. The app
