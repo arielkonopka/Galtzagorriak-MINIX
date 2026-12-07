@@ -68,6 +68,21 @@ static int find_swap(struct st *s)
 			return 0;
 		}
 	}
+	/* An "82/4" container (#584, mkpart): a type 81 partition whose
+	 * sector 0 is the table of its swap subpartitions, absolute sectors.
+	 * Its first subpartition is the staging area, as gzupdate chose it. */
+	for (i = 0; i < 4; i++) {
+		const gz_u8 *e = mbr + 446 + 16 * i;
+		gz_u8 sub[ATEA_SECTOR];
+
+		if (e[4] != 0x81 ||
+		    s->hw->sd_read(s->hw->ctx, le32(e + 8), sub) != 0 ||
+		    sub[510] != 0x55 || sub[511] != 0xAA || sub[446 + 4] != 0x82)
+			continue;
+		s->part = le32(sub + 446 + 8);
+		s->psec = le32(sub + 446 + 12);
+		return 0;
+	}
 	return -1;
 }
 

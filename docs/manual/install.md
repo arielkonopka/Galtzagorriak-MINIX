@@ -466,6 +466,16 @@ gzupdate check /home/flipper/Galtzagorriak.update    # only check, change nothin
 gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, restart
 ```
 
+**Where the file is staged.** `gzupdate apply` copies the file raw to the card's first swap area
+and `atea` reads it from there at the next start. On a card made with a swap container (`mkpart` "82/4",
+which every card set up by `setup` since the encrypted `/home` is) that area is the first swap
+subpartition `hd3a`, and the container's own first sector, the table of `hd3a`...`hd3d` and the Rescue
+partition, is never written: `gzupdate` refuses to stage if it cannot find the area, if the file does not
+fit, or if the first sector of the target holds a partition table. If the old system comes up again
+after an update (`atea` refused it, or there was no card), `gzupdate commit` in `/etc/rc` says
+`the update to epoch N was not installed`, removes the trial flag and puts the previous `cur.update`
+back, instead of calling the update committed.
+
 **What the messages mean** (`gzupdate: ...`, one line, and nothing is changed):
 
 | Message | Meaning |

@@ -19,7 +19,8 @@ SRC	:= $(L)/sha512.c $(L)/ed25519.c $(L)/gzu.c $(A)/atea.c
 test: $(B)/ateatest
 	if python3 -I -c 'import cryptography' 2>/dev/null; then \
 	  python3 -I $(MROOT)/flipper/tools/updatetest.py -o $(B)/acs1 && \
-	  $(B)/ateatest $(B)/acs1 $(STEP); \
+	  $(B)/ateatest $(B)/acs1 $(STEP) && \
+	  $(B)/ateatest $(B)/acs1 $(STEP) container; \
 	else echo "ateatest: no python3 cryptography, skipped"; fi
 
 $(B)/ateatest: ateatest.c $(SRC) $(A)/atea.h $(L)/gzsig.h

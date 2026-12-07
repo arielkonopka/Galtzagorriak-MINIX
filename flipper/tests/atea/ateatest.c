@@ -115,6 +115,8 @@ static void le(gz_u8 *p, gz_u32 v)
 
 /* the card: MBR with a 0x82 partition at sector 8; the file at its sector
  * 0, the pending sector after it (pend: 0 none) */
+static int container;	/* argv[3] "container": an "82/4" card (#620) */
+
 static void mkcard(const gz_u8 *f, long n, int pend)
 {
 	gz_u8 *e = card + 446;
@@ -122,9 +124,23 @@ static void mkcard(const gz_u8 *f, long n, int pend)
 
 	memset(card, 0, sizeof card);
 	card[510] = 0x55; card[511] = 0xAA;
-	e[4] = 0x82;
-	le(e + 8, 8);
-	le(e + 12, 100);
+	if (container) {
+		/* a type 81 container at sector 4 whose sector 0 is the table
+		 * of the swap subpartition at sector 8 (as mkpart makes it) */
+		gz_u8 *s = card + 4 * 512;
+
+		e[4] = 0x81;
+		le(e + 8, 4);
+		le(e + 12, 200);
+		s[510] = 0x55; s[511] = 0xAA;
+		s[446 + 4] = 0x82;
+		le(s + 446 + 8, 8);
+		le(s + 446 + 12, 100);
+	} else {
+		e[4] = 0x82;
+		le(e + 8, 8);
+		le(e + 12, 100);
+	}
 	memcpy(card + 8 * 512, f, n);
 	if (pend) {
 		gz_u8 *p = card + 8 * 512 + n;
@@ -163,6 +179,7 @@ int main(int argc, char **argv)
 	unsigned v;
 
 	if (argc < 2) return 2;
+	container = argc > 3 && strcmp(argv[3], "container") == 0;
 	snprintf(path, sizeof path, "%s/trusted.pub", argv[1]);
 	if (!(kf = fopen(path, "r")) || !fgets(line, sizeof line, kf)) return 2;
 	for (i = 0; i < 32; i++) { sscanf(line + 2 * i, "%2x", &v); keys[0][i] = v; }
