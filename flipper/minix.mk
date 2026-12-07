@@ -453,7 +453,7 @@ EDITCMDS := mined
 # ZMODEM (src/commands/zmodem): rz.c and sz.c include rbsb.c and zm.c.
 ZMODEM	:= rz sz
 # Programs for the LCD and buttons (flipper/gui), linked with gui.c.
-GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum infrared bootscreen chargescreen
+GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum jamcan infrared bootscreen chargescreen
 # homelock: the "/home locked" and new-key screens of the encrypted /home (#584)
 GUIAPPS	+= homelock
 # Harriak, an original falling-block game drawn upright for a Flipper held
@@ -616,6 +616,7 @@ CHMEM_nfc := 16384	# issue #412 (AC14.3, <= 35 KB in all): a read's card
 			# loopback cards (-L, 1.6 KB), stdio for a .nfc file or
 			# a dictionary (1 KB each), opendir's 1 KB DIR; all
 			# malloc'd while used, freed after
+CHMEM_jamcan := 2048	# all stack (no malloc, no stdio) and gui.c's frame buffer
 CHMEM_spectrum := 2048	# issue #157: all stack (no malloc, no stdio, no
 			# handler); the frame buffer and the waterfall are bss
 CHMEM_rfid     := 12288	# R9.0.6 long FSK/PSK emulation: 8 KB aborted (twoflip); rfid -s: its 4 KB capture ring (R9.0.5); emulate: the protocol dictionary (1.5 KB), a 2 KB
@@ -731,6 +732,15 @@ OBJS_launcher += $(MB)/cmd/gui/appline.o $(MB)/cmd/gui/winsrv.o $(MB)/cmd/gui/wi
 		 $(MB)/cmd/gui/desktop.o $(MB)/cmd/gui/launcher_stock.o
 # the Spectrum app's steps, scale and zoom (issue #157; tests/host spectest)
 OBJS_spectrum += $(MB)/cmd/gui/specmath.o
+# the Sub-GHz jamming canary (spec M.2): Spectrum's /dev/subghz line parser
+# and the rule of apps/canary/jamdet.c (host-tested in apps/canary)
+OBJS_jamcan += $(MB)/cmd/gui/specmath.o $(MB)/canary/jamdet.o
+$(MB)/canary/jamdet.o: apps/canary/jamdet.c apps/canary/jamdet.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -Iapps/canary -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/jamcan.o: gui/jamcan.c gui/gui.h gui/specmath.h apps/canary/jamdet.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -Iapps/canary -MMD -MP -c $< -o $@
 # the Infrared app (issue #389): libir (src/lib/infrared) and the list UI
 OBJS_infrared += $(MB)/cmd/gui/ui.o $(LIBIR_OBJ)
 # lfrfid on the shared list, message and keyboard screens (issue #413)
@@ -1749,7 +1759,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.15
+BASE_VER := 7.16
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
