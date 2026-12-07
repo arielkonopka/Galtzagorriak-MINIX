@@ -138,6 +138,8 @@ gem is in your pocket.
 | OK | wait a moment (rocks and moles move); after a run, go on |
 | Back | leave the game |
 
+The mine does not wait for you: when no button is pressed for 0.6 s, one turn passes by itself, so rocks fall and moles walk while you think.
+
 Rocks hang in the earth. Dig out what holds one and it **falls**, and a rock that is falling when
 it lands on you ends the run (**HIL ZARA!**, "you died"). A rock that already rests on you is
 harmless, and you can push a rock to the side (not up or down, and not into another rock). A rock
