@@ -1904,6 +1904,30 @@ int hal_charger_set(int what, int on)
 	return 0;
 }
 
+/* The charging light (flipdev.c; the user's wish, 2026-12-07): BKP17R,
+ * magic 0xA in the top nibble, the mode (bits 24-26), colour 1 (bits
+ * 12-23) and colour 2 (bits 0-11), 4 bits a channel (R, G, B from the
+ * top); BKP18R, magic 0xA, the colour when full (bits 0-11, 0: dark).
+ * Kept over resets, 0 B of RAM.  Never set: 0, no light. */
+#define CHL_REG0	(RTC->BKP17R)
+#define CHL_REG1	(RTC->BKP18R)
+#define CHL_MAGIC	0xA0000000u
+
+uint32_t hal_chl_get(int i)
+{
+	uint32_t v;
+
+	RCC->APB1ENR1 |= RCC_APB1ENR1_RTCAPBEN;
+	(void) RCC->APB1ENR1;
+	v = i ? CHL_REG1 : CHL_REG0;
+	return (v & 0xF0000000u) == CHL_MAGIC ? v & 0x0FFFFFFFu : 0;
+}
+
+void hal_chl_set(int i, uint32_t v)
+{
+	bkp_set(i ? &CHL_REG1 : &CHL_REG0, CHL_MAGIC | (v & 0x0FFFFFFFu));
+}
+
 /* The system's default speaker volume (K.7 Sound), 0-100, in bits 8-15 of
  * the same register with bit 16 saying it was set (the charging bits and
  * their magic untouched): survives a reset, 0 B of RAM.  Never set: 100,

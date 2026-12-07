@@ -113,6 +113,10 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Auto lock | never, 1 min ... 30 min: the launcher locks after so long without a key. The screen shows `LOCKED`, the time and `Back OK Back unlocks`; press Back, OK, Back in a row (a wrong key starts again; stock uses Back three times). It counts from your last key on the launcher, and from the moment a program you started ends. Only the launcher locks: a program that is running keeps its keys |
 | | Lock by hand | Works with Auto lock `never` too. On the APPS page (the top level, not inside a folder) press **Back, OK, Back** one after another, each within 1.5 s of the last: the keys lock at once. The first Back does nothing there, and the OK of the gesture starts no program; if the third key does not come, press OK again to start the program. Or open SETTINGS and choose **Lock keys** (last row). Unlock as above (Back, OK, Back). Only the launcher locks, as with Auto lock |
 | | Lock clock | `small`: the lock screen shows `LOCKED` and the time in the small font. `desk clock`: Ordua's Desk clock is the lock screen (the time in segment digits, the next alarm, `Back OK Back unlocks` on the hint line); no key reaches Ordua while it is locked. Without the `alarm` package the launcher shows the time in segment digits itself |
+| | Charge LED | what the LED shows while the battery charges: `off` (nothing, as before), `colour` (Colour 1, steady), `morph` (a slow glide from Colour 1 to Colour 2 and back, 5 s each way), `ikurrina` (red, green and white, as at the start) or `rainbow`. It starts within about 2 s of the charger starting and goes when the cable comes out. An alert that uses the LED (an alarm, a reminder) has it while it rings, and the charging light comes back after it |
+| | Colour 1, Colour 2 | the colours of `colour` and `morph`, typed as hex: `#ff8000` or `ff8000`. Something that is not a colour is ignored. The LED shows 4 bits a channel (`#ff8000` and `#f08000` look the same) |
+| | When full | with the cable still in and the battery full: `off` (dark) or `colour` (Full RGB, steady) |
+| | Full RGB | the colour for a full battery, hex as above (default `#00ff00`, green) |
 | Region | Set | the radio region in `/etc/flipper/region` (read-only here: `region set CC` changes it, see [Sub-GHz](subghz.md)) |
 | | Kernel | the region the kernel applies now |
 | | Transmit | `region rules`, or `off (rx only)` when no region is set |
@@ -126,6 +130,16 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | libc, libfuri | the shared libraries in flash: their size and the RAM each program needs for them (`free -v`) |
 | | Serial | the chip's 64-bit unique id |
 | | Licence | GPLv3; the MINIX base is BSD-3 |
+
+**The charging light** is kept in `/etc/flipper/charge.led` (not in `power.conf`) as the two lines
+the kernel takes, and the kernel keeps them over a restart too. From the shell:
+
+```
+echo 'charge morph #ff8000 #0000ff' >/dev/led
+echo charge rainbow >/dev/led
+echo 'full #00ff00' >/dev/led
+echo full off >/dev/led
+```
 
 The values are kept in `/etc/flipper/display.conf`, `sound.conf`, `led.conf`, `time.conf` and
 `power.conf` on the SD card, written once when you leave the screen and only if something

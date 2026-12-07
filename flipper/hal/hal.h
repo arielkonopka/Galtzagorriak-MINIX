@@ -205,6 +205,12 @@ int hal_charger_read(unsigned reg);
 #define HAL_CHG_OTG		3
 #define HAL_CHG_PAUSE		4	/* charging paused (CHG_CONFIG off) */
 int hal_charger_set(int what, int on);
+/* The charging light's settings (flipdev.c), kept over resets in two
+ * backup registers: word 0 the mode (bits 24-26), colour 1 (bits 12-23)
+ * and 2 (0-11); word 1 the colour when full (0-11, 0: dark); colours 4
+ * bits a channel, R G B from the top.  0 when never set. */
+uint32_t hal_chl_get(int i);
+void hal_chl_set(int i, uint32_t v);
 /* R2b.10: start CPU2 as far as its ready event (0, or 1 if it runs), and
  * read what it reports (-1 off, 0 not ready, 1 v[] = FUS version, stack
  * version, InfoStack, SysStatus; 2 CPU2 hard-faulted: v[] = pc, lr, sp);
