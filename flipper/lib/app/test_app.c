@@ -606,6 +606,35 @@ static void tunes(void)
 		&& tune_parse("t:x=4:a", n, TUNE_MAX) == -1
 		&& tune_parse("t:d=4,o=5,b=120:a,z", n, TUNE_MAX) == -1
 		&& tune_parse("t:b=0:a", n, TUNE_MAX) == -1, "bad tunes");
+	/* chords (the user's wish, 2026-12-07): '+' joins pitches; all but
+	 * the last carry TUNE_CHORD | the step, a= sets it (default 25) */
+	c = tune_parse("t:d=4,o=5,b=120:c+d#+g,8a4,2c5+e5", n, TUNE_MAX);
+	CHECK(c == 6 && hz(n, 0) == 523 && ms(n, 0) == (TUNE_CHORD | 25)
+		&& hz(n, 1) == 622 && ms(n, 1) == (TUNE_CHORD | 25)
+		&& hz(n, 2) == 784 && ms(n, 2) == 500
+		&& hz(n, 3) == 440 && ms(n, 3) == 250
+		&& hz(n, 4) == 523 && ms(n, 4) == (TUNE_CHORD | 25)
+		&& hz(n, 5) == 659 && ms(n, 5) == 1000, "RTTTL chords");
+	c = tune_parse("t:d=4,o=5,b=120,a=15:4c.+e", n, TUNE_MAX);
+	CHECK(c == 2 && ms(n, 0) == (TUNE_CHORD | 15) && ms(n, 1) == 750,
+		"a chord's dot, a=15");
+	CHECK(tune_parse("t:a=1:c+e", n, TUNE_MAX) == 2
+		&& ms(n, 0) == (TUNE_CHORD | 5)
+		&& tune_parse("t:a=500:c+e", n, TUNE_MAX) == 2
+		&& ms(n, 0) == (TUNE_CHORD | 100), "the step is 5 to 100 ms");
+	c = tune_parse("Filetype: Flipper Music Format\nVersion: 0\nBPM: 60\n"
+		"Duration: 4\nOctave: 5\nArpeggio: 40\nNotes: C+E+G, A\n", n,
+		TUNE_MAX);
+	CHECK(c == 4 && ms(n, 0) == (TUNE_CHORD | 40) && ms(n, 2) == 1000
+		&& ms(n, 3) == 1000, "FMF chords, Arpeggio:");
+	CHECK(tune_parse("t:d=4,o=5,b=120:a,b,c+e+g", n, 4) == 2
+		&& tune_parse("t:d=4,o=5,b=120:a,c+e", n, 2) == 1,
+		"a chord that does not fit is left out whole");
+	CHECK(tune_parse("t:d=4,o=5,b=120:c+p", n, TUNE_MAX) == -1
+		&& tune_parse("t:d=4,o=5,b=120:p+c", n, TUNE_MAX) == -1,
+		"no rest in a chord");
+	c = tune_parse("t:d=1,o=5,b=1:c", n, TUNE_MAX);
+	CHECK(c == 1 && ms(n, 0) == TUNE_CHORD - 1, "a note is at most 32767 ms");
 	chirps();
 
 	parse(&t, "Kind: daily\nTime: 07:00\nCategory: alarm\nTone: rise\n"

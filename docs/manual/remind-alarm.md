@@ -8,9 +8,9 @@ done today, or use the desk clock.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.1.tar     # needed by both
-pkg install /lib/pkg/remind_1.3.tar
-pkg install /lib/pkg/alarm_1.9.tar
+pkg install /lib/pkg/timed_2.2.tar     # needed by both
+pkg install /lib/pkg/remind_1.4.tar
+pkg install /lib/pkg/alarm_2.0.tar
 ```
 
 Each package adds its own user (`remind`, uid 21; `alarm`, uid 22; both in group `timers`), a line
@@ -129,9 +129,24 @@ launcher: `timed` and `alert` ring it, over whatever app is open.
 
 **Your own tone:** put an RTTTL file `tone.rtttl` (or `tone.txt`) or a Flipper music file
 `tone.fmf` into `/home/flipper/apps_data/alarm/` (as root or the user `alarm`, readable by
-`alarm`); the Melody row offers it after the built-in ones (at most three files: the one the
-alarm has, then the first of these names that are there, and `chirp.txt`). An alarm made by the older Ordua with
-another file name keeps it, and the Melody row shows it.
+`alarm`); the Melody row offers it after the built-in ones, by the tune's own name (at most
+three files: the one the alarm has, then those of `tone.fmf`, `tone.rtttl`, `tone.txt` and
+`chirp.txt` that are there). An alarm made by the older Ordua with
+another file name keeps it, and the Melody row shows it. A tune may have up to 160 notes and the
+file up to 1344 bytes.
+
+**Chords** (the user's wish, 2026-12-07): join the pitches of a chord with `+`, and the alarm
+plays it as an arpeggio, the pitches in turn, fast:
+
+```
+akordy:d=4,o=5,b=102,a=25:1c5+f5+g#5,1c5+d#5+g5,2c5+f5+g#5,2a#4+d5+f5,1c5+d#5+g5
+```
+
+The length and dot go with the chord (`4c.+e`); a chord has no rest in it. `a=` in the settings
+is how long each pitch sounds, 5 to 100 ms (default 25: 40 ms sounds like a trill, 15 ms almost
+like one chord); in a `.fmf` file it is the line `Arpeggio: 25`. Each pitch of a chord counts as
+one of the 160 notes. A chord's pitches are not extra vibration pulses with Vibro `rhythm`: the
+chord is one note.
 
 **Own chirp** (an idea of the user's): build a two-tone alarm sound and try it at once.
 

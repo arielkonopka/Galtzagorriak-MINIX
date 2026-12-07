@@ -168,9 +168,12 @@ static void load_tune(const char *name, int cat, int uid)
 		ntune = tune_parse(tune_builtin(cat == TC_ALARM ? "beep"
 							: "chime"), tune, TUNE_MAX);
 	for (i = 0; i < ntune; i++) {		/* at most TUNE_MS a ring */
+		if (tune[4*i+3] & TUNE_CHORD >> 8) continue;	/* with the next */
 		ms += tune[4*i+2] | tune[4*i+3] << 8;
 		if (ms > TUNE_MS(cat)) { ntune = i > 0 ? i : 1; break; }
 	}
+	while (ntune > 0 && tune[4*ntune-1] & TUNE_CHORD >> 8)
+		ntune--;			/* no chord cut in two */
 	if (ntune < 1) {			/* nothing at all: one beep */
 		tune[0] = 2000 & 0xFF; tune[1] = 2000 >> 8;
 		tune[2] = 200; tune[3] = 0;
@@ -186,12 +189,20 @@ static void load_tune(const char *name, int cat, int uid)
 	if (nvt < 0) nvt = 0;
 }
 
-/* Note i of a ring's sound (full: the melody, or three beeps when
+/* A chord's pitches (tune_parse: TUNE_CHORD): tune[4*cst] on, cn of
+ * them (1: a plain note), cstep ms each in turn, an arpeggio. */
+static int cst, cn = 1, cstep;
+
+/* Note *ip of a ring's sound (full: the melody, or three beeps when
  * single; else one beep of the tone): its Hz in *hz (0 a rest), its ms
- * returned, 0 after the last. */
-static unsigned rnote(int full, int single, int i, unsigned *hz)
+ * returned, 0 after the last.  A chord is one note: *ip goes on to its
+ * last pitch, and cst, cn and cstep say what to play. */
+static unsigned rnote(int full, int single, int *ip, unsigned *hz)
 {
+	int i = *ip;
+
 	*hz = 0;
+	cn = 1;
 	if (!full) {
 		if (i > 0) return 0;
 		*hz = f0;
@@ -203,6 +214,13 @@ static unsigned rnote(int full, int single, int i, unsigned *hz)
 		return i & 1 ? 100 : 200;
 	}
 	if (i >= ntune) return 0;
+	cst = i;
+	while (i < ntune && tune[4*i+3] & TUNE_CHORD >> 8) i++;
+	if (i >= ntune) return 0;		/* load_tune() cuts none */
+	cn = i - cst + 1;
+	cstep = (tune[4*cst+2] | tune[4*cst+3] << 8) & ~TUNE_CHORD;
+	if (cstep < 1) cstep = 1;
+	*ip = i;
 	*hz = tune[4*i] | tune[4*i+1] << 8;
 	return tune[4*i+2] | tune[4*i+3] << 8;
 }
@@ -402,9 +420,9 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 	char vb[4];
 	unsigned char p[8];
 	unsigned hz, d;
-	long t, start = 0, per, q, scr_off = -1, vnext = 0, pos, vat = 0;
-	unsigned vlen = 0, phz;
-	int rhy, vhave, sync, on;
+	long t, start = 0, per, q, scr_off = -1, vnext = 0, pos, vat = 0, dn;
+	unsigned vlen = 0, phz, sh;
+	int rhy, vhave, sync, on, k;
 	int spk = -1, vib = -1, key = 0, n = 0, st, other, led_on = 0;
 	int v, sv = -1, i, np, full, empty;
 
@@ -478,7 +496,8 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 		phz = 0;
 		vhave = rhy && nvt > 0 && vt_next(0, &vat, &vlen);
 		for (i = 0; spk >= 0 && key == 0
-		     && (d = rnote(full, single, i, &hz)) != 0; i++) {
+		     && (d = rnote(full, single, &i, &hz)) != 0; i++) {
+			dn = d;			/* the note's ms (chord: in) */
 			/* no track: a pulse as a note starts (not a tie) */
 			if (rhy && nvt == 0 && hz != 0 && hz != phz) {
 				on = vib_beat(vib, d);
@@ -495,6 +514,14 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 				}
 				q = d < PIECE ? d : PIECE;
 				if (vhave && vat - pos < q) q = vat - pos;
+				sh = hz;	/* a chord: its pitch of now */
+				if (cn > 1) {
+					k = (int) ((dn - d) / cstep);
+					sh = tune[4*(cst + k % cn)]
+					     | tune[4*(cst + k % cn)+1] << 8;
+					k = cstep - (int) ((dn - d) % cstep);
+					if (k < q) q = k;
+				}
 				if (sync && scr_off >= 0) {	/* the flash's end */
 					t = scr_off - ms_since(t0);
 					if (t < 1) t = 1;
@@ -507,10 +534,10 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					np = 4;
 					sv = v;
 				}
-				p[np] = hz & 0xFF; p[np+1] = hz >> 8;
+				p[np] = sh & 0xFF; p[np+1] = sh >> 8;
 				p[np+2] = q & 0xFF; p[np+3] = q >> 8;
 				np += 4;
-				if (hz == 0) {		/* a rest: wait */
+				if (sh == 0) {		/* a rest: wait */
 					np -= 4;
 					if (np > 0) (void) write(spk, p, np);
 					key = wait_key((int) q);
