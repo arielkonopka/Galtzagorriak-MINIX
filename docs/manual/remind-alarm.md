@@ -8,9 +8,9 @@ done today, or use the desk clock.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_1.9.tar     # needed by both
-pkg install /lib/pkg/remind_1.1.tar
-pkg install /lib/pkg/alarm_1.7.tar
+pkg install /lib/pkg/timed_2.0.tar     # needed by both
+pkg install /lib/pkg/remind_1.2.tar
+pkg install /lib/pkg/alarm_1.8.tar
 ```
 
 Each package adds its own user (`remind`, uid 21; `alarm`, uid 22; both in group `timers`), a line
@@ -110,14 +110,14 @@ keeps the form.
 
 | row | values |
 |---|---|
-| Mode | `escalating` (new alarms): it gets stronger the longer you do not answer. The rings come closer (5, 5, 4, 4, 3, 3, 2, 2 s apart, then every second), a single beep becomes the full sound, then vibro, LED and screen flash join in, and the volume rises from a fifth of **Volume** to all of it. `steady`: everything at once, at **Volume**, a ring every second |
+| Mode | `escalating` (new alarms): it gets stronger the longer you do not answer. The rings come closer (5, 5, 4, 4, 3, 3, 2, 2 s apart, then every second), a single beep becomes the full sound, then LED and screen flash join in, and the volume rises from a fifth of **Volume** to all of it. `steady`: everything at once, at **Volume**, a ring every second. In both modes the vibration starts at once (see **Vibro**) |
 | Stage | `escalating`: 10 (default) … 120 s per stage, in steps of 10; with 10 s the sound and volume reach full together with the rhythm, about 30 s in |
 | Volume | 10–100 % in steps of 10 (a cubic curve, as on the stock firmware: 50 % is much quieter than 100 %) |
 | Beep | on/off: the speaker |
 | Sound | `melody` (the tune) or `single` (beeps of one note) |
-| Melody | the built-in `beep`, `chime`, `rise`, `classic`, `gentle`, `pips`, and the three **1980s digital-watch** tunes `watch` (a rising arpeggio, as an hourly chime), `hourly` (double chirps) and `jingle` (a short square-wave tune), and four **pocket-game** blips, `catch` (rising blips), `eggs` (the egg-catching rhythm), `game` (the game-over slide) and `duel` (a fast two-tone race), then short arrangements of old tunes, `marsel` (La Marseillaise, the French anthem, first phrases, fast), `saints` (When the Saints Go Marching In), `ode` (Ode to Joy), `elise` (Für Elise), `bolero` (Ravel's Bolero, the theme, about 35 s: the longest tune, the alarm plays it through once), `korob` (Korobeiniki), `moon` (Beethoven's Moonlight Sonata: the triplet arpeggio, then the melody, a little faster than adagio), `spy`, an original spy-film style riff, `toccata` (the opening of Bach's Toccata and Fugue in D minor, transposed to E minor, as in the guitar sheet: the mordent, the run down, again an octave lower) and `rising` (the House of the Rising Sun, the traditional melody, in C minor), and `chirp`, fast chirps up and down at 2 to 4 kHz, where the piezo is loudest (the most annoying one: for heavy sleepers), then your own tone files (below) |
+| Melody | the built-in `beep`, `chime`, `rise`, `classic`, `gentle`, `pips`, and the three **1980s digital-watch** tunes `watch` (a rising arpeggio, as an hourly chime), `hourly` (double chirps) and `jingle` (a short square-wave tune), and four **pocket-game** blips, `catch` (rising blips), `eggs` (the egg-catching rhythm), `game` (the game-over slide) and `duel` (a fast two-tone race), then short arrangements of old tunes, `marsel` (La Marseillaise, the French anthem, first phrases, fast), `saints` (When the Saints Go Marching In), `ode` (Ode to Joy), `elise` (Für Elise), `bolero` (Ravel's Bolero, both themes as in the user's cello and piano sheet, about 36 s: the longest tune, the alarm plays it through once), `korob` (Korobeiniki), `moon` (Beethoven's Moonlight Sonata: the triplet arpeggio, then the melody, a little faster than adagio), `spy`, an original spy-film style riff, `toccata` (the opening of Bach's Toccata and Fugue in D minor, transposed to E minor, as in the guitar sheet: the mordent, the run down, again an octave lower) and `rising` (the House of the Rising Sun, the traditional melody, in C minor), and `chirp`, fast chirps up and down at 2 to 4 kHz, where the piezo is loudest (the most annoying one: for heavy sleepers), then your own tone files (below) |
 | Own chirp | opens the chirp editor (below) |
-| Vibro, LED blink, Screen flash | on/off each; the screen flash blinks the backlight and leaves it as it was afterwards |
+| Vibro, LED blink, Screen flash | on/off each; the screen flash blinks the backlight and leaves it as it was afterwards. An alarm's vibration runs from the first ring in its own rhythm: 0.2 s on and 1 s off at first, the pulse growing and the pause shrinking evenly over 10 s to 0.5 s on and 0.1 s off, then so to the end. |
 | Snooze | off, 5, 10, 15, 20, 30 minutes |
 | Ring for | 1, 5, 10, 15, 30, 60 minutes before it gives up |
 
@@ -203,4 +203,4 @@ Nothing is written to the internal flash at run time; the programs are written t
 
 After the watch melodies, an alarm will be able to play a WAV file from the SD card through the beeper: plain PCM, 8 or 16 bit, mono or stereo, 8 kHz is plenty (the piezo has no deep bass anyway). Short files only, a few seconds: a *kaixo* or a rooster. The file side is ready; the sound output arrives with the PCM driver.
 
-**Notes on the tunes (2026-12-06).** `troll` is gone: an alarm that still says `Tone: troll` plays `bolero` and shows it in the Melody row. An alarm rings a tune for up to 45 s (a reminder 3 s), and a tune may now have up to 128 notes (it was 64). A repeated note is cut a little short so that you hear each stroke. Pitches are the nearest whole Hz of equal temperament (A4 = 440 Hz); the low notes of `bolero` (262 to 400 Hz) are quieter on the piezo than the high ones, as always.
+**Notes on the tunes (2026-12-06).** `troll` is gone: an alarm that still says `Tone: troll` plays `bolero` and shows it in the Melody row. An alarm rings a tune for up to 45 s (a reminder 3 s), and a tune may now have up to 128 notes (it was 64). A repeated note is cut a little short so that you hear each stroke. Pitches are the nearest whole Hz of equal temperament (A4 = 440 Hz); the low notes of `bolero` (262 to 400 Hz) are quieter on the piezo than the high ones, as always. On 2026-12-07 `bolero` was set right against the sheet: one wrong note (B for A in the second bar), a missing bar (G F E D E F G A G) and a last C two bars long instead of an eighth.
