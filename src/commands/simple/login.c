@@ -123,7 +123,7 @@ int uid;			/* user id */
   	if (errno == ENOENT) return;
   	err= errno;
   }
-  if (err == 0 && lseek(fd, (off_t) lineno * sizeof(entry), SEEK_SET) < 0)
+  if (err == 0 && lseek(fd, (off_t) lineno * sizeof(entry), SEEK_SET) == (off_t) -1)
   	err= errno;
   if (err == 0 && read(fd, (char *) &entry, sizeof(entry)) != sizeof(entry))
   	err= errno;
@@ -151,7 +151,7 @@ int uid;			/* user id */
   /* Rewrite the UTMP entry. */
   if (err == 0 && (fd = open(what = PATH_UTMP, O_WRONLY)) < 0)
 	err= errno;
-  if (err == 0 && lseek(fd, (off_t) lineno * sizeof(entry), SEEK_SET) < 0)
+  if (err == 0 && lseek(fd, (off_t) lineno * sizeof(entry), SEEK_SET) == (off_t) -1)
 	err= errno;
   if (err == 0 && write(fd, (char *) &entry, sizeof(entry)) < 0)
 	err= errno;
@@ -162,7 +162,7 @@ int uid;			/* user id */
 	if (errno == ENOENT) return;
 	err= errno;
   }
-  if (err == 0 && lseek(fd, (off_t) uid * sizeof(entry), SEEK_SET) < 0)
+  if (err == 0 && lseek(fd, (off_t) uid * sizeof(entry), SEEK_SET) == (off_t) -1)
 	err= errno;
   if (err == 0 && write(fd, (char *) &entry, sizeof(entry)) < 0)
 	err= errno;

@@ -413,7 +413,7 @@ int fs_open_read(mu32 h, mu32 off)
 		fs_close();
 		return FS_NOOBJ;
 	}
-	if (off != 0 && lseek(fd, (off_t) off, SEEK_SET) < 0) {
+	if (off != 0 && lseek(fd, (off_t) off, SEEK_SET) == (off_t) -1) {
 		fs_close();
 		return FS_IO;
 	}
