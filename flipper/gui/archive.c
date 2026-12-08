@@ -49,7 +49,7 @@ static const struct tab {
 	{ "ir", "Infrared", HOME "/infrared", ".ir", "Infrared" },
 	{ "sub", "Sub-GHz", HOME "/subghz", ".sub", "Sub-GHz" },
 	{ "rfid", "125 kHz RFID", HOME "/lfrfid", ".rfid", "RFID" },
-	{ "nfc", "NFC", HOME "/nfc", ".nfc", NULL },
+	{ "nfc", "NFC", HOME "/nfc", ".nfc", "NFC" },
 	{ "ibtn", "iButton", HOME "/ibutton", ".ibtn", "iButton" },
 	{ "txt", "Text", HOME, ".txt", "Archive" },
 	{ "all", "Browser", HOME, NULL, NULL },
