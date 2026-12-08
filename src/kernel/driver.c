@@ -278,7 +278,7 @@ PUBLIC char *no_name()
 {
 /* If no specific name for the device. */
 
-  return(tasktab[proc_number(proc_ptr) + NR_TASKS].name);
+  return((char *) tasktab[proc_number(proc_ptr) + NR_TASKS].name);
 }
 
 

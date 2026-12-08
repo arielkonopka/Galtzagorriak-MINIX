@@ -25,7 +25,7 @@ unsigned offset;
 
   if (infd < 0) infd = open("/dev/mem", O_RDONLY);
   if (infd < 0 ||
-      lseek(infd, (unsigned long) segment * SEGSIZE + offset, SEEK_SET) < 0 ||
+      lseek(infd, (unsigned long) segment * SEGSIZE + offset, SEEK_SET) == (off_t) -1 ||
       read(infd, (char *) &chvalue, (unsigned) 1) != 1)
 	return(-1);
   return(chvalue);
@@ -42,7 +42,7 @@ unsigned value;
   chvalue = value;
   if (outfd < 0) outfd = open("/dev/mem", O_WRONLY);
   if (outfd < 0 ||
-      lseek(outfd, (unsigned long) segment * SEGSIZE + offset, SEEK_SET) < 0 ||
+      lseek(outfd, (unsigned long) segment * SEGSIZE + offset, SEEK_SET) == (off_t) -1 ||
       write(outfd, (char *) &chvalue, (unsigned) 1) != 1)
 	return(-1);
   return(chvalue);
