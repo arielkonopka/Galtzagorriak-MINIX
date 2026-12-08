@@ -14,6 +14,7 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <poll.h>
+#include <stdio.h>		/* rename() */
 #include <fcntl.h>
 #include <string.h>
 #include <unistd.h>

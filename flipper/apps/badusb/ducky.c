@@ -610,7 +610,7 @@ static int rd_line(struct rd *r, char *l, long *start, long *end)
 
 static int rd_seek(struct rd *r, long off)
 {
-	if (lseek(r->fd, (off_t) off, SEEK_SET) < 0) return -1;
+	if (lseek(r->fd, (off_t) off, SEEK_SET) == (off_t) -1) return -1;
 	r->pos = off;
 	r->len = r->at = 0;
 	return 0;
