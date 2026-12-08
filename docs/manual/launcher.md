@@ -84,8 +84,11 @@ in `/var/run/gui` (up to 7 KB) and are shown when you come back; `guimod` never 
 ## SETTINGS
 
 The page lists the groups of settings: Display, Sound, LED, Time, Power, Storage, Gestures,
-Launcher, Auto off, Region, About and Bluetooth. OK opens one, Back returns to the app list. The ones marked
-`(later)` are not there yet; Power opens today's Power app (the battery).
+Launcher, Auto off, Region, About, Bluetooth, USB files and **Update**. OK opens one, Back returns to the app list. The ones marked
+`(later)` are not there yet; Power opens today's Power app (the battery). **Update** asks about the
+`.update` file in `/home/flipper` at once (OK installs, Back leaves it), or says `No update file` or `Up to
+date`. When you press Back on the update question at a start, a note `Update ready: Settings > System >
+Update` appears on the NOTES page and the question comes back by itself after a day.
 
 **Display**, **Sound** (titled Sound & Vibro), **LED**, **Time** (Time & Date), **Auto off**
 (Power-off), **Region**, **About** and **Bluetooth** are window apps (the `setgroup` program): the

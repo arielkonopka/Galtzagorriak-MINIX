@@ -444,6 +444,7 @@ static const struct {
 	{ "Bluetooth", "root", "=/bin/setgroup bluetooth" },
 	{ "Lock keys", "", "" },
 	{ "USB files", "root", "=/bin/setgroup usb" },
+	{ "Update", "root", "/bin/updask -f" },
 };
 #define SYS_N		(int) (sizeof(sys_tab) / sizeof(sys_tab[0]))
 #define SYS_LAUNCHER	7
