@@ -205,7 +205,7 @@ static long m_read(void *c, const char *p, uint32_t off, unsigned char *b,
 
   (void) c;
   if ((fd = open(real(p), O_RDONLY)) < 0) return -st_of(errno);
-  if (lseek(fd, (off_t) off, SEEK_SET) < 0) k = -1;
+  if (lseek(fd, (off_t) off, SEEK_SET) == (off_t) -1) k = -1;
   else k = read(fd, b, n);
   close(fd);
   return k < 0 ? -PB_CommandStatus_ERROR_STORAGE_INTERNAL : (long) k;

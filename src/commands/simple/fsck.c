@@ -1181,7 +1181,7 @@ int wr;
 {
   int n;
 
-  if (lseek(scrfd, (off_t) p->pno * BLOCK_SIZE, SEEK_SET) < 0)
+  if (lseek(scrfd, (off_t) p->pno * BLOCK_SIZE, SEEK_SET) == (off_t) -1)
 	fatal("scratch: seek");
   n = wr ? write(scrfd, (char *) p->buf, BLOCK_SIZE)
 	 : read(scrfd, (char *) p->buf, BLOCK_SIZE);

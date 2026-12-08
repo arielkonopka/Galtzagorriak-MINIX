@@ -131,7 +131,7 @@ char *argv[];
   /* Read the UTMP file to find out the PID and STATUS of the GETTY. */
   entry.ut_type= 0;
   if ((fd = open(PATH_UTMP, O_RDONLY)) < 0
-	|| lseek(fd, (off_t) slot * sizeof(entry), SEEK_SET) < 0
+	|| lseek(fd, (off_t) slot * sizeof(entry), SEEK_SET) == (off_t) -1
 	|| read(fd, &entry, sizeof(entry)) < 0
   ) {
 	fprintf(stderr, "modem: cannot read UTMP !\n");

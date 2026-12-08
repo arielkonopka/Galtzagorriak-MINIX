@@ -34,6 +34,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <pwd.h>
+#include <stdio.h>		/* rename() */
 #include <stdlib.h>
 #include <string.h>
 #include "cardlog.h"
