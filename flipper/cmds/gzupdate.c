@@ -568,9 +568,20 @@ out:
 
 /* ---- the app packages of the file (#627 part 2) ---- */
 
+/* The shared library ids a package was built for (#644): the Libc:, Furi:,
+ * Ble: and Gui: fields of a control file, one after the other in a
+ * string.  The installed copy and the one in the file must agree, or the
+ * package is built for another libc and is installed again. */
+static int ids_field(const char *l)
+{
+	return strcmp(l, "Libc") == 0 || strcmp(l, "Furi") == 0
+	    || strcmp(l, "Ble") == 0 || strcmp(l, "Gui") == 0;
+}
+
 /* The Package: and Version: of the CONTROL/control member of the package
  * archive at section s (a ustar file), into name and ver; 0 or -1. */
-static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
+static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver,
+		     char *ids)
 {
 	gz_u8 hd[GZU_SECTOR];
 	char *l, *e, *v;
@@ -578,7 +589,7 @@ static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
 	unsigned long size;
 	unsigned n;
 
-	name[0] = ver[0] = 0;
+	name[0] = ver[0] = ids[0] = 0;
 	while (off + GZU_SECTOR <= end) {
 		if (rd(&fd, off, hd, GZU_SECTOR) != GZU_SECTOR || hd[0] == 0)
 			return -1;
@@ -598,6 +609,8 @@ static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
 						strncat(name, v, 31);
 					else if (strcmp(l, "Version") == 0)
 						strncat(ver, v, 31);
+					else if (ids_field(l))
+						strncat(ids, v, 11);
 				}
 				if (!e) break;
 			}
@@ -609,13 +622,15 @@ static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
 }
 
 /* Is name installed at version ver (its .control in pkg's database)? */
-static int pkg_have(const char *name, const char *ver)
+static int pkg_have(const char *name, const char *ver, const char *ids)
 {
 	FILE *f;
 	char l[96], ctl[64];	/* its own: path1 and path2 are finish()'s
 				 * trees while pkgs() runs (#630) */
+	char have[48];
 	int same = 0;
 
+	have[0] = 0;
 	sprintf(ctl, "/usr/var/pkg/info/%.30s.control", name);
 	if (!(f = fopen(ctl, "r"))) return -1;	/* never installed */
 	while (fgets(l, sizeof l, f))
@@ -625,9 +640,19 @@ static int pkg_have(const char *name, const char *ver)
 			while (*v == ' ') v++;
 			v[strcspn(v, "\n")] = 0;
 			same = strcmp(v, ver) == 0;
+		} else {
+			char *c = strchr(l, ':');
+
+			if (c) {
+				*c++ = 0;
+				while (*c == ' ') c++;
+				c[strcspn(c, "\n")] = 0;
+				if (ids_field(l) && strlen(have) + strlen(c) < sizeof have)
+					strcat(have, c);
+			}
 		}
 	fclose(f);
-	return same;
+	return same && strcmp(have, ids) == 0;
 }
 
 /* The first start of an updated system: every app package the user has
@@ -638,7 +663,7 @@ static int pkg_have(const char *name, const char *ver)
  * package says so and the others go on; 0 when there is nothing to do. */
 static int pkgs(void)
 {
-	char name[32], ver[32];
+	char name[32], ver[32], ids[48];
 	gz_u32 i;
 	struct gzu_running run;
 	const char *why;
@@ -663,8 +688,8 @@ static int pkgs(void)
 	}
 	for (i = 0; i < info.nsect; i++) {
 		if (info.sect[i].type != GZU_PKG
-		    || pkg_ident(fd, &info.sect[i], name, ver) < 0
-		    || pkg_have(name, ver) != 0)
+		    || pkg_ident(fd, &info.sect[i], name, ver, ids) < 0
+		    || pkg_have(name, ver, ids) != 0)
 			continue;		/* not ours, or up to date */
 		if ((out = open(PKGTAR, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0
 		    || copy_out(fd, info.sect[i].off, info.sect[i].len, out,
