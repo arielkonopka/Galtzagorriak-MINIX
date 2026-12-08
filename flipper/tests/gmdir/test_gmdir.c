@@ -195,11 +195,11 @@ static void picker(void)
 	esz = 16;
 	world();
 	strcpy(p, "/home/flipper");
-	CHECK(run_pick("ok\tpick\te0002\nok\tpick\tu\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
+	CHECK(run_pick("ok\tpick\te0002\nok\tpick\te0000\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
 	CHECK(!strcmp(p, "/home/flipper/zeta"));
 	/* up from an empty folder, then use it */
 	strcpy(p, "/home/flipper/zeta");
-	CHECK(run_pick("ok\tpick\te0001\nok\tpick\tu\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
+	CHECK(run_pick("ok\tpick\te0001\nok\tpick\te0000\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
 	CHECK(!strcmp(p, "/home/flipper"));
 	/* a file */
 	strcpy(p, "/home/flipper");
@@ -212,11 +212,37 @@ static void picker(void)
 	CHECK(run_pick("", p, sizeof p, NULL, GM_PICK_DIR) == -1);
 	/* a start that is no folder opens at "/"; the row after "Use" is "home" */
 	strcpy(p, "/nowhere");
-	CHECK(run_pick("ok\tpick\te0001\nok\tpick\tu\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
+	CHECK(run_pick("ok\tpick\te0001\nok\tpick\te0000\n", p, sizeof p, NULL, GM_PICK_DIR) == 1);
 	CHECK(!strcmp(p, "/home"));
 	/* a result that does not fit refuses and goes on */
 	strcpy(p, "/home/flipper");
-	CHECK(run_pick("ok\tpick\tu\nback\tpick\n", p, 8, NULL, GM_PICK_DIR) == 0);
+	CHECK(run_pick("ok\tpick\te0000\nback\tpick\n", p, 8, NULL, GM_PICK_DIR) == 0);
+	/* the shared core, without the window: rows and steps (ui_pick uses them) */
+	{
+		char nm[64], d[64];
+		int kd;
+
+		strcpy(d, "/home/flipper");
+		CHECK(gm_pickrow(d, NULL, 1, 0, nm, &kd) == 1 && kd == GM_DIR_USE
+		      && !strcmp(nm, "Use this folder"));
+		CHECK(gm_pickrow(d, NULL, 1, 1, nm, &kd) == 1 && kd == GM_DIR_UP);
+		CHECK(gm_pickrow(d, NULL, 0, 0, nm, &kd) == 1 && kd == GM_DIR_UP);
+		CHECK(gm_pickrow("/nowhere", NULL, 0, -1, nm, NULL) == -1);
+		CHECK(gm_pickstep(d, sizeof d, NULL, 0, 0, p, sizeof p) == 0
+		      && !strcmp(d, "/home"));			/* up */
+		strcpy(d, "/home/flipper");
+		CHECK(gm_pickstep(d, sizeof d, NULL, 1, 0, p, sizeof p) == 1
+		      && !strcmp(p, "/home/flipper"));		/* use */
+		strcpy(d, "/home/flipper");
+		CHECK(gm_pickstep(d, sizeof d, NULL, 1, 99, p, sizeof p) == -1);
+		strcpy(d, "/home/flipper");
+		CHECK(gm_pickstep(d, sizeof d, NULL, 1, 0, p, 8) == -1
+		      && !strcmp(d, "/home/flipper"));		/* does not fit */
+		gm_pickdir(d, sizeof d, "/nowhere");
+		CHECK(!strcmp(d, "/"));
+		gm_pickdir(d, sizeof d, "/home/flipper");
+		CHECK(!strcmp(d, "/home/flipper"));
+	}
 }
 
 static void paths(void)

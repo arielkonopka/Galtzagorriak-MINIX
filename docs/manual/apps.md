@@ -61,7 +61,7 @@ are left out (the check uses the app's own user and group), and names that start
 hidden. Rows are read from the folder one page of 8 at a time, so a folder of thousands of files
 costs no RAM.
 
-Music Player uses it to choose where its songs are, and every app that opens a file you choose uses it for that: [RFID](devices.md), [NFC](nfc.md), [iButton](ibutton.md), [Sub-GHz and Sub-GHz Remote](subghz.md), [Infrared](infrared.md) and [Bad USB](usb-gadgets.md). The window apps use `gm_pick`; Infrared and RFID, which draw their own lists, use the same rows in `ui_pick`, where Back goes up one folder. For app writers: `gm_dirrow` (a folder as rows
+Music Player uses it to choose where its songs are, and every app that opens a file you choose uses it for that: [RFID](devices.md), [NFC](nfc.md), [iButton](ibutton.md), [Sub-GHz and Sub-GHz Remote](subghz.md), [Infrared](infrared.md) and [Bad USB](usb-gadgets.md). The window apps use `gm_pick`; Infrared and RFID, which draw their own screens, use `ui_pick`, which draws the same screen (title bar, eight rows, `>` after a folder and after `..`, the hint line) and has the same keys: Up and Down move, OK opens or chooses, Back returns to the app. **One rule for every app, new ones too:** wherever an app lets you pick a file or a folder, it uses this picker, and the same one in folder mode (**Use this folder**) to choose where to save. For app writers: `gm_dirrow` (a folder as rows
 asked for by index), `gm_dirup`, `gm_dirjoin`, `gm_pick`, and `gm_dirsave`/`gm_dirload` to keep a
 chosen folder (for example an app's folder for its assets) in a one-line file the app names; they
 are in `src/lib/gm` with a host test (`flipper/tests/gmdir`). A path that is handed on to another

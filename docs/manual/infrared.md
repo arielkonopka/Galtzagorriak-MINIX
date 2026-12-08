@@ -40,7 +40,7 @@ these is kept as raw timings (at most 1024, as stock).
   renamed, so a power cut keeps the old file. It is also asked when you add buttons to a saved
   remote (the name stays then). The files are read one line or one signal at a time, so it takes
   a few seconds and no memory; without the databases in `assets`, nothing is offered.
-- **Saved Remotes.** The `.ir` files, chosen with the [folder picker](apps.md#the-folder-picker) (`..` goes up, also above `/home/flipper/infrared`; Back goes up a folder and out from the first one), then the buttons of the one
+- **Saved Remotes.** The `.ir` files, chosen with the [folder picker](apps.md#the-folder-picker) (`..` goes up, also above `/home/flipper/infrared`; Back returns to the menu), then the buttons of the one
   you pick. OK sends the selected button; the LED is blue while it is sent. **Right** opens the
   button's actions: **Rename**, **Delete** (asks once), and **Add button**, which learns more
   buttons into this remote. The file is rewritten through `NAME.ir.tmp` and `rename`, so a

@@ -1041,6 +1041,7 @@ commands. What is kept from the idea:
 
 **K.2 Desktop and modules.** The GUI is one base app (the "desktop": status bar, home-screen
 tiles, notification list, app menu), extended by modules.
+- **One file and folder picker (2026-12-08, #608).** Wherever an app lets the user pick a file or a folder, it uses the libgm picker `gm_pick`, or `ui_pick` where the app draws its own screen; both show the same screen (title bar, eight rows, selection bar, `>` after folders and `..`, hint line) and have the same keys (Up/Down, OK, Back cancels, `..` goes up, the first row `Use this folder` in folder mode). A new app that picks a file or folder does not draw its own list.
 - **Modules may be written in C, Berry or shell.** All talk to the desktop with the same
   line protocol (K.3), so any language that can write a line works. **Modules whose logic has
   settled are moved to C** (less RAM, no GC pauses); Berry and shell are for new, rarely run or

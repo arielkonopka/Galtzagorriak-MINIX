@@ -82,66 +82,94 @@ void ui_note(const char *l1, const char *l2)
 	gui_key();
 }
 
-/* ---- the folder picker ---- */
+/* ---- the folder picker ----
+ * The look and the keys of libgm's gm_pick (winsrv draws that one): the
+ * title in capitals with a/b at the right, eight rows of 6 pixels, the
+ * selected row a full bar with ">" before it, ">" at the right of a folder
+ * and of "..", a scroll mark in the last column, a rule and the hint line.
+ * Up and Down move (no wrap), OK opens or chooses, Back cancels: ".." is
+ * the way up, as in the window apps. */
 
 #define PK_PATH 128
+#define PK_VIS 8
+#define PK_ROWY(i) (7 + (i) * 6)
+#define PK_HINTY 58
 
 struct pick { char dir[PK_PATH]; const char *ext; int dirs; };
 
-static int pick_item(void *ctx, int i, char *buf)
+static void pick_draw(const struct pick *p, const char *title, int n, int sel,
+		      int top)
 {
-	struct pick *p = ctx;
-	char name[GM_DIRNAME + 1];
-	int kind;
+	char t[27], name[GM_DIRNAME + 1], pos[12], *q;
+	int i, y, kind, room, b, a;
 
-	if (p->dirs) {
-		if (i == 0) { strcpy(buf, "[Use this folder]"); return 0; }
-		i--;
+	for (i = 0; i < 26 && title[i] != 0; i++)
+		t[i] = (char) (title[i] >= 'a' && title[i] <= 'z' ? title[i] - 32
+								  : title[i]);
+	t[i] = 0;
+	gui_clear();
+	gui_title(t);
+	if (n > PK_VIS) {			/* "a/b" at the right */
+		q = pos + 11;
+		*q = 0;
+		for (b = n; ; b /= 10) { *--q = (char) ('0' + b % 10); if (b < 10) break; }
+		*--q = '/';
+		for (a = sel + 1; ; a /= 10) { *--q = (char) ('0' + a % 10); if (a < 10) break; }
+		gui_text(GUI_W - (int) strlen(q) * 4 - 1, 1, q, 1);
 	}
-	if (gm_dirrow(p->dir, p->ext, i, name, &kind) != 1) return -1;
-	strncpy(buf, name, UI_ITEM - 2);
-	buf[UI_ITEM - 2] = 0;
-	if (kind == GM_DIR_FOLDER) strcat(buf, "/");
-	return 0;
+	for (i = 0; i < PK_VIS && top + i < n; i++) {
+		y = PK_ROWY(i);
+		if (gm_pickrow(p->dir, p->ext, p->dirs, top + i, name, &kind) != 1)
+			break;
+		if (top + i == sel) {
+			gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
+			gui_text(1, y, ">", 1);
+		}
+		room = kind == GM_DIR_FILE || kind == GM_DIR_USE ? 29 : 27;
+		if ((int) strlen(name) > room) name[room] = 0;
+		gui_text(6, y, name, top + i == sel);
+		if (kind != GM_DIR_FILE && kind != GM_DIR_USE)
+			gui_text(GUI_W - 6, y, ">", top + i == sel);
+	}
+	if (n > PK_VIS) {			/* the scroll mark at x = 127 */
+		int h6 = PK_VIS * 6, len = h6 * PK_VIS / n, off = h6 * top / n;
+		int sy = PK_ROWY(sel - top);
+
+		if (len < 2) len = 2;
+		for (i = 6 + off; i < 6 + off + len && i < 55; i++)
+			if (i > 6) gui_pixel(GUI_W - 1, i, i < sy - 1 || i > sy + 5);
+	}
+	gui_hline(0, GUI_W - 1, PK_HINTY - 2, 1);
+	gui_text(1, PK_HINTY, n > 0 ? "OK Open  Back" : "Back", 0);
+	gui_flush();
 }
 
 int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
 {
 	struct pick p;
-	char start[PK_PATH], name[GM_DIRNAME + 1];
-	int n, sel = 0, kind, i;
+	char name[GM_DIRNAME + 1];
+	int n, sel = 0, top = 0, k, r;
 
-	if (strlen(path) >= PK_PATH || gm_dirrow(path, NULL, -1, name, NULL) < 0)
-		strcpy(start, "/");
-	else strcpy(start, path);
-	strcpy(p.dir, start);
-	p.ext = dirs ? GM_ONLYDIRS : ext;
+	gm_pickdir(p.dir, sizeof p.dir, path);
+	p.ext = ext;
 	p.dirs = dirs ? 1 : 0;
 	for (;;) {
-		n = gm_dirrow(p.dir, p.ext, -1, name, NULL);
+		n = gm_pickrow(p.dir, p.ext, p.dirs, -1, name, NULL);
 		if (n < 0) n = 0;
-		n += p.dirs;
-		if (n == 0) { ui_note("nothing here", "BACK to return"); i = -1; }
-		else i = ui_list(title, pick_item, &p, n, sel, 0, NULL);
-		sel = 0;
-		if (i < 0) {				/* Back */
-			if (strcmp(p.dir, start) == 0) return 0;
-			gm_dirup(p.dir);
-			continue;
-		}
-		if (p.dirs && i == 0) {
-			if ((int) strlen(p.dir) >= size) return 0;
-			strcpy(path, p.dir);
-			return 1;
-		}
-		if (gm_dirrow(p.dir, p.ext, i - p.dirs, name, &kind) != 1) continue;
-		if (kind == GM_DIR_UP) gm_dirup(p.dir);
-		else if (gm_dirjoin(p.dir, sizeof p.dir, name) < 0) {
-			ui_note("path too long", NULL);
-		} else if (kind == GM_DIR_FILE) {
-			if ((int) strlen(p.dir) >= size) { gm_dirup(p.dir); continue; }
-			strcpy(path, p.dir);
-			return 1;
+		if (sel >= n) sel = n > 0 ? n - 1 : 0;
+		if (sel < top) top = sel;
+		if (sel >= top + PK_VIS) top = sel - PK_VIS + 1;
+		pick_draw(&p, title, n, sel, top);
+		k = gui_key() & ~KEY_LONG;
+		if (k == KEY_BACK) return 0;
+		if (k == KEY_UP && sel > 0) sel--;
+		else if (k == KEY_DOWN && sel + 1 < n) sel++;
+		else if (k == KEY_OK && n > 0) {
+			r = gm_pickstep(p.dir, sizeof p.dir, p.ext, p.dirs, sel,
+					path, size);
+			if (r > 0) return 1;
+			if (r < 0) ui_note("path too long", NULL);
+			else sel = top = 0;
 		}
 	}
 }

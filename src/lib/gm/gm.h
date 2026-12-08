@@ -86,6 +86,7 @@ char *gm_kv(char *pair, char **val);
 #define GM_DIR_UP	1
 #define GM_DIR_FOLDER	2
 #define GM_DIR_FILE	3
+#define GM_DIR_USE	4	/* gm_pickrow's "Use this folder" row */
 /* ext GM_ONLYDIRS lists no files: a folder picker (the app takes the
  * current folder with its own "Choose this folder" row). */
 #define GM_ONLYDIRS	"/"
@@ -104,6 +105,13 @@ int gm_dirjoin(char *dir, int size, const char *name);
 #define GM_PICK_DIR	1
 int gm_pick(char *ev, int evsize, char *path, int size, const char *title,
 	    const char *ext, int dirs);
+/* The picker's shared logic (pick.c), for gm_pick and libgui's ui_pick: the
+ * start folder, the rows, what OK does.  See pick.c. */
+void gm_pickdir(char *dir, int dsize, const char *path);
+int gm_pickrow(const char *dir, const char *ext, int dirs, int n, char *name,
+	       int *kind);
+int gm_pickstep(char *dir, int dsize, const char *ext, int dirs, int n,
+		char *path, int size);
 /* The longest file name dir takes (14, or 60 on V3); -1: cannot read. */
 int gm_namemax(const char *dir);
 /* Keep a chosen folder in a one-line file; 0 or -1. */
