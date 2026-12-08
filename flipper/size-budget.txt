@@ -87,4 +87,5 @@ gzupdate  16384
 # (CI-equal local 15056), total 784256 -> 785152.
 # Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
 # 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 790528 (+1 KB more for gzupdate's pkgs).
-total      790528
+# 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 790528 -> 793472.
+total      793472

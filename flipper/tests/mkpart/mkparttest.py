@@ -105,4 +105,42 @@ open(card, "r+b").write(bytes(m))
 p = subprocess.run([MK, "-r", "32", card, "81:20", "82/1:100", "9E:*"], capture_output=True, text=True)
 # a real write needs DIOCGETPS: not on the PC
 check(p.returncode != 0, "a real write needs the MINIX driver (refused here)")
+print("mkparttest: -a and -R, the rollback area on a card made before it (#627)")
+d = tempfile.mkdtemp()
+img = os.path.join(d, "old")
+cont, csz = 2 * ALIGN, ALIGN + SUB_STEP * 3 + 32 * MB     # an old card: Rescue to the end
+m = bytearray(512)
+m[0x1BE + 16 * 2 + 4] = 0x81
+m[0x1BE + 16 * 2 + 8:0x1BE + 16 * 2 + 12] = struct.pack("<I", cont)
+m[0x1BE + 16 * 2 + 12:0x1BE + 16 * 2 + 16] = struct.pack("<I", csz)
+m[510:512] = b"\x55\xaa"
+sb = bytearray(512)
+for j in range(3):
+    o = 446 + 16 * j
+    sb[o + 4] = 0x82
+    sb[o + 8:o + 12] = struct.pack("<I", cont + ALIGN + j * SUB_STEP)
+    sb[o + 12:o + 16] = struct.pack("<I", SWAP_SECS)
+o = 446 + 16 * 3
+sb[o + 4] = 0x81
+sb[o + 8:o + 12] = struct.pack("<I", cont + csz - 32 * MB)
+sb[o + 12:o + 16] = struct.pack("<I", 32 * MB)
+sb[510:512] = b"\x55\xaa"
+with open(img, "wb") as f:
+    f.write(m)
+    f.seek(cont * 512)
+    f.write(sb)
+def sub_d():
+    with open(img, "rb") as f:
+        f.seek(cont * 512 + 446 + 16 * 3)
+        e = f.read(16)
+    return struct.unpack("<II", e[8:16])
+r = lambda *a: subprocess.run([MK] + list(a) + [img], capture_output=True, text=True)
+check(r("-a").returncode == 1, "-a: an old card has no area")
+p = r("-R")
+check(p.returncode == 0, "-R ok: " + p.stderr.strip())
+st, sz = sub_d()
+check(sz == 31 * MB and st + sz == cont + csz - MB, "Rescue is 31 MB, 1 MB left behind it")
+check(r("-a").returncode == 0, "-a: now there is an area")
+check(r("-R").returncode == 0 and sub_d() == (st, sz), "-R again changes nothing")
+
 sys.exit(1 if fails else 0)

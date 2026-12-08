@@ -495,8 +495,11 @@ mounted: `mkpart -r` leaves it out of Rescue (which is 31 MB). If the new system
 three times in a row (it never reaches the launcher, so `gzupdate commit` never runs), `atea` writes
 the saved system back and starts it: `The new version did not start. Going back`. It also does that when
 the system in flash is damaged and nothing is staged. A card made before this change has no such
-area: `atea` says `No rollback copy on this card` and installs as before, and only the DFU recovery
-remains. A new copy is saved at the next update, but not while the system on trial has not yet
+area. `rescuearea` (started by `devd` at every start; it does nothing on a card that has the area) makes
+one without losing a file: it saves Rescue's files to `/usr/.rescue.tar`, reads the archive back, cuts
+1 MB off the end of Rescue's table entry (`mkpart -R`), restarts, makes Rescue again and puts the files
+back. If a step fails it stops, says why on the console and leaves `/usr/.rescue.failed` (it does not
+try again); until then `atea` says `No rollback copy on this card` and installs as before. A new copy is saved at the next update, but not while the system on trial has not yet
 committed (the last good copy stays). `atea` is part of `minix-base.bin`, so this needs one DFU
 flash.
 
