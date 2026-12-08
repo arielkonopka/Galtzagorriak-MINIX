@@ -312,22 +312,29 @@ above do; the FSK and PSK ones are **(planned)**.
 
 ### The RFID app
 
-The **RFID** app on the launcher ties reading, saving, writing and emulating together:
+The **RFID** app on the launcher ties reading, saving, writing and emulating together, for every
+protocol `rfid` knows (the 25 in the table above: EM4100, Electra, HID, Indala, FDX-B ...):
 
-- **Read** — hold a tag to the back; the number is shown, OK saves it to the SD card as
-  `/home/flipper/lfrfid/<number>.rfid` (the stock `.rfid` format, the folder Archive and the PC see
-  over USB; on a V1/V2 `/home` the first hex digit is left out of the name, as names stop at 14
-  characters). Files saved by older versions in `/home/lfrfid` are moved there the first time the app starts.
+- **Read** — hold a tag to the back. The screen shows the protocol, the data bytes (ten a line) and
+  `rfid`'s info lines under them (an Electra's epilogue, a HID's facility code and card number ...).
+  OK opens the keyboard with a name filled in (an EM4100: its number in hex, as before; another
+  protocol: `Protocol_<hex>`, e.g. `Electra_1A2B3C4D5E6F7081`), cut to what the folder takes (14
+  characters on a V1/V2 `/home`); **Ret** saves it to `/home/flipper/lfrfid/<name>.rfid` (the stock `.rfid`
+  format, the folder Archive and the PC see over USB). A name another tag already has is refused, and
+  the keyboard comes back. Files saved by older versions in `/home/lfrfid` are moved there the first
+  time the app starts.
 - **Saved** — the **folder picker**: it lists the `.rfid` files of `/home/flipper/lfrfid` and the folders
   (`name/`), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
-  Back goes up one folder (out of the app's list from the first one). Every `.rfid` file is listed; one of a
-  protocol the app cannot play says so when you open it. Pick a number to **Emulate** (hold the Flipper to a reader),
-  **Write to tag** (onto a blank fob) or **Rename** or **Delete**.
-- **Add manually** — type a number (Left/Right pick a byte, Up/Down change it) and save it.
+  Back goes up one folder (out of the app's list from the first one). Pick a tag to **Emulate** (hold the
+  Flipper to a reader), **Write to tag** (onto a blank fob or card), **Edit** its bytes, **Rename** it,
+  see its **Info** (protocol and bytes) or **Delete** it.
+- **Add manually** — pick a protocol (the list comes from `rfid list`, with each one's data size), type
+  its bytes (Left/Right pick a byte, Up/Down change it; five on the screen at a time) and save it.
 
-Reading and writing use the `rfid` command underneath; emulating is `RFIDIOCEMU`. The app
-handles EM4100 tags; it skips `.rfid` files of other protocols (saved with `rfid -o`), which
-`rfid write -f` and `rfid emulate -f` take. All protocols in the app are **(planned)**.
+Reading, writing and emulating are the `rfid` command underneath (`rfid`, `rfid write PROTO HEX`,
+`rfid emulate PROTO HEX`), so the app does what the command does: a protocol `rfid` cannot emulate
+or write says so on the screen, with `rfid`'s reason. FDX-B on its own 134.2 kHz carrier
+(`rfid -c 134`) is not tried by **Read**.
 
 ### Clearing a password and reading blocks
 
