@@ -3,11 +3,13 @@
 #include "atea.h"
 
 #define PEND_MAGIC "GZPEND1"
+#define BACK_MAGIC "GZBACK1"
 
 struct st {
 	struct atea_hw *hw;
 	gz_u32 part;			/* first sector of the swap partition */
 	gz_u32 psec;			/* sectors in it */
+	gz_u32 bpart, bsec;		/* the rollback area (0: none) */
 	gz_u8 sec[ATEA_SECTOR];		/* cache for the reader */
 	gz_u32 cached;			/* sector in sec, ~0 = none */
 };
@@ -15,6 +17,11 @@ struct st {
 static gz_u32 le32(const gz_u8 *p)
 {
 	return p[0] | p[1] << 8 | p[2] << 16 | (gz_u32)p[3] << 24;
+}
+
+static void le32w(gz_u8 *p, gz_u32 v)
+{
+	p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24;
 }
 
 static int rdsec(struct st *s, gz_u32 n, gz_u8 *buf)
@@ -81,6 +88,22 @@ static int find_swap(struct st *s)
 			continue;
 		s->part = le32(sub + 446 + 8);
 		s->psec = le32(sub + 446 + 12);
+		/* The rollback area (#627): what is left of the container
+		 * behind its last subpartition (mkpart -r leaves 1 MiB). */
+		{
+			gz_u32 end = le32(e + 8) + le32(e + 12), top = 0, a;
+			int j;
+
+			for (j = 0; j < 4; j++)
+				if (sub[446 + 16 * j + 4] != 0 &&
+				    (a = le32(sub + 446 + 16 * j + 8) +
+				     le32(sub + 446 + 16 * j + 12)) > top)
+					top = a;
+			if (top != 0 && end > top && end - top >= 16) {
+				s->bpart = top;
+				s->bsec = end - top;
+			}
+		}
 		return 0;
 	}
 	return -1;
@@ -160,12 +183,157 @@ static void fail(struct atea_hw *hw, const char *m)
 	hw->say(hw->ctx, m);
 }
 
+/* Writes len bytes read at off of the card file (reader s) into flash at
+ * load: the first page erased first, its vector last (a cut at any point
+ * leaves an image that cannot start).  0, -1 card read error, -2 flash
+ * write error.  Shared by the install and the rollback. */
+static int write_image(struct st *s, gz_u32 off, gz_u32 len, gz_u32 load)
+{
+	struct atea_hw *hw = s->hw;
+	static gz_u8 page[ATEA_PAGE];
+	int wrote = 0;
+	gz_u32 npg = (len + ATEA_PAGE - 1) / ATEA_PAGE;
+	gz_u32 np;
+	int same = 1;
+
+	for (np = 0; np < npg && same; np++) {
+		gz_u32 n = len - np * ATEA_PAGE;
+
+		if (n > ATEA_PAGE)
+			n = ATEA_PAGE;
+		if (staged_read(s, off + np * ATEA_PAGE, page, n) != (long)n)
+			return -1;
+		memset(page + n, 0xFF, ATEA_PAGE - n);
+		if (memcmp(hw->flash + (load - hw->base) + np * ATEA_PAGE,
+			   page, ATEA_PAGE) != 0)
+			same = 0;
+	}
+	hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC | ATEA_BKP_PEND);
+	if (!same && !erased(hw->flash + (load - hw->base), ATEA_PAGE) &&
+	    hw->erase(hw->ctx, load) != 0)
+		return -2;
+	for (np = 1; np < npg; np++) {
+		gz_u32 n = len - np * ATEA_PAGE;
+
+		if (n > ATEA_PAGE)
+			n = ATEA_PAGE;
+		if (staged_read(s, off + np * ATEA_PAGE, page, n) != (long)n)
+			return -1;
+		memset(page + n, 0xFF, ATEA_PAGE - n);
+		if (put_page(hw, load + np * ATEA_PAGE, page, 0, &wrote))
+			return -2;
+	}
+	/* the first page: all but the vector, then the vector */
+	if (staged_read(s, off, page, len > ATEA_PAGE ? ATEA_PAGE : len)
+	    != (long)(len > ATEA_PAGE ? ATEA_PAGE : len))
+		return -1;
+	if (len < ATEA_PAGE)
+		memset(page + len, 0xFF, ATEA_PAGE - len);
+	if (put_page(hw, load, page, 1, &wrote))
+		return -2;
+	if (memcmp(hw->flash + (load - hw->base), page, 8) != 0 &&
+	    hw->prog(hw->ctx, load, page, 8) != 0)
+		return -2;
+	if (len > ATEA_SEAL_OFF + 8 &&
+	    memcmp(hw->flash + (load - hw->base) + ATEA_SEAL_OFF,
+		   page + ATEA_SEAL_OFF, 8) != 0 &&
+	    hw->prog(hw->ctx, load + ATEA_SEAL_OFF,
+		     page + ATEA_SEAL_OFF, 8) != 0)
+		return -2;
+	return 0;
+}
+
+
+/* ---- the rollback copy (#627) ----
+ * A raw area behind the container's last subpartition: sector 0 "GZBACK1",
+ * epoch, length, SHA-512 of the image; the image (the running system, as
+ * it lies in flash) from sector 1.  The header is cleared first and
+ * written last, so a cut leaves no half copy that looks whole. */
+static gz_u32 image_len(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end)
+{
+	gz_u32 len = sys_end - sys;
+
+	while (len >= ATEA_PAGE &&
+	       erased(hw->flash + (sys - hw->base) + len - ATEA_PAGE, ATEA_PAGE))
+		len -= ATEA_PAGE;
+	return len;
+}
+
+/* 0 saved (or already there), -1 no area or no room. */
+static int backup(struct st *s, gz_u32 sys, gz_u32 sys_end)
+{
+	struct atea_hw *hw = s->hw;
+	const gz_u8 *img = hw->flash + (sys - hw->base);
+	static gz_u8 hd[ATEA_SECTOR];
+	gz_u8 h[64];
+	gz_u32 len = image_len(hw, sys, sys_end), i;
+
+	if (s->bsec == 0 || len < ATEA_PAGE ||
+	    len / ATEA_SECTOR + 1 > s->bsec ||
+	    vector_erased(hw, sys))
+		return -1;
+	gz_sha512(img, len, h);
+	if (hw->sd_read(hw->ctx, s->bpart, hd) == 0 &&
+	    memcmp(hd, BACK_MAGIC, 8) == 0 && le32(hd + 12) == len &&
+	    memcmp(hd + 16, h, 64) == 0)
+		return 0;		/* this very image is saved already */
+	memset(hd, 0, sizeof hd);
+	if (hw->sd_write(hw->ctx, s->bpart, hd) != 0)
+		return -1;
+	for (i = 0; i < len / ATEA_SECTOR; i++)
+		if (hw->sd_write(hw->ctx, s->bpart + 1 + i,
+				 img + i * ATEA_SECTOR) != 0)
+			return -1;
+	memcpy(hd, BACK_MAGIC, 8);
+	le32w(hd + 8, ((const struct atea_meta *)(img + ATEA_META_OFF))->epoch);
+	le32w(hd + 12, len);
+	memcpy(hd + 16, h, 64);
+	return hw->sd_write(hw->ctx, s->bpart, hd) == 0 ? 0 : -1;
+}
+
+/* The saved system back into flash.  0 done, -1 none or damaged, -2 the
+ * flash could not be written. */
+static int restore(struct st *s, gz_u32 sys, gz_u32 sys_end)
+{
+	struct atea_hw *hw = s->hw;
+	static gz_u8 hd[ATEA_SECTOR];
+	struct gz_sha512 sh;
+	gz_u8 h[64];
+	gz_u32 len, i;
+
+	if (s->bsec == 0 || hw->sd_read(hw->ctx, s->bpart, hd) != 0 ||
+	    memcmp(hd, BACK_MAGIC, 8) != 0)
+		return -1;
+	len = le32(hd + 12);
+	if (len < ATEA_PAGE || len % ATEA_PAGE || sys + len > sys_end ||
+	    len / ATEA_SECTOR + 1 > s->bsec)
+		return -1;
+	gz_sha512_init(&sh);
+	for (i = 0; i < len / ATEA_SECTOR; i++) {
+		static gz_u8 b[ATEA_SECTOR];
+
+		if (hw->sd_read(hw->ctx, s->bpart + 1 + i, b) != 0)
+			return -1;
+		gz_sha512_update(&sh, b, ATEA_SECTOR);
+	}
+	gz_sha512_final(&sh, h);
+	if (memcmp(h, hd + 16, 64) != 0)
+		return -1;
+	s->part = s->bpart + 1;		/* the reader now reads the copy */
+	s->cached = ~0u;
+	if (write_image(s, 0, len, sys) != 0)
+		return -2;
+	gz_sha512(hw->flash + (sys - hw->base), len, h);
+	return memcmp(h, hd + 16, 64) == 0 ? 0 : -2;
+}
+
+static struct st s;
+
 int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 	      const gz_u8 (*keys)[32], int nkeys, const char *board)
 {
-	static struct st s;
 	static struct gzu_info info;
-	static gz_u8 hbuf[ATEA_SECTOR], page[ATEA_PAGE];
+	static gz_u8 hbuf[ATEA_SECTOR];
 	gz_u32 bkp = hw->bkp_get(hw->ctx), size, epoch, load, off, len, p;
 	gz_u8 hash[64], h2[64];
 	const struct gzu_sect *fs = 0;
@@ -173,7 +341,7 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 	const struct atea_meta *meta;
 	const char *why;
 	struct gz_sha512 sh;
-	int i, wrote = 0, haspend, dead;
+	int i, r, haspend, dead;
 
 	dead = vector_erased(hw, sys);
 	if ((bkp & ATEA_BKP_MASK) != ATEA_BKP_MAGIC) {
@@ -188,6 +356,13 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 
 		if (t >= ATEA_MAX_TRIES) {
 			hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC);
+			s.hw = hw;
+			s.cached = ~0u;
+			if (hw->sd_init(hw->ctx) == 0 && find_swap(&s) == 0) {
+				fail(hw, "The new version did not start. Going back");
+				if (restore(&s, sys, sys_end) == 0)
+					return ATEA_DONE;
+			}
 			fail(hw, "The new version does not start");
 			return ATEA_STOP;
 		}
@@ -208,6 +383,11 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 		return ATEA_BOOT;
 	}
 	if (rdsec(&s, 0, hbuf) != 0 || gzu_check_header(hbuf, keys, nkeys, &info)) {
+		if (dead && restore(&s, sys, sys_end) == 0) {
+			hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC);
+			fail(hw, "Going back to the saved system");
+			return ATEA_DONE;
+		}
 		fail(hw, dead ? "Nothing staged. Recovery: connect to a PC (DFU)"
 			      : "Staged file refused");
 		if (dead)
@@ -284,57 +464,16 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 		fail(hw, "Update does not fit the flash");
 		return dead ? ATEA_STOP : ATEA_BOOT;
 	}
-	/* The first page is erased first (when anything changes). */
-	{
-		gz_u32 npg = (len + ATEA_PAGE - 1) / ATEA_PAGE;
-		gz_u32 np;
-		int same = 1;
-
-		for (np = 0; np < npg && same; np++) {
-			gz_u32 n = len - np * ATEA_PAGE;
-
-			if (n > ATEA_PAGE)
-				n = ATEA_PAGE;
-			if (staged_read(&s, off + np * ATEA_PAGE, page, n) != (long)n)
-				goto rderr;
-			memset(page + n, 0xFF, ATEA_PAGE - n);
-			if (memcmp(hw->flash + (load - hw->base) + np * ATEA_PAGE,
-				   page, ATEA_PAGE) != 0)
-				same = 0;
-		}
-		hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC | ATEA_BKP_PEND);
-		if (!same && !erased(hw->flash + (load - hw->base), ATEA_PAGE) &&
-		    hw->erase(hw->ctx, load) != 0)
-			goto wrerr;
-		for (np = 1; np < npg; np++) {
-			gz_u32 n = len - np * ATEA_PAGE;
-
-			if (n > ATEA_PAGE)
-				n = ATEA_PAGE;
-			if (staged_read(&s, off + np * ATEA_PAGE, page, n) != (long)n)
-				goto rderr;
-			memset(page + n, 0xFF, ATEA_PAGE - n);
-			if (put_page(hw, load + np * ATEA_PAGE, page, 0, &wrote))
-				goto wrerr;
-		}
-		/* the first page: all but the vector, then the vector */
-		if (staged_read(&s, off, page, len > ATEA_PAGE ? ATEA_PAGE : len)
-		    != (long)(len > ATEA_PAGE ? ATEA_PAGE : len))
-			goto rderr;
-		if (len < ATEA_PAGE)
-			memset(page + len, 0xFF, ATEA_PAGE - len);
-		if (put_page(hw, load, page, 1, &wrote))
-			goto wrerr;
-		if (memcmp(hw->flash + (load - hw->base), page, 8) != 0 &&
-		    hw->prog(hw->ctx, load, page, 8) != 0)
-			goto wrerr;
-		if (len > ATEA_SEAL_OFF + 8 &&
-		    memcmp(hw->flash + (load - hw->base) + ATEA_SEAL_OFF,
-			   page + ATEA_SEAL_OFF, 8) != 0 &&
-		    hw->prog(hw->ctx, load + ATEA_SEAL_OFF,
-			     page + ATEA_SEAL_OFF, 8) != 0)
-			goto wrerr;
+	/* The running system is saved first, unless it is itself an install
+	 * not yet committed (its copy is the last good one). */
+	if (!dead && !(bkp & ATEA_BKP_ARMED)) {
+		fail(hw, "Saving the old system");
+		if (backup(&s, sys, sys_end) != 0)
+			fail(hw, "No rollback copy on this card");
 	}
+	s.cached = ~0u;
+	if ((r = write_image(&s, off, len, load)) != 0)
+		goto err;
 	/* Read back: the flash must hash to the signed hash. */
 	gz_sha512(hw->flash + (load - hw->base), len, h2);
 	if (memcmp(h2, fs->hash, 64) != 0) {
@@ -348,10 +487,8 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 		fail(hw, "Card write error");
 	hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC | ATEA_BKP_ARMED);
 	return ATEA_DONE;
-rderr:
-	fail(hw, "Card read error");
-	return ATEA_STOP;
-wrerr:
-	fail(hw, "Flash write error. Recovery: connect to a PC (DFU)");
+err:
+	fail(hw, r == -1 ? "Card read error"
+		: "Flash write error. Recovery: connect to a PC (DFU)");
 	return ATEA_STOP;
 }

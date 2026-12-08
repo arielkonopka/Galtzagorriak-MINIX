@@ -89,4 +89,5 @@ gzupdate  16640
 # Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
 # 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 790528 (+1 KB more for gzupdate's pkgs).
 # 2026-12-08 (#627, later/progress): 790528 -> 791040.
-total      791040
+# 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 791040 -> 793472.
+total      793472
