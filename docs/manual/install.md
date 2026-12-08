@@ -459,10 +459,10 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    `0.8.2 → 0.9.0`, the first lines of the release notes (for example
    `0.9.0: alarm snooze, "Egun on!" on the welcome screen`), and `OK install  Back later`.
    Nothing is installed until you press **OK** on the Flipper. A file on its own, an MTP host or a
-   remote shell cannot start an update. **Back** means later: the Flipper does not ask about that
-   same file again (a new copy of it is asked about). A file it refuses (bad signature, older than
+   remote shell cannot start an update. **Back** means later: the Flipper asks about that
+   same file again after a day (at a start, or when the PC lets go of the cable). A file it refuses (bad signature, older than
    the running system, another board) is shown once, with the reason.
-4. After OK the Flipper prepares the update and restarts. During the restart it shows a progress
+4. After OK the Flipper prepares the update (the screen shows what it does, e.g. `Copying 40%`) and restarts. During the restart it shows a progress
    bar (about 10 seconds for a full release, less for a small one). **Do not take the battery out
    while the bar is showing.** If the power goes anyway, the next start carries on where it
    stopped.
@@ -487,6 +487,21 @@ fit, or if the first sector of the target holds a partition table. If the old sy
 after an update (`atea` refused it, or there was no card), `gzupdate commit` in `/etc/rc` says
 `the update to epoch N was not installed`, removes the trial flag and puts the previous `cur.update`
 back, instead of calling the update committed.
+
+**Going back.** Before it writes a new system, `atea` saves the running one (the image in the Flipper's
+flash, about 400 KB, written to the card in a few seconds; the screen says `Saving the old system`)
+into a raw 1 MB area at the very end of the swap container, behind Rescue. It is not a file and not
+mounted: `mkpart -r` leaves it out of Rescue (which is 31 MB). If the new system does not come up
+three times in a row (it never reaches the launcher, so `gzupdate commit` never runs), `atea` writes
+the saved system back and starts it: `The new version did not start. Going back`. It also does that when
+the system in flash is damaged and nothing is staged. A card made before this change has no such
+area. `rescuearea` (started by `devd` at every start; it does nothing on a card that has the area) makes
+one without losing a file: it saves Rescue's files to `/usr/.rescue.tar`, reads the archive back, cuts
+1 MB off the end of Rescue's table entry (`mkpart -R`), restarts, makes Rescue again and puts the files
+back. If a step fails it stops, says why on the console and leaves `/usr/.rescue.failed` (it does not
+try again); until then `atea` says `No rollback copy on this card` and installs as before. A new copy is saved at the next update, but not while the system on trial has not yet
+committed (the last good copy stays). `atea` is part of `minix-base.bin`, so this needs one DFU
+flash.
 
 **What the messages mean** (`gzupdate: ...`, one line, and nothing is changed):
 
