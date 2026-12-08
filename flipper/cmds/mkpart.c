@@ -33,8 +33,11 @@
  * plain MINIX partition (81) of MB megabytes (on a 4 MiB boundary) as its
  * last subpartition, hd3d, and holds one swap subpartition fewer (three
  * of four).  The MBR has only four slots: root, /usr, this container and
- * /home.
+ * /home.  Rescue stops 1 MB short of the container's end: that last MB is
+ * atea's raw rollback copy of the running system (#627, no file system).
  *
+ * -a asks whether the container has the rollback area behind Rescue, -R
+ * makes one on a card that has none (see rescuearea() and /usr/lib/rescuearea).
  * -l lists the table, -s prints the device's size in MB, -g N makes
  * partition N reach up to the next partition after it (or the end of the
  * card), for setup -H (spec O.7).  -n sectors: as if the device had that
@@ -154,6 +157,49 @@ static unsigned long sizearg(char *sz, unsigned long type, unsigned long room)
 	return size;
 }
 
+/* -a: is there a rollback area (#627) behind Rescue, the last subpartition
+ * of the container?  Exit 0 yes, 1 no.  -R: make one on a card that has
+ * none, by cutting 1 MB off the end of Rescue's table entry (a single
+ * 512 byte write of the container's table).  The file system on Rescue
+ * still believes it is the old size: the caller saves its files, restarts
+ * (the kernel reads the table at start) and makes it again (rescuearea). */
+static int rescuearea(int fd, int shrink)
+{
+	unsigned char t[SECTOR], *pe, *d;
+	unsigned long at, end, dend;
+	int i;
+
+	for (i = 0; i < NR_PARTITIONS; i++) {
+		pe = mbr + PART_TABLE_OFF + 16 * i;
+		if (pe[4] != MINIX_PART) continue;
+		at = get32(pe + 8);
+		end = at + get32(pe + 12);
+		if (bread(fd, at, t, 1) != 0 || t[510] != 0x55 || t[511] != 0xAA
+		    || t[PART_TABLE_OFF + 4] != SWAP_PART)
+			continue;
+		d = t + PART_TABLE_OFF + 16 * 3;
+		if (d[4] != MINIX_PART) die("no Rescue in the swap container");
+		dend = get32(d + 8) + get32(d + 12);
+		if (dend > end) die("Rescue lies outside its container");
+		if (end - dend >= 16) {
+			printf("rollback area: %lu sectors behind Rescue\n",
+			       end - dend);
+			return 0;
+		}
+		if (!shrink) return 1;
+		if (get32(d + 12) < 8 * MB) die("Rescue is too small to cut");
+		put32(d + 12, get32(d + 12) - MB);
+		if (bwrite(fd, at, t, 1) != 0)
+			die("cannot write the subpartition table");
+		sync();
+		printf("Rescue is now %lu MB: restart, then make its file system again\n",
+		       get32(d + 12) / 2048);
+		return 0;
+	}
+	die("no swap container");
+	return 1;
+}
+
 int main(int argc, char **argv)
 {
 	struct part_range geom;
@@ -161,7 +207,7 @@ int main(int argc, char **argv)
 	unsigned long nsub, resc = 0, swap1 = 0, rescmb = 0;
 	unsigned char *pe;
 	char *dev, *arg, *colon, *at;
-	int fd, i, a, lflag = 0, sflag = 0, grow = 0, slot;
+	int fd, i, a, lflag = 0, sflag = 0, grow = 0, slot, aflag = 0, rflag = 0;
 
 	prog = argv[0];
 	for (;;) {
@@ -178,24 +224,30 @@ int main(int argc, char **argv)
 			argv += 2; argc -= 2;
 		} else if (argc > 1 && strcmp(argv[1], "-l") == 0) {
 			lflag = 1; argv++; argc--;
+		} else if (argc > 1 && strcmp(argv[1], "-a") == 0) {
+			aflag = 1; argv++; argc--;
+		} else if (argc > 1 && strcmp(argv[1], "-R") == 0) {
+			rflag = 1; argv++; argc--;
 		} else if (argc > 1 && strcmp(argv[1], "-s") == 0) {
 			sflag = 1; argv++; argc--;
 		} else break;
 	}
-	if (argc < 2 || (!lflag && !sflag && !grow && argc < 3)) {
+	if (argc < 2 || (!lflag && !sflag && !aflag && !rflag && !grow && argc < 3)) {
 		fprintf(stderr, "Usage: %s [-n sectors] device type[/4]:MB|N%%|*[@end] ...\n"
 				"       %s -l device\n"
 				"       %s -s device\n"
+				"       %s -a device | -R device\n"
 				"       %s [-n sectors] -g N device\n",
-				prog, prog, prog, prog);
+				prog, prog, prog, prog, prog);
 		return 1;
 	}
 	dev = argv[1];
-	if ((fd = open(dev, (lflag || sflag || fake) ? O_RDONLY : O_RDWR)) < 0)
+	if ((fd = open(dev, (lflag || sflag || aflag || fake) ? O_RDONLY : O_RDWR)) < 0)
 		die("cannot open device");
 	if (read(fd, (char *) mbr, SECTOR) != SECTOR) die("cannot read MBR");
 	if (mbr[510] != 0x55 || mbr[511] != 0xAA) die("no partition table");
 	if (lflag) { list(); listsubs(fd); return 0; }
+	if (aflag || rflag) return rescuearea(fd, rflag);
 
 	if (!fake && ioctl(fd, DIOCGETPS, &geom) < 0)
 		die("cannot get device size");
@@ -286,8 +338,10 @@ int main(int argc, char **argv)
 						start + ALIGN + i * SUB_STEP,
 						SWAP_SECS);
 			if (nsub != 0 && resc != 0)	/* hd3d: Rescue */
+				/* the last MB of the container is atea's raw
+				 * rollback area (#627), not Rescue's */
 				entry(sub + PART_TABLE_OFF + 16 * 3, MINIX_PART,
-					start + size - resc, resc);
+					start + size - resc, resc - MB);
 			swap1 = resc = 0;
 			if (nsub != 0) sub_at = start;
 		}

@@ -10,7 +10,7 @@
 #define SYS	0x08004000u
 #define SYSEND	0x0802B000u
 
-static gz_u8 fl[FSIZE], card[(64 + 64) * 512], keys[1][32];
+static gz_u8 fl[FSIZE], card[4096 * 512], keys[1][32];
 static unsigned long ops, cutat;
 static gz_u32 bkp;
 static int cutnow, fails, checks, asked_ans, lastsay;
@@ -131,7 +131,7 @@ static void mkcard(const gz_u8 *f, long n, int pend)
 
 		e[4] = 0x81;
 		le(e + 8, 4);
-		le(e + 12, 200);
+		le(e + 12, 3000);	/* room behind the swap for the rollback copy */
 		s[510] = 0x55; s[511] = 0xAA;
 		s[446 + 4] = 0x82;
 		le(s + 446 + 8, 8);
@@ -259,6 +259,59 @@ int main(int argc, char **argv)
 				}
 			}
 		}
+	}
+
+	if (container) {
+		/* the rollback copy (#627): the running image is saved before
+		 * an install, a start that never commits goes back to it, and
+		 * a dead image comes back from it without a staged file */
+		static gz_u8 old[FSIZE];
+		gz_u32 il = SYSEND - SYS;
+
+		while (il >= 4096 && fl[SYS - FBASE + il - 1] == 0xFF) il -= 4096;
+		oldimage(3);
+		memcpy(old, fl, sizeof fl);
+		mkcard(f, n, 1);
+		bkp = ATEA_BKP_MAGIC | ATEA_BKP_PEND; cutat = 0; cutnow = 0; ops = 0;
+		r = atea_step(&hw, SYS, SYSEND, (const gz_u8 (*)[32])keys, 1, "flipper-f7");
+		ok(r == ATEA_DONE, "install over a good image", 0);
+		ok(memcmp(card + 108 * 512, "GZBACK1", 8) == 0, "rollback header", 0);
+		ok(memcmp(card + 109 * 512, old + SYS - FBASE, 20000) == 0,
+		   "rollback copy is the old image", 0);
+		ok(memcmp(fl + SYS - FBASE, old + SYS - FBASE, 20000) != 0,
+		   "new image installed", 0);
+		/* the new system never commits: three failed starts, then back */
+		for (k = 0; k < 4; k++) {
+			r = atea_step(&hw, SYS, SYSEND, (const gz_u8 (*)[32])keys, 1,
+				      "flipper-f7");
+			if (r != ATEA_BOOT) break;
+		}
+		ok(k == 3 && r == ATEA_DONE, "back after three failed starts", k);
+		ok(memcmp(fl + SYS - FBASE, old + SYS - FBASE, 20000) == 0,
+		   "old image is back", 0);
+		ok(!(bkp & ATEA_BKP_ARMED), "trial over", 0);
+		/* a dead image and nothing staged: from the copy, with cuts */
+		for (k = 1; k < 400; k += 7) {
+			memset(fl, 0xFF, sizeof fl);
+			memset(card + 8 * 512, 0, 512);	/* no staged file */
+			cutat = k; cutnow = 0; ops = 0; tries = 0; bkp = 0;
+			for (;;) {
+				r = atea_step(&hw, SYS, SYSEND,
+					      (const gz_u8 (*)[32])keys, 1, "flipper-f7");
+				if (!cutnow) break;
+				cutnow = 0; cutat = 0; ops = 0;
+				if (++tries > 3) break;
+			}
+			ok(r == ATEA_DONE, "dead image restored", k);
+			ok(memcmp(fl + SYS - FBASE, old + SYS - FBASE, il) == 0,
+			   "restored image equals", k);
+		}
+		/* a damaged copy is not used */
+		memset(fl, 0xFF, sizeof fl);
+		card[110 * 512] ^= 1;
+		cutat = 0; bkp = 0;
+		r = atea_step(&hw, SYS, SYSEND, (const gz_u8 (*)[32])keys, 1, "flipper-f7");
+		ok(r == ATEA_STOP, "damaged copy refused", 0);
 	}
 	printf("ateatest: %d checks, %d failures, %lu operations in a clean install\n",
 	       checks, fails, nops);
