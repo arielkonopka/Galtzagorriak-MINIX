@@ -7,7 +7,7 @@ the bottom. Long Back always ends the app.
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
-    pkg install /lib/pkg/utils_1.0.tar     # Clock, Dice, Passport
+    pkg install /lib/pkg/utils_1.1.tar     # Clock, Dice, Passport
     pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
@@ -84,9 +84,35 @@ equally likely.
 
 ## Passport
 
-Who this Flipper is: the name (the host name, `/etc/hostname.file`), the system and its release,
-how long it has been on, and the battery charge. Stock's passport shows its dolphin's mood and
-level; there is no dolphin on MINIX. OK on **Refresh** reads the values again.
+Open it for the first time and a small **galtzagorri** is born. The first screen is nearly empty:
+a dot. If you were curious enough to open it, you keep it: there is no way to hand it back.
+
+It needs three things. **Water** (Give water, 10 days at most without), **food** (Give food, 20
+days; beans first, then lentils, chickpeas, peas, carrots, mushrooms, apples and hazelnuts as it
+grows; each galtzagorri has a favourite that gives it a little extra) and **work** (Work, 2 days
+at birth, up to 7 days when it is old; it grows hardier, a day more for every 20 days of life).
+The screen shows how long each need can still wait. **Work** offers three jobs: knitting a scarf
+for the Flipper, polishing the buttons and so on; pick one and the pet works for the minutes shown.
+Back stops it; stopped after half the time still counts for half. The jobs are lines in
+`/usr/share/pet/tasks` (one per line, tab separated: id, kind, minutes, needs, flags, title), so an
+update can bring more. **Dress** lets it wear what it has earned: a hat on day 3, a scarf on day 7,
+boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **picking at its own
+toy lock** (16 silly words, nothing to do with the real root account: `pwdauth`, spec R3.3, would
+refuse a mere pet anyway); open it and **Relock** hides a new word to try again.
+
+**Using the Flipper counts as work.** Every minute the screen is on pushes the work clock forward
+by four minutes, up to eight hours a day, so if you use the Flipper daily the galtzagorri never needs
+a job. (Until the kernel reports the screen time in `/dev/power`, each time you open Passport
+counts as five minutes.)
+
+Nothing runs while Passport is closed: the pet's state is a few timestamps in `/home/flipper/.pet`
+compared with the clock when you open it, so it costs no memory, and it is written only when you do
+something. **Set the clock first** (Settings): without it the pet cannot be born. If it goes past a
+limit it dies, and only a **hard reset** brings it back (a factory reset, or deleting
+`/home/flipper/.pet` yourself). *Zer moduz, txiki?* The old Passport lines (name, system, how long
+it has been on, battery) are under **Info**.
+
+Install the package again (`utils_1.1.tar`) to get the pet and its job list.
 
 ## U2F
 
