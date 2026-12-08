@@ -9,4 +9,5 @@ _f_print(va_list *ap, int flags, char *s, char c, int precision)
 {
 	fprintf(stderr,"cannot print floating point\n");
 	exit(EXIT_FAILURE);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }

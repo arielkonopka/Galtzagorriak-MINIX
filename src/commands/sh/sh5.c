@@ -151,6 +151,7 @@ readc()
 		return(0);
 	leave();
 	/* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 void

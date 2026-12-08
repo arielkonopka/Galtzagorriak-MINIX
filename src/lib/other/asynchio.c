@@ -66,6 +66,7 @@ static ssize_t operation(int op, asynchio_t *asyn, int fd, int req,
 		errno= asyn_errno;
 		return asyn_count;
 	}
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 ssize_t asyn_read(asynchio_t *asyn, int fd, void *buf, size_t len)

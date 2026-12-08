@@ -362,6 +362,7 @@ PUBLIC int do_reboot()
 
   sys_abort(reboot_flag, monitor_code);
   /* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 

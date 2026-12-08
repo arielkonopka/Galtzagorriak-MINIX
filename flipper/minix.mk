@@ -23,7 +23,9 @@ MCFLAGS	:= $(ARCH) -std=gnu89 -Os -g -fsigned-char -ffreestanding -fno-common \
 	   -D_EM_WSIZE=4 -D_EM_PSIZE=4 -D_EM_LSIZE=4 -D__minix=1 \
 	   -Wall -Wno-parentheses -Wno-unused -Wno-implicit-int \
 	   -Wno-missing-braces -Wno-char-subscripts -Wno-pointer-sign \
-	   -Wno-old-style-definition -Wno-return-type -Wno-dangling-else \
+	   -Wno-old-style-definition -Wno-dangling-else \
+	   -Werror=return-type -Werror=pointer-compare -Werror=address \
+	   -Werror=implicit-function-declaration \
 	   -Wno-format -Wno-uninitialized -Wno-maybe-uninitialized \
 	   -Wno-stringop-overflow	# FS passes "." for char[NAME_MAX]; reads stop at NUL
 MCFLAGS	+= $(if $(LATTRACE),-DLATTRACE=1)
@@ -1394,7 +1396,7 @@ $(foreach p,$(NATPROGS),$(eval OBJS_$(p) = $(MB)/cmd/nat/$(p)/$(p).o \
 # ~300 B.  Unused rodata then stays in flash, not RAM.
 WINAPPS	:= remind alarm usbremote
 WIN_CFLAGS = $(APP_CFLAGS) -fno-data-sections -fno-merge-constants \
-	-I$(GM_DIR) -Iapps/native -I$(HID_DIR)
+	-I$(GM_DIR) -Iapps/native -I$(HID_DIR) -I$(GALTZ_DIR)
 $(MB)/cmd/win/%.o: apps/%.c $(GM_DIR)/gm.h $(APP_DIR)/include/app.h \
 		apps/native/nat.h
 	@mkdir -p $(dir $@)
@@ -1409,6 +1411,11 @@ $(MB)/cmd/win/lib/hid.o: $(HID_DIR)/hid.c $(HID_DIR)/libhid.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
 $(MB)/cmd/win/lib/nat_core.o: apps/native/nat_core.c apps/native/nat.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+# The galtzagorri's rules (Passport, docs/spec/galtzagorri-pet.md).
+GALTZ_DIR := $(MROOT)/src/lib/galtz
+$(MB)/cmd/win/lib/galtzcore.o: $(GALTZ_DIR)/galtzcore.c $(GALTZ_DIR)/galtzcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
 WIN_LIB	:= $(GM_WIN_O) $(addprefix $(MB)/cmd/win/lib/,nat_core.o tspec.o io.o tune.o)
@@ -1466,9 +1473,10 @@ CHMEM_music := 2048	# K.8: no heap, no handler, so no MM gap; the stack
 			# holds the record and event buffers and the path
 $(foreach u,clock dice passport,$(eval OBJS_$(u) = $(MB)/cmd/win/utils/$(u).o \
 	$(GM_WIN_O)))
+OBJS_passport += $(MB)/cmd/win/lib/galtzcore.o
 CHMEM_clock := 1536	# K.8: two 128 B buffers and a line on the stack
 CHMEM_dice := 1536
-CHMEM_passport := 1536	# struct utsname (~200 B) on the stack
+CHMEM_passport := 2048	# struct utsname (~200 B) on the stack, the pet (~100 B) and a task in .bss
 # U2F (issue #420): the window app on libu2f (src/lib/u2f: the messages,
 # U2FHID, the key files, P-256 from micro-ecc in uecc/, which wants C99).
 # The USB FIDO interface is not there yet: the app says so.  Package u2f.
@@ -1632,7 +1640,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.0.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.0.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.1.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
@@ -1741,14 +1749,15 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.0.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
-		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm
-	python3 -I tools/mkpkg.py -n utils -v 1.0 -o $(PKGDIR) --flash \
+$(PKGDIR)/utils_1.1.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks
+	python3 -I tools/mkpkg.py -n utils -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
-	   -D "Clock, Dice, Passport (window apps)" \
+	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
 	   /usr/bin/clock=$(MB)/bin/clock /usr/bin/dice=$(MB)/bin/dice \
-	   /usr/bin/passport=$(MB)/bin/passport
+	   /usr/bin/passport=$(MB)/bin/passport \
+	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644
 # Berry (spec 7c, issue #385): the interpreter and the example scripts,
 # each as source (for editing) and as bytecode compiled here by the host
 # tool berryc (R7c.2: the device never needs the compiler for them).
@@ -1793,7 +1802,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.41
+BASE_VER := 7.43
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
