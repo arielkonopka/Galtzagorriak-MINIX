@@ -6,4 +6,5 @@ strtod(const char *p, char **pp)
 {
 	fprintf(stderr,"cannot print floating point\n");
 	exit(EXIT_FAILURE);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }

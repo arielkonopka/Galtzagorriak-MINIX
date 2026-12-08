@@ -134,6 +134,7 @@ static int rfid_q(void)
 	if (strcmp(preset, "robust") == 0) return MDM_P4_ROBUST;
 	fprintf(stderr, "gmodem: rfid presets: fast, robust\n");
 	exit(2);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 static int rfid_send(char *name)

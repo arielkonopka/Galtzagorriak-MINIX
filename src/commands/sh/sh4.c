@@ -394,6 +394,7 @@ int quoted;
 	PUSHIO(aword, cp, nlchar);
 	onecommand();
 	exit(1);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 char *

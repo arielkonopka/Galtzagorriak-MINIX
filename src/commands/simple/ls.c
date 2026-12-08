@@ -812,6 +812,7 @@ int columnise(struct file *flist, int nplin)
 
 		filecol[i]= flist;
 	}
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 int print(struct file *flist, int nplin, int doit)
@@ -1039,4 +1040,5 @@ int main(int argc, char **argv)
 	listfiles(flist, depth,
 		(field & F_DIR) ? BOTTOM : present('R') ? FLOATING : SINKING);
 	exit(ex);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
