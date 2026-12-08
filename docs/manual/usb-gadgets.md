@@ -135,7 +135,7 @@ most 14 characters with the `.txt`, as for every file on the card).
 
 ### The app
 
-- **The list**: *Settings*, then the scripts in `/ext/badusb` (paged when there are many).
+- **The list**: *Scripts* and *Settings*. *Scripts* is the [folder picker](apps.md#the-folder-picker): it starts in `/ext/badusb` (`/home/flipper/badusb`) or the folder of the last script, and goes into any folder the app may read, so scripts copied over USB to another folder run too. Back from the question returns to the picker.
 - **OK on a script** asks first: the script, the layout, "Connect the USB cable to the target.
   Run?". OK runs it, Back does not. Nothing ever runs without this question.
 - **While it runs** the window shows the state (*Waiting for the host* until the computer has set
@@ -144,7 +144,7 @@ most 14 characters with the `.txt`, as for every file on the card).
   for, if any), *Error at line N* with the reason, or *Stopped*.
 - **Back stops the script** at once (within 100 ms): every key and mouse button is let go, so no
   key stays pressed on the computer, and the list comes back.
-- **Settings**: *Layout* (en-US, de-DE and any `.kl` file in the two layout folders) and *Default
+- **Settings**: *Layout* (the picker over the `.kl` files, starting in `/usr/share/hid/layouts`; a file in one of the two layout folders is kept by its name, any other by its path; *Layout en-US* goes back to the built-in one) and *Default
   delay* (0–1000 ms after every line). They are saved in `/etc/flipper/badusb.conf`, only when
   you change a value (an empty file means the defaults).
 
