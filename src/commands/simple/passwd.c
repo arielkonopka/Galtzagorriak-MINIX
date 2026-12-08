@@ -306,4 +306,5 @@ char *argv[];
   close(fd_tmp);
   close(fd_pwd);
   quit(0);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }

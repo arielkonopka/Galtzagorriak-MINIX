@@ -20,4 +20,5 @@ int main(int argc, char **argv)
 
 	while (write(1, yes, n) != -1) {}
 	exit(1);
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }

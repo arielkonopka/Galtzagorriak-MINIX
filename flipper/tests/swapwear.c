@@ -160,6 +160,7 @@ static int do_park(void)
 	signal(SIGUSR1, on_usr1);
 	fill_heap();
 	for (;;) pause();
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 /* Helper -T: a parked app with a 30 s timer (AC12.15). */
@@ -171,6 +172,7 @@ static int do_timer(void)
 		alarm(30);
 		pause();
 	}
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 static void test_changed(void)

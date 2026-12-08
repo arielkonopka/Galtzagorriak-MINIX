@@ -65,6 +65,7 @@ char **argv;
   }
 
   exit(cmp(fd1, fd2));
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 int cmp(fd1, fd2)

@@ -23,7 +23,9 @@ MCFLAGS	:= $(ARCH) -std=gnu89 -Os -g -fsigned-char -ffreestanding -fno-common \
 	   -D_EM_WSIZE=4 -D_EM_PSIZE=4 -D_EM_LSIZE=4 -D__minix=1 \
 	   -Wall -Wno-parentheses -Wno-unused -Wno-implicit-int \
 	   -Wno-missing-braces -Wno-char-subscripts -Wno-pointer-sign \
-	   -Wno-old-style-definition -Wno-return-type -Wno-dangling-else \
+	   -Wno-old-style-definition -Wno-dangling-else \
+	   -Werror=return-type -Werror=pointer-compare -Werror=address \
+	   -Werror=implicit-function-declaration \
 	   -Wno-format -Wno-uninitialized -Wno-maybe-uninitialized \
 	   -Wno-stringop-overflow	# FS passes "." for char[NAME_MAX]; reads stop at NUL
 MCFLAGS	+= $(if $(LATTRACE),-DLATTRACE=1)
@@ -1793,7 +1795,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.40
+BASE_VER := 7.41
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

@@ -130,6 +130,7 @@ badenv:
   printf("Bad environment setting: '%s = %s'\n", env, k_getenv(env));
   panic("", NO_NUM);
   /*NOTREACHED*/
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 #if DEBUG
