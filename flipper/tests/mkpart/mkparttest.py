@@ -70,7 +70,9 @@ def go(name, mb, spec, expect_swaps):
     check("d" in subs and subs["d"][0] == 0x81, "hd3d is the Rescue (plain MINIX)")
     if "d" in subs:
         rs = subs["d"][2]
-        check(rs == 32 * MB, "Rescue is 32 MB")
+        check(rs == 31 * MB, "Rescue is 31 MB (the last MB is atea's rollback area)")
+        check(subs["d"][1] + rs == cont[1] + cont[2] - MB,
+              "1 MB of the container is left behind Rescue")
         check(subs["d"][1] % ALIGN == 0, "Rescue starts on a 4 MiB boundary")
         check(subs["d"][1] + rs <= cont[1] + cont[2], "Rescue inside the container")
     for k in swaps:

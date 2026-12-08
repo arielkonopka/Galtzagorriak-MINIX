@@ -26,7 +26,7 @@ nothing has to be "ejected"; unplug when the copy is done.
 - One storage: **`/home/flipper`** on the SD card, the same tree as `/ext` (your apps' data,
   Sub-GHz files, Bad USB scripts, ...). Nothing outside it: not `/etc`, not `/bin`, not other
   users' homes.
-- A second storage, **Rescue** (`/rescue`, plain, 32 MB): the key backup of an encrypted
+- A second storage, **Rescue** (`/rescue`, plain, 31 MB): the key backup of an encrypted
   `/home` and what you copy there; see [Rescue and an encrypted /home](encrypted-home.md).
   With `/home` locked, only Rescue is offered.
 - Folders and plain files only. Device files and FIFOs are not shown.

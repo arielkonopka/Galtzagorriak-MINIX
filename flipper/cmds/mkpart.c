@@ -33,7 +33,8 @@
  * plain MINIX partition (81) of MB megabytes (on a 4 MiB boundary) as its
  * last subpartition, hd3d, and holds one swap subpartition fewer (three
  * of four).  The MBR has only four slots: root, /usr, this container and
- * /home.
+ * /home.  Rescue stops 1 MB short of the container's end: that last MB is
+ * atea's raw rollback copy of the running system (#627, no file system).
  *
  * -l lists the table, -s prints the device's size in MB, -g N makes
  * partition N reach up to the next partition after it (or the end of the
@@ -286,8 +287,10 @@ int main(int argc, char **argv)
 						start + ALIGN + i * SUB_STEP,
 						SWAP_SECS);
 			if (nsub != 0 && resc != 0)	/* hd3d: Rescue */
+				/* the last MB of the container is atea's raw
+				 * rollback area (#627), not Rescue's */
 				entry(sub + PART_TABLE_OFF + 16 * 3, MINIX_PART,
-					start + size - resc, resc);
+					start + size - resc, resc - MB);
 			swap1 = resc = 0;
 			if (nsub != 0) sub_at = start;
 		}
