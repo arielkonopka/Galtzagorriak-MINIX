@@ -13,7 +13,11 @@ test -f /etc/notify.conf || {
 # App settings (libapp settings_get/set): /ext/apps_data, which is
 # /home/flipper/apps_data (spec R5.3); each app makes its own directory.
 test -d /home/flipper || mkdir /home/flipper
-chmod 755 /home/flipper
+# root:gui 775, as homenew makes it (#521): mtpd runs as nobody in that
+# group and will not run on a folder its group may not write (#620; this
+# line made it 755 at every install of timed, and MTP stopped answering)
+chgrp gui /home/flipper
+chmod 775 /home/flipper
 test -d /home/flipper/apps_data || mkdir /home/flipper/apps_data
 chmod 1777 /home/flipper/apps_data
 echo "timed: timers in /var/timers; INIT runs /usr/lib/timed (also now: kill -7 1)"
