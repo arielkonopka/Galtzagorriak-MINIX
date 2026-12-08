@@ -52,7 +52,7 @@ pkg        14080
 m2test     15360
 # #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
 # #627: progress lines in stage(): 16384 -> 16640.
-gzupdate  17024
+gzupdate  17280
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
@@ -89,6 +89,7 @@ gzupdate  17024
 # Hint lines "^/v" are 4 B longer than "^v" in total: 785152 -> 785408.
 # 2026-12-08 (#627): updask, the update question on the screen: +3.8 KB; 785408 -> 790528 (+1 KB more for gzupdate's pkgs).
 # 2026-12-08 (#627, device test): gzupdate +0.4 KB (a rolled-back update is not offered again, old staged trees are removed after commit); 793472 -> 794560.
+# 2026-12-08 (#644): gzupdate reinstalls a package built for other library ids: gzupdate +0.1 KB; 793472 -> 794816.
 # 2026-12-08 (#627, later/progress): 790528 -> 791040.
 # 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 791040 -> 793472.
-total      794560
+total      795968
