@@ -16,7 +16,7 @@ or blank held steady until the app says it is done (a second or two, a DS1996 ab
 | Row | What it does |
 |---|---|
 | Read | `ikey read`: hold a key to the contacts (10 s). When a key was read, **Use this key** opens its page. A DS1992, DS1996 or DS1971 is read with its memory. |
-| Saved | the `.ibtn` files of `/home/flipper/ibutton`, a page at a time; OK opens the key's page. |
+| Saved | the `.ibtn` files, chosen with the [folder picker](apps.md#the-folder-picker) (starts in `/home/flipper/ibutton`, goes into any folder the app may read); OK opens the key's page. |
 | Add manually | the protocol, then the key in hex, then **Next** (see below). |
 | Hookup | how to connect a key (the text above). |
 

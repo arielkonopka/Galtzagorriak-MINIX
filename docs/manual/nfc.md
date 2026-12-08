@@ -125,8 +125,10 @@ moves like Archive and the settings. One list a screen, OK opens, Back goes up:
   format, so Archive's NFC tab lists it.
 - **Detect reader** — needs `/dev/nfc` in listen mode; until the driver comes (Phase 13) the
   screen says so.
-- **Saved** — your `.nfc` files, a page at a time: OK on one shows its type, UID and how much
-  of it is known; **Delete** asks first.
+- **Saved** — your `.nfc` files, chosen with the [folder picker](apps.md#the-folder-picker) (any folder the
+  app may read, `/home/flipper/nfc` first): OK on one shows its type, UID and how much of it is
+  known; **Delete** asks first, and Back from the card returns to the picker in the same folder.
+  `nfc /path/card.nfc` from a console, or **Open** in Archive's NFC tab, goes straight to one card.
 - **Extra actions → MIFARE Classic keys** — how many keys the system and user dictionaries hold
   (*none* when a file is missing). No keys are shipped: put your own files in
   `/home/flipper/nfc/assets/`.
