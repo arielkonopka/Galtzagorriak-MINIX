@@ -2,8 +2,9 @@
  * T33a part 3).
  *
  *	gzupdate check FILE	check it as atea will; print what it updates
- *	gzupdate apply [-n] FILE	check, ask, stage it and set it pending
- *				(root; RS.10); -n: do not restart
+ *	gzupdate apply [-n|-y] FILE	check, ask, stage it and set it pending
+ *				(root; RS.10); -n: do not restart; -y: do not
+ *				ask (updask has, on the screen)
  *	gzupdate finish		first boot of the new system (rc, RS.15)
  *	gzupdate commit		the new system started (rc, RS.16)
  *
@@ -546,6 +547,131 @@ out:
 	return r;
 }
 
+/* ---- the app packages of the file (#627 part 2) ---- */
+
+/* The Package: and Version: of the CONTROL/control member of the package
+ * archive at section s (a ustar file), into name and ver; 0 or -1. */
+static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
+{
+	gz_u8 hd[GZU_SECTOR];
+	char *l, *e, *v;
+	gz_u32 off = s->off, end = s->off + s->len;
+	unsigned long size;
+	unsigned n;
+
+	name[0] = ver[0] = 0;
+	while (off + GZU_SECTOR <= end) {
+		if (rd(&fd, off, hd, GZU_SECTOR) != GZU_SECTOR || hd[0] == 0)
+			return -1;
+		off += GZU_SECTOR;
+		size = oct(hd + 124, 11);
+		if (strncmp((char *) hd, "CONTROL/control", 16) == 0) {
+			n = size < BUFSZ - 1 ? (unsigned) size : BUFSZ - 1;
+			if (rd(&fd, off, buf, n) != (long) n) return -1;
+			buf[n] = 0;
+			for (l = (char *) buf; *l; l = e + 1) {
+				e = strchr(l, '\n');
+				if (e) *e = 0;
+				if ((v = strchr(l, ':')) != NULL) {
+					*v++ = 0;
+					while (*v == ' ') v++;
+					if (strcmp(l, "Package") == 0)
+						strncat(name, v, 31);
+					else if (strcmp(l, "Version") == 0)
+						strncat(ver, v, 31);
+				}
+				if (!e) break;
+			}
+			return name[0] ? 0 : -1;
+		}
+		off += (gz_u32) ((size + GZU_SECTOR - 1) / GZU_SECTOR * GZU_SECTOR);
+	}
+	return -1;
+}
+
+/* Is name installed at version ver (its .control in pkg's database)? */
+static int pkg_have(const char *name, const char *ver)
+{
+	FILE *f;
+	char l[96];
+	int same = 0;
+
+	sprintf(path2, "/usr/var/pkg/info/%s.control", name);
+	if (!(f = fopen(path2, "r"))) return -1;	/* never installed */
+	while (fgets(l, sizeof l, f))
+		if (strncmp(l, "Version:", 8) == 0) {
+			char *v = l + 8;
+
+			while (*v == ' ') v++;
+			v[strcspn(v, "\n")] = 0;
+			same = strcmp(v, ver) == 0;
+		}
+	fclose(f);
+	return same;
+}
+
+/* The first start of an updated system: every app package the user has
+ * installed gets the version in the update file (the running system's
+ * file, CUR); packages the user never installed stay out.  The libc and
+ * the other ids of the file's flash section match the packages in it, so
+ * an update that changes them no longer needs a card rewrite.  A failed
+ * package says so and the others go on; 0 when there is nothing to do. */
+static int pkgs(void)
+{
+	char name[32], ver[32];
+	gz_u32 i;
+	struct gzu_running run;
+	const char *why;
+	off_t size;
+	int fd, out, st, bad = 0;
+	pid_t pid;
+
+	if (access(CUR, F_OK) != 0) return 0;
+	if (!buf && !(buf = malloc(BUFSZ))) return 2;
+	if ((fd = open(CUR, O_RDONLY)) < 0) return 0;
+	size = lseek(fd, (off_t) 0, SEEK_END);
+	run.board = NULL;
+	run.epoch = -1;			/* the file is the running one */
+	run.downgrade = 0;
+	run.have_rel = 0;
+	why = size > 0 ? gzu_check(rd, &fd, (gz_u32) size, keys, GZ_NKEYS, &run,
+				   &info, buf, BUFSZ) : "empty";
+	if (why) {
+		close(fd);
+		say(why);
+		return 1;
+	}
+	for (i = 0; i < info.nsect; i++) {
+		if (info.sect[i].type != GZU_PKG
+		    || pkg_ident(fd, &info.sect[i], name, ver) < 0
+		    || pkg_have(name, ver) != 0)
+			continue;		/* not ours, or up to date */
+		sprintf(path1, USRDIR "/pkg.tar");
+		if ((out = open(path1, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0
+		    || copy_out(fd, info.sect[i].off, info.sect[i].len, out,
+				NULL) < 0) {
+			if (out >= 0) close(out);
+			bad = 1;
+			continue;
+		}
+		close(out);
+		printf("gzupdate: %s %s\n", name, ver);
+		if ((pid = fork()) == 0) {
+			execl("/bin/pkg", "pkg", "install", path1, (char *) 0);
+			_exit(127);
+		}
+		st = 1;
+		if (pid > 0) (void) waitpid(pid, &st, 0);
+		if (st != 0) {
+			say("a package failed to install");
+			bad = 1;
+		}
+		unlink(path1);
+	}
+	close(fd);
+	return bad;
+}
+
 static int rm_r(const char *dir)
 {
 	pid_t pid;
@@ -577,6 +703,7 @@ static int finish(void)
 	if (access(path1, F_OK) != 0 && access(path2, F_OK) != 0) return 0;
 	printf("gzupdate: finishing the update to epoch %ld\n",
 	       (long) GZ_EPOCH);
+	(void) pkgs();		/* before the trees go: a cut runs it again */
 	if ((r = rm_r(path1)) != 0 || (r = rm_r(path2)) != 0) return r;
 	sync();
 	return 0;
@@ -654,9 +781,13 @@ int main(int argc, char **argv)
 	if (argc == 4 && strcmp(argv[1], "apply") == 0
 	    && strcmp(argv[2], "-n") == 0)
 		return apply(argv[3], 0, 0, epoch, rel);
+	/* -y: the screen (updask) has asked already */
+	if (argc == 4 && strcmp(argv[1], "apply") == 0
+	    && strcmp(argv[2], "-y") == 0)
+		return apply(argv[3], 1, 1, epoch, rel);
 #ifdef BOARD_QEMU
 usage:
 #endif
-	fprintf(stderr, "usage: gzupdate check FILE | apply [-n] FILE | finish | commit\n");
+	fprintf(stderr, "usage: gzupdate check FILE | apply [-n|-y] FILE | finish | commit\n");
 	return 2;
 }
