@@ -348,7 +348,7 @@ register struct super_block *sp; /* pointer to a superblock */
 	sp->s_ndzones = V2_NR_DZONES;
 	sp->s_nindirs = V2_INDIRECTS;
   }
-  if (sp->s_max_size < 0)		/* V3: a u32; files stay below 2 GiB */
+  if (sp->s_max_size > 0x7FFFFFFFL)	/* V3: a u32; files stay below 2 GiB */
 	sp->s_max_size = 0x7FFFFFFFL;
 
   sp->s_isearch = 0;		/* inode searches initially start at 0 */

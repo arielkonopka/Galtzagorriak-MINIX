@@ -36,7 +36,6 @@
 #include <sys/wait.h>
 #include <sys/ioctl.h>
 #include <minix/ir.h>
-#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -54,7 +53,7 @@
 #define DEV_IR	"/dev/ir"
 #define IR_FREQ	0x80000000UL		/* first word: carrier, not a time */
 #define MAXT	IRF_RAW_MAX		/* timings per frame (stock's limit) */
-#define PATHMAX	96
+#define PATHMAX	128
 
 /* The frame: t[0] the carrier word, t[1..] the timings.  4 KB of .bss:
  * the app's one big buffer (swapped out with it when idle). */
@@ -547,45 +546,6 @@ static int edit_sig(const char *path, int i, const char *nn)
 
 /* ---- Saved remotes ---- */
 
-struct dirlist { DIR *d; int pos; };
-
-/* Entry i of DIR_IR that ends in ".ir" (the name without it). */
-static int remote_item(void *ctx, int i, char *buf)
-{
-	struct dirlist *dl = ctx;
-	struct dirent *e;
-	size_t l;
-
-	if (i < dl->pos) { rewinddir(dl->d); dl->pos = 0; }
-	while ((e = readdir(dl->d)) != NULL) {
-		l = strlen(e->d_name);
-		if (l < 4 || strcmp(e->d_name + l - 3, ".ir")) continue;
-		if (dl->pos++ == i) {
-			l -= 3;
-			if (l > UI_ITEM - 1) l = UI_ITEM - 1;
-			memcpy(buf, e->d_name, l);
-			buf[l] = 0;
-			return 0;
-		}
-	}
-	return -1;
-}
-
-static int count_remotes(DIR *d)
-{
-	struct dirent *e;
-	size_t l;
-	int n = 0;
-
-	rewinddir(d);
-	while ((e = readdir(d)) != NULL) {
-		l = strlen(e->d_name);
-		if (l >= 4 && !strcmp(e->d_name + l - 3, ".ir")) n++;
-	}
-	rewinddir(d);
-	return n;
-}
-
 struct sigctx { const char *path; };
 
 static int sig_item(void *ctx, int i, char *buf)
@@ -646,26 +606,21 @@ static void remote(char *path, const char *title)
 	}
 }
 
+/* Saved remotes: the shared folder picker (#608) over any folder this app
+ * may read; a remote's buttons, then the picker again in its folder.  Back
+ * goes up a folder and, in the first one, out. */
 static void saved(void)
 {
-	struct dirlist dl;
-	char name[UI_ITEM], path[PATHMAX];
-	int n, sel = 0;
+	char path[PATHMAX], *s;
 
-	if ((dl.d = opendir(DIR_IR)) == NULL) { ui_note("no saved remotes", NULL); return; }
+	strcpy(path, DIR_IR);
 	for (;;) {
-		if ((n = count_remotes(dl.d)) == 0) { ui_note("no saved remotes", NULL); break; }
-		dl.pos = 0;
-		sel = ui_list("SAVED REMOTES", remote_item, &dl, n, sel, 0, NULL);
-		if (sel < 0) break;
-		dl.pos = 0;
-		rewinddir(dl.d);
-		if (remote_item(&dl, sel, name) < 0) continue;
-		sprintf(path, "%s/%.40s.ir", DIR_IR, name);
-		remote(path, name);
-		rewinddir(dl.d);
+		if (!ui_pick("SAVED REMOTES", path, sizeof path, ".ir", 0)) return;
+		s = strrchr(path, '/');
+		remote(path, s + 1);
+		if (s != path) *s = 0;
+		else s[1] = 0;
 	}
-	closedir(dl.d);
 }
 
 /* ---- Universal remotes ---- */

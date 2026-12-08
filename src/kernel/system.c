@@ -356,7 +356,7 @@ message *m_ptr;			/* pointer to request message */
  * bottom up were never touched.  The table goes to process PROC1.
  */
   struct kstack ks;
-  struct tasktab *ttp;
+  const struct tasktab *ttp;
   register struct proc *rp;
   reg_t *w, *end;
   phys_bytes dst;
