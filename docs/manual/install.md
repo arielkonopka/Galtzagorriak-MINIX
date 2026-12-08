@@ -459,10 +459,10 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    `0.8.2 → 0.9.0`, the first lines of the release notes (for example
    `0.9.0: alarm snooze, "Egun on!" on the welcome screen`), and `OK install  Back later`.
    Nothing is installed until you press **OK** on the Flipper. A file on its own, an MTP host or a
-   remote shell cannot start an update. **Back** means later: the Flipper does not ask about that
-   same file again (a new copy of it is asked about). A file it refuses (bad signature, older than
+   remote shell cannot start an update. **Back** means later: the Flipper asks about that
+   same file again after a day (at a start, or when the PC lets go of the cable). A file it refuses (bad signature, older than
    the running system, another board) is shown once, with the reason.
-4. After OK the Flipper prepares the update and restarts. During the restart it shows a progress
+4. After OK the Flipper prepares the update (the screen shows what it does, e.g. `Copying 40%`) and restarts. During the restart it shows a progress
    bar (about 10 seconds for a full release, less for a small one). **Do not take the battery out
    while the bar is showing.** If the power goes anyway, the next start carries on where it
    stopped.

@@ -27,7 +27,9 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <minix/fg.h>
 #include "gui.h"
@@ -73,25 +75,36 @@ static int mykey(void)
 	return 0;
 }
 
+/* .update-later: the file's key line, then the second it was put off
+ * ("later": asked again after a day) or 0 (refused, or the install
+ * failed: not asked again for this file). */
+#define DAY	86400L
+
 static int was_asked(void)
 {
-	char b[32];
-	int fd, n;
+	char b[64];
+	int fd, n, kl = (int) strlen(key);
+	time_t when;
 
 	if ((fd = open(LATER, O_RDONLY)) < 0) return 0;
 	n = read(fd, b, sizeof b - 1);
 	close(fd);
-	if (n <= 0) return 0;
+	if (n <= kl) return 0;
 	b[n] = 0;
-	return strcmp(b, key) == 0;
+	if (strncmp(b, key, kl) != 0) return 0;
+	when = (time_t) atol(b + kl);
+	return when == 0 || time((time_t *) 0) - when < DAY;
 }
 
-static void remember(void)
+static void remember(int again)
 {
 	int fd;
+	char t[16];
 
 	if ((fd = open(LATER, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
 		(void) write(fd, key, strlen(key));
+		sprintf(t, "%ld\n", again ? (long) time((time_t *) 0) : 0L); /* timecheck: ok */
+		(void) write(fd, t, strlen(t));
 		close(fd);
 	}
 }
@@ -166,13 +179,17 @@ static int ask(const char *title, const char *hint, int from)
 
 int main(void)
 {
-	int fg, ok, k, st;
+	int fg, ok, k, st, pp[2];
 	pid_t pid;
 	unsigned char under[1024];
 	int saved = 0;
 
 	if (geteuid() != 0 || !find() || mykey() < 0 || was_asked()) return 0;
 	ok = check() == 0;
+	if (!ok && strstr(line[0], "already installed")) {
+		unlink(path);		/* the update came: the file goes (#627) */
+		return 0;
+	}
 	if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
 	if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
 		close(fg);
@@ -182,22 +199,50 @@ int main(void)
 	if (gui_open() == 0) {
 		if (!ok) {
 			/* "gzupdate: why": one line, shown once */
-			remember();
+			remember(0);
 			ask("Update refused", "OK", 0);
 		} else if (ask("System update", "OK:install  Back:later", 1)
 			   == KEY_OK) {
 			nline = 0;
 			strcpy(line[nline++], "Installing, restarting...");
 			show("System update", "", 0);
+			if (pipe(pp) < 0) pp[0] = pp[1] = -1;
 			if ((pid = fork()) == 0) {
+				if (pp[0] >= 0) {
+					close(pp[0]);
+					dup2(pp[1], 1);
+					close(pp[1]);
+				}
 				execl("/bin/gzupdate", "gzupdate", "apply",
 				      "-y", path, (char *) 0);
 				_exit(127);
 			}
 			st = 1;
+			if (pp[1] >= 0) close(pp[1]);
+			/* each line gzupdate prints ("gzupdate: Copying 40%")
+			 * is the screen's text; read to the end (SIGPIPE) */
+			if (pp[0] >= 0) {
+				char ch, ln[LW + 1];
+				int ll = 0;
+
+				while (read(pp[0], &ch, 1) == 1) {
+					if (ch != '\n') {
+						if (ll < LW) ln[ll++] = ch;
+						continue;
+					}
+					ln[ll] = 0;
+					ll = 0;
+					nline = 0;
+					strcpy(line[nline++],
+					       strncmp(ln, "gzupdate: ", 10) == 0
+					       ? ln + 10 : ln);
+					show("System update", "", 0);
+				}
+				close(pp[0]);
+			}
 			if (pid > 0) (void) waitpid(pid, &st, 0);
 			if (st != 0) {
-				remember();
+				remember(0);
 				nline = 0;
 				strcpy(line[nline++], "The update failed.");
 				strcpy(line[nline++], "gzupdate apply has");
@@ -205,7 +250,7 @@ int main(void)
 				(void) ask("System update", "OK", 0);
 			}
 		} else {
-			remember();
+			remember(1);	/* later: asked again after a day */
 		}
 		gui_close();
 	}
