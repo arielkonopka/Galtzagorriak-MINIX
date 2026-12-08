@@ -281,7 +281,7 @@ static int put(int fd, unsigned long addr, unsigned long size)
 	int n, i, mem, pass;
 
 	for (pass = 0; pass < 2; pass++) {
-		if (fd >= 0 && lseek(fd, (off_t) 0, SEEK_SET) < 0) return 1;
+		if (fd >= 0 && lseek(fd, (off_t) 0, SEEK_SET) == (off_t) -1) return 1;
 		if (pass == 1 && ((mem = open("/dev/mem", O_RDONLY)) < 0
 		    || lseek(mem, (off_t) addr, SEEK_SET) == (off_t) -1)) {
 			fprintf(stderr, "radio: /dev/mem: %s\n", strerror(errno));
