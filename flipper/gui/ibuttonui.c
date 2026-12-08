@@ -37,7 +37,6 @@
 #define HOME	"/home/flipper"
 #define DIRIB	HOME "/ibutton"
 #define PATHMAX	128
-#define PAGE	8
 #define NAMEMAX	24
 #define KEYMAX	16			/* hex digits: Dallas 16, Cyfral 4, Metakom 8 */
 
@@ -59,7 +58,8 @@ static char name[NAMEMAX + 1] = "Key";
 static char key[KEYMAX + 1];		/* the current key, hex */
 static int type;			/* index in types[] */
 static char tmpf[] = TMPF;
-static int lfirst;
+static char *evp;			/* the event buffer, for the picker */
+static int evn;
 static char nfrom = 'm';		/* the note window's parent */
 static char top = 'm';			/* m l f k(ey) a(dd) r(un) n(ote) */
 static char from = 'm';			/* the run window's parent */
@@ -70,13 +70,6 @@ static const char *base(const char *p)
 	const char *s = strrchr(p, '/');
 
 	return s ? s + 1 : p;
-}
-
-static int ends(const char *s, const char *ext)
-{
-	size_t a = strlen(s), b = strlen(ext);
-
-	return a > b && strcmp(s + a - b, ext) == 0;
 }
 
 static int hexval(int c)
@@ -97,26 +90,6 @@ static int hexok(const char *s, int n)
 static void upper(char *s)
 {
 	for (; *s; s++) if (*s >= 'a' && *s <= 'f') *s -= 'a' - 'A';
-}
-
-static int entry(int i, char *out)
-{
-	DIR *d;
-	struct dirent *e;
-	int n = 0;
-
-	if ((d = opendir(DIRIB)) == NULL) return i < 0 ? 0 : -1;
-	while ((e = readdir(d)) != NULL) {
-		if (e->d_name[0] == '.' || !ends(e->d_name, ".ibtn")) continue;
-		if (n++ == i) {
-			strncpy(out, e->d_name, PATHMAX - 1);
-			out[PATHMAX - 1] = 0;
-			closedir(d);
-			return 0;
-		}
-	}
-	closedir(d);
-	return i < 0 ? n : -1;
 }
 
 /* The hex digits after "Tag: " into key (spaces dropped). */
@@ -202,36 +175,38 @@ static void live(void)
 	if (top == 'r') w_run();
 }
 
-static void w_list(int first)
-{
-	char k[6], nm[PATHMAX], lab[34];
-	int n = entry(-1, NULL), i;
+static int saved(void);
+static void w_key(void);
 
-	if (first < 0 || first >= n) first = 0;
-	lfirst = first;
-	top = 'l';
-	if (n == 0) {
-		gm_win("list", "list", "Saved", 0, 0);
-		gm_line("No .ibtn files in");
-		gm_line(DIRIB);
-		gm_show();
+/* Saved: the shared picker (#608), in the folder of the key just left, else
+ * DIRIB; it goes into any folder this app may read. */
+static void w_saved(void)
+{
+	char p[PATHMAX], *s;
+	int r;
+
+	mkdir(HOME, 0755);
+	mkdir(DIRIB, 0755);
+	strcpy(p, DIRIB);
+	if (saved() && (s = strrchr(file, '/')) != NULL && s != file) {
+		strcpy(p, file);
+		p[s - file] = 0;
+	}
+	file[0] = 0;
+	r = gm_pick(evp, evn, p, sizeof p, "Saved", ".ibtn", GM_PICK_FILE);
+	if (r < 0) {
+		run_stop(&run);
+		exit(0);
+	}
+	if (r == 0) {
+		w_main();
 		return;
 	}
-	gm_win("list", "list", "Saved", n, first);
-	for (i = first; i < first + PAGE && i < n; i++) {
-		if (entry(i, nm) < 0) break;
-		k[0] = 'f';
-		k[1] = (char) ('0' + i / 1000 % 10);
-		k[2] = (char) ('0' + i / 100 % 10);
-		k[3] = (char) ('0' + i / 10 % 10);
-		k[4] = (char) ('0' + i % 10);
-		k[5] = 0;
-		strncpy(lab, nm, sizeof lab - 1);
-		lab[sizeof lab - 1] = 0;
-		if (ends(lab, ".ibtn")) lab[strlen(lab) - 5] = 0;
-		gm_item(k, lab, "");
-	}
-	gm_show();
+	strcpy(file, p);
+	if (load() < 0) {
+		file[0] = 0;
+		w_note("Saved", "Not an iButton key file", NULL);
+	} else w_key();
 }
 
 static int saved(void)
@@ -332,7 +307,6 @@ static void w_add(void)
 static void redraw(void)
 {
 	switch (top) {
-	case 'l': w_list(lfirst); break;
 	case 'k': w_key(); break;
 	case 'a': w_add(); break;
 	case 'h': w_hook(); break;
@@ -486,7 +460,7 @@ static void ok(const char *win, const char *k)
 			mkdir(HOME, 0755);
 			mkdir(DIRIB, 0755);
 			start("Read", av_read);
-		} else if (!strcmp(k, "saved")) w_list(0);
+		} else if (!strcmp(k, "saved")) w_saved();
 		else if (!strcmp(k, "hook")) w_hook();
 		else if (!strcmp(k, "add")) {
 			file[0] = 0;
@@ -494,18 +468,6 @@ static void ok(const char *win, const char *k)
 			key[0] = 0;
 			w_add();
 		} else gm_busy(0);
-	} else if (!strcmp(win, "list") && k[0] == 'f') {
-		char nm[PATHMAX];
-
-		if (entry(atoi(k + 1), nm) < 0
-		    || strlen(DIRIB) + strlen(nm) + 2 > PATHMAX) {
-			w_list(lfirst);
-			return;
-		}
-		strcpy(file, DIRIB "/");
-		strcat(file, nm);
-		if (load() < 0) w_note(nm, "Not an iButton key file", NULL);
-		else w_key();
 	} else if (!strcmp(win, "add") && !strcmp(k, "ok")) {
 		const char *bad = complete();
 
@@ -566,8 +528,7 @@ static void ok(const char *win, const char *k)
 		} else gm_busy(0);
 	} else if (!strcmp(win, "delq") && !strcmp(k, "yes")) {
 		(void) unlink(file);
-		file[0] = 0;
-		w_list(lfirst);
+		w_saved();
 	} else if (!strcmp(win, "run") && !strcmp(k, "keep")) keep();
 	else gm_busy(0);
 }
@@ -578,7 +539,10 @@ static void back(const char *win)
 	if (!strcmp(win, "run")) {
 		run_stop(&run);
 		top = from;
-	} else if (!strcmp(win, "key")) top = saved() ? 'l' : 'm';
+	} else if (!strcmp(win, "key")) {
+		top = 'm';
+		if (saved()) w_saved();
+	}
 	else if (!strcmp(win, "delq") || !strcmp(win, "wtq")) top = 'k';
 	else top = 'm';
 }
@@ -592,6 +556,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	run.fd = -1;
+	evp = ev;
+	evn = sizeof ev;
 	if (argc > 1 && strlen(argv[1]) < PATHMAX) {	/* Archive's Open */
 		strcpy(file, argv[1]);
 		if (load() < 0) w_note(base(file), "Not an iButton key file", NULL);
@@ -602,11 +568,7 @@ int main(int argc, char **argv)
 		case GM_OK: if (f[1] && f[2]) ok(f[1], f[2]); break;
 		case GM_SUBMIT: values(f); break;
 		case GM_BACK: if (f[1]) back(f[1]); break;
-		case GM_PAGE:
-			if (f[1] && f[2] && !strcmp(f[1], "list"))
-				w_list(atoi(f[2]));
-			else redraw();
-			break;
+		case GM_PAGE: redraw(); break;
 		case GM_REDRAW: redraw(); break;
 		case GM_CLOSE: run_stop(&run); return 0;
 		}

@@ -61,7 +61,6 @@
 #define NFCDIR	HOME "/nfc"
 #define DEV_NFC	"/dev/nfc"
 #define PATHMAX	128
-#define PAGE	8
 #define NAMEMAX	24
 #define AID_EXAMPLE	"/usr/share/nfc/aid_scan.nfc"	/* base package */
 #define T4NOTE	48
@@ -81,7 +80,6 @@ static aid_scan_t *scan;		/* the last scan (malloc'd) */
 static const char *scandict;		/* the dictionary it used */
 static char file[PATHMAX];		/* the saved file shown */
 static char top;			/* window on top: m r s f c n x k a */
-static int lfirst;
 static char wnote;			/* the note on top: 1 a write result, 2 from Write settings */
 /* Add manually */
 static int add_type;			/* 0 Classic 1K, 1 NTAG215 */
@@ -242,13 +240,6 @@ static int unhex(const char *s, uint8_t *out, int max)
 		out[n++] = (uint8_t) v;
 	}
 	return *s ? -1 : n;
-}
-
-static int ends(const char *s, const char *ext)
-{
-	size_t l = strlen(s), e = strlen(ext);
-
-	return l > e && strcmp(s + l - e, ext) == 0;
 }
 
 static const char *base(const char *p)
@@ -842,49 +833,32 @@ static void w_read(void)
 	w_card();
 }
 
-static int entry(int i, char *out)	/* the i-th .nfc file, or the count */
-{
-	DIR *d;
-	struct dirent *e;
-	int n = 0;
+static void w_file(void);
+static void w_main(void);
 
-	if ((d = opendir(NFCDIR)) == NULL) return i < 0 ? 0 : -1;
-	while ((e = readdir(d)) != NULL) {
-		if (e->d_name[0] == '.' || !ends(e->d_name, ".nfc")) continue;
-		if (n++ == i) {
-			strncpy(out, e->d_name, PATHMAX - 1);
-			out[PATHMAX - 1] = 0;
-			closedir(d);
-			return 0;
-		}
+/* Saved: the shared picker (#608), in the folder of the card just left,
+ * else NFCDIR; it goes into any folder this app may read. */
+static void w_saved(void)
+{
+	char p[PATHMAX], *s;
+	int r;
+
+	mkdir(HOME, 0755);
+	mkdir(NFCDIR, 0755);
+	strcpy(p, NFCDIR);
+	if (file[0] && (s = strrchr(file, '/')) != NULL && s != file) {
+		strcpy(p, file);
+		p[s - file] = 0;
 	}
-	closedir(d);
-	return i < 0 ? n : -1;
-}
-
-static void w_saved(int first)
-{
-	char key[6], name[PATHMAX];
-	int n = entry(-1, NULL), i;
-
-	if (first < 0 || first >= n) first = 0;
-	lfirst = first;
-	top = 's';
-	if (n == 0) {
-		gm_win("saved", "list", "Saved", 0, 0);
-		gm_line("No saved cards");
-		gm_show();
+	file[0] = 0;
+	r = gm_pick(evp, EVSIZE, p, sizeof p, "Saved", ".nfc", GM_PICK_FILE);
+	if (r < 0) exit(0);
+	if (r == 0) {
+		w_main();
 		return;
 	}
-	gm_win("saved", "list", "Saved", n, first);
-	for (i = first; i < first + PAGE && i < n; i++) {
-		if (entry(i, name) < 0) break;
-		sprintf(key, "f%04d", i % 10000);
-		name[strlen(name) - 4] = 0;	/* without .nfc */
-		name[30] = 0;
-		gm_item(key, name, "");
-	}
-	gm_show();
+	strcpy(file, p);
+	w_file();
 }
 
 static void w_file(void)
@@ -1106,7 +1080,6 @@ static void w_add(void)
 static void redraw(void)
 {
 	switch (top) {
-	case 's': w_saved(lfirst); break;
 	case 'f': case 'c': w_file(); break;
 	case 'x': w_extra(); break;
 	case 'w': w_wset(); break;
@@ -1132,7 +1105,7 @@ static void ok(const char *win, const char *key)
 		else if (!strcmp(key, "detect"))
 			w_note("Detect reader", "Needs /dev/nfc to listen",
 			       "(the driver, Phase 13)");
-		else if (!strcmp(key, "saved")) w_saved(0);
+		else if (!strcmp(key, "saved")) w_saved();
 		else if (!strcmp(key, "extra")) w_extra();
 		else if (!strcmp(key, "add")) w_add();
 		else if (!strcmp(key, "scan")) w_scanrun();
@@ -1145,14 +1118,6 @@ static void ok(const char *win, const char *key)
 		card_name(name);
 		if (do_save(name, p) == 0) w_note("Saved", base(p), NULL);
 		else w_note("Save", "Cannot save in", NFCDIR);
-	} else if (!strcmp(win, "saved") && key[0] == 'f') {
-		if (entry(atoi(key + 1), name) < 0
-		    || strlen(NFCDIR) + 2 + strlen(name) > PATHMAX) {
-			w_saved(lfirst);
-			return;
-		}
-		sprintf(file, "%s/%s", NFCDIR, name);
-		w_file();
 	} else if (!strcmp(win, "file") && !strcmp(key, "wr")) w_wconfirm();
 	else if (!strcmp(win, "wrq") && !strcmp(key, "yes")) {
 		char *l1, *l2;
@@ -1207,7 +1172,7 @@ static void ok(const char *win, const char *key)
 	else if (!strcmp(win, "file") && !strcmp(key, "del")) w_confirm();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
-		w_saved(lfirst);
+		w_saved();
 	} else if (!strcmp(win, "extra") && !strcmp(key, "keys")) w_keys();
 	else if (!strcmp(win, "add") && !strcmp(key, "make")) {
 		if (make_card() < 0) {
@@ -1253,7 +1218,10 @@ static void submit(char **f)
 static void back(const char *win)
 {
 	if (!strcmp(win, "card")) { card_free(); top = 'm'; }
-	else if (!strcmp(win, "file")) top = 's';
+	else if (!strcmp(win, "file")) {
+		top = 'm';
+		if (file[0]) w_saved();
+	}
 	else if (!strcmp(win, "delq")) top = 'f';
 	else if (!strcmp(win, "keys") || !strcmp(win, "wset")) top = 'x';
 	else if (!strcmp(win, "wrq")) top = 'f';
@@ -1497,8 +1465,8 @@ int main(int argc, char **argv)
 		return cli_scan(argc > a ? argv[a] : scan_dict());
 	}
 	if (argc > 1 && !strcmp(argv[1], "-L")) loopback = 1;
-	else if (argc > 1) {
-		fprintf(stderr, "Usage: nfc [-L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | -P | scan [-L] [DICT]]\n");
+	else if (argc > 1 && argv[1][0] != '/') {
+		fprintf(stderr, "Usage: nfc [FILE | -L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | -P | scan [-L] [DICT]]\n");
 		return 2;
 	}
 	nfc_open();
@@ -1507,13 +1475,15 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	evp = ev;
-	w_main();
+	if (argc > 1 && argv[1][0] == '/' && strlen(argv[1]) < PATHMAX) {
+		strcpy(file, argv[1]);		/* Archive's Open */
+		w_file();
+	} else w_main();
 	for (;;) {
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
 		case GM_OK: ok(f[1], f[2]); break;
 		case GM_SUBMIT: submit(f); break;
 		case GM_BACK: back(f[1]); break;
-		case GM_PAGE: if (top == 's') w_saved(atoi(f[2])); break;
 		case GM_REDRAW: redraw(); break;
 		case GM_CLOSE: return 0;
 		}

@@ -1,13 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * badusb-gui - Bad USB, the window app (spec R11.3.4, K.8).
  *
- *	list	Settings, then the scripts in /ext/badusb (/home/flipper/
- *		badusb on MINIX), the .txt files, paged (ROWS=N)
+ *	list	Scripts (the shared picker of libgm, #608: any folder this
+ *		app may read, the .txt files; it starts in /home/flipper/
+ *		badusb) and Settings
  *	conf	a confirm window: the script, the layout, "Connect the USB
  *		cable to the target. Run?"; nothing runs without it
  *	run	a text window: the state (waiting for the host, running,
  *		press OK, done, error at line N, stopped) and "Line n / total"
- *	set	Layout (en-US and the .kl files), Default delay; saved in
+ *	set	Layout (the picker over the .kl files; en-US is built in),
+ *		Default delay; saved in
  *		/etc/flipper/badusb.conf only when a value changed (K.7)
  *
  * The script runs in the badusb command, a child with its progress
@@ -19,7 +21,7 @@
  *
  * The launcher starts it as the user badusb (group usb: the HID device
  * files), "Bad USB:badusb:@usb:=/usr/bin/badusb-gui" in /etc/apps.  No
- * stdio, no malloc, no opendir() (the directory is read in 16 B entries),
+ * stdio, no malloc, no opendir() (libgm reads the directory entries),
  * no signal handler: no MM gap (K.8).
  */
 #include <sys/types.h>
@@ -45,21 +47,21 @@
 #define CONF	"/etc/flipper/badusb.conf"
 #define BADUSB	"/usr/bin/badusb"
 #define NAMEMAX	60				/* V3 entries (spec O.4) */
-#define PAGE	16				/* rows of a list window */
+#define GM_EVSIZE 128				/* main's event buffer */
 #define MAXDELAY 1000				/* the Default delay row, ms */
 #define SHOW_MS	250				/* "Line n" at most this often */
 #define TERM_MS	500				/* SIGTERM -> SIGKILL */
-#define OPTS	128				/* the layout options */
+#define PATHMAX	128				/* a script's or layout's path */
 
 enum { W_LIST, W_CONF, W_RUN, W_SET };
 enum { S_HOST, S_RUN, S_WAIT, S_DONE, S_ERROR, S_STOP };
 
 static struct {
-	char script[NAMEMAX + 1];	/* the chosen one */
-	char layout[HID_KL_NAME + 1];	/* settings: "" = en-US */
+	char script[PATHMAX];		/* the chosen one: its path */
+	char layout[PATHMAX];		/* settings: "" = en-US; a name or a path */
+	char *ev;			/* main's event buffer, for the picker */
 	short delay;
 	char cur;			/* W_*: the window the desktop shows */
-	short first;			/* the list's first row on the page */
 	/* the run */
 	pid_t pid;			/* 0: none */
 	int pfd, ifd;			/* its progress (read), its stdin */
@@ -90,49 +92,11 @@ static char *num(char *t, long v)		/* t[12] */
 	return p;
 }
 
-/* ---- directories, read as raw entries (no opendir: its 1 KB malloc) ---- */
-
-/* The n-th file (from 0) in dir whose name ends in ext, into name, or the
- * count of them when n < 0.  The count, 1 found, 0 not found, -1 no dir.
- * Entries are 16 B (V1/V2: 2-byte inode, 14 characters) or 64 B (a MINIX
- * V3 /home: 4-byte inode, 60 characters, spec O.4), told apart as libc's
- * readdir does: the first entry is ".", whose name is at byte 4 on V3. */
-static int dir_scan(const char *dir, const char *ext, int n, char *name)
-{
-	char b[256];				/* 16 V2 or 4 V3 entries */
-	int fd, i, k, len, el = (int) strlen(ext), count = 0, esz = 0, nl;
-	char nm[NAMEMAX + 1];
-
-	if ((fd = open(dir, O_RDONLY)) < 0) return -1;
-	while ((k = (int) read(fd, b, sizeof b)) > 0) {
-		if (esz == 0) esz = k >= 6 && b[4] == '.' && b[5] == 0 ? 64 : 16;
-		nl = esz - (esz == 64 ? 4 : 2);
-		for (i = 0; i + esz <= k; i += esz) {
-			if (b[i] == 0 && b[i + 1] == 0 && (esz == 16
-					|| (b[i + 2] == 0 && b[i + 3] == 0)))
-				continue;		/* inode 0: free */
-			memcpy(nm, b + i + esz - nl, nl);
-			nm[nl] = 0;
-			len = (int) strlen(nm);
-			if (len <= el || strcmp(nm + len - el, ext) != 0
-			    || nm[0] == '.')
-				continue;
-			if (count++ == n) {
-				close(fd);
-				strcpy(name, nm);
-				return 1;
-			}
-		}
-	}
-	close(fd);
-	return n < 0 ? count : 0;
-}
-
 /* ---- settings ---- */
 
 static void conf_read(void)
 {
-	char b[96], *l, *nl, *v;
+	char b[PATHMAX + 32], *l, *nl, *v;
 	int fd, n;
 
 	a.layout[0] = 0;
@@ -148,8 +112,8 @@ static void conf_read(void)
 		if ((v = strchr(l, ':')) == NULL) continue;
 		*v++ = 0;
 		while (*v == ' ') v++;
-		if (strcmp(l, "Layout") == 0 && strlen(v) <= HID_KL_NAME
-		    && strchr(v, '/') == NULL)
+		if (strcmp(l, "Layout") == 0 && strlen(v) < sizeof a.layout
+		    && (strchr(v, '/') == NULL || v[0] == '/'))
 			strcpy(a.layout, v);
 		else if (strcmp(l, "Delay") == 0) {
 			n = atoi(v);
@@ -161,7 +125,7 @@ static void conf_read(void)
 /* Only on a change (K.7): one write when the settings window is left. */
 static int conf_write(void)
 {
-	char b[96], t[12];
+	char b[PATHMAX + 32], t[12];
 	int fd, n, ok;
 
 	strcpy(b, "Layout: ");
@@ -175,110 +139,103 @@ static int conf_write(void)
 	return close(fd) == 0 && ok ? 0 : -1;
 }
 
-/* The layout options "en-US|de-DE|..." into o[OPTS]; with want >= 0 the
- * name of option want goes into name (1 found).  The option count. */
-static int layouts(char *o, int want, char *name, int *found)
-{
-	char nm[NAMEMAX + 1];
-	const char *dirs[2];
-	int d, i, n = 1, len;
-
-	dirs[0] = LDIR1;
-	dirs[1] = LDIR2;
-	strcpy(o, HID_KL_US);
-	if (want == 0) {
-		strcpy(name, HID_KL_US);
-		*found = 1;
-	}
-	for (d = 0; d < 2; d++)
-		for (i = 0; dir_scan(dirs[d], ".kl", i, nm) == 1; i++) {
-			len = (int) strlen(nm) - 3;
-			nm[len] = 0;
-			if (strcmp(nm, HID_KL_US) == 0) continue;
-			/* the same name in both: once */
-			{
-				const char *p = o;
-				int dup = 0, l;
-
-				while (p != NULL && !dup) {
-					l = strchr(p, '|') ? (int) (strchr(p, '|') - p)
-							   : (int) strlen(p);
-					dup = l == len && strncmp(p, nm, (size_t) l) == 0;
-					p = strchr(p, '|');
-					if (p != NULL) p++;
-				}
-				if (dup) continue;
-			}
-			if ((int) strlen(o) + len + 2 > OPTS) return n;
-			strcat(o, "|");
-			strcat(o, nm);
-			if (want == n) {
-				strcpy(name, nm);
-				*found = 1;
-			}
-			n++;
-		}
-	return n;
-}
-
-/* The index of the current layout among the options (-1: not there). */
-static int layout_index(const char *o)
-{
-	const char *cur = a.layout[0] ? a.layout : HID_KL_US, *p = o;
-	int i = 0, l, len = (int) strlen(cur);
-
-	while (p != NULL) {
-		l = strchr(p, '|') ? (int) (strchr(p, '|') - p) : (int) strlen(p);
-		if (l == len && strncmp(p, cur, (size_t) l) == 0) return i;
-		p = strchr(p, '|');
-		if (p != NULL) p++;
-		i++;
-	}
-	return -1;
-}
-
 /* ---- windows ---- */
 
-static void w_list(int first)
-{
-	char key[8], t[12], nm[NAMEMAX + 1];
-	int n = dir_scan(SDIR, ".txt", -1, nm), i, row;
+static void w_conf(void);
+static void w_set(void);
+static void run_stop(void);
 
-	if (n < 0) n = 0;
-	if (first < 0 || first > n) first = 0;
-	a.first = (short) first;
-	gm_win("list", "list", "Bad USB", n + 1 > PAGE ? n + 1 : 0, first);
-	for (row = first; row < first + PAGE && row <= n; row++) {
-		if (row == 0) {
-			gm_item("set", "Settings", a.layout[0] ? a.layout
-							      : HID_KL_US);
-			continue;
-		}
-		i = row - 1;
-		if (dir_scan(SDIR, ".txt", i, nm) != 1) break;
-		nm[strlen(nm) - 4] = 0;
-		key[0] = 's';
-		strcpy(key + 1, num(t, i));
-		gm_item(key, nm, "");
-	}
-	if (n == 0) {
-		gm_line("No scripts: put .txt files");
-		gm_line("in /ext/badusb");
-	}
+static const char *base(const char *p)
+{
+	const char *s = strrchr(p, '/');
+
+	return s ? s + 1 : p;
+}
+
+/* The script's name without its folder and ".txt" into nm (NAMEMAX + 1). */
+static void script_name(char *nm)
+{
+	size_t l;
+
+	strncpy(nm, base(a.script), NAMEMAX);
+	nm[NAMEMAX] = 0;
+	l = strlen(nm);
+	if (l > 4 && strcmp(nm + l - 4, ".txt") == 0) nm[l - 4] = 0;
+}
+
+static void w_list(void)
+{
+	gm_win("list", "list", "Bad USB", 0, 0);
+	gm_item("scr", "Scripts", ">");
+	gm_item("set", "Settings", a.layout[0] ? base(a.layout) : HID_KL_US);
 	gm_show();
 	a.cur = W_LIST;
+}
+
+/* Choose a script with the picker: the folder of the last one, else SDIR. */
+static void scripts(void)
+{
+	char p[PATHMAX], *s;
+	int r;
+
+	strcpy(p, SDIR);
+	if (a.script[0] && (s = strrchr(a.script, '/')) != NULL && s != a.script) {
+		strcpy(p, a.script);
+		p[s - a.script] = 0;
+	}
+	r = gm_pick(a.ev, GM_EVSIZE, p, sizeof p, "Scripts", ".txt", GM_PICK_FILE);
+	if (r < 0) {
+		run_stop();
+		_exit(0);
+	}
+	if (r == 0) {
+		w_list();
+		return;
+	}
+	strcpy(a.script, p);
+	w_conf();
+}
+
+/* Choose a layout (.kl) with the picker.  One in a standard folder keeps
+ * just its name, any other its whole path. */
+static void layout_pick(void)
+{
+	char p[PATHMAX], *s;
+	int r;
+
+	strcpy(p, LDIR1);
+	r = gm_pick(a.ev, GM_EVSIZE, p, sizeof p, "Layout", ".kl", GM_PICK_FILE);
+	if (r < 0) {
+		run_stop();
+		_exit(0);
+	}
+	if (r == 1) {
+		s = strrchr(p, '/');
+		*s++ = 0;
+		if (strcmp(p, LDIR1) == 0 || strcmp(p, LDIR2) == 0) {
+			if (strlen(s) - 3 <= HID_KL_NAME) {
+				s[strlen(s) - 3] = 0;
+				strcpy(a.layout, strcmp(s, HID_KL_US) == 0 ? "" : s);
+				(void) conf_write();
+			}
+		} else {
+			s[-1] = '/';
+			strcpy(a.layout, p);
+			(void) conf_write();
+		}
+	}
+	w_set();
 }
 
 static void w_conf(void)
 {
 	char l[40], nm[NAMEMAX + 1];
 
-	strcpy(nm, a.script);
-	nm[strlen(nm) - 4] = 0;
+	script_name(nm);
 	gm_win("conf", "confirm", "Bad USB", 0, 0);
 	gm_line(nm);
 	strcpy(l, "Layout: ");
-	strcat(l, a.layout[0] ? a.layout : HID_KL_US);
+	strcat(l, a.layout[0] ? base(a.layout) : HID_KL_US);
 	gm_line(l);
 	gm_line("Connect the USB cable");
 	gm_line("to the target. Run?");
@@ -292,8 +249,7 @@ static void w_run(void)
 		"Running", "Press OK to go on", "Done", "Error", "Stopped" };
 	char l[48], t[12], nm[NAMEMAX + 1];
 
-	strcpy(nm, a.script);
-	nm[strlen(nm) - 4] = 0;
+	script_name(nm);
 	gm_win("run", "text", "Bad USB", 0, 0);
 	gm_line(nm);
 	if (a.st == S_ERROR && a.line > 0) {
@@ -324,13 +280,9 @@ static void w_run(void)
 
 static void w_set(void)
 {
-	char o[OPTS], nm[NAMEMAX + 1];
-	int i, f = 0;
-
-	(void) layouts(o, -1, nm, &f);
-	if ((i = layout_index(o)) < 0) i = 0;
 	gm_win("set", "list", "Settings", 0, 0);
-	gm_enum("lay", "Layout", i, o);
+	gm_item("lay", "Layout", a.layout[0] ? base(a.layout) : HID_KL_US);
+	gm_item("us", "Layout en-US", "");
 	gm_int("dd", "Default delay", 0, MAXDELAY, 10, a.delay, "ms");
 	gm_show();
 	a.cur = W_SET;
@@ -340,11 +292,9 @@ static void w_set(void)
 
 static void run_start(void)
 {
-	char path[sizeof SDIR + NAMEMAX + 2], dd[12], *dp;
+	char dd[12], *dp;
 	int p[2], in[2];
 
-	strcpy(path, SDIR "/");
-	strcat(path, a.script);
 	dp = num(dd, a.delay);
 	a.st = S_HOST;
 	a.line = a.total = a.skipped = 0;
@@ -372,7 +322,7 @@ static void run_start(void)
 		close(in[0]);
 		close(in[1]);
 		execl(BADUSB, "badusb", "-p", "-l", a.layout[0] ? a.layout
-		      : HID_KL_US, "-d", dp, path, (char *) NULL);
+		      : HID_KL_US, "-d", dp, a.script, (char *) NULL);
 		_exit(127);
 	}
 	close(p[1]);
@@ -496,16 +446,19 @@ static void run_stop(void)
 
 static void ok(const char *win, const char *key)
 {
-	char nm[NAMEMAX + 1];
-
 	if (strcmp(win, "list") == 0) {
 		if (strcmp(key, "set") == 0) w_set();
-		else if (key[0] == 's'
-			 && dir_scan(SDIR, ".txt", atoi(key + 1), nm) == 1) {
-			strcpy(a.script, nm);
-			w_conf();
+		else scripts();
+	} else if (strcmp(win, "set") == 0) {
+		if (strcmp(key, "lay") == 0) layout_pick();
+		else if (strcmp(key, "us") == 0) {
+			if (a.layout[0]) {
+				a.layout[0] = 0;
+				(void) conf_write();
+			}
+			w_set();
 		} else
-			w_list(a.first);	/* gone meanwhile */
+			(void) gm_busy(0);
 	} else if (strcmp(win, "conf") == 0) {
 		if (a.pid != 0) return;
 		run_start();
@@ -522,23 +475,14 @@ static void ok(const char *win, const char *key)
 
 static void values(char **f)
 {
-	char o[OPTS], nm[HID_KL_NAME + 1], *k, *v;
-	int i, x, found = 0, changed = 0;
+	char *k, *v;
+	int i, x, changed = 0;
 
 	for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
 		k = gm_kv(f[i], &v);
 		x = atoi(v);
-		if (strcmp(k, "lay") == 0) {
-			found = 0;
-			(void) layouts(o, x, nm, &found);
-			if (found && strcmp(nm, a.layout[0] ? a.layout
-						: HID_KL_US) != 0) {
-				strcpy(a.layout, strcmp(nm, HID_KL_US) == 0
-				       ? "" : nm);
-				changed = 1;
-			}
-		} else if (strcmp(k, "dd") == 0 && x >= 0 && x <= MAXDELAY
-			   && x != a.delay) {
+		if (strcmp(k, "dd") == 0 && x >= 0 && x <= MAXDELAY
+		    && x != a.delay) {
 			a.delay = (short) x;
 			changed = 1;
 		}
@@ -552,13 +496,13 @@ static void redraw(void)
 	case W_CONF: w_conf(); break;
 	case W_RUN: w_run(); break;
 	case W_SET: w_set(); break;
-	default: w_list(a.first);
+	default: w_list();
 	}
 }
 
 int main(int argc, char **argv)
 {
-	char buf[128], ev[128], *f[GM_FIELDS];
+	char buf[128], ev[GM_EVSIZE], *f[GM_FIELDS];
 	struct pollfd p[2];
 	int n, t, wait;
 
@@ -571,7 +515,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	conf_read();
-	w_list(0);
+	a.ev = ev;
+	w_list();
 	for (;;) {
 		if (!gm_pending(ev)) {
 			/* the run window: at most every SHOW_MS while lines
@@ -604,16 +549,14 @@ int main(int argc, char **argv)
 			if (f[1] == NULL) break;
 			if (strcmp(f[1], "run") == 0) {
 				run_stop();	/* SIGTERM, all keys up */
-				w_list(a.first);
-			} else
+				scripts();
+			} else if (strcmp(f[1], "conf") == 0)
+				scripts();
+			else
 				a.cur = W_LIST;
 			break;
 		case GM_PAGE:
-			if (f[1] != NULL && f[2] != NULL
-			    && strcmp(f[1], "list") == 0)
-				w_list(atoi(f[2]));
-			else
-				redraw();
+			redraw();
 			break;
 		case GM_REDRAW:
 			redraw();
