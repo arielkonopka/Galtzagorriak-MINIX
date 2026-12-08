@@ -113,10 +113,16 @@ static int check(void)
 	}
 	close(p[1]);
 	if (pid < 0) { close(p[0]); return 1; }
-	for (n = 0; n < (int) sizeof b - 1; ) {
-		i = read(p[0], b + n, sizeof b - 1 - n);
+	/* All of it, to the end: the first 255 bytes are kept, the rest goes.
+	 * Closing the pipe early killed gzupdate with SIGPIPE when the notes
+	 * were long, and a good file was shown as refused (#630, device). */
+	for (n = 0; ; ) {
+		char junk[64];
+
+		if (n < (int) sizeof b - 1) i = read(p[0], b + n, sizeof b - 1 - n);
+		else i = read(p[0], junk, sizeof junk);
 		if (i <= 0) break;
-		n += i;
+		if (n < (int) sizeof b - 1) n += i;
 	}
 	b[n] = 0;
 	close(p[0]);
