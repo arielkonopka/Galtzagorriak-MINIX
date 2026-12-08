@@ -809,7 +809,7 @@ int main(int argc, char **argv)
 		 * the desk clock; the text below it, three rows of it */
 		gui_text_seg((GUI_W - 5 * 16) / 2, 9, now_s);
 		wrap(text, 35, 3);
-		gui_text(0, GUI_H - 6, id != NULL ? "Back:off OK:done ^v:snooze"
+		gui_text(0, GUI_H - 6, id != NULL ? "Back:off OK:done ^/v:snooze"
 						  : "Back:off  OK:done", 1);
 		gui_flush();
 	} else if (shown) {

@@ -1069,6 +1069,8 @@ tiles, notification list, app menu), extended by modules.
     `key action` style (`<Back  OK Run  >More`, `OK Toggle  Back Done`). It names every button
     that does something on that screen, and only those. Long Back is not listed (it always ends
     or parks the app, R4b.8, R12.20).
+    Up and Down are written `^/v` (never `^v`, which reads as Ctrl+V; the Flipper has no such key),
+    Left and Right `<>`.
   - **Selection**: a full-width inverted bar; `>` at x = 1 in lists of things to start or open.
   - **Values** of settings in brackets, right-aligned or after the name: `Icons   [on]`.
   - **Scrolling**: a 1-pixel scroll mark at x = 127 when a list or text is longer than the screen.
@@ -6843,6 +6845,17 @@ RAM budget: **0 B** (DMA uses existing buffers).
   Build those with `-std=gnu11 -Wall -Wextra -Wformat=2 -Werror=implicit-function-declaration
   -Werror=return-type`.
 - **R20b.2 [M7]** `-flto` for kernel, servers and user programs, if R20b.1 is done for the files involved.
+  *Measured 2026-12-07 (first step done):* `-flto` over everything does not link, because the shared libc
+  loses `errno` and `environ` (its per-process area is laid out by symbol scripts). LTO over a program's own
+  objects only, libraries untouched, links and runs. For the flash set: subghz 125796 to 120716 B, rfid 52280
+  to 48244, nfc 36972 to 35928, infrared 24624 to 23832; each crosses a 4 KB page, so the set goes from 396
+  to 380 KB. These four are `LTOPROGS` in `flipper/minix.mk`. Left out: sh (-1.2 KB), remind (-0.9), fsck
+  (-0.5), launcher (-0.4) free no page today; alarm and remind grow their GOT (RAM) by 1.3 KB together. Kernel
+  and servers: not tried.
+  *Packing, 2026-12-07:* `mkbaseflash.py` lays the texts of the built-in set one after the other on click
+  (256 B) boundaries, not each from a 4 KB page: 380 to 360 KB. exec maps a text by clicks, so nothing changes
+  there. MM (`finst.c`) counts a page as used while any live text touches it (`in_used`, `in_info`); run-time
+  installs still start on a page they erased themselves. No RAM, no extra flash write.
 - **R20b.3 [M13]** `-fstack-usage` report per task, checked against the stack sizes in `table.c` by a build script.
 - **R20b.4 [M12]** MM and FS run unprivileged with MPU regions (FS: its data plus SRAM2a/2b).
   Relocation, painting and swap I/O go through kernel calls. Remove the FS D-segment stretch (`klib.c:192`).

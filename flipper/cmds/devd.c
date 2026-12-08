@@ -30,11 +30,32 @@
 
 #define LINE	"/dev/mtpline"
 #define MTPD	"/bin/mtpd"
+#define UPDASK	"/bin/updask"
 
 /* execv, not execl: our libc's execl keeps argv[MAX_LARGS + 1] (1 KB) on
  * the stack, more than CHMEM_devd; the child overflowed it at once
  * (SIGSEGV, the parent SIGILL) on the device. */
 static char *const mtpd_argv[] = { "mtpd", "-l", LINE, (char *) 0 };
+static char *const ask_argv[] = { "updask", (char *) 0 };
+
+/* A new *.update in /home/flipper gets its question on the screen (#627):
+ * at start and every time the PC lets go of MTP. */
+static void run_ask(void)
+{
+	int status;
+
+	switch (fork()) {
+	case -1:
+		break;
+	case 0:
+		signal(SIGINT, SIG_DFL);
+		signal(SIGQUIT, SIG_DFL);
+		execv(UPDASK, ask_argv);
+		_exit(1);
+	default:
+		(void) wait(&status);
+	}
+}
 
 int main(void)
 {
@@ -45,6 +66,8 @@ int main(void)
 	 * must outlive it (#620).  Ignoring is not a handler. */
 	signal(SIGINT, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
+	sleep(5);			/* the boot screen goes first */
+	run_ask();
 	for (;;) {
 		if ((p.fd = open(LINE, O_RDWR)) < 0) {
 			sleep(2);		/* the line may come back */
@@ -64,6 +87,7 @@ int main(void)
 		default:
 			(void) wait(&status);
 		}
+		run_ask();
 		sleep(2);
 	}
 }
