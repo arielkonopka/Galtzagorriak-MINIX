@@ -229,6 +229,7 @@ char *argv[];
   }
   exit(tail(number, cflag, fflag));
   /* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 int tail(count, bytes, read_until_killed)

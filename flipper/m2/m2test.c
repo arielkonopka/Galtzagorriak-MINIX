@@ -2918,6 +2918,7 @@ static pid_t pkg_start(const char *op, const char *arg, int out)
 	if (out >= 0) close(out);
 	execl(pk.pkgbin, pk.pkgbin + 5, op, arg, (char *) NULL);
 	_exit(errno == EAGAIN ? 126 : 127);
+	return(0);		/* NOTREACHED */
 }
 
 static int pkg_wait(pid_t pid)
@@ -3024,6 +3025,7 @@ static pid_t filler(int ms, int ready)
 	} while ((long) (times(&tm) - t0) < (long) ms * HZ / 1000);
 	while (n > 0) { kill(kids[--n], SIGKILL); wait(NULL); }
 	_exit(0);
+	return(0);		/* NOTREACHED */
 }
 
 /* ACS.2 (spec S.10, T33a part 3): gzupdate check on the ACS.1 files of
