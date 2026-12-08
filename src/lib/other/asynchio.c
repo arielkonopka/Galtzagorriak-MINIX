@@ -143,9 +143,11 @@ int asyn_wait(asynchio_t *asyn, int flags, struct timeval *to)
 
 int asyn_synch(asynchio_t *asyn, int fd)
 {
+	return 0;	/* was missing: callers got garbage */
 }
 
 int asyn_close(asynchio_t *asyn, int fd)
 {
 	*asyn= IDLE;
+	return 0;	/* was missing: callers got garbage */
 }

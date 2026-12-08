@@ -352,7 +352,7 @@ unsigned long toff;		/* where its text starts in it */
   if (best->flags == 0xFFFFFFFFUL) return(best->addr);
   n = size < HEADCRC ? size : HEADCRC;
   crc = 0xFFFFFFFFUL;
-  if (lseek(fd, (off_t) toff, SEEK_SET) < 0) return(0);
+  if (lseek(fd, (off_t) toff, SEEK_SET) == (off_t) -1) return(0);
   for (; n > 0; n -= k) {		/* the same block exec read: cached */
 	k = n < sizeof(b) ? n : sizeof(b);
 	if (read(fd, (char *) b, (unsigned) k) != (int) k) break;
@@ -838,7 +838,7 @@ PRIVATE int in_step()
   case J_INST_PROGRAM:			/* CHUNK bytes per call */
 	n = mjob.size - mjob.done < CHUNK ? (int) (mjob.size - mjob.done)
 					  : CHUNK;
-	if (lseek(mjob.fd, (off_t) (mjob.toff + mjob.done), SEEK_SET) < 0
+	if (lseek(mjob.fd, (off_t) (mjob.toff + mjob.done), SEEK_SET) == (off_t) -1
 			|| read(mjob.fd, mbuf, n) != n) { r = EIO; break; }
 	k = (n + 7) & ~7;
 	for (i = n; i < k; i++) mbuf[i] = (char) 0xFF;
