@@ -40,7 +40,6 @@
 #define HOME	"/home/flipper"
 #define DIRSUB	HOME "/subghz"
 #define PATHMAX	128
-#define PAGE	8
 #define NAMEMAX	24
 
 /* Stock's frequency list (subghz_setting.c, the common ones) and presets. */
@@ -72,7 +71,8 @@ static char addkey[8] = "000000", addname[NAMEMAX + 1] = "Manual";
 static signed char fi = 5, pi = 1;	/* 433.92 MHz, AM650 (stock's default) */
 static signed char thi;			/* Read RAW's threshold: Off */
 static int te = 400;
-static int lfirst;
+static char *evp;			/* the event buffer, for the picker */
+static int evn;
 static char outf[PATHMAX];		/* the RAW editor's output file */
 static signed char opi;			/* RAW editor: 0 trim, 1 cut */
 static int etot, e0, e1;		/* RAW editor: length, window (ms) */
@@ -96,34 +96,6 @@ static char *ultoa(char *t, unsigned long v)	/* t: at least 12 bytes */
 	*p = 0;
 	do *--p = (char) ('0' + v % 10); while ((v /= 10) != 0);
 	return p;
-}
-
-static int ends(const char *s, const char *ext)
-{
-	size_t a = strlen(s), b = strlen(ext);
-
-	return a > b && strcmp(s + a - b, ext) == 0;
-}
-
-/* Entry i of the saved list (or the count, i < 0) into out. */
-static int entry(int i, char *out)
-{
-	DIR *d;
-	struct dirent *e;
-	int n = 0;
-
-	if ((d = opendir(DIRSUB)) == NULL) return i < 0 ? 0 : -1;
-	while ((e = readdir(d)) != NULL) {
-		if (e->d_name[0] == '.' || !ends(e->d_name, ".sub")) continue;
-		if (n++ == i) {
-			strncpy(out, e->d_name, PATHMAX - 1);
-			out[PATHMAX - 1] = 0;
-			closedir(d);
-			return 0;
-		}
-	}
-	closedir(d);
-	return i < 0 ? n : -1;
 }
 
 /* ---- windows ---- */
@@ -181,36 +153,34 @@ static void live(void)
 	if (top == 'r') w_run();
 }
 
-static void w_list(int first)
-{
-	char key[6], name[PATHMAX], lab[34];
-	int n = entry(-1, NULL), i;
+static void w_file(void);
 
-	if (first < 0 || first >= n) first = 0;
-	lfirst = first;
-	top = 'l';
-	if (n == 0) {
-		gm_win("list", "list", "Saved", 0, 0);
-		gm_line("No .sub files in");
-		gm_line(DIRSUB);
-		gm_show();
+/* Saved: the shared picker (#608), in the folder of the file just left,
+ * else DIRSUB; it goes into any folder this app may read. */
+static void w_saved(void)
+{
+	char p[PATHMAX], *s;
+	int r;
+
+	mkdir(HOME, 0755);
+	mkdir(DIRSUB, 0755);
+	strcpy(p, DIRSUB);
+	if (file[0] && (s = strrchr(file, '/')) != NULL && s != file) {
+		strcpy(p, file);
+		p[s - file] = 0;
+	}
+	file[0] = 0;
+	r = gm_pick(evp, evn, p, sizeof p, "Saved", ".sub", GM_PICK_FILE);
+	if (r < 0) {
+		run_stop(&run);
+		exit(0);
+	}
+	if (r == 0) {
+		w_main();
 		return;
 	}
-	gm_win("list", "list", "Saved", n, first);
-	for (i = first; i < first + PAGE && i < n; i++) {
-		if (entry(i, name) < 0) break;
-		key[0] = 'f';
-		key[1] = (char) ('0' + i / 1000 % 10);
-		key[2] = (char) ('0' + i / 100 % 10);
-		key[3] = (char) ('0' + i / 10 % 10);
-		key[4] = (char) ('0' + i % 10);
-		key[5] = 0;
-		strncpy(lab, name, sizeof lab - 1);
-		lab[sizeof lab - 1] = 0;
-		if (ends(lab, ".sub")) lab[strlen(lab) - 4] = 0;
-		gm_item(key, lab, "");
-	}
-	gm_show();
+	strcpy(file, p);
+	w_file();
 }
 
 /* A RAW capture?  Its header says "Protocol: RAW" within the first 256 B. */
@@ -508,7 +478,6 @@ static void w_add(void)
 static void redraw(void)
 {
 	switch (top) {
-	case 'l': w_list(lfirst); break;
 	case 'f': w_file(); break;
 	case 'r': w_run(); break;
 	case 's': w_set(); break;
@@ -715,23 +684,12 @@ static void ok(const char *win, const char *key)
 		if (!strcmp(key, "read")) do_read();
 		else if (!strcmp(key, "raw")) w_raw();
 		else if (!strcmp(key, "cap")) w_cap();
-		else if (!strcmp(key, "saved")) w_list(0);
+		else if (!strcmp(key, "saved")) w_saved();
 		else if (!strcmp(key, "add")) w_add();
 		else if (!strcmp(key, "fa"))	/* the launcher comes back */
 			(void) gm_run("Spectrum", "/dev/subghz");
 		else if (!strcmp(key, "set")) w_set();
 		else gm_busy(0);
-	} else if (!strcmp(win, "list") && key[0] == 'f') {
-		char name[PATHMAX];
-
-		if (entry(atoi(key + 1), name) < 0
-		    || strlen(DIRSUB) + strlen(name) + 2 > PATHMAX) {
-			w_list(lfirst);
-			return;
-		}
-		strcpy(file, DIRSUB "/");
-		strcat(file, name);
-		w_file();
 	} else if (!strcmp(win, "file")) {
 		if (!strcmp(key, "send")) do_file("tx_from_file");
 		else if (!strcmp(key, "info")) do_file("decode");
@@ -750,7 +708,7 @@ static void ok(const char *win, const char *key)
 	else if (!strcmp(win, "pin") && !strcmp(key, "go")) do_pin();
 	else if (!strcmp(win, "delq") && !strcmp(key, "yes")) {
 		(void) unlink(file);
-		w_list(lfirst);
+		w_saved();
 	} else if (!strcmp(win, "add") && !strcmp(key, "save")) do_save();
 	else if (!strcmp(win, "raw") && !strcmp(key, "rec")) do_rec();
 	else if (!strcmp(win, "cap") && !strcmp(key, "rec")) do_cap();
@@ -774,7 +732,10 @@ static void back(const char *win)
 		run_stop(&run);
 		top = is_raw() ? 'w' : rtitle[0] == 'R' ? 'm'
 		    : rtitle[0] == 'E' ? 'e' : rtitle[0] == 'C' ? 'y' : 'f';
-	} else if (!strcmp(win, "file")) top = file[0] ? 'l' : 'm';
+	} else if (!strcmp(win, "file")) {
+		top = 'm';
+		if (file[0]) w_saved();
+	}
 	else if (!strcmp(win, "delq") || !strcmp(win, "edit")
 		 || !strcmp(win, "pin")) top = 'f';
 	else top = 'm';
@@ -789,6 +750,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	run.fd = -1;
+	evp = ev;
+	evn = sizeof ev;
 	if (argc > 1 && strlen(argv[1]) < PATHMAX) {	/* Archive's Open */
 		strcpy(file, argv[1]);
 		w_file();
@@ -798,11 +761,7 @@ int main(int argc, char **argv)
 		case GM_OK: if (f[1] && f[2]) ok(f[1], f[2]); break;
 		case GM_SUBMIT: values(f); break;
 		case GM_BACK: if (f[1]) back(f[1]); break;
-		case GM_PAGE:
-			if (f[1] && f[2] && !strcmp(f[1], "list"))
-				w_list(atoi(f[2]));
-			else redraw();
-			break;
+		case GM_PAGE: redraw(); break;
 		case GM_REDRAW: redraw(); break;
 		case GM_CLOSE: run_stop(&run); return 0;
 		}

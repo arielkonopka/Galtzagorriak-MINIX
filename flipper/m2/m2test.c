@@ -975,7 +975,7 @@ static void stockapp_tests(void)
 	check(win_run("/bin/ibuttonui", (char *) NULL,
 		"ok\tmain\tadd\nsubmit\tadd\tty=0\tkey=a1b2c3d4e5f6\n"
 		"ok\tadd\tok\nsubmit\tkey\tname=M2ib\nok\tkey\tsave\n"
-		"ok\tmain\tsaved\nok\tlist\tf0000\n", out, sizeof out) == 0
+		"ok\tmain\tsaved\nok\tpick\te0001\n", out, sizeof out) == 0
 		&& file_has(ib, "DS1990\nRom Data: 01 A1 B2 C3 D4 E5 F6 8F")
 		&& strstr(out, "item\tty\tDS1990\t01A1B2C3D4E5F68F") != NULL
 		&& strstr(out, "item\tdel\tDelete") != NULL,
@@ -986,7 +986,7 @@ static void stockapp_tests(void)
 	check(win_run("/bin/ibuttonui", (char *) NULL,
 		"ok\tmain\tadd\nsubmit\tadd\tty=1\tkey=a1b2c3d4e5f6\n"
 		"ok\tadd\tok\nsubmit\tkey\tname=M2ib\nok\tkey\tsave\n"
-		"ok\tkey\tinfo\nback\tnote\nback\tkey\nok\tmain\thook\n",
+		"ok\tkey\tinfo\nback\tnote\nback\tkey\nback\tpick\nok\tmain\thook\n",
 		out, sizeof out) == 0
 		&& file_has(ib, "DS1992\nRom Data: 08 A1 B2 C3 D4 E5 F6")
 		&& file_has(ib, "\nSram Data: 00 00 00 00 00 00 00 00")
