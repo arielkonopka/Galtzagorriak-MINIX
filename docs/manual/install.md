@@ -74,8 +74,11 @@ The programs in `minix-base.bin` run in place from flash, found at boot by the h
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
 come from their packages, and `nfc` and `infrared` (the user's decision, 2026-12-02: from RAM `nfc`
 left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 400 KB that the flash has for
-programs with the full BLE stack (380 KB are used since the four largest are built with link-time optimisation, 2026-12-07, so
-`pkg flash` has 20 KB of room; for more, take one out with `pkg unflash`; `free -v` shows the numbers).
+programs with the full BLE stack (360 KB are used, 2026-12-07: the four largest are built with link-time optimisation, and the built-in
+programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has 40 KB of room;
+for more, take one out with `pkg unflash`; `free -v` shows the numbers. A built-in program taken out frees only
+the pages it has to itself: the page it shares with a neighbour stays used. What `pkg flash` adds starts on a page
+of its own, as before).
 Everything else runs from the card, with its code in RAM (see "Programs in flash and in RAM" in
 section 7).
 
@@ -392,7 +395,7 @@ format error`) until you rewrite the card.)
 the system would not have fit behind it. The installed programs start at `0x08044000` and have
 400 KB: 16 of the 32 KB that ABI 5 gave them stay. `printroot` and `test` left the built-in
 set to make the room (one runs once at start, the other is built into the shell); 396 KB were
-used then, 380 KB since base 7.29. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
+used then, 360 KB since base 7.32. `pkg` refuses an older package with "needs ABI 5". If you never loaded ABI 5, nothing
 changes for you: one DFU of `minix-base.bin` and one card rewrite with base 7.3 or later.)
 
 (**One-time full reload (ABI 5, 2026-12-02): more flash for programs.** The room the system image
@@ -451,17 +454,21 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
 1. Download `Galtzagorriak-X.Y.Z.update` from the release page.
 2. Connect the Flipper over USB. In Windows Explorer it shows up as a portable device. Drag the
    file onto it. Any name ending in `.update` works.
-3. The Flipper checks the file (about 1–2 seconds per MB) and shows a window: `System update`,
+3. When the PC lets go of the cable (or at the next start) the Flipper looks for a `*.update` file in
+   `/home/flipper`, checks it (about 1–2 seconds per MB) and shows a window: `System update`,
    `0.8.2 → 0.9.0`, the first lines of the release notes (for example
    `0.9.0: alarm snooze, "Egun on!" on the welcome screen`), and `OK install  Back later`.
    Nothing is installed until you press **OK** on the Flipper. A file on its own, an MTP host or a
-   remote shell cannot start an update.
+   remote shell cannot start an update. **Back** means later: the Flipper does not ask about that
+   same file again (a new copy of it is asked about). A file it refuses (bad signature, older than
+   the running system, another board) is shown once, with the reason.
 4. After OK the Flipper prepares the update and restarts. During the restart it shows a progress
    bar (about 10 seconds for a full release, less for a small one). **Do not take the battery out
    while the bar is showing.** If the power goes anyway, the next start carries on where it
    stopped.
 5. The new system starts. On its first start it switches the base programs on the card (one line
-   `gztree: ...` per file on the console) and starts as usual. Your files in `/home`, your
+   `gztree: ...` per file on the console), installs the new version of every app package you had
+   (from the same file; apps you never installed stay out) and starts as usual. Your files in `/home`, your
    settings and your alarms stay.
 
 From the console you can do the same as root:

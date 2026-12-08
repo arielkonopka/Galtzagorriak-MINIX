@@ -4,7 +4,7 @@ R2b.6, make base-flash).
 
 Usage: mkbaseflash.py system.bin out.bin FLASH_BASE REGION_OFFSET [--limit=KB] [--rom=rom.img] prog.aout ...
 
---limit=KB: the programs' texts may take at most KB (page by page); more is
+--limit=KB: the programs' texts may take at most KB (in whole pages); more is
 an error.  Without it, DFU would write over CPU2's flash (the stack's
 start, SFSA, depends on the stack installed: BLE full leaves 456 KB).
 
@@ -18,7 +18,12 @@ region in the format of src/mm/finst.c:
              record per program: SHA-256 of the text, address, size, the
              binding left erased (ones), seq, flags, dead marker erased;
     page 1   erased (ones);
-    page 2.. the texts, each from a page boundary.
+    page 2.. the texts, one after the other, each from a click boundary
+             (256 bytes, what exec can map): a page is shared by the end
+             of one text and the start of the next, which saves 24 KB over
+             page-aligned texts (2026-12-07).  MM installs at run time
+             from a page boundary as before and treats a shared page as
+             used while any text in it is live.
 At boot /etc/rc runs "pkg bind /bin": MM gives each record to the file
 whose text has the same SHA-256 and writes the binding, after moving the
 directory to a page it erased itself (DFU has programmed the free double
@@ -35,6 +40,7 @@ import zlib
 import sys
 
 PAGE = 4096
+CLICK = 256                # <minix/const.h>: exec maps a text by clicks
 HDR = 8
 REC = 64
 NREC = (PAGE - HDR) // REC
@@ -80,10 +86,11 @@ for seq, path in enumerate(progs):
     rec = hashlib.sha256(text).digest() + struct.pack(
         "<IIIIII", addr, a_text, 0xFFFFFFFF, 0xFFFFFFFF, seq, head)
     directory[HDR + seq * REC:HDR + seq * REC + len(rec)] = rec
-    pages = (a_text + PAGE - 1) // PAGE
-    texts += text + b"\xff" * (pages * PAGE - a_text)
+    size = -(-a_text // CLICK) * CLICK
+    texts += text + b"\xff" * (size - a_text)
     print(f"  {path.rsplit('/', 1)[-1]:10s} at {addr:#010x}, {a_text} bytes")
-    addr += pages * PAGE
+    addr += size
+texts += b"\xff" * (-len(texts) % PAGE)       # installs start on a page
 
 if limit is not None and len(texts) > limit:
     sys.exit(f"mkbaseflash: the programs take {len(texts) // 1024} KB, "

@@ -347,7 +347,8 @@ BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set (380 KB with LTOPROGS, 2026-12-07) must fit the installed
+# whole set (360 KB with LTOPROGS and packed on 256 B boundaries by
+# mkbaseflash.py, 2026-12-07) must fit the installed
 # region with BLE full: 400 KB of
 # programs (440 KB less the directories and the settings image; the 32 KB
 # of the run-time text cache and 16 of the 32 KB of ABI 5 went to the
@@ -465,7 +466,7 @@ EDITCMDS := mined
 # ZMODEM (src/commands/zmodem): rz.c and sz.c include rbsb.c and zm.c.
 ZMODEM	:= rz sz
 # Programs for the LCD and buttons (flipper/gui), linked with gui.c.
-GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum jamcan infrared bootscreen chargescreen
+GUIAPPS	:= launcher info lights console power lfrfid carddet spectrum jamcan infrared bootscreen chargescreen updask
 # homelock: the "/home locked" and new-key screens of the encrypted /home (#584)
 GUIAPPS	+= homelock
 # Harriak, an original falling-block game drawn upright for a Flipper held
@@ -634,6 +635,7 @@ CHMEM_nfc := 16384	# issue #412 (AC14.3, <= 35 KB in all): a read's card
 			# a dictionary (1 KB each), opendir's 1 KB DIR; all
 			# malloc'd while used, freed after
 CHMEM_jamcan := 2048	# all stack (no malloc, no stdio) and gui.c's frame buffer
+CHMEM_updask := 4096	# #627: the 1 KB picture under it, the check's 256 B text, a few paths; the frame buffer is bss
 CHMEM_spectrum := 2048	# issue #157: all stack (no malloc, no stdio, no
 			# handler); the frame buffer and the waterfall are bss
 CHMEM_rfid     := 12288	# R9.0.6 long FSK/PSK emulation: 8 KB aborted (twoflip); rfid -s: its 4 KB capture ring (R9.0.5); emulate: the protocol dictionary (1.5 KB), a 2 KB
@@ -1789,7 +1791,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.31
+BASE_VER := 7.34
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
