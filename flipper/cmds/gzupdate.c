@@ -45,6 +45,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <minix/callnr.h>
@@ -117,6 +118,9 @@ static void show(int fd)
 	printf("OK install  Back later\n");
 }
 
+/* The epoch that was installed but did not start: never offered again. */
+#define FAILED	"/usr/.gzupdate/failed"
+
 static int check(const char *path, long epoch, const unsigned char *rel,
 		 int keep)
 {
@@ -157,6 +161,20 @@ static int check(const char *path, long epoch, const unsigned char *rel,
 		close(fd);
 		say(why);
 		return 1;
+	}
+	{
+		char fe[12];
+		int f, n = 0;
+
+		if ((f = open(FAILED, O_RDONLY)) >= 0) {
+			n = read(f, fe, sizeof fe - 1);
+			close(f);
+		}
+		if (n > 0 && (unsigned long) atol((fe[n] = 0, fe)) == info.epoch) {
+			close(fd);
+			say("this update did not start; the previous system is back");
+			return 1;
+		}
 	}
 	show(fd);
 	if (keep) return 0x100 | fd;	/* apply goes on with it */
@@ -730,6 +748,33 @@ static int finish(void)
 	return 0;
 }
 
+/* Every staged tree of another epoch goes: the ones of old updates and of
+ * a rolled-back one (#627).  One at a time, the directory closed before
+ * rm runs. */
+static void sweep(const char *dir)
+{
+	char p[48];
+	struct dirent *e;
+	DIR *d;
+	int i, found;
+
+	for (i = 0; i < 16; i++) {
+		found = 0;
+		if (!(d = opendir(dir))) return;
+		while ((e = readdir(d)) != NULL) {
+			if (e->d_name[0] < '0' || e->d_name[0] > '9'
+			    || atol(e->d_name) == (long) GZ_EPOCH
+			    || strlen(dir) + strlen(e->d_name) > sizeof p - 2)
+				continue;
+			sprintf(p, "%s/%s", dir, e->d_name);
+			found = 1;
+			break;
+		}
+		closedir(d);
+		if (!found || rm_r(p) != 0) return;
+	}
+}
+
 static int commit(void)
 {
 	char ep[12];
@@ -749,11 +794,21 @@ static int commit(void)
 		if (access(PREV, F_OK) == 0) (void) rename(PREV, CUR);
 		else (void) unlink(CUR);
 		(void) unlink(TRIAL);
+		if ((fd = open(FAILED, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
+			sprintf(ep, "%ld\n", atol(ep));
+			(void) write(fd, ep, strlen(ep));
+			close(fd);
+		}
+		sweep(TOPDIR);
+		sweep(USRDIR);
 		sync();
 		return 0;
 	}
 	if (unlink(TRIAL) < 0 && errno != ENOENT)
 		return fail("cannot remove", TRIAL);
+	sweep(TOPDIR);
+	sweep(USRDIR);
+	if (n > 0) (void) unlink(FAILED);
 	if (atea_state(RTC_ATEA_COMMIT) < 0)
 		return fail("cannot tell the boot stage", "/dev/rtc");
 	sync();

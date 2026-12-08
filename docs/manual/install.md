@@ -486,7 +486,10 @@ partition, is never written: `gzupdate` refuses to stage if it cannot find the a
 fit, or if the first sector of the target holds a partition table. If the old system comes up again
 after an update (`atea` refused it, or there was no card), `gzupdate commit` in `/etc/rc` says
 `the update to epoch N was not installed`, removes the trial flag and puts the previous `cur.update`
-back, instead of calling the update committed.
+back, instead of calling the update committed. It also remembers that update (`/usr/.gzupdate/failed`):
+the same file is not offered again, `gzupdate check` says `this update did not start; the previous system
+is back`, and only a newer update is accepted. After every start, `gzupdate commit` removes the staged
+trees of all other epochs (`/.gzupdate/N`, `/usr/.gzupdate/N`), so old updates do not pile up on the card.
 
 **Going back.** Before it writes a new system, `atea` saves the running one (the image in the Flipper's
 flash, about 400 KB, written to the card in a few seconds; the screen says `Saving the old system`)
