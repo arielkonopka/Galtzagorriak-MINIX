@@ -215,11 +215,16 @@ static void le32(gz_u8 *p, gz_u32 v)
 
 /* Copies n bytes at off of fd to out (a file or the staging device) and
  * hashes them; 0 or -1. */
+static const char *prog;		/* what copy_out reports (stage) */
+static gz_u32 prog_total, prog_done;
+static int prog_last = -1;
+
 static int copy_out(int fd, gz_u32 off, gz_u32 n, int out,
 		    struct gz_sha512 *h)
 {
 	long r;
 	unsigned k;
+	int pc;
 
 	while (n > 0) {
 		k = n < BUFSZ ? n : BUFSZ;
@@ -228,6 +233,15 @@ static int copy_out(int fd, gz_u32 off, gz_u32 n, int out,
 		if (out >= 0 && wr(out, buf, k) < 0) return -1;
 		off += k;
 		n -= k;
+		prog_done += k;
+		/* one line a 5 %: the screen (updask) shows the last one */
+		if (prog && prog_total > 0 &&
+		    (pc = (int) (prog_done / (prog_total / 100 + 1)) / 5 * 5)
+							!= prog_last) {
+			prog_last = pc;
+			printf("gzupdate: %s %d%%\n", prog, pc);
+			fflush(stdout);
+		}
 	}
 	return 0;
 }
@@ -313,16 +327,20 @@ static int stage(int fd)
 		return fail("cannot write", STAGE);
 	}
 	gz_sha512_init(&h);
+	prog = "Copying"; prog_total = n; prog_done = 0; prog_last = -1;
 	if (copy_out(fd, 0, n, dev, &h) < 0) {
 		close(dev);
 		return fail("cannot write", STAGE);
 	}
 	gz_sha512_final(&h, want);
 	gz_sha512_init(&h);
+	prog = "Checking"; prog_done = 0; prog_last = -1;
 	if (copy_out(dev, 0, n, -1, &h) < 0) {
 		close(dev);
+		prog = NULL;
 		return fail("cannot read back", STAGE);
 	}
+	prog = NULL;
 	gz_sha512_final(&h, got);
 	close(dev);
 	if (memcmp(want, got, 64) != 0)
