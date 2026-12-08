@@ -12,7 +12,7 @@ The first start (`/etc/setup`) divides the SD card:
 |---|---|---|
 | `/dev/hd2` | `/usr` | programs and packages, 2 GB |
 | `/dev/hd3a` | (swap) | swap, see [Swap](swap.md) |
-| `/dev/hd3d` | `/rescue` | **Rescue**, 32 MB, **never encrypted**: it works with `/home` locked |
+| `/dev/hd3d` | `/rescue` | **Rescue**, 31 MB, **never encrypted**: it works with `/home` locked |
 | `/dev/hd4` | `/home` | your files; MINIX V3, 4 KB zones, one inode per 256 KB |
 
 Updates never touch `/home`.

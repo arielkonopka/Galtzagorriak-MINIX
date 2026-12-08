@@ -37,6 +37,7 @@
  * (SIGSEGV, the parent SIGILL) on the device. */
 static char *const mtpd_argv[] = { "mtpd", "-l", LINE, (char *) 0 };
 static char *const ask_argv[] = { "updask", (char *) 0 };
+static char *const fix_argv[] = { "rescuearea", (char *) 0 };
 
 /* A pause without sleep(): sleep() catches SIGALRM, and a program this
  * small has no room for a signal frame (no MM gap), so MM killed devd
@@ -47,9 +48,9 @@ static void nap(int ms)
 	(void) poll((struct pollfd *) 0, 0, ms);
 }
 
-/* A new *.update in /home/flipper gets its question on the screen (#627):
+/* Start a program in the background (#627): 
  * at start and every time the PC lets go of MTP. */
-static void run_ask(void)
+static void run_prog(const char *path, char *const argv[])
 {
 	int status;
 
@@ -64,11 +65,16 @@ static void run_ask(void)
 		if (fork() != 0) _exit(0);
 		signal(SIGINT, SIG_DFL);
 		signal(SIGQUIT, SIG_DFL);
-		execv(UPDASK, ask_argv);
+		execv(path, argv);
 		_exit(1);
 	default:
 		(void) wait(&status);	/* the child, at once */
 	}
+}
+
+static void run_ask(void)
+{
+	run_prog(UPDASK, ask_argv);
 }
 
 int main(void)
@@ -81,6 +87,9 @@ int main(void)
 	signal(SIGINT, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
 	nap(5000);			/* the boot screen goes first */
+	/* a card made before the rollback area gets one (#627): does nothing
+	 * on a card that has it */
+	run_prog("/bin/rescuearea", fix_argv);
 	run_ask();
 	for (;;) {
 		if ((p.fd = open(LINE, O_RDWR)) < 0) {

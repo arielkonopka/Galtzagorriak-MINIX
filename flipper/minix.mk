@@ -458,7 +458,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey
+	    peek ble blehid logger devd usbfiles dckey rescuearea
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -1137,6 +1137,7 @@ $(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
+CHMEM_rescuearea := 2048	# #627: a few paths; tar, mkfs and sh run as their own processes
 CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
