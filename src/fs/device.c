@@ -205,6 +205,7 @@ PUBLIC int do_setsid()
   rfp = &fproc[slot1];
   rfp->fp_sesldr = TRUE;
   rfp->fp_tty = 0;
+  return(OK);		/* was missing: the caller got whatever r0 held */
 }
 
 
