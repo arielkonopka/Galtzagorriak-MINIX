@@ -179,6 +179,7 @@ static gz_u32 stage_secs;		/* its size in sectors */
 #define USRDIR	"/usr/.gzupdate"
 #define CUR	USRDIR "/cur.update"	/* the running system's file */
 #define PREV	USRDIR "/prev.update"	/* the rollback copy (RS.16) */
+#define PKGTAR	USRDIR "/pkg.tar"	/* one package of the file, pkgs() */
 #define TRIAL	USRDIR "/trial"		/* from apply until commit */
 #define PEND_MAGIC "GZPEND1"		/* 8 bytes with the 0 */
 
@@ -593,11 +594,12 @@ static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver)
 static int pkg_have(const char *name, const char *ver)
 {
 	FILE *f;
-	char l[96];
+	char l[96], ctl[64];	/* its own: path1 and path2 are finish()'s
+				 * trees while pkgs() runs (#630) */
 	int same = 0;
 
-	sprintf(path2, "/usr/var/pkg/info/%s.control", name);
-	if (!(f = fopen(path2, "r"))) return -1;	/* never installed */
+	sprintf(ctl, "/usr/var/pkg/info/%.30s.control", name);
+	if (!(f = fopen(ctl, "r"))) return -1;	/* never installed */
 	while (fgets(l, sizeof l, f))
 		if (strncmp(l, "Version:", 8) == 0) {
 			char *v = l + 8;
@@ -646,8 +648,7 @@ static int pkgs(void)
 		    || pkg_ident(fd, &info.sect[i], name, ver) < 0
 		    || pkg_have(name, ver) != 0)
 			continue;		/* not ours, or up to date */
-		sprintf(path1, USRDIR "/pkg.tar");
-		if ((out = open(path1, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0
+		if ((out = open(PKGTAR, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0
 		    || copy_out(fd, info.sect[i].off, info.sect[i].len, out,
 				NULL) < 0) {
 			if (out >= 0) close(out);
@@ -657,7 +658,7 @@ static int pkgs(void)
 		close(out);
 		printf("gzupdate: %s %s\n", name, ver);
 		if ((pid = fork()) == 0) {
-			execl("/bin/pkg", "pkg", "install", path1, (char *) 0);
+			execl("/bin/pkg", "pkg", "install", PKGTAR, (char *) 0);
 			_exit(127);
 		}
 		st = 1;
@@ -666,7 +667,7 @@ static int pkgs(void)
 			say("a package failed to install");
 			bad = 1;
 		}
-		unlink(path1);
+		unlink(PKGTAR);
 	}
 	close(fd);
 	return bad;
@@ -704,6 +705,8 @@ static int finish(void)
 	printf("gzupdate: finishing the update to epoch %ld\n",
 	       (long) GZ_EPOCH);
 	(void) pkgs();		/* before the trees go: a cut runs it again */
+	sprintf(path1, TOPDIR "/%ld", (long) GZ_EPOCH);	/* again: pkgs()   */
+	sprintf(path2, USRDIR "/%ld", (long) GZ_EPOCH);	/* uses the buffers */
 	if ((r = rm_r(path1)) != 0 || (r = rm_r(path2)) != 0) return r;
 	sync();
 	return 0;
