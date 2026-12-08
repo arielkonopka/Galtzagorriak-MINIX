@@ -493,6 +493,7 @@ int *pforked;
 		trap[0] = NULL;
 	leave();
 	/* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 /*
@@ -1157,6 +1158,7 @@ int val;
 	isbreak = val;
 	longjmp(bc->brkpt, 1);
 	/* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 int
@@ -1170,6 +1172,7 @@ struct op *t;
 		setstatus(getn(cp));
 	leave();
 	/* NOTREACHED */
+  return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
 
 int

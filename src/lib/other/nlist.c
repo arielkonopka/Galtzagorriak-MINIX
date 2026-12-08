@@ -40,7 +40,7 @@ struct nlist nl[];
 	
 	/* determine number of entries searched for & reset fields */
 	nsrch = 0;
-	while (nl[nsrch].n_name != NULL && *(nl[nsrch].n_name) != '\0') {
+	while (*(nl[nsrch].n_name) != '\0') {
 		nl[nsrch].n_sclass = 0;
 		nl[nsrch].n_value = 0;
 		nl[nsrch].n_type = 0;		/* for compatability */
