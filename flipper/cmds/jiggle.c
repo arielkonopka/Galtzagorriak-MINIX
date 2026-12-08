@@ -203,7 +203,7 @@ int main(int argc, char **argv)
 	/* the keyboard also reads: the host's LED byte, which must be read
 	 * when it changes or poll() would see it every time (POLLIN);
 	 * O_NONBLOCK: a read never waits (writes do not wait anyway) */
-	if ((p[0].fd = open(dev, dev == KBD ? O_RDWR | O_NONBLOCK
+	if ((p[0].fd = open(dev, strcmp(dev, KBD) == 0 ? O_RDWR | O_NONBLOCK
 					   : O_WRONLY)) < 0) {
 		say(errno == EBUSY ? "the USB port is busy (another persona): "
 		    : "cannot open ", dev);
@@ -230,7 +230,7 @@ int main(int argc, char **argv)
 			break;
 		}
 		if (p[0].revents != 0) {	/* plugged, unplugged, ... */
-			if (dev == KBD) (void) read(p[0].fd, &c, 1);	/* LEDs */
+			if (strcmp(dev, KBD) == 0) (void) read(p[0].fd, &c, 1);	/* LEDs */
 			on = ready(p[0].fd);
 			continue;
 		}

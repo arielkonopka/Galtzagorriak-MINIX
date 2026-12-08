@@ -178,13 +178,13 @@ int nat_log_days(int fd, time_t day0, int days, int *counts)
 		start[i] = nat_midnight(day0, i - days + 1);
 	}
 	start[days] = nat_midnight(day0, 1);
-	if ((pos = lseek(fd, (off_t) 0, SEEK_END)) < 0) return -1;
+	if ((pos = lseek(fd, (off_t) 0, SEEK_END)) == (off_t) -1) return -1;
 	while (pos > 0) {
 		n = pos > LOG_CHUNK ? LOG_CHUNK : (int) pos;
 		pos -= n;
 		/* buf: this chunk, then the part of a line it cut off */
 		memmove(buf + n, buf, carry);
-		if (lseek(fd, pos, SEEK_SET) < 0 || read(fd, buf, n) != n)
+		if (lseek(fd, pos, SEEK_SET) == (off_t) -1 || read(fd, buf, n) != n)
 			return -1;
 		n += carry;
 		/* complete lines, from the end */
@@ -223,12 +223,12 @@ int nat_log_back(int fd, int skip, int max, void (*fn)(time_t t,
 	time_t t;
 	int carry = 0, cut = 0, n, i, e, j, k, seen = 0;
 
-	if ((pos = lseek(fd, (off_t) 0, SEEK_END)) < 0) return -1;
+	if ((pos = lseek(fd, (off_t) 0, SEEK_END)) == (off_t) -1) return -1;
 	while (pos > 0 && seen < skip + max) {
 		n = pos > LOG_CHUNK ? LOG_CHUNK : (int) pos;
 		pos -= n;
 		memmove(buf + n, buf, carry);
-		if (lseek(fd, pos, SEEK_SET) < 0 || read(fd, buf, n) != n)
+		if (lseek(fd, pos, SEEK_SET) == (off_t) -1 || read(fd, buf, n) != n)
 			return -1;
 		n += carry;
 		for (e = n; seen < skip + max; ) {

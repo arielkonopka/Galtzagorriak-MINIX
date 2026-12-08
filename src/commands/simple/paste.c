@@ -122,7 +122,7 @@ char **argv;
 			switch (argv[0][1]) {
 			    case 'd':
 				/* Delimiter character(s) */
-				if (*(++argv) == '\0')
+				if (*(++argv) == NULL)
 					prerr(NODELIM, "");
 				else
 					delimbuild(*(argv));

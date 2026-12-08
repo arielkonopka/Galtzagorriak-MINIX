@@ -494,7 +494,7 @@ static int scan_archive(const char *archive, const char *listpath)
 		    && strncmp(name, "CONTROL/", 8) != 0)
 			fprintf(out, "/%s\n", name);
 		if (size > 0 && lseek(fd, (size + TBLOCK - 1) / TBLOCK * TBLOCK,
-							SEEK_CUR) < 0) {
+							SEEK_CUR) == (off_t) -1) {
 			why = "the archive ends early";
 			break;
 		}

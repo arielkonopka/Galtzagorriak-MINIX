@@ -122,10 +122,10 @@ static int flip(unsigned long sector)
 	char c;
 
 	if (fd < 0) return -1;
-	if (lseek(fd, (off_t) (sector * 512 + 100), SEEK_SET) < 0
+	if (lseek(fd, (off_t) (sector * 512 + 100), SEEK_SET) == (off_t) -1
 			|| read(fd, &c, 1) != 1) return -1;
 	c ^= 0x55;
-	if (lseek(fd, (off_t) (sector * 512 + 100), SEEK_SET) < 0
+	if (lseek(fd, (off_t) (sector * 512 + 100), SEEK_SET) == (off_t) -1
 			|| write(fd, &c, 1) != 1) return -1;
 	close(fd);
 	sync();
@@ -144,7 +144,7 @@ static int wipe(int check)
 	if (fd < 0) return 0;
 	for (i = 0; i < 3; i++) {
 		memset(buf, 0x5A, 512);
-		if (lseek(fd, (off_t) (wipe_sec[i] * 512), SEEK_SET) < 0) ok = 0;
+		if (lseek(fd, (off_t) (wipe_sec[i] * 512), SEEK_SET) == (off_t) -1) ok = 0;
 		else if (!check) ok &= write(fd, buf, 512) == 512;
 		else ok &= read(fd, buf, 512) == 512 && zeros(buf, 512);
 	}
@@ -890,7 +890,7 @@ int main(int argc, char **argv)
 		for (k = 0; k < 10 && fd >= 0; k++) {
 			sec = BK_SKIP + ((unsigned long) first * ext + k)
 							* BK_BLOCK;
-			if (lseek(fd, (off_t) (sec * 512), SEEK_SET) < 0
+			if (lseek(fd, (off_t) (sec * 512), SEEK_SET) == (off_t) -1
 					|| read(fd, buf2, BLK_SIZE) != BLK_SIZE
 					|| !zeros(buf2, BLK_SIZE)) break;
 		}

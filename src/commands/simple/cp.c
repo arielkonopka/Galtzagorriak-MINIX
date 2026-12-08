@@ -1105,7 +1105,7 @@ void usage(void)
 		break;
 	}
 	fprintf(stderr, "Usage: %s [-%s] file1 file2\n", prog_name, flags1);
-    if (flags2 != nil)
+  if (flags2 != nil)
 	fprintf(stderr, "       %s [-%s] file ... dir\n", prog_name, flags2);
 	exit(1);
 }
