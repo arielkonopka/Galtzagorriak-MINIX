@@ -24,11 +24,83 @@
  */
 #define PK_PAGE 8
 
+/* The picker's one logic, shared by the window picker below and libgui's
+ * ui_pick (RFID, Infrared): rows, the first folder, and what OK does.  The
+ * two callers only draw and read keys. */
+
+/* The folder to start in: path if it is a folder this process may enter and
+ * fits dsize, else "/". */
+void gm_pickdir(char *dir, int dsize, const char *path)
+{
+	struct stat st;
+	int l = (int) strlen(path);
+
+	if (l == 0 || l >= dsize || l > GM_PATHMAX || FB_STAT(path, &st) < 0
+	    || !S_ISDIR(st.st_mode))
+		strcpy(dir, "/");
+	else
+		strcpy(dir, path);
+}
+
+/* Rows of the picker in dir: dirs adds a first "Use this folder" row
+ * (GM_DIR_USE) and lists no files.  n < 0: the row count (-1: unreadable);
+ * else row n into name (GM_DIRNAME + 1 bytes) and *kind; 1 found, 0 none. */
+int gm_pickrow(const char *dir, const char *ext, int dirs, int n, char *name,
+	       int *kind)
+{
+	if (dirs) ext = GM_ONLYDIRS;
+	if (n < 0) {
+		int c = gm_dirrow(dir, ext, -1, name, NULL);
+
+		return c < 0 ? -1 : c + (dirs ? 1 : 0);
+	}
+	if (dirs) {
+		if (n == 0) {
+			strcpy(name, "Use this folder");
+			*kind = GM_DIR_USE;
+			return 1;
+		}
+		n--;
+	}
+	return gm_dirrow(dir, ext, n, name, kind);
+}
+
+/* OK on row n of dir (dsize bytes, changed in place).  1: chosen, path
+ * (size bytes) holds the folder or file; 0: dir changed (up or into a
+ * folder: show it from the top); -1: refused (a path that does not fit, or
+ * the row is gone): the caller says so. */
+int gm_pickstep(char *dir, int dsize, const char *ext, int dirs, int n,
+		char *path, int size)
+{
+	char name[GM_DIRNAME + 1];
+	int kind;
+
+	if (gm_pickrow(dir, ext, dirs, n, name, &kind) != 1)
+		return -1;
+	if (kind == GM_DIR_USE)
+		goto take;
+	if (kind == GM_DIR_UP) {
+		gm_dirup(dir);
+		return 0;
+	}
+	if (gm_dirjoin(dir, dsize, name) < 0)
+		return -1;
+	if (kind == GM_DIR_FOLDER)
+		return 0;
+take:
+	if ((int) strlen(dir) >= size) {
+		if (kind != GM_DIR_USE) gm_dirup(dir);
+		return -1;
+	}
+	strcpy(path, dir);
+	return 1;
+}
+
 static void pk_draw(const char *dir, const char *title, const char *ext,
 		    int dirs, int first)
 {
 	char name[GM_DIRNAME + 1], key[8], lab[34];
-	int n = gm_dirrow(dir, ext, -1, name, NULL), i, kind, r;
+	int n = gm_pickrow(dir, ext, dirs, -1, name, NULL), i, kind;
 
 	if (n < 0) {				/* cannot read it */
 		gm_win("pick", "list", title, 0, 0);
@@ -36,17 +108,11 @@ static void pk_draw(const char *dir, const char *title, const char *ext,
 		gm_show();
 		return;
 	}
-	n += dirs;
 	if (first < 0 || first >= n)
 		first = 0;
 	gm_win("pick", "list", title, n, first);
 	for (i = first; i < first + PK_PAGE && i < n; i++) {
-		if (dirs && i == 0) {
-			gm_item("u", "Use this folder", "");
-			continue;
-		}
-		r = i - dirs;
-		if (gm_dirrow(dir, ext, r, name, &kind) != 1)
+		if (gm_pickrow(dir, ext, dirs, i, name, &kind) != 1)
 			break;
 		key[0] = 'e';
 		key[1] = (char) ('0' + i / 1000 % 10);
@@ -56,27 +122,20 @@ static void pk_draw(const char *dir, const char *title, const char *ext,
 		key[5] = 0;
 		memcpy(lab, name, sizeof lab - 1);
 		lab[sizeof lab - 1] = 0;
-		gm_item(key, lab, kind == GM_DIR_FILE ? "" : ">");
+		gm_item(key, lab, kind == GM_DIR_FILE || kind == GM_DIR_USE
+				  ? "" : ">");
 	}
 	gm_show();
 }
 
-
 int gm_pick(char *ev, int evsize, char *path, int size, const char *title,
 	    const char *ext, int dirs)
 {
-	char name[GM_DIRNAME + 1], dir[GM_PATHMAX + 1], *f[GM_FIELDS];
-	int first = 0, kind, i, l;
-	struct stat st;
+	char dir[GM_PATHMAX + 1], *f[GM_FIELDS];
+	int first = 0, r;
 
 	dirs = dirs ? 1 : 0;
-	if (dirs)
-		ext = GM_ONLYDIRS;
-	l = (int) strlen(path);
-	if (l == 0 || l > GM_PATHMAX || FB_STAT(path, &st) < 0 || !S_ISDIR(st.st_mode))
-		strcpy(dir, "/");
-	else
-		strcpy(dir, path);
+	gm_pickdir(dir, sizeof dir, path);
 	pk_draw(dir, title, ext, dirs, 0);
 	for (;;) {
 		switch (gm_event(ev, evsize, f, GM_FIELDS)) {
@@ -92,32 +151,17 @@ int gm_pick(char *ev, int evsize, char *path, int size, const char *title,
 			pk_draw(dir, title, ext, dirs, first);
 			break;
 		case GM_OK:
-			if (f[2][0] == 'u') {
-				if ((int) strlen(dir) >= size) {
-					gm_busy(0);
-					break;
-				}
-				strcpy(path, dir);
-				return 1;
-			}
-			i = atoi(f[2] + 1) - dirs;
-			if (f[2][0] != 'e' || gm_dirrow(dir, ext, i, name, &kind) != 1) {
+			if (f[2][0] != 'e') {
 				gm_busy(0);
 				break;
 			}
-			if (kind == GM_DIR_UP) {
-				gm_dirup(dir);
-			} else if (gm_dirjoin(dir, (int) sizeof dir, name) < 0) {
+			r = gm_pickstep(dir, sizeof dir, ext, dirs, atoi(f[2] + 1),
+					path, size);
+			if (r > 0)
+				return 1;
+			if (r < 0) {
 				gm_busy(0);
 				break;
-			} else if (kind == GM_DIR_FILE) {
-				if ((int) strlen(dir) >= size) {
-					gm_dirup(dir);
-					gm_busy(0);
-					break;
-				}
-				strcpy(path, dir);
-				return 1;
 			}
 			first = 0;
 			pk_draw(dir, title, ext, dirs, 0);

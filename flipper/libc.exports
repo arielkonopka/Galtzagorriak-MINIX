@@ -485,3 +485,6 @@ gm_dirsave
 gm_dirload
 gm_pick
 gm_namemax
+gm_pickdir
+gm_pickrow
+gm_pickstep
