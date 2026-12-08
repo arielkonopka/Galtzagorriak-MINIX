@@ -177,25 +177,65 @@ static int ask(const char *title, const char *hint, int from)
 	return k;
 }
 
-int main(void)
+/* A screen of up to three lines and OK (the -f row of Settings > System). */
+static void say3(const char *title, const char *a, const char *b)
 {
-	int fg, ok, k, st, pp[2];
+	nline = 0;
+	strcpy(line[nline++], a);
+	if (b) strcpy(line[nline++], b);
+	if (gui_open() == 0) {
+		(void) ask(title, "OK", 0);
+		gui_close();
+	}
+}
+
+/* The notification on the launcher's NOTES page: a "later" is not lost. */
+static void notify_later(void)
+{
+	pid_t pid;
+
+	if ((pid = fork()) == 0) {
+		execl("/bin/guimod", "guimod", "notify", "update",
+		      "Update ready: Settings > System > Update", (char *) 0);
+		_exit(127);
+	}
+	if (pid > 0) (void) waitpid(pid, (int *) 0, 0);
+}
+
+/* updask: at start and when MTP ends it asks over whatever is on the
+ * screen; updask -f is the "Update" row of Settings > System: the
+ * foreground app, asks now whatever "later" said, and says when there is
+ * no file or it is installed already. */
+int main(int argc, char **argv)
+{
+	int force = argc > 1 && strcmp(argv[1], "-f") == 0;
+	int fg = -1, ok, k, st, pp[2];
 	pid_t pid;
 	unsigned char under[1024];
 	int saved = 0;
 
-	if (geteuid() != 0 || !find() || mykey() < 0 || was_asked()) return 0;
+	if (geteuid() != 0) return 0;
+	if (!find() || mykey() < 0) {
+		if (force) say3("System update", "No update file.",
+				"Copy a .update file to the SD card");
+		return 0;
+	}
+	if (!force && was_asked()) return 0;
 	ok = check() == 0;
 	if (!ok && strstr(line[0], "already installed")) {
 		unlink(path);		/* the update came: the file goes (#627) */
+		if (force) say3("System update", "Up to date.", NULL);
 		return 0;
 	}
-	if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
-	if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
-		close(fg);
-		return 1;		/* an alert shows: the next boot asks */
+	if (!force) {
+		if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
+		if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
+			close(fg);
+			return 1;	/* an alert shows: the next boot asks */
+		}
+		if (read(fg, (char *) under, sizeof under) == sizeof under)
+			saved = 1;
 	}
-	if (read(fg, (char *) under, sizeof under) == sizeof under) saved = 1;
 	if (gui_open() == 0) {
 		if (!ok) {
 			/* "gzupdate: why": one line, shown once */
@@ -249,16 +289,19 @@ int main(void)
 				strcpy(line[nline++], "the reason.");
 				(void) ask("System update", "OK", 0);
 			}
-		} else {
+		} else if (!force) {
 			remember(1);	/* later: asked again after a day */
+			notify_later();
 		}
 		gui_close();
 	}
-	if (saved) {
-		lseek(fg, 0L, SEEK_SET);
-		(void) write(fg, (char *) under, sizeof under);
+	if (fg >= 0) {
+		if (saved) {
+			lseek(fg, 0L, SEEK_SET);
+			(void) write(fg, (char *) under, sizeof under);
+		}
+		(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
+		close(fg);
 	}
-	(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
-	close(fg);
 	return 0;
 }
