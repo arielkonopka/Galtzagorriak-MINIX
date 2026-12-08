@@ -21,7 +21,7 @@ void ui_msg(const char *l1, const char *l2);	/* drawn, no wait */
 void ui_note(const char *l1, const char *l2);	/* drawn, waits for a key */
 /* The file and folder picker for the list apps (#608), over libgm's
  * gm_dirrow: starts in path (a folder; "/" if it is not one this app may
- * enter) and shows ".." (above the start folder too), the folders (name/)
+ * enter) and shows ".." (above the start folder too), the folders (name >, as gm_pick)
  * and the files ending in ext (NULL: all); dirs: a first row "Use this
  * folder" and no files.  OK enters or chooses; Back goes up one folder and,
  * in the start folder, cancels.  1: path (size bytes, at most 127 used) is

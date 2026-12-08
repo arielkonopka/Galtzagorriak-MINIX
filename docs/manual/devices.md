@@ -319,7 +319,7 @@ The **RFID** app on the launcher ties reading, saving, writing and emulating tog
   over USB; on a V1/V2 `/home` the first hex digit is left out of the name, as names stop at 14
   characters). Files saved by older versions in `/home/lfrfid` are moved there the first time the app starts.
 - **Saved** — the **folder picker**: it lists the `.rfid` files of `/home/flipper/lfrfid` and the folders
-  (`name/`), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
+  (`name >`, as in the window apps), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
   Back goes up one folder (out of the app's list from the first one). Every `.rfid` file is listed; one of a
   protocol the app cannot play says so when you open it. Pick a number to **Emulate** (hold the Flipper to a reader),
   **Write to tag** (onto a blank fob) or **Rename** or **Delete**.

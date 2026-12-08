@@ -95,13 +95,13 @@ static int pick_item(void *ctx, int i, char *buf)
 	int kind;
 
 	if (p->dirs) {
-		if (i == 0) { strcpy(buf, "[Use this folder]"); return 0; }
+		if (i == 0) { strcpy(buf, "Use this folder"); return 0; }
 		i--;
 	}
 	if (gm_dirrow(p->dir, p->ext, i, name, &kind) != 1) return -1;
-	strncpy(buf, name, UI_ITEM - 2);
-	buf[UI_ITEM - 2] = 0;
-	if (kind == GM_DIR_FOLDER) strcat(buf, "/");
+	strncpy(buf, name, UI_ITEM - 3);	/* a folder ends in " >" as in gm_pick */
+	buf[UI_ITEM - 3] = 0;
+	if (kind == GM_DIR_FOLDER) strcat(buf, " >");
 	return 0;
 }
 
