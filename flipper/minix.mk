@@ -635,7 +635,8 @@ CHMEM_nfc := 16384	# issue #412 (AC14.3, <= 35 KB in all): a read's card
 			# a dictionary (1 KB each), opendir's 1 KB DIR; all
 			# malloc'd while used, freed after
 CHMEM_jamcan := 2048	# all stack (no malloc, no stdio) and gui.c's frame buffer
-CHMEM_updask := 4096	# #627: the 1 KB picture under it, the check's 256 B text, a few paths; the frame buffer is bss
+CHMEM_updask := 8192	# #627 (8 KB: with 4 KB opendir()'s 1 KB DIR got ENOMEM and updask
+			# never saw a file, found on the device): the 1 KB picture under it, the check's 256 B text, a few paths; the frame buffer is bss
 CHMEM_spectrum := 2048	# issue #157: all stack (no malloc, no stdio, no
 			# handler); the frame buffer and the waterfall are bss
 CHMEM_rfid     := 12288	# R9.0.6 long FSK/PSK emulation: 8 KB aborted (twoflip); rfid -s: its 4 KB capture ring (R9.0.5); emulate: the protocol dictionary (1.5 KB), a 2 KB

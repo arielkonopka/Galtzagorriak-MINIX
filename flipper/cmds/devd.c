@@ -38,22 +38,36 @@
 static char *const mtpd_argv[] = { "mtpd", "-l", LINE, (char *) 0 };
 static char *const ask_argv[] = { "updask", (char *) 0 };
 
+/* A pause without sleep(): sleep() catches SIGALRM, and a program this
+ * small has no room for a signal frame (no MM gap), so MM killed devd
+ * with "Alarm clock" 5 s after every start and MTP never answered (#630,
+ * found on the device).  poll() with no descriptors only waits. */
+static void nap(int ms)
+{
+	(void) poll((struct pollfd *) 0, 0, ms);
+}
+
 /* A new *.update in /home/flipper gets its question on the screen (#627):
  * at start and every time the PC lets go of MTP. */
 static void run_ask(void)
 {
 	int status;
 
+	/* Not waited for: a question nobody answers (the Flipper in a
+	 * pocket, the screen locked) must not keep MTP from the PC.  A
+	 * grandchild, so INIT reaps it; a second updask while one shows gets
+	 * EBUSY for the screen and ends. */
 	switch (fork()) {
 	case -1:
 		break;
 	case 0:
+		if (fork() != 0) _exit(0);
 		signal(SIGINT, SIG_DFL);
 		signal(SIGQUIT, SIG_DFL);
 		execv(UPDASK, ask_argv);
 		_exit(1);
 	default:
-		(void) wait(&status);
+		(void) wait(&status);	/* the child, at once */
 	}
 }
 
@@ -66,11 +80,11 @@ int main(void)
 	 * must outlive it (#620).  Ignoring is not a handler. */
 	signal(SIGINT, SIG_IGN);
 	signal(SIGQUIT, SIG_IGN);
-	sleep(5);			/* the boot screen goes first */
+	nap(5000);			/* the boot screen goes first */
 	run_ask();
 	for (;;) {
 		if ((p.fd = open(LINE, O_RDWR)) < 0) {
-			sleep(2);		/* the line may come back */
+			nap(2000);		/* the line may come back */
 			continue;
 		}
 		p.events = POLLIN;
@@ -88,6 +102,6 @@ int main(void)
 			(void) wait(&status);
 		}
 		run_ask();
-		sleep(2);
+		nap(2000);
 	}
 }
