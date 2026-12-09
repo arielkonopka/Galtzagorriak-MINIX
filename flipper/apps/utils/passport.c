@@ -27,6 +27,7 @@
 #include <unistd.h>
 #include "gm.h"
 #include "galtzcore.h"
+#include "desgame.h"
 
 #define STATE	"/home/flipper/.pet"
 #define TASKS	"/usr/share/pet/tasks"
@@ -117,16 +118,108 @@ static uint32_t seed(void)
 static int runnable(const GzTask *t)
 {
 	return t->kind == GZ_K_FICTION || t->kind == GZ_K_GAME
-		|| t->kind == GZ_K_LOCK;
+		|| t->kind == GZ_K_BERTSO;
 }
 
-/* The toy lock's words: a little guessing game the pet plays with itself
- * (gz_lock_order/_try, src/lib/galtz).  Nothing to do with the real root
- * account: pwdauth (spec R3.3) would refuse `nobody` anyway. */
-static const char *const lockword[GZ_NLOCK] = {
-	"txori", "harri", "lore", "sagar", "itsaso", "mendi", "ilargi",
-	"eguzki", "gau", "egun", "sugar", "elur", "haize", "lurrin", "izar", "ur"
+/* The wierszi's shared dictionary (gz_bertso_pair, src/lib/galtz): the
+ * pet tries pairs of these 16 words against /usr/share/pet/bertso.hashes,
+ * a little made-up rhyme (4 lines of 2 words) hashed with the classic,
+ * retired crypt(3) DES (desgame.h): nothing to do with the real root
+ * account or pwdauth's R3.3, and no privilege is needed to try a guess. */
+static const char *const bword[GZ_NLOCK] = {
+	"txori", "hegan", "itsaso", "ilargi", "harri", "hosto", "izar", "gau",
+	"mendi", "eguzki", "egun", "sugar", "elur", "haize", "lurrin", "ur"
 };
+#define BERTSO_HASHES	"/usr/share/pet/bertso.hashes"
+
+/* Line n's stored hash (13 bytes + NUL) into h; 0 ok, -1 can't read it. */
+static int bertso_hash(int line, char *h)
+{
+	char buf[16 * GZ_BERTSO_LINES];
+	int fd, n, i = 0, ln = 0;
+
+	if ((fd = open(BERTSO_HASHES, O_RDONLY)) < 0) return -1;
+	n = (int) read(fd, buf, sizeof buf - 1);
+	close(fd);
+	if (n < 0) return -1;
+	buf[n] = 0;
+	while (buf[i] && ln <= line) {
+		int j = 0;
+
+		if (ln == line) {
+			while (buf[i] && buf[i] != '\n' && j < 13) h[j++] = buf[i++];
+			h[j] = 0;
+			return j == 13 ? 0 : -1;
+		}
+		while (buf[i] && buf[i] != '\n') i++;
+		if (buf[i] == '\n') i++;
+		ln++;
+	}
+	return -1;
+}
+
+/* Try n more candidate pairs of an unfinished line; 1 if it (or the whole
+ * rhyme) is newly found this call. */
+static int bertso_work(int n)
+{
+	char hash[16];
+	int line, a, b, found_any = 0;
+
+	for (line = 0; line < GZ_BERTSO_LINES; line++) {
+		int i, k = n;
+
+		if (pet.bertso_found >> line & 1) continue;
+		if (bertso_hash(line, hash) != 0) continue;
+		for (i = 0; i < k && gz_bertso_next(&pet, line, &a, &b); i++) {
+			char key[40], *c;
+
+			strcpy(key, bword[a]);
+			strcat(key, " ");
+			strcat(key, bword[b]);
+			c = gz_descrypt(key, hash);
+			if (strcmp(c, hash) == 0) {
+				gz_bertso_mark(&pet, line);
+				found_any = 1;
+				break;
+			}
+		}
+	}
+	return found_any;
+}
+
+/* The found lines, one per row, "..." for one still hidden. */
+static void bertso_show(void)
+{
+	char hash[16], l[48];
+	int line, a, b, i;
+
+	for (line = 0; line < GZ_BERTSO_LINES; line++) {
+		if (!(pet.bertso_found >> line & 1)) {
+			gm_line("...");
+			continue;
+		}
+		/* which pair solved it: replay its own tried order up to
+		 * where it stopped (bertso_tries holds that count). */
+		l[0] = 0;
+		if (bertso_hash(line, hash) == 0)
+			for (i = 0; i < pet.bertso_tries[line]; i++) {
+				char key[40], *c;
+
+				gz_bertso_pair(line, i, &a, &b);
+				strcpy(key, bword[a]);
+				strcat(key, " ");
+				strcat(key, bword[b]);
+				c = gz_descrypt(key, hash);
+				if (strcmp(c, hash) == 0) {
+					strcpy(l, bword[a]);
+					strcat(l, " ");
+					strcat(l, bword[b]);
+					break;
+				}
+			}
+		gm_line(l[0] ? l : "?");
+	}
+}
 
 /* The n-th runnable task (n < 0: how many there are); the count or 1/0. */
 static int task_nth(int n, GzTask *out)
@@ -269,7 +362,6 @@ static void w_main(void)
 	gm_action("food", "Give food");
 	gm_action("work", "Work");
 	gm_action("dress", "Dress");
-	if (pet.lock_open) gm_action("relock", "Relock");
 	gm_action("info", "Info");
 	gm_show();
 }
@@ -315,6 +407,10 @@ static void w_info(void)
 		strcat(l, " d, work ");
 		strcat(l, num(t, pet.done));
 		gm_line(l);
+	}
+	if (pet.bertso_found) {
+		gm_line("Wierszi:");
+		bertso_show();
 	}
 	gm_show();
 }
@@ -389,16 +485,20 @@ static void w_job(uint32_t secs)
 
 static void job_end(int full)
 {
-	int word = -1, opened = 0;
+	int found = 0;
 
-	if (job.kind == GZ_K_LOCK && !pet.lock_open)
-		opened = gz_lock_try(&pet, full ? job.minutes : job.minutes / 2, &word);
+	if (job.kind == GZ_K_BERTSO) {
+		int before = pet.bertso_found;
+
+		found = bertso_work(full ? job.minutes : job.minutes / 2);
+		(void) before;
+	}
 	gz_work_done(&pet, now, full);
 	save();
-	if (opened) {
-		strcpy(said, "Opened: ");
-		strcat(said, lockword[word]);
-		strcat(said, ". Relock to play again.");
+	if (found && gz_bertso_done(&pet)) {
+		strcpy(said, "The wierszi is whole! See Info.");
+	} else if (found) {
+		strcpy(said, "A line of the wierszi is found.");
 	} else {
 		strcpy(said, full ? "It worked hard." : "It stopped early.");
 	}
@@ -473,12 +573,6 @@ int main(int argc, char **argv)
 				} else if (!strcmp(f[2], "food")) w_food();
 				else if (!strcmp(f[2], "work")) w_work();
 				else if (!strcmp(f[2], "dress")) w_dress();
-				else if (!strcmp(f[2], "relock")) {
-					gz_relock(&pet, seed());
-					save();
-					strcpy(said, "A new lock word is hidden.");
-					w_main();
-				}
 				else if (!strcmp(f[2], "info")) w_info();
 			} else if (!strcmp(f[1], "pass")) {
 				w_info();
