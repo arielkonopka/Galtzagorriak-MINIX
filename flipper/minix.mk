@@ -1646,7 +1646,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.0.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.1.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.2.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
@@ -1755,9 +1755,9 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.1.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+$(PKGDIR)/utils_1.2.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
 		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks
-	python3 -I tools/mkpkg.py -n utils -v 1.1 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n utils -v 1.2 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
