@@ -11,6 +11,8 @@
 PATH=/bin:/usr/bin
 st=/etc/.home-v3
 test "$1" = -Hboot && { test -f $st || exit 0; }
+# #378: the same screen as the first start (bs = already so)
+test "$2" = bs -o ! -x /bin/bootscreen || { sh /etc/homev3 $1 bs 2>&1 | bootscreen -T; exit; }
 test "$1" = -H -a -f $st && {
 	echo "setup -H: already started (step `cat $st`); it goes on at boot"
 	exit 1

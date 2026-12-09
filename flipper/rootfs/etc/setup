@@ -19,6 +19,9 @@ case "$1" in -H*) exec sh /etc/homev3 $1 ;; esac
 # new key; /etc/rc runs it after two confirmations).
 case "$1" in -F) exec sh /etc/homenew -F ;; esac
 
+# #378: the LCD shows the step and the time (bootscreen -T); "bs" = already so.
+test "$2" = bs -o ! -x /bin/bootscreen || { sh /etc/setup - bs 2>&1 | bootscreen -T; exit; }
+
 # sh parses a compound command whole and its string space is small: stage 1
 # is a list of short commands, each skipped (test -n) when it is stage 2.
 test -f /etc/.setup-parted && p2=1
