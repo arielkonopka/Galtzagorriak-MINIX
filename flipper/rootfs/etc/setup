@@ -34,6 +34,7 @@ test "$mb" -ge 7000 && what="/usr (2 GB), /home, Rescue and swap (at the end)"
 test "$mb" -ge 7000 && layout="81:2048 82/1:50%@end $htype:*"
 test "$mb" -ge 29000 && layout="81:2048 82/4:*@end $htype:*"
 test -n "$p2" || echo "First boot: adding $what to the SD card."
+test -n "$p2" || echo "Adding partitions..."
 test -n "$p2" || mkpart -r 32 /dev/hd0 $layout || exit 1
 test -n "$p2" || >/etc/.swap4		# hd3 is a container: swap hd3a, Rescue hd3d
 test $htype = 9E && test -z "$p2" && >/etc/.home-crypt
@@ -69,7 +70,7 @@ do
 	*)	echo "setup: erase $p failed, going on" ;;
 	esac
 done
-echo "First boot: making file systems on /usr and Rescue (takes a while)."
+echo "Making file systems..."
 # a kept Rescue only if it mounts
 test -d /rescue || mkdir /rescue
 test -n "$keep" && mount $rescue /rescue >/dev/null 2>&1 && kr=1

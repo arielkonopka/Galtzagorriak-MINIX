@@ -22,7 +22,8 @@ blocks=`expr $7 / 2`
 inodes=`expr $blocks / 256`
 test $inodes -gt 2000000 && inodes=2000000
 test $inodes -lt 64 && inodes=64
-echo "Making /home ($blocks KB, $inodes files)..."
+echo "/home: $blocks KB, $inodes files"
+echo "Making /home..."
 umount $home >/dev/null 2>&1
 # an encrypted partition is not erased: the new key makes the old sectors noise
 test -f /etc/.home-crypt || erase -q $home

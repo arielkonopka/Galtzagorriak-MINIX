@@ -4193,8 +4193,16 @@ int main(int argc, char **argv)
 		execl("/bin/m2test", "m2test", "child-exec", (char *) NULL);
 		_exit(99);
 	}
-	check(pid > 0 && wait(&st) == pid && WIFEXITED(st)
+	{	/* #128: a rare FAIL here: say pid, wait()'s result and status */
+		int wp = pid > 0 ? wait(&st) : -1;
+
+		if (!(pid > 0 && wp == pid && WIFEXITED(st)
+					&& WEXITSTATUS(st) == 7))
+			printf("  (#128: child %d, wait() %d, status 0x%x, errno %d)\n",
+				(int) pid, wp, st, errno);
+		check(pid > 0 && wp == pid && WIFEXITED(st)
 				&& WEXITSTATUS(st) == 7, "fork + exec + wait");
+	}
 
 	{	/* vfork (R2c.1): the child runs in our memory until exec or
 		 * _exit; we wait, then go on with its pid */

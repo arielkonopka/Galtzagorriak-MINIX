@@ -153,6 +153,8 @@ very early), use the hardware combination: hold **Left + Back + OK**, release **
 The LCD shows the Galtzagorriak boot screen and the boot messages. On a fresh card,
 `/etc/setup` then prepares the rest of the card. This happens once and takes a minute or two:
 
+The LCD shows the step (`Adding partitions...`, `Preparing the card...`, `Making file systems...`, `Making /home...`) and under it a clock, `m:ss  do not switch off`, that moves every second: on a big card the whole first start can take many minutes, and the clock tells work from a hang. Do not pull the card or switch off while it runs. The same screen is shown while an old `/home` is converted to MINIX V3 (`setup -H`).
+
 1. It adds three partitions after the root file system, each starting on a 4 MiB boundary
    (the card's usual erase unit), and **reboots by itself**:
 
