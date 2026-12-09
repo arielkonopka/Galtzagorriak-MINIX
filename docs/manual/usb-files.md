@@ -123,3 +123,13 @@ make -C flipper/mtpd fuzz          # the container parser under libFuzzer
 
 In QEMU, `/dev/mtpline` (minor 21 of major 6) is the second serial line; `make INIT=m2 minix-run` puts
 `tools/mtphost.py` on it and the M2 test checks the result.
+
+## If a computer cannot open MTP
+
+`mtpd` writes a line into `/var/log/messages` when it starts and when it ends (`mtpd: started`,
+`mtpd: ended: the host went`, or the reason it stopped: `cannot open the line`, `no storage root`).
+If a computer says it cannot open the device, read the end of the log (`tail /var/log/messages`, or from
+the card): a `started` with no `ended` means the session is still open on the Flipper's side; no
+`started` at all means `devd` never saw the computer speak. Switching `usbfiles` off and on, or restarting
+the Flipper, then makes a new session. Please report what the log shows (issue #593).
+
