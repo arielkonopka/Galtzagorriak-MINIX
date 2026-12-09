@@ -751,7 +751,13 @@ OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
 OBJS_launcher += $(MB)/cmd/gui/appline.o $(MB)/cmd/gui/winsrv.o $(MB)/cmd/gui/winrec.o \
-		 $(MB)/cmd/gui/desktop.o $(MB)/cmd/gui/launcher_stock.o
+		 $(MB)/cmd/gui/desktop.o $(MB)/cmd/gui/launcher_stock.o \
+		 $(MB)/cmd/gui/holidayui.o $(MB)/cmd/gui/holiday.o
+# the lock screen's holiday (#493): the rule is src/lib/holiday (tests/holiday)
+$(MB)/cmd/gui/holiday.o: $(MROOT)/src/lib/holiday/holiday.c $(MROOT)/src/lib/holiday/holiday.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/holiday -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/holidayui.o: UCFLAGS += -I$(MROOT)/src/lib/holiday
 # the Spectrum app's steps, scale and zoom (issue #157; tests/host spectest)
 OBJS_spectrum += $(MB)/cmd/gui/specmath.o
 # the Sub-GHz jamming canary (spec M.2): Spectrum's /dev/subghz line parser
@@ -1802,7 +1808,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.47
+BASE_VER := 7.48
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1818,6 +1824,7 @@ $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 	   $(foreach r,$(REGION_FILES),/usr/share/region/$(notdir $(r))=$(r)$(COMMA)644) \
 	   /usr/share/nfc/aid_scan.nfc=$(AID_EXAMPLE)$(COMMA)644 \
 	   /usr/share/zones=rootfs/usr/share/zones$(COMMA)644 \
+	   /usr/share/holidays=rootfs/usr/share/holidays$(COMMA)644 \
 	   $(foreach a,$(ALIASES),/bin/$(word 1,$(subst =, ,$(a)))=$(MB)/bin/$(word 2,$(subst =, ,$(a))))
 .PHONY: base
 base: $(BASEPKG)
