@@ -220,9 +220,16 @@ static void w_main(void)
 		return;
 	}
 	if (age < 5) {			/* the first screen: almost empty */
-		gm_line("");
 		gm_line("      .");
-		gm_line("");
+		strcpy(l, "It wakes in ");
+		strcat(l, num(t, (long) (5 - age)));
+		strcat(l, " min");
+		gm_line(l);
+		gm_line("Food and work come then.");
+		if (said[0]) {
+			gm_line(said);
+			said[0] = 0;
+		}
 		gm_action("water", "Water");
 		gm_action("info", "Info");
 		gm_show();
@@ -333,7 +340,7 @@ static void w_work(void)
 
 	gm_win("work", "list", "Work", 0, 0);
 	if (n <= 0) {
-		gm_line("No work today.");
+		gm_line(access(TASKS, R_OK) < 0 ? "No task list: install utils." : "No work today.");
 		gm_show();
 		return;
 	}
