@@ -92,7 +92,7 @@ runs away; the grey edge is how long the others take to escape. The little plus 
 (**Arrows** move it, hold to run). On the right the **Julia set** of the `c` under the cursor, redrawn
 while you move: when the cursor is inside the black body the Julia set is one connected piece, outside
 it falls into dust, and on the edge it is the most beautiful (try `-0.40+0.60i`, where it starts, then
-`-0.12+0.74i`, the rabbit, and `0.28+0.01i`). The title bar shows `c`. **OK** zooms the map in on the
+`-0.12+0.74i`, the rabbit). The title bar shows `c`. **OK** zooms the map in on the
 cursor by four, four times (`x4`, `x16`, `x64`) and then shows the whole map again. The screen has
 only black and white, so the grey levels are ordered dithering (a 4 x 4 Bayer pattern): more black
 dots the longer a point took to escape. The pictures are drawn a few columns at a time, so the keys
