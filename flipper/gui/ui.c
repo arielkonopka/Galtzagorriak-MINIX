@@ -6,17 +6,53 @@
  * in RAM: the caller reads the rows on screen from the file each time.
  * All on the stack: no .bss.
  */
+#include <sys/types.h>
+#include <fcntl.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
 #include "gui.h"
 #include "ui.h"
 #include "gm.h"
+
+/* The launcher's Repeat setting (#361): a held Up/Down repeats every so
+ * many ms in the lists, as in the launcher; "Repeat: off" or 0 is none.
+ * Read from /etc/launcher.conf at each list (no .bss), 128 B at a time
+ * without stdio (no 1 KB buffer); GUI_REP_MS when the line is missing. */
+static int rep_ms(void)
+{
+	char b[129], *l, *e;
+	int fd, n, keep = 0, ms = GUI_REP_MS;
+
+	if ((fd = open("/etc/launcher.conf", O_RDONLY)) < 0) return ms;
+	while ((n = (int) read(fd, b + keep, sizeof b - 1 - keep)) > 0) {
+		n += keep;
+		b[n] = 0;
+		for (l = b; (e = strchr(l, '\n')) != NULL; l = e + 1) {
+			*e = 0;
+			if (strncmp(l, "Repeat:", 7) != 0) continue;
+			for (l += 7; *l == ' ' || *l == '\t'; l++) ;
+			ms = strncmp(l, "off", 3) == 0 ? 0 : atoi(l);
+		}
+		keep = (int) strlen(l);		/* a line cut by the 128 B */
+		if (keep >= (int) sizeof b - 1) keep = 0;
+		memmove(b, l, (size_t) keep);
+	}
+	close(fd);
+	return ms < 0 ? 0 : ms;
+}
 
 int ui_list(const char *title, ui_item_fn item, void *ctx, int n, int sel,
 	int right, int *key)
 {
 	char buf[UI_ITEM];
 	int top, i, k;
+	struct gui_in in;
+
+	memset(&in, 0, sizeof in);
+	in.rep_ms = (unsigned short) rep_ms();
+	in.rep = in.rep_ms ? KEY_UP | KEY_DOWN : 0;	/* hold = repeat (#361) */
 
 	if (n <= 0) return -1;
 	if (sel < 0 || sel >= n) sel = 0;
@@ -36,7 +72,7 @@ int ui_list(const char *title, ui_item_fn item, void *ctx, int n, int sel,
 			gui_vline(126, y, y + h - 1, 1);
 		}
 		gui_flush();
-		k = gui_key() & ~KEY_LONG;
+		k = gui_input(&in, 0, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) { if (key) *key = KEY_BACK; return -1; }
 		if (k == KEY_UP) sel = (sel + n - 1) % n;
 		if (k == KEY_DOWN) sel = (sel + 1) % n;
@@ -149,7 +185,11 @@ int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
 	struct pick p;
 	char name[GM_DIRNAME + 1];
 	int n, sel = 0, top = 0, k, r;
+	struct gui_in in;
 
+	memset(&in, 0, sizeof in);
+	in.rep_ms = (unsigned short) rep_ms();
+	in.rep = in.rep_ms ? KEY_UP | KEY_DOWN : 0;	/* hold = repeat (#361) */
 	gm_pickdir(p.dir, sizeof p.dir, path);
 	p.ext = ext;
 	p.dirs = dirs ? 1 : 0;
@@ -160,7 +200,7 @@ int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
 		if (sel < top) top = sel;
 		if (sel >= top + PK_VIS) top = sel - PK_VIS + 1;
 		pick_draw(&p, title, n, sel, top);
-		k = gui_key() & ~KEY_LONG;
+		k = gui_input(&in, 0, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) return 0;
 		if (k == KEY_UP && sel > 0) sel--;
 		else if (k == KEY_DOWN && sel + 1 < n) sel++;
@@ -187,7 +227,11 @@ int ui_text(const char *title, char *buf, int max)
 	};
 	static const char *const fn[KB_FKEYS] = { "Shift", "Bksp", "Del", "Ret" };
 	int mode = 0, cx = 0, cy = 0, k, len = strlen(buf), r, c, w;
+	struct gui_in in;
 
+	memset(&in, 0, sizeof in);	/* the arrows repeat when held (#361) */
+	in.rep_ms = (unsigned short) rep_ms();
+	in.rep = in.rep_ms ? KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT : 0;
 	for (;;) {
 		gui_clear();
 		gui_title(title);
@@ -206,7 +250,7 @@ int ui_text(const char *title, char *buf, int max)
 			gui_text(3 + c * 31, 54, fn[c], cy == 3 && c == cx);
 		gui_flush();
 		w = (cy < 3) ? KB_COLS : KB_FKEYS;
-		k = gui_key() & ~KEY_LONG;
+		k = gui_input(&in, 0, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) return 0;
 		if (k == KEY_UP) cy = (cy + 3) % 4;
 		if (k == KEY_DOWN) cy = (cy + 1) % 4;
