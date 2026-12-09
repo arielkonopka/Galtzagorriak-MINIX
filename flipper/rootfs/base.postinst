@@ -1,3 +1,11 @@
+# Cards made before #627 lack the line in /etc/rc that keeps a copy of the
+# settings in /home (homekeep).
+grep 'homekeep' /etc/rc >/dev/null || {
+	sed '/^# Local settings (sh variables)/i\
+test -f /etc/.restore \&\& homekeep restore \&\& rm -f /etc/.restore\
+homekeep save' /etc/rc >/etc/rc.new && chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
+	grep 'homekeep' /etc/rc >/dev/null && echo "base: /etc/rc now keeps a copy of the settings in /home"
+}
 # postinst of the base package: cards made before make base-flash (R2b.6)
 # lack the line in /etc/rc that binds the programs built into the firmware.
 grep 'pkg bind' /etc/rc >/dev/null || {

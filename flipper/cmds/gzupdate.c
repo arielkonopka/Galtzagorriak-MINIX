@@ -683,7 +683,25 @@ static int pkg_have(const char *name, const char *ver, const char *ids)
  * the other ids of the file's flash section match the packages in it, so
  * an update that changes them no longer needs a card rewrite.  A failed
  * package says so and the others go on; 0 when there is nothing to do. */
-static int pkgs(void)
+/* Is name a line of the file list? */
+static int in_list(const char *list, const char *name)
+{
+	FILE *f;
+	char l[48];
+	int found = 0;
+
+	if (!(f = fopen(list, "r"))) return 0;
+	while (fgets(l, sizeof l, f)) {
+		l[strcspn(l, "\n")] = 0;
+		if (strcmp(l, name) == 0) found = 1;
+	}
+	fclose(f);
+	return found;
+}
+
+/* file: the update file; list (restore, #627): only the packages named in
+ * it, installed or not, else the user's installed ones. */
+static int pkgs(const char *file, const char *list)
 {
 	char name[32], ver[32], ids[48], ctlpath[64];
 	gz_u32 i;
@@ -693,9 +711,9 @@ static int pkgs(void)
 	int fd, out, st, bad = 0;
 	pid_t pid;
 
-	if (access(CUR, F_OK) != 0) return 0;
+	if (access(file, F_OK) != 0) return 0;
 	if (!buf && !(buf = malloc(BUFSZ))) return 2;
-	if ((fd = open(CUR, O_RDONLY)) < 0) return 0;
+	if ((fd = open(file, O_RDONLY)) < 0) return 0;
 	size = lseek(fd, (off_t) 0, SEEK_END);
 	run.board = NULL;
 	run.epoch = -1;			/* the file is the running one */
@@ -712,7 +730,7 @@ static int pkgs(void)
 		/* The root section is the base package: its control file
 		 * becomes the database's, so `pkg list` shows the version
 		 * that runs (its files were placed by finish). */
-		if (info.sect[i].type == GZU_ROOT
+		if (!list && info.sect[i].type == GZU_ROOT
 		    && pkg_ident(fd, &info.sect[i], name, ver, ids) == 0
 		    && pkg_have(name, ver, ids) == 0) {
 			sprintf(ctlpath, "/usr/var/pkg/info/%.30s.control", name);
@@ -724,7 +742,9 @@ static int pkgs(void)
 		}
 		if (info.sect[i].type != GZU_PKG
 		    || pkg_ident(fd, &info.sect[i], name, ver, ids) < 0
-		    || pkg_have(name, ver, ids) != 0)
+		    || (list ? !in_list(list, name)
+			     || pkg_have(name, ver, ids) == 1
+			     : pkg_have(name, ver, ids) != 0))
 			continue;		/* not ours, or up to date */
 		if ((out = open(PKGTAR, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0
 		    || copy_out(fd, info.sect[i].off, info.sect[i].len, out,
@@ -782,7 +802,7 @@ static int finish(void)
 	if (access(path1, F_OK) != 0 && access(path2, F_OK) != 0) return 0;
 	printf("gzupdate: finishing the update to epoch %ld\n",
 	       (long) GZ_EPOCH);
-	(void) pkgs();		/* before the trees go: a cut runs it again */
+	(void) pkgs(CUR, NULL);		/* before the trees go: a cut runs it again */
 	sprintf(path1, TOPDIR "/%ld", (long) GZ_EPOCH);	/* again: pkgs()   */
 	sprintf(path2, USRDIR "/%ld", (long) GZ_EPOCH);	/* uses the buffers */
 	if ((r = rm_r(path1)) != 0 || (r = rm_r(path2)) != 0) return r;
@@ -892,6 +912,9 @@ int main(int argc, char **argv)
 #endif
 	if (argc == 2 && strcmp(argv[1], "finish") == 0) return finish();
 	if (argc == 2 && strcmp(argv[1], "commit") == 0) return commit();
+	/* a card written again: the packages of the kept list (homekeep) */
+	if (argc == 4 && strcmp(argv[1], "restore") == 0)
+		return pkgs(argv[2], argv[3]);
 	if (argc == 3 && strcmp(argv[1], "check") == 0)
 		return check(argv[2], epoch, rel, 0);
 	if (argc == 3 && strcmp(argv[1], "apply") == 0)
@@ -906,6 +929,6 @@ int main(int argc, char **argv)
 #ifdef BOARD_QEMU
 usage:
 #endif
-	fprintf(stderr, "usage: gzupdate check FILE | apply [-n|-y] FILE | finish | commit\n");
+	fprintf(stderr, "usage: gzupdate check FILE | apply [-n|-y] FILE | finish | commit | restore FILE LIST\n");
 	return 2;
 }

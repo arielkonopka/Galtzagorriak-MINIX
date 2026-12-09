@@ -85,7 +85,7 @@ mount $rescue /rescue && {
 	umount $rescue
 }
 >/etc/.rescue
-test -n "$keep" && { rm -f /etc/.home-locked; >/etc/.setup-done; sync; exit 0; }
+test -n "$keep" && { rm -f /etc/.home-locked; >/etc/.restore; >/etc/.setup-done; sync; exit 0; }
 # #627: random root password, shown once, only the hash kept
 test -n "$keep" || test -x /bin/homelock || passwd -r
 test -n "$keep" || test ! -x /bin/homelock || homelock rootpw

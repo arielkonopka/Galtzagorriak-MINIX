@@ -52,7 +52,7 @@ pkg        14080
 m2test     15360
 # #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
 # #627: progress lines in stage(): 16384 -> 16640.
-gzupdate  17536
+gzupdate  17792
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
@@ -92,6 +92,7 @@ gzupdate  17536
 # 2026-12-08 (#644): gzupdate reinstalls a package built for other library ids: gzupdate +0.1 KB; 793472 -> 794816.
 # 2026-12-09 (#627, pkg list shows the running base version): gzupdate +0.25 KB; 795968 -> 796224.
 # 2026-12-09 (#627, random root password): passwd -r and homelock rootpw +1 KB; 796224 -> 797248.
+# 2026-12-09 (#627, homekeep: settings, timers and packages kept in /home): homekeep +2.9 KB, gzupdate +0.2 KB; 797248 -> 800320.
 # 2026-12-08 (#627, later/progress): 790528 -> 791040.
 # 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 791040 -> 793472.
-total      797248
+total      800320
