@@ -10,6 +10,7 @@
  * Back, OK, Back in a row close it; win_run() then returns win_unlocked. */
 #define WIN_LOCKED	2
 extern const char win_unlocked[];
+int launcher_rep_ms(void);	/* launcher.c: its Repeat period, ms (0 off) */
 int gui_gid(void);		/* launcher.c: the gid of group gui, or -1 */
 char *win_run(const char *label, const char *cmd, struct passwd *pw,
 	      int log, char *extra);
