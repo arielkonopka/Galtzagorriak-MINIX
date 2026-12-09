@@ -185,7 +185,11 @@ int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
 	struct pick p;
 	char name[GM_DIRNAME + 1];
 	int n, sel = 0, top = 0, k, r;
+	struct gui_in in;
 
+	memset(&in, 0, sizeof in);
+	in.rep_ms = (unsigned short) rep_ms();
+	in.rep = in.rep_ms ? KEY_UP | KEY_DOWN : 0;	/* hold = repeat (#361) */
 	gm_pickdir(p.dir, sizeof p.dir, path);
 	p.ext = ext;
 	p.dirs = dirs ? 1 : 0;
@@ -196,7 +200,7 @@ int ui_pick(const char *title, char *path, int size, const char *ext, int dirs)
 		if (sel < top) top = sel;
 		if (sel >= top + PK_VIS) top = sel - PK_VIS + 1;
 		pick_draw(&p, title, n, sel, top);
-		k = gui_key() & ~KEY_LONG;
+		k = gui_input(&in, 0, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) return 0;
 		if (k == KEY_UP && sel > 0) sel--;
 		else if (k == KEY_DOWN && sel + 1 < n) sel++;
@@ -223,7 +227,11 @@ int ui_text(const char *title, char *buf, int max)
 	};
 	static const char *const fn[KB_FKEYS] = { "Shift", "Bksp", "Del", "Ret" };
 	int mode = 0, cx = 0, cy = 0, k, len = strlen(buf), r, c, w;
+	struct gui_in in;
 
+	memset(&in, 0, sizeof in);	/* the arrows repeat when held (#361) */
+	in.rep_ms = (unsigned short) rep_ms();
+	in.rep = in.rep_ms ? KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT : 0;
 	for (;;) {
 		gui_clear();
 		gui_title(title);
@@ -242,7 +250,7 @@ int ui_text(const char *title, char *buf, int max)
 			gui_text(3 + c * 31, 54, fn[c], cy == 3 && c == cx);
 		gui_flush();
 		w = (cy < 3) ? KB_COLS : KB_FKEYS;
-		k = gui_key() & ~KEY_LONG;
+		k = gui_input(&in, 0, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) return 0;
 		if (k == KEY_UP) cy = (cy + 3) % 4;
 		if (k == KEY_DOWN) cy = (cy + 1) % 4;
