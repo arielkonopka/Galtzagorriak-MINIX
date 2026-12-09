@@ -448,13 +448,56 @@ static int new_screen(const char *dev, const char *file)
 	return 0;
 }
 
+/*---------------------------------------------------------------------------*
+ *			the random root password (#627)		     *
+ *---------------------------------------------------------------------------*/
+/* "passwd -r" sets it (the hash goes to /etc/shadow) and prints it; it is
+ * shown here and on the console until the user confirms, and kept nowhere. */
+static int rootpw_screen(void)
+{
+	char pass[16], line[16];
+	char *const mk[] = { "/bin/passwd", "-r", NULL };
+	int n, k;
+
+	if (run(mk, NULL, pass, sizeof pass) != 0) return 1;
+	n = (int) strlen(pass);
+	while (n > 0 && (pass[n - 1] == '\n' || pass[n - 1] == '\r')) pass[--n] = 0;
+	if (n != 8) return 1;
+	printf("\nThe root password (write it down; it is shown only now,\n"
+	       "change it later with passwd):\n\n    %s\n\n"
+	       "Press Enter here, or OK on the Flipper, when it is saved.\n", pass);
+	fflush(stdout);
+	for (;;) {
+		gui_clear();
+		gui_title("Root password");
+		gui_text_big(28, 20, pass, 2);
+		hint("Write it down.  OK: saved");
+		gui_flush();
+		k = next(line, sizeof line);
+		if (k == GUI_FD) break;
+		if (k != KEY_OK) continue;
+		if (yesno("Root password", "Is it saved?", "It is not shown again"))
+			break;
+	}
+	memset(pass, 0, sizeof pass);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	int r;
 
+	if (argc == 2 && strcmp(argv[1], "rootpw") == 0) {
+		if (gui_open() < 0) return 1;
+		r = rootpw_screen();
+		gui_clear();
+		gui_flush();
+		gui_close();
+		return r;
+	}
 	if (!((argc == 3 && strcmp(argv[1], "new") != 0)
 	      || (argc == 4 && strcmp(argv[1], "new") == 0))) {
-		fprintf(stderr, "Usage: homelock DEV RESCUE | homelock new DEV FILE\n");
+		fprintf(stderr, "Usage: homelock DEV RESCUE | homelock new DEV FILE | homelock rootpw\n");
 		return 2;
 	}
 	if (gui_open() < 0) {
