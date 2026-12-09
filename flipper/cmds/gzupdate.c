@@ -590,6 +590,8 @@ out:
  * Ble: and Gui: fields of a control file, one after the other in a
  * string.  The installed copy and the one in the file must agree, or the
  * package is built for another libc and is installed again. */
+static gz_u32 ctl_off, ctl_len;		/* the control member, pkg_ident */
+
 static int ids_field(const char *l)
 {
 	return strcmp(l, "Libc") == 0 || strcmp(l, "Furi") == 0
@@ -615,6 +617,8 @@ static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver,
 		size = oct(hd + 124, 11);
 		if (strncmp((char *) hd, "CONTROL/control", 16) == 0) {
 			n = size < BUFSZ - 1 ? (unsigned) size : BUFSZ - 1;
+			ctl_off = off;
+			ctl_len = n;
 			if (rd(&fd, off, buf, n) != (long) n) return -1;
 			buf[n] = 0;
 			for (l = (char *) buf; *l; l = e + 1) {
@@ -681,7 +685,7 @@ static int pkg_have(const char *name, const char *ver, const char *ids)
  * package says so and the others go on; 0 when there is nothing to do. */
 static int pkgs(void)
 {
-	char name[32], ver[32], ids[48];
+	char name[32], ver[32], ids[48], ctlpath[64];
 	gz_u32 i;
 	struct gzu_running run;
 	const char *why;
@@ -705,6 +709,19 @@ static int pkgs(void)
 		return 1;
 	}
 	for (i = 0; i < info.nsect; i++) {
+		/* The root section is the base package: its control file
+		 * becomes the database's, so `pkg list` shows the version
+		 * that runs (its files were placed by finish). */
+		if (info.sect[i].type == GZU_ROOT
+		    && pkg_ident(fd, &info.sect[i], name, ver, ids) == 0
+		    && pkg_have(name, ver, ids) == 0) {
+			sprintf(ctlpath, "/usr/var/pkg/info/%.30s.control", name);
+			if ((out = open(ctlpath, O_WRONLY | O_TRUNC, 0644)) >= 0) {
+				(void) copy_out(fd, ctl_off, ctl_len, out, NULL);
+				close(out);
+			}
+			continue;
+		}
 		if (info.sect[i].type != GZU_PKG
 		    || pkg_ident(fd, &info.sect[i], name, ver, ids) < 0
 		    || pkg_have(name, ver, ids) != 0)
