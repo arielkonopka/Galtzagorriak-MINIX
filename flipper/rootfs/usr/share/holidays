@@ -1,0 +1,69 @@
+# Holidays for the lock screen (#493): the first line that fits today is shown
+# in place of the unlock hint.  Format, one per line (ASCII, no diacritics):
+#   CC MM-DD Name      CC E+N Name      (N days after Easter Sunday, E-2 = Good Friday)
+# CC is the country of /etc/flipper/region, or * for every country.  Add your own
+# lines (name days, birthdays) here, a country's before the * ones; an update of
+# the base package replaces this file, so keep a copy of your lines.
+#
+# Poland: public holidays
+PL 01-01 Nowy Rok
+PL 01-06 Trzech Kroli
+PL E+0 Wielkanoc
+PL E+1 Poniedzialek Wielkanocny
+PL 05-01 Swieto Pracy
+PL 05-03 Swieto Konstytucji 3 Maja
+PL E+49 Zielone Swiatki
+PL E+60 Boze Cialo
+PL 08-15 Wniebowziecie NMP
+PL 11-01 Wszystkich Swietych
+PL 11-11 Narodowe Swieto Niepodleglosci
+PL 12-24 Wigilia Bozego Narodzenia
+PL 12-25 Boze Narodzenie
+PL 12-26 Drugi dzien Bozego Narodzenia
+# Spain
+ES 01-01 Ano Nuevo
+ES 01-06 Reyes
+ES E-2 Viernes Santo
+ES 05-01 Dia del Trabajo
+ES 08-15 La Asuncion
+ES 10-12 Fiesta Nacional
+ES 11-01 Todos los Santos
+ES 12-06 Dia de la Constitucion
+ES 12-08 La Inmaculada
+ES 12-25 Navidad
+# Germany
+DE 01-01 Neujahr
+DE E-2 Karfreitag
+DE E+0 Ostersonntag
+DE E+1 Ostermontag
+DE 05-01 Tag der Arbeit
+DE E+39 Christi Himmelfahrt
+DE E+49 Pfingstsonntag
+DE E+50 Pfingstmontag
+DE 10-03 Tag der Deutschen Einheit
+DE 12-25 Erster Weihnachtstag
+DE 12-26 Zweiter Weihnachtstag
+# France
+FR 01-01 Jour de l'An
+FR E+1 Lundi de Paques
+FR 05-01 Fete du Travail
+FR 05-08 Victoire 1945
+FR E+39 Ascension
+FR E+50 Lundi de Pentecote
+FR 07-14 Fete nationale
+FR 08-15 Assomption
+FR 11-01 Toussaint
+FR 11-11 Armistice 1918
+FR 12-25 Noel
+# United States (federal, fixed dates)
+US 01-01 New Year's Day
+US 06-19 Juneteenth
+US 07-04 Independence Day
+US 11-11 Veterans Day
+US 12-25 Christmas Day
+# Everywhere: Basque days
+* E+0 Aberri Eguna
+* 07-31 San Inazio
+* 12-03 Euskararen Eguna
+* 12-21 Santo Tomas
+* 12-24 Olentzero

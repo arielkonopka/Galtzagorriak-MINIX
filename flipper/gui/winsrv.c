@@ -879,7 +879,7 @@ static void hints(struct ses *s, struct wr_win *w, char *h)
 	int i;
 
 	h[0] = 0;
-	if (s->locked) t = "Back OK Back unlocks";
+	if (s->locked) t = holiday_today();
 	else if (s->kb) t = "OK Type  Back Cancel";
 	else if (w == NULL) ;
 	else if (w->kind == WK_PAD) t = "Keys go to the app  Back";

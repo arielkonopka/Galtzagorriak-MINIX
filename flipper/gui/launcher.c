@@ -1209,7 +1209,7 @@ static void lock_screen(struct gui_in *in)
 		gui_title("LOCKED");
 		if (lock_big) gui_text_seg(24, 16, b);	/* no Ordua: our own */
 		else gui_center(26, b, 0);
-		gui_center(52, "Back OK Back unlocks", 0);
+		gui_center(52, holiday_today(), 0);
 		gui_flush();
 		in->rep = 0;
 		k = gui_wait(in, 0, (int) (60 - now % 60) * 1000, dk_rfd);
