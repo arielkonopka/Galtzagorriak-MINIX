@@ -27,8 +27,10 @@
 
 #define GZ_NTRAITS	10
 #define GZ_NFRIENDS	8
-#define GZ_SLOT		104		/* bytes of a saved state slot */
-#define GZ_NLOCK	16	/* words of the toy lock game (not a real password) */
+#define GZ_SLOT		112		/* bytes of a saved state slot */
+#define GZ_NLOCK	16	/* words of the wierszi's shared dictionary */
+#define GZ_BERTSO_LINES	4	/* lines of the pet's little wierszi (rhyme) */
+#define GZ_BERTSO_SPACE	(GZ_NLOCK * GZ_NLOCK)	/* ordered word pairs it may try, a line */
 
 enum { GZ_T_SOCIAL, GZ_T_APPETITE, GZ_T_DILIGENCE, GZ_T_CURIOSITY, GZ_T_HUMOUR,
        GZ_T_BRAVERY, GZ_T_NEATNESS, GZ_T_SLEEPY, GZ_T_MUSIC, GZ_T_STUBBORN };
@@ -49,9 +51,8 @@ typedef struct {
 	uint16_t credit_used;		/* minutes of credit given that day */
 	uint8_t  nfriends;
 	uint32_t friend_[GZ_NFRIENDS];	/* peer id (24 bits) << 8 | liking (0..2) */
-	uint8_t  lock_word;		/* which of GZ_NLOCK words opens its toy lock */
-	uint16_t lock_tries;		/* how many of its own order it has tried */
-	uint8_t  lock_open;		/* 1 once found */
+	uint8_t  bertso_found;		/* bit i: line i of the wierszi is found */
+	uint16_t bertso_tries[GZ_BERTSO_LINES];	/* its search position in each line */
 } GzPet;
 
 /* Minutes since 2026-01-01 of a time_t (0 before it). */
@@ -98,24 +99,31 @@ int gz_unpack(const uint8_t *b, GzPet *p);	/* 0 ok, -1 bad CRC or version */
 /* Choose the newer valid of two slots into p: 0 ok, -1 none valid. */
 int gz_choose(const uint8_t *a, const uint8_t *b, GzPet *p);
 
-/* ---- the toy lock (a little guessing game, not a real password: the
- * pet guards its own silly lock, nothing to do with the device's root
- * account or pwdauth's R3.3, which a mere pet could never pass) ---- */
+/* ---- the wierszi: a little made-up rhyme, 4 lines of 2 words each,
+ * shipped only as its word-pair hashes (desgame.h's classic DES crypt,
+ * the one "nobody uses any more": weak, retired, exactly why it can be
+ * brute-forced for fun).  Nothing to do with the device's root account
+ * or pwdauth's R3.3: these are the game's own data file, no shadow, no
+ * privilege.  The fixed shuffle is the same for every device (the data
+ * is shared, not per-pet), so core only needs the pet's own progress. */
 
-/* The fixed order this pet tries the GZ_NLOCK words in (a shuffle of its
- * own seed, the same every time). */
-void gz_lock_order(uint32_t seed, uint8_t out[GZ_NLOCK]);
-/* Try the next n words of that order it has not tried yet (capped at
- * GZ_NLOCK - p->lock_tries); 1 if one of them opens it (sets lock_open
- * and *word to which one), else 0.  Trying more once open does nothing. */
-int gz_lock_try(GzPet *p, int n, int *word);
-/* A fresh lock word (from outside entropy) and a clean slate. */
-void gz_relock(GzPet *p, uint32_t newseed);
+/* The (a,b) word-list indices (0..15 each) to try at position idx (0..
+ * GZ_BERTSO_SPACE-1) of line's fixed order. */
+void gz_bertso_pair(int line, int idx, int *a, int *b);
+/* The next untried candidate of this line, advancing its progress by one
+ * (*a,*b set); 0 if the line is already found or (should not happen)
+ * its whole space is spent.  The caller does the crypt(3) comparison and
+ * calls gz_bertso_mark() on a match. */
+int gz_bertso_next(GzPet *p, int line, int *a, int *b);
+/* Mark a line found; harmless if called again. */
+void gz_bertso_mark(GzPet *p, int line);
+/* 1 once every line is found. */
+int gz_bertso_done(const GzPet *p);
 
 /* ---- the task catalogue: one tab separated line each ---- */
 enum { GZ_K_UNKNOWN, GZ_K_SORTMENU, GZ_K_SORTTUNES, GZ_K_BLEDIFF, GZ_K_DUPES,
        GZ_K_EMPTY, GZ_K_NOISE, GZ_K_FIELD, GZ_K_MERSENNE, GZ_K_PI, GZ_K_COLLATZ,
-       GZ_K_PRIMES, GZ_K_LIFE, GZ_K_FICTION, GZ_K_GAME, GZ_K_LOCK, GZ_NKINDS };
+       GZ_K_PRIMES, GZ_K_LIFE, GZ_K_FICTION, GZ_K_GAME, GZ_K_BERTSO, GZ_NKINDS };
 #define GZN_LAUNCHER	1
 #define GZN_RADIO	2
 #define GZN_BLE		4

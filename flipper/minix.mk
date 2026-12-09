@@ -1426,6 +1426,10 @@ GALTZ_DIR := $(MROOT)/src/lib/galtz
 $(MB)/cmd/win/lib/galtzcore.o: $(GALTZ_DIR)/galtzcore.c $(GALTZ_DIR)/galtzcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+# The wierszi's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
+$(MB)/cmd/win/lib/desgame.o: $(GALTZ_DIR)/desgame.c $(GALTZ_DIR)/desgame.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
 WIN_LIB	:= $(GM_WIN_O) $(addprefix $(MB)/cmd/win/lib/,nat_core.o tspec.o io.o tune.o)
 OBJS_remind = $(MB)/cmd/win/remind/remind.o $(WIN_LIB)
 CHMEM_remind := 2304	# K.8 (ACK8.3: 4.0 KB open with ~1.8 KB data+bss):
@@ -1481,7 +1485,7 @@ CHMEM_music := 2048	# K.8: no heap, no handler, so no MM gap; the stack
 			# holds the record and event buffers and the path
 $(foreach u,clock dice passport,$(eval OBJS_$(u) = $(MB)/cmd/win/utils/$(u).o \
 	$(GM_WIN_O)))
-OBJS_passport += $(MB)/cmd/win/lib/galtzcore.o
+OBJS_passport += $(MB)/cmd/win/lib/galtzcore.o $(MB)/cmd/win/lib/desgame.o
 CHMEM_clock := 1536	# K.8: two 128 B buffers and a line on the stack
 CHMEM_dice := 1536
 CHMEM_passport := 2048	# struct utsname (~200 B) on the stack, the pet (~100 B) and a task in .bss
@@ -1758,14 +1762,16 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
 $(PKGDIR)/utils_1.3.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
-		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks
+		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks \
+		rootfs/usr/share/pet/bertso.hashes
 	python3 -I tools/mkpkg.py -n utils -v 1.3 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
 	   /usr/bin/clock=$(MB)/bin/clock /usr/bin/dice=$(MB)/bin/dice \
 	   /usr/bin/passport=$(MB)/bin/passport \
-	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644
+	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644 \
+	   /usr/share/pet/bertso.hashes=rootfs/usr/share/pet/bertso.hashes$(COMMA)644
 # Berry (spec 7c, issue #385): the interpreter and the example scripts,
 # each as source (for editing) and as bytecode compiled here by the host
 # tool berryc (R7c.2: the device never needs the compiler for them).

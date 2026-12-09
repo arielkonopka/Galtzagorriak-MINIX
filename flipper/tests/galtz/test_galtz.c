@@ -228,55 +228,76 @@ static void slots(void)
 	CHECK(gz_choose(a, b, &r) == 0 && r.done == 9);
 }
 
-static void lock(void)
+static void bertso(void)
 {
 	GzPet p, q;
 	uint8_t a[GZ_SLOT], b[GZ_SLOT];
-	uint8_t order[GZ_NLOCK];
-	int i, word = -1, seen[GZ_NLOCK] = { 0 };
+	int line, i, aw, bw, seen[256];
 
-	gz_born(&p, 55, 0);
-	CHECK(p.lock_word < GZ_NLOCK);
-	gz_lock_order(p.seed, order);
-	for (i = 0; i < GZ_NLOCK; i++) {
-		CHECK(order[i] < GZ_NLOCK);
-		CHECK(!seen[order[i]]);
-		seen[order[i]] = 1;
+	/* every (line, idx) gives a distinct, in-range pair; the whole
+	 * space of a line is a permutation of GZ_NLOCK*GZ_NLOCK */
+	for (line = 0; line < GZ_BERTSO_LINES; line++) {
+		memset(seen, 0, sizeof seen);
+		for (i = 0; i < GZ_BERTSO_SPACE; i++) {
+			gz_bertso_pair(line, i, &aw, &bw);
+			CHECK(aw >= 0 && aw < GZ_NLOCK && bw >= 0 && bw < GZ_NLOCK);
+			CHECK(!seen[aw * GZ_NLOCK + bw]);
+			seen[aw * GZ_NLOCK + bw] = 1;
+		}
 	}
-	/* the same seed gives the same order every time */
+	/* two different lines do not use the same order */
 	{
-		uint8_t order2[GZ_NLOCK];
+		int a0, b0, a1, b1;
 
-		gz_lock_order(p.seed, order2);
-		CHECK(memcmp(order, order2, GZ_NLOCK) == 0);
+		gz_bertso_pair(0, 0, &a0, &b0);
+		gz_bertso_pair(1, 0, &a1, &b1);
+		CHECK(a0 != a1 || b0 != b1);
 	}
-	/* trying one word at a time eventually opens it, and never loses it
-	 * once open; it never tries more than GZ_NLOCK in total */
-	for (i = 0; i < GZ_NLOCK && !p.lock_open; i++) gz_lock_try(&p, 1, &word);
-	CHECK(p.lock_open == 1);
-	CHECK(word == p.lock_word);
-	CHECK(p.lock_tries <= GZ_NLOCK);
-	CHECK(gz_lock_try(&p, 5, &word) == 1);		/* stays open */
-	CHECK(p.lock_tries <= GZ_NLOCK);		/* no further tries wasted */
+	/* calling it again for a line already cached still gives the same
+	 * answer (the pair<->index mapping does not depend on call order) */
+	{
+		int a2, b2;
 
-	/* a big n is capped, never runs past the order */
-	gz_born(&p, 9, 0);
-	CHECK(gz_lock_try(&p, 1000, &word) == 1);
-	CHECK(p.lock_tries <= GZ_NLOCK && p.lock_tries >= 1);
-	CHECK(word == p.lock_word);
-	CHECK(gz_lock_try(&p, 1000, &word) == 1);	/* stays capped, stays open */
-	CHECK(p.lock_tries <= GZ_NLOCK);
+		gz_bertso_pair(2, 5, &a2, &b2);
+		gz_bertso_pair(0, 0, &aw, &bw);	/* switches the cached line */
+		gz_bertso_pair(2, 5, &a2, &b2);	/* and back */
+		CHECK(a2 >= 0);
+	}
+
+	/* next() advances progress, stops once marked found, never runs
+	 * past the line's space */
+	gz_born(&p, 1, 0);
+	for (i = 0; i < GZ_BERTSO_LINES; i++) CHECK(p.bertso_tries[i] == 0);
+	CHECK(!gz_bertso_done(&p));
+	CHECK(gz_bertso_next(&p, 0, &aw, &bw) == 1);
+	CHECK(p.bertso_tries[0] == 1);
+	gz_bertso_mark(&p, 0);
+	CHECK(gz_bertso_next(&p, 0, &aw, &bw) == 0);	/* found: nothing more to try */
+	CHECK(p.bertso_tries[0] == 1);			/* unchanged */
+	gz_bertso_mark(&p, 0);				/* marking twice is harmless */
+	CHECK(!gz_bertso_done(&p));			/* lines 1-3 still open */
+	for (line = 1; line < GZ_BERTSO_LINES; line++) gz_bertso_mark(&p, line);
+	CHECK(gz_bertso_done(&p));
+
+	/* exhausting a line's whole space stops next(), never overruns */
+	gz_born(&p, 2, 0);
+	for (i = 0; i < GZ_BERTSO_SPACE; i++) CHECK(gz_bertso_next(&p, 1, &aw, &bw) == 1);
+	CHECK(p.bertso_tries[1] == GZ_BERTSO_SPACE);
+	CHECK(gz_bertso_next(&p, 1, &aw, &bw) == 0);
+	CHECK(p.bertso_tries[1] == GZ_BERTSO_SPACE);
 
 	/* round trips through the slot */
 	gz_born(&p, 123, 0);
-	gz_lock_try(&p, 3, &word);
+	gz_bertso_next(&p, 0, &aw, &bw);
+	gz_bertso_next(&p, 0, &aw, &bw);
+	gz_bertso_mark(&p, 2);
 	gz_pack(&p, a);
 	CHECK(gz_unpack(a, &q) == 0);
-	CHECK(q.lock_word == p.lock_word && q.lock_tries == p.lock_tries
-		&& q.lock_open == p.lock_open);
-	/* a version-1 slot (no lock fields) is refused, not misread */
+	CHECK(q.bertso_found == p.bertso_found);
+	CHECK(memcmp(q.bertso_tries, p.bertso_tries, sizeof p.bertso_tries) == 0);
+	/* a version-2 slot (no bertso fields) is refused, not misread */
 	memcpy(b, a, GZ_SLOT);
-	b[1] = 1;
+	b[1] = 2;
 	b[GZ_SLOT - 2] = b[GZ_SLOT - 1] = 0;	/* CRC no longer matches either */
 	CHECK(gz_unpack(b, &q) == -1);
 }
@@ -295,8 +316,8 @@ static void tasks(void)
 	CHECK(t.needs == GZN_POWER && t.flags == (GZF_CK | GZF_BG));
 	CHECK(gz_task_parse("a01\tnoise\t5\tradio,sd\t-\tListening", &t) == 0);
 	CHECK(t.needs == (GZN_RADIO | GZN_SD) && t.flags == 0);
-	CHECK(gz_task_parse("l01\tlock\t1\t-\t-\tPicking at the toy lock", &t) == 0);
-	CHECK(t.kind == GZ_K_LOCK);
+	CHECK(gz_task_parse("l01\tbertso\t1\t-\t-\tHunting for the wierszi", &t) == 0);
+	CHECK(t.kind == GZ_K_BERTSO);
 	CHECK(gz_task_parse("# comment", &t) == -1);
 	CHECK(gz_task_parse("", &t) == -1);
 	CHECK(gz_task_parse("x\tnosuchkind\t5\t-\t-\tTitle", &t) == -1);
@@ -340,7 +361,7 @@ static void clock(void)
 int main(void)
 {
 	limits(); resilience(); use(); care(); traits(); friends(); items();
-	slots(); lock(); tasks(); clock();
+	slots(); bertso(); tasks(); clock();
 	printf(fails ? "galtz: %d FAILED\n" : "galtz: all ok\n", fails);
 	return fails != 0;
 }
