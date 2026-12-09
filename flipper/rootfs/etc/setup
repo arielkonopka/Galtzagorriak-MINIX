@@ -19,9 +19,6 @@ case "$1" in -H*) exec sh /etc/homev3 $1 ;; esac
 # new key; /etc/rc runs it after two confirmations).
 case "$1" in -F) exec sh /etc/homenew -F ;; esac
 
-# #378: the LCD shows the step and the time (bootscreen -T); "bs" = already so.
-test "$2" = bs -o ! -x /bin/bootscreen || { sh /etc/setup - bs 2>&1 | bootscreen -T; exit; }
-
 # sh parses a compound command whole and its string space is small: stage 1
 # is a list of short commands, each skipped (test -n) when it is stage 2.
 test -f /etc/.setup-parted && p2=1
@@ -37,7 +34,6 @@ test "$mb" -ge 7000 && what="/usr (2 GB), /home, Rescue and swap (at the end)"
 test "$mb" -ge 7000 && layout="81:2048 82/1:50%@end $htype:*"
 test "$mb" -ge 29000 && layout="81:2048 82/4:*@end $htype:*"
 test -n "$p2" || echo "First boot: adding $what to the SD card."
-test -n "$p2" || echo "Adding partitions..."
 test -n "$p2" || mkpart -r 32 /dev/hd0 $layout || exit 1
 test -n "$p2" || >/etc/.swap4		# hd3 is a container: swap hd3a, Rescue hd3d
 test $htype = 9E && test -z "$p2" && >/etc/.home-crypt
@@ -73,7 +69,7 @@ do
 	*)	echo "setup: erase $p failed, going on" ;;
 	esac
 done
-echo "Making file systems..."
+echo "First boot: making file systems on /usr and Rescue (takes a while)."
 # a kept Rescue only if it mounts
 test -d /rescue || mkdir /rescue
 test -n "$keep" && mount $rescue /rescue >/dev/null 2>&1 && kr=1
