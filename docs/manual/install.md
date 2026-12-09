@@ -480,6 +480,8 @@ gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, rest
 
 **Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out.
 
+After an update `pkg list` and `pkg info base` show the base version that now runs.
+
 **Where the file is staged.** `gzupdate apply` copies the file raw to the card's first swap area
 and `atea` reads it from there at the next start. On a card made with a swap container (`mkpart` "82/4",
 which every card set up by `setup` since the encrypted `/home` is) that area is the first swap
