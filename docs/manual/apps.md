@@ -87,7 +87,8 @@ equally likely.
 Open it for the first time and a small **galtzagorri** is born. The first screen is nearly empty:
 a dot, and for the **first five minutes** only **Water** and **Info** are there; a line says `It wakes in N min` and
 that food and work come then (water is the only thing it needs at once). After five minutes it shows a face, the three needs and
-**Give food**, **Work** and **Dress**. If **Work** says `No task list: install utils`, install the package again (below).
+**Give food**, **Work** and **Dress**. If a line says `(not saved: error N)` the card is not keeping the pet's file (`/home/flipper/.pet`) and it is born again at every opening: 13 means no permission on the folder, 30 a read-only card, 28 a full one.
+If **Work** says `No task list: install utils`, install the package again (below).
 If you were curious enough to open it, you keep it: there is no way to hand it back.
 
 It needs three things. **Water** (Give water, 10 days at most without), **food** (Give food, 20
