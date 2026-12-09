@@ -45,6 +45,7 @@
 #include <unistd.h>
 #include "gui.h"
 #include "ui.h"
+#include "gm.h"
 #include "irfile.h"
 #include "irmatch.h"
 
@@ -608,18 +609,25 @@ static void remote(char *path, const char *title)
 
 /* Saved remotes: the shared folder picker (#608) over any folder this app
  * may read; a remote's buttons, then the picker again in its folder.  Back
- * goes up a folder and, in the first one, out. */
+ * goes up a folder and, in the first one, out.  Saved remotes starts in
+ * the folder of the remote last opened, kept in DIR_IR/.lastdir (also
+ * after the app ends), as in every app with a Saved list. */
+#define KEEP	DIR_IR "/.lastdir"
+
 static void saved(void)
 {
-	char path[PATHMAX], *s;
+	char path[PATHMAX], k[PATHMAX], *s;
 
-	strcpy(path, DIR_IR);
+	(void) ensure_dir();
+	if (gm_dirload(KEEP, path, sizeof path, DIR_IR) < 0) strcpy(path, DIR_IR);
 	for (;;) {
 		if (!ui_pick("SAVED REMOTES", path, sizeof path, ".ir", 0)) return;
 		s = strrchr(path, '/');
 		remote(path, s + 1);
 		if (s != path) *s = 0;
 		else s[1] = 0;
+		if (gm_dirload(KEEP, k, sizeof k, NULL) != 1 || strcmp(k, path) != 0)
+			(void) gm_dirsave(KEEP, path);
 	}
 }
 

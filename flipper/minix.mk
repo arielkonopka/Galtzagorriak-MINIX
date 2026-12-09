@@ -1150,7 +1150,10 @@ CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
 BLEPROGS := blescan
-# the picker in ui.c and lfrfid.c use libgm's folder rows (#608)
+# the picker in ui.c and lfrfid.c use libgm's folder rows (#608); Infrared
+# keeps its last Saved folder with gm_dirsave/gm_dirload
+$(MB)/cmd/gui/infrared.o: UCFLAGS += -I$(GM_DIR)
+$(MB)/cmd/gui/infrared.o: $(GM_DIR)/gm.h
 $(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: UCFLAGS += -I$(GM_DIR)
 $(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: $(GM_DIR)/gm.h
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
@@ -1644,7 +1647,7 @@ PKGDIR	:= $(MB)/pkgs
 PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
-	   $(PKGDIR)/badusb_1.0.tar \
+	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.1.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
@@ -1699,10 +1702,10 @@ $(PKGDIR)/usbrem_1.1.tar: $(MB)/bin/usbremote tools/mkpkg.py \
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
 # upgrade puts them back) and the German layout (libhid has US built in).
 BU_EX	:= $(wildcard $(BU_DIR)/examples/*.txt)
-$(PKGDIR)/badusb_1.0.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
+$(PKGDIR)/badusb_1.1.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
 		rootfs/badusb.postinst rootfs/badusb.prerm $(BU_EX) \
 		$(HID_DIR)/layouts/de-DE.kl
-	python3 -I tools/mkpkg.py -n badusb -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n badusb -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @usb \
 	   --postinst rootfs/badusb.postinst --prerm rootfs/badusb.prerm \
 	   -D "Bad USB: DuckyScript as a USB keyboard (badusb, window app)" \
@@ -1808,7 +1811,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.48
+BASE_VER := 7.49
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

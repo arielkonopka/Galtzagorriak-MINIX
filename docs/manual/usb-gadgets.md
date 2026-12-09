@@ -124,7 +124,7 @@ the next key before it shows them.
 Bad USB types a prepared script into the computer the Flipper is plugged into, as if someone typed
 it on a keyboard. **Run scripts only on computers you own or may use.** Install it with
 
-    pkg install /lib/pkg/badusb_1.0.tar
+    pkg install /lib/pkg/badusb_1.1.tar
 
 It adds the **Bad USB** app to the launcher, the `badusb` command, the German layout and four
 example scripts in `/ext/badusb` (`/home/flipper/badusb`): `windows`, `macos` and `linux` open an
