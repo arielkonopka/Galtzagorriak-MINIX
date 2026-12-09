@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * kaosui - Kaosa ("chaos"): three toys of nonlinear mathematics, a menu of
- * Lorenz attractor, Logistic map and Game of life.
+ * kaosui - Kaosa ("chaos"): four toys of nonlinear mathematics, a menu of
+ * Lorenz attractor, Logistic map, Game of life and Mandelbrot / Julia.
  *
  * The maths is src/lib/chaos (pure integer code, host-tested); this file
  * draws it and reads the buttons.  Black title bar with the name, the
@@ -14,6 +14,12 @@
  *		OK the whole picture again
  *	Life	OK pause/run, Up/Down speed, Left a new start, Right one
  *		step while paused
+ *	Mandelbrot / Julia  the Mandelbrot map on the left, the Julia set of the
+ *		point under its cursor on the right, redrawn while you move:
+ *		arrows move the cursor, OK zooms the map in on it (four steps,
+ *		then back out).  Grey levels are ordered (Bayer) dithering of
+ *		how long a point takes to escape; drawn a few columns at a time
+ *		so the keys stay alive.
  *	Back	back to the menu
  */
 #include <sys/types.h>
@@ -88,6 +94,12 @@ static union {
 		Life l;
 		uint8_t seed, speed, paused;
 	} life;
+	struct {
+		int32_t mx, my, step;	/* the map's centre and pixel size (Q28) */
+		int32_t cr, ci;		/* the cursor's c */
+		uint8_t zoom, mcol, jcol;	/* columns drawn so far */
+		uint8_t px, py, opx, opy;	/* the cursor's pixel, the last one */
+	} fr;
 } u;
 
 /*===========================================================================*
@@ -273,10 +285,189 @@ static void life_open(void)
 }
 
 /*===========================================================================*
+ *				Mandelbrot and Julia			     *
+ *===========================================================================*/
+
+#define JSTEP	(FR_ONE / 20)	/* the Julia plane: 3.2 x 2.4 around 0 */
+#define FR_COLS	8		/* columns drawn between two looks at the keys */
+
+static int fr_maxit(void)
+{
+	return 32 + 16 * u.fr.zoom;
+}
+
+/* Is the map's pixel (x, y) black? */
+static int fr_mpix(int x, int y)
+{
+	int32_t cr = u.fr.mx + (x - 32) * u.fr.step;
+	int32_t ci = u.fr.my + (y - 24) * u.fr.step;
+	int m = fr_maxit();
+
+	return fr_dither(fr_level(fr_iter(0, 0, cr, ci, m), m), x, y);
+}
+
+static void fr_mcolumn(int x)
+{
+	int y;
+
+	for (y = 0; y < FR_H; y++) gui_pixel(x, TOP + y, fr_mpix(x, y));
+}
+
+static void fr_jcolumn(int x)
+{
+	int y, n;
+
+	for (y = 0; y < FR_H; y++) {
+		n = fr_iter((x - 32) * JSTEP, (y - 24) * JSTEP, u.fr.cr, u.fr.ci, 40);
+		gui_pixel(FR_W + x, TOP + y, fr_dither(fr_level(n, 40), x, y));
+	}
+}
+
+/* The cursor: a plus of five pixels, the opposite of the map under it.
+ * Setting, not toggling: drawing it twice changes nothing. */
+static void fr_plus(int px, int py, int show)
+{
+	static const signed char d[5][2] = { {0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1} };
+	int i, x, y, b;
+
+	for (i = 0; i < 5; i++) {
+		x = px + d[i][0];
+		y = py + d[i][1];
+		if (x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
+		b = fr_mpix(x, y);
+		gui_pixel(x, TOP + y, show ? !b : b);
+	}
+}
+
+static char *fr_q(char *p, int32_t v, int plus)
+{
+	long a, f;
+
+	if (v < 0) { *p++ = '-'; v = -v; }
+	else if (plus) *p++ = '+';
+	a = v >> 28;
+	f = (long) (((int64_t) (v & (FR_ONE - 1)) * 100) >> 28);
+	p = num(p, a);
+	*p++ = '.';
+	*p++ = (char) ('0' + f / 10);
+	*p++ = (char) ('0' + f % 10);
+	return p;
+}
+
+static void fr_title(void)
+{
+	char b[24], *p = b;
+
+	p = fr_q(p, u.fr.cr, 0);
+	p = fr_q(p, u.fr.ci, 1);
+	*p++ = 'i';
+	if (u.fr.zoom) { *p++ = ' '; *p++ = 'x'; p = num(p, 1L << (2 * u.fr.zoom)); }
+	*p = 0;
+	title("Mandelbrot", b);
+}
+
+/* The pixel of c in the map, or -1 when it is outside. */
+static int fr_locate(void)
+{
+	int64_t x = (int64_t) (u.fr.cr - u.fr.mx) / u.fr.step + 32;
+	int64_t y = (int64_t) (u.fr.ci - u.fr.my) / u.fr.step + 24;
+
+	if (x < 0 || x >= FR_W || y < 0 || y >= FR_H) return -1;
+	u.fr.px = (uint8_t) x;
+	u.fr.py = (uint8_t) y;
+	return 0;
+}
+
+static void fr_redraw(void)
+{
+	gui_clear();
+	fr_title();
+	hint("Arrows c  OK zoom  Back");
+	u.fr.mcol = 0;
+	u.fr.jcol = 0;
+}
+
+static void fr_open(void)
+{
+	u.fr.mx = -3 * (FR_ONE / 4);
+	u.fr.my = 0;
+	u.fr.step = 3 * (FR_ONE / 64);
+	u.fr.cr = -2 * (FR_ONE / 5);
+	u.fr.ci = 3 * (FR_ONE / 5);
+	u.fr.zoom = 0;
+	fr_locate();
+	u.fr.opx = u.fr.px;
+	u.fr.opy = u.fr.py;
+	fr_redraw();
+}
+
+/* The cursor moved by (dx, dy) pixels: c follows and the Julia set starts
+ * again (the old picture stays until its columns are redrawn). */
+static void fr_move(int dx, int dy)
+{
+	int32_t cr = u.fr.cr + dx * u.fr.step, ci = u.fr.ci + dy * u.fr.step;
+	int32_t ocr = u.fr.cr, oci = u.fr.ci;
+
+	u.fr.cr = cr;
+	u.fr.ci = ci;
+	if (fr_locate() < 0) {		/* the edge of the map: stay */
+		u.fr.cr = ocr;
+		u.fr.ci = oci;
+		fr_locate();
+		return;
+	}
+	u.fr.jcol = 0;
+	fr_title();
+}
+
+/* OK: zoom in on c (x4 each, four steps, then the whole map again). */
+static void fr_zoom(void)
+{
+	u.fr.zoom = (uint8_t) ((u.fr.zoom + 1) % 4);
+	if (u.fr.zoom == 0) {
+		u.fr.mx = -3 * (FR_ONE / 4);
+		u.fr.my = 0;
+		u.fr.step = 3 * (FR_ONE / 64);
+	} else {
+		u.fr.mx = u.fr.cr;
+		u.fr.my = u.fr.ci;
+		u.fr.step = 3 * (FR_ONE / 64) >> (2 * u.fr.zoom);
+	}
+	if (fr_locate() < 0) {		/* c is outside the whole map: nearest */
+		u.fr.px = 32;
+		u.fr.py = 24;
+	}
+	u.fr.opx = u.fr.px;
+	u.fr.opy = u.fr.py;
+	fr_redraw();
+}
+
+static int fr_busy(void)
+{
+	return u.fr.mcol < FR_W || u.fr.jcol < FR_W;
+}
+
+/* A few more columns of the two pictures, then the cursor on top. */
+static void fr_work(void)
+{
+	int i;
+
+	fr_plus(u.fr.opx, u.fr.opy, 0);
+	for (i = 0; i < FR_COLS && u.fr.mcol < FR_W; i++) fr_mcolumn(u.fr.mcol++);
+	for (i = 0; i < FR_COLS && u.fr.jcol < FR_W; i++) fr_jcolumn(u.fr.jcol++);
+	fr_plus(u.fr.px, u.fr.py, 1);
+	u.fr.opx = u.fr.px;
+	u.fr.opy = u.fr.py;
+	gui_flush();
+}
+
+/*===========================================================================*
  *				menu and main loop			     *
  *===========================================================================*/
 
-static const char *const toy[3] = { "Lorenz attractor", "Logistic map", "Game of life" };
+#define NTOYS 4
+static const char *const toy[NTOYS] = { "Lorenz attractor", "Logistic map", "Game of life",
+					 "Mandelbrot / Julia" };
 
 static void menu_draw(int sel)
 {
@@ -284,8 +475,8 @@ static void menu_draw(int sel)
 
 	gui_clear();
 	title("Kaosa", 0);
-	for (i = 0; i < 3; i++) {
-		y = 12 + i * 12;
+	for (i = 0; i < NTOYS; i++) {
+		y = 11 + i * 11;
 		if (i == sel) gui_fill(2, y - 2, GUI_W - 3, y + 8, 1);
 		gui_text(8, y, toy[i], i == sel);
 	}
@@ -297,6 +488,7 @@ static void menu_draw(int sel)
 #define S_LOR 1
 #define S_LG 2
 #define S_LIFE 3
+#define S_FR 4
 
 int main(void)
 {
@@ -316,6 +508,7 @@ int main(void)
 		if (scr == S_LOR) ms = 40;
 		else if (scr == S_LG && u.lg.col < LG_COLS) ms = 1;
 		else if (scr == S_LIFE && !u.life.paused) ms = life_ms[u.life.speed];
+		else if (scr == S_FR && fr_busy()) ms = 1;
 		k = gui_input(&in, KEY_BACK | (scr == S_MENU ? KEY_OK : 0), ms) & ~KEY_LONG;
 		if (k == KEY_BACK) {
 			if (scr == S_MENU) break;
@@ -325,13 +518,14 @@ int main(void)
 		}
 		switch (scr) {
 		case S_MENU:
-			if (k == KEY_UP) sel = (sel + 2) % 3;
-			else if (k == KEY_DOWN) sel = (sel + 1) % 3;
+			if (k == KEY_UP) sel = (sel + NTOYS - 1) % NTOYS;
+			else if (k == KEY_DOWN) sel = (sel + 1) % NTOYS;
 			else if (k == KEY_OK) {
 				scr = S_LOR + sel;
 				memset(&u, 0, sizeof u);
 				if (scr == S_LOR) lor_start(28 * LOR_ONE);
 				else if (scr == S_LG) lg_open();
+				else if (scr == S_FR) { fr_open(); fr_work(); }
 				else { u.life.speed = 2; life_open(); }
 				break;
 			}
@@ -351,6 +545,14 @@ int main(void)
 			else if (k == KEY_DOWN) lg_zoom_at(0);
 			else if (k == KEY_OK) lg_open();
 			if (u.lg.col < LG_COLS) lg_sweep(6);
+			break;
+		case S_FR:
+			if (k == KEY_LEFT) fr_move(-1, 0);
+			else if (k == KEY_RIGHT) fr_move(1, 0);
+			else if (k == KEY_UP) fr_move(0, -1);
+			else if (k == KEY_DOWN) fr_move(0, 1);
+			else if (k == KEY_OK) fr_zoom();
+			fr_work();
 			break;
 		default:	/* life */
 			if (k == KEY_OK) u.life.paused ^= 1;

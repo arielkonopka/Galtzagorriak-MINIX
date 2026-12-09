@@ -195,3 +195,48 @@ int life_pop(const Life *l)
 		for (v = l->row[y]; v; v &= v - 1) n++;
 	return n;
 }
+
+/*===========================================================================*
+ *				Mandelbrot, Julia			     *
+ *===========================================================================*/
+
+int fr_iter(int32_t zr, int32_t zi, int32_t cr, int32_t ci, int maxit)
+{
+	int n;
+	int64_t rr, ii, ri;
+
+	/* |z| <= 2 before a step, so the new parts stay below 4 + |c| < 8
+	 * (Q4.28 holds +-8); the squares use 64 bits */
+	for (n = 0; n < maxit; n++) {
+		rr = ((int64_t) zr * zr) >> 28;
+		ii = ((int64_t) zi * zi) >> 28;
+		if (rr + ii > 4 * (int64_t) FR_ONE) break;
+		ri = ((int64_t) zr * zi) >> 27;		/* 2 zr zi */
+		zi = (int32_t) (ri + ci);
+		zr = (int32_t) (rr - ii + cr);
+	}
+	return n;
+}
+
+int fr_level(int n, int maxit)
+{
+	int v, r;
+
+	if (n >= maxit) return 16;
+	if (n <= 3) return 0;		/* far from the set: plain white */
+	v = 256 * (n - 3) / (maxit - 3);
+	for (r = 0; (r + 1) * (r + 1) <= v; r++) ;	/* floor(sqrt(v)) */
+	return r > 15 ? 15 : r;
+}
+
+int fr_dither(int lev, int x, int y)
+{
+	static const uint8_t bayer[16] = {
+		 0,  8,  2, 10,
+		12,  4, 14,  6,
+		 3, 11,  1,  9,
+		15,  7, 13,  5
+	};
+
+	return lev > bayer[(y & 3) * 4 + (x & 3)];
+}
