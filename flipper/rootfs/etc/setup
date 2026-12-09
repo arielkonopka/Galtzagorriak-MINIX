@@ -4,10 +4,8 @@
 # The card arrives with only the root file system (/dev/hd1).  Stage 1
 # adds the other partitions, each on a 4 MiB boundary (R12.32), and
 # reboots; stage 2 erases them (R12.33) and makes the file systems.
-# Layout (R12.34, O.7, #584; docs/manual/install.md): hd2 /usr 2 GB; hd3 a
-# container (/etc/.swap4): hd3a-c swap, hd3d Rescue 32 MB (/etc/.rescue);
-# hd4 /home, the rest, MINIX V3, encrypted on a kernel with the key layer
-# (type 9E, /etc/.home-crypt, see /etc/homenew).
+# Layout (docs/manual/install.md): hd2 /usr 2 GB; hd3 a container
+# (/etc/.swap4): hd3a-c swap, hd3d Rescue; hd4 /home (type 9E: encrypted).
 # setup -H (spec O.7) converts /home of a card made before: /etc/homev3.
 # setup -F makes a new /home (and key) of a locked one: /etc/homenew.
 
@@ -84,12 +82,12 @@ mount /dev/hd2 /usr && {
 test -d /rescue || mkdir /rescue
 mount $rescue /rescue && {
 	chgrp gui /rescue; chmod 775 /rescue	# mtpd's nobody:gui may write
-	test -n "$keep" || passwd -r >/rescue/root-password.txt
-	test -n "$keep" || echo "Root password, also in Rescue:"
-	test -n "$keep" || cat /rescue/root-password.txt
 	umount $rescue
 }
 >/etc/.rescue
 test -n "$keep" && { rm -f /etc/.home-locked; >/etc/.setup-done; sync; exit 0; }
+# #627: random root password, shown once, only the hash kept
+test -n "$keep" || test -x /bin/homelock || passwd -r
+test -n "$keep" || test ! -x /bin/homelock || homelock rootpw
 # exec: no third sh in the small memory (homenew sets /etc/.setup-done)
 exec sh /etc/homenew -S

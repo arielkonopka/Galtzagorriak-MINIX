@@ -91,7 +91,7 @@ gzupdate  17536
 # 2026-12-08 (#627, device test): gzupdate +0.4 KB (a rolled-back update is not offered again, old staged trees are removed after commit); 793472 -> 794560.
 # 2026-12-08 (#644): gzupdate reinstalls a package built for other library ids: gzupdate +0.1 KB; 793472 -> 794816.
 # 2026-12-09 (#627, pkg list shows the running base version): gzupdate +0.25 KB; 795968 -> 796224.
-# 2026-12-09 (#627, random root password): passwd -r +0.4 KB; 796224 -> 796672.
+# 2026-12-09 (#627, random root password): passwd -r and homelock rootpw +1 KB; 796224 -> 797248.
 # 2026-12-08 (#627, later/progress): 790528 -> 791040.
 # 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 791040 -> 793472.
-total      796672
+total      797248
