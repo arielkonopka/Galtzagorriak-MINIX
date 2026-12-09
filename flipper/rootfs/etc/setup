@@ -84,6 +84,9 @@ mount /dev/hd2 /usr && {
 test -d /rescue || mkdir /rescue
 mount $rescue /rescue && {
 	chgrp gui /rescue; chmod 775 /rescue	# mtpd's nobody:gui may write
+	test -n "$keep" || passwd -r >/rescue/root-password.txt
+	test -n "$keep" || echo "Root password, also in Rescue:"
+	test -n "$keep" || cat /rescue/root-password.txt
 	umount $rescue
 }
 >/etc/.rescue

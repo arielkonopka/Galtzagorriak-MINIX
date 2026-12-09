@@ -184,7 +184,15 @@ The LCD shows the Galtzagorriak boot screen and the boot messages. On a fresh ca
    Then `/etc/rc` binds the programs in flash (`pkg bind`, about 2 s the first time) and starts
    the launcher. The boot never waits for the console, so a Flipper with no USB host comes up as
    usual.
-3. Root has no password on a new card, so the console asks for one **before its first login
+3. **The first boot makes a random root password** (8 characters from letters, digits and
+   `! . , ; : @ # $ % ^ & *`). It is shown once on the screen and the console, and also saved in
+   the Rescue storage as `root-password.txt` (the second drive your PC sees over USB): copy it,
+   then delete the file, and change the password with `passwd` on the Flipper (log in as root,
+   type `passwd`). Only its hash is kept on the card, in `/etc/shadow`. Anyone who can read the
+   Rescue drive can read that file until you delete it. A card whose `/home` and Rescue were
+   kept (written again over an encrypted `/home`) keeps its old password.
+   An older card whose root has no password: the console asks for one
+   **before its first login prompt**, as below. The console asks for one **before its first login
    prompt**: connect USB, open the serial port (see *Logging in* below), and you see
    "root has no password yet. Press Enter to set one." Press Enter and type the password twice.
    It is kept in `/etc/shadow`, readable only by root; `/etc/passwd` holds `##root` in its
