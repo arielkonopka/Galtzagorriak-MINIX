@@ -33,6 +33,12 @@
 #include <string.h>
 #include <unistd.h>
 #include "mtp.h"
+#ifdef _MINIX
+#include "cardlog.h"			/* #593: when it starts and why it ends */
+#define LOGLINE(s)	cardlog("mtpd", s)
+#else
+#define LOGLINE(s)
+#endif
 
 #define ROOT	"/home/flipper"
 #define LOCKED	"/etc/.home-locked"	/* /etc/rc: /home is locked (#584) */
@@ -69,9 +75,11 @@ int main(int argc, char **argv)
 			return 2;
 		}
 	}
+	LOGLINE("started");
 	if (line != NULL) {
 		if ((fd = open(line, O_RDWR)) < 0) {
 			say("cannot open the line");
+			LOGLINE("cannot open the line");
 			return 1;
 		}
 		tr_fd(fd, fd);
@@ -91,6 +99,7 @@ int main(int argc, char **argv)
 		 * 700) stays closed.  Never root. */
 		if (own == NULL || stat(own, &st) < 0) {
 			say("no storage root");
+			LOGLINE("no storage root");
 			return 1;
 		}
 		u = st.st_uid;
@@ -106,10 +115,12 @@ int main(int argc, char **argv)
 	signal(SIGPIPE, SIG_IGN);	/* a gone host: write() fails */
 	if (fs_init(root, rescue) < 0) {
 		say("no storage root");
+		LOGLINE("no storage root");
 		return 1;
 	}
 	mtp_init();
 	while (mtp_step())
 		;
+	LOGLINE("ended: the host went");
 	return 0;
 }

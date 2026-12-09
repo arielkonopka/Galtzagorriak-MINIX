@@ -67,4 +67,27 @@ void life_step(Life *l);
 int life_cell(const Life *l, int x, int y);
 int life_pop(const Life *l);
 
+/*---------------------------------------------------------------------------*
+ * Mandelbrot and Julia sets: z -> z^2 + c, Q4.28 fixed point (1 << 28 = 1.0;
+ * a product is one 32x32 -> 64 bit multiply).  A pixel is the number of
+ * steps before |z| > 2 (FR_MAXIT: it never left); the screen has one bit per
+ * pixel, so that number becomes a grey level (fr_level: 0 white .. 16 black)
+ * and an ordered 4x4 Bayer matrix turns the level into black and white
+ * pixels (fr_dither).  Mandelbrot: z starts at 0 and c is the pixel; Julia:
+ * z starts at the pixel and c is fixed.
+ *---------------------------------------------------------------------------*/
+#define FR_ONE		((int32_t)1 << 28)
+#define FR_W		64		/* one map is 64 x 48 pixels */
+#define FR_H		48
+
+/* Steps of z -> z^2 + c from (zr, zi) before |z|^2 > 4; maxit if never. */
+int fr_iter(int32_t zr, int32_t zi, int32_t cr, int32_t ci, int maxit);
+/* A step count as a grey level 0..16 (16: never escaped; up to 3 steps:
+ * 0, white).  The level grows like the square root of the count, so the
+ * slow edge is not all black. */
+int fr_level(int n, int maxit);
+/* 1 when pixel (x, y) is black at grey level lev (0..16): lev of the 16
+ * cells of every 4x4 tile are black. */
+int fr_dither(int lev, int x, int y);
+
 #endif /* CHAOS_CORE_H */
