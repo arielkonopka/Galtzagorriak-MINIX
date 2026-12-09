@@ -24,6 +24,7 @@
 #include <limits.h>
 #include <string.h>
 #include <time.h>
+#include <errno.h>
 #include <unistd.h>
 #include "gm.h"
 #include "galtzcore.h"
@@ -33,6 +34,7 @@
 
 static GzPet pet;
 static int saved = 1;		/* the card took the last save */
+static int save_err;		/* errno of the save that failed */
 static uint32_t now;		/* minutes since GZ_EPOCH; 0: the clock is not set */
 
 static char *num(char *t, long v)		/* t[12] */
@@ -94,9 +96,14 @@ static void save(void)
 	pet.counter++;
 	gz_pack(&pet, b);
 	saved = 0;
-	if ((fd = open(STATE, O_WRONLY | O_CREAT, 0660)) < 0) return;
+	save_err = 0;
+	if ((fd = open(STATE, O_WRONLY | O_CREAT, 0660)) < 0) {
+		save_err = errno;
+		return;
+	}
 	if (lseek(fd, (off_t) (pet.counter & 1) * GZ_SLOT, SEEK_SET) >= 0 &&
 	    write(fd, b, GZ_SLOT) == GZ_SLOT) saved = 1;
+	else save_err = errno;
 	close(fd);
 }
 
@@ -187,6 +194,17 @@ static void days(char *l, const char *name, uint32_t min)
 	}
 }
 
+/* "(not saved: error N)": the pet is born again at every opening until the
+ * card takes its file, so say so (the cause is errno: 13 no permission,
+ * 2 no folder, 30 read-only card, 28 full). */
+static char *not_saved(char *l, char *t)
+{
+	strcpy(l, "(not saved: error ");
+	strcat(l, num(t, save_err));
+	strcat(l, ")");
+	return l;
+}
+
 static void w_main(void)
 {
 	char l[48], t[12];
@@ -230,6 +248,7 @@ static void w_main(void)
 			gm_line(said);
 			said[0] = 0;
 		}
+		if (!saved) gm_line(not_saved(l, t));
 		gm_action("water", "Water");
 		gm_action("info", "Info");
 		gm_show();
@@ -264,7 +283,7 @@ static void w_main(void)
 		gm_line(said);
 		said[0] = 0;
 	}
-	if (!saved) gm_line("(not saved: no card)");
+	if (!saved) gm_line(not_saved(l, t));
 	gm_action("water", "Give water");
 	gm_action("food", "Give food");
 	gm_action("work", "Work");
