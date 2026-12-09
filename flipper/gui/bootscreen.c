@@ -65,7 +65,10 @@ int main(int argc, char **argv)
 		title = "Please wait";
 	}
 	if (argc == 3 && strcmp(argv[1], "-t") == 0) title = argv[2];
-	if (gui_open_lcd() < 0) return 1;
+	if (gui_open_lcd() < 0) {	/* no LCD (QEMU): the script must not lose its pipe */
+		while ((n = read(0, buf, sizeof buf)) > 0) write(1, buf, n);
+		return 0;
+	}
 	strncpy(shown, title, LINE_MAX);
 	shown[LINE_MAX] = 0;
 	start = times(&t);
