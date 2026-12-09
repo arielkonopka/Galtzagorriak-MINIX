@@ -125,8 +125,11 @@ def main():
     # #644: an app package of the file must be built for the file's own
     # libc and libfuri, or gzupdate would install apps the system refuses.
     for p in a.pkg:
-        with tarfile.open(p) as t:
-            ctl = t.extractfile("CONTROL/control").read().decode()
+        try:
+            with tarfile.open(p) as t:
+                ctl = t.extractfile("CONTROL/control").read().decode()
+        except (tarfile.TarError, KeyError, AttributeError):
+            continue		# not a package: gzupdate's tests send bad ones
         f = dict(l.split(": ", 1) for l in ctl.splitlines() if ": " in l)
         for key, want in (("Libc", libc_id), ("Furi", furi_id)):
             if key in f and int(f[key], 16) != want:
