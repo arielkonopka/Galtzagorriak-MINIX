@@ -109,6 +109,7 @@ char *argv[];
   char *name, pwname[33], oldpwd[33], newpwd[33], newcrypted[100], sl[40];
   char *argn;
   int shadow = 0;
+  int rnd = 0;		/* passwd -r: a random password for root (setup) */
 
   if ((arg0 = strrchr(argv[0], '/')) != 0)
 	arg0++;
@@ -121,6 +122,15 @@ char *argv[];
 	action = CHSH;
 
   uid = getuid();
+
+  /* "passwd -r" (root only, first-boot setup, #627): root gets a random
+   * password of 8 characters from [A-Za-z0-9!.,;:@#$%^&*], printed on the
+   * standard output as the only line; nothing is asked. */
+  if (action == PASSWD && argc == 2 && strcmp(argv[1], "-r") == 0
+      && uid == 0) {
+	rnd = 1;
+	argv[1] = "root";
+  }
 
   n = action == PASSWD ? 1 : 2;
 
@@ -156,9 +166,9 @@ char *argv[];
 			std_err(bad);
 			exit(1);
 		}
-		printf("Changing the shadow password of %s\n", name);
+		if (!rnd) printf("Changing the shadow password of %s\n", name);
 	} else {
-		printf("Changing the password of %s\n", name);
+		if (!rnd) printf("Changing the password of %s\n", name);
 	}
 
 	oldpwd[0] = 0;
@@ -170,7 +180,31 @@ char *argv[];
 			exit(1);
 		}
 	}
-	for (;;) {
+	if (rnd) {
+		/* 74 characters: bytes below 222 (3 * 74) only, so that no
+		 * character is likelier than another. */
+		static const char pc[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+			"abcdefghijklmnopqrstuvwxyz0123456789!.,;:@#$%^&*";
+		unsigned char rb[64];
+		int fd, got, tries, k;
+
+		cn = 0;
+		if ((fd = open("/dev/random", O_RDONLY)) < 0)
+			fatal("/dev/random");
+		for (tries = 0; cn < 8 && tries < 40; tries++) {
+			got = read(fd, (char *) rb, sizeof(rb));
+			for (k = 0; k < got && cn < 8; k++)
+				if (rb[k] < 222) newpwd[cn++] = pc[rb[k] % 74];
+		}
+		close(fd);
+		if (cn != 8) {
+			std_err("passwd: /dev/random gives no data\n");
+			exit(1);
+		}
+		newpwd[8] = 0;
+		memset(rb, 0, sizeof(rb));
+	}
+	for (; !rnd;) {
 		strcpy(newpwd, askpass("New password:"));
 
 		if (newpwd[0] == '\0')
@@ -305,6 +339,7 @@ char *argv[];
   }
   close(fd_tmp);
   close(fd_pwd);
+  if (rnd) printf("%s\n", newpwd);
   quit(0);
   return(0);		/* NOTREACHED, but the compiler cannot see it */
 }
