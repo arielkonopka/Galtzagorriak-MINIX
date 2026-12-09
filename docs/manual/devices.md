@@ -324,20 +324,11 @@ protocol `rfid` knows (the 25 in the table above: EM4100, Electra, HID, Indala, 
   the keyboard comes back. Files saved by older versions in `/home/lfrfid` are moved there the first
   time the app starts.
 - **Saved** — the **folder picker**: it lists the `.rfid` files of `/home/flipper/lfrfid` and the folders
-<<<<<<< HEAD
   (`name >`, as in the window apps), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
   Back returns to the app, as in the window apps (`..` is the way up). Every `.rfid` file is listed; one of a
   protocol the app cannot play says so when you open it. Pick a number to **Emulate** (hold the Flipper to a reader),
   **Write to tag** (onto a blank fob) or **Rename** or **Delete**.
 - **Add manually** — type a number (Left/Right pick a byte, Up/Down change it) and save it.
-=======
-  (`name/`), and `..` goes up, also above `/home/flipper`, as far as `/`; only what the app may read is shown, and
-  Back goes up one folder (out of the app's list from the first one). Pick a tag to **Emulate** (hold the
-  Flipper to a reader), **Write to tag** (onto a blank fob or card), **Edit** its bytes, **Rename** it,
-  see its **Info** (protocol and bytes) or **Delete** it.
-- **Add manually** — pick a protocol (the list comes from `rfid list`, with each one's data size), type
-  its bytes (Left/Right pick a byte, Up/Down change it; five on the screen at a time) and save it.
->>>>>>> origin/main
 
 Reading, writing and emulating are the `rfid` command underneath (`rfid`, `rfid write PROTO HEX`,
 `rfid emulate PROTO HEX`), so the app does what the command does: a protocol `rfid` cannot emulate

@@ -29,7 +29,6 @@ void gz_born(GzPet *p, uint32_t seed, uint32_t now)
 	p->seed = seed;
 	p->born = p->water = p->food = p->work = now;
 	for (i = 0; i < GZ_NTRAITS; i++) p->trait[i] = (uint8_t) (rnd(&s) >> 11 & 15);
-	p->lock_word = (uint8_t) (rnd(&s) % GZ_NLOCK);
 }
 
 uint32_t gz_work_limit(uint32_t age_min)
@@ -229,7 +228,7 @@ void gz_pack(const GzPet *p, uint8_t *b)
 	int i;
 
 	memset(b, 0, GZ_SLOT);
-	*o++ = 'G'; *o++ = 2;
+	*o++ = 'G'; *o++ = 3;
 	o = p32(o, p->counter);
 	o = p32(o, p->born); o = p32(o, p->water); o = p32(o, p->food);
 	o = p32(o, p->work); o = p32(o, p->died);
@@ -243,9 +242,8 @@ void gz_pack(const GzPet *p, uint8_t *b)
 	o = p16(o, p->credit_day); o = p16(o, p->credit_used);
 	*o++ = p->nfriends;
 	for (i = 0; i < GZ_NFRIENDS; i++) o = p32(o, p->friend_[i]);
-	*o++ = p->lock_word;
-	o = p16(o, p->lock_tries);
-	*o++ = p->lock_open;
+	*o++ = p->bertso_found;
+	for (i = 0; i < GZ_BERTSO_LINES; i++) o = p16(o, p->bertso_tries[i]);
 	(void) p16(b + GZ_SLOT - 2, crc16(b, GZ_SLOT - 2));
 }
 
@@ -254,7 +252,7 @@ int gz_unpack(const uint8_t *b, GzPet *p)
 	const uint8_t *o = b + 2;
 	int i;
 
-	if (b[0] != 'G' || b[1] != 2) return -1;
+	if (b[0] != 'G' || b[1] != 3) return -1;
 	if (crc16(b, GZ_SLOT - 2) != (b[GZ_SLOT - 2] | b[GZ_SLOT - 1] << 8)) return -1;
 	memset(p, 0, sizeof *p);
 	p->counter = g32(&o);
@@ -274,10 +272,12 @@ int gz_unpack(const uint8_t *b, GzPet *p)
 	p->nfriends = *o++;
 	if (p->nfriends > GZ_NFRIENDS) return -1;
 	for (i = 0; i < GZ_NFRIENDS; i++) p->friend_[i] = g32(&o);
-	p->lock_word = *o++;
-	p->lock_tries = (uint16_t) g16(&o);
-	p->lock_open = *o++;
-	if (p->lock_word >= GZ_NLOCK || p->lock_tries > GZ_NLOCK) return -1;
+	p->bertso_found = *o++;
+	for (i = 0; i < GZ_BERTSO_LINES; i++) {
+		p->bertso_tries[i] = (uint16_t) g16(&o);
+		if (p->bertso_tries[i] > GZ_BERTSO_SPACE) return -1;
+	}
+	if (p->bertso_found >= (1 << GZ_BERTSO_LINES)) return -1;
 	return 0;
 }
 
@@ -296,7 +296,7 @@ int gz_choose(const uint8_t *a, const uint8_t *b, GzPet *p)
 
 static const char *const kname[GZ_NKINDS] = { "", "sortmenu", "sorttunes", "blediff",
 	"dupes", "empty", "noise", "field", "mersenne", "pi", "collatz", "primes",
-	"life", "fiction", "game", "lock" };
+	"life", "fiction", "game", "bertso" };
 
 static const char *field(const char *s, char *out, int max)	/* up to a TAB; returns next */
 {
@@ -357,48 +357,40 @@ int gz_task_parse(const char *line, GzTask *t)
 	return t->title[0] ? 0 : -1;
 }
 
-void gz_lock_order(uint32_t seed, uint8_t out[GZ_NLOCK])
+void gz_bertso_pair(int line, int idx, int *a, int *b)
 {
-	uint32_t s = seed ? seed : 1;
-	int i, j;
-	uint8_t t;
+	/* A bijection of 0..GZ_BERTSO_SPACE-1 with no storage: multiplying
+	 * by an odd number is invertible mod a power of two, so as idx
+	 * runs over the whole range, v does too, in a different order a
+	 * different (odd) line gets - good enough for "what order does
+	 * the pet try things in", not a cryptographic shuffle. */
+	uint32_t m = (uint32_t) (2 * line + 1);
+	uint32_t v = ((uint32_t) idx * m + (uint32_t) line * 97u + 13u)
+		& (uint32_t) (GZ_BERTSO_SPACE - 1);
 
-	for (i = 0; i < GZ_NLOCK; i++) out[i] = (uint8_t) i;
-	for (i = GZ_NLOCK - 1; i > 0; i--) {
-		j = (int) (rnd(&s) % (uint32_t) (i + 1));
-		t = out[i]; out[i] = out[j]; out[j] = t;
-	}
+	*a = (int) (v / GZ_NLOCK);
+	*b = (int) (v % GZ_NLOCK);
 }
 
-int gz_lock_try(GzPet *p, int n, int *word)
+int gz_bertso_next(GzPet *p, int line, int *a, int *b)
 {
-	uint8_t order[GZ_NLOCK];
-	int i;
-
-	if (p->lock_open) return 1;
-	gz_lock_order(p->seed, order);
-	if (n > GZ_NLOCK - p->lock_tries) n = GZ_NLOCK - p->lock_tries;
-	for (i = 0; i < n; i++) {
-		uint8_t w = order[p->lock_tries++];
-
-		if (w == p->lock_word) {
-			p->lock_open = 1;
-			if (word) *word = w;
-			return 1;
-		}
-	}
-	return 0;
+	if (p->bertso_found >> line & 1) return 0;
+	if (p->bertso_tries[line] >= GZ_BERTSO_SPACE) return 0;
+	gz_bertso_pair(line, p->bertso_tries[line], a, b);
+	p->bertso_tries[line]++;
+	return 1;
 }
 
-void gz_relock(GzPet *p, uint32_t newseed)
+void gz_bertso_mark(GzPet *p, int line)
 {
-	uint32_t s = newseed ? newseed : 1;
-
-	p->lock_word = (uint8_t) (rnd(&s) % GZ_NLOCK);
-	p->lock_tries = 0;
-	p->lock_open = 0;
+	p->bertso_found = (uint8_t) (p->bertso_found | 1 << line);
 }
 
+int gz_bertso_done(const GzPet *p)
+{
+	return (p->bertso_found & ((1 << GZ_BERTSO_LINES) - 1))
+		== (1 << GZ_BERTSO_LINES) - 1;
+}
 int gz_offer(uint32_t n, uint32_t key, const uint16_t *recent, int nrecent, uint16_t out[3])
 {
 	uint32_t s = key ? key : 1, c;
