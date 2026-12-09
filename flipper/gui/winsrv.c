@@ -1159,6 +1159,10 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 		if (pad) clicks = KEY_BACK;		/* a lone Back: Back */
 		else s.rkey = 0;
 		in.raw = (unsigned char) pad;		/* the pad's keys */
+		/* a list or menu: a held Up/Down repeats as in the launcher
+		 * (#361, its Repeat setting); a pad repeats its own way */
+		in.rep_ms = (unsigned short) launcher_rep_ms();
+		in.rep = !pad && in.rep_ms ? KEY_UP | KEY_DOWN : 0;
 		k = gui_wait(&in, clicks, timeout(&s), s.recfd);
 		if (k == GUI_FD) {
 			if (records(&s) < 0) note = end(&s, 0);

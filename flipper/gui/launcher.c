@@ -114,6 +114,11 @@ static const unsigned short rep_tab[] = { 0, 350, 300, 250, 200, 152, 120, 90 };
 #define REP_N	((int) (sizeof rep_tab / sizeof rep_tab[0]))
 #define REP_DEF	5
 static unsigned char rep_lvl = REP_DEF;
+/* The Repeat period in ms (0: off), for the desktop's lists (winsrv.c). */
+int launcher_rep_ms(void)
+{
+	return rep_tab[rep_lvl];
+}
 #define OPT_ICONS	1
 #define OPT_HINTS	2
 #define OPT_BATT	4
