@@ -56,7 +56,7 @@ shared sprite library below, and the app (`leizeaui`) only draws and reads the b
 
 ## Kaosa
 
-**Kaosa** (Basque for "chaos") is three toys of nonlinear mathematics in one program, in the `Games/`
+**Kaosa** (Basque for "chaos") is four toys of nonlinear mathematics in one program, in the `Games/`
 folder. Its menu lists them (**Up/Down**, **OK** opens, **Back** goes back to the menu, and out of the
 menu). Nothing is saved; they share about 0.4 KB of memory besides the 1 KB frame buffer, and run one
 at a time.
@@ -85,6 +85,18 @@ the r-pentomino (five cells that grow for over a thousand generations), the acor
 a collision course. **OK** pauses and runs, **Up/Down** change the speed (about 2 to 50
 generations a second), **Right** takes a single step while paused. The title bar counts the
 generation and the population.
+
+**Mandelbrot / Julia.** Two fractals side by side, each 64 x 48 pixels. On the left the **Mandelbrot
+map**: every point is a number `c`, and it is black if the rule `z -> z*z + c`, started from 0, never
+runs away; the grey edge is how long the others take to escape. The little plus is your cursor
+(**Arrows** move it, hold to run). On the right the **Julia set** of the `c` under the cursor, redrawn
+while you move: when the cursor is inside the black body the Julia set is one connected piece, outside
+it falls into dust, and on the edge it is the most beautiful (try `-0.40+0.60i`, where it starts, then
+`-0.12+0.74i`, the rabbit, and `0.28+0.01i`). The title bar shows `c`. **OK** zooms the map in on the
+cursor by four, four times (`x4`, `x16`, `x64`) and then shows the whole map again. The screen has
+only black and white, so the grey levels are ordered dithering (a 4 x 4 Bayer pattern): more black
+dots the longer a point took to escape. The pictures are drawn a few columns at a time, so the keys
+answer at once. Numbers are fixed point (Q4.28), no floating point.
 
 Example: open the logistic map, press **Right** until the bottom line shows `r=3.8300`, then **Up**
 three times: the period-3 window opens out, with the whole picture in miniature inside it.

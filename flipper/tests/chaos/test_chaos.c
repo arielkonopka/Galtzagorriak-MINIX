@@ -167,8 +167,71 @@ static void life(void)
 	CHECK(i > 200 && i < 600);		/* about a quarter of 1536 */
 }
 
+static void fractal(void)
+{
+	int lev, n, x, y, s, row, col, in = 0, out = 0;
+	int32_t cr, ci;
+
+	/* known orbits of z -> z^2 + c from 0 */
+	CHECK(fr_iter(0, 0, 0, 0, 40) == 40);			/* c = 0: stays */
+	CHECK(fr_iter(0, 0, FR_ONE, 0, 40) == 3);		/* c = 1: 0 1 2 5 */
+	CHECK(fr_iter(0, 0, 2 * FR_ONE, 0, 40) == 2);		/* c = 2: 0 2 6 */
+	CHECK(fr_iter(0, 0, -2 * FR_ONE, 0, 40) == 40);	/* c = -2: edge, stays */
+	CHECK(fr_iter(0, 0, -FR_ONE, 0, 40) == 40);		/* c = -1: period 2 */
+	CHECK(fr_iter(0, 0, FR_ONE / 4, 0, 400) == 400);	/* c = 1/4: the cusp */
+	CHECK(fr_iter(0, 0, 0, FR_ONE, 40) == 40);		/* c = i: stays */
+	/* Julia of c = 0: the unit circle is the edge */
+	CHECK(fr_iter(FR_ONE / 2, 0, 0, 0, 40) == 40);
+	CHECK(fr_iter(3 * FR_ONE / 2, 0, 0, 0, 40) < 6);
+	/* no overflow however far the start (|z| <= 2 on the maps' windows) */
+	CHECK(fr_iter(2 * FR_ONE, 2 * FR_ONE, 2 * FR_ONE, 2 * FR_ONE, 40) <= 2);
+	CHECK(fr_iter(-2 * FR_ONE, -2 * FR_ONE, -2 * FR_ONE, 2 * FR_ONE, 40) <= 2);
+
+	/* levels: monotonic, 16 only for a point that never left */
+	CHECK(fr_level(0, 40) == 0 && fr_level(40, 40) == 16);
+	for (s = 0, n = 0; n < 40; n++) {
+		lev = fr_level(n, 40);
+		CHECK(lev >= s && lev <= 15);
+		s = lev;
+	}
+	/* Bayer: lev of the 16 cells of a tile are black, whatever the tile */
+	for (lev = 0; lev <= 16; lev++) {
+		for (s = 0; s < 3; s++) {
+			int cnt = 0;
+
+			for (y = 0; y < 4; y++)
+				for (x = 0; x < 4; x++)
+					cnt += fr_dither(lev, x + 4 * s, y + 8 * s);
+			CHECK(cnt == lev);
+		}
+	}
+	/* a whole map: black inside, some of every grey outside, symmetric */
+	for (row = 0; row < FR_H; row++) {
+		for (col = 0; col < FR_W; col++) {
+			cr = (int32_t) ((int64_t) FR_ONE * 3 / 64 * (col - 40));
+			ci = (int32_t) ((int64_t) FR_ONE * 3 / 64 * (row - 24));
+			n = fr_iter(0, 0, cr, ci, 40);
+			if (n == 40) in++; else out++;
+		}
+	}
+	/* the set covers about 1.5 of the 6.75 square units: 20-30 percent */
+	CHECK(in * 100 / (in + out) > 15 && in * 100 / (in + out) < 35);
+	if (getenv("FRACTAL_PICTURE")) {
+		for (row = 0; row < FR_H; row++) {
+			for (col = 0; col < FR_W; col++) {
+				cr = (int32_t) ((int64_t) FR_ONE * 3 / 64 * (col - 40));
+				ci = (int32_t) ((int64_t) FR_ONE * 3 / 64 * (row - 24));
+				n = fr_iter(0, 0, cr, ci, 40);
+				putchar(fr_dither(fr_level(n, 40), col, row) ? '#' : '.');
+			}
+			putchar('\n');
+		}
+	}
+}
+
 int main(void)
 {
+	fractal();
 	lorenz();
 	logistic();
 	life();

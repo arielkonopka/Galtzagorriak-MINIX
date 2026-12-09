@@ -477,7 +477,7 @@ GUIAPPS	+= harriakui
 # Leizea, an original roguelike (gui/leizeaui.c over src/lib/leizea, host-tested
 # rules, and src/lib/sprite, the 1-bit sprite blitter shared by the games).
 GUIAPPS	+= leizeaui
-# Kaosa: Lorenz attractor, logistic map and game of life (gui/kaosui.c over
+# Kaosa: Lorenz attractor, logistic map, game of life, Mandelbrot and Julia (gui/kaosui.c over
 # src/lib/chaos, host-tested integer maths).
 GUIAPPS	+= kaosui
 # Hegan, an original cave flyer (gui/heganui.c over src/lib/hegan, host-tested
@@ -1809,7 +1809,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.49
+BASE_VER := 7.50
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
