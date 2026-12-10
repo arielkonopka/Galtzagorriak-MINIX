@@ -85,6 +85,12 @@ static char wnote;			/* the note on top: 1 a write result, 2 from Write settings
 static int add_type;			/* 0 Classic 1K, 1 NTAG215 */
 static char add_uid[21] = "04A1B2C3D4E5F6";
 static char add_name[NAMEMAX + 1] = "Manual";
+/* Edit (#569): the opened file's card stays in `card' while it is edited */
+#define EPAGE	12			/* rows of the Edit list a page */
+#define ETEXT	48			/* Text / Link: characters at most */
+static int ed_first, ed_grp;		/* the list's page, the group open */
+static char ed_txt[ETEXT + 1], ed_uri[ETEXT + 1];
+static char ed_done;			/* the last Text/Link: 1 put, 2 too long */
 
 /* Writing a card (Write settings, kept in WRCONF): block 0 on magic cards,
  * the sector trailers, and the password a copied NTAG gets (t2t_pwd). */
@@ -896,6 +902,7 @@ static void w_file(void)
 	} else card_rows();
 	card_free();
 	gm_item("wr", "Write to card", "");
+	gm_item("ed", "Edit", "");
 	gm_item("del", "Delete", "");
 	gm_show();
 }
@@ -1097,6 +1104,205 @@ static void w_add(void)
 	top = 'a';
 }
 
+/* ---- Edit (#569): blocks or pages in hex, text, a link; saved as a copy
+ * NAME_e.nfc, never over the file.  Classic: a group is a sector; block 0
+ * (the UID) and the trailers (keys, access bits) are shown, not edited
+ * (Add manually makes a UID, Write settings decides about trailers).
+ * Ultralight/NTAG: a group is 4 pages from page 4; NTAG21x's last 5
+ * (locks, configuration, password) are left alone. ---- */
+
+static int ul_last(void)		/* the last user page + 1 */
+{
+	int n = card->ul_pages;
+
+	if (!strncmp(card->ul_subtype, "NTAG21", 6) && n > 9) n -= 5;
+	return n;
+}
+
+static int ed_groups(void)
+{
+	if (card->type == NFC_DEV_MF_CLASSIC)
+		return mf_block_to_sector(card->mfc.block_count - 1) + 1;
+	if (card->type == NFC_DEV_MF_ULTRALIGHT && ul_last() > 4)
+		return (ul_last() - 4 + 3) / 4;
+	return 0;
+}
+
+/* Group g: its first block/page and how many. */
+static int ed_span(int g, int *n)
+{
+	if (card->type == NFC_DEV_MF_CLASSIC) {
+		*n = g < 32 ? 4 : 16;
+		return g < 32 ? 4 * g : 128 + 16 * (g - 32);
+	}
+	*n = ul_last() - (4 + 4 * g);
+	if (*n > 4) *n = 4;
+	return 4 + 4 * g;
+}
+
+static void ed_key(char *k, int i)		/* "12" */
+{
+	sprintf(k, "%d", i);
+}
+
+static void w_edit(int first)
+{
+	char k[8], l[16], r[12];
+	int all = ed_groups() + 3, i, n, b;
+
+	if (first < 0 || first >= all) first = 0;
+	ed_first = first;
+	top = 'e';
+	gm_win("edit", "list", "Edit", all, first);
+	for (i = first; i < all && i < first + EPAGE; i++) {
+		ed_key(k, i);
+		if (i == 0) { gm_item(k, "Save as copy", "_e.nfc"); continue; }
+		if (i == 1) {
+			gm_item(k, card->type == NFC_DEV_MF_CLASSIC ? "Text"
+				: "Text (NDEF)", "");
+			continue;
+		}
+		if (i == 2) {
+			gm_item(k, "Link (NDEF)", card->type ==
+				NFC_DEV_MF_ULTRALIGHT ? "" : "NTAG only");
+			continue;
+		}
+		b = ed_span(i - 3, &n);
+		if (card->type == NFC_DEV_MF_CLASSIC) {
+			sprintf(l, "Sector %d", i - 3);
+			hex(r, card->mfc.block[b].data, 4);
+		} else {
+			sprintf(l, "Pages %d-%d", b, b + n - 1);
+			hex(r, card->ul_page[b], 4);
+		}
+		gm_item(k, l, r);
+	}
+	gm_show();
+}
+
+static void w_grp(int g)
+{
+	char k[8], l[16], v[33];
+	int n, b, i;
+
+	ed_grp = g;
+	top = 'g';
+	b = ed_span(g, &n);
+	sprintf(l, card->type == NFC_DEV_MF_CLASSIC ? "Sector %d" : "Pages %d+",
+		card->type == NFC_DEV_MF_CLASSIC ? g : b);
+	gm_win_live("grp", "list", l, 1);
+	for (i = b; i < b + n; i++) {
+		sprintf(k, "b%d", i);
+		if (card->type == NFC_DEV_MF_CLASSIC) {
+			hex(v, card->mfc.block[i].data, 16);
+			sprintf(l, "Block %d", i);
+			if (i == 0 || i == mf_sector_trailer(g)) {
+				gm_item(k, l, i ? "trailer" : "UID");
+				continue;
+			}
+			gm_input(k, l, v, 32);
+		} else {
+			hex(v, card->ul_page[i], 4);
+			sprintf(l, "Page %d", i);
+			gm_input(k, l, v, 8);
+		}
+	}
+	gm_show();
+}
+
+/* A block/page typed in hex: kept only when it is whole and editable. */
+static void ed_set(int i, const char *v)
+{
+	uint8_t d[16];
+
+	if (card->type == NFC_DEV_MF_CLASSIC) {
+		if (i <= 0 || i >= card->mfc.block_count
+		    || i == mf_sector_trailer(mf_block_to_sector(i))
+		    || unhex(v, d, 16) != 16) return;
+		memcpy(card->mfc.block[i].data, d, 16);
+		if (i < 64) card->mfc.block_read |= (uint64_t) 1 << i;
+	} else if (i >= 4 && i < ul_last() && unhex(v, d, 4) == 4)
+		memcpy(card->ul_page[i], d, 4);
+}
+
+/* Text on a Classic: ASCII into the data blocks from block 1 (no block
+ * 0, no trailer), the last one padded with spaces. */
+static int ed_text_mfc(const char *t)
+{
+	int n = (int) strlen(t), b, k;
+
+	for (b = 1; n > 0 && b < card->mfc.block_count; b++) {
+		if (b == mf_sector_trailer(mf_block_to_sector(b))) continue;
+		k = n < 16 ? n : 16;
+		memset(card->mfc.block[b].data, ' ', 16);
+		memcpy(card->mfc.block[b].data, t, (size_t) k);
+		t += k;
+		n -= k;
+	}
+	return n > 0 ? -1 : 0;
+}
+
+/* An NDEF message of one short record (text "en", or a URI with no
+ * prefix code) in a TLV from page 4, then the terminator TLV. */
+static int ed_ndef(const char *t, int uri)
+{
+	uint8_t m[ETEXT + 16];
+	int n = (int) strlen(t), pl = n + (uri ? 1 : 3), len = pl + 4, i = 0;
+
+	m[i++] = 0x03; m[i++] = (uint8_t) len;
+	m[i++] = 0xD1; m[i++] = 0x01; m[i++] = (uint8_t) pl;
+	m[i++] = uri ? 'U' : 'T';
+	if (uri) m[i++] = 0x00;
+	else { m[i++] = 0x02; m[i++] = 'e'; m[i++] = 'n'; }
+	memcpy(m + i, t, (size_t) n);
+	i += n;
+	m[i++] = 0xFE;
+	if (4 + (i + 3) / 4 > ul_last()) return -1;
+	memset(card->ul_page[4], 0, (size_t) ((i + 3) / 4 * 4));
+	memcpy(card->ul_page[4], m, (size_t) i);
+	return 0;
+}
+
+static void w_etext(int uri)
+{
+	top = uri ? 'u' : 't';
+	gm_win_live(uri ? "eu" : "et", "list", uri ? "Link" : "Text", 1);
+	gm_input("v", uri ? "Link" : "Text", uri ? ed_uri : ed_txt, ETEXT);
+	gm_item("put", "Put into the card", "");
+	if (ed_done == 1) gm_line("Done: Save as copy keeps it");
+	else if (ed_done == 2) gm_line("Too long for this card");
+	else gm_line(uri ? "e.g. https://example.org" : "ASCII");
+	gm_show();
+}
+
+static void ed_save(void)
+{
+	char n[NAMEMAX + 4], p[PATHMAX], *d;
+
+	strncpy(n, base(file), NAMEMAX);
+	n[NAMEMAX] = 0;
+	if ((d = strstr(n, ".nfc")) != NULL) *d = 0;
+	n[NAMEMAX - 2] = 0;
+	strcat(n, "_e");
+	if (do_save(n, p) == 0) w_note("Saved", base(p), "Write it from Saved");
+	else w_note("Save", "Cannot save in", NFCDIR);
+	wnote = 3;
+}
+
+static void w_editopen(void)
+{
+	const char *err = NULL;
+
+	if (card_new() < 0 || nfc_file_load(card, file, &err) != 0
+	    || ed_groups() == 0) {
+		card_free();
+		w_note("Edit", "Cannot edit this file", err);
+		return;
+	}
+	ed_done = 0;
+	w_edit(0);
+}
+
 static void redraw(void)
 {
 	switch (top) {
@@ -1108,6 +1314,10 @@ static void redraw(void)
 	case 'P': w_pconfirm(); break;
 	case 'k': w_keys(); break;
 	case 'a': w_add(); break;
+	case 'e': if (card) { w_edit(ed_first); break; } w_main(); break;
+	case 'g': if (card) { w_grp(ed_grp); break; } w_main(); break;
+	case 't': case 'u': if (card) { w_etext(top == 'u'); break; }
+		w_main(); break;
 	case 'S': case 'h': if (scan) { w_scan(); break; } w_main(); break;
 	case 'r': if (card) { w_card(); break; } /* FALLTHROUGH */
 	default: w_main();
@@ -1139,6 +1349,26 @@ static void ok(const char *win, const char *key)
 		if (do_save(name, p) == 0) w_note("Saved", base(p), NULL);
 		else w_note("Save", "Cannot save in", NFCDIR);
 	} else if (!strcmp(win, "file") && !strcmp(key, "wr")) w_wconfirm();
+	else if (!strcmp(win, "file") && !strcmp(key, "ed")) w_editopen();
+	else if (!strcmp(win, "edit") && card) {
+		int i = atoi(key);
+
+		if (i == 0) ed_save();
+		else if (i == 1 || (i == 2 && card->type == NFC_DEV_MF_ULTRALIGHT)) {
+			ed_done = 0;
+			w_etext(i == 2);
+		} else if (i >= 3 && i - 3 < ed_groups()) w_grp(i - 3);
+		else gm_busy(0);
+	} else if ((!strcmp(win, "et") || !strcmp(win, "eu")) && card
+		   && !strcmp(key, "put")) {
+		int r;
+
+		if (win[1] == 'u') r = ed_ndef(ed_uri, 1);
+		else if (card->type == NFC_DEV_MF_CLASSIC) r = ed_text_mfc(ed_txt);
+		else r = ed_ndef(ed_txt, 0);
+		ed_done = r < 0 ? 2 : 1;
+		w_etext(win[1] == 'u');
+	}
 	else if (!strcmp(win, "wrq") && !strcmp(key, "yes")) {
 		char *l1, *l2;
 
@@ -1223,6 +1453,14 @@ static void submit(char **f)
 			strncpy(wr_own, v, 8);
 			wr_own[8] = 0;
 		} else if (!strcmp(k, "widx")) wr_idx = (unsigned long) atol(v);
+		else if (top == 'g' && k[0] == 'b' && card) ed_set(atoi(k + 1), v);
+		else if ((top == 't' || top == 'u') && !strcmp(k, "v")) {
+			char *d = top == 'u' ? ed_uri : ed_txt;
+
+			strncpy(d, v, ETEXT);
+			d[ETEXT] = 0;
+			ed_done = 0;
+		}
 		else if (!strcmp(k, "type")) add_type = atoi(v) ? 1 : 0;
 		else if (!strcmp(k, "uid")) {
 			strncpy(add_uid, v, sizeof add_uid - 1);
@@ -1243,11 +1481,15 @@ static void back(const char *win)
 		if (file[0]) w_saved();
 	}
 	else if (!strcmp(win, "delq")) top = 'f';
+	else if (!strcmp(win, "edit")) { card_free(); top = 'f'; }
+	else if (!strcmp(win, "grp") || !strcmp(win, "et") || !strcmp(win, "eu"))
+		top = 'e';
 	else if (!strcmp(win, "keys") || !strcmp(win, "wset")) top = 'x';
 	else if (!strcmp(win, "wrq")) top = 'f';
 	else if (!strcmp(win, "fmtq") || !strcmp(win, "pwq")) top = 'x';
 	else if (!strcmp(win, "hit")) top = 'S';
 	else if (!strcmp(win, "scan")) { scan_free(); top = 'm'; }
+	else if (!strcmp(win, "note") && wnote == 3) { wnote = 0; top = 'e'; }
 	else if (!strcmp(win, "note"))
 		top = wnote == 2 ? 'w' : wnote ? 'f' : card ? 'r' : 'm';
 	else top = 'm';
@@ -1503,6 +1745,10 @@ int main(int argc, char **argv)
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
 		case GM_OK: ok(f[1], f[2]); break;
 		case GM_SUBMIT: submit(f); break;
+		case GM_PAGE:
+			if (top == 'e' && card && f[1] && !strcmp(f[1], "edit")
+			    && f[2]) w_edit(atoi(f[2]));
+			break;
 		case GM_BACK: back(f[1]); break;
 		case GM_REDRAW: redraw(); break;
 		case GM_CLOSE: return 0;
