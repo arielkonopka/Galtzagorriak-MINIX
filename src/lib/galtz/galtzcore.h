@@ -28,8 +28,8 @@
 #define GZ_NTRAITS	10
 #define GZ_NFRIENDS	8
 #define GZ_SLOT		112		/* bytes of a saved state slot */
-#define GZ_NLOCK	16	/* words of the wierszi's shared dictionary */
-#define GZ_BERTSO_LINES	4	/* lines of the pet's little wierszi (rhyme) */
+#define GZ_NLOCK	16	/* words of the poem's shared dictionary */
+#define GZ_BERTSO_LINES	4	/* lines of the pet's little poem (rhyme) */
 #define GZ_BERTSO_SPACE	(GZ_NLOCK * GZ_NLOCK)	/* ordered word pairs it may try, a line */
 
 enum { GZ_T_SOCIAL, GZ_T_APPETITE, GZ_T_DILIGENCE, GZ_T_CURIOSITY, GZ_T_HUMOUR,
@@ -51,7 +51,7 @@ typedef struct {
 	uint16_t credit_used;		/* minutes of credit given that day */
 	uint8_t  nfriends;
 	uint32_t friend_[GZ_NFRIENDS];	/* peer id (24 bits) << 8 | liking (0..2) */
-	uint8_t  bertso_found;		/* bit i: line i of the wierszi is found */
+	uint8_t  bertso_found;		/* bit i: line i of the poem is found */
 	uint16_t bertso_tries[GZ_BERTSO_LINES];	/* its search position in each line */
 } GzPet;
 
@@ -99,7 +99,7 @@ int gz_unpack(const uint8_t *b, GzPet *p);	/* 0 ok, -1 bad CRC or version */
 /* Choose the newer valid of two slots into p: 0 ok, -1 none valid. */
 int gz_choose(const uint8_t *a, const uint8_t *b, GzPet *p);
 
-/* ---- the wierszi: a little made-up rhyme, 4 lines of 2 words each,
+/* ---- the poem: a little made-up rhyme, 4 lines of 2 words each,
  * shipped only as its word-pair hashes (desgame.h's classic DES crypt,
  * the one "nobody uses any more": weak, retired, exactly why it can be
  * brute-forced for fun).  Nothing to do with the device's root account

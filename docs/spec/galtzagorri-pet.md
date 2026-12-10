@@ -138,7 +138,7 @@ continue closed, `real` changes something on the Flipper.
 
 ### D. Fiction and play (the cheapest, no CPU)
 
-A fiction job the pet always plays: **hunting for the hidden wierszi** (`kind bertso`,
+A fiction job the pet always plays: **hunting for the hidden poem** (`kind bertso`,
 `GZ_K_BERTSO`, `src/lib/galtz`), the pet's little made-up rhyme: 4 lines of 2 words each, drawn
 from the same 16-word dictionary. The rhyme is shipped only as `/usr/share/pet/bertso.hashes`,
 one classic crypt(3) DES hash a line (`src/lib/galtz/desgame.c`, the same algorithm as
@@ -152,7 +152,7 @@ This replaces an earlier plan, a literal "crack the real root password" job: `pw
 already refuses a `##root` shadow check to any caller but root itself or the account's own uid, and
 the pet runs as `nobody`, so it could never pass that check, and giving it root for the job was
 rejected (it would need to break R3.3 or hand a data-driven task privilege, both worse than a toy).
-The wierszi keeps the spirit - a real brute-force hunt, an old weak algorithm, a win worth
+The poem keeps the spirit - a real brute-force hunt, an old weak algorithm, a win worth
 something - without touching that boundary: the "password" is the pet's own rhyme, the file is its
 own data, and the lesson (why MINIX moved real passwords to SHA-256-crypt) comes for free
 (2026-12-07, by the user's own suggestion).
