@@ -95,6 +95,10 @@ struct ses {
 	char ended;
 	unsigned char kx, ky, shift;	/* the keyboard's cursor */
 	unsigned char keep_sel, keep_top;
+	char tact;			/* a text window: OK put the cursor on its
+				 * actions (Up/Down choose, OK does, Back
+				 * scrolls again); else its keep_act-th */
+	unsigned char keep_act;
 	unsigned short keep_first;
 	char root[16];			/* the id of the first window */
 	unsigned char rkey;		/* pad: the key that repeats, 0 none */
@@ -294,6 +298,50 @@ static int first_sel(struct wr_win *w, int from, int dir)
 	return -1;
 }
 
+static void fix_sel(struct wr_win *w, int sel);
+
+/* A text window's actions (its rows other than lines): how many there are
+ * before the cursor, and the cursor onto the n-th one (the last if fewer),
+ * so that an update that adds a line above keeps the same action. */
+static int nth_sel(struct wr_win *w)
+{
+	int i, n = 0;
+
+	for (i = 0; i < w->sel && i < w->nrows; i++)
+		if (wr_selectable(w, i)) n++;
+	return n;
+}
+
+static void sel_nth(struct wr_win *w, int n)
+{
+	int i, last = -1;
+
+	for (i = 0; i < w->nrows; i++)
+		if (wr_selectable(w, i)) {
+			last = i;
+			if (n-- == 0) break;
+		}
+	if (last >= 0) fix_sel(w, last);
+}
+
+/* fix_sel keeps a text window at its top; with the action cursor on, the
+ * text scrolls so that the chosen action is in view. */
+static void show_sel(struct wr_win *w)
+{
+	if (w->top > w->sel) w->top = w->sel;
+	if (w->sel >= w->top + VIS) w->top = (unsigned char) (w->sel - VIS + 1);
+}
+
+/* How many actions a window has (rows other than lines). */
+static int nacts(struct wr_win *w)
+{
+	int i, n = 0;
+
+	for (i = 0; i < w->nrows; i++)
+		if (wr_selectable(w, i)) n++;
+	return n;
+}
+
 static void fix_sel(struct wr_win *w, int sel)
 {
 	int i;
@@ -316,6 +364,7 @@ static void start(struct ses *s, char **f, int n, int len)
 	const char *id = n > 1 ? f[1] : "";
 	int slot;
 
+	if (s->cur < 0 || strcmp(id, wr_id(&wins[s->cur])) != 0) s->tact = 0;
 	if (s->cur < 0) {
 		slot = 0;
 		s->bmode = B_REPLACE;
@@ -328,6 +377,7 @@ static void start(struct ses *s, char **f, int n, int len)
 		s->bmode = B_REPLACE;
 		s->keep_sel = wins[slot].sel;
 		s->keep_top = wins[slot].top;
+		s->keep_act = (unsigned char) nth_sel(&wins[slot]);
 		s->keep_first = wins[slot].first;
 		s->edit = 0;
 		s->kb = 0;
@@ -364,6 +414,10 @@ static void shown(struct ses *s)
 		} else if (s->cur == slot) {		/* the same, updated */
 			w->top = s->keep_top;
 			fix_sel(w, s->keep_sel);
+			if (s->tact) {
+				sel_nth(w, s->keep_act);
+				show_sel(w);
+			}
 		} else
 			fix_sel(w, 0);
 		if (s->cur < 0) s->depth = 1;
@@ -678,6 +732,7 @@ static char *back(struct ses *s)
 {
 	struct wr_win *w;
 
+	s->tact = 0;
 	if (s->edit) {
 		s->edit = 0;
 		live(s);
@@ -715,9 +770,31 @@ static char *key(struct ses *s, int k)
 		kb_key(s, k);
 		return NULL;
 	}
+	if (k == KEY_BACK && s->tact && s->cur >= 0
+	    && wins[s->cur].kind == WK_TEXT) {
+		s->tact = 0;			/* Back: scroll the text again */
+		return NULL;
+	}
 	if (k == KEY_BACK) return back(s);
 	if (s->cur < 0 || s->bslot == s->cur || s->popping) return NULL;
 	w = &wins[s->cur];
+	if (w->kind == WK_TEXT && s->tact) {	/* the cursor on the actions */
+		if (k == KEY_UP || k == KEY_DOWN) {
+			move(s, w, dir);
+			show_sel(w);
+		} else if (k == KEY_OK) {
+			submit(s, w);
+			ev(s, "ok", wr_id(w), wr_key(w, w->sel));
+			expect(s);
+		}
+		return NULL;
+	}
+	if (w->kind == WK_TEXT && k == KEY_OK && nacts(w) > 1) {
+		s->tact = 1;			/* OK: onto the first action */
+		fix_sel(w, 0);
+		show_sel(w);
+		return NULL;
+	}
 	if (w->kind != WK_LIST) {
 		if (k == KEY_OK) act(s, w);
 		else if (w->kind == WK_TEXT && (k == KEY_UP || k == KEY_DOWN)) {
@@ -900,6 +977,12 @@ static void hints(struct ses *s, struct wr_win *w, char *h)
 			t = "  Back";
 			break;
 		}
+	} else if (w->kind == WK_TEXT && s->tact) {
+		strcpy(h, "OK ");
+		strncat(h, wr_label(w, w->sel), 16);
+		t = "  Back";
+	} else if (w->kind == WK_TEXT && nacts(w) > 1) {
+		t = w->nrows > VIS ? "OK Choose  ^/v Scroll  Back" : "OK Choose  Back";
 	} else if (w->kind != WK_LIST) {
 		for (i = 0; i < w->nrows; i++)
 			if (w->row[i].kind == RK_ACTION || w->row[i].kind == RK_ITEM)
@@ -980,7 +1063,8 @@ static void draw(struct ses *s)
 	case WK_PAD:
 		for (i = 0; i < VIS && w->top + i < w->nrows; i++)
 			row(s, w, w->top + i, ROW_Y(i),
-			    w->kind == WK_LIST && w->top + i == w->sel);
+			    (w->kind == WK_LIST || (w->kind == WK_TEXT
+			     && s->tact)) && w->top + i == w->sel);
 		if (w->nrows > VIS || w->total > w->nrows) {	/* scroll mark */
 			int all = w->total > w->nrows ? w->total : w->nrows;
 			int at = w->first + w->top, h6 = VIS * 6;
