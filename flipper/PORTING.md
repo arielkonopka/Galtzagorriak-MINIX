@@ -1058,8 +1058,8 @@ back at the next key.  Default 15 s, so dimming from 10 s on.
   current level to 0 in about 0.5 s on its own (no CPU, no I2C while it
   runs; the program and register sequence of the stock firmware's
   `lp5562_execute_ramp`).  On at once: `hal_backlight` gives the channel
-  back to direct control, stops the engine and sets the level.  User,
-  on the Flipper: "naprawdę super".
+  back to direct control, stops the engine and sets the level.  The user,
+  on the Flipper: really great.
 - With the light off, a press only turns it on (user): neither that
   press nor anything else reaches the apps until every button is up.
   The flag is the top bit of flipdev's `last_buttons`, so no RAM.
