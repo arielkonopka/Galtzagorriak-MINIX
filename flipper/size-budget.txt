@@ -97,4 +97,5 @@ gzupdate  18432
 # 2026-12-08 (#627, later/progress): 790528 -> 791040.
 # 2026-12-08 (#627 rescuearea, mkpart -a/-R, atea copy): 791040 -> 793472.
 # 2026-12-10 (#666, Settings -> Region: Country row): settings 17152 -> 18048 (CI 17832), setgroup 16384 -> 17152 (CI 16964); 800960 -> 802048.
-total      802048
+# 2026-12-10 (#358, the dht command for the AM2301: 2374 B): 802048 -> 803584.
+total      803584

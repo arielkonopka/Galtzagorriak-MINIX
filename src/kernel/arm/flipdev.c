@@ -81,6 +81,7 @@
 #include <minix/hid.h>
 #include <minix/subghz.h>
 #include <minix/nfc.h>
+#include <minix/gpio.h>
 #include <signal.h>
 #include "ibemu.c"		/* the Dallas key's 1-Wire slave (R6.7) */
 
@@ -366,6 +367,7 @@ FORWARD _PROTOTYPE( int ib_play, (message *m_ptr)			);
 FORWARD _PROTOTYPE( int ib_capt, (message *m_ptr)			);
 FORWARD _PROTOTYPE( void gp_stop, (void)				);
 FORWARD _PROTOTYPE( void gp_exti, (void)				);
+FORWARD _PROTOTYPE( int gp_ioctl, (message *m_ptr)			);
 FORWARD _PROTOTYPE( void nt_over, (void)				);
 FORWARD _PROTOTYPE( void nt_box, (char *l1, char *l2)			);
 FORWARD _PROTOTYPE( void nt_text, (char *s, int y)			);
@@ -573,6 +575,7 @@ PUBLIC void flipdev_task()
 		  : fm.DEVICE == NFC_MINOR ? nfc_ioctl(&fm)
 		  : fm.DEVICE == IBUTTON_MINOR ? ow_run(&fm)
 		  : fm.DEVICE == IR_MINOR ? ir_ioctl(&fm)
+		  : fm.DEVICE == GPIO_MINOR ? gp_ioctl(&fm)
 		  : fm.DEVICE == SUBGHZ_MINOR || fm.DEVICE == SGRAW_MINOR
 		    || fm.DEVICE == SGPKT_MINOR ? sg_ioctl(&fm)
 		  : fg_ioctl(&fm);
@@ -685,6 +688,51 @@ PRIVATE void gp_exti()
   if (sel_wait & SEL_GPIO) interrupt(PRINTER);
 }
 
+
+
+/*===========================================================================*
+ *				gp_ioctl				     *
+ *===========================================================================*/
+PRIVATE int gp_ioctl(m_ptr)
+message *m_ptr;
+{
+/* GPIOCDHT (#358, <minix/gpio.h>): one AM2301/DHT read on a header pin.
+ * The start pulse and the answer are timed with the cycle counter while
+ * interrupts stay enabled (L4 unchanged): an interrupt only stretches the
+ * segment it falls in, and the frame's checksum catches a bit it spoils.
+ * The task is busy for about 7 ms (1.1 ms pulse, ~5 ms answer). */
+  struct gpio_dht d;
+  phys_bytes user;
+  u16_t last, t;
+  int lvl, v;
+
+  if (m_ptr->TTY_REQUEST != GPIOCDHT) return(ENOTTY);
+  user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
+						(vir_bytes) sizeof(d));
+  if (user == 0) return(EFAULT);
+  phys_copy(user, vir2phys(&d.pin), (phys_bytes) sizeof(d.pin));
+  if ((unsigned) d.pin >= HAL_GPIO_PINS) return(EINVAL);
+  if (gp_watch & 1 << d.pin) return(EBUSY);	/* a watcher's pin */
+
+  (void) hal_gpio(d.pin, HAL_GPIO_LOW);		/* the start: >= 1 ms low */
+  hal_ow_delay(1100);
+  (void) hal_gpio(d.pin, HAL_GPIO_IN_UP);	/* let go */
+  last = hal_ow_now();
+  d.first = lvl = hal_gpio_read(d.pin);
+  d.n = 0;
+  while (d.n < GPIO_DHT_MAX) {
+	t = hal_ow_now();
+	v = hal_gpio_read(d.pin);
+	if (v != lvl) {
+		d.us[d.n++] = (u16_t) (t - last);
+		last = t;
+		lvl = v;
+	} else if ((u16_t) (t - last) > 200) break;	/* idle: the end */
+  }
+  (void) hal_gpio(d.pin, HAL_GPIO_OFF);		/* the module's pull-up */
+  phys_copy(vir2phys(&d), user, (phys_bytes) sizeof(d));
+  return(OK);
+}
 
 
 /*===========================================================================*

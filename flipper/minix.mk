@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -692,6 +692,14 @@ $(MB)/ibkey/ibkey.o: $(IBKEY_DIR)/ibkey.c $(IBKEY_DIR)/ibkey.h
 $(MB)/cmd/port/ikey.o: cmds/ikey.c $(IBKEY_DIR)/ibkey.h $(MROOT)/include/minix/ibutton.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
+# libdht (#358, src/lib/dht): the AM2301/DHT21 frame decoder, linked into dht.
+DHT_DIR := $(MROOT)/src/lib/dht
+$(MB)/dht/dht.o: $(DHT_DIR)/dht.c $(DHT_DIR)/dht.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/dht.o: cmds/dht.c $(DHT_DIR)/dht.h $(MROOT)/include/minix/gpio.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(DHT_DIR) -MMD -MP -c $< -o $@
 HID_DIR	:= $(MROOT)/src/lib/hid
 $(MB)/cmd/m2test.o: m2/m2test.c $(HID_DIR)/libhid.h $(IBKEY_DIR)/ibkey.h tests/flipperpb/golden.h
 	@mkdir -p $(dir $@)
@@ -750,6 +758,7 @@ $(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
+OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
 OBJS_launcher += $(MB)/cmd/gui/appline.o $(MB)/cmd/gui/winsrv.o $(MB)/cmd/gui/winrec.o \
