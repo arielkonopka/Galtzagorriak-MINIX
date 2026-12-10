@@ -4,6 +4,11 @@ These are ports of stock firmware apps (issue #420). Each one is a window app: t
 it in the same style as every other list, with the title bar at the top and the button hints at
 the bottom. Long Back always ends the app.
 
+A page of text with several actions under it (Passport's main screen, a saved file's page) shows
+**OK Choose** in the hint line. Up/Down scroll the text, as on any text page. OK puts the cursor
+on the first action. Up/Down then move it from action to action, a second OK does the chosen
+one, and Back returns to scrolling the text. A page with only one action does it with the first OK.
+
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
