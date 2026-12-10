@@ -693,14 +693,17 @@ PRIVATE void gp_exti()
 /*===========================================================================*
  *				gp_ioctl				     *
  *===========================================================================*/
-PRIVATE int gp_ioctl(m_ptr)
+PRIVATE __attribute__((noinline)) int gp_ioctl(m_ptr)
 message *m_ptr;
 {
 /* GPIOCDHT (#358, <minix/gpio.h>): one AM2301/DHT read on a header pin.
  * The start pulse and the answer are timed with the cycle counter while
  * interrupts stay enabled (L4 unchanged): an interrupt only stretches the
  * segment it falls in, and the frame's checksum catches a bit it spoils.
- * The task is busy for about 7 ms (1.1 ms pulse, ~5 ms answer). */
+ * The task is busy for about 7 ms (1.1 ms pulse, ~5 ms answer).
+ * noinline: d (192 B) is on the stack only during this call; inlined into
+ * flipdev_task it grew the task's frame for good (100 -> 244 B of the 768)
+ * and the deep paths (MTP) ran off the stack: watchdog resets. */
   struct gpio_dht d;
   phys_bytes user;
   u16_t last, t;
