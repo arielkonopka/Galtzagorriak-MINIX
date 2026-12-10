@@ -266,8 +266,9 @@ static int compile_to(int argc, char **argv)
 	return 0;
 }
 
-static void logit(const char *cc, const char *base, int custom,
-	const char *sum, const char *bsum, int n, unsigned long crc)
+static void logit(const char *cc, const char *old, const char *base,
+	int custom, const char *sum, const char *bsum, int n,
+	unsigned long crc)
 {
 	char t[32];
 	time_t now = time(NULL);
@@ -279,8 +280,9 @@ static void logit(const char *cc, const char *base, int custom,
 		fprintf(stderr, "region: %s: %s\n", LOG_RG, strerror(errno));
 		return;
 	}
-	fprintf(fp, "%s region: set %s by uid %d, %s table, %s.reg sha256 %s",
-		t, cc, (int) getuid(), custom ? "custom" : "shipped", cc, sum);
+	fprintf(fp, "%s region: set %s (was %s) by uid %d, %s table, %s.reg "
+		"sha256 %s", t, cc, old[0] ? old : "none", (int) getuid(),
+		custom ? "custom" : "shipped", cc, sum);
 	if (base[0]) fprintf(fp, ", %s.reg sha256 %s", base, bsum);
 	fprintf(fp, ", record %d B CRC %08lx\n", n, crc);
 	fclose(fp);
@@ -289,8 +291,8 @@ static void logit(const char *cc, const char *base, int custom,
 static int set(int argc, char **argv)
 {
 	unsigned char *b = rec;
-	char line[16], sum[65], bsum[65], base[3];
-	int yes = 0, force = 0, fd, i = 2, n, ok;
+	char line[16], sum[65], bsum[65], base[3], old[3];
+	int yes = 0, force = 0, fd, i = 2, n, ok, v;
 
 	for (; i < argc && argv[i][0] == '-'; i++) {
 		if (strcmp(argv[i], "-y") == 0) yes = 1;
@@ -333,14 +335,26 @@ static int set(int argc, char **argv)
 		if (fgets(line, sizeof(line), stdin) == NULL || line[0] != 'y')
 			return 1;
 	}
+	current(old);
 	if ((fd = open(FILE_RG, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0
 	    || write(fd, argv[i], 2) != 2 || write(fd, "\n", 1) != 1) {
 		fprintf(stderr, "region: %s: %s\n", FILE_RG, strerror(errno));
 		return 1;
 	}
 	close(fd);
-	logit(argv[i], base, !ok, sum, bsum, n, mdm_rg_blob_crc(b));
-	printf("region %s: applies from the next boot\n", argv[i]);
+	logit(argv[i], old, base, !ok, sum, bsum, n, mdm_rg_blob_crc(b));
+	/* #670: the kernel follows at once (travel); EBUSY: a frame is on
+	 * the air, the next start applies the file anyway */
+	v = argv[i][0] << 8 | argv[i][1];
+	if ((fd = open("/dev/subghz", O_RDONLY)) >= 0
+	    && ioctl(fd, SGIOCREGNEW, &v) == 0) {
+		printf("region %s: transmit follows its rules now\n", argv[i]);
+		close(fd);
+		return 0;
+	}
+	if (fd >= 0) close(fd);
+	printf("region %s: applies from the next start (%s)\n", argv[i],
+		strerror(errno));
 	return 0;
 }
 

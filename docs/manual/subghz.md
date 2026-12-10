@@ -256,7 +256,7 @@ may set the region":
 ```
 region list              # the countries with a table
 region show PL           # a country's bands, power, duty cycle and the law each row is from
-region set PL            # root: "I will use this device under the rules of PL [y/N]"; then reboot
+region set PL            # root: "I will use this device under the rules of PL [y/N]"; applies at once
 region check US 433.92   # would a 1 s data burst be allowed there?  Sends nothing
 region set -f PL         # root: the same with a table you changed yourself (a "custom table")
 ```
@@ -268,6 +268,14 @@ and of the shipped one, and refuses unless you add `-f`; a custom table is your 
 Every `region set` is logged to `/usr/adm/messages` with the time, your uid, "shipped" or
 "custom" and the files' hashes. `set` also prints the size and CRC of the region record it
 compiled: 16 bytes plus 16 for each row without `?` (192 bytes for an EU country, 528 at most).
+
+The kernel follows a `region set` at once: the next frame is checked against the new table, no
+restart needed. While a frame is on the air the change waits for the next start, and `region set`
+says so. The hour's air time is kept across the change, so what you sent still counts against the
+new limits. The log line also names the old code (`set DE (was PL)`).
+
+**Travelling:** on arrival set Settings → Time → Zone and Settings → Region → Country. Both apply
+at once, and the lock screen's holiday follows the new country.
 
 `region` with no argument prints the code in `/etc/flipper/region` and the one the kernel uses.
 

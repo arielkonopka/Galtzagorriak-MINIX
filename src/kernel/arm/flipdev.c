@@ -1131,7 +1131,8 @@ message *m_ptr;
 	return(rs_start(m_ptr, 1));
   }
   switch (m_ptr->TTY_REQUEST) {
-  case SGIOCREGION: case SGIOCGREGION: case SGIOCFAKE: size = sizeof(int); break;
+  case SGIOCREGION: case SGIOCGREGION: case SGIOCREGNEW:
+  case SGIOCFAKE: size = sizeof(int); break;
   case SGIOCLINE: size = sizeof(long); break;
   case SGIOCAIR: size = sizeof(a); break;
   default: return(ENOTTY);
@@ -1144,6 +1145,12 @@ message *m_ptr;
 	if (sg_set(v) == 0) return(EINVAL);	/* no table for it */
 	if (sg_region != 0 && sg_region != (u16_t) v) return(EPERM);
 	sg_region = (u16_t) v;		/* once: until the next boot */
+	return(OK);
+  case SGIOCREGNEW:			/* #670: the superuser travels */
+	phys_copy(user, vir2phys(&v), (phys_bytes) size);
+	if (sg_set(v) == 0) return(EINVAL);
+	if (tx_on && tx_rfid == 2) return(EBUSY);	/* a frame on air */
+	sg_region = (u16_t) v;		/* sg_air_ms kept: stricter */
 	return(OK);
   case SGIOCGREGION:
 	v = sg_region;

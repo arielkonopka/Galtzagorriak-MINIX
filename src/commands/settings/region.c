@@ -10,7 +10,7 @@
  *			in /usr/share/region/CC.reg; choosing one runs
  *			`region set -y CC' (it checks the table and its
  *			SHA-256, writes the file, logs: RQ.4).  Kernel and
- *			Transmit change at the next start.
+ *			Transmit follow at once (SGIOCREGNEW, #670).
  * Each row is read when the window is made (SG_TEXT): nothing in RAM. */
 #include <sys/types.h>
 #include <sys/ioctl.h>
