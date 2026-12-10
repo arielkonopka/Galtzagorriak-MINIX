@@ -506,16 +506,28 @@ static void do_saved_one(const char *file)
 
 /* Saved: the folder picker over the saved tags (any folder this app may
  * read, above /home/flipper too); a file's actions, then the picker again
- * in the same folder.  Back goes up a folder and, in the first one, out. */
+ * in the same folder.  Back goes up a folder and, in the first one, out.
+ * Saved starts in the folder of the tag last opened, kept in
+ * DIR_RFID/.lastdir (also after the app ends), as in every app with a
+ * Saved list. */
+#define KEEP	DIR_RFID "/.lastdir"
+
 static void do_saved(void)
 {
-	char path[PATHMAX], *s;
+	char path[PATHMAX], k[PATHMAX], *s;
 
-	strcpy(path, DIR_RFID);
+	mkdir("/home/flipper", 0755);
+	mkdir(DIR_RFID, 0755);
+	if (gm_dirload(KEEP, path, sizeof path, DIR_RFID) < 0) strcpy(path, DIR_RFID);
 	for (;;) {
 		if (!ui_pick("SAVED", path, sizeof path, ".rfid", 0)) return;
 		do_saved_one(path);
-		if ((s = strrchr(path, '/')) != NULL && s != path) *s = 0;
+		if ((s = strrchr(path, '/')) != NULL) {
+			if (s != path) *s = 0;
+			else s[1] = 0;
+		}
+		if (gm_dirload(KEEP, k, sizeof k, NULL) != 1 || strcmp(k, path) != 0)
+			(void) gm_dirsave(KEEP, path);
 	}
 }
 
