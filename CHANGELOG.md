@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (found after #656 merged, 2026-12-09) **`utils` 1.3 was shared by two different packages.** #654 and #656 both bumped `utils` to 1.3 while building on different parents, so the version number on main never changed even though the package contents did; a card that had already installed #654's 1.3 would not have reinstalled to pick up #656's wierszi hunt. Package `utils` 1.4 (reinstall it). No rule or RAM change. Base 7.56.
 - (#644, the user, 2026-12-08) **An update says which installed apps it cannot bring along, and `make update` checks the package ids.** After an update, an installed package built for other libc or libfuri ids that is not in the file is named on the console and in NOTES; `mkupdate.py` refuses a package built for another libc or libfuri than the file's. Base 7.55.
 - (#627, the user, 2026-12-08) **A card rewrite over a kept `/home` gives back your settings, timers, root's password and packages.** New `homekeep`: `save` (every start) copies them to `/home/root/.keep`; `restore` (after `/etc/setup` left `/etc/.restore`) puts them back and installs the packages of the list from an `.update` file in `/home/flipper` (`gzupdate restore FILE LIST`). Base 7.54.
 - (found while touching this PR, 2026-12-09) **`docs/manual/devices.md` had leftover git conflict markers from an earlier merge (RFID's Saved picker section), showing both the old and the new text.** Removed, keeping the current picker's description (#640). Docs only, no code change.
