@@ -228,6 +228,84 @@ static void slots(void)
 	CHECK(gz_choose(a, b, &r) == 0 && r.done == 9);
 }
 
+/* a v2 slot (#624, before bertso: lock_word/lock_tries/lock_open, no
+ * bertso fields), hand-built byte for byte like the old gz_pack(). */
+static uint16_t crc16_v2(const uint8_t *b, int n)
+{
+	uint16_t c = 0xFFFF;
+	int i;
+
+	while (n--) {
+		c ^= (uint16_t) (*b++ << 8);
+		for (i = 0; i < 8; i++) c = (uint16_t) (c & 0x8000 ? c << 1 ^ 0x1021 : c << 1);
+	}
+	return c;
+}
+
+static uint8_t *v2put32(uint8_t *b, uint32_t v)
+{
+	b[0] = (uint8_t) v; b[1] = (uint8_t) (v >> 8);
+	b[2] = (uint8_t) (v >> 16); b[3] = (uint8_t) (v >> 24);
+	return b + 4;
+}
+
+static uint8_t *v2put16(uint8_t *b, uint32_t v)
+{
+	b[0] = (uint8_t) v; b[1] = (uint8_t) (v >> 8);
+	return b + 2;
+}
+
+static void v2pack(const GzPet *p, uint8_t *b)
+{
+	uint8_t *o = b;
+	int i;
+
+	memset(b, 0, GZ_SLOT_V2);
+	*o++ = 'G'; *o++ = 2;
+	o = v2put32(o, p->counter);
+	o = v2put32(o, p->born); o = v2put32(o, p->water); o = v2put32(o, p->food);
+	o = v2put32(o, p->work); o = v2put32(o, p->died);
+	*o++ = p->cause;
+	o = v2put32(o, p->seed);
+	for (i = 0; i < GZ_NTRAITS; i += 2) *o++ = (uint8_t) ((p->trait[i] & 15) | (p->trait[i + 1] << 4));
+	o = v2put32(o, p->items); o = v2put32(o, p->worn);
+	o = v2put16(o, p->done); o = v2put16(o, p->streak);
+	o = v2put16(o, p->mers); o = v2put16(o, p->finds);
+	o = v2put32(o, p->awake_seen);
+	o = v2put16(o, p->credit_day); o = v2put16(o, p->credit_used);
+	*o++ = p->nfriends;
+	for (i = 0; i < GZ_NFRIENDS; i++) o = v2put32(o, p->friend_[i]);
+	*o++ = 3; o = v2put16(o, 7); *o++ = 0;	/* old lock_word/_tries/_open */
+	(void) v2put16(b + GZ_SLOT_V2 - 2, crc16_v2(b, GZ_SLOT_V2 - 2));
+}
+
+static void compat(void)
+{
+	GzPet p, q, r;
+	uint8_t v2a[GZ_SLOT_V2], v2b[GZ_SLOT_V2], buf[2 * GZ_SLOT];
+
+	gz_born(&p, 42, 9000);
+	p.counter = 3; p.done = 5; p.items = 0x11;
+	gz_befriend(&p, 0xAA, 1);
+	v2pack(&p, v2a);
+	/* a lone v2 slot still reads, with no bertso progress */
+	CHECK(gz_unpack(v2a, &q) == 0 && q.done == 5 && q.counter == 3
+		&& q.bertso_found == 0 && q.bertso_tries[0] == 0);
+	/* a whole v2 file (both slots, old 104-byte stride) loads too,
+	 * and still picks the newer counter */
+	q = p; q.counter = 4; q.done = 6;
+	v2pack(&q, v2b);
+	memset(buf, 0, sizeof buf);
+	memcpy(buf, v2a, GZ_SLOT_V2);
+	memcpy(buf + GZ_SLOT_V2, v2b, GZ_SLOT_V2);
+	CHECK(gz_load(buf, 2 * GZ_SLOT_V2, &r) == 0 && r.done == 6
+		&& r.born == p.born && r.water == p.water);
+	/* a current (v3) file still loads as before */
+	gz_pack(&p, buf);
+	gz_pack(&q, buf + GZ_SLOT);
+	CHECK(gz_load(buf, 2 * GZ_SLOT, &r) == 0 && r.done == 6);
+}
+
 static void bertso(void)
 {
 	GzPet p, q;
@@ -361,7 +439,7 @@ static void clock(void)
 int main(void)
 {
 	limits(); resilience(); use(); care(); traits(); friends(); items();
-	slots(); bertso(); tasks(); clock();
+	slots(); compat(); bertso(); tasks(); clock();
 	printf(fails ? "galtz: %d FAILED\n" : "galtz: all ok\n", fails);
 	return fails != 0;
 }

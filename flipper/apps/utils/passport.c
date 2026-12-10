@@ -22,6 +22,7 @@
 #include <sys/utsname.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <stdio.h>		/* rename() only: no stdio */
 #include <string.h>
 #include <time.h>
 #include <errno.h>
@@ -85,8 +86,14 @@ static int load(void)
 	memset(b, 0, sizeof b);
 	n = (int) read(fd, b, sizeof b);
 	close(fd);
-	if (n < GZ_SLOT) return -1;
-	return gz_choose(b, b + GZ_SLOT, &pet);
+	if (gz_load(b, n, &pet) == 0) return 0;
+	/* no slot any known version can read (not just an old one: see
+	 * gz_load): keep the bytes once, so a later fix or a hand repair
+	 * can still recover them, rather than let the next save erase
+	 * them under a freshly born pet. Never overwrites an earlier one. */
+	if (n > 0 && access(STATE ".old", F_OK) < 0)
+		(void) rename(STATE, STATE ".old");
+	return -1;
 }
 
 static void save(void)
