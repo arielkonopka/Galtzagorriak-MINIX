@@ -1433,7 +1433,7 @@ GALTZ_DIR := $(MROOT)/src/lib/galtz
 $(MB)/cmd/win/lib/galtzcore.o: $(GALTZ_DIR)/galtzcore.c $(GALTZ_DIR)/galtzcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
-# The wierszi's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
+# The poem's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
 $(MB)/cmd/win/lib/desgame.o: $(GALTZ_DIR)/desgame.c $(GALTZ_DIR)/desgame.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
@@ -1680,7 +1680,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.4.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.6.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
@@ -1798,10 +1798,10 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.4.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+$(PKGDIR)/utils_1.6.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
 		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks \
 		rootfs/usr/share/pet/bertso.hashes
-	python3 -I tools/mkpkg.py -n utils -v 1.4 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n utils -v 1.6 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
@@ -1853,7 +1853,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.59
+BASE_VER := 7.61
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

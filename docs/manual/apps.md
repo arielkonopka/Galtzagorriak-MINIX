@@ -12,7 +12,7 @@ one, and Back returns to scrolling the text. A page with only one action does it
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
-    pkg install /lib/pkg/utils_1.4.tar     # Clock, Dice, Passport
+    pkg install /lib/pkg/utils_1.6.tar     # Clock, Dice, Passport
     pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
@@ -105,8 +105,8 @@ for the Flipper, polishing the buttons and so on; pick one and the pet works for
 Back stops it; stopped after half the time still counts for half. The jobs are lines in
 `/usr/share/pet/tasks` (one per line, tab separated: id, kind, minutes, needs, flags, title), so an
 update can bring more. **Dress** lets it wear what it has earned: a hat on day 3, a scarf on day 7,
-boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **hunting for the
-hidden wierszi**: a little made-up rhyme, 4 lines of 2 words each, kept on the card only as the
+boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **hunting for a
+hidden poem**: a little made-up rhyme, 4 lines of 2 words each, kept on the card only as the
 classic crypt(3) DES hash of each line (the algorithm nobody uses any more - too weak for real
 passwords, which is exactly why it can be brute-forced for fun; see spec). Each run of the job
 tries more word pairs from its own 16-word dictionary; found lines show under Info as they are
@@ -126,7 +126,7 @@ limit it dies, and only a **hard reset** brings it back (a factory reset, or del
 `/home/flipper/.pet` yourself). *Zer moduz, txiki?* The old Passport lines (name, system, how long
 it has been on, battery) are under **Info**.
 
-Install the package again (`utils_1.4.tar`) to get the pet and its job list.
+Install the package again (`utils_1.6.tar`) to get the pet and its job list.
 
 ## U2F
 
