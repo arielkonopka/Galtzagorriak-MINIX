@@ -538,7 +538,9 @@ CHMEM_sh     := 10240	# echo /bin/* (97 names) uses 5.7 KB, three such globs
 			# not copied, 2026-11-16); exec needs no heap
 			# (MM gathers argv/envp, mm/exec.c gather())
 CHMEM_update := 2048
-CHMEM_gzupdate := 8192	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
+# gzupdate finish: pkgs() and stale_pkgs()'s opendir + fopen (#658) ran out
+# of 8 KB on the device (bad stack pointer, signal 11).
+CHMEM_gzupdate := 12288	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
 CHMEM_gztree := 4096	# 1 KB hash buffer and SHA-512 state on the stack, stdio
 CHMEM_tail   := 8192	# reading a pipe it keeps a 4 KB ring
 CHMEM_ed     := 20480	# one malloc per line (~24 B of overhead each) plus 3 KB of line
@@ -1146,13 +1148,18 @@ $(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
-CHMEM_homekeep := 2048	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
+# homekeep: list_pkgs()'s opendir + fopen did not fit in 2 KB on the device
+# (no packages file, exit 0).
+CHMEM_homekeep := 4096	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
 CHMEM_rescuearea := 2048	# #627: a few paths; tar, mkfs and sh run as their own processes
 CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
 OBJS_blescan = $(MB)/cmd/port/blescan.o $(BLE_LINK)
 BLEPROGS := blescan
-# the picker in ui.c and lfrfid.c use libgm's folder rows (#608)
+# the picker in ui.c and lfrfid.c use libgm's folder rows (#608); Infrared
+# keeps its last Saved folder with gm_dirsave/gm_dirload
+$(MB)/cmd/gui/infrared.o: UCFLAGS += -I$(GM_DIR)
+$(MB)/cmd/gui/infrared.o: $(GM_DIR)/gm.h
 $(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: UCFLAGS += -I$(GM_DIR)
 $(MB)/cmd/gui/ui.o $(MB)/cmd/gui/lfrfid.o: $(GM_DIR)/gm.h
 $(MB)/cmd/gui/%.o: gui/%.c gui/gui.h gui/appline.h gui/launcher_stock.h gui/ui.h
@@ -1545,6 +1552,27 @@ CHMEM_sbctl := 3584	# K.8 (<= 4.5 KB open): the state (about 0.3 KB), the
 			# (100 B) and the stack of a register read (about
 			# 0.3 KB); no heap, no handler, so no MM gap.  Not
 			# measured yet (nattest memuse)
+# hbscan: a read-only Bluetooth explorer for appliances (first: Haier washing
+# machines, whose BLE protocol nobody has published).  A window app like sbctl;
+# the GATT client is sbctl's sbgatt.c, the discovery is apps/hbscan/hbgatt.c
+# (host-tested: make -C apps/hbscan test).  User hbscan (uid 28), group ble.
+WINAPPS	+= hbscan
+$(MB)/cmd/win/hbscan/%.o: apps/hbscan/%.c apps/hbscan/hbgatt.h apps/sbctl/sbgatt.h \
+		$(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/hbscan -Iapps/sbctl -MMD -MP -c $< -o $@
+$(MB)/cmd/win/hbscan/sbgatt.o: apps/sbctl/sbgatt.c apps/sbctl/sbgatt.h apps/sbctl/sbproto.h \
+		$(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+$(MB)/cmd/win/hbscan/sbproto.o: apps/sbctl/sbproto.c apps/sbctl/sbproto.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+OBJS_hbscan = $(MB)/cmd/win/hbscan/hbapp.o $(MB)/cmd/win/hbscan/hbgatt.o \
+		$(MB)/cmd/win/hbscan/sbgatt.o $(MB)/cmd/win/hbscan/sbproto.o $(GM_WIN_O)
+CHMEM_hbscan := 4096	# K.8 (<= 4.5 KB open): the screen lines (26 x 30 B), the
+			# discovery tables (about 0.5 KB), the devices (8 x 23 B),
+			# the event buffer (100 B), a read (20 B).  Not measured yet
 # Berry (spec Phase 7c, R7c.1, R7c.4, R7c.5; issue #385): the interpreter
 # (src/lib/berry, upstream MIT, berry_conf.h) and its launcher gzberry.c,
 # one program `berry' in the installed region; its text runs in place, so
@@ -1650,10 +1678,10 @@ PKGDIR	:= $(MB)/pkgs
 PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
-	   $(PKGDIR)/badusb_1.0.tar \
+	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.5.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.6.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1705,10 +1733,10 @@ $(PKGDIR)/usbrem_1.1.tar: $(MB)/bin/usbremote tools/mkpkg.py \
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
 # upgrade puts them back) and the German layout (libhid has US built in).
 BU_EX	:= $(wildcard $(BU_DIR)/examples/*.txt)
-$(PKGDIR)/badusb_1.0.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
+$(PKGDIR)/badusb_1.1.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
 		rootfs/badusb.postinst rootfs/badusb.prerm $(BU_EX) \
 		$(HID_DIR)/layouts/de-DE.kl
-	python3 -I tools/mkpkg.py -n badusb -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n badusb -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @usb \
 	   --postinst rootfs/badusb.postinst --prerm rootfs/badusb.prerm \
 	   -D "Bad USB: DuckyScript as a USB keyboard (badusb, window app)" \
@@ -1750,6 +1778,15 @@ $(PKGDIR)/sbctl_1.1.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
 	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
 	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \
 	   /usr/bin/sbctl=$(MB)/bin/sbctl
+# hbscan: Haier BLE explorer, the app as the user hbscan (group ble); Bluetooth
+# must be on (Settings > Bluetooth, or: ble up).
+$(PKGDIR)/hbscan_1.0.tar: $(MB)/bin/hbscan tools/mkpkg.py rootfs/hbscan.postinst \
+		rootfs/hbscan.prerm
+	python3 -I tools/mkpkg.py -n hbscan -v 1.0 -o $(PKGDIR) --flash \
+	   --window --background exit -i @ble \
+	   --postinst rootfs/hbscan.postinst --prerm rootfs/hbscan.prerm \
+	   -D "Haier BLE: read-only Bluetooth explorer for appliances, first Haier washers (window app)" \
+	   /usr/bin/hbscan=$(MB)/bin/hbscan
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.
 $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
@@ -1761,10 +1798,10 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.5.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+$(PKGDIR)/utils_1.6.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
 		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks \
 		rootfs/usr/share/pet/bertso.hashes
-	python3 -I tools/mkpkg.py -n utils -v 1.5 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n utils -v 1.6 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
@@ -1816,7 +1853,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.56
+BASE_VER := 7.61
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

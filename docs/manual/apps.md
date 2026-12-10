@@ -4,10 +4,15 @@ These are ports of stock firmware apps (issue #420). Each one is a window app: t
 it in the same style as every other list, with the title bar at the top and the button hints at
 the bottom. Long Back always ends the app.
 
+A page of text with several actions under it (Passport's main screen, a saved file's page) shows
+**OK Choose** in the hint line. Up/Down scroll the text, as on any text page. OK puts the cursor
+on the first action. Up/Down then move it from action to action, a second OK does the chosen
+one, and Back returns to scrolling the text. A page with only one action does it with the first OK.
+
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
-    pkg install /lib/pkg/utils_1.5.tar     # Clock, Dice, Passport
+    pkg install /lib/pkg/utils_1.6.tar     # Clock, Dice, Passport
     pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
@@ -61,7 +66,7 @@ are left out (the check uses the app's own user and group), and names that start
 hidden. Rows are read from the folder one page of 8 at a time, so a folder of thousands of files
 costs no RAM.
 
-Music Player uses it to choose where its songs are, and every app that opens a file you choose uses it for that: [RFID](devices.md), [NFC](nfc.md), [iButton](ibutton.md), [Sub-GHz and Sub-GHz Remote](subghz.md), [Infrared](infrared.md) and [Bad USB](usb-gadgets.md). The window apps use `gm_pick`; Infrared and RFID, which draw their own screens, use `ui_pick`, which draws the same screen (title bar, eight rows, `>` after a folder and after `..`, the hint line) and has the same keys: Up and Down move, OK opens or chooses, Back returns to the app. **One rule for every app, new ones too:** wherever an app lets you pick a file or a folder, it uses this picker, and the same one in folder mode (**Use this folder**) to choose where to save. For app writers: `gm_dirrow` (a folder as rows
+Music Player uses it to choose where its songs are, and every app that opens a file you choose uses it for that: [RFID](devices.md), [NFC](nfc.md), [iButton](ibutton.md), [Sub-GHz and Sub-GHz Remote](subghz.md), [Infrared](infrared.md) and [Bad USB](usb-gadgets.md). Each of them opens its Saved list (Bad USB: its scripts) in the folder of the file you opened last, also after the app was closed: the folder is kept in a hidden `.lastdir` file in the app's own folder (written only when it changes, made with the folder if it is not there yet), and if that folder is gone the picker starts in the app's own folder. The window apps use `gm_pick`; Infrared and RFID, which draw their own screens, use `ui_pick`, which draws the same screen (title bar, eight rows, `>` after a folder and after `..`, the hint line) and has the same keys: Up and Down move, OK opens or chooses, Back returns to the app. **One rule for every app, new ones too:** wherever an app lets you pick a file or a folder, it uses this picker, and the same one in folder mode (**Use this folder**) to choose where to save. For app writers: `gm_dirrow` (a folder as rows
 asked for by index), `gm_dirup`, `gm_dirjoin`, `gm_pick`, and `gm_dirsave`/`gm_dirload` to keep a
 chosen folder (for example an app's folder for its assets) in a one-line file the app names; they
 are in `src/lib/gm` with a host test (`flipper/tests/gmdir`). A path that is handed on to another
@@ -121,7 +126,7 @@ limit it dies, and only a **hard reset** brings it back (a factory reset, or del
 `/home/flipper/.pet` yourself). *Zer moduz, txiki?* The old Passport lines (name, system, how long
 it has been on, battery) are under **Info**.
 
-Install the package again (`utils_1.5.tar`) to get the pet and its job list.
+Install the package again (`utils_1.6.tar`) to get the pet and its job list.
 
 ## U2F
 

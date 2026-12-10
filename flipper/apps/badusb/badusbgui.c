@@ -172,13 +172,34 @@ static void w_list(void)
 	a.cur = W_LIST;
 }
 
-/* Choose a script with the picker: the folder of the last one, else SDIR. */
+#define KEEP	SDIR "/.lastdir"	/* the folder of the last Saved file */
+
+/* The folder of the file f (a chosen Saved file) into KEEP, so that the
+ * next Saved starts there, also after the app ends; written only when it
+ * changed. */
+static void keep_dir(const char *f)
+{
+	char d[PATHMAX], k[PATHMAX], *s;
+
+	if (strlen(f) >= sizeof d) return;
+	strcpy(d, f);
+	if ((s = strrchr(d, '/')) == NULL) return;
+	if (s != d) *s = 0;
+	else s[1] = 0;
+	if (gm_dirload(KEEP, k, sizeof k, NULL) != 1 || strcmp(k, d) != 0)
+		(void) gm_dirsave(KEEP, d);
+}
+
+/* Choose a script with the picker: the folder of the last one, else the
+ * one kept in SDIR/.lastdir, else SDIR. */
 static void scripts(void)
 {
 	char p[PATHMAX], *s;
 	int r;
 
-	strcpy(p, SDIR);
+	mkdir("/home/flipper", 0755);
+	mkdir(SDIR, 0755);
+	if (gm_dirload(KEEP, p, sizeof p, SDIR) < 0) strcpy(p, SDIR);
 	if (a.script[0] && (s = strrchr(a.script, '/')) != NULL && s != a.script) {
 		strcpy(p, a.script);
 		p[s - a.script] = 0;
@@ -193,6 +214,7 @@ static void scripts(void)
 		return;
 	}
 	strcpy(a.script, p);
+	keep_dir(p);
 	w_conf();
 }
 

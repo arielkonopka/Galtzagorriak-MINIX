@@ -16,7 +16,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
-     run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-sbctl run-wirefind run-t2tpwd \
+     run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-galtz run-chaos run-holiday run-meatzari run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
@@ -161,6 +161,10 @@ run-canary:
 # sbctl: the protocol core and the GATT client (scripted controller).
 run-sbctl:
 	$(MAKE) -C $(MROOT)/flipper/apps/sbctl test
+
+# hbscan: the discovery parsers of the Haier BLE explorer.
+run-hbscan:
+	$(MAKE) -C $(MROOT)/flipper/apps/hbscan test
 
 # wirefind cores: 50 Hz Goertzel, RFID detune, RF noise sweep.
 run-wirefind:
