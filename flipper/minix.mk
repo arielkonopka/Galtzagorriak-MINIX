@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -1146,6 +1146,7 @@ $(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
+CHMEM_homekeep := 2048	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
 CHMEM_rescuearea := 2048	# #627: a few paths; tar, mkfs and sh run as their own processes
 CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
@@ -1815,7 +1816,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.54
+BASE_VER := 7.56
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

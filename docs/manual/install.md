@@ -485,7 +485,16 @@ gzupdate check /home/flipper/Galtzagorriak.update    # only check, change nothin
 gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, restart
 ```
 
-**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out.
+**A copy of your settings in /home.** At every start `homekeep save` puts a copy of your settings
+(`/etc/flipper`, notifications, launcher and `rc.conf` settings, hostname), the timers of the alarm
+and reminders with their owners and modes, root's password hash and the names of your installed
+packages into `/home/root/.keep` (mode 700; as safe as `/home`, which may be encrypted). When the
+card is written again over a `/home` that kept its key, the first start puts the settings, timers
+and root's password back (`homekeep restore`) and installs your packages again from an `.update`
+file that is in `/home/flipper`, if there is one: copy the update file there before you rewrite the
+card. Without the file the packages stay out and `pkg install` brings them back.
+
+**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
 
 After an update `pkg list` and `pkg info base` show the base version that now runs.
 
