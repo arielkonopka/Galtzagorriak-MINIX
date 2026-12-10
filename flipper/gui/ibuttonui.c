@@ -178,8 +178,27 @@ static void live(void)
 static int saved(void);
 static void w_key(void);
 
+#define KEEP	DIRIB "/.lastdir"	/* the folder of the last Saved file */
+
+/* The folder of the file f (a chosen Saved file) into KEEP, so that the
+ * next Saved starts there, also after the app ends; written only when it
+ * changed. */
+static void keep_dir(const char *f)
+{
+	char d[PATHMAX], k[PATHMAX], *s;
+
+	if (strlen(f) >= sizeof d) return;
+	strcpy(d, f);
+	if ((s = strrchr(d, '/')) == NULL) return;
+	if (s != d) *s = 0;
+	else s[1] = 0;
+	if (gm_dirload(KEEP, k, sizeof k, NULL) != 1 || strcmp(k, d) != 0)
+		(void) gm_dirsave(KEEP, d);
+}
+
 /* Saved: the shared picker (#608), in the folder of the key just left, else
- * DIRIB; it goes into any folder this app may read. */
+ * the one kept in DIRIB/.lastdir, else DIRIB; it goes into any folder this
+ * app may read. */
 static void w_saved(void)
 {
 	char p[PATHMAX], *s;
@@ -187,7 +206,7 @@ static void w_saved(void)
 
 	mkdir(HOME, 0755);
 	mkdir(DIRIB, 0755);
-	strcpy(p, DIRIB);
+	if (gm_dirload(KEEP, p, sizeof p, DIRIB) < 0) strcpy(p, DIRIB);
 	if (saved() && (s = strrchr(file, '/')) != NULL && s != file) {
 		strcpy(p, file);
 		p[s - file] = 0;
@@ -203,6 +222,7 @@ static void w_saved(void)
 		return;
 	}
 	strcpy(file, p);
+	keep_dir(p);
 	if (load() < 0) {
 		file[0] = 0;
 		w_note("Saved", "Not an iButton key file", NULL);

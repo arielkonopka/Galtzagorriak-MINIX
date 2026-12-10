@@ -664,7 +664,7 @@ def want_reports(dt, layout, name):
 
 def badusb(r):
 	"""AC11.3.1: badusb and the Bad USB app (spec R11.3.3, R11.3.4)."""
-	check(r.sh("pkg install /lib/pkg/badusb_1.0.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/badusb_1.1.tar", 120) == 0,
 		"install the badusb package")
 	out = r.output("grep -c '^badusb:.:23:12:' /etc/passwd; "
 		"grep -c '^Bad USB:badusb:@usb:=/usr/bin/badusb-gui$' /etc/apps",

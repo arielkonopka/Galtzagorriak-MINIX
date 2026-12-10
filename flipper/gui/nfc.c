@@ -836,8 +836,27 @@ static void w_read(void)
 static void w_file(void);
 static void w_main(void);
 
+#define KEEP	NFCDIR "/.lastdir"	/* the folder of the last Saved file */
+
+/* The folder of the file f (a chosen Saved file) into KEEP, so that the
+ * next Saved starts there, also after the app ends; written only when it
+ * changed. */
+static void keep_dir(const char *f)
+{
+	char d[PATHMAX], k[PATHMAX], *s;
+
+	if (strlen(f) >= sizeof d) return;
+	strcpy(d, f);
+	if ((s = strrchr(d, '/')) == NULL) return;
+	if (s != d) *s = 0;
+	else s[1] = 0;
+	if (gm_dirload(KEEP, k, sizeof k, NULL) != 1 || strcmp(k, d) != 0)
+		(void) gm_dirsave(KEEP, d);
+}
+
 /* Saved: the shared picker (#608), in the folder of the card just left,
- * else NFCDIR; it goes into any folder this app may read. */
+ * else the one kept in NFCDIR/.lastdir, else NFCDIR; it goes into any
+ * folder this app may read. */
 static void w_saved(void)
 {
 	char p[PATHMAX], *s;
@@ -845,7 +864,7 @@ static void w_saved(void)
 
 	mkdir(HOME, 0755);
 	mkdir(NFCDIR, 0755);
-	strcpy(p, NFCDIR);
+	if (gm_dirload(KEEP, p, sizeof p, NFCDIR) < 0) strcpy(p, NFCDIR);
 	if (file[0] && (s = strrchr(file, '/')) != NULL && s != file) {
 		strcpy(p, file);
 		p[s - file] = 0;
@@ -858,6 +877,7 @@ static void w_saved(void)
 		return;
 	}
 	strcpy(file, p);
+	keep_dir(p);
 	w_file();
 }
 
