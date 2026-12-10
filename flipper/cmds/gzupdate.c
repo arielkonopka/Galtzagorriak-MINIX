@@ -699,6 +699,58 @@ static int in_list(const char *list, const char *name)
 	return found;
 }
 
+/* The installed packages built for other libc / libfuri ids than this
+ * update's that the file does not hold: they cannot run (#644).  Said on
+ * the console and as a NOTES entry, never silently broken. */
+static void stale_pkgs(int fd)
+{
+	DIR *d;
+	struct dirent *e;
+	FILE *f;
+	char l[96], ctl[64], nm[32], vr[32], ids[48], msg[80], *c;
+	gz_u32 i;
+	int stale, held;
+	pid_t pid;
+
+	if (!(d = opendir("/usr/var/pkg/info"))) return;
+	while ((e = readdir(d)) != NULL) {
+		if (!(c = strstr(e->d_name, ".control")) || c[8] != 0
+		    || c - e->d_name > 24)
+			continue;
+		*c = 0;
+		sprintf(ctl, "/usr/var/pkg/info/%.30s.control", e->d_name);
+		if (!(f = fopen(ctl, "r"))) continue;
+		stale = 0;
+		while (fgets(l, sizeof l, f)) {
+			if (strncmp(l, "Libc:", 5) == 0)
+				stale |= strtoul(l + 5, NULL, 16)
+					 != (unsigned long) info.libc_id;
+			else if (strncmp(l, "Furi:", 5) == 0)
+				stale |= strtoul(l + 5, NULL, 16)
+					 != (unsigned long) info.furi_id;
+		}
+		fclose(f);
+		if (!stale) continue;
+		held = 0;
+		for (i = 0; i < info.nsect; i++)
+			if (info.sect[i].type == GZU_PKG
+			    && pkg_ident(fd, &info.sect[i], nm, vr, ids) == 0
+			    && strcmp(nm, e->d_name) == 0)
+				held = 1;
+		if (held) continue;
+		sprintf(msg, "%.20s needs installing again: not in this update",
+			e->d_name);
+		printf("gzupdate: %s\n", msg);
+		if ((pid = fork()) == 0) {
+			execl("/bin/guimod", "guimod", "notify", "update", msg,
+			      (char *) 0);
+			_exit(127);
+		}
+		if (pid > 0) (void) waitpid(pid, NULL, 0);
+	}
+	closedir(d);
+}
+
 /* file: the update file; list (restore, #627): only the packages named in
  * it, installed or not, else the user's installed ones. */
 static int pkgs(const char *file, const char *list)
@@ -767,6 +819,7 @@ static int pkgs(const char *file, const char *list)
 		}
 		unlink(PKGTAR);
 	}
+	if (!list) stale_pkgs(fd);
 	close(fd);
 	return bad;
 }

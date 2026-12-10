@@ -25,6 +25,7 @@ The output is the same for the same inputs (no time stamps of its own)."""
 import argparse
 import hashlib
 import json
+import tarfile
 import re
 import struct
 import sys
@@ -120,6 +121,20 @@ def main():
         die(f"--from-min {a.from_min} is newer than the release {release}")
     if not 0 < epoch < 1 << 32:
         die(f"GZ_EPOCH {epoch} out of range")
+
+    # #644: an app package of the file must be built for the file's own
+    # libc and libfuri, or gzupdate would install apps the system refuses.
+    for p in a.pkg:
+        try:
+            with tarfile.open(p) as t:
+                ctl = t.extractfile("CONTROL/control").read().decode()
+        except (tarfile.TarError, KeyError, AttributeError):
+            continue		# not a package: gzupdate's tests send bad ones
+        f = dict(l.split(": ", 1) for l in ctl.splitlines() if ": " in l)
+        for key, want in (("Libc", libc_id), ("Furi", furi_id)):
+            if key in f and int(f[key], 16) != want:
+                die(f"{p} is built for {key} {f[key]}, the file's is "
+                    f"{want:08x}: build it again")
 
     secs = [(T_FLASH, a.load, open(a.flash, "rb").read()),
             (T_ROOT, 0, open(a.root, "rb").read()),
