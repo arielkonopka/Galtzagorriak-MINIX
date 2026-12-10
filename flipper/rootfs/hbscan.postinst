@@ -1,0 +1,46 @@
+# postinst of the hbscan package (spec 16.4, K.8), made from tagcan's.
+# The app's own user hbscan (uid 28) in group ble (15): only that group may open /dev/ble
+# (the BLE radio's HCI/ACI port; mode 660), and the app opens it itself
+# (scan, connect, GATT).  The launcher line "Haier BLE", a window app.
+#
+# Only sh built-ins and small programs, no subshells, no grep (#271): pkg
+# is still in memory while this runs.  The files are read with exec
+# redirections (a redirected loop would run in a forked subshell).
+exec 3<&0 </etc/passwd
+u=no
+while read l
+do
+	case "$l" in hbscan:*) u=yes ;; esac
+done
+exec </etc/group
+g=no
+while read l
+do
+	case "$l" in ble:*) g=yes ;; esac
+done
+exec </etc/apps
+a=no
+while read l
+do
+	case "$l" in *:=/usr/bin/hbscan) a=yes ;; esac
+done
+exec <&3 3<&-
+test $g = yes || {
+	echo 'ble:*:15:root,hbscan' >> /etc/group
+	echo "hbscan: added the group ble (15)"
+}
+test $u = yes || {
+	echo 'hbscan:*:28:15:Haier BLE:/home/flipper:' >> /etc/passwd
+	echo "hbscan: added the user hbscan (uid 28, group ble)"
+}
+test $a = yes || {
+	echo 'Tools/Haier BLE:hbscan:@ble:=/usr/bin/hbscan' >> /etc/apps
+	echo "hbscan: the launcher now has Haier BLE"
+}
+chgrp ble /dev/ble 2>/dev/null
+chmod 660 /dev/ble 2>/dev/null
+echo "hbscan: Bluetooth must be on (Settings > Bluetooth, or: ble up) for it to find a device"
+# the log directory: the app writes /home/flipper/hbscan/log.txt there (SD)
+mkdir /home/flipper/hbscan 2>/dev/null
+chown hbscan /home/flipper/hbscan 2>/dev/null
+chmod 755 /home/flipper/hbscan 2>/dev/null

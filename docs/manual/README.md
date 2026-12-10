@@ -35,6 +35,7 @@ that brings them.
 22. [Games](games.md): Snake.
 23. [Berry scripts](berry.md): `berry`, the REPL (`berry -i`), the heap and instruction limits, bytecode (`.bec`); the bindings planned.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).
+25. [Haier BLE](hbscan.md): `hbscan`, a read-only Bluetooth explorer for appliances, first Haier washing machines.
 
 More chapters (the apps, the shell and commands, packages, settings, the
 hardware devices, time and location) follow as the features settle. Release notes are in
