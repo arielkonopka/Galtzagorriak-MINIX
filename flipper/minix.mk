@@ -538,7 +538,9 @@ CHMEM_sh     := 10240	# echo /bin/* (97 names) uses 5.7 KB, three such globs
 			# not copied, 2026-11-16); exec needs no heap
 			# (MM gathers argv/envp, mm/exec.c gather())
 CHMEM_update := 2048
-CHMEM_gzupdate := 8192	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
+# gzupdate finish: pkgs() and stale_pkgs()'s opendir + fopen (#658) ran out
+# of 8 KB on the device (bad stack pointer, signal 11).
+CHMEM_gzupdate := 12288	# check: 4 KB read buffer (heap), verifier 2 KB stack, stdio
 CHMEM_gztree := 4096	# 1 KB hash buffer and SHA-512 state on the stack, stdio
 CHMEM_tail   := 8192	# reading a pipe it keeps a 4 KB ring
 CHMEM_ed     := 20480	# one malloc per line (~24 B of overhead each) plus 3 KB of line
@@ -1146,7 +1148,9 @@ $(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
-CHMEM_homekeep := 2048	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
+# homekeep: list_pkgs()'s opendir + fopen did not fit in 2 KB on the device
+# (no packages file, exit 0).
+CHMEM_homekeep := 4096	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
 CHMEM_rescuearea := 2048	# #627: a few paths; tar, mkfs and sh run as their own processes
 CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
@@ -1819,7 +1823,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.58
+BASE_VER := 7.59
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
