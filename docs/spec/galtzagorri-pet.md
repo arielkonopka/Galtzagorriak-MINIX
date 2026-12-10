@@ -138,7 +138,7 @@ continue closed, `real` changes something on the Flipper.
 
 ### D. Fiction and play (the cheapest, no CPU)
 
-A fiction job the pet always plays: **hunting for the hidden poem** (`kind bertso`,
+A fiction job the pet always plays: **hunting for a hidden poem** (`kind bertso`,
 `GZ_K_BERTSO`, `src/lib/galtz`), the pet's little made-up rhyme: 4 lines of 2 words each, drawn
 from the same 16-word dictionary. The rhyme is shipped only as `/usr/share/pet/bertso.hashes`,
 one classic crypt(3) DES hash a line (`src/lib/galtz/desgame.c`, the same algorithm as

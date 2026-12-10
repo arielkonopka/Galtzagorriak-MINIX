@@ -316,7 +316,7 @@ static void tasks(void)
 	CHECK(t.needs == GZN_POWER && t.flags == (GZF_CK | GZF_BG));
 	CHECK(gz_task_parse("a01\tnoise\t5\tradio,sd\t-\tListening", &t) == 0);
 	CHECK(t.needs == (GZN_RADIO | GZN_SD) && t.flags == 0);
-	CHECK(gz_task_parse("l01\tbertso\t1\t-\t-\tHunting for the poem", &t) == 0);
+	CHECK(gz_task_parse("l01\tbertso\t1\t-\t-\tHunting for a poem", &t) == 0);
 	CHECK(t.kind == GZ_K_BERTSO);
 	CHECK(gz_task_parse("# comment", &t) == -1);
 	CHECK(gz_task_parse("", &t) == -1);
