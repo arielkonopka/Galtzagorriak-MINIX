@@ -8,7 +8,7 @@ done today, or use the desk clock.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.3.tar     # needed by both
+pkg install /lib/pkg/timed_2.4.tar     # needed by both
 pkg install /lib/pkg/remind_1.4.tar
 pkg install /lib/pkg/alarm_2.0.tar
 ```
@@ -125,7 +125,8 @@ keeps the form.
 
 An alarm **always rings** as set — its outputs and its own volume — also in do-not-disturb and
 when the volume of reminders (`/etc/notify.conf`, `Volume`) is 0. It does not need Ordua or the
-launcher: `timed` and `alert` ring it, over whatever app is open.
+launcher: `timed` and `alert` ring it, over whatever app is open. The alert shows the title on
+the top bar, the time in large digits and the text centred below it.
 
 **Your own tone:** put an RTTTL file `tone.rtttl` (or `tone.txt`) or a Flipper music file
 `tone.fmf` into `/home/flipper/apps_data/alarm/` (as root or the user `alarm`, readable by

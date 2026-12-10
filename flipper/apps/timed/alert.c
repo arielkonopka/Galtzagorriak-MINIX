@@ -616,7 +616,8 @@ static void led(const char *pattern)
 	}
 }
 
-/* The text in lines of GUI_COLS, broken at spaces where it can be. */
+/* The text in lines of GUI_COLS, broken at spaces where it can be, each
+ * line centred as the title is. */
 static void wrap(const char *s, int y, int rows)
 {
 	char line[GUI_COLS + 1];
@@ -630,7 +631,7 @@ static void wrap(const char *s, int y, int rows)
 		}
 		memcpy(line, s, n);
 		line[n] = 0;
-		gui_text(0, y, line, 0);
+		gui_center(y, line, 0);
 		y += 7;
 		s += n;
 		while (*s == ' ') s++;

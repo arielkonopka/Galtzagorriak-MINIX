@@ -2569,8 +2569,8 @@ for the device's country, sensor logs, an IR code library) in one small library,
 power cut, with no internal flash writes and no harm to responsiveness. Analysis: project report
 `small-database-analysis.md` (Polish, not in the repo), which compares SQLite, LMDB, Berkeley
 DB 1.85, sdbm/ndbm, cdb, Bitcask, LSM and flash key-value stores and rejects them for size, the
-need for `mmap`, or no power-cut safety. **User decisions (2026-11-18):** a B+tree ("weźmy
-B-drzewa"); **no SQL** (Berry and the free console tools are enough); Berry only for special
+need for `mmap`, or no power-cut safety. **User decisions (2026-11-18):** a B+tree (the user chose
+B-trees); **no SQL** (Berry and the free console tools are enough); Berry only for special
 tasks, everyday apps use the C library; the command is in the image with an option to install
 it into flash (RR.10); tests for the discussed use cases are written first (RR.12).
 
