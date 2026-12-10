@@ -38,7 +38,7 @@ const struct srow *sg_rows(int g, int *n)
 	case 2: *n = 3; return led_rows;
 	case 3: *n = 5; return time_rows;
 	case 4: *n = 8; return power_rows;
-	case 5: *n = 3; return region_rows;
+	case 5: *n = 4; return region_rows;
 	case 6: *n = 8; return about_rows;
 	case 7: *n = 3; return bluetooth_rows;
 	case 8: *n = 1; return usb_rows;
