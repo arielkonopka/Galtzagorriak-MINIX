@@ -135,7 +135,7 @@ static int runnable(const GzTask *t)
 		|| t->kind == GZ_K_BERTSO;
 }
 
-/* The wierszi's shared dictionary (gz_bertso_pair, src/lib/galtz): the
+/* The poem's shared dictionary (gz_bertso_pair, src/lib/galtz): the
  * pet tries pairs of these 16 words against /usr/share/pet/bertso.hashes,
  * a little made-up rhyme (4 lines of 2 words) hashed with the classic,
  * retired crypt(3) DES (desgame.h): nothing to do with the real root
@@ -435,7 +435,7 @@ static void w_info(void)
 		gm_line(l);
 	}
 	if (pet.bertso_found) {
-		gm_line("Wierszi:");
+		gm_line("Poem:");
 		bertso_show();
 	}
 	gm_show();
@@ -522,9 +522,9 @@ static void job_end(int full)
 	gz_work_done(&pet, now, full);
 	save();
 	if (found && gz_bertso_done(&pet)) {
-		strcpy(said, "The wierszi is whole! See Info.");
+		strcpy(said, "The poem is whole! See Info.");
 	} else if (found) {
-		strcpy(said, "A line of the wierszi is found.");
+		strcpy(said, "A line of the poem is found.");
 	} else {
 		strcpy(said, full ? "It worked hard." : "It stopped early.");
 	}

@@ -1433,7 +1433,7 @@ GALTZ_DIR := $(MROOT)/src/lib/galtz
 $(MB)/cmd/win/lib/galtzcore.o: $(GALTZ_DIR)/galtzcore.c $(GALTZ_DIR)/galtzcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
-# The wierszi's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
+# The poem's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
 $(MB)/cmd/win/lib/desgame.o: $(GALTZ_DIR)/desgame.c $(GALTZ_DIR)/desgame.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
@@ -1552,6 +1552,27 @@ CHMEM_sbctl := 3584	# K.8 (<= 4.5 KB open): the state (about 0.3 KB), the
 			# (100 B) and the stack of a register read (about
 			# 0.3 KB); no heap, no handler, so no MM gap.  Not
 			# measured yet (nattest memuse)
+# hbscan: a read-only Bluetooth explorer for appliances (first: Haier washing
+# machines, whose BLE protocol nobody has published).  A window app like sbctl;
+# the GATT client is sbctl's sbgatt.c, the discovery is apps/hbscan/hbgatt.c
+# (host-tested: make -C apps/hbscan test).  User hbscan (uid 28), group ble.
+WINAPPS	+= hbscan
+$(MB)/cmd/win/hbscan/%.o: apps/hbscan/%.c apps/hbscan/hbgatt.h apps/sbctl/sbgatt.h \
+		$(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/hbscan -Iapps/sbctl -MMD -MP -c $< -o $@
+$(MB)/cmd/win/hbscan/sbgatt.o: apps/sbctl/sbgatt.c apps/sbctl/sbgatt.h apps/sbctl/sbproto.h \
+		$(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+$(MB)/cmd/win/hbscan/sbproto.o: apps/sbctl/sbproto.c apps/sbctl/sbproto.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+OBJS_hbscan = $(MB)/cmd/win/hbscan/hbapp.o $(MB)/cmd/win/hbscan/hbgatt.o \
+		$(MB)/cmd/win/hbscan/sbgatt.o $(MB)/cmd/win/hbscan/sbproto.o $(GM_WIN_O)
+CHMEM_hbscan := 4096	# K.8 (<= 4.5 KB open): the screen lines (26 x 30 B), the
+			# discovery tables (about 0.5 KB), the devices (8 x 23 B),
+			# the event buffer (100 B), a read (20 B).  Not measured yet
 # Berry (spec Phase 7c, R7c.1, R7c.4, R7c.5; issue #385): the interpreter
 # (src/lib/berry, upstream MIT, berry_conf.h) and its launcher gzberry.c,
 # one program `berry' in the installed region; its text runs in place, so
@@ -1659,8 +1680,8 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.5.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1757,6 +1778,15 @@ $(PKGDIR)/sbctl_1.1.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
 	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
 	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \
 	   /usr/bin/sbctl=$(MB)/bin/sbctl
+# hbscan: Haier BLE explorer, the app as the user hbscan (group ble); Bluetooth
+# must be on (Settings > Bluetooth, or: ble up).
+$(PKGDIR)/hbscan_1.0.tar: $(MB)/bin/hbscan tools/mkpkg.py rootfs/hbscan.postinst \
+		rootfs/hbscan.prerm
+	python3 -I tools/mkpkg.py -n hbscan -v 1.0 -o $(PKGDIR) --flash \
+	   --window --background exit -i @ble \
+	   --postinst rootfs/hbscan.postinst --prerm rootfs/hbscan.prerm \
+	   -D "Haier BLE: read-only Bluetooth explorer for appliances, first Haier washers (window app)" \
+	   /usr/bin/hbscan=$(MB)/bin/hbscan
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.
 $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
@@ -1768,10 +1798,10 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.5.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+$(PKGDIR)/utils_1.7.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
 		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks \
 		rootfs/usr/share/pet/bertso.hashes
-	python3 -I tools/mkpkg.py -n utils -v 1.5 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n utils -v 1.7 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
@@ -1823,7 +1853,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.60
+BASE_VER := 7.62
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

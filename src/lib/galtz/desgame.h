@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * desgame - the classic Unix crypt(3) DES hash, for the galtzagorri's
- * "wierszi" game only (docs/spec/galtzagorri-pet.md): nothing to do with
+ * "poem" game only (docs/spec/galtzagorri-pet.md): nothing to do with
  * real authentication.
  *
  * This is the same algorithm as pwdauth.c's des_crypt() (Andy Tanenbaum's
