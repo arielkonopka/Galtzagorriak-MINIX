@@ -117,6 +117,36 @@ The samples go straight into the reading program's memory; the read waits until 
 there. While a stream runs, infrared sending is not possible (they share a timer), and the
 Flipper does not go into deep sleep.
 
+## Temperature and humidity: the AM2301 sensor (`dht`)
+
+An AM2301 (also sold as DHT21; the DHT22/AM2302 speaks the same protocol) measures the air
+temperature and relative humidity. It has three wires; connect it to the header:
+
+| Wire | Header pin |
+|---|---|
+| red (power) | 9 (3.3 V) |
+| black (ground) | 8 (GND, next to pin 9), or 11 or 18 |
+| yellow (data) | 2 (PA7), or any other free pin with `-p` |
+
+The module has its own pull-up on the data wire; nothing else is needed. Then:
+
+```
+dht
+temp=21.9 rh=40.4
+```
+
+Degrees Celsius and percent relative humidity, one line, exit 0; `dht: no answer` and exit 1
+when the sensor does not answer (check the black and red wires first: without ground or power
+the data wire still reads high, but nothing answers). `-p PIN` takes the header pin as `gpio`
+does (`dht -p 4`); `-v` also prints the timed levels of each try. A frame with a bad checksum
+is tried again, up to three times, 2 s apart (the sensor needs 2 s between reads). The kernel
+times the answer (`GPIOCDHT` on `/dev/gpio`, `<minix/gpio.h>`) with interrupts enabled; a read
+keeps the device task busy for about 7 ms.
+
+The sensor draws about 50 µA from pin 9 while idle, a few percent of what the Flipper uses
+asleep; leave it unplugged for battery measurements that are compared with older ones. The
+night test records it next to the battery and the clock: `tools/nightpower.py --ambient-cmd dht`.
+
 ## Sub-GHz radio, listening only (`/dev/subghz`)
 
 The Sub-GHz chip (CC1101) can listen on one frequency and report the signal strength there. It
