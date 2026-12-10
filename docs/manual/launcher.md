@@ -120,9 +120,10 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Colour 1, Colour 2 | the colours of `colour` and `morph`, typed as hex: `#ff8000` or `ff8000`. Something that is not a colour is ignored. The LED shows 4 bits a channel (`#ff8000` and `#f08000` look the same) |
 | | When full | with the cable still in and the battery full: `off` (dark) or `colour` (Full RGB, steady) |
 | | Full RGB | the colour for a full battery, hex as above (default `#00ff00`, green) |
-| Region | Set | the radio region in `/etc/flipper/region` (read-only here: `region set CC` changes it, see [Sub-GHz](subghz.md)) |
+| Region | Set | the radio region in `/etc/flipper/region` (set it with the Country row below, or `region set CC`, see [Sub-GHz](subghz.md)) |
 | | Kernel | the region the kernel applies now |
 | | Transmit | `region rules`, or `off (rx only)` when no region is set |
+| | Country | OK opens the list of the countries that have a table on the card; choosing one sets the region (as `region set -y CC`, no console needed). **Kernel** and **Transmit** change after the next start. |
 | Bluetooth | Bluetooth | `off` (default) or `on`: whether Bluetooth LE runs. `on` starts the stack at once and at every boot (`/etc/rc` runs `ble boot`) without advertising; an app that types (Teklatua, Slides, Bad USB) makes the Flipper a Bluetooth keyboard while it is open, and other apps (the S&B remote) can scan and connect ([Radio](radio.md)). `off` stops it all. **Advertising uses the battery** (about 4.6 mA on battery at the default 1 s interval; measured 2026-11-30). Needs a BLE stack on CPU2 (see [Radio stacks](radio.md)); without one nothing happens. |
 | | Bluetooth: leash | the choice `leash` advertises all the time and watches the paired phone: an alarm rings when it goes out of reach ([Phone leash](radio.md)). Written as `leash=yes` in `/etc/ble.conf` |
 | | Name | the name phones see, 1 to 26 characters (OK opens the keyboard), default `Galtzagorriak MINIX`. Both lines are kept in `/etc/ble.conf` (`name=`, `start=yes`), written when you leave the screen and only if something changed. |

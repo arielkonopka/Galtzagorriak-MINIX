@@ -26,7 +26,7 @@ const struct srow time_rows[] = {
 	{ "Clock", S_ENUM, 0, 0, 1, 1, "", "24 h|12 h" },
 	{ "Date fmt", S_ENUM, 0, 0, 2, 1, "", "D.M.Y|M/D/Y|Y-M-D" },
 };
-const struct srow about_rows[8], region_rows[3], bluetooth_rows[2],
+const struct srow about_rows[8], region_rows[4], bluetooth_rows[2],
 	usb_rows[1], storage_rows[2];
 int usb_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }
 int storage_fn(int op, int row, void *buf) { (void) op; (void) row; (void) buf; return 0; }
@@ -373,9 +373,9 @@ int main(void)
 		strcpy(f, "Clock: 24 h\nDate fmt: Y-M-D\n");
 		conf_parse(sg_find("time"), f);
 		check(sg_val[3] == 0 && sg_val[4] == 2, "time: Date fmt read");
-		check(sg_rows(sg_find("region"), &i) == region_rows && i == 3
+		check(sg_rows(sg_find("region"), &i) == region_rows && i == 4
 			&& conf_format(sg_find("region"), f, sizeof f) == 0,
-			"region: read-only, nothing written");
+			"region: nothing written to the file");
 		{
 			int len;
 			const char *o = sg_opt("a|bb|c", 1, &len);
