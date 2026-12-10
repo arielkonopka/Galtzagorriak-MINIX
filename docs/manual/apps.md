@@ -7,7 +7,7 @@ the bottom. Long Back always ends the app.
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
-    pkg install /lib/pkg/utils_1.4.tar     # Clock, Dice, Passport
+    pkg install /lib/pkg/utils_1.5.tar     # Clock, Dice, Passport
     pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
@@ -121,7 +121,7 @@ limit it dies, and only a **hard reset** brings it back (a factory reset, or del
 `/home/flipper/.pet` yourself). *Zer moduz, txiki?* The old Passport lines (name, system, how long
 it has been on, battery) are under **Info**.
 
-Install the package again (`utils_1.4.tar`) to get the pet and its job list.
+Install the package again (`utils_1.5.tar`) to get the pet and its job list.
 
 ## U2F
 

@@ -28,6 +28,7 @@
 #define GZ_NTRAITS	10
 #define GZ_NFRIENDS	8
 #define GZ_SLOT		112		/* bytes of a saved state slot */
+#define GZ_SLOT_V2	104		/* the toy-lock layout (#624): no bertso */
 #define GZ_NLOCK	16	/* words of the wierszi's shared dictionary */
 #define GZ_BERTSO_LINES	4	/* lines of the pet's little wierszi (rhyme) */
 #define GZ_BERTSO_SPACE	(GZ_NLOCK * GZ_NLOCK)	/* ordered word pairs it may try, a line */
@@ -98,6 +99,10 @@ void gz_pack(const GzPet *p, uint8_t *b);
 int gz_unpack(const uint8_t *b, GzPet *p);	/* 0 ok, -1 bad CRC or version */
 /* Choose the newer valid of two slots into p: 0 ok, -1 none valid. */
 int gz_choose(const uint8_t *a, const uint8_t *b, GzPet *p);
+/* Load from an n-byte buffer, trying every past slot size: 0 ok, -1 none
+ * valid.  Read GZ_SLOT * 2 bytes (or the whole file, if shorter) into it
+ * first - that covers every size a slot has ever had. */
+int gz_load(const uint8_t *buf, int n, GzPet *p);
 
 /* ---- the wierszi: a little made-up rhyme, 4 lines of 2 words each,
  * shipped only as its word-pair hashes (desgame.h's classic DES crypt,

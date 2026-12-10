@@ -179,7 +179,15 @@ int gz_befriend(GzPet *p, uint32_t id, int liking)
 	return 0;
 }
 
-/* ---- the slot: version 1, little endian, CRC-16/CCITT at the end ---- */
+/* ---- the slot: little endian, CRC-16/CCITT at the end ----
+ * A version bump must only APPEND fields before the CRC, never move or
+ * drop one: gz_unpack keeps reading every past version (slotsize below),
+ * so an update never un-births a running pet by discarding its save. */
+
+static int slotsize(int ver)
+{
+	return ver == 2 ? GZ_SLOT_V2 : ver == 3 ? GZ_SLOT : -1;
+}
 
 static uint16_t crc16(const uint8_t *b, int n)
 {
@@ -250,10 +258,10 @@ void gz_pack(const GzPet *p, uint8_t *b)
 int gz_unpack(const uint8_t *b, GzPet *p)
 {
 	const uint8_t *o = b + 2;
-	int i;
+	int i, ver = b[1], sz = slotsize(ver);
 
-	if (b[0] != 'G' || b[1] != 3) return -1;
-	if (crc16(b, GZ_SLOT - 2) != (b[GZ_SLOT - 2] | b[GZ_SLOT - 1] << 8)) return -1;
+	if (b[0] != 'G' || sz < 0) return -1;
+	if (crc16(b, sz - 2) != (b[sz - 2] | b[sz - 1] << 8)) return -1;
 	memset(p, 0, sizeof *p);
 	p->counter = g32(&o);
 	p->born = g32(&o); p->water = g32(&o); p->food = g32(&o);
@@ -272,6 +280,7 @@ int gz_unpack(const uint8_t *b, GzPet *p)
 	p->nfriends = *o++;
 	if (p->nfriends > GZ_NFRIENDS) return -1;
 	for (i = 0; i < GZ_NFRIENDS; i++) p->friend_[i] = g32(&o);
+	if (ver < 3) return 0;		/* v2: no bertso yet, leave it at 0 */
 	p->bertso_found = *o++;
 	for (i = 0; i < GZ_BERTSO_LINES; i++) {
 		p->bertso_tries[i] = (uint16_t) g16(&o);
@@ -279,6 +288,21 @@ int gz_unpack(const uint8_t *b, GzPet *p)
 	}
 	if (p->bertso_found >= (1 << GZ_BERTSO_LINES)) return -1;
 	return 0;
+}
+
+/* Two slots, alternating, but a version bump also changes the slot size
+ * (the gap before the CRC): try the current size first, then every past
+ * one, so a file saved just before an update still reads back as itself
+ * instead of as a freshly born pet. */
+int gz_load(const uint8_t *buf, int n, GzPet *p)
+{
+	static const int sizes[] = { GZ_SLOT, GZ_SLOT_V2 };
+	unsigned i;
+
+	for (i = 0; i < sizeof sizes / sizeof sizes[0]; i++)
+		if (n >= 2 * sizes[i] && gz_choose(buf, buf + sizes[i], p) == 0)
+			return 0;
+	return -1;
 }
 
 int gz_choose(const uint8_t *a, const uint8_t *b, GzPet *p)

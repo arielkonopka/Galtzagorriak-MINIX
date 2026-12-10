@@ -85,8 +85,7 @@ static int load(void)
 	memset(b, 0, sizeof b);
 	n = (int) read(fd, b, sizeof b);
 	close(fd);
-	if (n < GZ_SLOT) return -1;
-	return gz_choose(b, b + GZ_SLOT, &pet);
+	return gz_load(b, n, &pet);
 }
 
 static void save(void)
