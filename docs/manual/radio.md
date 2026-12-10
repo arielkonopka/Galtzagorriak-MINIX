@@ -196,6 +196,32 @@ It all needs a BLE stack on CPU2 (`ble: no BLE stack on CPU2` otherwise: see `ra
 and BLE full to scan or to beep; BLE light can only advertise. Bluetooth on (Settings) or
 `ble up` once after a restart first.
 
+### A Bluetooth keyboard for the Flipper: `blekbd`
+
+A Bluetooth LE keyboard (most Logitech and Lenovo ones that say "Bluetooth" or "BLE"; a keyboard that
+only speaks Bluetooth Classic cannot work, the Flipper has no Classic radio) types into the
+Flipper: on the **Console** page the keys go to the shell as if typed on the USB terminal (a login
+shell and `mined` work with no PC), and on every other screen the arrows are the D-pad, **Enter** is
+OK, **Esc** and **Backspace** are Back, and letters go to the console. **F12** is Back everywhere,
+so it also leaves the Console page. Bluetooth must be on (Settings > Bluetooth).
+
+```
+# blekbd pair              # put the keyboard in pairing mode first; the Flipper shows
+                           # "Type 123456 on the keyboard, Enter" (screen note and console)
+# blekbd pair -l de-DE     # the keyboard's layout (a Bad USB .kl name; en-US by default)
+# blekbd                   # later: press a key on the keyboard, then run this (it waits 60 s)
+# blekbd forget            # the bond and the kept keyboard go at once
+```
+
+The rules it keeps: pairing only when you start it, with the passkey shown on the Flipper; keys
+only from a link the Flipper opened itself to the keyboard you paired and only once the link is
+encrypted with that bond. A device that connects to the Flipper (the Flipper as a keyboard for a
+computer, `blehid`) is never taken as input. `blekbd` does not run while `blehid` runs (Teklatua,
+Slides or Bad USB over Bluetooth): end that first. After pairing, the stack's security settings
+go back to what `blehid` uses, so Teklatua pairs with a computer exactly as before. The kept
+keyboard is `/etc/flipper/kbd` (its address and layout, mode 600). A boot keyboard sends no key
+repeat, so a held key types once. **(First version, 2026-12-11: not yet tried on the device.)**
+
 ### Phone leash: a warning when the phone goes out of reach
 
 The Flipper can warn you when you walk away from your phone, or the phone from it. Pair the
