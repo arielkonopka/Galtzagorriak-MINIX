@@ -134,6 +134,7 @@ class Run:
 		self.done = 0		# bytes of self.pend in self.out already
 		self.frames = 0
 		self.seen = 0
+		self.pw = PASSWORD	# root's: the random one of the first boot, once shown
 
 	def feed(self, d):
 		"""Add what QEMU printed to self.out, without the LCD frames.
@@ -237,9 +238,17 @@ class Run:
 			self.send(pw)
 		return True
 
-	def login(self, pw=PASSWORD):
-		"""Log in as root; on a new card set its password first."""
+	def login(self, pw=None):
+		"""Log in as root; on a new card the first boot made a random
+		password (#627, shown on the console): learn it from there;
+		on an older one set its password first."""
+		given = pw
 		for _ in range(3):
+			m = re.search(rb"The root password.*?\n\s*\n\s+(\S{8})\s",
+				      self.out, re.S)
+			if m:
+				self.pw = m.group(1).decode()
+			pw = given or self.pw
 			m = self.wait(rb"login: |Press Enter to set one|when it is saved", 120)
 			if m is None:
 				return False

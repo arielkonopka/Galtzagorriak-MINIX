@@ -7,7 +7,7 @@ the bottom. Long Back always ends the app.
 They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
-    pkg install /lib/pkg/utils_1.1.tar     # Clock, Dice, Passport
+    pkg install /lib/pkg/utils_1.4.tar     # Clock, Dice, Passport
     pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
@@ -85,7 +85,11 @@ equally likely.
 ## Passport
 
 Open it for the first time and a small **galtzagorri** is born. The first screen is nearly empty:
-a dot. If you were curious enough to open it, you keep it: there is no way to hand it back.
+a dot, and for the **first five minutes** only **Water** and **Info** are there; a line says `It wakes in N min` and
+that food and work come then (water is the only thing it needs at once). After five minutes it shows a face, the three needs and
+**Give food**, **Work** and **Dress**. If a line says `(not saved: error N)` the card is not keeping the pet's file (`/home/flipper/.pet`) and it is born again at every opening: 13 means no permission on the folder, 30 a read-only card, 28 a full one.
+If **Work** says `No task list: install utils`, install the package again (below).
+If you were curious enough to open it, you keep it: there is no way to hand it back.
 
 It needs three things. **Water** (Give water, 10 days at most without), **food** (Give food, 20
 days; beans first, then lentils, chickpeas, peas, carrots, mushrooms, apples and hazelnuts as it
@@ -96,9 +100,14 @@ for the Flipper, polishing the buttons and so on; pick one and the pet works for
 Back stops it; stopped after half the time still counts for half. The jobs are lines in
 `/usr/share/pet/tasks` (one per line, tab separated: id, kind, minutes, needs, flags, title), so an
 update can bring more. **Dress** lets it wear what it has earned: a hat on day 3, a scarf on day 7,
-boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **picking at its own
-toy lock** (16 silly words, nothing to do with the real root account: `pwdauth`, spec R3.3, would
-refuse a mere pet anyway); open it and **Relock** hides a new word to try again.
+boots on day 14, a cloak after 20 jobs, glasses after 50. One of the jobs is **hunting for the
+hidden wierszi**: a little made-up rhyme, 4 lines of 2 words each, kept on the card only as the
+classic crypt(3) DES hash of each line (the algorithm nobody uses any more - too weak for real
+passwords, which is exactly why it can be brute-forced for fun; see spec). Each run of the job
+tries more word pairs from its own 16-word dictionary; found lines show under Info as they are
+recovered, and once all 4 are found the whole rhyme is there to read. Nothing to do with the real
+root account: these are the game's own data file, not `/etc/shadow`, and no privilege is needed to
+try a guess.
 
 **Using the Flipper counts as work.** Every minute the screen is on pushes the work clock forward
 by four minutes, up to eight hours a day, so if you use the Flipper daily the galtzagorri never needs
@@ -112,7 +121,7 @@ limit it dies, and only a **hard reset** brings it back (a factory reset, or del
 `/home/flipper/.pet` yourself). *Zer moduz, txiki?* The old Passport lines (name, system, how long
 it has been on, battery) are under **Info**.
 
-Install the package again (`utils_1.1.tar`) to get the pet and its job list.
+Install the package again (`utils_1.4.tar`) to get the pet and its job list.
 
 ## U2F
 

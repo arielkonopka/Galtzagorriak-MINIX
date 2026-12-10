@@ -184,7 +184,14 @@ The LCD shows the Galtzagorriak boot screen and the boot messages. On a fresh ca
    Then `/etc/rc` binds the programs in flash (`pkg bind`, about 2 s the first time) and starts
    the launcher. The boot never waits for the console, so a Flipper with no USB host comes up as
    usual.
-3. Root has no password on a new card, so the console asks for one **before its first login
+3. **The first boot makes a random root password** (8 characters from letters, digits and
+   `! . , ; : @ # $ % ^ & *`). It is shown **once**, on the Flipper's screen and on the console,
+   before the screen with the `/home` passphrase: write it down, then press OK. It is stored
+   nowhere, only its hash is kept on the card in `/etc/shadow`. Change it any time with `passwd`
+   (log in as root, type `passwd`). A card whose `/home` and Rescue were kept (written again over
+   an encrypted `/home`) keeps its old password.
+   An older card whose root has no password: the console asks for one
+   **before its first login prompt**, as below. The console asks for one **before its first login
    prompt**: connect USB, open the serial port (see *Logging in* below), and you see
    "root has no password yet. Press Enter to set one." Press Enter and type the password twice.
    It is kept in `/etc/shadow`, readable only by root; `/etc/passwd` holds `##root` in its
@@ -478,7 +485,16 @@ gzupdate check /home/flipper/Galtzagorriak.update    # only check, change nothin
 gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, restart
 ```
 
-**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out.
+**A copy of your settings in /home.** At every start `homekeep save` puts a copy of your settings
+(`/etc/flipper`, notifications, launcher and `rc.conf` settings, hostname), the timers of the alarm
+and reminders with their owners and modes, root's password hash and the names of your installed
+packages into `/home/root/.keep` (mode 700; as safe as `/home`, which may be encrypted). When the
+card is written again over a `/home` that kept its key, the first start puts the settings, timers
+and root's password back (`homekeep restore`) and installs your packages again from an `.update`
+file that is in `/home/flipper`, if there is one: copy the update file there before you rewrite the
+card. Without the file the packages stay out and `pkg install` brings them back.
+
+**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
 
 After an update `pkg list` and `pkg info base` show the base version that now runs.
 

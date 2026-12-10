@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -1146,6 +1146,7 @@ $(MB)/diskcrypt/sha256.o: $(MROOT)/src/lib/u2f/sha256.c $(MROOT)/src/lib/u2f/sha
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_dckey = $(MB)/cmd/port/dckey.o $(MB)/diskcrypt/dcutil.o $(MB)/diskcrypt/sha256.o
+CHMEM_homekeep := 2048	# #627: a few paths; tar, cmp, cp, gzupdate are their own processes
 CHMEM_rescuearea := 2048	# #627: a few paths; tar, mkfs and sh run as their own processes
 CHMEM_dckey := 4096	# the HMAC states (2 x 108 B) and a 68 B file; stdio
 CHMEM_homelock := 4096	# the keyboard's strings, a pipe and a fork; gui.c's frame is bss
@@ -1428,6 +1429,10 @@ GALTZ_DIR := $(MROOT)/src/lib/galtz
 $(MB)/cmd/win/lib/galtzcore.o: $(GALTZ_DIR)/galtzcore.c $(GALTZ_DIR)/galtzcore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+# The wierszi's own crypt(3) DES (desgame.h): not pwdauth's, no privilege.
+$(MB)/cmd/win/lib/desgame.o: $(GALTZ_DIR)/desgame.c $(GALTZ_DIR)/desgame.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
 WIN_LIB	:= $(GM_WIN_O) $(addprefix $(MB)/cmd/win/lib/,nat_core.o tspec.o io.o tune.o)
 OBJS_remind = $(MB)/cmd/win/remind/remind.o $(WIN_LIB)
 CHMEM_remind := 2304	# K.8 (ACK8.3: 4.0 KB open with ~1.8 KB data+bss):
@@ -1483,7 +1488,7 @@ CHMEM_music := 2048	# K.8: no heap, no handler, so no MM gap; the stack
 			# holds the record and event buffers and the path
 $(foreach u,clock dice passport,$(eval OBJS_$(u) = $(MB)/cmd/win/utils/$(u).o \
 	$(GM_WIN_O)))
-OBJS_passport += $(MB)/cmd/win/lib/galtzcore.o
+OBJS_passport += $(MB)/cmd/win/lib/galtzcore.o $(MB)/cmd/win/lib/desgame.o
 CHMEM_clock := 1536	# K.8: two 128 B buffers and a line on the stack
 CHMEM_dice := 1536
 CHMEM_passport := 2048	# struct utsname (~200 B) on the stack, the pet (~100 B) and a task in .bss
@@ -1650,7 +1655,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.3.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.1.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.4.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
@@ -1759,15 +1764,17 @@ $(PKGDIR)/music_1.0.tar: $(MB)/bin/music tools/mkpkg.py rootfs/music.postinst \
 	   /usr/bin/music=$(MB)/bin/music \
 	   /home/flipper/music_player/scale.fmf=apps/music/scale.fmf$(COMMA)644
 # Clock, Dice, Passport (issue #420): the stock small utilities.
-$(PKGDIR)/utils_1.1.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
-		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks
-	python3 -I tools/mkpkg.py -n utils -v 1.1 -o $(PKGDIR) --flash \
+$(PKGDIR)/utils_1.4.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
+		tools/mkpkg.py rootfs/utils.postinst rootfs/utils.prerm rootfs/usr/share/pet/tasks \
+		rootfs/usr/share/pet/bertso.hashes
+	python3 -I tools/mkpkg.py -n utils -v 1.4 -o $(PKGDIR) --flash \
 	   --window --background exit -i @clock \
 	   --postinst rootfs/utils.postinst --prerm rootfs/utils.prerm \
 	   -D "Clock, Dice, Passport with the galtzagorri (window apps)" \
 	   /usr/bin/clock=$(MB)/bin/clock /usr/bin/dice=$(MB)/bin/dice \
 	   /usr/bin/passport=$(MB)/bin/passport \
-	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644
+	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644 \
+	   /usr/share/pet/bertso.hashes=rootfs/usr/share/pet/bertso.hashes$(COMMA)644
 # Berry (spec 7c, issue #385): the interpreter and the example scripts,
 # each as source (for editing) and as bytecode compiled here by the host
 # tool berryc (R7c.2: the device never needs the compiler for them).
@@ -1812,7 +1819,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.52
+BASE_VER := 7.57
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
