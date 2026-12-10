@@ -25,6 +25,7 @@
  * once after boot (/etc/rc, from /etc/flipper/region), by the superuser
  * only (FS checks the uid, issue #326): later SGIOCREGION calls with
  * another region, and any call by another user, fail with EPERM.  The
+ * superuser changes it later with SGIOCREGNEW (travel, #670).  The
  * band table is const in the kernel until the flash record of T32b.
  */
 #ifndef _MINIX_SUBGHZ_H
@@ -70,6 +71,14 @@ struct sg_stream {
 	int level;			/* out */
 };
 #define SGIOCSTREAM	_IOW('Q', 6, struct sg_stream)
+
+/* #670: change the region at run time (travel), superuser only (FS checks
+ * the uid, as for SGIOCREGION): EINVAL without a table, EBUSY while a
+ * Sub-GHz frame is on the air.  `region set' calls it after writing
+ * /etc/flipper/region, so the next frame follows the new table.  The
+ * hour's air time is kept (the stricter view: what was sent counts
+ * against the new limits too). */
+#define SGIOCREGNEW	_IOW('Q', 7, int)
 
 struct sg_air {
 	unsigned long used_ms;		/* sent this hour (all bands) */

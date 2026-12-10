@@ -1660,6 +1660,24 @@ static void subghz_tests(void)
 	e = e && ioctl(s, SGIOCREGION, &v) < 0 && errno == EPERM;
 	v = SG_REGION('E', 'U');
 	e = e && ioctl(s, SGIOCREGION, &v) < 0 && errno == EPERM;
+	/* #670: root changes it at run time (travel), others may not */
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		setgid(10);
+		setuid(9999);
+		v = SG_REGION('U', 'S');
+		_exit(ioctl(s, SGIOCREGNEW, &v) < 0 && errno == EPERM ? 0 : 1);
+	}
+	e = e && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	v = SG_REGION('X', 'X');
+	e = e && ioctl(s, SGIOCREGNEW, &v) < 0 && errno == EINVAL;
+	v = SG_REGION('D', 'E');
+	e = e && ioctl(s, SGIOCREGNEW, &v) == 0;
+	v = 0;
+	e = e && ioctl(s, SGIOCGREGION, &v) == 0 && v == SG_REGION('D', 'E');
+	v = SG_REGION('P', 'L');
+	e = e && ioctl(s, SGIOCREGNEW, &v) == 0;
 	v = 0;
 	check(e && ioctl(s, SGIOCGREGION, &v) == 0 && v == SG_REGION('P', 'L'),
 		sg.s6);
