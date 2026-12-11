@@ -6,7 +6,8 @@
  * the memory of a DS1992, DS1996 or DS1971), Emulate and Info, with
  * ikey's own lines shown live (gui/runwin.c).  Every stock protocol:
  * DS1990, DS1992, DS1996, DS1971, DS1420, DSGeneric, Cyfral, Metakom
- * (issue #490).
+ * (issue #490).  A 1-Wire thermometer (DS18B20, DS18S20, DS1822) found
+ * by Read is not a key: "Show readout" shows owtemp -w's readings live.
  *
  *	iButton:nobody:@ibutton:=/bin/ibuttonui	(/etc/apps)
  *	ibuttonui FILE				(a .ibtn file's window)
@@ -34,6 +35,7 @@
 #include "ibkey.h"
 
 #define IKEY	"/bin/ikey"
+#define OWTEMP	"/bin/owtemp"	/* Read found a thermometer: Show readout */
 #define HOME	"/home/flipper"
 #define DIRIB	HOME "/ibutton"
 #define PATHMAX	128
@@ -163,8 +165,11 @@ static void w_run(void)
 	run_lines(&run);
 	if (run.pid == 0) {
 		gm_line(run.status == 0 ? "-- done" : "-- failed");
-		if (rtitle[0] == 'R' && run.status == 0)	/* Read: a key */
-			gm_action("keep", "Use this key");
+		if (!strcmp(rtitle, "Read") && run.status == 0) {
+			if (strstr(run_last(&run), "thermometer"))
+				gm_action("readout", "Show readout");
+			else gm_action("keep", "Use this key");	/* a key */
+		}
 	}
 	gm_show();
 	top = 'r';
@@ -337,12 +342,17 @@ static void redraw(void)
 
 /* ---- actions ---- */
 
-static void start(const char *title, char *const *av)
+static void start_cmd(const char *path, const char *title, char *const *av)
 {
 	rtitle = title;
 	from = top;
-	(void) run_start(&run, IKEY, av);
+	(void) run_start(&run, path, av);
 	w_run();
+}
+
+static void start(const char *title, char *const *av)
+{
+	start_cmd(IKEY, title, av);
 }
 
 /* ikey read -o wrote TMPF (ROM, and the memory of a DS1992, DS1996 or
@@ -472,6 +482,7 @@ static void values(char **f)
 static void ok(const char *win, const char *k)
 {
 	static char *av_read[] = { "ikey", "read", "-o", TMPF, NULL };
+	static char *av_ow[] = { "owtemp", "-w", NULL };
 	char *av[8];
 	int n;
 
@@ -550,6 +561,13 @@ static void ok(const char *win, const char *k)
 		(void) unlink(file);
 		w_saved();
 	} else if (!strcmp(win, "run") && !strcmp(k, "keep")) keep();
+	else if (!strcmp(win, "run") && !strcmp(k, "readout")) {
+		/* Read found a sensor, not a key: its readings, live, until
+		 * Back (which goes to the main menu, the Read lines are gone) */
+		run_stop(&run);
+		top = 'm';
+		start_cmd(OWTEMP, "Readout", av_ow);
+	}
 	else gm_busy(0);
 }
 

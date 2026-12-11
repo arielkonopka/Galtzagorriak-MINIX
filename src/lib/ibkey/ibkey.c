@@ -458,6 +458,17 @@ const struct ibd_fam *f;
 	return f->mem == IBD_EEPROM ? "Eeprom Data" : "Sram Data";
 }
 
+const char *ibd_thermo(code)
+int code;
+{
+	switch (code & 0xFF) {
+	case 0x28: return "DS18B20";
+	case 0x10: return "DS18S20";
+	case 0x22: return "DS1822";
+	}
+	return NULL;
+}
+
 int ibd_crc8(b, n)
 const unsigned char *b;
 int n;

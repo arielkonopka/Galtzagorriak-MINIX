@@ -173,6 +173,10 @@ scratchpad. Only one part may be on the line: `owtemp` addresses it with SKIP RO
 a ROM with a bad checksum, which is what two parts answering together give. Do not touch an
 iButton key to the contacts while a thermometer is connected.
 
+`owtemp -w` watches: the part's name, then a line like `17.43 C` every 2 s until it is
+stopped (^C). The iButton app shows these lines: its Read finds the thermometer and offers
+**Show readout**. `ikey read` names a thermometer and does not save it as a key.
+
 All 1-Wire timing is the kernel's (`IBIOCRUN` on `/dev/ibutton`, `<minix/ibutton.h>`), so
 `owtemp` needs the rights of the iButton apps (root or the `gui` group). Like `dht`, it prints
 the line `tools/nightpower.py --ambient-cmd owtemp` reads.

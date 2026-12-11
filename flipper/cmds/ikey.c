@@ -9,6 +9,8 @@
  *					also saves it as a stock .ibtn file,
  *					with the memory of a DS1992, DS1996
  *					or DS1971 (issue #490)
+ *					A 1-Wire thermometer (DS18B20, ...)
+ *					is named, not saved: owtemp reads it
  *		ikey write [-b BLANK] Dallas KEY | FILE
  *					write KEY (16 hex digits, the ROM
  *					with its CRC) to a blank held on the
@@ -356,6 +358,15 @@ static int read_key(int tries, const char *outfile)
 			return 1;
 		}
 		n = read(fd, (char *) rom, 8);
+		if (n == 8 && ibd_thermo(rom[0]) != NULL) {
+			/* not a key: nothing to save (the iButton app offers
+			 * the temperature on this last line) */
+			print_key("Dallas", rom, 8);
+			printf("%s thermometer, not a key (owtemp)\n",
+				ibd_thermo(rom[0]));
+			close(fd);
+			return 0;
+		}
 		if (n == 8) {
 			f = ibd_bycode(rom[0]);
 			print_key("Dallas", rom, 8);

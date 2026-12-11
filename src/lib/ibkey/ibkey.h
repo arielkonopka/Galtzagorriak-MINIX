@@ -102,6 +102,10 @@ const struct ibd_fam *ibd_byname(const char *name);
 /* The row of a family code; an unknown code gets the generic row. */
 const struct ibd_fam *ibd_bycode(int code);
 const char *ibd_memkey(const struct ibd_fam *f);
+/* A 1-Wire thermometer's family code (0x28 DS18B20, 0x10 DS18S20, 0x22
+ * DS1822) -> its name; NULL for anything else.  Not a key: owtemp(1)
+ * reads it, ikey read and the iButton app say so. */
+const char *ibd_thermo(int code);
 /* Maxim CRC8 (the ROM's last byte) of n bytes. */
 int ibd_crc8(const unsigned char *b, int n);
 

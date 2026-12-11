@@ -15,7 +15,7 @@ or blank held steady until the app says it is done (a second or two, a DS1996 ab
 
 | Row | What it does |
 |---|---|
-| Read | `ikey read`: hold a key to the contacts (10 s). When a key was read, **Use this key** opens its page. A DS1992, DS1996 or DS1971 is read with its memory. |
+| Read | `ikey read`: hold a key to the contacts (10 s). When a key was read, **Use this key** opens its page. A DS1992, DS1996 or DS1971 is read with its memory. A 1-Wire thermometer (DS18B20, DS18S20, DS1822) is not a key: Read names it and offers **Show readout** instead, its temperature every 2 s until Back (`owtemp -w`; wiring in [devices.md](devices.md)). |
 | Saved | the `.ibtn` files, chosen with the [folder picker](apps.md#the-folder-picker) (starts in `/home/flipper/ibutton`, goes into any folder the app may read); OK opens the key's page. |
 | Add manually | the protocol, then the key in hex, then **Next** (see below). |
 | Hookup | how to connect a key (the text above). |

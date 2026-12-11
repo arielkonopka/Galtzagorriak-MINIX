@@ -102,4 +102,5 @@ gzupdate  18432
 # 2026-12-11 (#569, NFC Edit): nfc 39680 -> 41984 (local text 41388, +3.1 KB); 804096 -> 807424.
 # 2026-12-11 (#642, blekbd: the BLE keyboard, a base command): +7.4 KB (text 6.5 + data 0.9); 807424 -> 815104.
 # 2026-12-11 (#358, owtemp: a DS18B20 on the 1-Wire line, 2008 B): 815104 -> 817152.
+# 2026-12-11 (#358, owtemp -w and iButton Read's Show readout: +0.7 KB): within 817152.
 total      817152
