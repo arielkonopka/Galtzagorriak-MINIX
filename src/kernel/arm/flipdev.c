@@ -3061,6 +3061,7 @@ message *m_ptr;
 	unlock();
 	return(OK);
   }
+#if !LATTRACE	/* the latency build has no room for it (blekbd says ENOTTY) */
   if (m_ptr->TTY_REQUEST == KBDIOCKEY) {	/* #642: root's keyboard */
 	int k;
 
@@ -3090,6 +3091,7 @@ message *m_ptr;
 	if (rd_waiting || (sel_wait & SEL_RD)) interrupt(PRINTER);
 	return(OK);
   }
+#endif
   if (m_ptr->TTY_REQUEST == FGIOCPREEMPT) return(fg_preempt(m_ptr->PROC_NR));
   if (m_ptr->TTY_REQUEST == FGIOCRELEASE) {
 	if (fg_pre == 0 || FG_SLOT(last_buttons) != m_ptr->PROC_NR)

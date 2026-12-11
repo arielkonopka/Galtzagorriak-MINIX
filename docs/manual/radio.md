@@ -220,7 +220,8 @@ computer, `blehid`) is never taken as input. `blekbd` does not run while `blehid
 Slides or Bad USB over Bluetooth): end that first. After pairing, the stack's security settings
 go back to what `blehid` uses, so Teklatua pairs with a computer exactly as before. The kept
 keyboard is `/etc/flipper/kbd` (its address and layout, mode 600). A boot keyboard sends no key
-repeat, so a held key types once. **(First version, 2026-12-11: not yet tried on the device.)**
+repeat, so a held key types once. The latency-measuring system (`make latcheck`) leaves the
+keyboard out, for room: there `blekbd` says the device does not take keys. **(First version, 2026-12-11: not yet tried on the device.)**
 
 ### Phone leash: a warning when the phone goes out of reach
 
