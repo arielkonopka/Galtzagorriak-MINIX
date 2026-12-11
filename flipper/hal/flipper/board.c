@@ -607,6 +607,9 @@ void hal_nfc_stop(void)
  * anticollision off while a reader talks to us). */
 #define NR_IRQ_EOF	0x00000800UL	/* the reader's field went */
 #define NR_IRQ_WU	0x03000000UL	/* WU_A, WU_A_X: selected */
+#define NR_GAP_US	40		/* between two looks at the irq
+					 * registers: less SPI next to the
+					 * antenna (a polled card, step a) */
 #define NR_IRQ_LSN	0x03F05878UL	/* the stock set: WU_A(_X), the errors,
 					 * NRE, EON, EOF, FWL, RXS, RXE, TXE */
 
@@ -675,11 +678,16 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
 {
 	uint32_t t0 = DWT->CYCCNT, acc;
 	unsigned n, lb, i;
+	int first;
 	uint8_t b;
 
-	nr_cmd(0xD1);		/* UNMASK_RECEIVE_DATA: the last frame may
-				 * have had no answer */
-	do {
+	if (nr_r(0x08) & 0x01)	/* selected: UNMASK_RECEIVE_DATA, the last
+				 * frame may have had no answer.  Never while
+				 * the chip runs the anticollision (in Sense:
+				 * it broke about one select in five). */
+		nr_cmd(0xD1);
+	for (first = 1; first || ms_since(t0) < ms; first = 0) {
+		if (!first) hal_ow_delay(NR_GAP_US);
 		acc = nr_irq();
 		if (nr_lsn_ev(acc)) return 0;
 		if (!(acc & NR_IRQ_RXE)) continue;
@@ -709,7 +717,7 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
 		}
 		nr_cmd(0xDB);			/* noise, a bad CRC: drop it */
 		nr_cmd(0xD1);
-	} while (ms_since(t0) < ms);
+	}
 	return -1;
 }
 
@@ -717,14 +725,17 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
  * 0; -2 the chip did not send; -3 too long; -4 a CRC on a part byte. */
 int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 {
-	uint32_t acc;
+	uint32_t t0, acc;
 
 	if (crc && (bits & 7)) return -4;
 	if ((bits + 7) / 8 + 2 > 512) return -3;
 	nr_cmd(0xDB);				/* clear the FIFO */
 	nr_load(tx, bits, crc);
+	t0 = DWT->CYCCNT;
 	nr_cmd(0xC5);				/* TRANSMIT_WITHOUT_CRC */
-	acc = nr_wait(NR_IRQ_TXE | NR_IRQ_EOF, 10);
+	for (acc = 0; !(acc & (NR_IRQ_TXE | NR_IRQ_EOF))
+					&& ms_since(t0) < 10; acc |= nr_irq())
+		hal_ow_delay(NR_GAP_US);
 	(void) nr_lsn_ev(acc);
 	return (acc & NR_IRQ_TXE) ? 0 : -2;
 }
