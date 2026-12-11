@@ -102,4 +102,13 @@ typedef struct { int8_t e[FR_RQ]; } FrErr;	/* zeroed: a new picture */
 void fr_hilbert(int d, int *x, int *y);
 int fr_rdither(FrErr *h, int lev);
 
+/* The third (#675, for comparison): Floyd-Steinberg, the pictures being
+ * drawn a column at a time, so turned on its side: 7/16 of a pixel's error
+ * to the one below, 3, 5 and 1 sixteenths to the next column's pixels
+ * above, beside and below.  One column's carried errors (units: a
+ * sixteenth of a level) and two scalars; zeroed: a new picture.  y runs
+ * 0..FR_H-1 within each column. */
+typedef struct { int16_t e[FR_H]; int16_t down, carry; } FrFs;
+int fr_fsdither(FrFs *f, int lev, int y);
+
 #endif /* CHAOS_CORE_H */

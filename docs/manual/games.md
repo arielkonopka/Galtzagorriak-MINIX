@@ -58,9 +58,10 @@ shared sprite library below, and the app (`leizeaui`) only draws and reads the b
 
 **Kaosa** (Basque for "chaos") is four toys of nonlinear mathematics in one program, in the `Games/`
 folder. Its menu lists them (**Up/Down**, **OK** opens, **Back** goes back to the menu, and out of the
-menu). Nothing is saved; they share about 0.5 KB of memory besides the 1 KB frame buffer, and run one
-at a time. The menu's last row, **Fractal dither**, is not a toy: OK switches the Mandelbrot and Julia
-pictures between `Bayer` and `Hilbert` (below); the choice lasts until Kaosa ends.
+menu). Nothing is saved; they share about 0.7 KB of memory besides the 1 KB frame buffer, and run one
+at a time. The menu's last row, **Dither**, is not a toy: OK switches the Mandelbrot and Julia
+pictures between `Bayer`, `Floyd-Steinberg` and `Hilbert` (below), to compare; the choice lasts
+until Kaosa ends.
 
 **Lorenz attractor.** A weather model of three equations whose orbit never repeats and never leaves a
 butterfly-shaped region. The picture is the orbit seen from the side (x across, height up) as a worm
@@ -98,7 +99,9 @@ cursor by four (`x4`, `x16`, `x64`; one more OK shows the whole map again), and 
 half a second) zooms back out one step, around the cursor. The screen has
 only black and white, so the grey levels are ordered dithering (a 4 x 4 Bayer pattern): more black
 dots the longer a point took to escape. The pictures are drawn a few columns at a time, so the keys
-answer at once. With **Fractal dither: Hilbert** the same grey levels are dithered along a **Hilbert
+answer at once. With **Dither: Floyd-Steinberg** each pixel's error (how far its black or white is
+from its grey) is spread to its neighbours not yet drawn, 7/16 to the next one and the rest to the
+next column: smooth, but with the typical worm-like rows. With **Dither: Hilbert** the same grey levels are dithered along a **Hilbert
 curve** instead (Riemersma's method): each picture is drawn as one winding line that fills it, and
 the error of every pixel (how far its black or white is from its grey) is carried on to the next ones
 along the line, so the grain is organic, without the regular grid of the Bayer pattern. Zoom, the

@@ -261,6 +261,33 @@ static void hilbert(void)
 	memset(&h, 0, sizeof h);
 	for (b = 0, n = 0; n < 1000; n++) b += fr_rdither(&h, 16);
 	CHECK(b == 1000);			/* black stays black */
+
+	/* Floyd-Steinberg by columns: a 64 x 48 picture keeps each level's
+	 * share; no int16 overflow on a checkerboard of 0 and 16 */
+	for (lev = 0; lev <= 16; lev++) {
+		static FrFs f;
+
+		memset(&f, 0, sizeof f);
+		for (b = 0, x = 0; x < FR_W; x++)
+			for (y = 0; y < FR_H; y++) b += fr_fsdither(&f, lev, y);
+		CHECK(abs(b * 16 - lev * FR_W * FR_H) <= FR_W * FR_H * 16 / 30);
+		CHECK((lev == 0) == (b == 0) && (lev == 16) == (b == FR_W * FR_H));
+	}
+	{
+		static FrFs f;
+		int lo = 0, hi = 0;
+
+		memset(&f, 0, sizeof f);
+		for (x = 0; x < FR_W; x++)
+			for (y = 0; y < FR_H; y++) {
+				(void) fr_fsdither(&f, ((x ^ y) & 1) * 16, y);
+				for (n = 0; n < FR_H; n++) {
+					if (f.e[n] < lo) lo = f.e[n];
+					if (f.e[n] > hi) hi = f.e[n];
+				}
+			}
+		CHECK(lo > -512 && hi < 512);
+	}
 }
 
 int main(void)

@@ -278,3 +278,19 @@ int fr_rdither(FrErr *h, int lev)
 	h->e[FR_RQ - 1] = (int8_t) (lev - out);	/* the pixel's own error */
 	return out != 0;
 }
+
+int fr_fsdither(FrFs *f, int lev, int y)
+{
+	int v, out, err;
+
+	if (y == 0) f->down = f->carry = 0;	/* a new column */
+	v = lev * 16 + f->e[y] + f->down;
+	out = v >= 8 * 16 ? 16 * 16 : 0;
+	err = v - out;
+	f->down = (int16_t) (err * 7 / 16);
+	if (y > 0) f->e[y - 1] = (int16_t) (f->e[y - 1] + err * 3 / 16);
+	f->e[y] = (int16_t) (f->carry + err * 5 / 16);	/* read above: now
+							 * the next column's */
+	f->carry = (int16_t) (err / 16);
+	return out != 0;
+}

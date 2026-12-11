@@ -624,7 +624,7 @@ CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (
 			# rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
-CHMEM_kaosui := 2560	# one union of about 0.5 KB (.bss) and gui.c's frame buffer
+CHMEM_kaosui := 2560	# one union of about 0.7 KB (.bss) and gui.c's frame buffer
 			# (bss); the rest is stack (a 64-bit logistic column, life's
 			# 24-row scratch)
 CHMEM_subrem := 4096	# issue #424: opendir's DIR for the map list, two
