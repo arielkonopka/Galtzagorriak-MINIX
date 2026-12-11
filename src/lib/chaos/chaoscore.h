@@ -90,4 +90,25 @@ int fr_level(int n, int maxit);
  * cells of every 4x4 tile are black. */
 int fr_dither(int lev, int x, int y);
 
+/* The other dither (#675, Riemersma): the pixels are visited along a
+ * Hilbert curve and each pixel's error (its level minus the black or white
+ * it got) is carried to the next ones, weighted, newest most, over the
+ * last FR_RQ pixels.  fr_hilbert gives the d-th point (0..4095) of the
+ * curve that fills a 64 x 64 square; on the 64 x 48 maps the points below
+ * row 47 are skipped.  fr_rdither: 1 when the next pixel is black. */
+#define FR_HN		64		/* the curve's square */
+#define FR_RQ		16		/* the error history */
+typedef struct { int8_t e[FR_RQ]; } FrErr;	/* zeroed: a new picture */
+void fr_hilbert(int d, int *x, int *y);
+int fr_rdither(FrErr *h, int lev);
+
+/* The third (#675, for comparison): Floyd-Steinberg, the pictures being
+ * drawn a column at a time, so turned on its side: 7/16 of a pixel's error
+ * to the one below, 3, 5 and 1 sixteenths to the next column's pixels
+ * above, beside and below.  One column's carried errors (units: a
+ * sixteenth of a level) and two scalars; zeroed: a new picture.  y runs
+ * 0..FR_H-1 within each column. */
+typedef struct { int16_t e[FR_H]; int16_t down, carry; } FrFs;
+int fr_fsdither(FrFs *f, int lev, int y);
+
 #endif /* CHAOS_CORE_H */

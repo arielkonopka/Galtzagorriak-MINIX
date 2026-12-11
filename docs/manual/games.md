@@ -58,8 +58,10 @@ shared sprite library below, and the app (`leizeaui`) only draws and reads the b
 
 **Kaosa** (Basque for "chaos") is four toys of nonlinear mathematics in one program, in the `Games/`
 folder. Its menu lists them (**Up/Down**, **OK** opens, **Back** goes back to the menu, and out of the
-menu). Nothing is saved; they share about 0.4 KB of memory besides the 1 KB frame buffer, and run one
-at a time.
+menu). Nothing is saved; they share about 0.7 KB of memory besides the 1 KB frame buffer, and run one
+at a time. The menu's last row, **Dither**, is not a toy: OK switches the Mandelbrot and Julia
+pictures between `Bayer`, `Floyd-Steinberg` and `Hilbert` (below), to compare; the choice lasts
+until Kaosa ends.
 
 **Lorenz attractor.** A weather model of three equations whose orbit never repeats and never leaves a
 butterfly-shaped region. The picture is the orbit seen from the side (x across, height up) as a worm
@@ -93,10 +95,17 @@ runs away; the grey edge is how long the others take to escape. The little plus 
 while you move: when the cursor is inside the black body the Julia set is one connected piece, outside
 it falls into dust, and on the edge it is the most beautiful (try `-0.40+0.60i`, where it starts, then
 `-0.12+0.74i`, the rabbit). The title bar shows `c`. **OK** zooms the map in on the
-cursor by four, four times (`x4`, `x16`, `x64`) and then shows the whole map again. The screen has
+cursor by four (`x4`, `x16`, `x64`; one more OK shows the whole map again), and **holding OK** (about
+half a second) zooms back out one step, around the cursor. The screen has
 only black and white, so the grey levels are ordered dithering (a 4 x 4 Bayer pattern): more black
 dots the longer a point took to escape. The pictures are drawn a few columns at a time, so the keys
-answer at once. Numbers are fixed point (Q4.28), no floating point.
+answer at once. With **Dither: Floyd-Steinberg** each pixel's error (how far its black or white is
+from its grey) is spread to its neighbours not yet drawn, 7/16 to the next one and the rest to the
+next column: smooth, but with the typical worm-like rows. With **Dither: Hilbert** the same grey levels are dithered along a **Hilbert
+curve** instead (Riemersma's method): each picture is drawn as one winding line that fills it, and
+the error of every pixel (how far its black or white is from its grey) is carried on to the next ones
+along the line, so the grain is organic, without the regular grid of the Bayer pattern. Zoom, the
+cursor and the keys work the same. Numbers are fixed point (Q4.28), no floating point.
 
 Example: open the logistic map, press **Right** until the bottom line shows `r=3.8300`, then **Up**
 three times: the period-3 window opens out, with the whole picture in miniature inside it.
