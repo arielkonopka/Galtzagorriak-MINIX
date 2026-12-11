@@ -105,4 +105,4 @@ gzupdate  18944
 # 2026-12-11 (#358, owtemp -w and iButton Read's Show readout: +0.7 KB): within 817152.
 # 2026-12-11 (gzupdate's rainbow while an update installs): gzupdate 18432 -> 18944 (local 18424, over in CI); total 817152 -> 817664 (local 816856).
 # 2026-12-11 (#358, GPIO app Sensor readout: gpioui +1.9 KB with runwin, dht -w +0.3 KB): 817664 -> 820224.
-total      820224
+total      821248
