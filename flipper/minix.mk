@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -698,6 +698,9 @@ DHT_DIR := $(MROOT)/src/lib/dht
 $(MB)/dht/dht.o: $(DHT_DIR)/dht.c $(DHT_DIR)/dht.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/owtemp.o: cmds/owtemp.c $(IBKEY_DIR)/ibkey.h $(MROOT)/include/minix/ibutton.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
 $(MB)/cmd/port/dht.o: cmds/dht.c $(DHT_DIR)/dht.h $(MROOT)/include/minix/gpio.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(DHT_DIR) -MMD -MP -c $< -o $@
@@ -777,6 +780,7 @@ OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \
 	       $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# #642
+OBJS_owtemp += $(MB)/ibkey/ibkey.o	# ibd_crc8 (libibkey), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
 OBJS_launcher += $(MB)/cmd/gui/appline.o $(MB)/cmd/gui/winsrv.o $(MB)/cmd/gui/winrec.o \
@@ -1880,7 +1884,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.68
+BASE_VER := 7.69
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
