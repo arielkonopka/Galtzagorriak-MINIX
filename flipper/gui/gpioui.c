@@ -10,7 +10,10 @@
  *
  * The kernel keeps no mode to read back: a pin's mode is shown as "-"
  * until it is set here (it stays as set after the app ends, as stock).
- * RAM: no stdio, no malloc, 8 bytes of .bss beyond the gm buffers.
+ * Sensor readout (#358): an AM2301 / DHT22 on a chosen pin, dht -w's
+ * lines live (gui/runwin.c) until Back.
+ * RAM: no stdio, no malloc; the run window's last lines (struct run,
+ * ~260 B) and 9 bytes of .bss beyond the gm buffers.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -18,6 +21,9 @@
 #include <string.h>
 #include <unistd.h>
 #include "gm.h"
+#include "runwin.h"
+
+#define DHT	"/bin/dht"
 
 static const char *const label[8] = {
 	"PA7 (2)", "PA6 (3)", "PA4 (4)", "PB3 (5)",
@@ -27,7 +33,12 @@ static const char *const label[8] = {
  * the enum shows "-" first (not set here). */
 static const char mode_opts[] = "-|Out 0|Out 1|In|In up|In down|Off";
 static unsigned char mode[8];		/* 0: not set, else /dev/gpio's + 1 */
-static char top = 'm';
+static char top = 'm';			/* m(ain) n(ote) s(ensor) r(un) */
+static const char pin_opts[] = "2|3|4|5|6|7|15|16";	/* dht -p, label[]'s */
+static const char *const pin_hdr[8] = { "2", "3", "4", "5", "6", "7",
+	"15", "16" };
+static int spin;			/* Sensor readout's pin, index */
+static struct run run;
 
 static void w_main(void)
 {
@@ -46,6 +57,7 @@ static void w_main(void)
 		gm_enum(k, lab, mode[i], mode_opts);
 	}
 	gm_item("rd", "Read the levels", "");
+	gm_item("sens", "Sensor readout", "AM2301");
 	gm_item("v5", "5V on GPIO", "n/a");
 	gm_item("uart", "USB-UART Bridge", "n/a");
 	gm_show();
@@ -61,6 +73,41 @@ static void w_note(const char *t, const char *l1, const char *l2,
 	if (l3) gm_line(l3);
 	gm_show();
 	top = 'n';
+}
+
+/* Sensor readout: which pin, then the readings. */
+static void w_sens(void)
+{
+	gm_win("sens", "list", "Sensor readout", 0, 0);
+	gm_enum("pin", "AM2301 data pin", spin, pin_opts);
+	gm_action("go", "Show readout");
+	gm_show();
+	top = 's';
+}
+
+static void w_run(void)
+{
+	gm_win_live("run", "list", "Readout", 1);
+	run_lines(&run);
+	if (run.pid == 0) gm_line(run.status == 0 ? "-- done" : "-- failed");
+	gm_show();
+	top = 'r';
+}
+
+static void live(void)
+{
+	if (top == 'r') w_run();
+}
+
+static void readout(void)
+{
+	static char pa[4];
+	static char *av[] = { "dht", "-w", "-p", pa, NULL };
+
+	strcpy(pa, pin_hdr[spin]);
+	(void) run_start(&run, DHT, av);
+	mode[spin] = 6;			/* "Off": the read leaves the pin off */
+	w_run();
 }
 
 static int set(int pin, int m)
@@ -81,6 +128,14 @@ static void values(char **f)
 	char *k, *v;
 	int i, x;
 
+	if (f[1] && !strcmp(f[1], "sens")) {	/* the readout's pin */
+		for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
+			k = gm_kv(f[i], &v);
+			x = atoi(v);
+			if (!strcmp(k, "pin") && x >= 0 && x < 8) spin = x;
+		}
+		return;
+	}
 	for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
 		k = gm_kv(f[i], &v);
 		x = atoi(v);
@@ -94,6 +149,8 @@ static void values(char **f)
 static void ok(const char *key)
 {
 	if (!strcmp(key, "rd")) w_main();
+	else if (!strcmp(key, "sens")) w_sens();
+	else if (!strcmp(key, "go")) readout();
 	else if (!strcmp(key, "v5"))
 		w_note("5V on GPIO", "Stock: \"Careful! 5V on pin 1",
 			"may damage what is connected\"", "No 5 V switch here yet.");
@@ -111,15 +168,25 @@ int main(void)
 		(void) write(2, "gpioui: start it from the launcher\n", 35);
 		return 1;
 	}
+	run.fd = -1;
 	w_main();
 	for (;;) {
-		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
+		switch (run_event(&run, ev, sizeof ev, f, GM_FIELDS, live)) {
 		case GM_OK: if (f[2]) ok(f[2]); break;
 		case GM_SUBMIT: values(f); break;
-		case GM_BACK: top = 'm'; break;
+		case GM_BACK:
+			if (f[1] && !strcmp(f[1], "run")) {
+				run_stop(&run);
+				top = 's';
+			} else top = 'm';
+			break;
 		case GM_PAGE:
-		case GM_REDRAW: w_main(); break;
-		case GM_CLOSE: return 0;
+		case GM_REDRAW:
+			if (top == 's') w_sens();
+			else if (top == 'r') w_run();
+			else w_main();
+			break;
+		case GM_CLOSE: run_stop(&run); return 0;
 		}
 	}
 }
