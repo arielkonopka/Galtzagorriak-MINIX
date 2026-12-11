@@ -613,7 +613,7 @@ CHMEM_subghzui := 4096	# issue #413, K.8 window app: opendir's 1 KB DIR,
 			# a reading (#424) reuses the same path/argv buffers
 			# as Read RAW.
 CHMEM_ibuttonui := 4096	# as subghzui; ikey is its own process
-CHMEM_gpioui := 2560	# no DIR, no child: the records' 128 B buffers
+CHMEM_gpioui := 4096	# as ibuttonui: dht -w is its child (Sensor readout)
 CHMEM_snakeui := 3072	# issue #424: the Snake state (SNAKE_MAX points in
 			# .bss) plus the records' and event buffers
 CHMEM_harriakui := 2048	# all stack but the pit (44 B) and gui.c's frame
@@ -906,7 +906,7 @@ $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
 OBJS_subghzui = $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(GM_O) \
 	$(MB)/ibkey/ibkey.o	# the Dallas family table (libibkey)
-OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(GM_O)
+OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # issue #424: Snake (gui/snakeui.c over src/lib/snake) and the Sub-GHz
 # Remote (gui/subrem.c, maps a .sub to the pad's buttons and runs the
 # subghz command through runwin.c).
@@ -1884,7 +1884,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.71
+BASE_VER := 7.72
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

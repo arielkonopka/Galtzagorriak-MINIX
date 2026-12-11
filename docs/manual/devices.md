@@ -147,6 +147,9 @@ The sensor draws about 50 µA from pin 9 while idle, a few percent of what the F
 asleep; leave it unplugged for battery measurements that are compared with older ones. The
 night test records it next to the battery and the clock: `tools/nightpower.py --ambient-cmd dht`.
 
+`dht -w` watches: `AM2301 on pin 2`, then a line like `17.9 C  38.2 %` about every 3 s until it
+is stopped (^C). The GPIO app shows these lines: **Sensor readout**, the pin, **Show readout**.
+
 ## A 1-Wire thermometer: the DS18B20 (`owtemp`)
 
 A DS18B20 (also its older relatives DS18S20 and DS1822) is a thermometer on the 1-Wire bus,
