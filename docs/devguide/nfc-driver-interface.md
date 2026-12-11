@@ -58,6 +58,21 @@ than `rx` room, `ENOTTY` the mode is not supported by this front end.
 card is selected, `read(fd, …)` returns each later reader frame and `write(fd, …)` sends the
 response within the chip's frame-wait timer. A zero `uid_len`, or `close`, stops listening.
 
+Conventions the `nfc emulate` command (#682, `src/lib/libnfc/t2t_listen.c`) relies on, so the driver
+needs no frame buffer of its own:
+
+- `atqa[0..1]` are in the order a `.nfc` file prints them (`00 44` for an NTAG); the driver puts them
+  on the air in ISO 14443-3 order (`44 00`).
+- `read()` returns the reader's frame with its CRC_A checked and stripped (a frame with a bad CRC is
+  dropped, no answer). A read of **0 bytes** means the card was just selected afresh (a new REQA/WUPA +
+  SELECT round, or HLTA seen), so the emulation forgets its authentication. A blocking read; `EINTR`
+  on a signal.
+- The answer is sent with `NFCIOCXFER` + `NFC_XF_NO_RX`: `tx_bits` = 8 * n with `NFC_XF_CRC_TX` for a
+  data answer (the chip appends CRC_A), `tx_bits` = 4 without it for an ACK/NAK nibble (low nibble of
+  `tx[0]`). Send within the frame-wait time; there is no second chance.
+- `NFCIOCFEAT` reports `NFC_CAN_LISTEN` only when all of this works; the command says "not supported
+  by this driver yet" otherwise.
+
 ## Transparent mode — R13.3
 
 `ioctl(fd, NFCIOCTRANSP, &on)` turns on raw bit mode for MIFARE Classic emulation, where every

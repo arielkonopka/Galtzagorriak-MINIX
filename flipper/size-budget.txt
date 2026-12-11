@@ -23,7 +23,7 @@ launcher   37120
 # card selected again after block 0, Random keeps a tag's password and the
 # New password row (t2t_pwd_new), +0.6 KB; Remove password (mful_remove_pwd,
 # its window, nfc -P), +1.1 KB. XIP flash, no RAM.
-nfc        41984
+nfc        44032
 # 2026-11-30 (#484): 28672 -> 29184 (now 28840): the model index and the
 # one-block match with the replacement of learned buttons (irmatch.c).
 infrared   29184
@@ -105,4 +105,5 @@ gzupdate  18944
 # 2026-12-11 (#358, owtemp -w and iButton Read's Show readout: +0.7 KB): within 817152.
 # 2026-12-11 (gzupdate's rainbow while an update installs): gzupdate 18432 -> 18944 (local 18424, over in CI); total 817152 -> 817664 (local 816856).
 # 2026-12-11 (#358, GPIO app Sensor readout: gpioui +1.9 KB with runwin, dht -w +0.3 KB): 817664 -> 820224.
-total      820224
+# 2026-12-11 (#682, nfc emulate: t2t_listen.c + the command, estimated +2 KB, not measured: no ARM toolchain in the cloud lane): nfc 41984 -> 44032; 820224 -> 822272.
+total      822272

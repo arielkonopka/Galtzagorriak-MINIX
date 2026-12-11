@@ -973,7 +973,7 @@ OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # streaming dictionary, the .nfc files), C11 as that library is.
 NFCL_DIR := $(MROOT)/src/lib/libnfc
 NFCL_SRC := crypto1 iso14443_3a mf_classic mf_ultralight mf_dict mf_attack \
-	    nfc_file nfc_poller iso_dep aid_scan t4t nfc_write t2t_pwd
+	    nfc_file nfc_poller iso_dep aid_scan t4t nfc_write t2t_pwd t2t_listen
 NFCL_HDR := $(wildcard $(NFCL_DIR)/*.h)
 NFCL_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 -I$(NFCL_DIR) \
 	    -I$(GM_DIR) -Igui
@@ -1884,7 +1884,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.72
+BASE_VER := 7.73
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
