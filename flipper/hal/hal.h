@@ -585,3 +585,10 @@ int hal_nfc_xfer(const uint8_t *tx, unsigned tx_bits, uint8_t *rx,
 	unsigned rx_room, unsigned *rx_bits, unsigned fwt, unsigned flags);
 void hal_nfc_stop(void);
 int hal_nfc_report(char *buf, int n);	/* text, for the bring-up */
+/* #682, R13.2: the ST25R3916 as an NFC-A card (polled, no static RAM) */
+void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
+	const uint8_t *atqa, unsigned sak);	/* after hal_nfc_start */
+int hal_nfc_listening(void);		/* the chip is up as a card */
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms);	/* a frame's
+			 * length; 0 the reader went; -1 none yet; -3 too long */
+int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc);	/* 0, or <0 */

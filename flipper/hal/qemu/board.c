@@ -156,6 +156,20 @@ int hal_nfc_reqa(uint32_t *seen, int wupa) { (void) seen; (void) wupa; return -1
 void hal_nfc_stop(void) { }
 int hal_nfc_report(char *b, int n) { (void) b; (void) n; return 0; }
 int hal_nfc_active(void) { return 0; }
+void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
+	const uint8_t *atqa, unsigned sak)
+{
+	(void) uid; (void) uid_len; (void) atqa; (void) sak;
+}
+int hal_nfc_listening(void) { return 0; }
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
+{
+	(void) rx; (void) room; (void) ms; return -1;
+}
+int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
+{
+	(void) tx; (void) bits; (void) crc; return -2;
+}
 int hal_nfc_xfer(const uint8_t *tx, unsigned tx_bits, uint8_t *rx,
 	unsigned rx_room, unsigned *rx_bits, unsigned fwt, unsigned flags)
 {

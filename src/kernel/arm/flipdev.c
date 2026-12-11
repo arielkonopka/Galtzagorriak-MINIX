@@ -107,6 +107,7 @@
 #define SGPKT_MINOR	20	/* Sub-GHz packets, <minix/subghz.h> */
 #define BLE_MINOR	23	/* CPU2's BLE stack: HCI packets (T30b, #390) */
 #define NFC_MINOR	22	/* the ST25R3916 (#390, <minix/nfc.h>; 21: mtpline) */
+#define NFC_LISTEN_MS	10	/* a card's read waits this long (#682) */
 /* 21: /dev/mtpline (mtpline.c) */
 #define NNOTES		64
 #define FB_SIZE		(LCD_W * LCD_H / 8)
@@ -430,6 +431,9 @@ FORWARD _PROTOTYPE( void rfid_tx_off, (void)				);
 FORWARD _PROTOTYPE( void rfid_field_off, (void)				);
 FORWARD _PROTOTYPE( int rfid_ioctl, (message *m_ptr)			);
 FORWARD _PROTOTYPE( int nfc_ioctl, (message *m_ptr)			);
+FORWARD _PROTOTYPE( int nfc_up, (void)					);
+FORWARD _PROTOTYPE( int nfc_rw, (message *m_ptr, phys_bytes user,
+							int count)	);
 FORWARD _PROTOTYPE( int rfid_emu_start, (message *m_ptr)			);
 FORWARD _PROTOTYPE( void rfid_emu_off, (void)				);
 FORWARD _PROTOTYPE( void ir_stop_tx, (void)				);
@@ -2153,6 +2157,7 @@ message *m_ptr;
   }
 
   case NFC_MINOR:			/* #390 bring-up: one report line */
+	if (hal_nfc_listening()) return(nfc_rw(m_ptr, user, count));
 	if (m_ptr->m_type != DEV_READ) return(EINVAL);
 	if (m_ptr->POSITION != 0) return(0);
 	if (ir_rd || tx_on || rs_on || rf_held || rf_emu != 0
@@ -3864,15 +3869,18 @@ PRIVATE void rfid_field_off()
 /*===========================================================================*
  *				nfc_ioctl				     *
  *===========================================================================*/
-PRIVATE int nfc_ioctl(m_ptr)
+PRIVATE __attribute__((noinline)) int nfc_ioctl(m_ptr)
 message *m_ptr;
 {
-/* /dev/nfc (#390, R13.1, <minix/nfc.h>): the ST25R3916 as an NFC-A poller.
- * No state here: the chip's own (hal_nfc_active).  The frames go between
- * the chip's FIFO and the caller's buffers, nothing is copied in between.
- * Exclusive with the 125 kHz RFID and the IR/pulse engine in use, and with
- * the Sub-GHz radio (SPI1; hal_nfc_start says so). */
+/* /dev/nfc (#390, R13.1, <minix/nfc.h>): the ST25R3916 as an NFC-A poller,
+ * or as a card (#682, R13.2).  No state here: the chip's own
+ * (hal_nfc_active, hal_nfc_listening).  The frames go between the chip's
+ * FIFO and the caller's buffers, nothing is copied in between.  Exclusive
+ * with the 125 kHz RFID and the IR/pulse engine in use, and with the
+ * Sub-GHz radio (SPI1; hal_nfc_start says so).  noinline: io and ls stay
+ * off the device task's frame. */
   struct nfc_xfer_io io;
+  struct nfc_listen ls;
   phys_bytes user, tx = 0, rx = 0;
   unsigned rb;
   int v, r;
@@ -3880,9 +3888,10 @@ message *m_ptr;
   switch (m_ptr->TTY_REQUEST) {
   case NFCIOCFEAT:
   case NFCIOCPOLL:
-	if (m_ptr->TTY_REQUEST == NFCIOCFEAT) v = NFC_TECH_A;
+	if (m_ptr->TTY_REQUEST == NFCIOCFEAT) v = NFC_TECH_A | NFC_CAN_LISTEN;
 	else {
 		if (!hal_nfc_active()) return(EIO);
+		if (hal_nfc_listening()) return(EBUSY);
 		v = hal_nfc_reqa((u32_t *) 0, 0) >= 0 ? NFC_TECH_A : 0;
 	}
 	user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
@@ -3900,13 +3909,24 @@ message *m_ptr;
 		return(OK);
 	}
 	if (!(v & NFC_TECH_A)) return(ENOTTY);
+	if (hal_nfc_listening()) hal_nfc_stop();	/* a card before */
 	if (hal_nfc_active()) return(OK);
-	if (ir_rd || tx_on || rs_on || rf_held || rf_emu != 0) return(EBUSY);
-	if (sg_state & SG_ON) return(EBUSY);	/* SPI1 is the CC1101's */
-	if ((r = hal_nfc_start((unsigned *) 0)) < 0)
-		return(r == -3 ? EBUSY : EIO);
+	if ((r = nfc_up()) != OK) return(r);
 	hal_nfc_mode_a();
 	hal_nfc_field(1);
+	return(OK);
+  case NFCIOCLISTEN:			/* #682: a card; read/write carry
+					 * the frames after SELECT */
+	user = numap_src(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
+						(vir_bytes) sizeof(ls));
+	if (user == 0) return(EFAULT);
+	phys_copy(user, vir2phys(&ls), (phys_bytes) sizeof(ls));
+	if (hal_nfc_active()) hal_nfc_stop();	/* a poller, or another card */
+	if (ls.uid_len == 0) return(OK);
+	if (ls.tech != NFC_TECH_A) return(ENOTTY);
+	if (ls.uid_len != 4 && ls.uid_len != 7) return(EINVAL);
+	if ((r = nfc_up()) != OK) return(r);
+	hal_nfc_listen(ls.uid, ls.uid_len, ls.atqa, ls.sak);
 	return(OK);
   case NFCIOCXFER:
 	if (!hal_nfc_active()) return(EIO);
@@ -3919,6 +3939,15 @@ message *m_ptr;
 	tx = numap_src(m_ptr->PROC_NR, (vir_bytes) io.tx,
 					(vir_bytes) ((io.tx_bits + 7) / 8));
 	if (tx == 0) return(EFAULT);
+	if (hal_nfc_listening()) {	/* a card's answer: send only */
+		r = hal_nfc_ltx((u8_t *) tx, io.tx_bits,
+						(io.flags & NFC_XF_CRC_TX) != 0);
+		if (r < 0) return(r == -3 ? EOVERFLOW : r == -4 ? ENOTTY
+								: EIO);
+		io.rx_bits = 0;
+		phys_copy(vir2phys(&io), user, (phys_bytes) sizeof(io));
+		return(OK);
+	}
 	if (!(io.flags & NFC_XF_NO_RX)) {
 		if (io.rx_bits < 8) return(EINVAL);
 		rx = numap(m_ptr->PROC_NR, (vir_bytes) io.rx,
@@ -3933,7 +3962,46 @@ message *m_ptr;
 	phys_copy(vir2phys(&io), user, (phys_bytes) sizeof(io));
 	return(OK);
   }
-  return(ENOTTY);		/* listen, transparent: later steps */
+  return(ENOTTY);		/* transparent: a later step */
+}
+
+/*===========================================================================*
+ *				nfc_up					     *
+ *===========================================================================*/
+PRIVATE int nfc_up()
+{
+/* The ST25R3916 on, for a poller or a card: OK, EBUSY or EIO. */
+  int r;
+
+  if (ir_rd || tx_on || rs_on || rf_held || rf_emu != 0) return(EBUSY);
+  if (sg_state & SG_ON) return(EBUSY);	/* SPI1 is the CC1101's */
+  if ((r = hal_nfc_start((unsigned *) 0)) < 0)
+	return(r == -3 ? EBUSY : EIO);
+  return(OK);
+}
+
+/*===========================================================================*
+ *				nfc_rw					     *
+ *===========================================================================*/
+PRIVATE int nfc_rw(m_ptr, user, count)
+message *m_ptr;
+phys_bytes user;
+int count;
+{
+/* /dev/nfc as a card (#682, <minix/nfc.h>): a read is the reader's next
+ * frame, its CRC checked and removed; polled (a later step wakes on the
+ * chip's IRQ line), so it waits NFC_LISTEN_MS at most and then says
+ * EAGAIN.  0: the reader went (its field off, a HLTA, a new poll); the
+ * chip answers the next anticollision by itself.  A write is the answer,
+ * the CRC added (NFCIOCXFER sends one without, or a part byte). */
+  int r;
+
+  if (m_ptr->m_type == DEV_WRITE) {
+	r = hal_nfc_ltx((u8_t *) user, (unsigned) count * 8, 1);
+	return(r == 0 ? count : r == -3 ? EOVERFLOW : EIO);
+  }
+  r = hal_nfc_lrx((u8_t *) user, (unsigned) count, NFC_LISTEN_MS);
+  return(r >= 0 ? r : r == -3 ? EOVERFLOW : EAGAIN);
 }
 
 

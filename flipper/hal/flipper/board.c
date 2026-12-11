@@ -424,6 +424,17 @@ int hal_nfc_start(unsigned *mv)
 	return 0;
 }
 
+/* The NFC-A receiver, 106 kbit/s: the poller and the card alike. */
+static void nr_rx_a(void)
+{
+	nr_w(0x0B, 0x08);			/* RX_CONF1: 600 kHz zero */
+	nr_w(0x0C, 0x2D);			/* AGC on, 3:1, squelch */
+	nr_w(0x0D, 0x00);
+	nr_w(0x0E, 0x00);
+	nr_w(NR_B | 0x0C, 0x51);		/* correlator */
+	nr_w(NR_B | 0x0D, 0x00);
+}
+
 /* NFC-A, 106 kbit/s, as the stock poller sets it. */
 void hal_nfc_mode_a(void)
 {
@@ -434,12 +445,7 @@ void hal_nfc_mode_a(void)
 	nr_w(NR_B | 0x32, 0x40);
 	nr_w(NR_B | 0x33, 0x03);
 	nr_mod(0x03, 0x7C, 0x08);		/* ISO 14443A, OOK */
-	nr_w(0x0B, 0x08);			/* RX_CONF1: 600 kHz zero */
-	nr_w(0x0C, 0x2D);			/* AGC on, 3:1, squelch */
-	nr_w(0x0D, 0x00);
-	nr_w(0x0E, 0x00);
-	nr_w(NR_B | 0x0C, 0x51);		/* correlator */
-	nr_w(NR_B | 0x0D, 0x00);
+	nr_rx_a();
 }
 
 void hal_nfc_field(int on)
@@ -490,6 +496,26 @@ static unsigned nr_crc_a(const uint8_t *p, unsigned n)	/* ISO 14443-3 A */
 	return c;
 }
 
+/* A frame into the FIFO, ready to send: bits of tx, then its CRC when crc
+ * (whole bytes only; the caller checks). */
+static void nr_load(const uint8_t *tx, unsigned bits, int crc)
+{
+	unsigned n = (bits + 7) / 8, c = crc ? nr_crc_a(tx, n) : 0, i;
+
+	i = bits + (crc ? 16 : 0);
+	nr_w(0x23, (uint8_t) i);		/* the bits to send */
+	nr_w(0x22, (uint8_t) (i >> 8));
+	NFC_CS(1);
+	(void) spi1_xfer(0x80);			/* FIFO load */
+	for (i = 0; i < n; i++) (void) spi1_xfer(tx[i]);
+	if (crc) {
+		(void) spi1_xfer((uint8_t) c);
+		(void) spi1_xfer((uint8_t) (c >> 8));
+	}
+	while (SPI1->SR & SPI_SR_BSY) ;
+	NFC_CS(0);
+}
+
 /* One frame out and, unless HAL_NFC_NO_RX, the answer in; lengths in bits
  * (<minix/nfc.h> NFCIOCXFER, the flags are its NFC_XF_*).  The CRC is
  * made and checked here, as the stock firmware does it in software; the
@@ -503,7 +529,7 @@ int hal_nfc_xfer(const uint8_t *tx, unsigned tx_bits, uint8_t *rx,
 {
 	uint8_t crc[2];
 	uint32_t acc;
-	unsigned n, lb, c, i, tmo;
+	unsigned n, lb, i, tmo;
 
 	*rx_bits = 0;
 	nr_cmd(0xDB);				/* clear the FIFO */
@@ -525,19 +551,7 @@ int hal_nfc_xfer(const uint8_t *tx, unsigned tx_bits, uint8_t *rx,
 			return -4;		/* a CRC needs whole plain bytes */
 		}
 		if (n + 2 > 512) { nr_enable(0); return -3; }
-		c = (flags & 0x01) ? nr_crc_a(tx, n) : 0;	/* NFC_XF_CRC_TX */
-		i = tx_bits + ((flags & 0x01) ? 16 : 0);
-		nr_w(0x23, (uint8_t) i);	/* the bits to send */
-		nr_w(0x22, (uint8_t) (i >> 8));
-		NFC_CS(1);
-		(void) spi1_xfer(0x80);		/* FIFO load */
-		for (i = 0; i < n; i++) (void) spi1_xfer(tx[i]);
-		if (flags & 0x01) {
-			(void) spi1_xfer((uint8_t) c);
-			(void) spi1_xfer((uint8_t) (c >> 8));
-		}
-		while (SPI1->SR & SPI_SR_BSY) ;
-		NFC_CS(0);
+		nr_load(tx, tx_bits, flags & 0x01);	/* NFC_XF_CRC_TX */
 		nr_cmd(0xC5);			/* TRANSMIT_WITHOUT_CRC */
 	}
 	acc = nr_wait(NR_IRQ_TXE | NR_IRQ_RXE, 20);
@@ -578,6 +592,141 @@ void hal_nfc_stop(void)
 	nr_cmd(0xC2);				/* STOP */
 	nr_mod(0x02, 0xCF, 0x00);		/* everything off */
 	spi1_off();
+}
+
+/*===========================================================================*
+ *			The ST25R3916 as a card (#682, R13.2)		     *
+ *===========================================================================*/
+/* NFC-A card emulation, polled as the poller is (no IRQ pin, no RAM).  The
+ * chip's passive target logic answers REQA/WUPA, the anticollision and
+ * SELECT from its PT memory by itself; the frames after SELECT are ours.
+ * Register values and the order from the stock firmware
+ * (furi_hal_nfc_iso14443a.c: listener_init, set_col_res_data, _idle;
+ * furi_hal_nfc_event.c; GPL).  The state is the chip's: MODE.targ says
+ * listening, PASSIVE_TARGET.d_106_ac_a selected (the automatic
+ * anticollision off while a reader talks to us). */
+#define NR_IRQ_EOF	0x00000800UL	/* the reader's field went */
+#define NR_IRQ_WU	0x03000000UL	/* WU_A, WU_A_X: selected */
+#define NR_IRQ_LSN	0x03F05878UL	/* the stock set: WU_A(_X), the errors,
+					 * NRE, EON, EOF, FWL, RXS, RXE, TXE */
+
+int hal_nfc_listening(void)
+{
+	return hal_nfc_active() && (nr_r(0x03) & 0x80);
+}
+
+/* Back to Sense with the automatic anticollision on, for the next REQA.
+ * Also after a HLTA, as the stock firmware does (Sleep would answer only
+ * WUPA, and some readers poll with REQA). */
+static void nr_lsn_idle(void)
+{
+	nr_mod(0x08, 0x01, 0x00);
+	nr_cmd(0xC2);				/* STOP */
+	nr_cmd(0xCD);				/* GOTO_SENSE */
+}
+
+/* Act on what the chip reported: 1 the reader went (field off). */
+static int nr_lsn_ev(uint32_t acc)
+{
+	if (acc & NR_IRQ_WU)			/* selected: the frames are */
+		nr_mod(0x08, 0x01, 0x01);	/* ours, not the chip's */
+	if (!(acc & NR_IRQ_EOF)) return 0;
+	nr_lsn_idle();
+	return 1;
+}
+
+/* Become an NFC-A card: a uid of 4 or 7 bytes, atqa[2], sak.  After
+ * hal_nfc_start. */
+void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
+	const uint8_t *atqa, unsigned sak)
+{
+	uint8_t pt[15];
+	unsigned i;
+
+	nr_w(0x02, 0xC3);			/* on, RX, automatic field detect */
+	nr_w(0x03, 0x88);			/* target, NFC-A */
+	nr_w(0x08, 0x5C);			/* FDT; no AP2P, 212/424 */
+	nr_w(0x0F, 0x02);			/* mask RX timer */
+	nr_mod(0x0A, 0xB0, uid_len == 4 ? 0x00 : 0x10);	/* the chip checks
+						 * the CRC; a 4 or 7 byte id */
+	nr_rx_a();
+	/* PT memory: the uid (10), ATQA (2), SAK of each cascade level (3) */
+	for (i = 0; i < 10; i++) pt[i] = i < uid_len ? uid[i] : 0;
+	pt[10] = atqa[0];
+	pt[11] = atqa[1];
+	pt[12] = (uint8_t) (uid_len == 4 ? sak & ~0x04 : 0x04);
+	pt[13] = pt[14] = (uint8_t) (sak & ~0x04);
+	NFC_CS(1);
+	(void) spi1_xfer(0xA0);			/* PT memory A-config load */
+	for (i = 0; i < sizeof(pt); i++) (void) spi1_xfer(pt[i]);
+	while (SPI1->SR & SPI_SR_BSY) ;
+	NFC_CS(0);
+	nr_cmd(0xC2);				/* STOP */
+	(void) nr_irq();
+	nr_enable(NR_IRQ_LSN);
+	nr_cmd(0xCD);				/* GOTO_SENSE */
+}
+
+/* One reader frame into rx, waiting up to ms: its length without the CRC
+ * (the chip checked it); 0 the reader went: its field off, a HLTA, or a
+ * REQA/WUPA, a new poll (back to Sense, the chip answers the next);
+ * -1 nothing yet; -3 longer than room (dropped). */
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
+{
+	uint32_t t0 = DWT->CYCCNT, acc;
+	unsigned n, lb, i;
+	uint8_t b;
+
+	nr_cmd(0xD1);		/* UNMASK_RECEIVE_DATA: the last frame may
+				 * have had no answer */
+	do {
+		acc = nr_irq();
+		if (nr_lsn_ev(acc)) return 0;
+		if (!(acc & NR_IRQ_RXE)) continue;
+		i = nr_r(0x1F);
+		n = nr_r(0x1E) | (i & 0xC0) << 2;	/* bytes in the FIFO */
+		lb = i >> 1 & 7;			/* bits of a part byte */
+		if (n == 1 && lb == 7) {		/* a short frame */
+			nr_fifo_r(&b, 1);
+			if (b == 0x26 || b == 0x52) {
+				nr_lsn_idle();
+				return 0;
+			}
+		} else if (!(acc & NR_IRQ_ERR) && lb == 0 && n >= 3) {
+			n -= 2;
+			if (n > room) {
+				nr_cmd(0xDB);
+				nr_cmd(0xD1);
+				return -3;
+			}
+			nr_fifo_r(rx, n);
+			nr_cmd(0xDB);			/* the CRC */
+			if (n == 2 && rx[0] == 0x50 && rx[1] == 0x00) {
+				nr_lsn_idle();		/* HLTA */
+				return 0;
+			}
+			return (int) n;
+		}
+		nr_cmd(0xDB);			/* noise, a bad CRC: drop it */
+		nr_cmd(0xD1);
+	} while (ms_since(t0) < ms);
+	return -1;
+}
+
+/* Answer the reader: bits of tx, then the CRC when crc (whole bytes).
+ * 0; -2 the chip did not send; -3 too long; -4 a CRC on a part byte. */
+int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
+{
+	uint32_t acc;
+
+	if (crc && (bits & 7)) return -4;
+	if ((bits + 7) / 8 + 2 > 512) return -3;
+	nr_cmd(0xDB);				/* clear the FIFO */
+	nr_load(tx, bits, crc);
+	nr_cmd(0xC5);				/* TRANSMIT_WITHOUT_CRC */
+	acc = nr_wait(NR_IRQ_TXE | NR_IRQ_EOF, 10);
+	(void) nr_lsn_ev(acc);
+	return (acc & NR_IRQ_TXE) ? 0 : -2;
 }
 
 /* A text report for the first bring-up: the chip, the oscillator, the

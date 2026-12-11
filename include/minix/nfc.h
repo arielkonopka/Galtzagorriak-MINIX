@@ -25,8 +25,22 @@
  * Listener (card emulation) use: NFCIOCLISTEN with the anticollision
  * values; the chip answers REQA/ATQA/SELECT by itself (R13.2) and read()
  * then returns each later reader frame, write() sends the response within
- * the frame-wait time.  Transparent mode (R13.3) is for MIFARE Classic
- * emulation, where crypto1 needs bit-level parity.
+ * the frame-wait time (#682):
+ *	read(fd, buf, n)	the reader's next frame, its CRC checked
+ *				and removed: its length; -1 EAGAIN none
+ *				within about 10 ms (call again); 0 the
+ *				reader went (its field off, a HLTA, a new
+ *				REQA/WUPA): start the card's state over, the
+ *				chip answers the next anticollision itself
+ *	write(fd, buf, n)	the answer, the CRC added
+ *	NFCIOCXFER		an answer as it is: tx_bits (a 4-bit ACK or
+ *				NAK), NFC_XF_CRC_TX if wanted; nothing is
+ *				received, rx_bits comes back 0
+ * A frame with a bad CRC, or a short frame other than REQA/WUPA, is not
+ * passed on.  No answer is an answer too: the next read listens again.
+ * NFCIOCFIELD or NFCIOCLISTEN with a zero uid_len, or a close, ends it.
+ * Transparent mode (R13.3) is for MIFARE Classic emulation, where crypto1
+ * needs bit-level parity.
  */
 #ifndef _MINIX_NFC_H
 #define _MINIX_NFC_H
@@ -80,7 +94,9 @@ struct nfc_xfer_io {
 
 /* NFCIOCLISTEN: become a card (R13.2).  The chip answers the anticollision
  * from these registers by itself; read()/write() then carry the later
- * frames.  A zero `uid_len` (or a close) stops listening. */
+ * frames.  A zero `uid_len` (or a close) stops listening.  The ST25R3916
+ * takes NFC_TECH_A with a 4 or 7 byte uid (ENOTTY, EINVAL otherwise); the
+ * sak's cascade bit (0x04) is its own. */
 struct nfc_listen {
 	unsigned char atqa[2];		/* answer to REQA */
 	unsigned char sak;		/* select acknowledge */
