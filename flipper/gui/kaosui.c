@@ -16,10 +16,10 @@
  *		step while paused
  *	Mandelbrot / Julia  the Mandelbrot map on the left, the Julia set of the
  *		point under its cursor on the right, redrawn while you move:
- *		arrows move the cursor, OK zooms the map in on it (four steps,
- *		then back out).  Grey levels are ordered (Bayer) dithering of
- *		how long a point takes to escape; drawn a few columns at a time
- *		so the keys stay alive.  The menu's last row switches to
+ *		arrows move the cursor, OK zooms the map in on it (three steps,
+ *		then the whole map), OK held zooms out a step.  Grey levels
+ *		are ordered (Bayer) dithering of how long a point takes to
+ *		escape; drawn a few columns at a time so the keys stay alive.  The menu's last row switches to
  *		Hilbert (Riemersma) dithering (#675): each picture is drawn
  *		along a Hilbert curve, a winding line, carrying the error.
  *	Back	back to the menu
@@ -425,7 +425,7 @@ static void fr_redraw(void)
 {
 	gui_clear();
 	fr_title();
-	hint("Arrows c  OK zoom  Back");
+	hint("Arrows c  OK in  hold OK out");
 	u.fr.mcol = 0;
 	u.fr.jcol = 0;
 	u.fr.mi = u.fr.ji = 0;
@@ -469,10 +469,12 @@ static void fr_move(int dx, int dy)
 	fr_title();
 }
 
-/* OK: zoom in on c (x4 each, four steps, then the whole map again). */
-static void fr_zoom(void)
+/* OK: zoom in on c (x4 each, up to x64, then the whole map again); a held
+ * OK (out): one step back out, around c. */
+static void fr_zoom(int out)
 {
-	u.fr.zoom = (uint8_t) ((u.fr.zoom + 1) % 4);
+	if (out && u.fr.zoom == 0) return;	/* already the whole map */
+	u.fr.zoom = (uint8_t) ((u.fr.zoom + (out ? 3 : 1)) % 4);
 	if (u.fr.zoom == 0) {
 		u.fr.mx = -3 * (FR_ONE / 4);
 		u.fr.my = 0;
@@ -550,6 +552,34 @@ static void menu_draw(int sel)
 #define S_LIFE 3
 #define S_FR 4
 
+#define FR_OUT	0x40		/* fr_key: OK held */
+
+/* The fractals read the keys raw (presses, repeats, releases) to tell a
+ * held OK from a short one: a short OK (its release) zooms in, OK held
+ * past the first repeat (~0.4 s) zooms out once.  Back counts on its
+ * release, so that release does not reach the menu as a second Back. */
+static int fr_key(struct gui_in *in, int k)
+{
+	static uint8_t okdown, okout;
+
+	if (k & GUI_UP) {
+		if ((k & KEY_BACK) && (k & GUI_CLICK)) return KEY_BACK;
+		if (k & KEY_OK) {
+			k = okdown && !okout && (k & GUI_CLICK) ? KEY_OK : 0;
+			okdown = okout = 0;
+			return k;
+		}
+		return 0;
+	}
+	if (k == KEY_OK) {
+		if (!okdown) { okdown = 1; return 0; }	/* the press */
+		if (okout || !(in->down & KEY_OK)) return 0;
+		okout = 1;				/* the first repeat */
+		return FR_OUT;
+	}
+	return k == KEY_BACK ? 0 : k;
+}
+
 int main(void)
 {
 	struct gui_in in;
@@ -563,13 +593,16 @@ int main(void)
 	menu_draw(sel);
 	for (;;) {
 		in.rep = scr == S_MENU || scr == S_LIFE ? 0 : KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT;
+		if (scr == S_FR) in.rep |= KEY_OK;
+		in.raw = scr == S_FR;
 		in.rep_ms = 80;
 		ms = -1;
 		if (scr == S_LOR) ms = 40;
 		else if (scr == S_LG && u.lg.col < LG_COLS) ms = 1;
 		else if (scr == S_LIFE && !u.life.paused) ms = life_ms[u.life.speed];
 		else if (scr == S_FR && fr_busy()) ms = 1;
-		k = gui_input(&in, KEY_BACK | (scr == S_MENU ? KEY_OK : 0), ms) & ~KEY_LONG;
+		k = gui_input(&in, KEY_BACK | (scr == S_MENU || scr == S_FR ? KEY_OK : 0), ms);
+		k = scr == S_FR ? fr_key(&in, k) : k & ~KEY_LONG;
 		if (k == KEY_BACK) {
 			if (scr == S_MENU) break;
 			scr = S_MENU;
@@ -612,7 +645,8 @@ int main(void)
 			else if (k == KEY_RIGHT) fr_move(1, 0);
 			else if (k == KEY_UP) fr_move(0, -1);
 			else if (k == KEY_DOWN) fr_move(0, 1);
-			else if (k == KEY_OK) fr_zoom();
+			else if (k == KEY_OK) fr_zoom(0);
+			else if (k == FR_OUT) fr_zoom(1);
 			fr_work();
 			break;
 		default:	/* life */
