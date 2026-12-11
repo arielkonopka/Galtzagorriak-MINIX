@@ -177,8 +177,9 @@ All 1-Wire timing is the kernel's (`IBIOCRUN` on `/dev/ibutton`, `<minix/ibutton
 `owtemp` needs the rights of the iButton apps (root or the `gui` group). Like `dht`, it prints
 the line `tools/nightpower.py --ambient-cmd owtemp` reads.
 
-On the user's Flipper a DS18B20 and the AM2301 lying side by side agreed within 0.2 °C once
-both had settled (about 15 minutes after they were handled).
+On the user's Flipper a DS18B20 and the AM2301 lying side by side read 0.1 to 0.35 °C apart
+once both had settled (about 15 minutes after they were handled); the DS18B20 in its metal
+tube follows a change sooner.
 
 ## Sub-GHz radio, listening only (`/dev/subghz`)
 
