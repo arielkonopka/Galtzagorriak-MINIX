@@ -52,7 +52,7 @@ pkg        14080
 m2test     15360
 # #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
 # #627: progress lines in stage(): 16384 -> 16640.
-gzupdate  18432
+gzupdate  18944
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
@@ -101,4 +101,5 @@ gzupdate  18432
 # 2026-12-11 (#670, region at run time): region set +0.1 KB; 803584 -> 804096.
 # 2026-12-11 (#569, NFC Edit): nfc 39680 -> 41984 (local text 41388, +3.1 KB); 804096 -> 807424.
 # 2026-12-11 (#642, blekbd: the BLE keyboard, a base command): +7.4 KB (text 6.5 + data 0.9); 807424 -> 815104.
+# 2026-12-11 (gzupdate's rainbow while an update installs): gzupdate 18432 -> 18944 (local 18424, over in CI).
 total      815104
