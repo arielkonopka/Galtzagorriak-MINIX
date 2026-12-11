@@ -478,6 +478,9 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    (from the same file; apps you never installed stay out) and starts as usual. Your files in `/home`, your
    settings and your alarms stay.
 
+   The LED shows the rainbow while the update installs: from the OK until the restart, and again on
+   the first start while the app packages go in, until the launcher appears.
+
 From the console you can do the same as root:
 
 ```

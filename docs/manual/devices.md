@@ -544,7 +544,7 @@ echo off >/dev/led
 | `fast`  | flashes about five times a second             |
 | `double`| two short flashes, then a pause of about 1.6 s|
 | `pulse` | fades in and out, about every 1.8 s           |
-| `rainbow`| the six colours of the pride flag, 1 s each, gliding into the next in 0.2 s |
+| `rainbow`| the six colours of the pride flag, 1 s each, gliding into the next in 0.2 s; `gzupdate` shows it while an update installs |
 | `ikurrina` | red, green and white, the colours of the Basque flag (the ikurriña), 1 s each, gliding into the next in 0.2 s; `ikurina` works too. The kernel starts it with the boot screen and `/etc/rc` ends it when the launcher takes over |
 | `dual A B` | switches between colours A and B every 0.5 s |
 | `dualsoft A B` | A and B, 1 s each, gliding into the other in 0.2 s |
