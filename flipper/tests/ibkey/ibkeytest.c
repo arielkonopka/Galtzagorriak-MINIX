@@ -223,6 +223,11 @@ static void families(void)
 		"DSGeneric: any other family code");
 	check(ibd_bycode(0x81) == ibd_byname("DS1420")
 	      && ibd_bycode(0x08) == ibd_byname("DS1992"), "family by code");
+	check(ibd_thermo(0x28) != NULL && !strcmp(ibd_thermo(0x28), "DS18B20")
+	      && !strcmp(ibd_thermo(0x10), "DS18S20")
+	      && !strcmp(ibd_thermo(0x22), "DS1822")
+	      && ibd_thermo(0x01) == NULL && ibd_thermo(0x00) == NULL
+	      && ibd_thermo(0x128) != NULL, "thermometer families");
 	check(ibd_byname("Cyfral") == NULL && ibd_byname("DS9999") == NULL,
 		"not a Dallas name");
 	check(strcmp(ibd_memkey(ibd_byname("DS1971")), "Eeprom Data") == 0
