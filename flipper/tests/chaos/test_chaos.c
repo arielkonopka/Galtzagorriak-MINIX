@@ -229,9 +229,44 @@ static void fractal(void)
 	}
 }
 
+/* #675: the Hilbert curve visits each pixel of the square once, a step
+ * at a time; Riemersma's dither keeps the grey level on average. */
+static void hilbert(void)
+{
+	static unsigned char seen[FR_HN * FR_HN];
+	int d, x, y, px = 0, py = 0, ok = 1, lev, b, n;
+	FrErr h;
+
+	for (d = 0; d < FR_HN * FR_HN; d++) {
+		fr_hilbert(d, &x, &y);
+		if (x < 0 || x >= FR_HN || y < 0 || y >= FR_HN || seen[y * FR_HN + x]++)
+			ok = 0;
+		if (d > 0 && abs(x - px) + abs(y - py) != 1) ok = 0;
+		px = x;
+		py = y;
+	}
+	CHECK(ok);				/* 4096 points, each once, neighbours */
+	fr_hilbert(0, &x, &y);
+	CHECK(x == 0 && y == 0);
+	for (lev = 0; lev <= 16; lev++) {
+		memset(&h, 0, sizeof h);
+		for (b = 0, n = 0; n < 4096; n++) b += fr_rdither(&h, lev);
+		/* black share within 1/30 of lev/16; 1 and 15 not lost */
+		CHECK(abs(b * 16 - lev * 4096) <= 4096 * 16 / 30);
+		CHECK((lev == 0) == (b == 0) && (lev == 16) == (b == 4096));
+	}
+	memset(&h, 0, sizeof h);
+	for (b = 0, n = 0; n < 1000; n++) b += fr_rdither(&h, 0);
+	CHECK(b == 0);				/* white stays white */
+	memset(&h, 0, sizeof h);
+	for (b = 0, n = 0; n < 1000; n++) b += fr_rdither(&h, 16);
+	CHECK(b == 1000);			/* black stays black */
+}
+
 int main(void)
 {
 	fractal();
+	hilbert();
 	lorenz();
 	logistic();
 	life();

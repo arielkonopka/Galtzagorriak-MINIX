@@ -240,3 +240,41 @@ int fr_dither(int lev, int x, int y)
 
 	return lev > bayer[(y & 3) * 4 + (x & 3)];
 }
+
+void fr_hilbert(int d, int *x, int *y)
+{
+	int s, rx, ry, t;
+
+	*x = *y = 0;
+	for (s = 1; s < FR_HN; s *= 2, d /= 4) {
+		rx = 1 & (d / 2);
+		ry = 1 & (d ^ rx);
+		if (ry == 0) {			/* the quarter's turn */
+			if (rx == 1) {
+				*x = s - 1 - *x;
+				*y = s - 1 - *y;
+			}
+			t = *x; *x = *y; *y = t;
+		}
+		*x += s * rx;
+		*y += s * ry;
+	}
+}
+
+int fr_rdither(FrErr *h, int lev)
+{
+	/* 16^(i/15), rounded: the oldest error weighs 1, the newest 16 */
+	static const uint8_t w[FR_RQ] = {
+		1, 1, 1, 2, 2, 3, 3, 4, 4, 5, 6, 8, 9, 11, 13, 16
+	};
+	int i, err = 0, out;
+
+	for (i = 0; i < FR_RQ; i++) err += h->e[i] * w[i];
+	/* err / 10, not / 16: with the plain sixteenth the history of a level
+	 * of 1 (or 15) never adds up to a black (white) pixel; this gain
+	 * keeps every level within 1/30 of its share (host test) */
+	out = lev + err / 10 >= 8 ? 16 : 0;
+	for (i = 0; i < FR_RQ - 1; i++) h->e[i] = h->e[i + 1];
+	h->e[FR_RQ - 1] = (int8_t) (lev - out);	/* the pixel's own error */
+	return out != 0;
+}

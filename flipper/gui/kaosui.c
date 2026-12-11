@@ -5,7 +5,7 @@
  * The maths is src/lib/chaos (pure integer code, host-tested); this file
  * draws it and reads the buttons.  Black title bar with the name, the
  * keys on the bottom line, as the other games.  Only one toy runs at a
- * time and they share one block of memory (about 0.4 KB) besides the
+ * time and they share one block of memory (about 0.5 KB) besides the
  * frame buffer.  Nothing is saved: no files, no flash writes.
  *
  *	menu	Up/Down choose, OK open, Back leave
@@ -19,7 +19,9 @@
  *		arrows move the cursor, OK zooms the map in on it (four steps,
  *		then back out).  Grey levels are ordered (Bayer) dithering of
  *		how long a point takes to escape; drawn a few columns at a time
- *		so the keys stay alive.
+ *		so the keys stay alive.  The menu's last row switches to
+ *		Hilbert (Riemersma) dithering (#675): each picture is drawn
+ *		along a Hilbert curve, a winding line, carrying the error.
  *	Back	back to the menu
  */
 #include <sys/types.h>
@@ -99,8 +101,15 @@ static union {
 		int32_t cr, ci;		/* the cursor's c */
 		uint8_t zoom, mcol, jcol;	/* columns drawn so far */
 		uint8_t px, py, opx, opy;	/* the cursor's pixel, the last one */
+		uint16_t mi, ji;	/* Hilbert: the curve's points done */
+		FrErr me, je;		/* Hilbert: the two error histories */
+		uint64_t map[FR_H];	/* the map as drawn: what the cursor
+					 * covers (Hilbert pixels cannot be
+					 * computed again on their own) */
 	} fr;
 } u;
+static uint8_t fr_hil;		/* the fractals' dither: 0 Bayer, 1 Hilbert
+				 * (until Kaosa ends; nothing is saved) */
 
 /*===========================================================================*
  *				Lorenz					     *
@@ -306,11 +315,45 @@ static int fr_mpix(int x, int y)
 	return fr_dither(fr_level(fr_iter(0, 0, cr, ci, m), m), x, y);
 }
 
+/* A pixel of the map onto the screen and into u.fr.map. */
+static void fr_mset(int x, int y, int b)
+{
+	uint64_t bit = (uint64_t) 1 << x;
+
+	if (b) u.fr.map[y] |= bit;
+	else u.fr.map[y] &= ~bit;
+	gui_pixel(x, TOP + y, b);
+}
+
 static void fr_mcolumn(int x)
 {
 	int y;
 
-	for (y = 0; y < FR_H; y++) gui_pixel(x, TOP + y, fr_mpix(x, y));
+	for (y = 0; y < FR_H; y++) fr_mset(x, y, fr_mpix(x, y));
+}
+
+/* Hilbert: the next points of a picture's curve, until n pixels are drawn
+ * (points below the map are skipped).  julia: the right picture. */
+static void fr_hsteps(int julia, int n)
+{
+	uint16_t *d = julia ? &u.fr.ji : &u.fr.mi;
+	FrErr *h = julia ? &u.fr.je : &u.fr.me;
+	int x, y, it, m = fr_maxit();
+
+	while (n > 0 && *d < FR_HN * FR_HN) {
+		fr_hilbert((*d)++, &x, &y);
+		if (y >= FR_H) continue;
+		n--;
+		if (julia) {
+			it = fr_iter((x - 32) * JSTEP, (y - 24) * JSTEP,
+				     u.fr.cr, u.fr.ci, 40);
+			gui_pixel(FR_W + x, TOP + y, fr_rdither(h, fr_level(it, 40)));
+		} else {
+			it = fr_iter(0, 0, u.fr.mx + (x - 32) * u.fr.step,
+				     u.fr.my + (y - 24) * u.fr.step, m);
+			fr_mset(x, y, fr_rdither(h, fr_level(it, m)));
+		}
+	}
 }
 
 static void fr_jcolumn(int x)
@@ -334,7 +377,7 @@ static void fr_plus(int px, int py, int show)
 		x = px + d[i][0];
 		y = py + d[i][1];
 		if (x < 0 || x >= FR_W || y < 0 || y >= FR_H) continue;
-		b = fr_mpix(x, y);
+		b = (int) (u.fr.map[y] >> x) & 1;	/* as drawn */
 		gui_pixel(x, TOP + y, show ? !b : b);
 	}
 }
@@ -385,6 +428,10 @@ static void fr_redraw(void)
 	hint("Arrows c  OK zoom  Back");
 	u.fr.mcol = 0;
 	u.fr.jcol = 0;
+	u.fr.mi = u.fr.ji = 0;
+	memset(&u.fr.me, 0, sizeof u.fr.me);
+	memset(&u.fr.je, 0, sizeof u.fr.je);
+	memset(u.fr.map, 0, sizeof u.fr.map);	/* gui_clear: all white */
 }
 
 static void fr_open(void)
@@ -417,6 +464,8 @@ static void fr_move(int dx, int dy)
 		return;
 	}
 	u.fr.jcol = 0;
+	u.fr.ji = 0;
+	memset(&u.fr.je, 0, sizeof u.fr.je);
 	fr_title();
 }
 
@@ -444,6 +493,7 @@ static void fr_zoom(void)
 
 static int fr_busy(void)
 {
+	if (fr_hil) return u.fr.mi < FR_HN * FR_HN || u.fr.ji < FR_HN * FR_HN;
 	return u.fr.mcol < FR_W || u.fr.jcol < FR_W;
 }
 
@@ -453,8 +503,15 @@ static void fr_work(void)
 	int i;
 
 	fr_plus(u.fr.opx, u.fr.opy, 0);
-	for (i = 0; i < FR_COLS && u.fr.mcol < FR_W; i++) fr_mcolumn(u.fr.mcol++);
-	for (i = 0; i < FR_COLS && u.fr.jcol < FR_W; i++) fr_jcolumn(u.fr.jcol++);
+	if (fr_hil) {			/* as many pixels as FR_COLS columns */
+		fr_hsteps(0, FR_COLS * FR_H);
+		fr_hsteps(1, FR_COLS * FR_H);
+	} else {
+		for (i = 0; i < FR_COLS && u.fr.mcol < FR_W; i++)
+			fr_mcolumn(u.fr.mcol++);
+		for (i = 0; i < FR_COLS && u.fr.jcol < FR_W; i++)
+			fr_jcolumn(u.fr.jcol++);
+	}
 	fr_plus(u.fr.px, u.fr.py, 1);
 	u.fr.opx = u.fr.px;
 	u.fr.opy = u.fr.py;
@@ -466,8 +523,9 @@ static void fr_work(void)
  *===========================================================================*/
 
 #define NTOYS 4
-static const char *const toy[NTOYS] = { "Lorenz attractor", "Logistic map", "Game of life",
-					 "Mandelbrot / Julia" };
+#define NROWS 5		/* the toys and the fractals' dither */
+static const char *const toy[NROWS] = { "Lorenz attractor", "Logistic map", "Game of life",
+					 "Mandelbrot / Julia", "Fractal dither" };
 
 static void menu_draw(int sel)
 {
@@ -475,10 +533,12 @@ static void menu_draw(int sel)
 
 	gui_clear();
 	title("Kaosa", 0);
-	for (i = 0; i < NTOYS; i++) {
-		y = 11 + i * 11;
-		if (i == sel) gui_fill(2, y - 2, GUI_W - 3, y + 8, 1);
+	for (i = 0; i < NROWS; i++) {
+		y = 10 + i * 9;
+		if (i == sel) gui_fill(2, y - 1, GUI_W - 3, y + 7, 1);
 		gui_text(8, y, toy[i], i == sel);
+		if (i == NTOYS)
+			gui_text(GUI_W - 34, y, fr_hil ? "Hilbert" : "Bayer", i == sel);
 	}
 	hint("OK open  Back exit");
 	gui_flush();
@@ -518,8 +578,9 @@ int main(void)
 		}
 		switch (scr) {
 		case S_MENU:
-			if (k == KEY_UP) sel = (sel + NTOYS - 1) % NTOYS;
-			else if (k == KEY_DOWN) sel = (sel + 1) % NTOYS;
+			if (k == KEY_UP) sel = (sel + NROWS - 1) % NROWS;
+			else if (k == KEY_DOWN) sel = (sel + 1) % NROWS;
+			else if (k == KEY_OK && sel == NTOYS) fr_hil ^= 1;
 			else if (k == KEY_OK) {
 				scr = S_LOR + sel;
 				memset(&u, 0, sizeof u);
