@@ -229,7 +229,10 @@ PUBLIC int do_ioctl()
    * superuser only (/etc/rc).  The device is 0660 group subghz, and the
    * kernel does not know the caller's uid, so FS checks it here.  'Q' is
    * the Sub-GHz ioctl group only, so no other device sees this number. */
-  if (m.TTY_REQUEST == SGIOCREGION && !super_user) return(EPERM);
+  if ((m.TTY_REQUEST == SGIOCREGION || m.TTY_REQUEST == SGIOCREGNEW)
+	&& !super_user) return(EPERM);
+  /* #642: keys of an external keyboard, the superuser's blekbd only */
+  if (m.TTY_REQUEST == KBDIOCKEY && !super_user) return(EPERM);
   /* Security review 2026-11-19, H1: DIOCSETP rewrites a driver's idea of
    * where a device begins and how long it is.  On /dev/rom (0644) that
    * let any process read all of RAM, or reset the device with a bus

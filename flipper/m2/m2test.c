@@ -1322,7 +1322,7 @@ static void devpoll_tests(void)
 	struct tms tm;
 	clock_t t0, t1;
 	unsigned char m[4];
-	int b, s, r, st;
+	int b, s, r, st, e;
 	pid_t pid;
 
 	if (isatty(0) && isatty(1)) {
@@ -1368,6 +1368,24 @@ static void devpoll_tests(void)
 		&& m[0] == 0x10 && m[1] == 1,
 				"poll: /dev/buttons wakes on a press");
 	check(pid > 0 && wait(&st) == pid, "poll: button child done");
+	while (read(b, (char *) m, 2) == 2) ;
+	/* #642: an external keyboard's button, root only; one bit a call */
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		r = KBD_BTN | 0x10;
+		setgid(10);
+		setuid(9999);
+		_exit(ioctl(b, KBDIOCKEY, &r) < 0 && errno == EPERM ? 0 : 1);
+	}
+	e = pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	r = KBD_BTN | 0x30;
+	e = e && ioctl(b, KBDIOCKEY, &r) < 0 && errno == EINVAL;
+	r = KBD_BTN | 0x10;
+	e = e && ioctl(b, KBDIOCKEY, &r) == 0
+		&& read(b, (char *) m, 2) == 2 && m[0] == 0x10 && m[1] == 1
+		&& read(b, (char *) m, 2) == 2 && m[0] == 0x10 && m[1] == 0;
+	check(e, "kbd: KBDIOCKEY root only, a press and a release");
 	while (read(b, (char *) m, 2) == 2) ;
 	close(b);
 
@@ -1660,6 +1678,24 @@ static void subghz_tests(void)
 	e = e && ioctl(s, SGIOCREGION, &v) < 0 && errno == EPERM;
 	v = SG_REGION('E', 'U');
 	e = e && ioctl(s, SGIOCREGION, &v) < 0 && errno == EPERM;
+	/* #670: root changes it at run time (travel), others may not */
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		setgid(10);
+		setuid(9999);
+		v = SG_REGION('U', 'S');
+		_exit(ioctl(s, SGIOCREGNEW, &v) < 0 && errno == EPERM ? 0 : 1);
+	}
+	e = e && pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0;
+	v = SG_REGION('X', 'X');
+	e = e && ioctl(s, SGIOCREGNEW, &v) < 0 && errno == EINVAL;
+	v = SG_REGION('D', 'E');
+	e = e && ioctl(s, SGIOCREGNEW, &v) == 0;
+	v = 0;
+	e = e && ioctl(s, SGIOCGREGION, &v) == 0 && v == SG_REGION('D', 'E');
+	v = SG_REGION('P', 'L');
+	e = e && ioctl(s, SGIOCREGNEW, &v) == 0;
 	v = 0;
 	check(e && ioctl(s, SGIOCGREGION, &v) == 0 && v == SG_REGION('P', 'L'),
 		sg.s6);

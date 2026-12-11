@@ -151,6 +151,17 @@ moves like Archive and the settings. One list a screen, OK opens, Back goes up:
   takes a tag answering SAK 00 as the file's Classic type.
 - **Add manually** — a type (*Classic 1K* or *NTAG215*), a UID in hex (4 or 7 bytes; NTAG215
   needs 7) and a name; **Save** writes a blank card of that type with that UID.
+- **Saved → a file → Edit** — changes a saved card on the Flipper, then **Save as copy** writes
+  it as `NAME_e.nfc` next to the others (never over the file you opened); write it with
+  **Write to card** as any saved card. The list has one row per sector (Classic) or per four
+  pages (Ultralight/NTAG, from page 4); OK on a row shows its blocks or pages in hex, and OK on
+  one opens the keyboard (32 hex digits a block, 8 a page; anything else is ignored). Block 0
+  (the UID: use **Add manually**) and the sector trailers (keys and access bits: the Write
+  settings decide about those) are shown, not edited; on NTAG21x the last five pages (locks,
+  configuration, password) are left out. **Text** puts up to 48 ASCII characters into the
+  data blocks from block 1 on a Classic (trailers skipped, the last block padded with spaces;
+  `Kontuz! Galtzagorriak!`), or an NDEF text record on an NTAG; **Link** makes an NDEF URI
+  record on an NTAG, so a link pendant is made without a phone. Back leaves without saving.
 - **Scan services** — which services (applications) an ISO 14443-4 card answers to: a bank
   card, a passport, a transport card, a badge, a phone. See *The service scanner* below.
 

@@ -1131,7 +1131,8 @@ message *m_ptr;
 	return(rs_start(m_ptr, 1));
   }
   switch (m_ptr->TTY_REQUEST) {
-  case SGIOCREGION: case SGIOCGREGION: case SGIOCFAKE: size = sizeof(int); break;
+  case SGIOCREGION: case SGIOCGREGION: case SGIOCREGNEW:
+  case SGIOCFAKE: size = sizeof(int); break;
   case SGIOCLINE: size = sizeof(long); break;
   case SGIOCAIR: size = sizeof(a); break;
   default: return(ENOTTY);
@@ -1144,6 +1145,12 @@ message *m_ptr;
 	if (sg_set(v) == 0) return(EINVAL);	/* no table for it */
 	if (sg_region != 0 && sg_region != (u16_t) v) return(EPERM);
 	sg_region = (u16_t) v;		/* once: until the next boot */
+	return(OK);
+  case SGIOCREGNEW:			/* #670: the superuser travels */
+	phys_copy(user, vir2phys(&v), (phys_bytes) size);
+	if (sg_set(v) == 0) return(EINVAL);
+	if (tx_on && tx_rfid == 2) return(EBUSY);	/* a frame on air */
+	sg_region = (u16_t) v;		/* sg_air_ms kept: stricter */
 	return(OK);
   case SGIOCGREGION:
 	v = sg_region;
@@ -3054,6 +3061,37 @@ message *m_ptr;
 	unlock();
 	return(OK);
   }
+#if !LATTRACE	/* the latency build has no room for it (blekbd says ENOTTY) */
+  if (m_ptr->TTY_REQUEST == KBDIOCKEY) {	/* #642: root's keyboard */
+	int k;
+
+	if (m_ptr->DEVICE != BTN_MINOR) return(ENOTTY);
+	user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, sizeof(int));
+	if (user == 0) return(EFAULT);
+	phys_copy(user, vir2phys(&k), (phys_bytes) sizeof(int));
+	if (!(k & KBD_BTN)) {
+		if (k < 0 || k > 0xFF) return(EINVAL);
+		return(cons_inject(k) == 0 ? OK : EAGAIN);
+	}
+	k &= BTN_ALL;
+	if (k == 0 || (k & (k - 1)) != 0) return(EINVAL);	/* one button */
+	lock();
+	n = (u8_t) (ev_head - ev_tail) <= NEVENTS - 2;
+	if (n) {
+		ev_key[ev_head % NEVENTS] = (u8_t) k;
+		ev_down[ev_head % NEVENTS] = 1;
+		ev_head++;
+		ev_key[ev_head % NEVENTS] = (u8_t) k;
+		ev_down[ev_head % NEVENTS] = 0;
+		ev_head++;
+	}
+	unlock();
+	if (!n) return(EAGAIN);
+	k_input = get_uptime();		/* the backlight, as for a button */
+	if (rd_waiting || (sel_wait & SEL_RD)) interrupt(PRINTER);
+	return(OK);
+  }
+#endif
   if (m_ptr->TTY_REQUEST == FGIOCPREEMPT) return(fg_preempt(m_ptr->PROC_NR));
   if (m_ptr->TTY_REQUEST == FGIOCRELEASE) {
 	if (fg_pre == 0 || FG_SLOT(last_buttons) != m_ptr->PROC_NR)

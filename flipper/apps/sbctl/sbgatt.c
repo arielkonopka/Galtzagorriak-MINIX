@@ -379,3 +379,40 @@ int sbg_pump(struct sbg *g, int ms)
 	}
 	return g->conn != SBG_NOCONN;
 }
+
+/* ---- for other centrals (blekbd, #642) ---- */
+
+int sbg_event(struct sbg *g, int ms)
+{
+	return event(g, ms);
+}
+
+unsigned sbg_ecode(const struct sbg *g)
+{
+	return ecode(g);
+}
+
+void sbg_generic(struct sbg *g)
+{
+	generic(g);
+}
+
+int sbg_find16(struct sbg *g, unsigned uuid, unsigned *vh)
+{
+	unsigned char p[9];
+	int i;
+
+	if (g->conn == SBG_NOCONN) return SBG_FAIL;
+	hdr(g, p);
+	p[2] = 1; p[3] = 0; p[4] = 0xFF; p[5] = 0xFF;
+	p[6] = 1;				/* a 16-bit UUID */
+	p[7] = (unsigned char) uuid;
+	p[8] = (unsigned char) (uuid >> 8);
+	g->vh = 0;
+	if ((i = sbg_cmd(g, 0xFD16, p, 9, (unsigned char *) 0, 0)) != 0)
+		return i < 0 ? i : SBG_FAIL;
+	if ((i = proc(g, 3000)) < 0) return i;
+	if (g->vh == 0) return SBG_FAIL;
+	*vh = g->vh;
+	return 0;
+}
