@@ -100,4 +100,5 @@ gzupdate  18432
 # 2026-12-10 (#358, the dht command for the AM2301: 2374 B): 802048 -> 803584.
 # 2026-12-11 (#670, region at run time): region set +0.1 KB; 803584 -> 804096.
 # 2026-12-11 (#569, NFC Edit): nfc 39680 -> 41984 (local text 41388, +3.1 KB); 804096 -> 807424.
-total      807424
+# 2026-12-11 (#642, blekbd: the BLE keyboard, a base command): +7.4 KB (text 6.5 + data 0.9); 807424 -> 815104.
+total      815104

@@ -78,6 +78,16 @@ int sbg_subscribe(struct sbg *g, unsigned vh);
  * g->notify.  1 when the link is still up, 0 when it has ended. */
 int sbg_pump(struct sbg *g, int ms);
 
+/* For other centrals (blekbd, #642): one event into g->pk (its length, 0
+ * when none came within ms, or SBG_FAIL / SBG_CANCEL); the stack's own
+ * code of a vendor event (0 for another); the common handling of an event
+ * nobody else wanted (a disconnection, a notification). */
+int sbg_event(struct sbg *g, int ms);
+unsigned sbg_ecode(const struct sbg *g);
+void sbg_generic(struct sbg *g);
+/* The characteristic with this 16-bit UUID: its value handle in *vh. */
+int sbg_find16(struct sbg *g, unsigned uuid, unsigned *vh);
+
 /* Parsing, pure (tests): an LE advertising report event into d; 1 when it
  * names an S&B device, else 0. */
 int sbg_adv(const unsigned char *pk, int len, struct sbg_dev *d);

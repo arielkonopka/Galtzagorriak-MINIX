@@ -162,6 +162,33 @@ int irq;
 }
 
 
+#if !LATTRACE
+/*===========================================================================*
+ *				cons_inject				     *
+ *===========================================================================*/
+PUBLIC int cons_inject(c)
+int c;
+{
+/* #642: a character of an external keyboard (KBDIOCKEY), into the input
+ * ring as the UART's are; 0, or -1 when the ring is full. */
+  int r = -1;
+
+  lock();
+  if (ihead - itail < CONS_IN_BYTES) {
+	ibuf[ihead % CONS_IN_BYTES] = (char) c;
+	ihead++;
+	r = 0;
+  }
+  unlock();
+  if (r == 0) {
+	tty_table[0].tty_events = 1;
+	force_timeout();
+  }
+  return(r);
+}
+#endif
+
+
 /*===========================================================================*
  *				cons_read				     *
  *===========================================================================*/

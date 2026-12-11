@@ -313,6 +313,7 @@ _PROTOTYPE( void flipdev_adc_poll, (void)				);
 _PROTOTYPE( void flipdev_led_tick, (void)				);
 _PROTOTYPE( void flipdev_xit, (int proc_nr)				);
 _PROTOTYPE( void flipdev_cons_act, (void)				);
+_PROTOTYPE( int cons_inject, (int c)					);
 _PROTOTYPE( void flipdev_charge, (int r)				);
 _PROTOTYPE( int flipdev_charge_due, (void)				);
 _PROTOTYPE( void flipdev_pulse_poll, (void)				);

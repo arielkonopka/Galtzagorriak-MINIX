@@ -25,5 +25,15 @@
  * bytes (redraw, read again).  The alert restores the screen's picture. */
 #define FGIOCPREEMPT	_IO('F', 3)
 #define FGIOCRELEASE	_IO('F', 4)
+/* #642: a key from an external keyboard (the BLE keyboard's blekbd), on
+ * /dev/buttons, superuser only (FS checks the uid).  The int is either a
+ * character (0..255) for the console's input, as if typed on the USB
+ * terminal, or KBD_BTN | a BTN_* bit (hal.h): a press and a release of
+ * that button, for the launcher and every app (arrows = D-pad, Enter =
+ * OK, Esc = Back).  EAGAIN when the console's or the buttons' queue is
+ * full.  No state in the kernel: the link, the bond and the layout are
+ * blekbd's. */
+#define KBDIOCKEY	_IOW('F', 5, int)
+#define KBD_BTN		0x100
 
 #endif /* _MINIX_FG_H */
