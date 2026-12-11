@@ -7,7 +7,7 @@ that brings them.
 1. [Installation](install.md): building, the SD card, flashing, first boot, updating, recovery
    and going back to the stock firmware, known limitations.
 2. [Power and battery](power.md): reading the battery current and the idle draw.
-3. [Hardware devices](devices.md): the `/dev` files for the Flipper's hardware (iButton, header pin voltages, the AM2301 temperature and humidity sensor `dht`).
+3. [Hardware devices](devices.md): the `/dev` files for the Flipper's hardware (iButton, header pin voltages, the AM2301 temperature and humidity sensor `dht`, the DS18B20 thermometer `owtemp`).
 4. [Buttons and gestures](buttons.md): holding two buttons to force the backlight off or on (planned).
 5. [The SD card](sdcard.md): power loss, the boot-time check and pulling the card out (planned).
 6. [Swap](swap.md): idle programs on the SD card (`swap=plain`), what is never swapped, `free -v`.

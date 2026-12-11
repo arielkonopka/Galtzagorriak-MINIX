@@ -147,6 +147,40 @@ The sensor draws about 50 µA from pin 9 while idle, a few percent of what the F
 asleep; leave it unplugged for battery measurements that are compared with older ones. The
 night test records it next to the battery and the clock: `tools/nightpower.py --ambient-cmd dht`.
 
+## A 1-Wire thermometer: the DS18B20 (`owtemp`)
+
+A DS18B20 (also its older relatives DS18S20 and DS1822) is a thermometer on the 1-Wire bus,
+often sold sealed in a thin metal tube on a cable. It shares the line of the iButton contacts:
+
+| Wire | Header pin |
+|---|---|
+| red (power) | 9 (3.3 V) |
+| black (ground) | 8, 11 or 18 (GND) |
+| yellow (data) | 17 (1-Wire) |
+
+The Flipper's 1-Wire line has its own pull-up; nothing else is needed. Then:
+
+```
+owtemp
+temp=21.12
+```
+
+Degrees Celsius to a sixteenth of a degree (the DS18S20 to about a sixteenth through its
+count register), one line, exit 0; `owtemp: no answer` and exit 1 when nothing answers on the
+line. A read takes about a second (the 12-bit conversion takes 750 ms). `-v` also prints the
+part's ROM (family code 28 for a DS18B20, 10 for a DS18S20, 22 for a DS1822) and its
+scratchpad. Only one part may be on the line: `owtemp` addresses it with SKIP ROM and refuses
+a ROM with a bad checksum, which is what two parts answering together give. Do not touch an
+iButton key to the contacts while a thermometer is connected.
+
+All 1-Wire timing is the kernel's (`IBIOCRUN` on `/dev/ibutton`, `<minix/ibutton.h>`), so
+`owtemp` needs the rights of the iButton apps (root or the `gui` group). Like `dht`, it prints
+the line `tools/nightpower.py --ambient-cmd owtemp` reads.
+
+On the user's Flipper a DS18B20 and the AM2301 lying side by side read 0.1 to 0.35 °C apart
+once both had settled (about 15 minutes after they were handled); the DS18B20 in its metal
+tube follows a change sooner.
+
 ## Sub-GHz radio, listening only (`/dev/subghz`)
 
 The Sub-GHz chip (CC1101) can listen on one frequency and report the signal strength there. It
