@@ -35,6 +35,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -44,6 +45,13 @@
 #define BURST_S		8	/* the scan, seconds */
 #define PERIOD_MS	65000UL	/* from one burst's start to the next */
 #define FIND_S		3	/* a burst while finding */
+#ifndef BEEP_MS			/* the host test (tests/tagcan) sets both */
+#define BEEP_MS		30000UL	/* a beep child longer than this is ended
+				 * (ble beep itself gives up within ~25 s) */
+#endif
+#ifndef BLE_PATH
+#define BLE_PATH	"/bin/ble"
+#endif
 
 #define W_NONE		0	/* what the radio child does */
 #define W_SCAN		1
@@ -68,13 +76,17 @@ static struct {
 	signed char frssi;
 	pid_t child;
 	unsigned long next;	/* ms: the next watching burst */
+	unsigned long dead;	/* ms: the beep child is ended then */
 	uint32_t selid;		/* the tag of the tag window */
 	uint8_t sel_addr[6];	/* ... its address and type, for find/beep */
 	uint8_t sel_atype;
 } s;
 
 static const char *note;	/* the last line, when there is one */
-static unsigned char pb[3 + 255];	/* the H4 packet being read */
+static const char nobeep[] = "No beep:";
+static char why[36];		/* ... and why, after nobeep */
+static unsigned char pb[3 + 255];	/* the H4 packet being read (a beep:
+				 * ble's message on its stderr) */
 static int pl;
 
 static unsigned long now_ms(void)
@@ -102,36 +114,36 @@ static void cat(char *d, const char *a)
 /*===========================================================================*
  *				The radio				     *
  *===========================================================================*/
-/* `ble ...` as a child; with pipe the child's stdout is the scan's pipe.
- * 0, or -1. */
-static int spawn(int pipe_out, char **argv)
+/* `ble ...` as a child, its fd 'to' (1: a scan's HCI events, 2: a beep's
+ * message) the pipe read here; the pipe's end is the child's end, so a
+ * beep is watched as a scan is (#676: no WNOHANG polling).  0, or -1. */
+static int spawn(int to, char **argv)
 {
-	static const char p1[] = "/bin/ble", p2[] = "/usr/bin/ble";
+	static const char p1[] = BLE_PATH, p2[] = "/usr/bin/ble";
 	int pf[2], fd;
 	pid_t pid;
 
-	if (pipe_out && pipe(pf) < 0) return -1;
+	if (pipe(pf) < 0) return -1;
 	if ((pid = fork()) < 0) {
-		if (pipe_out) { close(pf[0]); close(pf[1]); }
+		close(pf[0]);
+		close(pf[1]);
 		return -1;
 	}
 	if (pid == 0) {
-		if (pipe_out) dup2(pf[1], 1);
 		if ((fd = open("/dev/null", O_RDWR)) >= 0) {
 			dup2(fd, 0);
+			dup2(fd, 1);
 			dup2(fd, 2);
-			if (!pipe_out) dup2(fd, 1);
 		}
+		dup2(pf[1], to);
 		for (fd = 3; fd < 20; fd++) close(fd);
 		execv(p1, argv);
 		execv(p2, argv);
 		_exit(127);
 	}
 	s.child = pid;
-	if (pipe_out) {
-		close(pf[1]);
-		s.fd = (signed char) pf[0];
-	}
+	close(pf[1]);
+	s.fd = (signed char) pf[0];
 	pl = 0;
 	return 0;
 }
@@ -169,12 +181,14 @@ static void launch(int what)
 		argv[2] = num(secs, what == W_FIND ? FIND_S : BURST_S);
 		argv[3] = NULL;
 	}
-	if (spawn(what != W_BEEP, argv) < 0) {
+	if (spawn(what == W_BEEP ? 2 : 1, argv) < 0) {
 		note = "Cannot start ble";
 		s.finding = 0;
 		return;
 	}
 	s.what = (char) what;
+	s.dead = now_ms() + BEEP_MS;
+	why[0] = 0;
 	note = what == W_BEEP ? "Beeping..." : NULL;
 }
 
@@ -197,6 +211,21 @@ static void notify(const char *text)
 
 static void feed(const unsigned char *b, int n)
 {
+	if (s.what == W_BEEP) {		/* "ble: REASON\n": keep REASON */
+		while (n-- > 0) {
+			if (*b == '\n') {
+				if (pl > 5) {
+					if (pl - 5 >= (int) sizeof why)
+						pl = 5 + sizeof why - 1;
+					memcpy(why, pb + 5, pl - 5);
+					why[pl - 5] = 0;
+				}
+				pl = 0;
+			} else if (pl < (int) sizeof pb) pb[pl++] = *b;
+			b++;
+		}
+		return;
+	}
 	while (n-- > 0) {
 		if (pl == 0 && *b != 0x04) { b++; continue; }
 		pb[pl++] = *b++;
@@ -225,7 +254,12 @@ static void finished(int st)
 	unsigned long t = now_ms();
 
 	if (s.what == W_BEEP) {
-		note = ok ? "Beeped" : "No beep: not a finder?";
+		note = ok ? "Beeped" : nobeep;
+		if (ok) why[0] = 0;
+		else if (WIFEXITED(st) && WEXITSTATUS(st) == 127)
+			strcpy(why, "cannot start ble");
+		else if (!WIFEXITED(st)) strcpy(why, "no answer in time");
+		else if (why[0] == 0) strcpy(why, "not a finder?");
 		return;
 	}
 	if (!ok && bs.n == 0) {
@@ -272,17 +306,12 @@ static void pump(void)
 	redraw();
 }
 
-/* The beep child, no pipe: has it ended? */
-static void reap(void)
+/* A beep child past its time: it is ended (its pipe then ends, and pump
+ * reaps it), so "Beeping..." never stays up. */
+static void overdue(void)
 {
-	int st;
-
-	if (s.child != 0 && s.fd < 0 && waitpid(s.child, &st, WNOHANG) == s.child) {
-		s.child = 0;
-		finished(st);
-		s.what = W_NONE;
-		redraw();
-	}
+	if (s.what == W_BEEP && s.child != 0 && now_ms() >= s.dead)
+		(void) kill(s.child, SIGKILL);
 }
 
 /*===========================================================================*
@@ -336,6 +365,7 @@ static void w_main(void)
 	}
 	if (n == 0) gm_line("No tags heard yet");
 	if (note != NULL) gm_line(note);
+	if (note == nobeep) gm_line(why);
 	else if (s.what == W_SCAN) gm_line("Scanning...");
 	else gm_line(s.watching ? "Watching" : "Not watching");
 	if (s.watching) gm_line("Watching uses battery");
@@ -383,6 +413,7 @@ static void w_tag(void)
 	}
 	if (tw_rotates(t->kind)) gm_line("Address changes: Find may lose it");
 	if (note != NULL) gm_line(note);
+	if (note == nobeep) gm_line(why);
 	if (gm_show() < 0) _exit(0);
 }
 
@@ -451,6 +482,7 @@ static void ok(const char *win, const char *k)
 		} else if (strcmp(k, "beep") == 0) {
 			s.pend = W_BEEP;
 			note = "Beeping...";
+			why[0] = 0;
 		}
 	}
 	redraw();
@@ -495,11 +527,13 @@ int main(int argc, char **argv)
 				p[1].events = POLLIN;
 				n = 2;
 			}
-			/* idle: sleep until the next burst; a beep child has
-			 * no pipe, so look at it every 300 ms */
+			/* idle: sleep until the next burst, or the beep's
+			 * time is up */
 			wait = (unsigned long) -1;
-			if (s.child != 0 && s.fd < 0) wait = 300;
-			else if (s.what == W_NONE && s.watching) {
+			if (s.what == W_BEEP) {
+				t = now_ms();
+				wait = t >= s.dead ? 0 : s.dead - t;
+			} else if (s.what == W_NONE && s.watching) {
 				t = now_ms();
 				wait = t >= s.next ? 0 : s.next - t;
 			}
@@ -507,7 +541,7 @@ int main(int argc, char **argv)
 			n = poll(p, (unsigned) n, wait == (unsigned long) -1 ? -1 : (int) wait);
 			if (n > 0 && s.fd >= 0 && (p[1].revents & (POLLIN | POLLHUP)))
 				pump();
-			reap();
+			overdue();
 			if (n <= 0 || !(p[0].revents & POLLIN)) continue;
 		}
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {

@@ -1712,7 +1712,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.4.tar 
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.0.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1793,9 +1793,9 @@ $(PKGDIR)/u2f_1.0.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
 	   /usr/bin/u2f=$(MB)/bin/u2f
 # Tag canary (issue #507): the app as the user tagcan (group ble, which
 # alone may open /dev/ble besides root); it needs the `ble` command of base.
-$(PKGDIR)/tagcan_1.0.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst \
+$(PKGDIR)/tagcan_1.1.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst \
 		rootfs/tagcan.prerm
-	python3 -I tools/mkpkg.py -n tagcan -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n tagcan -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @ble \
 	   --postinst rootfs/tagcan.postinst --prerm rootfs/tagcan.prerm \
 	   -D "Tag canary: trackers around you, the ones that follow you (window app)" \
@@ -1884,7 +1884,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.72
+BASE_VER := 7.73
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
