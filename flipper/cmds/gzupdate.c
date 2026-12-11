@@ -118,6 +118,20 @@ static void show(int fd)
 	printf("OK install  Back later\n");
 }
 
+/* The rainbow on the LED while an update installs (the user, #358 day):
+ * from the OK until the restart, and again while finish installs the
+ * packages at the first start, until /etc/rc ends the boot screen's light.
+ * "off" when apply gives up: the LED goes back to the charging light.
+ * No LED (QEMU): nothing. */
+static void led(const char *pat)
+{
+	int fd;
+
+	if ((fd = open("/dev/led", O_WRONLY)) < 0) return;
+	(void) write(fd, pat, strlen(pat));
+	close(fd);
+}
+
 /* The epoch that was installed but did not start: never offered again. */
 #define FAILED	"/usr/.gzupdate/failed"
 
@@ -549,9 +563,11 @@ static int apply(const char *path, int yes, int restart, long epoch,
 			return 1;
 		}
 	}
+	led("rainbow\n");
 	/* 1: swap off; nothing on it must survive a restart (S.1). */
 	if (mmcall(MI_SWAPON, 0, SW_OFF, NULL) < 0 && errno != EINVAL) {
 		close(fd);
+		led("off\n");
 		return fail("cannot turn swap off", NULL);
 	}
 	printf("gzupdate: staging\n");
@@ -581,6 +597,7 @@ static int apply(const char *path, int yes, int restart, long epoch,
 	return 0;
 out:
 	close(fd);
+	led("off\n");
 	return r;
 }
 
@@ -855,6 +872,7 @@ static int finish(void)
 	if (access(path1, F_OK) != 0 && access(path2, F_OK) != 0) return 0;
 	printf("gzupdate: finishing the update to epoch %ld\n",
 	       (long) GZ_EPOCH);
+	led("rainbow\n");	/* until rc ends the boot screen's light */
 	(void) pkgs(CUR, NULL);		/* before the trees go: a cut runs it again */
 	sprintf(path1, TOPDIR "/%ld", (long) GZ_EPOCH);	/* again: pkgs()   */
 	sprintf(path2, USRDIR "/%ld", (long) GZ_EPOCH);	/* uses the buffers */
