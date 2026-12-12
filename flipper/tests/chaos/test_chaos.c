@@ -229,9 +229,177 @@ static void fractal(void)
 	}
 }
 
+/* #675: the Hilbert curve visits each pixel of the square once, a step
+ * at a time; Riemersma's dither keeps the grey level on average. */
+static void hilbert(void)
+{
+	static unsigned char seen[FR_HN * FR_HN];
+	int d, x, y, px = 0, py = 0, ok = 1, lev, b, n;
+	FrErr h;
+
+	for (d = 0; d < FR_HN * FR_HN; d++) {
+		fr_hilbert(d, &x, &y);
+		if (x < 0 || x >= FR_HN || y < 0 || y >= FR_HN || seen[y * FR_HN + x]++)
+			ok = 0;
+		if (d > 0 && abs(x - px) + abs(y - py) != 1) ok = 0;
+		px = x;
+		py = y;
+	}
+	CHECK(ok);				/* 4096 points, each once, neighbours */
+	fr_hilbert(0, &x, &y);
+	CHECK(x == 0 && y == 0);
+	for (lev = 0; lev <= 16; lev++) {
+		memset(&h, 0, sizeof h);
+		for (b = 0, n = 0; n < 4096; n++) b += fr_rdither(&h, lev);
+		/* black share within 1/30 of lev/16; 1 and 15 not lost */
+		CHECK(abs(b * 16 - lev * 4096) <= 4096 * 16 / 30);
+		CHECK((lev == 0) == (b == 0) && (lev == 16) == (b == 4096));
+	}
+	memset(&h, 0, sizeof h);
+	for (b = 0, n = 0; n < 1000; n++) b += fr_rdither(&h, 0);
+	CHECK(b == 0);				/* white stays white */
+	memset(&h, 0, sizeof h);
+	for (b = 0, n = 0; n < 1000; n++) b += fr_rdither(&h, 16);
+	CHECK(b == 1000);			/* black stays black */
+
+	/* Floyd-Steinberg by columns: a 64 x 48 picture keeps each level's
+	 * share; no int16 overflow on a checkerboard of 0 and 16 */
+	for (lev = 0; lev <= 16; lev++) {
+		static FrFs f;
+
+		memset(&f, 0, sizeof f);
+		for (b = 0, x = 0; x < FR_W; x++)
+			for (y = 0; y < FR_H; y++) b += fr_fsdither(&f, lev, y);
+		CHECK(abs(b * 16 - lev * FR_W * FR_H) <= FR_W * FR_H * 16 / 30);
+		CHECK((lev == 0) == (b == 0) && (lev == 16) == (b == FR_W * FR_H));
+	}
+	{
+		static FrFs f;
+		int lo = 0, hi = 0;
+
+		memset(&f, 0, sizeof f);
+		for (x = 0; x < FR_W; x++)
+			for (y = 0; y < FR_H; y++) {
+				(void) fr_fsdither(&f, ((x ^ y) & 1) * 16, y);
+				for (n = 0; n < FR_H; n++) {
+					if (f.e[n] < lo) lo = f.e[n];
+					if (f.e[n] > hi) hi = f.e[n];
+				}
+			}
+		CHECK(lo > -512 && hi < 512);
+	}
+}
+
+static uint32_t trng = 12345;
+static uint16_t r16(void)
+{
+	trng = trng * 1103515245u + 12345u;
+	return (uint16_t) (trng >> 16);
+}
+
+#define NEAR(v, w) (abs((int) (v) - (int) (w)) < 200)
+
+/* IFS maps from their knobs; the chaos game stays on the attractor. */
+static void ifs(void)
+{
+	IfsPar p[IFS_MAX];
+	IfsMap m[IFS_MAX];
+	IfsPar id = { 60, 20, 0, 0, 0, 0, 0 };
+	int32_t x = 0, y = 0;
+	int n, i, k, hole = 0, out = 0, c0 = 0, c1 = 0, c2 = 0, cnt[IFS_MAX] = { 0 };
+
+	ifs_make(&id, &m[0]);
+	CHECK(NEAR(m[0].a, IFS_ONE) && NEAR(m[0].d, IFS_ONE) && NEAR(m[0].b, 0) && NEAR(m[0].c, 0));
+	id.rot = 6;					/* 90 degrees */
+	ifs_make(&id, &m[0]);
+	CHECK(NEAR(m[0].a, 0) && NEAR(m[0].b, -IFS_ONE) && NEAR(m[0].c, IFS_ONE) && NEAR(m[0].d, 0));
+	id.rot = 0; id.mir = 1;
+	ifs_make(&id, &m[0]);
+	CHECK(NEAR(m[0].a, -IFS_ONE) && NEAR(m[0].d, IFS_ONE));
+	id.mir = 0; id.q = 10; id.k = 10;		/* squeeze 0.5, shear 1 */
+	ifs_make(&id, &m[0]);
+	CHECK(NEAR(m[0].d, IFS_ONE / 2) && NEAR(m[0].b, IFS_ONE / 2));
+
+	/* Sierpinski: inside the unit square, never in the middle hole,
+	 * near all three corners */
+	n = ifs_preset(0, p);
+	CHECK(n == 3);
+	for (i = 0; i < n; i++) ifs_make(&p[i], &m[i]);
+	for (i = 0; i < 20000; i++) {
+		k = ifs_pick(m, n, r16());
+		cnt[k]++;
+		ifs_apply(&m[k], &x, &y);
+		if (i < 20) continue;
+		if (x < -300 || x > IFS_ONE + 300 || y < -300 || y > IFS_ONE + 300) out++;
+		if (abs(x - IFS_ONE / 2) < IFS_ONE / 16 && abs(y - IFS_ONE * 3 / 10) < IFS_ONE / 16) hole++;
+		if (x < IFS_ONE / 20 && y < IFS_ONE / 20) c0++;
+		if (x > IFS_ONE * 19 / 20 && y < IFS_ONE / 20) c1++;
+		if (abs(x - IFS_ONE / 2) < IFS_ONE / 20 && y > IFS_ONE * 19 / 20) c2++;
+	}
+	CHECK(out == 0 && hole == 0);
+	CHECK(c0 > 50 && c1 > 50 && c2 > 50);
+	CHECK(cnt[0] > 6000 && cnt[1] > 6000 && cnt[2] > 6000);	/* equal maps: a third each */
+
+	/* Koch curve: between its ends, under the bump's tip */
+	n = ifs_preset(1, p);
+	CHECK(n == 4 && strcmp(ifs_preset_name(1), "Koch") == 0);
+	for (i = 0; i < n; i++) ifs_make(&p[i], &m[i]);
+	for (out = 0, i = 0; i < 20000; i++) {
+		ifs_apply(&m[ifs_pick(m, n, r16())], &x, &y);
+		if (i < 20) continue;
+		if (x < -600 || x > IFS_ONE + 600 || y < -600 || y > IFS_ONE * 3 / 10) out++;
+	}
+	CHECK(out == 0);
+
+	/* the dragon stays bounded; a map that grows starts over, no overflow */
+	n = ifs_preset(2, p);
+	for (i = 0; i < n; i++) ifs_make(&p[i], &m[i]);
+	for (out = 0, i = 0; i < 20000; i++) {
+		ifs_apply(&m[ifs_pick(m, n, r16())], &x, &y);
+		if (abs(x) > 2 * IFS_ONE || abs(y) > 2 * IFS_ONE) out++;
+	}
+	CHECK(out == 0);
+	id.s = 120; id.q = 20; id.k = 0;		/* twice as big */
+	ifs_make(&id, &m[0]);
+	for (out = 0, i = 0; i < 100; i++) {
+		ifs_apply(&m[0], &x, &y);
+		if (abs(x) > 8 * IFS_ONE || abs(y) > 8 * IFS_ONE) out++;
+	}
+	CHECK(out == 0);
+}
+
+/* The Koch snowflake by substitution: closed, 3 * 4^level segments,
+ * the bumps outward (the area grows by a third at level 1). */
+static void koch(void)
+{
+	static const int vx[6] = { 2, 1, -1, -2, -1, 1 }, vy[6] = { 0, 1, 1, 0, -1, -1 };
+	int lev, d;
+	long i, n, sx, sy, area, a0 = 0;
+
+	CHECK(koch_dir(0, 0) == 0 && koch_dir(0, 1) == 4 && koch_dir(0, 2) == 2);
+	CHECK(koch_dir(1, 0) == 0 && koch_dir(1, 1) == 1 && koch_dir(1, 2) == 5 && koch_dir(1, 3) == 0);
+	for (lev = 0; lev <= KOCH_MAXLEV; lev++) {
+		n = 3L << (2 * lev);
+		sx = sy = area = 0;
+		for (i = 0; i < n; i++) {
+			d = koch_dir(lev, i);
+			/* the shoelace on the half-lattice (x in halves) */
+			area += sx * vy[d] - sy * vx[d];
+			sx += vx[d];
+			sy += vy[d];
+		}
+		CHECK(sx == 0 && sy == 0);
+		if (lev == 0) a0 = labs(area);
+		if (lev == 1) CHECK(labs(area) == a0 * 12);	/* x9 for the 1/3 steps, x4/3 */
+	}
+}
+
 int main(void)
 {
 	fractal();
+	hilbert();
+	ifs();
+	koch();
 	lorenz();
 	logistic();
 	life();

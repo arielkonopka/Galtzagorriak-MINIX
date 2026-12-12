@@ -90,4 +90,65 @@ int fr_level(int n, int maxit);
  * cells of every 4x4 tile are black. */
 int fr_dither(int lev, int x, int y);
 
+/* The other dither (#675, Riemersma): the pixels are visited along a
+ * Hilbert curve and each pixel's error (its level minus the black or white
+ * it got) is carried to the next ones, weighted, newest most, over the
+ * last FR_RQ pixels.  fr_hilbert gives the d-th point (0..4095) of the
+ * curve that fills a 64 x 64 square; on the 64 x 48 maps the points below
+ * row 47 are skipped.  fr_rdither: 1 when the next pixel is black. */
+#define FR_HN		64		/* the curve's square */
+#define FR_RQ		16		/* the error history */
+typedef struct { int8_t e[FR_RQ]; } FrErr;	/* zeroed: a new picture */
+void fr_hilbert(int d, int *x, int *y);
+int fr_rdither(FrErr *h, int lev);
+
+/* The third (#675, for comparison): Floyd-Steinberg, the pictures being
+ * drawn a column at a time, so turned on its side: 7/16 of a pixel's error
+ * to the one below, 3, 5 and 1 sixteenths to the next column's pixels
+ * above, beside and below.  One column's carried errors (units: a
+ * sixteenth of a level) and two scalars; zeroed: a new picture.  y runs
+ * 0..FR_H-1 within each column. */
+typedef struct { int16_t e[FR_H]; int16_t down, carry; } FrFs;
+int fr_fsdither(FrFs *f, int lev, int y);
+
+/*---------------------------------------------------------------------------*
+ * IFS (iterated function systems): up to IFS_MAX affine maps of the plane,
+ * each p -> M p + t; the attractor is drawn by the chaos game (start
+ * anywhere, apply a map chosen at random, plot; again).  A map is given by
+ * what a person turns (IfsPar), in steps: scale s (sixtieths: 20 = 1/3),
+ * squeeze q (the y scale over the x scale, x0.05), shear k (x along y,
+ * x0.1), rotation (x15 degrees), mirror (x -> -x first), move tx, ty
+ * (sixtieths).  M = R(rot)
+ * [s, k s q; 0, s q] (mirror: its first column negated).  Numbers Q16;
+ * the plane's useful part is [0,1] x [0,1], y up.
+ *---------------------------------------------------------------------------*/
+#define IFS_MAX		4
+#define IFS_ONE		65536
+#define IFS_PRESETS	3	/* Sierpinski, Koch curve, dragon */
+
+typedef struct { int8_t s, q, k, rot, mir, tx, ty; } IfsPar;
+typedef struct { int32_t a, b, c, d, e, f; } IfsMap;	/* x' = a x + b y + e */
+
+void ifs_make(const IfsPar *p, IfsMap *m);
+/* p -> m(p); a point that runs off (|x| or |y| > 8) starts again at 0. */
+void ifs_apply(const IfsMap *m, int32_t *x, int32_t *y);
+/* Which map, for a random r (0..65535): weighted by the area it keeps
+ * (|det M|, at least 1/64 of the largest), so a small map gets few points
+ * and the picture fills evenly. */
+int ifs_pick(const IfsMap *m, int n, uint16_t r);
+/* Preset k: the maps' parameters into p, their number returned. */
+int ifs_preset(int k, IfsPar *p);
+const char *ifs_preset_name(int k);
+
+/*---------------------------------------------------------------------------*
+ * The Koch snowflake by substitution: every segment becomes four (forward,
+ * left 60, forward, right 120, forward, left 60, forward), level times, on
+ * the three sides of a triangle.  Segment i (0 .. 3 * 4^level - 1) points
+ * in direction koch_dir(level, i), in 60 degree steps (0 = east, 1 = 60
+ * degrees anticlockwise ...); all have length side / 3^level, so the
+ * curve is drawn by walking.
+ *---------------------------------------------------------------------------*/
+#define KOCH_MAXLEV	5
+int koch_dir(int level, long i);
+
 #endif /* CHAOS_CORE_H */
