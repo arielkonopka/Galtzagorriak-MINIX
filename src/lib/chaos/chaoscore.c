@@ -294,3 +294,118 @@ int fr_fsdither(FrFs *f, int lev, int y)
 	f->carry = (int16_t) (err / 16);
 	return out != 0;
 }
+
+/* cos of 0, 15, ..., 90 degrees, Q16 */
+static const int32_t cos15[7] = { 65536, 63303, 56756, 46341, 32768, 16962, 0 };
+
+static int32_t ifs_cos(int r)		/* r: 15 degree steps */
+{
+	r %= 24;
+	if (r < 0) r += 24;
+	if (r <= 6) return cos15[r];
+	if (r <= 12) return -cos15[12 - r];
+	if (r <= 18) return -cos15[r - 12];
+	return cos15[24 - r];
+}
+
+static int32_t q16mul(int32_t a, int32_t b)
+{
+	return (int32_t) (((int64_t) a * b) >> 16);
+}
+
+void ifs_make(const IfsPar *p, IfsMap *m)
+{
+	int32_t sx = (int32_t) p->s * IFS_ONE / 60;
+	int32_t sy = q16mul(sx, (int32_t) p->q * (IFS_ONE / 20));
+	int32_t sh = q16mul((int32_t) p->k * (IFS_ONE / 10), sy);
+	int32_t c = ifs_cos(p->rot), sn = ifs_cos(p->rot - 6);	/* sin */
+	int32_t a0 = p->mir ? -sx : sx, b0 = sh, c0 = 0, d0 = sy;
+
+	/* R = [c, -sn; sn, c] times [a0, b0; c0, d0] */
+	m->a = q16mul(c, a0) - q16mul(sn, c0);
+	m->b = q16mul(c, b0) - q16mul(sn, d0);
+	m->c = q16mul(sn, a0) + q16mul(c, c0);
+	m->d = q16mul(sn, b0) + q16mul(c, d0);
+	m->e = (int32_t) p->tx * IFS_ONE / 60;
+	m->f = (int32_t) p->ty * IFS_ONE / 60;
+}
+
+void ifs_apply(const IfsMap *m, int32_t *x, int32_t *y)
+{
+	int32_t nx = q16mul(m->a, *x) + q16mul(m->b, *y) + m->e;
+	int32_t ny = q16mul(m->c, *x) + q16mul(m->d, *y) + m->f;
+
+	if (nx > 8 * IFS_ONE || nx < -8 * IFS_ONE
+	    || ny > 8 * IFS_ONE || ny < -8 * IFS_ONE)
+		nx = ny = 0;
+	*x = nx;
+	*y = ny;
+}
+
+static int32_t ifs_det(const IfsMap *m)
+{
+	int32_t d = q16mul(m->a, m->d) - q16mul(m->b, m->c);
+
+	return d < 0 ? -d : d;
+}
+
+int ifs_pick(const IfsMap *m, int n, uint16_t r)
+{
+	int32_t w[IFS_MAX], big = 0, sum = 0, t;
+	int i;
+
+	for (i = 0; i < n; i++) {
+		w[i] = ifs_det(&m[i]);
+		if (w[i] > big) big = w[i];
+	}
+	for (i = 0; i < n; i++) {
+		if (w[i] < big / 64 + 1) w[i] = big / 64 + 1;
+		sum += w[i];
+	}
+	t = (int32_t) (((int64_t) r * sum) >> 16);
+	for (i = 0; i < n - 1; i++) {
+		if (t < w[i]) return i;
+		t -= w[i];
+	}
+	return n - 1;
+}
+
+/* s q k rot mir tx ty (s, tx, ty in sixtieths) */
+static const IfsPar ifs_pre[] = {
+	/* Sierpinski: one half-size copy on top, two under it */
+	{ 30, 20, 0, 0, 0, 15, 30 }, { 30, 20, 0, 0, 0, 0, 0 },
+	{ 30, 20, 0, 0, 0, 30, 0 },
+	/* Koch curve from (0,0) to (1,0): four thirds, the middle two turned
+	 * by +60 and -60 degrees (0.283 for sqrt(3)/6) */
+	{ 20, 20, 0, 0, 0, 0, 0 }, { 20, 20, 0, 4, 0, 20, 0 },
+	{ 20, 20, 0, -4, 0, 30, 17 }, { 20, 20, 0, 0, 0, 40, 0 },
+	/* Heighway's dragon: z -> (1+i)/2 z and z -> 1 - (1-i)/2 z */
+	{ 42, 20, 0, 3, 0, 0, 0 }, { 42, 20, 0, 9, 0, 60, 0 },
+};
+static const uint8_t ifs_first[IFS_PRESETS + 1] = { 0, 3, 7, 9 };
+static const char *const ifs_names[IFS_PRESETS] = { "Sierpinski", "Koch", "Dragon" };
+
+int ifs_preset(int k, IfsPar *p)
+{
+	int i, n;
+
+	if (k < 0 || k >= IFS_PRESETS) k = 0;
+	n = ifs_first[k + 1] - ifs_first[k];
+	for (i = 0; i < n; i++) p[i] = ifs_pre[ifs_first[k] + i];
+	return n;
+}
+
+const char *ifs_preset_name(int k)
+{
+	return ifs_names[k < 0 || k >= IFS_PRESETS ? 0 : k];
+}
+
+int koch_dir(int level, long i)
+{
+	static const signed char turn[4] = { 0, 1, -1, 0 };
+	int d = -2 * (int) (i >> (2 * level));	/* the side: 0, -120, -240 */
+
+	for (; level > 0; level--, i >>= 2) d += turn[i & 3];
+	d %= 6;
+	return d < 0 ? d + 6 : d;
+}

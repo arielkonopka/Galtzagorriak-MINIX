@@ -56,7 +56,7 @@ shared sprite library below, and the app (`leizeaui`) only draws and reads the b
 
 ## Kaosa
 
-**Kaosa** (Basque for "chaos") is four toys of nonlinear mathematics in one program, in the `Games/`
+**Kaosa** (Basque for "chaos") is six toys of nonlinear mathematics in one program, in the `Games/`
 folder. Its menu lists them (**Up/Down**, **OK** opens, **Back** goes back to the menu, and out of the
 menu). Nothing is saved; they share about 0.7 KB of memory besides the 1 KB frame buffer, and run one
 at a time. The menu's last row, **Dither**, is not a toy: OK switches the Mandelbrot and Julia
@@ -106,6 +106,26 @@ curve** instead (Riemersma's method): each picture is drawn as one winding line 
 the error of every pixel (how far its black or white is from its grey) is carried on to the next ones
 along the line, so the grain is organic, without the regular grid of the Bayer pattern. Zoom, the
 cursor and the keys work the same. Numbers are fixed point (Q4.28), no floating point.
+
+**IFS** (an *iterated function system*). A few maps of the plane, each one shrinking it, turning it
+and moving it; the picture is the one shape that is made of those shrunk copies of itself. It is
+drawn by the *chaos game*: a point jumps again and again by a map chosen at random, and every place
+it lands is a dot. It starts as **Sierpinski's triangle** (three maps of half size: one copy on top,
+two under it); **OK** brings the next preset: the **Koch curve** (four maps of a third, the middle two
+turned by 60 degrees: the same curve as the snowflake's side, drawn the IFS way) and **Heighway's
+dragon** (two maps). The right side lists what you can change: **Up/Down** choose a row, **Left/
+Right** change it, and the picture starts again at once. `Maps` is how many (1 to 4; a new one is
+half size), `Map` which one the rows below show, then that map's `Scale` (in sixtieths, so a third is
+exact), `Sqz` (squeeze: its height over its width), `Shear`, `Turn` (15 degree steps), `Mirror` and
+`X`/`Y` (where its copy goes). The title shows the preset and `*` once you changed it. The picture
+always fits: the first few hundred jumps only measure where the shape lies. A map that grows instead
+of shrinking makes the point run away; it then starts again from the middle.
+
+**Koch snowflake.** The same curve the other way, by substitution: start with a triangle and replace
+every segment by four (forward, a bump out of 60 degrees, forward), level after level. **OK** or
+**Right** goes one level up (0 to 5, then back to the triangle), **Left** one down; the title shows the
+level and how many segments it has (3, 12, 48 ... 3072). The length grows by 4/3 at every level and
+the area by less and less: an endless edge around a finite area.
 
 Example: open the logistic map, press **Right** until the bottom line shows `r=3.8300`, then **Up**
 three times: the period-3 window opens out, with the whole picture in miniature inside it.

@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * kaosui - Kaosa ("chaos"): four toys of nonlinear mathematics, a menu of
- * Lorenz attractor, Logistic map, Game of life and Mandelbrot / Julia.
+ * kaosui - Kaosa ("chaos"): six toys of nonlinear mathematics, a menu of
+ * Lorenz attractor, Logistic map, Game of life, Mandelbrot / Julia, IFS and
+ * Koch snowflake.
  *
  * The maths is src/lib/chaos (pure integer code, host-tested); this file
  * draws it and reads the buttons.  Black title bar with the name, the
@@ -23,6 +24,10 @@
  *		The menu's last row, Dither, also offers Floyd-Steinberg and
  *		Hilbert (Riemersma, #675: each picture is drawn along a
  *		Hilbert curve, carrying the error).
+ *	IFS	the chaos game of 1-4 affine maps: Up/Down a row, Left/Right
+ *		its value (maps, which map, scale, squeeze, shear, turn,
+ *		mirror, move), OK the next preset
+ *	Koch	the snowflake by substitution: OK/Right a level up, Left down
  *	Back	back to the menu
  */
 #include <sys/types.h>
@@ -109,6 +114,17 @@ static union {
 					 * covers (Hilbert pixels cannot be
 					 * computed again on their own) */
 	} fr;
+	struct {
+		IfsPar p[IFS_MAX];
+		IfsMap m[IFS_MAX];
+		int32_t x, y;		/* the chaos game's point */
+		int32_t bx, by, bw, bh;	/* its box, found first (fitting) */
+		uint16_t pts;		/* points so far, the fitting's too */
+		uint8_t n, cur, row, preset, edited;
+	} ifs;
+	struct {
+		uint8_t level;
+	} koch;
 } u;
 #define D_BAYER	0		/* the fractals' dither */
 #define D_FS	1
@@ -533,22 +549,261 @@ static void fr_work(void)
 }
 
 /*===========================================================================*
+ *				IFS					     *
+ *===========================================================================*/
+
+#define IFS_PW	80		/* the picture: 80 x 48 on the left */
+#define IFS_FIT	400		/* points to find the attractor's box */
+#define IFS_PTS	8000		/* points drawn, then it rests */
+#define IFS_ROWS 9
+
+static void ifs_restart(void)
+{
+	int i;
+
+	for (i = 0; i < u.ifs.n; i++) ifs_make(&u.ifs.p[i], &u.ifs.m[i]);
+	u.ifs.x = u.ifs.y = 0;
+	u.ifs.pts = 0;
+	gui_fill(0, TOP, IFS_PW - 1, TOP + 47, 0);
+}
+
+static void ifs_load(int k)
+{
+	memset(u.ifs.p, 0, sizeof u.ifs.p);
+	u.ifs.n = (uint8_t) ifs_preset(k, u.ifs.p);
+	u.ifs.preset = (uint8_t) k;
+	u.ifs.cur = 0;
+	u.ifs.edited = 0;
+	ifs_restart();
+}
+
+static char *fx(char *p, int v, int den)	/* v/den with two decimals */
+{
+	int h;
+
+	if (v < 0) { *p++ = '-'; v = -v; }
+	h = (v * 100 + den / 2) / den;
+	p = num(p, h / 100);
+	*p++ = '.';
+	*p++ = (char) ('0' + h / 10 % 10);
+	*p++ = (char) ('0' + h % 10);
+	return p;
+}
+
+static void ifs_panel(void)
+{
+	static const char *const lab[IFS_ROWS] = { "Maps", "Map", "Scale", "Sqz",
+		"Shear", "Turn", "Mirror", "X", "Y" };
+	const IfsPar *q = &u.ifs.p[u.ifs.cur];
+	char b[16], *p;
+	int i, first = u.ifs.row > 6 ? u.ifs.row - 6 : 0, y;
+
+	gui_fill(IFS_PW, TOP, GUI_W - 1, 55, 0);
+	gui_vline(IFS_PW, TOP, 55, 1);
+	for (i = first; i < first + 7 && i < IFS_ROWS; i++) {
+		p = cat(b, lab[i]);
+		*p++ = ' ';
+		switch (i) {
+		case 0: p = num(p, u.ifs.n); break;
+		case 1: p = num(p, u.ifs.cur + 1); *p++ = '/'; p = num(p, u.ifs.n); break;
+		case 2: p = fx(p, q->s, 60); break;
+		case 3: p = fx(p, q->q, 20); break;
+		case 4: p = fx(p, q->k, 10); break;
+		case 5: p = num(p, q->rot * 15); break;
+		case 6: p = cat(p, q->mir ? "yes" : "no"); break;
+		case 7: p = fx(p, q->tx, 60); break;
+		default: p = fx(p, q->ty, 60); break;
+		}
+		*p = 0;
+		y = 9 + (i - first) * 7;
+		if (i == u.ifs.row) gui_fill(IFS_PW + 2, y - 1, GUI_W - 1, y + 5, 1);
+		gui_text(IFS_PW + 3, y, b, i == u.ifs.row);
+	}
+}
+
+static void ifs_title(void)
+{
+	char b[16], *p = cat(b, ifs_preset_name(u.ifs.preset));
+
+	if (u.ifs.edited) *p++ = '*';
+	*p = 0;
+	title("IFS", b);
+}
+
+static void ifs_open(void)
+{
+	gui_clear();
+	ifs_load(0);
+	ifs_title();
+	ifs_panel();
+	hint("^/v row  </> set  OK preset");
+}
+
+/* Left/Right on the chosen row. */
+static void ifs_change(int d)
+{
+	IfsPar *q = &u.ifs.p[u.ifs.cur];
+	int v;
+
+	switch (u.ifs.row) {
+	case 0:				/* a new map: half size, unturned */
+		v = u.ifs.n + d;
+		if (v < 1 || v > IFS_MAX) return;
+		if (v > u.ifs.n) {
+			memset(&u.ifs.p[u.ifs.n], 0, sizeof u.ifs.p[0]);
+			u.ifs.p[u.ifs.n].s = 30;
+			u.ifs.p[u.ifs.n].q = 20;
+		}
+		u.ifs.n = (uint8_t) v;
+		if (u.ifs.cur >= v) u.ifs.cur = (uint8_t) (v - 1);
+		break;
+	case 1:
+		u.ifs.cur = (uint8_t) ((u.ifs.cur + u.ifs.n + d) % u.ifs.n);
+		ifs_panel();
+		gui_flush();
+		return;			/* only which map is shown */
+	case 2: v = q->s + d; if (v < 1 || v > 60) return; q->s = (int8_t) v; break;
+	case 3: v = q->q + d; if (v < 1 || v > 40) return; q->q = (int8_t) v; break;
+	case 4: v = q->k + d; if (v < -20 || v > 20) return; q->k = (int8_t) v; break;
+	case 5: q->rot = (int8_t) ((q->rot + d + 36) % 24 - 12); break;
+	case 6: q->mir = (int8_t) !q->mir; break;
+	case 7: v = q->tx + d; if (v < -90 || v > 90) return; q->tx = (int8_t) v; break;
+	default: v = q->ty + d; if (v < -90 || v > 90) return; q->ty = (int8_t) v; break;
+	}
+	u.ifs.edited = 1;
+	ifs_title();
+	ifs_panel();
+	ifs_restart();
+}
+
+static int ifs_busy(void)
+{
+	return u.ifs.pts < IFS_FIT + IFS_PTS;
+}
+
+/* More points of the chaos game: first unseen, to find the box the
+ * attractor needs, then drawn into it (an edited system always fits). */
+static void ifs_work(int n)
+{
+	int k, px, py, w, h, ox, oy, num, den;
+	int64_t dx, dy;
+
+	while (n-- > 0 && ifs_busy()) {
+		k = ifs_pick(u.ifs.m, u.ifs.n, rng(0, 65535));
+		ifs_apply(&u.ifs.m[k], &u.ifs.x, &u.ifs.y);
+		u.ifs.pts++;
+		if (u.ifs.pts < 20) continue;		/* onto the attractor */
+		if (u.ifs.pts == 20) {
+			u.ifs.bx = u.ifs.x; u.ifs.by = u.ifs.y;
+			u.ifs.bw = u.ifs.bh = 0;
+		}
+		if (u.ifs.pts <= IFS_FIT) {		/* the box */
+			if (u.ifs.x < u.ifs.bx) { u.ifs.bw += u.ifs.bx - u.ifs.x; u.ifs.bx = u.ifs.x; }
+			if (u.ifs.x > u.ifs.bx + u.ifs.bw) u.ifs.bw = u.ifs.x - u.ifs.bx;
+			if (u.ifs.y < u.ifs.by) { u.ifs.bh += u.ifs.by - u.ifs.y; u.ifs.by = u.ifs.y; }
+			if (u.ifs.y > u.ifs.by + u.ifs.bh) u.ifs.bh = u.ifs.y - u.ifs.by;
+			continue;
+		}
+		/* scale: the box into 76 x 44, the tighter side decides */
+		w = u.ifs.bw > 0 ? u.ifs.bw : 1;
+		h = u.ifs.bh > 0 ? u.ifs.bh : 1;
+		if ((int64_t) 76 * h > (int64_t) 44 * w) { num = 44; den = h; }
+		else { num = 76; den = w; }
+		ox = 2 + (76 - (int) ((int64_t) w * num / den)) / 2;
+		oy = 2 + (44 - (int) ((int64_t) h * num / den)) / 2;
+		dx = (int64_t) (u.ifs.x - u.ifs.bx) * num / den;
+		dy = (int64_t) (u.ifs.y - u.ifs.by) * num / den;
+		px = ox + (int) dx;
+		py = TOP + 47 - oy - (int) dy;		/* y up */
+		if (px >= 0 && px < IFS_PW && py >= TOP && py < TOP + 48)
+			gui_pixel(px, py, 1);
+	}
+	gui_flush();
+}
+
+static void ifs_key(int k)
+{
+	if (k == KEY_UP) { u.ifs.row = (uint8_t) ((u.ifs.row + IFS_ROWS - 1) % IFS_ROWS); ifs_panel(); }
+	else if (k == KEY_DOWN) { u.ifs.row = (uint8_t) ((u.ifs.row + 1) % IFS_ROWS); ifs_panel(); }
+	else if (k == KEY_LEFT) ifs_change(-1);
+	else if (k == KEY_RIGHT) ifs_change(1);
+	else if (k == KEY_OK) {
+		ifs_load((u.ifs.preset + 1) % IFS_PRESETS);
+		ifs_title();
+		ifs_panel();
+	}
+	ifs_work(300);
+}
+
+/*===========================================================================*
+ *				Koch snowflake				     *
+ *===========================================================================*/
+
+#define KSIDE	41		/* pixels: the snowflake fits 48 rows */
+
+static void koch_draw(void)
+{
+	/* the six directions, Q8, screen y down */
+	static const short kx[6] = { 256, 128, -128, -256, -128, 128 };
+	static const short ky[6] = { 0, -222, -222, 0, 222, 222 };
+	char b[20], *p;
+	long i, n = 3L << (2 * u.koch.level);
+	int32_t x, y, len, nx, ny;
+	int d, l;
+
+	gui_clear();
+	p = cat(b, "level ");
+	p = num(p, u.koch.level);
+	*p++ = ' ';
+	p = num(p, n);
+	*p = 0;
+	title("Koch", b);
+	len = (int32_t) KSIDE << 8;			/* Q8 */
+	for (l = 0; l < u.koch.level; l++) len /= 3;
+	x = (64 << 16) - ((int32_t) KSIDE << 15);	/* Q16: the top-left corner */
+	y = (int32_t) (32 << 16) - (int32_t) (KSIDE * 65536L * 289 / 1000);
+	for (i = 0; i < n; i++) {
+		d = koch_dir(u.koch.level, i);
+		nx = x + kx[d] * len;
+		ny = y + ky[d] * len;
+		seg((int) (x >> 16), (int) (y >> 16), (int) (nx >> 16), (int) (ny >> 16));
+		x = nx;
+		y = ny;
+	}
+	hint("OK next level  </> level");
+	gui_flush();
+}
+
+static void koch_key(int k)
+{
+	if (k == KEY_OK || k == KEY_RIGHT)
+		u.koch.level = (uint8_t) ((u.koch.level + 1) % (KOCH_MAXLEV + 1));
+	else if (k == KEY_LEFT)
+		u.koch.level = (uint8_t) ((u.koch.level + KOCH_MAXLEV) % (KOCH_MAXLEV + 1));
+	else return;
+	koch_draw();
+}
+
+/*===========================================================================*
  *				menu and main loop			     *
  *===========================================================================*/
 
-#define NTOYS 4
-#define NROWS 5		/* the toys and the fractals' dither */
+#define NTOYS 6
+#define NROWS 7		/* the toys and the fractals' dither */
+#define MROWS 5		/* rows on the screen */
 static const char *const toy[NROWS] = { "Lorenz attractor", "Logistic map", "Game of life",
-					 "Mandelbrot / Julia", "Dither" };
+					 "Mandelbrot / Julia", "IFS", "Koch snowflake",
+					 "Dither" };
 
 static void menu_draw(int sel)
 {
-	int i, y;
+	int i, y, first;
 
 	gui_clear();
 	title("Kaosa", 0);
-	for (i = 0; i < NROWS; i++) {
-		y = 10 + i * 9;
+	first = sel >= MROWS ? sel - MROWS + 1 : 0;
+	for (i = first; i < first + MROWS; i++) {
+		y = 10 + (i - first) * 9;
 		if (i == sel) gui_fill(2, y - 1, GUI_W - 3, y + 7, 1);
 		gui_text(8, y, toy[i], i == sel);
 		if (i == NTOYS)
@@ -564,6 +819,8 @@ static void menu_draw(int sel)
 #define S_LG 2
 #define S_LIFE 3
 #define S_FR 4
+#define S_IFS 5
+#define S_KOCH 6
 
 #define FR_OUT	0x40		/* fr_key: OK held */
 
@@ -614,6 +871,7 @@ int main(void)
 		else if (scr == S_LG && u.lg.col < LG_COLS) ms = 1;
 		else if (scr == S_LIFE && !u.life.paused) ms = life_ms[u.life.speed];
 		else if (scr == S_FR && fr_busy()) ms = 1;
+		else if (scr == S_IFS && ifs_busy()) ms = 1;
 		k = gui_input(&in, KEY_BACK | (scr == S_MENU || scr == S_FR ? KEY_OK : 0), ms);
 		k = scr == S_FR ? fr_key(&in, k) : k & ~KEY_LONG;
 		if (k == KEY_BACK) {
@@ -634,6 +892,8 @@ int main(void)
 				if (scr == S_LOR) lor_start(28 * LOR_ONE);
 				else if (scr == S_LG) lg_open();
 				else if (scr == S_FR) { fr_open(); fr_work(); }
+				else if (scr == S_IFS) { ifs_open(); ifs_work(300); }
+				else if (scr == S_KOCH) koch_draw();
 				else { u.life.speed = 2; life_open(); }
 				break;
 			}
@@ -662,6 +922,12 @@ int main(void)
 			else if (k == KEY_OK) fr_zoom(0);
 			else if (k == FR_OUT) fr_zoom(1);
 			fr_work();
+			break;
+		case S_IFS:
+			ifs_key(k);
+			break;
+		case S_KOCH:
+			koch_key(k);
 			break;
 		default:	/* life */
 			if (k == KEY_OK) u.life.paused ^= 1;
