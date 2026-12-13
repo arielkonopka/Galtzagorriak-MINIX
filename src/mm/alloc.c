@@ -265,11 +265,11 @@ phys_clicks clicks;		/* amount of memory requested */
 {
 /* Like alloc_mem(), but take the block from the top end of the highest hole
  * that is big enough.  Without an MMU nothing can be moved later, so the
- * placement matters: exec puts program images at the top, where the long-
- * lived ones (launcher, shells, daemons) pile up, while fork's temporary
- * shadow copies come from the bottom (alloc_mem).  The free space then
- * stays together instead of being cut into pieces too small to run
- * anything.
+ * placement matters: exec puts the residents (programs whose file has the
+ * sticky bit: launcher, devd, update, getty, timed) at the top, where they
+ * pile up, while everything else (fork's shadow copies, apps, commands)
+ * comes from the bottom (alloc_mem).  The free space then stays together
+ * instead of being cut into pieces too small to run anything.
  */
   register struct hole *hp, *prev_ptr, *best, *best_prev;
 
