@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * hbscan - read-only Bluetooth explorer for appliances, first for Haier
+ * hbscan - "BLE Devices", a read-only Bluetooth explorer, first made for Haier
  * washing machines (Galtzagorriak MINIX; window app on libgm).
  *
  * Nobody has published a Bluetooth protocol for Haier / hOn washers: the
@@ -227,7 +227,7 @@ static void w_main(void)
 	int i;
 
 	inpage = 0;
-	gm_win("main", "list", "Haier BLE", 0, 0);
+	gm_win("main", "list", "BLE Devices", 0, 0);
 	gm_action("scan", "Scan");
 	for (i = 0; i < ndev; i++) {
 		key[0] = 'd';
@@ -240,7 +240,7 @@ static void w_main(void)
 	}
 	if (ndev == 0 && note == NULL) gm_line("Press OK on Scan");
 	if (note != NULL) gm_line(note);
-	else gm_line("* = looks like Haier. Read-only");
+	else gm_line("* = maybe an appliance. Read-only");
 	if (gm_show() < 0) _exit(0);
 }
 

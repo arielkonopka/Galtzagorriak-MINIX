@@ -1809,14 +1809,14 @@ $(PKGDIR)/sbctl_1.1.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
 	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
 	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \
 	   /usr/bin/sbctl=$(MB)/bin/sbctl
-# hbscan: Haier BLE explorer, the app as the user hbscan (group ble); Bluetooth
+# hbscan: BLE Devices explorer, the app as the user hbscan (group ble); Bluetooth
 # must be on (Settings > Bluetooth, or: ble up).
 $(PKGDIR)/hbscan_1.0.tar: $(MB)/bin/hbscan tools/mkpkg.py rootfs/hbscan.postinst \
 		rootfs/hbscan.prerm
 	python3 -I tools/mkpkg.py -n hbscan -v 1.0 -o $(PKGDIR) --flash \
 	   --window --background exit -i @ble \
 	   --postinst rootfs/hbscan.postinst --prerm rootfs/hbscan.prerm \
-	   -D "Haier BLE: read-only Bluetooth explorer for appliances, first Haier washers (window app)" \
+	   -D "BLE Devices: read-only Bluetooth explorer, scan and list what a device offers (window app)" \
 	   /usr/bin/hbscan=$(MB)/bin/hbscan
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.

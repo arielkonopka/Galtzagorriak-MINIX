@@ -1,12 +1,12 @@
-# Haier BLE: a Bluetooth explorer for appliances (`hbscan`)
+# BLE Devices: a Bluetooth explorer (`hbscan`)
 
-**Haier BLE** (launcher, folder `Tools/`, package `hbscan`) looks at what a Bluetooth Low Energy
+**BLE Devices** (launcher, folder `Tools/`, package `hbscan`) looks at what a Bluetooth Low Energy
 appliance offers: it scans, connects to the device you pick **without pairing**, lists its GATT
 services and characteristics, reads what may be read, and saves the result to the card. It was
-made for Haier washing machines, and it is **read-only**: it never starts, stops or changes
+made for Haier washing machines (the app was renamed from "Haier BLE"; the package is still `hbscan`), and it is **read-only**: it never starts, stops or changes
 anything.
 
-    pkg install /lib/pkg/hbscan_1.0.tar     # adds Haier BLE to Tools/
+    pkg install /lib/pkg/hbscan_1.0.tar     # adds BLE Devices to Tools/
 
 It needs Bluetooth on (Settings > Bluetooth, or `ble up`). The app runs as the user `hbscan` in
 group `ble`.
@@ -48,3 +48,5 @@ it is all a decoder needs. Nothing is written to the Flipper's flash.
 - A characteristic that needs pairing answers with an error and shows no value.
 - Scanning is passive: a device that puts its name only in the scan response shows as `?`.
 - Not tested on a real machine yet (device test list #109).
+
+> **Result of the first test (2026-12-13).** A Haier washing machine did not appear in the scan at all, so it does not advertise over Bluetooth in normal use (probably only while pairing in the hOn app). The app stays as a general tool for any BLE device.
