@@ -9,8 +9,10 @@
  *	first lines of the notes
  *	OK:install  Back:later
  *
- * OK runs `gzupdate apply -y FILE` (it stages the file and restarts; atea
- * installs it).  Back is "later": the file's size and time go to
+ * OK restarts the Flipper (.update-go marks the file); the next start's
+ * updask runs `gzupdate apply -y FILE` in fresh memory, without asking
+ * again (it stages the file and restarts; atea installs it).  When memory
+ * is too short even to check the file, the question is a plain one.  Back is "later": the file's size and time go to
  * /home/flipper/.update-later and it is not asked about again; a new copy
  * of the file (another size or time) is.  A file that is refused (bad
  * signature, older, another board) is shown once, with the reason.
@@ -109,14 +111,18 @@ static void remember(int again)
 	}
 }
 
-/* `gzupdate check FILE`: its lines into line[]; 0 good, 1 refused. */
+/* `gzupdate check FILE`: its lines into line[]; 0 good, 1 refused, 2 it
+ * could not run (no pipe, no fork, no hole for gzupdate: exec fails, 127).
+ * A 2 is not the file's fault and is not remembered: a refusal mark made
+ * then hid a good update for good (2026-12-13, device: free 85 KB, the
+ * largest hole 32 KB, "no memory to start it"). */
 static int check(void)
 {
 	int p[2], st = 1, n, i;
 	char b[256], *s, *e;
 	pid_t pid;
 
-	if (pipe(p) < 0) return 1;
+	if (pipe(p) < 0) return 2;
 	if ((pid = fork()) == 0) {
 		close(p[0]);
 		dup2(p[1], 1);
@@ -125,7 +131,7 @@ static int check(void)
 		_exit(127);
 	}
 	close(p[1]);
-	if (pid < 0) { close(p[0]); return 1; }
+	if (pid < 0) { close(p[0]); return 2; }
 	/* All of it, to the end: the first 255 bytes are kept, the rest goes.
 	 * Closing the pipe early killed gzupdate with SIGPIPE when the notes
 	 * were long, and a good file was shown as refused (#630, device). */
@@ -139,7 +145,9 @@ static int check(void)
 	}
 	b[n] = 0;
 	close(p[0]);
-	if (waitpid(pid, &st, 0) != pid) st = 1;
+	if (waitpid(pid, &st, 0) != pid || WIFSIGNALED(st)
+	    || (WIFEXITED(st) && WEXITSTATUS(st) == 127))
+		return 2;
 	for (s = b, nline = 0; *s && nline < LINES; s = e + 1) {
 		e = strchr(s, '\n');
 		if (e) *e = 0;
@@ -202,15 +210,103 @@ static void notify_later(void)
 	if (pid > 0) (void) waitpid(pid, (int *) 0, 0);
 }
 
+/* .update-go: the key of the file the user said OK to.  The install runs
+ * at the next start, in fresh memory (the user's design, 2026-12-13: after
+ * a long uptime MM's holes were too small to start gzupdate; a restart is
+ * instant).  Read once and removed, so a failure never restarts again. */
+#define GO	DIR_ "/.update-go"
+
+static int going(void)
+{
+	char b[40];
+	int fd, n;
+
+	if ((fd = open(GO, O_RDONLY)) < 0) return 0;
+	n = read(fd, b, sizeof b - 1);
+	close(fd);
+	unlink(GO);
+	if (n <= 0) return 0;
+	b[n] = 0;
+	return strcmp(b, key) == 0;
+}
+
+static void restart_to_install(void)
+{
+	int fd;
+
+	if ((fd = open(GO, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
+		(void) write(fd, key, strlen(key));
+		close(fd);
+	}
+	nline = 0;
+	strcpy(line[nline++], "Restarting to install...");
+	show("System update", "", 0);
+	sync();
+	reboot(RBT_REBOOT);
+}
+
+/* gzupdate apply -y FILE (it stages the file and restarts; atea installs
+ * it), each line it prints on the screen; a failure is shown and marked. */
+static void install(void)
+{
+	int st = 1, pp[2];
+	pid_t pid;
+
+	nline = 0;
+	strcpy(line[nline++], "Installing, restarting...");
+	show("System update", "", 0);
+	if (pipe(pp) < 0) pp[0] = pp[1] = -1;
+	if ((pid = fork()) == 0) {
+		if (pp[0] >= 0) {
+			close(pp[0]);
+			dup2(pp[1], 1);
+			close(pp[1]);
+		}
+		execl("/bin/gzupdate", "gzupdate", "apply", "-y", path,
+		      (char *) 0);
+		_exit(127);
+	}
+	if (pp[1] >= 0) close(pp[1]);
+	/* each line gzupdate prints ("gzupdate: Copying 40%") is the
+	 * screen's text; read to the end (SIGPIPE) */
+	if (pp[0] >= 0) {
+		char ch, ln[LW + 1];
+		int ll = 0;
+
+		while (read(pp[0], &ch, 1) == 1) {
+			if (ch != '\n') {
+				if (ll < LW) ln[ll++] = ch;
+				continue;
+			}
+			ln[ll] = 0;
+			ll = 0;
+			nline = 0;
+			strcpy(line[nline++], strncmp(ln, "gzupdate: ", 10) == 0
+			       ? ln + 10 : ln);
+			show("System update", "", 0);
+		}
+		close(pp[0]);
+	}
+	if (pid > 0) (void) waitpid(pid, &st, 0);
+	if (st != 0) {
+		remember(0);
+		nline = 0;
+		strcpy(line[nline++], "The update failed.");
+		strcpy(line[nline++], "gzupdate apply has");
+		strcpy(line[nline++], "the reason.");
+		(void) ask("System update", "OK", 0);
+	}
+}
+
 /* updask: at start and when MTP ends it asks over whatever is on the
  * screen; updask -f is the "Update" row of Settings > System: the
  * foreground app, asks now whatever "later" said, and says when there is
- * no file or it is installed already. */
+ * no file or it is installed already.  OK restarts first; the install
+ * itself is the next start's updask (.update-go), without a question. */
 int main(int argc, char **argv)
 {
 	int force = argc > 1 && strcmp(argv[1], "-f") == 0;
-	int fg = -1, ok, k, st, pp[2];
-	pid_t pid;
+	int fg = -1, r, go;
 	unsigned char under[1024];
 	int saved = 0;
 
@@ -220,12 +316,26 @@ int main(int argc, char **argv)
 				"Copy a .update file to the SD card");
 		return 0;
 	}
-	if (!force && was_asked()) return 0;
-	ok = check() == 0;
-	if (!ok && strstr(line[0], "already installed")) {
+	go = going();
+	if (!force && !go && was_asked()) return 0;
+	r = check();
+	if (r == 1 && strstr(line[0], "already installed")) {
 		unlink(path);		/* the update came: the file goes (#627) */
 		if (force) say3("System update", "Up to date.", NULL);
 		return 0;
+	}
+	if (r == 2) {			/* gzupdate could not run: no memory */
+		nline = 0;
+		if (go) {		/* not even after a restart: no loop */
+			strcpy(line[nline++], "Not enough memory to");
+			strcpy(line[nline++], "install, even after");
+			strcpy(line[nline++], "a restart.");
+		} else {		/* it is read after the restart */
+			strcpy(line[nline++], "An update file is here.");
+			strcpy(line[nline++], "Memory is short to read");
+			strcpy(line[nline++], "it now: OK restarts and");
+			strcpy(line[nline++], "installs it.");
+		}
 	}
 	if (!force) {
 		if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
@@ -237,58 +347,17 @@ int main(int argc, char **argv)
 			saved = 1;
 	}
 	if (gui_open() == 0) {
-		if (!ok) {
+		if (r == 1) {
 			/* "gzupdate: why": one line, shown once */
 			remember(0);
 			ask("Update refused", "OK", 0);
-		} else if (ask("System update", "OK:install  Back:later", 1)
-			   == KEY_OK) {
-			nline = 0;
-			strcpy(line[nline++], "Installing, restarting...");
-			show("System update", "", 0);
-			if (pipe(pp) < 0) pp[0] = pp[1] = -1;
-			if ((pid = fork()) == 0) {
-				if (pp[0] >= 0) {
-					close(pp[0]);
-					dup2(pp[1], 1);
-					close(pp[1]);
-				}
-				execl("/bin/gzupdate", "gzupdate", "apply",
-				      "-y", path, (char *) 0);
-				_exit(127);
-			}
-			st = 1;
-			if (pp[1] >= 0) close(pp[1]);
-			/* each line gzupdate prints ("gzupdate: Copying 40%")
-			 * is the screen's text; read to the end (SIGPIPE) */
-			if (pp[0] >= 0) {
-				char ch, ln[LW + 1];
-				int ll = 0;
-
-				while (read(pp[0], &ch, 1) == 1) {
-					if (ch != '\n') {
-						if (ll < LW) ln[ll++] = ch;
-						continue;
-					}
-					ln[ll] = 0;
-					ll = 0;
-					nline = 0;
-					strcpy(line[nline++],
-					       strncmp(ln, "gzupdate: ", 10) == 0
-					       ? ln + 10 : ln);
-					show("System update", "", 0);
-				}
-				close(pp[0]);
-			}
-			if (pid > 0) (void) waitpid(pid, &st, 0);
-			if (st != 0) {
-				remember(0);
-				nline = 0;
-				strcpy(line[nline++], "The update failed.");
-				strcpy(line[nline++], "gzupdate apply has");
-				strcpy(line[nline++], "the reason.");
-				(void) ask("System update", "OK", 0);
-			}
+		} else if (go && r == 0) {
+			install();	/* the user said OK before the restart */
+		} else if (go) {
+			(void) ask("System update", "OK", 0);
+		} else if (ask("System update", "OK:install  Back:later",
+			       r == 2 ? 0 : 1) == KEY_OK) {
+			restart_to_install();
 		} else if (!force) {
 			remember(1);	/* later: asked again after a day */
 			notify_later();
