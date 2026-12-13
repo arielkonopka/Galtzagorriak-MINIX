@@ -732,6 +732,10 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 	nr_load(tx, bits, crc);
 	t0 = DWT->CYCCNT;
 	nr_cmd(0xC5);				/* TRANSMIT_WITHOUT_CRC */
+	/* SPI quiet while the frame is on air (9.44 us a bit, 9 bits a
+	 * byte, the CRC: about 12 us a data bit): load modulation is the
+	 * weak side, SPI noise near it cost answers */
+	hal_ow_delay(bits * 12);
 	for (acc = 0; !(acc & (NR_IRQ_TXE | NR_IRQ_EOF))
 					&& ms_since(t0) < 10; acc |= nr_irq())
 		hal_ow_delay(NR_GAP_US);
