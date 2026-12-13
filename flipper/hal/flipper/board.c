@@ -3452,8 +3452,9 @@ uint32_t hal_crumb_last(void)
 	return RTC->BKP10R;
 }
 
-/* The screen in DFU (the user's wish, 2026-12-06): "Galtzagorriak" and
- * "updating..." at twice the 4x6 font's size, drawn just before the jump
+/* The screen in DFU (the user's wish, 2026-12-06): "Galtzagorria" and
+ * "updating..." (2026-12-13: the singular, one Flipper; the system is
+ * Galtzagorriak MINIX, the many of them) at twice the 4x6 font's size, drawn just before the jump
  * to ST's loader, which leaves the display alone: the ST7567 keeps the
  * picture until the new image starts and sets it up again.  Every way
  * into DFU passes here (reboot -d, Left at reset, a dev board's watchdog).
@@ -3512,7 +3513,7 @@ static void dfu_splash(void)
 	else dfu_send(init_erc, sizeof init_erc, 0);
 	for (page = 0; page < LCD_H / 8; page++) {
 		for (x = 0; x < LCD_W; x++) pg[x] = 0;
-		dfu_text2(pg, page, 12, 18, "Galtzagorriak");
+		dfu_text2(pg, page, 16, 18, "Galtzagorria");
 		dfu_text2(pg, page, 20, 36, "updating...");
 		addr[0] = 0xB0 | page;
 		addr[1] = 0x10;
