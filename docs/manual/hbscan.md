@@ -33,8 +33,19 @@ from your log.
    ` 2A24 R HW80-B14` a characteristic with its short UUID, what it allows (`R` read, `w` write
    without response, `W` write, `N` notify, `I` indicate) and the value read (text if printable,
    else hex). The last line says `Saved: hbscan/log.txt`.
-4. **Listen 20 s** (when something can notify): switches the notifications on (the only thing the app
-   ever writes, a descriptor) and shows `N handle bytes` as they come. Any key stops it.
+4. **Listen 60 s** (when something can notify or indicate): switches that on (the only thing the app
+   ever writes, a descriptor) and shows each value as it comes, live; any key stops it. Indications
+   are confirmed.
+
+### Reading a temperature sensor
+
+Known sensor values are shown as numbers, in the list (what a read gave) and in Listen (what
+arrives): `T 21.53C`, `RH 45.00%`, `P 1013.25hPa`, `Bat 87%`. Supported: the standard Environmental
+Sensing characteristics (temperature 2A6E, humidity 2A6F, pressure 2A6D), the battery level 2A19,
+the Health Thermometer's 2A1C and 2A1E (`T 36.50C`, or `F` when the device says so), and Xiaomi's
+LYWSD03MMC (`T 21.53C H45%`, it notifies every few seconds). So: Scan, OK on the sensor, then
+**Listen 60 s** for the live reading. Sensors that only broadcast the value in their
+advertisements (no connection) are not covered yet.
 
 Back leaves the device and disconnects; a second Back ends the app.
 
@@ -44,6 +55,7 @@ it is all a decoder needs. Nothing is written to the Flipper's flash.
 
 ## Limits
 
+- Not every sensor uses these characteristics; an unknown one shows hex, and the log has it.
 - Up to 8 devices, 8 services, 10 characteristics per service, 20 bytes of a value.
 - A characteristic that needs pairing answers with an error and shows no value.
 - Scanning is passive: a device that puts its name only in the scan response shows as `?`.
