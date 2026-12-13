@@ -28,6 +28,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -180,7 +181,10 @@ static int ask(const char *title, const char *hint, int from)
 
 	memset(&in, 0, sizeof in);
 	show(title, hint, from);
-	do k = gui_input(&in, KEY_BACK, -1) & ~KEY_LONG;
+	/* OK too as a click, on its release: OK is the chip's BOOT0 pin, and
+	 * a restart while it is held starts ST's ROM loader (DFU, a dark
+	 * screen; seen on the device 2026-12-13) */
+	do k = gui_input(&in, KEY_BACK | KEY_OK, -1) & ~KEY_LONG;
 	while (k != KEY_OK && k != KEY_BACK);
 	return k;
 }
@@ -241,6 +245,9 @@ static void restart_to_install(void)
 	nline = 0;
 	strcpy(line[nline++], "Restarting to install...");
 	show("System update", "", 0);
+	/* OK is up (ask() took it on its release); its line has an RC
+	 * filter: let it settle before the reset samples BOOT0 */
+	(void) poll((struct pollfd *) 0, 0, 500);
 	sync();
 	reboot(RBT_REBOOT);
 }
