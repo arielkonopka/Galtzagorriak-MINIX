@@ -154,7 +154,6 @@ void hal_nfc_mode_a(void) { }
 void hal_nfc_field(int on) { (void) on; }
 int hal_nfc_reqa(uint32_t *seen, int wupa) { (void) seen; (void) wupa; return -1; }
 void hal_nfc_stop(void) { }
-int hal_nfc_report(char *b, int n) { (void) b; (void) n; return 0; }
 int hal_nfc_active(void) { return 0; }
 void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	const uint8_t *atqa, unsigned sak)

@@ -680,7 +680,6 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 {
 	uint32_t t0 = DWT->CYCCNT, acc;
 	unsigned n, lb, i;
-	int first;
 	uint8_t b;
 
 	if (unmask)		/* the last frame had no answer: the
@@ -689,8 +688,7 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 				 * breaks the frame, and in Sense the chip's
 				 * anticollision (one select in five) */
 		nr_cmd(0xD1);
-	for (first = 1; first || ms_since(t0) < ms; first = 0) {
-		if (!first) hal_ow_delay(NR_GAP_US);
+	do {
 		acc = nr_irq();
 		if (nr_lsn_ev(acc)) return 0;
 		if (!(acc & NR_IRQ_RXE)) continue;
@@ -716,7 +714,7 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 		}
 		nr_cmd(0xDB);			/* noise, a bad CRC: drop it */
 		nr_cmd(0xD1);
-	}
+	} while (hal_ow_delay(NR_GAP_US), ms_since(t0) < ms);
 	return -1;
 }
 
@@ -727,7 +725,7 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 	uint32_t t0, acc;
 
 	if (crc && (bits & 7)) return -4;
-	if ((bits + 7) / 8 + 2 > 512) return -3;
+	if (bits > 510 * 8) return -3;		/* the FIFO: 512 with the CRC */
 	nr_cmd(0xDB);				/* clear the FIFO */
 	nr_load(tx, bits, crc);
 	t0 = DWT->CYCCNT;
@@ -741,70 +739,6 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 		hal_ow_delay(NR_GAP_US);
 	(void) nr_lsn_ev(acc);
 	return (acc & NR_IRQ_TXE) ? 0 : -2;
-}
-
-/* A text report for the first bring-up: the chip, the oscillator, the
- * supply, then the field and a REQA.  Returns the length. */
-int hal_nfc_report(char *b, int n)
-{
-	static const char hx[] = "0123456789abcdef";
-	unsigned mv = 0;
-	int r, a, k = 0, i, j;
-	char d[8];
-
-	r = hal_nfc_start(&mv);
-	for (i = 0; i < 2; i++) {
-		const char *t = i == 0 ? "nfc start=" : " mv=";
-		int v = i == 0 ? r : (int) mv;
-
-		for (; *t; t++) b[k++] = *t;
-		if (v < 0) { b[k++] = '-'; v = -v; }
-		j = 0;
-		do d[j++] = '0' + v % 10; while ((v /= 10) != 0);
-		while (j > 0) b[k++] = d[--j];
-	}
-	if (r == 0) {
-		uint32_t seen = 0;
-		const char *t;
-
-		unsigned amp;
-
-		hal_nfc_mode_a();
-		hal_nfc_field(1);
-		nr_enable(NR_IRQ_DCT);			/* the amplitude on RFI */
-		nr_cmd(0xD3);
-		(void) nr_wait(NR_IRQ_DCT, 10);
-		nr_enable(0);
-		amp = nr_r(0x25);
-		a = hal_nfc_reqa(&seen, 0);
-		if (a < 0) a = hal_nfc_reqa(&seen, 1);
-		t = " atqa=";
-		for (; *t; t++) b[k++] = *t;
-		if (a < 0) b[k++] = '-';
-		else for (i = 12; i >= 0; i -= 4) b[k++] = hx[a >> i & 15];
-		t = " amp=";
-		for (; *t; t++) b[k++] = *t;
-		b[k++] = hx[amp >> 4 & 15];
-		b[k++] = hx[amp & 15];
-		t = " irq=";
-		for (; *t; t++) b[k++] = *t;
-		for (i = 20; i >= 0; i -= 4) b[k++] = hx[seen >> i & 15];
-		t = " regs=";
-		for (; *t; t++) b[k++] = *t;
-		for (i = 0; i < 6; i++) {	/* op control, aux display,
-						 * regulator, rssi, fifo 1, 2 */
-			static const uint8_t ra[6] = { 0x02, 0x31, 0x2C, 0x2D,
-								0x1E, 0x1F };
-			unsigned v = nr_r(ra[i]);
-
-			b[k++] = hx[v >> 4 & 15];
-			b[k++] = hx[v & 15];
-			b[k++] = ' ';
-		}
-		hal_nfc_stop();
-	}
-	b[k++] = '\n';
-	return k > n ? n : k;
 }
 
 /*===========================================================================*

@@ -2158,21 +2158,10 @@ message *m_ptr;
 	return(n + 1);
   }
 
-  case NFC_MINOR:			/* #390 bring-up: one report line */
+  case NFC_MINOR:	/* frames as a card; the reader side is NFCIOCXFER
+			 * (#390's bring-up report line went, 2026-12-13) */
 	if (hal_nfc_listening()) return(nfc_rw(m_ptr, user, count));
-	if (m_ptr->m_type != DEV_READ) return(EINVAL);
-	if (m_ptr->POSITION != 0) return(0);
-	if (ir_rd || tx_on || rs_on || rf_held || rf_emu != 0
-				|| (sg_state & SG_ON) || hal_nfc_active())
-		return(EBUSY);
-	{
-		char line[110];
-		int n = hal_nfc_report(line, sizeof line);
-
-		if (count > n) count = n;
-		phys_copy(vir2phys(line), user, (phys_bytes) count);
-		return(count);
-	}
+	return(EINVAL);
 
   case POWER_MINOR:
 	if (m_ptr->m_type == DEV_WRITE) return(power_write(user, count));
