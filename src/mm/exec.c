@@ -26,7 +26,6 @@
 #include "mproc.h"
 #include "param.h"
 #if (CHIP == ARM_CM)
-#include <minix/mpucover.h>
 #endif
 
 #if (CHIP == ARM_CM)
@@ -512,29 +511,17 @@ unsigned long fc_text;		/* the installed text in flash, or 0 */
    * else from the bottom: the foreground app (R12.22), commands, scripts,
    * as fork's copies.  Before, every image but the foreground app came from
    * the top, and /etc/rc's commands sat there while the daemons started:
-   * after a few hours 85 KB were free in holes of at most 32 KB (device,
+   * after a few hours 107 KB were free, the largest hole 65 KB (device,
    * 2026-12-13).  Now the residents pack together at the top and the free
-   * memory below them stays in one piece. */
-  new_base = ex_top ? alloc_mem_high(text_clicks + tot_clicks)
-		    : alloc_mem(text_clicks + tot_clicks);
+   * memory below them stays in one piece.  The kernel gives the process
+   * exactly [text in RAM or data, end of stack) through the MPU, so the
+   * place must be one it can express (R1.6): alloc_mem_mpu() takes the
+   * nearest such place, or fails while the old image is still there. */
+  new_base = alloc_mem_mpu(text_clicks + tot_clicks, ex_top);
+  if (new_base == NO_MEM) return(ENOMEM);
 #else
   new_base = alloc_mem(text_clicks + tot_clicks);	/* new core image */
-#endif
   if (new_base == NO_MEM) panic("MM hole list is inconsistent", NO_NUM);
-#if (CHIP == ARM_CM) && (SHADOWING == 1)
-  {
-	/* The kernel gives the process exactly [text in RAM or data, end of
-	 * stack) through the MPU; refuse a layout it cannot express (R1.6)
-	 * while the old image is still there. */
-	phys_clicks top = new_base + text_clicks + tot_clicks;
-
-	if (mpu_cover((unsigned long) new_base << CLICK_SHIFT,
-			(unsigned long) top << CLICK_SHIFT, NULL, NULL,
-			MPUC_REGIONS) < 0) {
-		free_mem(new_base, text_clicks + tot_clicks);
-		return(ENOMEM);
-	}
-  }
 #endif
 
 #if (CHIP == ARM_CM)

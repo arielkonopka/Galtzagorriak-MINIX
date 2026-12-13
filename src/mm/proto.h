@@ -95,6 +95,7 @@ _PROTOTYPE( int sw_dio, (int minor, int op, int proc, unsigned long pos,
 _PROTOTYPE( int sw_minor, (void)					);
 /* alloc.c */
 _PROTOTYPE( int alloc_mem_at, (phys_clicks base, phys_clicks clicks)	);
+_PROTOTYPE( phys_clicks alloc_mem_mpu, (phys_clicks clicks, int top)	);
 _PROTOTYPE( phys_clicks hole_end, (phys_clicks pos)			);
 _PROTOTYPE( phys_clicks hole_with, (phys_clicks base, phys_clicks clicks));
 _PROTOTYPE( phys_clicks mem_free, (void)				);
@@ -112,7 +113,6 @@ _PROTOTYPE( void mem_paint, (struct mproc *rmp)				);
 _PROTOTYPE( void mem_report, (struct mproc *rmp)			);
 #endif
 _PROTOTYPE( int do_meminfo, (void)					);
-_PROTOTYPE( phys_clicks alloc_mem_high, (phys_clicks clicks)		);
 
 /* trace.c */
 _PROTOTYPE( int do_trace, (void)					);
