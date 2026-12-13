@@ -97,8 +97,15 @@ int nfc_file_read(nfc_device_t *d, FILE *fp, const char **err)
 			parse_bytes(val, d->atqa, 2);
 		} else if(!strcmp(key, "SAK")) {
 			parse_bytes(val, &d->sak, 1);
+		} else if(!strcmp(key, "Mifare version")) {
+			parse_bytes(val, d->ul_ver, 8);
+		} else if(!strcmp(key, "Signature")) {
+			parse_bytes(val, d->ul_sig, 32);
+		} else if(!strcmp(key, "Counter 2")) {
+			d->ul_cnt2 = (uint32_t)strtoul(val, NULL, 10);
 		} else if(!strcmp(key, "Mifare Classic type")
-			  || !strcmp(key, "Mifare Ultralight type")) {
+			  || !strcmp(key, "Mifare Ultralight type")
+			  || !strcmp(key, "NTAG/Ultralight type")) {
 			if(d->type == NFC_DEV_MF_CLASSIC) {
 				if(strstr(val, "4K")) d->mfc.type = MF_TYPE_4K;
 				else if(strstr(val, "MINI") || strstr(val, "Mini"))

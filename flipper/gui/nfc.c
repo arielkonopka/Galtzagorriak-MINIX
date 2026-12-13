@@ -41,6 +41,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -48,6 +49,7 @@
 #include <minix/nfc.h>
 #include "gm.h"
 #include "nfc_xfer.h"
+#include "t2t_listen.h"
 #include "nfc_file.h"
 #include "nfc_poller.h"
 #include "mf_attack.h"
@@ -1629,6 +1631,98 @@ static int selftest(void)
 	return nbad != 0;
 }
 
+/* ---- nfc emulate: the card side (issue #682) ----
+ * nfc emulate -f FILE [-t SEC]: the NTAG / Ultralight FILE answers a reader
+ * until SEC seconds pass or Ctrl+C.  Changes a reader writes live in RAM only
+ * (the file is not touched).  Frames: read() gives the reader's frame with
+ * its CRC checked and stripped, an empty read means the card was selected
+ * afresh; NFCIOCXFER with NFC_XF_NO_RX sends the answer (data with
+ * NFC_XF_CRC_TX, a 4-bit ACK/NAK as tx_bits 4). */
+static volatile sig_atomic_t emu_stop;
+
+static void emu_sig(int n)
+{
+	(void) n;
+	emu_stop = 1;
+}
+
+static int cli_emulate(const char *path, int secs)
+{
+	uint8_t in[32], out[256];
+	t2t_emu_t em;
+	struct nfc_listen l;
+	struct nfc_xfer_io io;
+	nfc_device_t *d;
+	const char *err = NULL;
+	int feat = 0, n, r;
+
+	if ((d = malloc(sizeof *d)) == NULL) return 1;
+	if (nfc_file_load(d, path, &err) != 0) {
+		printf("nfc: cannot open %s: %s\n", path, err ? err : "?");
+		free(d);
+		return 1;
+	}
+	if (d->type != NFC_DEV_MF_ULTRALIGHT || d->ul_pages < 16) {
+		printf("nfc: emulate: only NTAG / Ultralight files so far\n");
+		free(d);
+		return 1;
+	}
+	if (nfcfd < 0) { printf("nfc: no %s\n", DEV_NFC); free(d); return 1; }
+	if (ioctl(nfcfd, NFCIOCFEAT, &feat) < 0 || !(feat & NFC_CAN_LISTEN)) {
+		printf("nfc: emulate: not supported by this driver yet\n");
+		free(d);
+		return 1;
+	}
+	memset(&l, 0, sizeof l);
+	memcpy(l.atqa, d->atqa, 2);
+	l.sak = d->sak;
+	memcpy(l.uid, d->uid, d->uid_len);
+	l.uid_len = d->uid_len;
+	l.tech = NFC_TECH_A;
+	if (ioctl(nfcfd, NFCIOCLISTEN, &l) < 0) {
+		printf("nfc: emulate: cannot listen (%s)\n", strerror(errno));
+		free(d);
+		return 1;
+	}
+	t2t_emu_init(&em, d->ul_page, d->ul_pages, d->ul_ver, d->ul_sig,
+		     d->ul_cnt2);
+	signal(SIGINT, emu_sig);
+	signal(SIGTERM, emu_sig);
+	if (secs > 0) { signal(SIGALRM, emu_sig); alarm(secs); }
+	printf("nfc: emulating %s, UID", d->ul_subtype[0] ? d->ul_subtype
+	       : "NTAG/Ultralight");
+	for (n = 0; n < d->uid_len; n++) printf(" %02X", d->uid[n]);
+	printf(" (Ctrl+C stops)\n");
+	fflush(stdout);
+	while (!emu_stop) {
+		n = read(nfcfd, in, sizeof in);
+		if (n < 0) { if (errno == EINTR) continue; break; }
+		if (n == 0) { t2t_emu_reset(&em); continue; }
+		r = t2t_emu_frame(&em, in, n, out, sizeof out);
+		if (em.halted) t2t_emu_reset(&em);
+		if (r == 0) continue;
+		memset(&io, 0, sizeof io);
+		io.flags = NFC_XF_NO_RX;
+		if (r < 0) {			/* ACK / NAK, 4 bits */
+			out[0] = (uint8_t) T2T_NIBBLE(r);
+			io.tx_bits = 4;
+		} else {
+			io.tx_bits = (unsigned) r * 8;
+			io.flags |= NFC_XF_CRC_TX;
+		}
+		io.tx = out;
+		ioctl(nfcfd, NFCIOCXFER, &io);
+	}
+	alarm(0);
+	l.uid_len = 0;
+	ioctl(nfcfd, NFCIOCLISTEN, &l);		/* stop */
+	printf("nfc: emulation ended: %u frames, PWD_AUTH %u ok %u bad, "
+	       "%u writes (RAM only)\n", em.n_frames, em.n_auth_ok,
+	       em.n_auth_bad, em.n_write);
+	free(d);
+	return 0;
+}
+
 int main(int argc, char **argv)
 {
 	char buf[128], ev[EVSIZE], *f[GM_FIELDS];
@@ -1719,6 +1813,23 @@ int main(int argc, char **argv)
 		nfc_open();
 		return selftest();
 	}
+	if (argc > 1 && !strcmp(argv[1], "emulate")) {
+		const char *f = NULL;
+		int a, secs = 0;
+
+		for (a = 2; a < argc; a++) {
+			if (!strcmp(argv[a], "-f") && a + 1 < argc) f = argv[++a];
+			else if (!strcmp(argv[a], "-t") && a + 1 < argc)
+				secs = atoi(argv[++a]);
+			else f = NULL, a = argc + 1;
+		}
+		if (f == NULL) {
+			fprintf(stderr, "Usage: nfc emulate -f FILE [-t SEC]\n");
+			return 2;
+		}
+		nfc_open();
+		return cli_emulate(f, secs);
+	}
 	if (argc > 1 && !strcmp(argv[1], "scan")) {
 		int a = 2;
 
@@ -1728,7 +1839,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && !strcmp(argv[1], "-L")) loopback = 1;
 	else if (argc > 1 && argv[1][0] != '/') {
-		fprintf(stderr, "Usage: nfc [FILE | -L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | -P | scan [-L] [DICT]]\n");
+		fprintf(stderr, "Usage: nfc [FILE | -L | -t [DICT] | -c | -r [-o FILE] | -w FILE [-f] | -F | -P | emulate -f FILE [-t SEC] | scan [-L] [DICT]]\n");
 		return 2;
 	}
 	nfc_open();

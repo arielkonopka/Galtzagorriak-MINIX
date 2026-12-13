@@ -133,7 +133,7 @@ Put the card back into the Flipper.
    and keep holding **Left**. On the PC, `dfu-util -l` now lists ST's DFU loader (USB id
    0483:df11). This works from the stock firmware and from any MINIX image. With MINIX (base
    7.13 or later) the screen says **Galtzagorria** and **updating...** while it waits in DFU
-   mode, whichever way it got there (before base 7.73 it said Galtzagorriak); the stock
+   mode, whichever way it got there (before base 7.77 it said Galtzagorriak); the stock
    firmware shows its own DFU screen.
 3. Write the firmware:
 

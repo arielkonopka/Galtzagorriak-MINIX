@@ -17,6 +17,11 @@
 name: claude-worker
 
 on:
+  workflow_dispatch:      # started by claude-queue.yml (or by hand)
+    inputs:
+      issue:
+        description: Issue number to implement
+        required: true
   issues:
     types: [labeled]
   issue_comment:
@@ -32,39 +37,89 @@ permissions:
   actions: read          # read CI results of its PRs
 
 concurrency:
-  group: claude-worker-${{ github.event.issue.number || github.event.pull_request.number }}
+  group: claude-worker-${{ inputs.issue || github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
   work:
     if: >-
-      github.actor == 'arielkonopka' &&
+      github.event_name == 'workflow_dispatch' ||
+      (github.actor == 'arielkonopka' &&
       ((github.event_name == 'issues' &&
         github.event.label.name == 'claude-task' &&
         !contains(github.event.issue.labels.*.name, 'claimed:local')) ||
        (github.event_name != 'issues' &&
         github.event.comment.user.login == 'arielkonopka' &&
         contains(github.event.comment.body, '@claude') &&
-        !contains(github.event.issue.labels.*.name, 'claimed:local')))
+        !contains(github.event.issue.labels.*.name, 'claimed:local'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0        # tools/gzbuild.py: git describe --tags
+          # Optional secret GZ_PUSH_TOKEN (fine-grained PAT, contents + pull
+          # requests write): pushes made with it start CI; the default token's
+          # pushes do not (GitHub rule).  Without it the worker still works.
+          token: ${{ secrets.GZ_PUSH_TOKEN || github.token }}
 
       - uses: ./.github/actions/toolchain
 
       - name: Claim the issue
-        if: github.event_name == 'issues'
+        if: github.event_name == 'issues' || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          N: ${{ github.event.issue.number }}
+          N: ${{ inputs.issue || github.event.issue.number }}
         run: |
           gh label create claimed:cloud --color 5319e7 \
             --description "Taken by the GitHub Actions worker" 2>/dev/null || true
           gh issue edit "$N" --add-label claimed:cloud
+
+      # Queued by claude-queue.yml: no issue event, so plain agent mode.  The
+      # worker pushes claude/issue-N; the next step opens the draft PR.
+      - name: Claude (queued issue)
+        if: github.event_name == 'workflow_dispatch'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          show_full_output: true
+          additional_permissions: |
+            actions: read
+          prompt: |
+            You are the second worker on Galtzagorriak MINIX. First read
+            .github/claude-worker.md and follow it. Your task is issue
+            #${{ inputs.issue }} (read it with `gh issue view`). This is a
+            headless run without the progress-comment helpers: use plain git.
+            Work on branch claude/issue-${{ inputs.issue }} (create it from the
+            checked-out main), commit after each finished step and run
+            `git push origin HEAD` right after each commit. Do not open a pull
+            request yourself; the workflow does. Put your final report (what
+            changed, ramcheck numbers, "Needs on-device test") in a comment on
+            the issue with `gh issue comment`.
+          claude_args: |
+            --model ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
+            --max-turns 400
+            --allowedTools "Bash(make:*),Bash(python3 -I tools/*),Bash(arm-none-eabi-size:*),Bash(git:*),Bash(gh issue view:*),Bash(gh issue comment:*)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Open the draft PR (queued issue)
+        if: github.event_name == 'workflow_dispatch' && always()
+        env:
+          GH_TOKEN: ${{ secrets.GZ_PUSH_TOKEN || github.token }}
+          GH_REPO: ${{ github.repository }}
+          N: ${{ inputs.issue }}
+        run: |
+          B="claude/issue-$N"
+          git ls-remote --exit-code --heads origin "$B" >/dev/null || { echo "no branch pushed"; exit 0; }
+          gh pr list --head "$B" --json number -q '.[0].number' | grep -q . && exit 0
+          gh pr create --draft --head "$B" --base main \
+            --title "$(gh issue view "$N" --json title -q .title)" \
+            --body "Closes #$N
+
+          Opened by the queue worker. The worker's report is in a comment on the issue. A change on the device path needs the on-device checks listed there; the user approves the merge. If CI did not start (no GZ_PUSH_TOKEN secret), close and reopen this PR once."
 
       # An issue labelled claude-task: a custom prompt; track_progress keeps
       # tag mode (progress comment, own branch).

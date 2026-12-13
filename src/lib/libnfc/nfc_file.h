@@ -41,6 +41,9 @@ typedef struct nfc_device {
 	uint8_t ul_page[NFC_UL_MAX_PAGES][4];	/* NFC_DEV_MF_ULTRALIGHT */
 	uint16_t ul_pages;
 	char ul_subtype[24];		/* "NTAG215", "MF0ICU1", ... */
+	uint8_t ul_ver[8];		/* "Mifare version" (GET_VERSION), zeros: none */
+	uint8_t ul_sig[32];		/* "Signature" (READ_SIG) */
+	uint32_t ul_cnt2;		/* "Counter 2" (READ_CNT) */
 } nfc_device_t;
 
 /* Load from a path or an open stream.  Return 0 on success, -1 (errno set

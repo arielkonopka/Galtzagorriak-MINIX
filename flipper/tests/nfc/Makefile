@@ -44,7 +44,7 @@ MFKEY_SRC := $(V)/mfkey/crypto1.c $(V)/mfkey/mfkey_attack.c \
 	     $(L)/mfkey_host.c
 MFKEY_HDR := $(L)/mfkey_host.h $(wildcard $(L)/mfkey_shim/*.h)
 
-test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test writetest
+test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test writetest t2tlisten
 	cd . && ./$(B)/nfctest
 	cd . && ./$(B)/mfkeytest
 
@@ -81,7 +81,18 @@ $(B)/writetest: writetest.c cm_mfc.h cm_mful.h cardmodel.h $(WR_SRC) $(NFC_HDR)
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -Wno-unused-function $(INC) -o $@ writetest.c $(WR_SRC)
 
-.PHONY: writetest
+# t2tlisten (#682): the NTAG / Ultralight card emulation against stock .nfc
+# files and libnfc's own reader.
+TL_SRC	:= $(L)/t2t_listen.c $(L)/nfc_file.c $(L)/mf_ultralight.c $(L)/mf_classic.c \
+	   $(L)/crypto1.c $(L)/iso14443_3a.c
+t2tlisten: $(B)/t2tlisten
+	./$(B)/t2tlisten
+
+$(B)/t2tlisten: t2tlisten.c $(TL_SRC) $(NFC_HDR)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) $(INC) -o $@ t2tlisten.c $(TL_SRC)
+
+.PHONY: writetest t2tlisten
 
 include proto.mk
 

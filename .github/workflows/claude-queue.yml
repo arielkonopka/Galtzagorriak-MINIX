@@ -1,0 +1,53 @@
+# Queue for the cloud worker (claude-worker.yml): keeps at most
+# CLAUDE_MAX_WIP issues in flight and starts the next one by itself.
+#
+# The user labels issues `queue` (a label added by anyone else is ignored).
+# An issue is "in flight" while it is open and labelled `claimed:cloud`, so
+# the limit also covers PRs waiting for review: no merge, no next task.
+# Repository variable CLAUDE_MAX_WIP (default 1); the project budget rule is
+# at most 2 cloud workers at once.  No auto-merge anywhere.
+name: claude-queue
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */3 * * *'
+  issues:
+    types: [closed]
+
+permissions:
+  contents: read
+  issues: read
+  actions: write      # start claude-worker.yml
+
+concurrency:
+  group: claude-queue
+  cancel-in-progress: false
+
+jobs:
+  next:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Start the next queued issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MAX: ${{ vars.CLAUDE_MAX_WIP || '1' }}
+        run: |
+          set -eu
+          wip=$(gh api "repos/$GH_REPO/issues?labels=claimed:cloud&state=open&per_page=100" --jq '[.[]|select(.pull_request|not)]|length')
+          echo "in flight: $wip (limit $MAX)"
+          [ "$wip" -lt "$MAX" ] || exit 0
+          for n in $(gh api "repos/$GH_REPO/issues?labels=queue&state=open&direction=asc&per_page=100" \
+              --jq '.[]|select(.pull_request|not)|select([.labels[].name]|index("claimed:local")|not)|select([.labels[].name]|index("claimed:cloud")|not)|.number'); do
+            who=$(gh api "repos/$GH_REPO/issues/$n/events?per_page=100" \
+              --jq '[.[]|select(.event=="labeled" and .label.name=="queue")]|last|.actor.login')
+            if [ "$who" != "arielkonopka" ]; then echo "#$n: queue label not set by the user, skipped"; continue; fi
+            echo "starting #$n"
+            gh label create claimed:cloud --color 5319e7 --description "Taken by the GitHub Actions worker" 2>/dev/null || true
+            gh issue edit "$n" --add-label claimed:cloud   # the claim, so the next run counts it
+            gh workflow run claude-worker.yml -f issue="$n"
+            exit 0
+          done
+          echo "queue empty"
