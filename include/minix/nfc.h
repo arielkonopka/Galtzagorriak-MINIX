@@ -100,7 +100,8 @@ struct nfc_xfer_io {
  * takes NFC_TECH_A with a 4 or 7 byte uid (ENOTTY, EINVAL otherwise); the
  * sak's cascade bit (0x04) is its own. */
 struct nfc_listen {
-	unsigned char atqa[2];		/* answer to REQA */
+	unsigned char atqa[2];		/* answer to REQA, as a .nfc file
+					 * prints it (00 44: an NTAG) */
 	unsigned char sak;		/* select acknowledge */
 	unsigned char uid[10];		/* 4, 7 or 10 bytes */
 	unsigned char uid_len;

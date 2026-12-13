@@ -638,8 +638,8 @@ static int nr_lsn_ev(uint32_t acc)
 	return 1;
 }
 
-/* Become an NFC-A card: a uid of 4 or 7 bytes, atqa[2], sak.  After
- * hal_nfc_start. */
+/* Become an NFC-A card: a uid of 4 or 7 bytes, atqa[2] in the order a
+ * .nfc file prints it (00 44 for an NTAG), sak.  After hal_nfc_start. */
 void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	const uint8_t *atqa, unsigned sak)
 {
@@ -655,8 +655,8 @@ void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	nr_rx_a();
 	/* PT memory: the uid (10), ATQA (2), SAK of each cascade level (3) */
 	for (i = 0; i < 10; i++) pt[i] = i < uid_len ? uid[i] : 0;
-	pt[10] = atqa[0];
-	pt[11] = atqa[1];
+	pt[10] = atqa[1];			/* atqa as a .nfc file has it */
+	pt[11] = atqa[0];			/* (00 44): the air order */
 	pt[12] = (uint8_t) (uid_len == 4 ? sak & ~0x04 : 0x04);
 	pt[13] = pt[14] = (uint8_t) (sak & ~0x04);
 	NFC_CS(1);
