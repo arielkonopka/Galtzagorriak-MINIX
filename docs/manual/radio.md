@@ -463,7 +463,7 @@ Walk a few steps away: if it clears within 2 seconds, it was local.
 
 ### Tag canary: the trackers around you
 
-The **Tag canary** app (launcher, package `tagcan`: `pkg install /lib/pkg/tagcan_1.0.tar`)
+The **Tag canary** app (launcher, package `tagcan`: `pkg install /lib/pkg/tagcan_1.1.tar`)
 lists the BLE trackers your Flipper hears, marks the ones that travel with you, helps you find
 one and makes a key finder beep. It needs Bluetooth on (Settings > Bluetooth, or `ble up`) and
 the full BLE stack.
@@ -487,7 +487,10 @@ the full BLE stack.
   bars means closer. For a tag that changes its address, Find may lose it.
 - **Beep** connects to the finder, sets its Immediate Alert (service 1802) to "high" for 3
   seconds and disconnects (the same as `ble beep AA:BB:CC:DD:EE:FF`, add `/r` for a random
-  address). It is only for the cheap finders (kind Finder). For the big networks the page says
+  address). The page then says `Beeped`, or `No beep:` with the reason on the next line (what
+  `ble beep` reported, such as `it did not answer the connection`); a beep that has not ended
+  after 30 seconds is stopped and says `no answer in time`. It is only for the cheap finders
+  (kind Finder). For the big networks the page says
   we cannot: Apple's Find My, Tile, Samsung's SmartTag and Google's Find Hub only let the
   owner's account (or their own app) ring a tag; a call for a non-owner is not something we
   ship from public documentation. What we can do for those is *Find*.

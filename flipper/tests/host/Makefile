@@ -16,7 +16,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
-     run-music run-u2f run-libblk run-blescan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
+     run-music run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-galtz run-chaos run-holiday run-kbd run-meatzari run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
@@ -152,6 +152,10 @@ run-bled:
 # BLE scanner core and command (#388): golden HCI frames, a recorded stream.
 run-blescan:
 	$(MAKE) -C $(MROOT)/flipper/tests/blescan test
+
+# Tag canary (#676): the app's loop with a stand-in ble.
+run-tagcan:
+	$(MAKE) -C $(MROOT)/flipper/tests/tagcan test
 
 # pgpenc (user request 2026-11-25): gpg decrypts what the command writes.
 run-pgpenc:

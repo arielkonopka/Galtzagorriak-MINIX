@@ -171,6 +171,18 @@ the app reads its NDEF message and shows the first record: *URI https://…*, *T
 *MIME text/vcard*. Read only: nothing is written, no password is tried. Saving keeps the UID,
 ATQA and SAK (a full Type 4 Tag file as stock writes it is **(planned)**).
 
+## Being a card: `nfc emulate`
+
+```
+nfc emulate -f /home/flipper/nfc/etxea.nfc -t 60
+```
+
+The Flipper answers a reader as the saved NTAG or Ultralight card does: hold it against a phone or another reader and it is read (an NFC reader app shows the tag and its NDEF text). It answers READ, FAST_READ, GET_VERSION, READ_SIG, READ_CNT (counter 2), PWD_AUTH (the password and PACK from the file's configuration pages, AUTHLIM obeyed), WRITE and COMPATIBILITY_WRITE (the OTP page and the lock bytes behave as on the card; static lock bits are enforced), and HLTA. `-t SEC` stops after that many seconds, otherwise Ctrl+C stops it; it then prints how many frames came, how many password tries were right and wrong, and how many writes were made.
+
+A reader's writes change only the copy in RAM: the file on the card is never touched, so a reader cannot spoil the saved card, and the next run starts clean again. PWD and PACK read back as zeros, as on a real tag.
+
+What it cannot do yet: Ultralight C (3DES), MIFARE Classic, Type 4 tags, FeliCa and SLIX, the dynamic lock bytes, and counting reads in the counter. A file saved by the NFC app itself (not a stock one) has no GET_VERSION or signature in it, so a reader sees an original-Ultralight style tag that still reads and writes. If the driver cannot emulate yet, the command says `not supported by this driver yet` and nothing is changed.
+
 ## The service scanner
 
 **Scan services** in the `nfc` app (and `nfc scan` on the command line) tells you which
