@@ -27,7 +27,7 @@
  * then returns each later reader frame, write() sends the response within
  * the frame-wait time (#682):
  *	read(fd, buf, n)	the reader's next frame, its CRC checked
- *				and removed: its length; -1 EAGAIN none
+ *				and removed (cut to n): its length; -1 EAGAIN none
  *				within about 10 ms (call again); 0 the
  *				reader went (its field off, a HLTA, a new
  *				REQA/WUPA): start the card's state over, the
@@ -37,7 +37,9 @@
  *				NAK), NFC_XF_CRC_TX if wanted; nothing is
  *				received, rx_bits comes back 0
  * A frame with a bad CRC, or a short frame other than REQA/WUPA, is not
- * passed on.  No answer is an answer too: the next read listens again.
+ * passed on.  No answer is an answer too: the next read listens again
+ * (the chip keeps its receiver masked until a frame is answered or the
+ * next read; a failed answer is EIO).
  * NFCIOCFIELD or NFCIOCLISTEN with a zero uid_len, or a close, ends it.
  * Transparent mode (R13.3) is for MIFARE Classic emulation, where crypto1
  * needs bit-level parity.

@@ -539,9 +539,11 @@ PUBLIC void flipdev_task()
 				&& gp_proc == fm.PROC_NR + 1) gp_stop();
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == IBUTTON_MINOR
 				&& ie.proc == fm.PROC_NR + 1) ib_stop();
-		if (fm.m_type == DEV_CLOSE && fm.DEVICE == NFC_MINOR
-							&& hal_nfc_active())
-			hal_nfc_stop();		/* the field off (#390) */
+		if (fm.m_type == DEV_CLOSE && fm.DEVICE == NFC_MINOR) {
+			pm_busy &= ~PM_NFC;		/* #682 */
+			if (hal_nfc_active())
+				hal_nfc_stop();	/* the field off (#390) */
+		}
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == SGRAW_MINOR
 				&& rs_on == fm.PROC_NR + 1) rs_stop();	/* #302 */
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == RFID_MINOR) {
@@ -3922,6 +3924,7 @@ message *m_ptr;
 	if (user == 0) return(EFAULT);
 	phys_copy(user, vir2phys(&ls), (phys_bytes) sizeof(ls));
 	if (hal_nfc_active()) hal_nfc_stop();	/* a poller, or another card */
+	pm_busy &= ~PM_NFC;
 	if (ls.uid_len == 0) return(OK);
 	if (ls.tech != NFC_TECH_A) return(ENOTTY);
 	if (ls.uid_len != 4 && ls.uid_len != 7) return(EINVAL);
@@ -3940,10 +3943,9 @@ message *m_ptr;
 					(vir_bytes) ((io.tx_bits + 7) / 8));
 	if (tx == 0) return(EFAULT);
 	if (hal_nfc_listening()) {	/* a card's answer: send only */
-		r = hal_nfc_ltx((u8_t *) tx, io.tx_bits,
-						(io.flags & NFC_XF_CRC_TX) != 0);
-		if (r < 0) return(r == -3 ? EOVERFLOW : r == -4 ? ENOTTY
-								: EIO);
+		pm_busy &= ~PM_NFC;
+		if (hal_nfc_ltx((u8_t *) tx, io.tx_bits,
+				(io.flags & NFC_XF_CRC_TX) != 0) < 0) return(EIO);
 		io.rx_bits = 0;
 		phys_copy(vir2phys(&io), user, (phys_bytes) sizeof(io));
 		return(OK);
@@ -3994,14 +3996,18 @@ int count;
  * EAGAIN.  0: the reader went (its field off, a HLTA, a new poll); the
  * chip answers the next anticollision by itself.  A write is the answer,
  * the CRC added (NFCIOCXFER sends one without, or a part byte). */
-  int r;
+  int r, open;
 
   if (m_ptr->m_type == DEV_WRITE) {
-	r = hal_nfc_ltx((u8_t *) user, (unsigned) count * 8, 1);
-	return(r == 0 ? count : r == -3 ? EOVERFLOW : EIO);
+	pm_busy &= ~PM_NFC;
+	return(hal_nfc_ltx((u8_t *) user, (unsigned) count * 8, 1) == 0
+							? count : EIO);
   }
-  r = hal_nfc_lrx((u8_t *) user, (unsigned) count, NFC_LISTEN_MS);
-  return(r >= 0 ? r : r == -3 ? EOVERFLOW : EAGAIN);
+  open = (pm_busy & PM_NFC) != 0;	/* the last frame had no answer */
+  pm_busy &= ~PM_NFC;
+  r = hal_nfc_lrx((u8_t *) user, (unsigned) count, NFC_LISTEN_MS, open);
+  if (r > 0) pm_busy |= PM_NFC;		/* until write() answers it */
+  return(r >= 0 ? r : EAGAIN);
 }
 
 

@@ -162,9 +162,9 @@ void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	(void) uid; (void) uid_len; (void) atqa; (void) sak;
 }
 int hal_nfc_listening(void) { return 0; }
-int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 {
-	(void) rx; (void) room; (void) ms; return -1;
+	(void) rx; (void) room; (void) ms; (void) unmask; return -1;
 }
 int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 {

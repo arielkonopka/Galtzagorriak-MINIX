@@ -673,18 +673,21 @@ void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 /* One reader frame into rx, waiting up to ms: its length without the CRC
  * (the chip checked it); 0 the reader went: its field off, a HLTA, or a
  * REQA/WUPA, a new poll (back to Sense, the chip answers the next);
- * -1 nothing yet; -3 longer than room (dropped). */
-int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
+ * -1 nothing yet.  A frame longer than room is cut.  unmask: the frame
+ * returned last got no answer (the chip masks its receiver after a frame
+ * until the answer is sent). */
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 {
 	uint32_t t0 = DWT->CYCCNT, acc;
 	unsigned n, lb, i;
 	int first;
 	uint8_t b;
 
-	if (nr_r(0x08) & 0x01)	/* selected: UNMASK_RECEIVE_DATA, the last
-				 * frame may have had no answer.  Never while
-				 * the chip runs the anticollision (in Sense:
-				 * it broke about one select in five). */
+	if (unmask)		/* the last frame had no answer: the
+				 * receiver on again (UNMASK_RECEIVE_DATA), as
+				 * stock does.  Only then: during a frame it
+				 * breaks the frame, and in Sense the chip's
+				 * anticollision (one select in five) */
 		nr_cmd(0xD1);
 	for (first = 1; first || ms_since(t0) < ms; first = 0) {
 		if (!first) hal_ow_delay(NR_GAP_US);
@@ -702,11 +705,7 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms)
 			}
 		} else if (!(acc & NR_IRQ_ERR) && lb == 0 && n >= 3) {
 			n -= 2;
-			if (n > room) {
-				nr_cmd(0xDB);
-				nr_cmd(0xD1);
-				return -3;
-			}
+			if (n > room) n = room;		/* the rest is cut */
 			nr_fifo_r(rx, n);
 			nr_cmd(0xDB);			/* the CRC */
 			if (n == 2 && rx[0] == 0x50 && rx[1] == 0x00) {

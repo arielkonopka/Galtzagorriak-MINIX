@@ -589,6 +589,6 @@ int hal_nfc_report(char *buf, int n);	/* text, for the bring-up */
 void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	const uint8_t *atqa, unsigned sak);	/* after hal_nfc_start */
 int hal_nfc_listening(void);		/* the chip is up as a card */
-int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms);	/* a frame's
-			 * length; 0 the reader went; -1 none yet; -3 too long */
+int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask);	/* a frame's
+			 * length (cut to room); 0 the reader went; -1 none yet */
 int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc);	/* 0, or <0 */
