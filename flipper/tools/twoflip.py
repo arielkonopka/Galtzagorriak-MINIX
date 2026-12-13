@@ -324,9 +324,38 @@ class Minix(Port):
 		return self.have[word]
 
 	def upload(self, path, text):
-		rc, out = self.run("cat > %s <<'TFEOF'" % path, 30,
-			text.rstrip("\n"))
-		return rc == 0
+		"""Write text to path, in pieces under the console's 256-byte
+		input queue, one command each: the echo comes when a character
+		arrives, not when the shell reads it, and a canonical-mode tty
+		drops what a full queue cannot take (a 6 KB .nfc lost bytes
+		every ~15 lines while sh wrote its here document).  A line too
+		long for the queue (a SLIX .nfc has one of 973 characters) goes
+		as echo -n pieces.  Read back and compared; up to 3 tries."""
+		lines = text.rstrip("\n").split("\n")
+		cmds, chunk = [(": > " + path, None)], []
+		for ln in lines + [None]:
+			if chunk and (ln is None or len(ln) >= 150 or
+					sum(len(x) + 1 for x in chunk) + len(ln) >= 200):
+				cmds.append(("cat >> %s <<'TFEOF'" % path,
+					"\n".join(chunk)))
+				chunk = []
+			if ln is None:
+				break
+			if len(ln) < 150:
+				chunk.append(ln)
+				continue
+			segs = [ln[k:k + 120] for k in range(0, len(ln), 120)]
+			for k, sg in enumerate(segs):
+				cmds.append(("echo %s'%s' >> %s" % (
+					"-n " if k < len(segs) - 1 else "",
+					sg.replace("'", "'\\''"), path), None))
+		for _ in range(3):
+			if any(self.run(c, 30, b)[0] != 0 for c, b in cmds):
+				continue
+			rc, out = self.run("cat " + path, 30)
+			if rc == 0 and "\n".join(lines) in (out or "").replace("\r", ""):
+				return True
+		return False
 
 
 def missing(rc, out):
@@ -1105,10 +1134,11 @@ def nfc_m2u(ul, mx, opt, f):
 	if not mx.upload(path, f["text"]):
 		return "FAIL", "could not write %s on MINIX" % path
 	mx.start("nfc emulate -f " + path,
-		rb"[Ee]mulat|[Uu]sage|not found|[Uu]nknown|rror", 3)
+		rb"Ctrl\+C stops|nfc: (cannot|emulate:).*\n|[Uu]sage|not found"
+		rb"|[Uu]nknown", 3)
 	txt = mx.text(mx.started)
-	if missing(None, txt):
-		mx.stop()
+	if missing(None, txt) or "so far" in txt or "not supported" in txt:
+		mx.stop()		# a kind nfc emulate does not play yet
 		return "MISSING", "nfc emulate: " + last(txt)
 	ul.run("nfc", 5)
 	ul.start("scanner")
@@ -1117,7 +1147,8 @@ def nfc_m2u(ul, mx, opt, f):
 	out = ul.text(ul.started)
 	ul.run("exit", 5)
 	mx.stop()
-	if f["leaf"] in out:
+	pat = next(p for p, l in NFC_LEAF if l == f["leaf"])
+	if re.search(pat, out, re.I):	# "Mifare Ultralight", "Iso14443-3a" too
 		return "PASS", "Unleashed detected " + f["leaf"]
 	return "FAIL", "Unleashed did not detect %s: %s" % (f["leaf"],
 		last(out, 2))
