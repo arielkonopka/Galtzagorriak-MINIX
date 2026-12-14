@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * hbscan - read-only Bluetooth explorer for appliances, first for Haier
+ * hbscan - "BLE Devices", a read-only Bluetooth explorer, first made for Haier
  * washing machines (Galtzagorriak MINIX; window app on libgm).
  *
  * Nobody has published a Bluetooth protocol for Haier / hOn washers: the
@@ -15,7 +15,7 @@
  *	device:	lines		one per service (S) and characteristic (C:
  *				short UUID, R read, w write no response, W
  *				write, N notify, I indicate, and the value)
- *		Listen 20 s	switches the notifications on (the only write:
+ *		Listen 60 s	switches the notifications on (the only write:
  *				a descriptor) and logs what arrives
  *
  * No stdio, no malloc.  The log is on the card; nothing is written to flash.
@@ -37,7 +37,7 @@
 
 #define SCAN_MS		6000
 #define CONNECT_MS	8000
-#define LISTEN_MS	20000
+#define LISTEN_MS	60000
 #define NLINES		26
 #define LINEW		30
 #define LOGDIR		"/home/flipper/hbscan"
@@ -144,7 +144,7 @@ static void addline(const char *s)
 /* The explorer's report: one line on the screen, a longer one in the log. */
 static void emit(void *ctx, const struct hb_item *it)
 {
-	char a[LINEW + 1], b[96], *p, *q;
+	char a[LINEW + 1], b[200], *p, *q;
 
 	(void) ctx;
 	p = a;
@@ -164,8 +164,17 @@ static void emit(void *ctx, const struct hb_item *it)
 		*q++ = ' ';
 		q = props(q, it->props);
 		if (it->vn >= 0) {
+			char dv[20];
+			int dn = hb_decode(it->uuid, it->ul, it->val, it->vn, dv, sizeof dv);
+
 			*p++ = ' ';
-			p = value(p, it->val, it->vn, (int) (a + LINEW - 1 - p));
+			if (dn > 0) p = put(p, dv);
+			else p = value(p, it->val, it->vn, (int) (a + LINEW - 1 - p));
+			if (dn > 0) {
+				q = put(q, " [");
+				q = put(q, dv);
+				q = put(q, "]");
+			}
 			q = put(q, " val=");
 			q = value(q, it->val, it->vn, 40);	/* hex only when binary */
 			q = put(q, " raw=");
@@ -182,26 +191,49 @@ static void emit(void *ctx, const struct hb_item *it)
 	logw(b, (int) (q - b));
 }
 
-static void on_notify(void *ctx, unsigned h, const unsigned char *d, int n)
+static int changed;
+
+static void on_notify(void *ctx, const struct hb_not *nt, const unsigned char *d,
+								int n)
 {
-	char a[LINEW + 1], b[96], *p, *q;
-	int i;
+	char a[LINEW + 1], b[200], dv[20], *p, *q;
+	int i, dn;
 
 	(void) ctx;
+	dn = hb_decode(nt->uuid, nt->ul, d, n, dv, sizeof dv);
 	p = put(a, "N ");
-	p = hex2(hex2(p, h >> 8), h & 255);
-	*p++ = ' ';
-	for (i = 0; i < n && p < a + LINEW - 3; i++) p = hex2(p, d[i]);
+	if (dn > 0) p = put(p, dv);
+	else {
+		p = uuid(p, nt->uuid, nt->ul, 0);
+		*p++ = ' ';
+		for (i = 0; i < n && p < a + LINEW - 3; i++) p = hex2(p, d[i]);
+	}
 	*p = 0;
 	q = put(b, "notify t=");
 	q = putn(q, (now_ms() - t0) / 1000);
-	q = put(q, "s h=");
-	q = hex2(hex2(q, h >> 8), h & 255);
+	q = put(q, "s ");
+	q = uuid(q, nt->uuid, nt->ul, 1);
 	q = put(q, " raw=");
 	for (i = 0; i < n && i < 20; i++) q = hex2(q, d[i]);
+	if (dn > 0) {
+		q = put(q, " [");
+		q = put(q, dv);
+		q = put(q, "]");
+	}
 	*q++ = '\n';
+	if (nlines >= NLINES) {		/* the newest values matter: drop the oldest N line */
+		int k;
+
+		for (k = 0; k < nlines && lines[k][0] != 'N'; k++)
+			;
+		if (k < nlines) {
+			memmove(lines[k], lines[k + 1], (nlines - 1 - k) * LINEW);
+			nlines--;
+		}
+	}
 	addline(a);
 	logw(b, (int) (q - b));
+	changed = 1;
 }
 
 /*===========================================================================*
@@ -227,7 +259,7 @@ static void w_main(void)
 	int i;
 
 	inpage = 0;
-	gm_win("main", "list", "Haier BLE", 0, 0);
+	gm_win("main", "list", "BLE Devices", 0, 0);
 	gm_action("scan", "Scan");
 	for (i = 0; i < ndev; i++) {
 		key[0] = 'd';
@@ -240,7 +272,7 @@ static void w_main(void)
 	}
 	if (ndev == 0 && note == NULL) gm_line("Press OK on Scan");
 	if (note != NULL) gm_line(note);
-	else gm_line("* = looks like Haier. Read-only");
+	else gm_line("* = maybe an appliance. Read-only");
 	if (gm_show() < 0) _exit(0);
 }
 
@@ -255,7 +287,7 @@ static void w_dev(void)
 	for (i = 0; i < nlines; i++) gm_line(lines[i]);
 	if (nmore > 0) gm_line("...more in the log");
 	if (note != NULL) gm_line(note);
-	if (hb.nnot > 0) gm_action("listen", "Listen 20 s");
+	if (hb.nnot > 0) gm_action("listen", "Listen 60 s");
 	if (gm_show() < 0) _exit(0);
 }
 
@@ -354,7 +386,8 @@ static void do_connect(int i)
 
 static void do_listen(void)
 {
-	int k;
+	long end;
+	int k, r = 1;
 
 	if (g.conn == SBG_NOCONN) {
 		note = "Link lost";
@@ -362,12 +395,23 @@ static void do_listen(void)
 		return;
 	}
 	t0 = now_ms();
-	note = "Listening...";
+	note = "Listening: any key stops";
 	w_dev();
-	g.notify = on_notify;
 	(void) gm_busy(1);
-	k = hb_listen(&hb, &g, LISTEN_MS);
+	k = hb_subscribe(&hb, &g);
+	end = t0 + LISTEN_MS;
+	while (k > 0 && now_ms() < end) {
+		changed = 0;
+		r = hb_pump(&hb, &g, 1000, on_notify, NULL);
+		if (r <= 0) break;
+		if (changed) w_dev();
+	}
 	(void) gm_busy(0);
+	if (r == SBG_CANCEL) {
+		note = NULL;
+		w_dev();
+		return;
+	}
 	note = k < 0 ? "Listen failed" : k == 0 ? "No notifications on"
 		: g.conn == SBG_NOCONN ? "Link lost" : "Done: see the log";
 	w_dev();

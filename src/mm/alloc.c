@@ -23,6 +23,9 @@
 #include <string.h>
 #include <minix/gzversion.h>
 #include "gzbuild.h"		/* MI_BUILD: the image's build id */
+#if (CHIP == ARM_CM)
+#include <minix/mpucover.h>
+#endif
 #endif
 
 #if (MACHINE == FLIPPER)
@@ -44,6 +47,9 @@ PRIVATE struct hole *free_slots;	/* ptr to list of unused table slots */
 
 FORWARD _PROTOTYPE( void del_slot, (struct hole *prev_ptr, struct hole *hp) );
 FORWARD _PROTOTYPE( void merge, (struct hole *hp)			    );
+#if (CHIP == ARM_CM)
+FORWARD _PROTOTYPE( int mpu_ok, (phys_clicks base, phys_clicks clicks)	    );
+#endif
 
 
 /*===========================================================================*
@@ -257,42 +263,68 @@ phys_clicks *total, *free;		/* memory size summaries */
 }
 
 
+#if (CHIP == ARM_CM)
 /*===========================================================================*
- *				alloc_mem_high				     *
+ *				alloc_mem_mpu				     *
  *===========================================================================*/
-PUBLIC phys_clicks alloc_mem_high(clicks)
+PUBLIC phys_clicks alloc_mem_mpu(clicks, top)
 phys_clicks clicks;		/* amount of memory requested */
+int top;			/* from the top (a resident), or the bottom */
 {
-/* Like alloc_mem(), but take the block from the top end of the highest hole
- * that is big enough.  Without an MMU nothing can be moved later, so the
- * placement matters: exec puts program images at the top, where the long-
- * lived ones (launcher, shells, daemons) pile up, while fork's temporary
- * shadow copies come from the bottom (alloc_mem).  The free space then
- * stays together instead of being cut into pieces too small to run
- * anything.
+/* Allocate a program image: from the bottom of the lowest hole that is big
+ * enough, or for a resident (top) from the top of the highest.  Without an
+ * MMU nothing can be moved later, so the placement matters: exec puts the
+ * residents (programs whose file has the sticky bit: launcher, devd,
+ * update, getty, timed) at the top, where they pile up, while everything
+ * else (apps, commands, and fork's shadow copies through alloc_mem) comes
+ * from the bottom.  The free space then stays together instead of being cut
+ * into pieces too small to run anything.
+ *
+ * The kernel's MPU must also cover the image: at most MPUC_REGIONS
+ * power-of-two regions with subregions (mpucover.h, R1.6).  Whether it can
+ * depends on the address; fsck's 93 KB failed right above /etc/rc's shell
+ * (QEMU, 2026-12-14).  Then the nearest place that can is taken, from the
+ * same end.  NO_MEM if there is none.
  */
-  register struct hole *hp, *prev_ptr, *best, *best_prev;
+  register struct hole *hp;
+  phys_clicks b, found = NO_MEM;
 
-  best = best_prev = prev_ptr = NIL_HOLE;
-  for (hp = hole_head; hp != NIL_HOLE; prev_ptr = hp, hp = hp->h_next) {
-	if (hp->h_len >= clicks) {	/* the list is sorted by address */
-		best = hp;
-		best_prev = prev_ptr;
+  for (hp = hole_head; hp != NIL_HOLE; hp = hp->h_next) {
+	if (hp->h_len < clicks) continue;
+	if (!top) {
+		for (b = hp->h_base; b + clicks <= hp->h_base + hp->h_len; b++)
+			if (mpu_ok(b, clicks)) break;
+		if (b + clicks <= hp->h_base + hp->h_len) {
+			found = b;
+			break;		/* the lowest */
+		}
+	} else {
+		for (b = hp->h_base + hp->h_len - clicks; ; b--) {
+			if (mpu_ok(b, clicks)) {
+				found = b;	/* a higher hole may follow */
+				break;
+			}
+			if (b == hp->h_base) break;
+		}
 	}
   }
-  if (best == NIL_HOLE) return(NO_MEM);
-  best->h_len -= clicks;
-  if (best->h_len == 0) {
-	phys_clicks base = best->h_base;
-
-	del_slot(best_prev, best);
-	return(base);
-  }
-  return(best->h_base + best->h_len);
+  if (found == NO_MEM || alloc_mem_at(found, clicks) != OK) return(NO_MEM);
+  return(found);
 }
 
 
-#if (CHIP == ARM_CM)
+/*===========================================================================*
+ *				mpu_ok					     *
+ *===========================================================================*/
+PRIVATE int mpu_ok(base, clicks)
+phys_clicks base, clicks;
+{
+  return(mpu_cover((unsigned long) base << CLICK_SHIFT,
+		(unsigned long) (base + clicks) << CLICK_SHIFT, NULL, NULL,
+		MPUC_REGIONS) >= 0);
+}
+
+
 /*===========================================================================*
  *				alloc_mem_at				     *
  *===========================================================================*/

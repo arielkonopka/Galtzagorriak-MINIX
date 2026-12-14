@@ -26,7 +26,12 @@
 #include "mproc.h"
 #include "param.h"
 #if (CHIP == ARM_CM)
-#include <minix/mpucover.h>
+#endif
+
+#if (CHIP == ARM_CM)
+/* The program file has the sticky bit: a resident (launcher, devd, update,
+ * getty, timed), placed at the top of RAM; see new_mem(). */
+PRIVATE int ex_top;
 #endif
 
 FORWARD _PROTOTYPE( void load_seg, (int fd, int seg, vir_bytes seg_bytes) );
@@ -152,6 +157,9 @@ PUBLIC int do_exec()
 #endif
 
   /* Allocate new memory and release old memory.  Fix map and tell kernel. */
+#if (CHIP == ARM_CM)
+  ex_top = (s_buf.st_mode & S_ISVTX) != 0;
+#endif
   r = new_mem(sh_mp, text_bytes, data_bytes, bss_bytes, stk_bytes, tot_bytes,
 								fc_text);
   if (r != OK) {
@@ -499,30 +507,21 @@ unsigned long fc_text;		/* the installed text in flash, or 0 */
    * forever lost.  The call must go through now.  Set up and report new map.
    */
 #if (CHIP == ARM_CM)
-  /* Program images from the top, fork copies from the bottom: see
-   * alloc_mem_high() - this keeps free memory in one piece. */
-  /* R12.22: the foreground app from the bottom, the rest from the top, so
-   * that a swapped image usually finds its addresses free again. */
-  new_base = (mp->mp_flags & FGEXEC) ? alloc_mem(text_clicks + tot_clicks)
-				: alloc_mem_high(text_clicks + tot_clicks);
+  /* The residents (the sticky bit on the file) from the top, everything
+   * else from the bottom: the foreground app (R12.22), commands, scripts,
+   * as fork's copies.  Before, every image but the foreground app came from
+   * the top, and /etc/rc's commands sat there while the daemons started:
+   * after a few hours 107 KB were free, the largest hole 65 KB (device,
+   * 2026-12-13).  Now the residents pack together at the top and the free
+   * memory below them stays in one piece.  The kernel gives the process
+   * exactly [text in RAM or data, end of stack) through the MPU, so the
+   * place must be one it can express (R1.6): alloc_mem_mpu() takes the
+   * nearest such place, or fails while the old image is still there. */
+  new_base = alloc_mem_mpu(text_clicks + tot_clicks, ex_top);
+  if (new_base == NO_MEM) return(ENOMEM);
 #else
   new_base = alloc_mem(text_clicks + tot_clicks);	/* new core image */
-#endif
   if (new_base == NO_MEM) panic("MM hole list is inconsistent", NO_NUM);
-#if (CHIP == ARM_CM) && (SHADOWING == 1)
-  {
-	/* The kernel gives the process exactly [text in RAM or data, end of
-	 * stack) through the MPU; refuse a layout it cannot express (R1.6)
-	 * while the old image is still there. */
-	phys_clicks top = new_base + text_clicks + tot_clicks;
-
-	if (mpu_cover((unsigned long) new_base << CLICK_SHIFT,
-			(unsigned long) top << CLICK_SHIFT, NULL, NULL,
-			MPUC_REGIONS) < 0) {
-		free_mem(new_base, text_clicks + tot_clicks);
-		return(ENOMEM);
-	}
-  }
 #endif
 
 #if (CHIP == ARM_CM)

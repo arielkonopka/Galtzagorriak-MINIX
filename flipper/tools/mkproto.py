@@ -7,7 +7,9 @@ Each program becomes "name ---755 2 0 BINDIR/name"; aliases (other names
 of multi-call programs such as cp/mv/rm) are installed as copies.  Set-uid
 programs are owned by root, mode 4755; "prog:GID" in that list makes prog
 set-gid GID instead (owner bin, mode 2755).  @BINDIR@ in the template becomes
-BINDIR (for programs placed elsewhere, such as /lib/pwdauth).  GZUDIR (QEMU, ACS.2):
+BINDIR (for programs placed elsewhere, such as /lib/pwdauth).  "prog+t" in
+that list gives prog the sticky bit instead (mode 1755): a resident, which
+MM loads at the top of memory (src/mm/exec.c).  GZUDIR (QEMU, ACS.2):
 its files go to /lib/gzu (@GZUFILES@; tools/gzucases.py makes them)."""
 import sys
 
@@ -18,9 +20,12 @@ suid = set(sys.argv[7].split()) if len(sys.argv) > 7 else set()
 # bin, as the other programs), e.g. infrared:13 (group ir, AC7.3).
 sgid = {e.split(":")[0]: e.split(":")[1] for e in suid if ":" in e}
 suid -= {e for e in suid if ":" in e}
+sticky = {e[:-2] for e in suid if e.endswith("+t")}
+suid -= {e for e in suid if e.endswith("+t")}
 gzudir = sys.argv[8] if len(sys.argv) > 8 else ""
 lines = [f"      {p:<14} -u-755 0 0 {bindir}/{p}" if p in suid
          else f"      {p:<14} --g755 2 {sgid[p]} {bindir}/{p}" if p in sgid
+         else f"      {p:<14} ---1755 2 0 {bindir}/{p}" if p in sticky
          else f"      {p:<14} ---755 2 0 {bindir}/{p}" for p in progs.split()]
 for a in aliases.split():
     name, prog = a.split("=")

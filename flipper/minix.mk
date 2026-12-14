@@ -512,6 +512,11 @@ SUIDPROGS := passwd su guimod
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
 sgid_of = $(word 2,$(subst :, ,$(filter $(1):%,$(SGIDPROGS))))
+# The residents: programs that run from the boot to the power-off.  Their
+# files get the sticky bit (mode 1755), and MM loads them at the top of
+# memory, everything else from the bottom, so the free memory between stays
+# in one piece (src/mm/exec.c).  timed is one too (its package).
+RESIDENTPROGS := launcher devd update getty
 # guimod (spec K.6, T23a): set-uid root only to write the real uid into a
 # desktop record (a FIFO does not say who wrote it); root's rights end
 # right after it opens /var/run/gui.
@@ -1706,7 +1711,7 @@ $(MB)/cmd/app/%.o: apps/%.c
 
 # Packages (tools/mkpkg.py), shipped in /lib/pkg on the root file system.
 PKGDIR	:= $(MB)/pkgs
-PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.4.tar \
+PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.5.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
@@ -1727,12 +1732,12 @@ $(PKGDIR)/hello_1.0.tar: $(MB)/bin/hello tools/mkpkg.py
 	python3 -I tools/mkpkg.py -n hello -v 1.0 -o $(PKGDIR) \
 	   -D "Kaixo! The first Galtzagorriak app" /usr/bin/hello=$<
 # Timers and alerts (spec F.2, R7b.4): INIT runs /usr/lib/timed.
-$(PKGDIR)/timed_2.4.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
+$(PKGDIR)/timed_2.5.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 		rootfs/timed.postinst
-	python3 -I tools/mkpkg.py -n timed -v 2.4 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n timed -v 2.5 -o $(PKGDIR) \
 	   --postinst rootfs/timed.postinst \
 	   -D "Timers and alerts for apps (timed, alert)" \
-	   $(foreach p,$(TIMEDPROGS),/usr/lib/$(p)=$(MB)/bin/$(p)$(COMMA)755)
+	   $(foreach p,$(TIMEDPROGS),/usr/lib/$(p)=$(MB)/bin/$(p)$(COMMA)$(if $(filter timed,$(p)),1755,755))
 # The native apps (spec 7b.1, 7b.2): their own users, the launcher line.
 # remind 1.1 (T25a): a window app (Type: window), ended on Back.
 $(PKGDIR)/remind_1.4.tar: $(MB)/bin/remind tools/mkpkg.py rootfs/remind.postinst \
@@ -1809,14 +1814,14 @@ $(PKGDIR)/sbctl_1.1.tar: $(MB)/bin/sbctl tools/mkpkg.py rootfs/sbctl.postinst \
 	   --postinst rootfs/sbctl.postinst --prerm rootfs/sbctl.prerm \
 	   -D "S&B remote: Storz & Bickel Venty, Veazy, Volcano and Crafty over Bluetooth (window app)" \
 	   /usr/bin/sbctl=$(MB)/bin/sbctl
-# hbscan: Haier BLE explorer, the app as the user hbscan (group ble); Bluetooth
+# hbscan: BLE Devices explorer, the app as the user hbscan (group ble); Bluetooth
 # must be on (Settings > Bluetooth, or: ble up).
 $(PKGDIR)/hbscan_1.0.tar: $(MB)/bin/hbscan tools/mkpkg.py rootfs/hbscan.postinst \
 		rootfs/hbscan.prerm
 	python3 -I tools/mkpkg.py -n hbscan -v 1.0 -o $(PKGDIR) --flash \
 	   --window --background exit -i @ble \
 	   --postinst rootfs/hbscan.postinst --prerm rootfs/hbscan.prerm \
-	   -D "Haier BLE: read-only Bluetooth explorer for appliances, first Haier washers (window app)" \
+	   -D "BLE Devices: read-only Bluetooth explorer, scan and list what a device offers (window app)" \
 	   /usr/bin/hbscan=$(MB)/bin/hbscan
 # The Music Player (issue #420): the app and one scale to try it in
 # /ext/music_player (/home/flipper/music_player); the songs are the user's.
@@ -1884,7 +1889,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.79
+BASE_VER := 7.80
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -1895,7 +1900,7 @@ $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 	   --postinst rootfs/base.postinst \
 	   --os $(GZ_RELEASE) \
 	   -D "Galtzagorriak MINIX system programs" \
-	   $(foreach p,$(UPROGS),/bin/$(p)=$(MB)/bin/$(p)$(if $(filter $(p),$(SUIDPROGS)),$(COMMA)4755)$(if $(call sgid_of,$(p)),$(COMMA)2755:$(call sgid_of,$(p)))) \
+	   $(foreach p,$(UPROGS),/bin/$(p)=$(MB)/bin/$(p)$(if $(filter $(p),$(SUIDPROGS)),$(COMMA)4755)$(if $(filter $(p),$(RESIDENTPROGS)),$(COMMA)1755)$(if $(call sgid_of,$(p)),$(COMMA)2755:$(call sgid_of,$(p)))) \
 	   $(foreach p,$(LIBPROGS),/lib/$(p)=$(MB)/bin/$(p)$(COMMA)4755) \
 	   $(foreach r,$(REGION_FILES),/usr/share/region/$(notdir $(r))=$(r)$(COMMA)644) \
 	   /usr/share/nfc/aid_scan.nfc=$(AID_EXAMPLE)$(COMMA)644 \
@@ -1988,7 +1993,7 @@ $(MB)/proto: rootfs/proto minix.mk tools/mkproto.py $(PKGS) $(GZU_RUN) \
 		$(GZU_APPLY)
 	@mkdir -p $(MB)
 	python3 -I tools/mkproto.py $< $@ $(MB)/bin "$(UPROGS)" "$(ALIASES)" \
-	   "$(PKGS)" "$(SUIDPROGS) $(SGIDPROGS)" $(if $(GZU_RUN),$(dir $(GZU_RUN)))
+	   "$(PKGS)" "$(SUIDPROGS) $(SGIDPROGS) $(RESIDENTPROGS:%=%+t)" $(if $(GZU_RUN),$(dir $(GZU_RUN)))
 # The QEMU disk is as big as the SD card (sparse), so the first boot can
 # partition it like the real card.
 $(MB)/fs.img $(MB)/disk.img: $(MB)/proto tools/mkfsimg.py \
