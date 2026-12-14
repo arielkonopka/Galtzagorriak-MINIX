@@ -275,7 +275,7 @@ int top;			/* from the top (a resident), or the bottom */
  * enough, or for a resident (top) from the top of the highest.  Without an
  * MMU nothing can be moved later, so the placement matters: exec puts the
  * residents (programs whose file has the sticky bit: launcher, devd,
- * update, getty, timed) at the top, where they pile up, while everything
+ * update, getty) at the top, where they pile up, while everything
  * else (apps, commands, and fork's shadow copies through alloc_mem) comes
  * from the bottom.  The free space then stays together instead of being cut
  * into pieces too small to run anything.

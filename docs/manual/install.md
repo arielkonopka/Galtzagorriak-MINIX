@@ -444,6 +444,8 @@ before is not found at the new place.)
    four programs, which run all the time, carry the sticky bit, and MM loads them at the top of
    RAM so that the free memory stays in one piece. The old system installed the package in step 2
    and could not give a program that bit. The update file (below) sets it by itself.
+   Coming from base 7.79 or 7.80 with the timed package 2.5 installed (`pkg list`): send
+   `timed_2.6.tar` as well. Version 2.5 had that bit by mistake; timed runs only briefly.
 
 `reboot -d` also turns on *dev mode*: until the next normal `reboot` or `halt`, a watchdog reset
 (a hang) goes back to DFU mode, so a broken new image returns there by itself. Without dev mode

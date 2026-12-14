@@ -515,7 +515,8 @@ sgid_of = $(word 2,$(subst :, ,$(filter $(1):%,$(SGIDPROGS))))
 # The residents: programs that run from the boot to the power-off.  Their
 # files get the sticky bit (mode 1755), and MM loads them at the top of
 # memory, everything else from the bottom, so the free memory between stays
-# in one piece (src/mm/exec.c).  timed is one too (its package).
+# in one piece (src/mm/exec.c).  timed is not one: it runs, arms the RTC
+# alarm and exits (timed 2.6).
 RESIDENTPROGS := launcher devd update getty
 # guimod (spec K.6, T23a): set-uid root only to write the real uid into a
 # desktop record (a FIFO does not say who wrote it); root's rights end
