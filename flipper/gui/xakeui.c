@@ -15,11 +15,16 @@
  * Menu: Resume, New game, Level (1-4), Play (White/Black), Take back,
  * Quit.  A pawn that arrives on the last rank becomes a queen.  While the
  * engine thinks, Back stops it and it plays the best move found so far.
- * About 1.7 KB of state and the frame buffer, only while it runs; no
- * files, no flash writes (the game is lost when the app ends).
+ * The game is kept on the card: /home/flipper/.xake is written after every
+ * move (the moves, the level and the side; under 1 KB) and read at the
+ * start, so a game goes on after Quit or a restart.  Up to HMAX plies;
+ * a longer game is no longer saved, nor taken back.
+ * About 2 KB of state and the frame buffer, only while it runs.
  */
 #include <sys/types.h>
 #include <sys/times.h>
+#include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 #include "gui.h"
@@ -27,7 +32,8 @@
 
 #define BX	1			/* the board's top left corner */
 #define BY	8
-#define HMAX	256			/* plies kept for Take back */
+#define HMAX	400			/* plies kept for Take back and the save */
+#define SAVE	"/home/flipper/.xake"
 
 static XkPos pos;
 static XkEng eng;
@@ -39,6 +45,7 @@ static int sel = -1;			/* square taken, or -1 */
 static uint32_t tmask[2];		/* its targets (bit per square) */
 static char last[16];			/* the last move */
 static uint32_t seed;
+static int saved = -1;			/* nhist of the file, level and side in the top bits */
 
 /* 3x5 letters, rows of 3 bits (bit 2 left), P N B R Q K */
 static const uint8_t letter[6][5] = {
@@ -156,7 +163,7 @@ static void draw(int thinking)
 			if (sel >= 0 && tgt(s)) {
 				int x = BX + c * 6 + 1, y = BY + r * 6 + 1;
 
-				if (pos.sq[s] == 0 && s != pos.ep) {
+				if (pos.sq[s] == 0 && !(s == pos.ep && (pos.sq[sel] == 1 || pos.sq[sel] == -1))) {
 					gui_fill(x + 2, y + 2, x + 3, y + 3, 1);
 				} else {
 					int bg = pos.sq[s] < 0;
@@ -231,6 +238,46 @@ static void newgame(void)
 	cy = 6;
 }
 
+/* The file: "XK", 1, level, side, 0, the ply count (2 bytes), the moves. */
+static void save(void)
+{
+	uint8_t h[8];
+	int fd, key = nhist | level << 12 | black << 15;
+	unsigned len = (unsigned) nhist * sizeof hist[0];
+
+	if (key == saved || nhist > HMAX) return;
+	h[0] = 'X'; h[1] = 'K'; h[2] = 1; h[3] = (uint8_t) level;
+	h[4] = (uint8_t) black; h[5] = 0;
+	h[6] = (uint8_t) nhist; h[7] = (uint8_t) (nhist >> 8);
+	if ((fd = open(SAVE ".new", O_WRONLY | O_CREAT | O_TRUNC, 0660)) < 0) return;
+	if (write(fd, h, 8) == 8 && write(fd, hist, len) == (int) len
+	    && close(fd) == 0 && rename(SAVE ".new", SAVE) == 0)
+		saved = key;
+	else {
+		close(fd);
+		unlink(SAVE ".new");
+	}
+}
+
+static void load(void)
+{
+	uint8_t h[8];
+	int fd, n;
+
+	if ((fd = open(SAVE, O_RDONLY)) < 0) return;
+	if (read(fd, h, 8) == 8 && h[0] == 'X' && h[1] == 'K' && h[2] == 1
+	    && h[3] >= 1 && h[3] <= 4 && h[4] <= 1
+	    && (n = h[6] | h[7] << 8) <= HMAX
+	    && read(fd, hist, (unsigned) n * sizeof hist[0]) == (int) (n * sizeof hist[0])
+	    && xk_replay(&pos, hist, n) == 0) {
+		level = h[3];
+		black = h[4];
+		nhist = n;
+		saved = nhist | level << 12 | black << 15;
+	}
+	close(fd);
+}
+
 static void takeback(void)
 {
 	int n = nhist, i, keep;
@@ -239,7 +286,7 @@ static void takeback(void)
 	if (n > HMAX) return;
 	/* undo up to the player's last move: 2 plies, or 1 if the engine has not answered */
 	keep = n - ((pos.side > 0) == !black ? 2 : 1);
-	if (keep < 0) keep = 0;
+	if (keep < 0) return;	/* nothing of the player's to undo */
 	if (keep == n) return;
 	xk_start(&pos);
 	for (i = 0; i < keep; i++) xk_make(&pos, hist[i], &u);
@@ -250,8 +297,8 @@ static void takeback(void)
 
 static void select_sq(int s)
 {
-	uint16_t mv[100];
-	int n = xk_moves(&pos, mv, 100), i;
+	uint16_t mv[224];
+	int n = xk_moves(&pos, mv, 224), i;
 
 	sel = s;
 	tmask[0] = tmask[1] = 0;
@@ -279,7 +326,7 @@ static int menu(struct gui_in *in)
 			if (i == cur) gui_fill(0, 9 + i * 8, GUI_W - 1, 16 + i * 8, 1);
 			gui_text(6, 10 + i * 8, b, i == cur);
 		}
-		gui_text(2, 58, "^v choose  OK select  Back resume", 0);
+		gui_text(2, 58, "OK select  Back resume", 0);
 		gui_flush();
 		k = gui_input(in, KEY_BACK, -1) & ~KEY_LONG;
 		if (k == KEY_BACK) return 0;
@@ -311,6 +358,7 @@ int main(void)
 	in.rep = KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT;
 	in.rep_ms = 170;
 	newgame();
+	load();
 	for (;;) {
 		if (xk_status(&pos) == XK_PLAYING && (pos.side > 0) == black) {
 			engine_turn();
@@ -318,6 +366,7 @@ int main(void)
 			in.rep = KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT;
 			in.rep_ms = 170;
 		}
+		save();
 		draw(0);
 		k = gui_input(&in, KEY_BACK, -1) & ~KEY_LONG;
 		if (xk_status(&pos) != XK_PLAYING) {
@@ -330,7 +379,7 @@ int main(void)
 			memset(&in, 0, sizeof in);
 			in.rep = KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT;
 			in.rep_ms = 170;
-			if (r == 1) break;
+			if (r == 1) { save(); break; }
 			continue;
 		}
 		if (k == KEY_UP && cy > 0) cy--;

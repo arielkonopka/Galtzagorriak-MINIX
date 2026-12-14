@@ -74,6 +74,9 @@ void xk_unmake(XkPos *p, uint16_t m, const XkUndo *u);
 int xk_attacked(const XkPos *p, int sq, int by);	/* by: +1 or -1 */
 int xk_incheck(const XkPos *p);
 int xk_status(const XkPos *p);
+/* A saved game: the start position and n moves, each checked as legal.
+ * 0, or -1 (p is then the start position) at the first move that is not. */
+int xk_replay(XkPos *p, const uint16_t *mv, int n);
 /* Is the move of this piece a legal one?  Used by the UI to match a
  * from/to pair; returns the move (with its promotion) or 0. */
 uint16_t xk_find(const XkPos *p, int from, int to, int promo);

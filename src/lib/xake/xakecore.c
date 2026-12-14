@@ -100,7 +100,7 @@ static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 			to = nr * 8 + f;
 			if (p->sq[to] == 0 && (!caps || nr == last)) {
 				if (nr == last)
-					for (pr = XK_Q; pr >= XK_N; pr--) n = add(o, n, max, s, to, pr);
+					n = add(o, n, max, s, to, XK_Q);	/* queen only */
 				else {
 					n = add(o, n, max, s, to, 0);
 					if (r == (side > 0 ? 1 : 6) && p->sq[to + 8 * fwd] == 0)
@@ -113,7 +113,7 @@ static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 				to = nr * 8 + nf;
 				if ((p->sq[to] != 0 && sgn(p->sq[to]) == -side) || to == p->ep) {
 					if (nr == last)
-						for (pr = XK_Q; pr >= XK_N; pr--) n = add(o, n, max, s, to, pr);
+						n = add(o, n, max, s, to, XK_Q);	/* queen only */
 					else
 						n = add(o, n, max, s, to, 0);
 				}
@@ -268,6 +268,23 @@ int xk_status(const XkPos *p)
 	return XK_PLAYING;
 }
 
+int xk_replay(XkPos *p, const uint16_t *mv, int n)
+{
+	XkUndo u;
+	int i;
+
+	xk_start(p);
+	for (i = 0; i < n; i++) {
+		if (mv[i] == 0 || xk_find(p, XK_FROM(mv[i]), XK_TO(mv[i]),
+					  XK_PROMO(mv[i])) != mv[i]) {
+			xk_start(p);
+			return -1;
+		}
+		xk_make(p, mv[i], &u);
+	}
+	return 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* evaluation                                                          */
 
@@ -414,7 +431,8 @@ static int search(XkEng *e, XkPos *p, int depth, int alpha, int beta, int ply)
 	uint16_t *o;
 
 	if (tick(e)) return 0;
-	if (p->half >= 100) return 0;
+	if (p->half >= 100)	/* a mate on the 100th ply still wins */
+		return xk_status(p) == XK_MATE ? -MATE + ply : 0;
 	chk = xk_incheck(p);
 	if (chk && ply < XK_MAXPLY - 6) depth++;
 	if (depth <= 0 || ply >= XK_MAXPLY - 5) return quiesce(e, p, alpha, beta, ply);
