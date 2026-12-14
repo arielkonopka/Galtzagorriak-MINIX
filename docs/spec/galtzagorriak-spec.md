@@ -5327,10 +5327,17 @@ background work must either be very small or be swapped cleverly. Each backgroun
   so neither swap-in nor compaction can move an image. A base register (`r9` with
   `-msingle-pic-base`) would only relocate globals, not heap pointers, and is rejected for image swap.
   Instead, MM places processes so that a swapped image usually finds its range free again:
-  - the foreground app (started through `FG_SET`, R4b.8) gets the **lowest** hole that fits (first fit);
-  - all other user processes, including the launcher, shells, daemons and `timed` children, get
-    the **highest** hole that fits (last fit);
-  - so foreground launches come and go at the bottom, and parked images return to the top;
+  - the **residents**, programs that run from the start to the power-off (launcher, devd,
+    update, getty, timed: `RESIDENTPROGS` in `minix.mk`), get the **highest** hole that fits (last
+    fit). The build gives their files the sticky bit (mode 1755); only root can set it on a file;
+  - every other image (apps, the foreground app, commands, scripts, `timed` children) and fork's
+    copies get the **lowest** hole that fits (first fit);
+  - so the residents pack together at the top, everything that comes and goes stays at the
+    bottom, and the free memory between stays in one piece (amended 2026-12-14: before, every
+    image but the foreground app came from the top, and `/etc/rc`'s commands left holes between
+    the daemons);
+  - the place must be one the MPU can cover with its 7 regions (R1.6): if the end of the hole is
+    not, the nearest place from the same end is taken (`alloc_mem_mpu`);
   - this is a rule in `alloc.c` with a flag passed by `exec`, and costs 0 B RAM.
   Tier 1 avoids the problem completely (R12.18).
 - **R12.5 amended: when swap-out runs.** Two triggers, and both write only to the SD card:

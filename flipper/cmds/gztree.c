@@ -85,6 +85,19 @@ static int in_place(const char *path, const char *hx)
 	return 1;
 }
 
+/* The mode from MANIFEST ("1755 2 0 hash") once more, on the new system:
+ * gzupdate staged the file under the old one, whose FS may have dropped a
+ * bit, e.g. the sticky bit that makes a program a resident (MM, exec.c);
+ * and a file already in place keeps its old mode otherwise. */
+static void setmode(const char *path, const char *mode)
+{
+	struct stat st;
+	unsigned long m = strtoul(mode, (char **) NULL, 8) & 07777;
+
+	if (stat(path, &st) == 0 && (unsigned long) (st.st_mode & 07777) != m)
+		chmod(path, (mode_t) m);
+}
+
 int main(void)
 {
 	char new[12], *p, *mode, *hx;
@@ -113,7 +126,10 @@ int main(void)
 		*mode++ = 0;
 		if (!(hx = strrchr(mode, ' ')) || strlen(hx + 1) < 64) continue;
 		hx++;
-		if (in_place(line, hx)) continue;	/* done before a cut */
+		if (in_place(line, hx)) {	/* the same file, or done before a cut */
+			setmode(line, mode);
+			continue;
+		}
 		place(from, new, line);
 		place(to, old, line);
 		if (access(from, F_OK) != 0) {
@@ -136,7 +152,8 @@ int main(void)
 		if (rename(from, line) < 0) {
 			printf("gztree: cannot place %s\n", line);
 			bad = 1;
-		}
+		} else
+			setmode(line, mode);
 	}
 	fclose(m);
 	sync();

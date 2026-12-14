@@ -298,33 +298,180 @@ int hb_explore(struct hb *h, struct sbg *g,
 				if (ro == SBG_CANCEL) return ro;
 				if (g->conn == SBG_NOCONN) return SBG_FAIL;
 			}
-			if ((c->props & 0x10) && h->nnot < HB_MAXNOT)
-				h->nots[h->nnot++] = c->vh;
+			if ((c->props & 0x30) && h->nnot < HB_MAXNOT) {
+				struct hb_not *t = &h->nots[h->nnot++];
+
+				t->vh = c->vh;
+				t->ul = c->ul;
+				t->ind = (unsigned char) !(c->props & 0x10);
+				memcpy(t->uuid, c->uuid, c->ul);
+			}
 			emit(ctx, &it);
 		}
 	}
 	return 0;
 }
 
-int hb_listen(struct hb *h, struct sbg *g, int ms)
+/*===========================================================================*
+ *				Sensor values				     *
+ *===========================================================================*/
+static char *pn(char *p, long v)
 {
-	long end = now_ms() + ms;
+	char t[12];
+	int i = 0;
+
+	if (v < 0) { *p++ = '-'; v = -v; }
+	do { t[i++] = (char) ('0' + v % 10); v /= 10; } while (v && i < 11);
+	while (i) *p++ = t[--i];
+	return p;
+}
+
+static char *ps(char *p, const char *s)
+{
+	while (*s) *p++ = *s++;
+	return p;
+}
+
+/* hundredths: "-3.07" */
+static char *p100(char *p, long h)
+{
+	if (h < 0) {
+		*p++ = '-';
+		h = -h;
+	}
+	p = pn(p, h / 100);
+	*p++ = '.';
+	*p++ = (char) ('0' + h / 10 % 10);
+	*p++ = (char) ('0' + h % 10);
+	return p;
+}
+
+/* IEEE 11073 FLOAT (32 bit): 24-bit signed mantissa, 8-bit exponent of 10;
+ * hundredths, or 0x7FFFFFFF for NaN and the like. */
+static long float11073(const unsigned char *v)
+{
+	long m = v[0] | v[1] << 8 | (long) v[2] << 16;
+	int e = (signed char) v[3], i;
+
+	if (m >= 0x7FFFFE && m <= 0x800002) return 0x7FFFFFFF;	/* NaN, infinities */
+	if (m & 0x800000) m -= 0x1000000;
+	e += 2;				/* to hundredths */
+	if (e > 6 || e < -8) return 0x7FFFFFFF;
+	for (i = 0; i < e; i++) m *= 10;
+	for (i = 0; i > e; i--) m = (m + (m < 0 ? -5 : 5)) / 10;
+	return m;
+}
+
+static const unsigned char xiaomi[16] = {	/* EBE0CCC1-7A0A-4B0C-8A1A-6FF2997DA3A6, as on air */
+	0xA6, 0xA3, 0x7D, 0x99, 0xF2, 0x6F, 0x1A, 0x8A,
+	0x0C, 0x4B, 0x0A, 0x7A, 0xC1, 0xCC, 0xE0, 0xEB };
+
+int hb_decode(const unsigned char *uuid, int ul, const unsigned char *v, int n,
+							char *out, int max)
+{
+	char t[32], *p = t;
+	unsigned u = 0;
+	long x;
+
+	if (ul == 2) u = (unsigned) (uuid[0] | uuid[1] << 8);
+	else if (ul == 16 && memcmp(uuid, xiaomi, 16) == 0) u = 0xFFFF;
+	else if (ul == 16 && uuid[0] == 0xFB && uuid[1] == 0x34 && uuid[2] == 0x9B
+		 && uuid[3] == 0x5F && uuid[12] + (uuid[13] << 8) != 0
+		 && uuid[14] == 0 && uuid[15] == 0)	/* the base UUID */
+		u = (unsigned) (uuid[12] | uuid[13] << 8);
+	else return 0;
+	switch (u) {
+	case 0x2A6E:			/* Temperature, sint16, 0.01 C */
+		if (n < 2) return 0;
+		p = p100(ps(p, "T "), (short) (v[0] | v[1] << 8));
+		p = ps(p, "C");
+		break;
+	case 0x2A6F:			/* Humidity, uint16, 0.01 % */
+		if (n < 2) return 0;
+		p = p100(ps(p, "RH "), v[0] | v[1] << 8);
+		p = ps(p, "%");
+		break;
+	case 0x2A6D:			/* Pressure, uint32, 0.1 Pa */
+		if (n < 4) return 0;
+		x = (long) (v[0] | v[1] << 8 | (unsigned long) v[2] << 16
+			    | (unsigned long) v[3] << 24) / 10;	/* Pa */
+		p = p100(ps(p, "P "), x);	/* hundredths of hPa */
+		p = ps(p, "hPa");
+		break;
+	case 0x2A19:			/* Battery level */
+		if (n < 1) return 0;
+		p = ps(pn(ps(p, "Bat "), v[0]), "%");
+		break;
+	case 0x2A1C: case 0x2A1E:	/* Temperature measurement */
+		if (n < 5) return 0;
+		x = float11073(v + 1);
+		if (x == 0x7FFFFFFF) return 0;
+		p = p100(ps(p, "T "), x);
+		p = ps(p, (v[0] & 1) ? "F" : "C");
+		break;
+	case 0xFFFF:			/* Xiaomi: temp int16 0.01 C, RH byte, mV */
+		if (n < 3) return 0;
+		p = p100(ps(p, "T "), (short) (v[0] | v[1] << 8));
+		p = ps(pn(ps(p, "C H"), v[2]), "%");
+		break;
+	default:
+		return 0;
+	}
+	*p = 0;
+	x = (long) (p - t);
+	if (x > max - 1) x = max - 1;
+	memcpy(out, t, x);
+	out[x] = 0;
+	return (int) x;
+}
+
+int hb_subscribe(struct hb *h, struct sbg *g)
+{
+	unsigned char d[2];
 	int i, k = 0;
 
 	for (i = 0; i < h->nnot; i++) {
-		if (sbg_subscribe(g, h->nots[i]) == 0) k++;
+		d[0] = h->nots[i].ind ? 2 : 1;	/* the descriptor 0x2902 is next */
+		d[1] = 0;
+		if (sbg_write(g, (unsigned) h->nots[i].vh + 1, d, 2, 1) == 0) k++;
 		if (g->conn == SBG_NOCONN) return SBG_FAIL;
 	}
-	while (now_ms() < end) {
-		if (!sbg_pump(g, 100)) break;
-		if (g->cancelfd >= 0) {
-			struct pollfd p;
+	return k;
+}
 
-			p.fd = g->cancelfd;
-			p.events = POLLIN;
-			p.revents = 0;
-			if (poll(&p, 1, 0) > 0) break;
+int hb_pump(struct hb *h, struct sbg *g, int ms,
+	    void (*cb)(void *ctx, const struct hb_not *nt,
+		       const unsigned char *d, int n), void *ctx)
+{
+	long end = now_ms() + ms;
+	unsigned e, ah, ln;
+	int r, i;
+
+	while (now_ms() < end && g->conn != SBG_NOCONN) {
+		if ((r = ev(g, 100)) == SBG_CANCEL) return r;
+		if (r < 0) return 0;
+		if (r == 0) continue;
+		if (g->pk[1] == 0x05 && g->evn >= 7) {
+			if ((unsigned) (g->pk[4] | g->pk[5] << 8) == g->conn)
+				g->conn = SBG_NOCONN;
+			continue;
+		}
+		e = ecode(g);
+		if ((e != 0x0C0F && e != 0x0C0E) || g->evn < 10) continue;
+		/* connection (2), attribute handle (2), length (1), value */
+		ah = (unsigned) (g->pk[7] | g->pk[8] << 8);
+		ln = g->pk[9];
+		if (10 + ln > (unsigned) g->evn) continue;
+		for (i = 0; i < h->nnot && h->nots[i].vh != ah; i++)
+			;
+		if (i < h->nnot) cb(ctx, &h->nots[i], g->pk + 10, (int) ln);
+		if (e == 0x0C0E) {		/* an indication: confirm it */
+			unsigned char q[2];
+
+			q[0] = (unsigned char) g->conn;
+			q[1] = (unsigned char) (g->conn >> 8);
+			(void) sbg_cmd(g, 0xFD25, q, 2, (unsigned char *) 0, 0);
 		}
 	}
-	return k;
+	return g->conn != SBG_NOCONN;
 }

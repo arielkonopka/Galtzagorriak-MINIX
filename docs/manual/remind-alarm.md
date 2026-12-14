@@ -8,7 +8,7 @@ done today, or use the desk clock.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.4.tar     # needed by both
+pkg install /lib/pkg/timed_2.5.tar     # needed by both
 pkg install /lib/pkg/remind_1.4.tar
 pkg install /lib/pkg/alarm_2.0.tar
 ```
