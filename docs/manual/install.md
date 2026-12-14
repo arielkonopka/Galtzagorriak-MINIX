@@ -439,6 +439,11 @@ before is not found at the new place.)
    Its install script also updates `/etc/rc` and `/etc/profile` on older cards and says so.
 3. In the console, as root: `reboot -d`. The Flipper restarts into DFU mode, no buttons needed.
 4. Flash the new `minix-base.bin` as in section 5, step 3.
+5. Coming from base 7.78 or older: once the new system runs, as root,
+   `chmod 1755 /bin/launcher /bin/devd /bin/update /bin/getty`, then `reboot`. Since base 7.79 these
+   four programs, which run all the time, carry the sticky bit, and MM loads them at the top of
+   RAM so that the free memory stays in one piece. The old system installed the package in step 2
+   and could not give a program that bit. The update file (below) sets it by itself.
 
 `reboot -d` also turns on *dev mode*: until the next normal `reboot` or `halt`, a watchdog reset
 (a hang) goes back to DFU mode, so a broken new image returns there by itself. Without dev mode
