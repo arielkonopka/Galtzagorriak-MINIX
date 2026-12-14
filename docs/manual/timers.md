@@ -12,7 +12,7 @@ from the shell.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.5.tar
+pkg install /lib/pkg/timed_2.6.tar
 ```
 
 This puts `timed` and `alert` in `/usr/lib`, makes the spool `/var/timers` (owner root, group
