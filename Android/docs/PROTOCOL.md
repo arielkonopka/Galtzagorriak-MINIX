@@ -1,0 +1,69 @@
+# Zarata BLE protocol (phone side notes)
+
+The canonical description is the Flipper side's manual page, `docs/manual/zarata.md` (branch
+`claude/project-thread-3oplgv` until it is merged), and its headers `src/lib/zarata/zaratagatt.h`
+and `zaratacore.h`. This page records what the Android code assumes, and where in the code.
+If the two ever differ, the Flipper side wins; fix `core/.../Protocol.kt` and `Zrs1.kt`.
+
+## Service
+
+Look for the service UUID, not a name (the advertised name is not fixed).
+
+| Part | UUID | Access |
+| --- | --- | --- |
+| Service | `ba01039a-98e4-40f2-af9f-2fe0b22d48fb` | |
+| STREAM | `6357f401-a949-4adb-88bc-0b2a5b2e75d6` | notify |
+| CONTROL | `2fbc51e5-85c6-46cf-969b-6206900a186d` | write |
+| SHOW | `807794ba-86b8-4ee7-930f-b1358a1f5a81` | write without response |
+
+Request MTU 247. STREAM frames are at most 4 + min(64, MTU - 7) bytes.
+
+## STREAM (Flipper to phone)
+
+`offset u32 LE` followed by the bytes of the ZRS1 log from that offset. The first frame (offset 0)
+carries the header. A lost frame shows as an offset gap; `StreamAssembler` tracks the holes and
+`firstGap` is the offset to resume from.
+
+ZRS1 log, all little endian: 16-byte header, then one signed `int8` dBm per reading (`-128` = no
+reading; the phone fills it with the previous value).
+
+| Offset | Size | Field |
+| --- | --- | --- |
+| 0 | 4 | `ZRS1` |
+| 4 | 4 | `freq_hz` u32 |
+| 8 | 2 | `interval_ms` u16 (mean time between readings, about 33; 0 = unknown, always 0 in a live stream) |
+| 10 | 2 | flags u16 (0) |
+| 12 | 4 | start u32 (UTC unix seconds, 0 = clock not set) |
+
+## CONTROL (phone to Flipper)
+
+| Bytes | Meaning |
+| --- | --- |
+| `01 freq u32` | start recording at `freq` Hz |
+| `02` | stop |
+| `03 offset u32` | resend from `offset` (at most 16 frames per request) |
+
+There is no acknowledgement: after a start, the first STREAM frame (offset 0) is the answer. If
+nothing arrives for about 2 s, the start was refused (band, no radio, no card). The app waits
+2.5 s and says so.
+
+## SHOW (phone to Flipper)
+
+The Flipper draws straight into its screen buffer; bad values are ignored whole.
+
+| Bytes | Meaning |
+| --- | --- |
+| `00` | clear |
+| `01 (x y)...` | points |
+| `02 offset u16 LE, bytes` | part of a 1024-byte 128x64 bitmap in page layout |
+| `03 text` | up to 20 ASCII characters on the hint line |
+| `04` | present |
+
+Page layout: 8 pages of 128 bytes, column `c` of page `p` is byte `128 p + c`, bit 0 is the top row
+of its page (`PageBitmap`). The app sends `00`, the eight or more `02` chunks (chunk size
+`MTU - 6`, at most 241), `03` and `04`, in that order (`ZarataShow.picture`).
+
+## Not yet checked against a real device
+
+Everything above is taken from the Flipper thread's description and host tests on both sides; no
+phone has talked to a Flipper yet (the radio side of the Flipper needs its CPU2 hookup first).

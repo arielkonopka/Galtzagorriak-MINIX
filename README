@@ -100,6 +100,8 @@ LAYOUT
                       shadowing
   src/lib/arm/        ARM C run-time pieces of the C library
   include/            shared headers (ARM additions marked CHIP == ARM_CM)
+  Android/            Android companion app (a separate Gradle build, not part of
+                      the firmware); see Android/README.md
 
 MINIX 2.0.0 is (c) Prentice-Hall; since April 2000 it is available under
 the BSD-3-Clause license, retroactively for all versions.  The file

@@ -1,0 +1,27 @@
+# Host tests of the Android companion app's pure-Kotlin core (Android/core).
+# The Android application module needs the Android SDK and is not built here.
+name: android-core
+
+on:
+  pull_request:
+    paths: ['Android/**', '.github/workflows/android-core.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Test core
+        working-directory: Android
+        run: gradle :core:test --console=plain
