@@ -1,0 +1,120 @@
+# Zarata: radio noise
+
+**Zarata** (Basque for "the noise") is an app in the `Tools/` folder. It listens to the radio
+noise of the Sub-GHz chip at one frequency, draws it as a **delay portrait**, and can write the
+readings to the card as a time series. A phone or a PC can take the same series over Bluetooth
+and send a picture back for the Flipper to show. It only receives; nothing here transmits.
+
+## What you see
+
+Pick a frequency (433.920, 868.300, 315.000 or 915.000 MHz) and press **OK**. The Flipper reads
+the signal strength (RSSI, in dBm) about **30 times a second**: a reading takes about 30 ms.
+
+The picture is the series against itself, shifted by **tau** readings: each dot is the pair
+(the reading *tau* readings ago across, the newest reading up), for the last 128 readings; the
+newest is the small cross. The scale follows the readings, so receiver noise fills the box
+instead of sitting in a corner. Pure noise gives a blob. A source with a rhythm draws a shape,
+and tau decides how open the shape is: that is the whole idea of a delay portrait (the
+reconstruction of a phase space from one signal).
+
+| Button | Does |
+|---|---|
+| Left / Right | tau less / more, by 1 (1 to 100) |
+| Up / Down | tau more / less, by 10 |
+| OK | start or stop the recording |
+| Back | stop and go back to the frequency list |
+
+The bottom line shows tau and, while recording, `REC` and the number of readings; the number
+at its right is the newest reading in dBm. At 30 readings a second, tau 4 is about 0.13 s.
+
+## The log (ZRS1)
+
+OK writes `/home/flipper/zarata/Z000.zrs`, `Z001.zrs` and so on (the first free name). The
+readings go to the card 256 at a time, so the card is written about once in nine seconds; the
+file is complete as far as it goes if the power fails. A recording of one hour is 108 KB.
+
+The file is one 16-byte header and then one byte per reading. All numbers are little endian.
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 4 | `ZRS1` |
+| 4 | 4 | frequency in Hz |
+| 8 | 2 | mean time between two readings in ms (about 33; measured by the recorder and written when it stops, 0 while it runs or if unknown) |
+| 10 | 2 | flags, 0 so far (bit 0 will mean: the readings are the 30 ms peaks, not the instants) |
+| 12 | 4 | start, UTC seconds since 1970 (0 if the clock was never set) |
+| 16 | n | one signed byte per reading: RSSI in dBm, clamped to -127..0; -128 means the radio gave no reading |
+
+The number of readings is the file size minus 16, so a file that is still growing can be read.
+The reading is the RSSI at the start of each 30 ms read (what `/dev/subghz` calls `rssi=`),
+not its peak.
+
+`flipper/tools/zarata_show.py LOG.zrs --tau 5` draws a log as text on a PC, and it can send the
+picture to a Flipper (below).
+
+## Bluetooth: a phone or a PC as a partner
+
+The Flipper offers one GATT service. The client can start the stream and receive the same bytes
+as the file, and can send a picture for the Flipper to draw. The service is written for any
+client: the Android companion, a script, a PC.
+
+| | UUID | Kind |
+|---|---|---|
+| service | `ba01039a-98e4-40f2-af9f-2fe0b22d48fb` | |
+| STREAM | `6357f401-a949-4adb-88bc-0b2a5b2e75d6` | notify, Flipper to client |
+| CONTROL | `2fbc51e5-85c6-46cf-969b-6206900a186d` | write |
+| SHOW | `807794ba-86b8-4ee7-930f-b1358a1f5a81` | write without response |
+
+Ask for an ATT MTU of 247. With the default 23 everything still works, in smaller frames.
+
+**STREAM** value: `offset` (u32) and then the bytes of the ZRS1 log from that offset. The first
+frame has offset 0 and carries the header; the readings follow. A frame holds at most 64 log
+bytes (MTU - 7 if smaller). A frame the link could not take is dropped but the offset moves on,
+so the client sees a gap in the offsets and can ask for the missing part. The header's interval is
+0 in the stream; measure it from the arrival of the frames (about 33 ms).
+
+**CONTROL** value:
+
+| Bytes | Does |
+|---|---|
+| `01` freq (u32, Hz) | start: tune, open a log on the card and stream it. The first STREAM frame (offset 0) is the answer; if none comes in 2 s the start was refused (a frequency outside the Flipper's bands, no radio, no card) |
+| `02` | stop |
+| `03` offset (u32) | send the log again from offset, at most 16 frames; ask again from where it ended |
+
+While a client records, OK on the Flipper does nothing ("The phone is recording"). A client that
+disconnects ends its stream and the log is closed.
+
+**SHOW** value: draws straight into the Flipper's screen; nothing is kept.
+
+| Bytes | Does |
+|---|---|
+| `00` | clear the screen |
+| `01` x y [x y ...] | pixels, x 0..127, y 0..63 (others are ignored) |
+| `02` off (u16) bytes | the 1024-byte bitmap of the screen in the Flipper's page layout, from byte `off` on, in pieces (200 bytes is safe). Byte `128 p + c` is the column `c` of rows `8p..8p+7`, bit 0 the top row |
+| `03` text | a caption of up to 20 printable ASCII characters on the bottom line |
+| `04` | present: show what was drawn |
+
+A value that is too short, too long or out of range is ignored whole. The easy way to show any
+picture is `00`, the bitmap in pieces (`02`), maybe a caption (`03`), then `04`.
+
+The Flipper switches to the **Phone picture** view when a client connects ("Connected, Waiting
+for a picture" until the first frame) and back to the portrait when it disconnects; **Back**
+leaves the picture at any time. The radio keeps listening in both views.
+
+### The link to the Bluetooth stack (for developers)
+
+The service is a state machine (`src/lib/zarata/zaratagatt.c`, host-tested over a fake link) that
+Zarata runs itself. The part that talks to CPU2 is a separate small daemon that makes the two
+FIFOs `/tmp/zarata.dn` (to the app) and `/tmp/zarata.up` (from the app), opens them, advertises
+the service and moves the records: one record is `ch` (1 byte), `len` (1 byte) and `len` bytes.
+Down: ch 1 a CONTROL write, ch 2 a SHOW write, as the client wrote it; ch 3 the state, three
+bytes: connected (0 or 1) and the MTU (u16). Up: ch 0 a STREAM value to notify. Zarata opens
+the FIFOs when it starts listening, if they exist; without them everything but Bluetooth works.
+That daemon is not written yet (it needs the device), so Bluetooth does not work over the air
+yet; everything else does.
+
+## Limits
+
+- About 30 readings a second, not more: a read takes 30 ms.
+- The Flipper keeps 128 readings for the picture. The analysis (the choice of tau, the false
+  nearest neighbours) is done by the phone or the PC, not on the Flipper.
+- The log is not encrypted; it is on `/home` like your other files.

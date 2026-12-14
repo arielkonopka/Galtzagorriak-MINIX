@@ -631,7 +631,7 @@ CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
 CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack
-CHMEM_zarataui := 2560	# the ring (128 B), the write buffer (256 B) and gui.c's frame buffer (bss);
+CHMEM_zarataui := 3072	# the ring (128 B), the write buffer (256 B), the link (about 0.4 KB) and gui.c's frame buffer (bss);
 			# the rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
@@ -972,10 +972,13 @@ ZARATA_DIR := $(MROOT)/src/lib/zarata
 $(MB)/zarata/zaratacore.o: $(ZARATA_DIR)/zaratacore.c $(ZARATA_DIR)/zaratacore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
-$(MB)/cmd/gui/zarataui.o: gui/zarataui.c gui/gui.h gui/specmath.h $(ZARATA_DIR)/zaratacore.h
+$(MB)/zarata/zaratagatt.o: $(ZARATA_DIR)/zaratagatt.c $(ZARATA_DIR)/zaratagatt.h $(ZARATA_DIR)/zaratacore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
-OBJS_zarataui += $(MB)/zarata/zaratacore.o $(MB)/cmd/gui/specmath.o
+$(MB)/cmd/gui/zarataui.o: gui/zarataui.c gui/gui.h gui/specmath.h $(ZARATA_DIR)/zaratacore.h $(ZARATA_DIR)/zaratagatt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+OBJS_zarataui += $(MB)/zarata/zaratacore.o $(MB)/zarata/zaratagatt.o $(MB)/cmd/gui/specmath.o
 MEATZARI_DIR := $(MROOT)/src/lib/meatzari
 $(MB)/meatzari/meatzaricore.o: $(MEATZARI_DIR)/meatzaricore.c $(MEATZARI_DIR)/meatzaricore.h
 	@mkdir -p $(dir $@)
@@ -1903,7 +1906,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.83
+BASE_VER := 7.84
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

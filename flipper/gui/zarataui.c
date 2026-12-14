@@ -17,7 +17,16 @@
  *			log (docs/manual/zarata.md).  Readings go to the card
  *			256 at a time, so the card is written about once in 9 s.
  *
- * RAM: the ring (128 B), the 256 B write buffer and gui.c's frame buffer.
+ * The phone link (docs/manual/zarata.md): the app also serves the Zarata GATT
+ * service (src/lib/zarata/zaratagatt.c) through a pair of FIFOs that the BLE
+ * side (a daemon over raw HCI) opens; without them nothing changes.  A
+ * client can start the stream (it records the same log), and can send a
+ * picture back that is drawn straight into the screen: the "Phone picture"
+ * view.  It shows "Waiting for a picture" until the first frame, and Back
+ * returns to the local portrait.
+ *
+ * RAM: the ring (128 B), the 256 B write buffer, the link's 264 B and
+ * state (about 90 B) and gui.c's frame buffer.
  */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -29,6 +38,9 @@
 #include "gui.h"
 #include "specmath.h"
 #include "zaratacore.h"
+#include "zaratagatt.h"
+#include <errno.h>
+#include <sys/stat.h>
 
 #define HOME		"/home/flipper"
 #define DIR		"/home/flipper/zarata"
@@ -37,6 +49,8 @@
 #define BOX_H		46		/* rows 9..54, the rule at 56 */
 #define DRAW_EVERY	3		/* readings between two redraws */
 #define REC_BUF		256
+#define LINK_UP		"/tmp/zarata.up"	/* app -> bridge */
+#define LINK_DN		"/tmp/zarata.dn"	/* bridge -> app */
 
 static const struct { const char *name; unsigned long hz; } freqs[] = {
 	{ "433.920 MHz  EU SRD", 433920000UL },
@@ -54,6 +68,14 @@ static unsigned long rec_n;		/* readings in the log */
 static long rec_t0;			/* ticks at the start */
 static unsigned char rbuf[REC_BUF];
 static int rlen;
+static struct zg zg;			/* the GATT service */
+static int up = -1, dn = -1;		/* the link's FIFOs, -1: no bridge */
+static unsigned char lbuf[264];		/* bytes of the down FIFO not used yet */
+static unsigned llen;
+static unsigned long cur_hz;		/* the frequency listened to */
+static int phone;			/* 1: the Phone picture view */
+static int pic;				/* 1: a frame has arrived in it */
+static int newnote;			/* a note the loop shows (from a client) */
 
 static long now(void)
 {
@@ -119,6 +141,7 @@ static void rec_head(unsigned long hz, unsigned ms)
 	if (h.start < 1700000000UL) h.start = 0;	/* the clock was never set */
 	zr_head_put(b, &h);
 	(void) write(rec, b, ZR_HDR);
+	if (ms == 0) zg_put(&zg, b, ZR_HDR);	/* the start: the stream's first bytes */
 }
 
 /* Open the first free Z000.zrs ... Z999.zrs; 0, or -1 (no card, full). */
@@ -137,7 +160,7 @@ static int rec_open(unsigned long hz)
 		*p++ = (char) ('0' + i / 10 % 10);
 		*p++ = (char) ('0' + i % 10);
 		strcpy(p, ".zrs");
-		if ((rec = open(name, O_WRONLY | O_CREAT | O_EXCL, 0644)) >= 0)
+		if ((rec = open(name, O_RDWR | O_CREAT | O_EXCL, 0644)) >= 0)
 			break;
 	}
 	if (rec < 0) return -1;
@@ -166,9 +189,135 @@ static void rec_close(unsigned long hz)
 
 static void rec_put(int v)
 {
-	rbuf[rlen++] = (unsigned char) (signed char) v;
+	unsigned char c = (unsigned char) (signed char) v;
+
+	zg_put(&zg, &c, 1);
+	rbuf[rlen++] = c;
 	rec_n++;
 	if (rlen == REC_BUF) rec_flush();
+}
+
+/* ---- the phone link ---- */
+
+static int link_notify(void *c, const uint8_t *b, unsigned n)
+{
+	unsigned char r[2 + 4 + ZG_CHUNK];
+
+	(void) c;
+	if (up < 0 || n > sizeof r - 2) return -1;
+	r[0] = ZG_CH_STREAM;
+	r[1] = (unsigned char) n;
+	memcpy(r + 2, b, n);
+	return write(up, r, 2 + n) == (int) (2 + n) ? 0 : -1;	/* EAGAIN: lost */
+}
+
+static int link_start(void *c, uint32_t hz)
+{
+	(void) c;
+	if (!sp_in_band(hz) || !tune(hz)) return 0;
+	cur_hz = hz;
+	if (rec >= 0) rec_close(hz);
+	if (rec_open(hz) < 0) return 0;
+	zr_live_init(&live);
+	return 1;
+}
+
+static void link_stop(void *c)
+{
+	(void) c;
+	if (rec >= 0) rec_close(cur_hz);
+	newnote = 1;
+}
+
+/* Log bytes from off: the write buffer first goes to the card. */
+static int link_reread(void *c, uint32_t off, uint8_t *b, unsigned n)
+{
+	long pos;
+	int r;
+
+	(void) c;
+	if (rec < 0) return 0;
+	rec_flush();
+	pos = lseek(rec, 0L, SEEK_CUR);
+	if (lseek(rec, (long) off, SEEK_SET) < 0) return 0;
+	r = read(rec, b, n);
+	lseek(rec, pos, SEEK_SET);
+	return r < 0 ? 0 : r;
+}
+
+static void show_clear(void *c) { (void) c; gui_clear(); pic = 1; phone = 1; }
+static void show_pixel(void *c, int x, int y) { (void) c; gui_pixel(x, y, 1); }
+
+static void show_bits(void *c, unsigned off, const uint8_t *b, unsigned n)
+{
+	unsigned i, x, y, bit;
+
+	(void) c;
+	for (i = 0; i < n; i++, off++)
+		for (bit = 0; bit < 8; bit++) {
+			x = off % 128;
+			y = off / 128 * 8 + bit;
+			gui_pixel((int) x, (int) y, b[i] >> bit & 1);
+		}
+	pic = 1;
+	phone = 1;
+}
+
+static void show_text(void *c, const char *t)
+{
+	(void) c;
+	gui_fill(0, HINT_Y - 1, GUI_W - 1, 63, 0);
+	gui_text(1, HINT_Y, t, 0);
+}
+
+static void show_present(void *c)
+{
+	(void) c;
+	pic = 1;
+	phone = 1;
+	gui_flush();
+}
+
+static const struct zg_ops gops = {
+	NULL, link_notify, link_start, link_stop, link_reread,
+	show_clear, show_pixel, show_bits, show_text, show_present
+};
+
+/* Open the bridge's FIFOs, if it made them. */
+static void link_open(void)
+{
+	struct stat st;
+
+	if (stat(LINK_DN, &st) < 0 || !S_ISFIFO(st.st_mode)) return;
+	dn = open(LINK_DN, O_RDONLY | O_NONBLOCK);
+	up = open(LINK_UP, O_WRONLY | O_NONBLOCK);	/* ENXIO: nobody reads */
+	if (dn < 0 || up < 0) {
+		if (dn >= 0) close(dn);
+		if (up >= 0) close(up);
+		dn = up = -1;
+	}
+}
+
+/* Take what the bridge sent; 1 if the phone view needs a redraw. */
+static int link_poll(void)
+{
+	int n, was = zg.connected;
+	unsigned used;
+
+	if (dn < 0) return 0;
+	n = read(dn, lbuf + llen, sizeof lbuf - llen);
+	if (n <= 0) return 0;			/* EAGAIN: nothing */
+	llen += (unsigned) n;
+	used = zg_feed(&zg, lbuf, llen);
+	llen -= used;
+	memmove(lbuf, lbuf + used, llen);
+	if (zg.connected && !was) { phone = 1; pic = 0; }
+	if (!zg.connected && was) {
+		phone = 0;
+		pic = 0;
+		if (rec >= 0) rec_close(cur_hz);
+	}
+	return 1;
 }
 
 /* ---- drawing ---- */
@@ -197,7 +346,7 @@ static void draw(unsigned long hz, int dbm, const char *note)
 	else if (rec >= 0) {
 		strcpy(p, "REC ");
 		p = num(p + 4, rec_n);
-		strcpy(p, "  OK Stop");
+		strcpy(p, zg.streaming ? "  phone" : "  OK Stop");
 	} else {
 		strcpy(p, "</> tau ");
 		p = num(p + 8, (unsigned long) tau);
@@ -214,20 +363,36 @@ static void draw(unsigned long hz, int dbm, const char *note)
 	gui_flush();
 }
 
+/* The Phone picture before the first frame. */
+static void draw_wait(void)
+{
+	gui_clear();
+	gui_title("PHONE PICTURE");
+	gui_center(24, "Connected", 0);
+	gui_center(32, "Waiting for a picture", 0);
+	gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+	gui_text(1, HINT_Y, "Back  Portrait", 0);
+	gui_flush();
+}
+
 /* ---- the portrait ---- */
 
 static void portrait(unsigned long hz)
 {
-	int k, dbm = ZR_NODATA, n = 0, bad = 0;
+	int k, dbm = ZR_NODATA, n = 0, bad = 0, redraw;
 	long note_end = 0;
 	const char *note = NULL;
 
 	zr_live_init(&live);
+	cur_hz = hz;
+	zg_init(&zg, &gops);
+	phone = pic = newnote = 0;
 	if (!tune(hz)) {
 		draw(hz, dbm, "The radio refused this");
 		gui_key();
 		return;
 	}
+	link_open();
 	for (;;) {
 		dbm = reading();
 		if (dbm == ZR_NODATA) {
@@ -235,28 +400,48 @@ static void portrait(unsigned long hz)
 		} else bad = 0;
 		zr_live_push(&live, (int8_t) dbm);
 		if (rec >= 0) rec_put(dbm);
+		redraw = link_poll();
+		if (newnote) {
+			newnote = 0;
+			note = "Saved";
+			note_end = now() + 2 * CLK_TCK;
+		}
 		if (note != NULL && now() - note_end >= 0) note = NULL;
-		if (++n % DRAW_EVERY == 0) draw(hz, dbm, note);
+		if (phone) {
+			if (redraw && !pic) draw_wait();
+		} else if (++n % DRAW_EVERY == 0)
+			draw(cur_hz, dbm, note);
 		k = gui_key_nowait();
 		if (k == 0) continue;
+		if (phone) {		/* the picture: only Back means anything */
+			if (k == KEY_BACK) { phone = 0; draw(cur_hz, dbm, note); }
+			continue;
+		}
 		if (k == KEY_BACK) break;
 		if (k == KEY_LEFT && tau > 1) tau--;
 		if (k == KEY_RIGHT && tau < ZR_TAU_MAX) tau++;
 		if (k == KEY_UP) tau = tau + 10 > ZR_TAU_MAX ? ZR_TAU_MAX : tau + 10;
 		if (k == KEY_DOWN) tau = tau - 10 < 1 ? 1 : tau - 10;
-		if (k == KEY_OK) {
+		if (k == KEY_OK && zg.streaming) {
+			note = "The phone is recording";
+			note_end = now() + 2 * CLK_TCK;
+		} else if (k == KEY_OK) {
 			if (rec >= 0) {
-				rec_close(hz);
+				rec_close(cur_hz);
 				note = "Saved";
-			} else if (rec_open(hz) < 0)
+			} else if (rec_open(cur_hz) < 0)
 				note = "No card or full";
 			else
 				note = NULL;
 			note_end = now() + 2 * CLK_TCK;
 		}
-		draw(hz, dbm, note);
+		draw(cur_hz, dbm, note);
 	}
-	rec_close(hz);
+	zg_end(&zg);
+	rec_close(cur_hz);
+	if (up >= 0) close(up);
+	if (dn >= 0) close(dn);
+	up = dn = -1;
 	(void) write(sg, "0", 1);		/* the radio sleeps */
 }
 

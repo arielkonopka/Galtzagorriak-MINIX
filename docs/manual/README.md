@@ -33,6 +33,7 @@ that brings them.
 20. [The GPIO header](gpio.md): the GPIO app (pin levels and modes).
 21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport; U2F (the USB part planned) and its key files.
 22. [Games](games.md): Snake.
+23. [Zarata](zarata.md): radio noise as a delay portrait, the ZRS1 RSSI log, the Bluetooth service for a phone or a PC.
 23. [Berry scripts](berry.md): `berry`, the REPL (`berry -i`), the heap and instruction limits, bytecode (`.bec`); the bindings planned.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).
 25. [BLE Devices](hbscan.md): `hbscan`, a read-only Bluetooth explorer: scan, list what a device offers, save a log.
