@@ -3883,7 +3883,11 @@ message *m_ptr;
   switch (m_ptr->TTY_REQUEST) {
   case NFCIOCFEAT:
   case NFCIOCPOLL:
+#if LATTRACE			/* no listener in the latency build */
+	if (m_ptr->TTY_REQUEST == NFCIOCFEAT) v = NFC_TECH_A;
+#else
 	if (m_ptr->TTY_REQUEST == NFCIOCFEAT) v = NFC_TECH_A | NFC_CAN_LISTEN;
+#endif
 	else {
 		if (!hal_nfc_active()) return(EIO);
 		if (hal_nfc_listening()) return(EBUSY);
