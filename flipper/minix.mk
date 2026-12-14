@@ -515,7 +515,8 @@ sgid_of = $(word 2,$(subst :, ,$(filter $(1):%,$(SGIDPROGS))))
 # The residents: programs that run from the boot to the power-off.  Their
 # files get the sticky bit (mode 1755), and MM loads them at the top of
 # memory, everything else from the bottom, so the free memory between stays
-# in one piece (src/mm/exec.c).  timed is one too (its package).
+# in one piece (src/mm/exec.c).  timed is not one: it runs, arms the RTC
+# alarm and exits (timed 2.6).
 RESIDENTPROGS := launcher devd update getty
 # guimod (spec K.6, T23a): set-uid root only to write the real uid into a
 # desktop record (a FIFO does not say who wrote it); root's rights end
@@ -1711,7 +1712,7 @@ $(MB)/cmd/app/%.o: apps/%.c
 
 # Packages (tools/mkpkg.py), shipped in /lib/pkg on the root file system.
 PKGDIR	:= $(MB)/pkgs
-PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.5.tar \
+PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
@@ -1732,12 +1733,12 @@ $(PKGDIR)/hello_1.0.tar: $(MB)/bin/hello tools/mkpkg.py
 	python3 -I tools/mkpkg.py -n hello -v 1.0 -o $(PKGDIR) \
 	   -D "Kaixo! The first Galtzagorriak app" /usr/bin/hello=$<
 # Timers and alerts (spec F.2, R7b.4): INIT runs /usr/lib/timed.
-$(PKGDIR)/timed_2.5.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
+$(PKGDIR)/timed_2.6.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 		rootfs/timed.postinst
-	python3 -I tools/mkpkg.py -n timed -v 2.5 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n timed -v 2.6 -o $(PKGDIR) \
 	   --postinst rootfs/timed.postinst \
 	   -D "Timers and alerts for apps (timed, alert)" \
-	   $(foreach p,$(TIMEDPROGS),/usr/lib/$(p)=$(MB)/bin/$(p)$(COMMA)$(if $(filter timed,$(p)),1755,755))
+	   $(foreach p,$(TIMEDPROGS),/usr/lib/$(p)=$(MB)/bin/$(p)$(COMMA)755)
 # The native apps (spec 7b.1, 7b.2): their own users, the launcher line.
 # remind 1.1 (T25a): a window app (Type: window), ended on Back.
 $(PKGDIR)/remind_1.4.tar: $(MB)/bin/remind tools/mkpkg.py rootfs/remind.postinst \

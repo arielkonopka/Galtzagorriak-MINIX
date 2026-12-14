@@ -30,7 +30,7 @@
 
 #if (CHIP == ARM_CM)
 /* The program file has the sticky bit: a resident (launcher, devd, update,
- * getty, timed), placed at the top of RAM; see new_mem(). */
+ * getty), placed at the top of RAM; see new_mem(). */
 PRIVATE int ex_top;
 #endif
 
