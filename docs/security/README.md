@@ -27,8 +27,8 @@ Inputs, by how they reach the kernel:
 | microSD card (bus responses, partition tables, file systems) | `board.c` (SPI), `arm/disk.c`, `drvlib.c`; FS server | reviewed (kernel 2026-11-16, FS server weekly run 1) |
 | Infrared receiver | `arm/flipdev.c` (`ir_int`, `ir_drain`) | reviewed |
 | iButton / 1-Wire | `flipdev.c` (`ow_*`) | reviewed |
-| GPIO, ADC, buttons | `flipdev.c`, `board.c` | reviewed (no interrupts or parsing from GPIO) |
-| BLE / CPU2 mailbox and shared RAM | `board.c` (`hal_cpu2_*`, `c2_*`), `arm/flipdev.c` (`/dev/ble`), `src/lib/blescan`, `ble`, `blehid`, `sbctl` | reviewed (2026-12-07); `rpcd` next |
+| GPIO, ADC, buttons | `flipdev.c`, `board.c` | reviewed (`GPIOCDHT` sensor read 2026-12-14) |
+| BLE / CPU2 mailbox and shared RAM | `board.c` (`hal_cpu2_*`, `c2_*`), `arm/flipdev.c` (`/dev/ble`), `src/lib/blescan`, `ble`, `blehid`, `sbctl` | reviewed (2026-12-07; `blekbd` 2026-12-14); `rpcd`, `hbscan` next |
 | Sub-GHz (CC1101) receive: RSSI, raw frames, the gapless stream | `arm/flipdev.c` (`pulse_read`, `rs_start`), `board.c` (`hal_subghz_*`) | reviewed (2026-11-19, stream 2026-11-23); transmit and packets when the device path lands |
 | 125 kHz RFID (read, stream, emulation) | `arm/flipdev.c` (`rfid_*`, `rs_*`, `er_*`) | reviewed (2026-11-19) |
 | Swap partition and block space (sizes from the card) | `src/mm/swap.c`, `src/mm/blk.c` | reviewed (2026-11-23) |

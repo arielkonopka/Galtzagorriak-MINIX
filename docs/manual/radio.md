@@ -213,6 +213,9 @@ so it also leaves the Console page. Bluetooth must be on (Settings > Bluetooth).
 # blekbd forget            # the bond and the kept keyboard go at once
 ```
 
+If the Flipper has lost the keyboard's bond (the Bluetooth bonds were cleared), `blekbd` says
+`the bond of the kept keyboard is gone: blekbd pair` and takes no keys until you pair again.
+
 The rules it keeps: pairing only when you start it, with the passkey shown on the Flipper; keys
 only from a link the Flipper opened itself to the keyboard you paired and only once the link is
 encrypted with that bond. A device that connects to the Flipper (the Flipper as a keyboard for a
