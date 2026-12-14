@@ -1,3 +1,13 @@
+# /etc/rc mounted a file system with errors left as "mount -r DEV DIR",
+# which mount takes as a wrong command (the -r goes last): /usr and /home
+# then stayed unmounted instead of read-only.  /etc/rc is not replaced by
+# an upgrade.
+grep 'mount -r \$1 \$2' /etc/rc >/dev/null && {
+	sed 's/mount -r \$1 \$2/mount $1 $2 -r/' /etc/rc >/etc/rc.new &&
+		chmod 755 /etc/rc.new && mv /etc/rc.new /etc/rc
+	grep 'mount -r \$1 \$2' /etc/rc >/dev/null ||
+		echo "base: /etc/rc now mounts a file system with errors read-only"
+}
 # Cards made before #627 lack the line in /etc/rc that keeps a copy of the
 # settings in /home (homekeep).
 grep 'homekeep' /etc/rc >/dev/null || {

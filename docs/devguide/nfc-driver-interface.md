@@ -65,8 +65,12 @@ needs no frame buffer of its own:
   on the air in ISO 14443-3 order (`44 00`).
 - `read()` returns the reader's frame with its CRC_A checked and stripped (a frame with a bad CRC is
   dropped, no answer). A read of **0 bytes** means the card was just selected afresh (a new REQA/WUPA +
-  SELECT round, or HLTA seen), so the emulation forgets its authentication. A blocking read; `EINTR`
-  on a signal.
+  SELECT round, or HLTA seen), so the emulation forgets its authentication. The ST25R3916 driver
+  also returns 0 when the reader's field goes. `EINTR` on a signal. The first, polled driver (#682
+  step a) waits about 10 ms and then fails with `EAGAIN`: call `read()` again; once the chip's IRQ
+  line wakes the device task (step b) the read blocks.
+- The chip masks its receiver after each frame until the answer is sent: a frame that gets no
+  answer is fine, the next `read()` listens again. A frame longer than the buffer is cut.
 - The answer is sent with `NFCIOCXFER` + `NFC_XF_NO_RX`: `tx_bits` = 8 * n with `NFC_XF_CRC_TX` for a
   data answer (the chip appends CRC_A), `tx_bits` = 4 without it for an ACK/NAK nibble (low nibble of
   `tx[0]`). Send within the frame-wait time; there is no second chance.

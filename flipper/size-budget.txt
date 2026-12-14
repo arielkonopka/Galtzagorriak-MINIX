@@ -106,4 +106,6 @@ gzupdate  18944
 # 2026-12-11 (gzupdate's rainbow while an update installs): gzupdate 18432 -> 18944 (local 18424, over in CI); total 817152 -> 817664 (local 816856).
 # 2026-12-11 (#358, GPIO app Sensor readout: gpioui +1.9 KB with runwin, dht -w +0.3 KB): 817664 -> 820224.
 # 2026-12-11 (#682, nfc emulate: t2t_listen.c + the command, estimated +2 KB, not measured: no ARM toolchain in the cloud lane): nfc 41984 -> 44032; 824832 -> 826880.
-total      826880
+# 2026-12-14 (security review, B3: blekbd asks the stack for the bond, +0.1 KB; CI total 826924): 826880 -> 827392.
+# 2026-12-14 (rescuearea: the programs it runs write to /dev/null, +16 B in CI): within 827392.
+total      827392
