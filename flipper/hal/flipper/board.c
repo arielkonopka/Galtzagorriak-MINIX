@@ -738,7 +738,14 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 	for (acc = 0; !(acc & (NR_IRQ_TXE | NR_IRQ_EOF))
 					&& ms_since(t0) < 10; acc |= nr_irq())
 		hal_ow_delay(NR_GAP_US);
-	(void) nr_lsn_ev(acc);
+	if (!nr_lsn_ev(acc) && (acc & NR_IRQ_RXE)) {
+		/* a reader frame came while the quiet time ran past the
+		 * answer's end: no room to keep it, so drop it and listen
+		 * again (the receiver is masked after a frame), as lrx does
+		 * with noise; the reader asks again */
+		nr_cmd(0xDB);
+		nr_cmd(0xD1);
+	}
 	return (acc & NR_IRQ_TXE) ? 0 : -2;
 }
 

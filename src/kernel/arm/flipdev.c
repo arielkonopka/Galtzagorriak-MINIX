@@ -3917,7 +3917,8 @@ message *m_ptr;
 	return(OK);
   case NFCIOCLISTEN:			/* #682: a card; read/write carry
 					 * the frames after SELECT */
-#if LATTRACE	/* the latency build has no room for it (nfc emulate says ENOTTY) */
+#if LATTRACE	/* no room for the listener in the latency build (NFCIOCFEAT
+		 * does not report NFC_CAN_LISTEN there either) */
 	return(ENOTTY);
 #else
 	user = numap_src(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
