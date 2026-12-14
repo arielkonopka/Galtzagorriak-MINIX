@@ -108,6 +108,6 @@ gzupdate  18944
 # 2026-12-11 (#682, nfc emulate: t2t_listen.c + the command, estimated +2 KB, not measured: no ARM toolchain in the cloud lane): nfc 41984 -> 44032; 824832 -> 826880.
 # 2026-12-14 (security review, B3: blekbd asks the stack for the bond, +0.1 KB; CI total 826924): 826880 -> 827392.
 # 2026-12-14 (rescuearea: the programs it runs write to /dev/null, +16 B in CI): within 827392.
-# 2026-12-14 (Zarata, the radio-noise toy): 827392 -> 836608 (estimate, CI to confirm): zarataui 5.2 KB of text (live portrait,
+# 2026-12-14 (Zarata, the radio-noise toy): 827392 -> 836864 (CI measured 836732): zarataui 5.2 KB of text (live portrait,
 # Survey mode, the phone link), the core 1.2 KB and the GATT service 0.8 KB, plus gui.c's 1.9 KB of data; specmath is shared.  A card program, XIP flash.
-total      836608
+total      836864
