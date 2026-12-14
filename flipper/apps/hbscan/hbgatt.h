@@ -50,10 +50,17 @@ struct hb_item {
 	unsigned char val[HB_VAL];
 };
 
+/* A characteristic that notifies or indicates. */
+struct hb_not {
+	unsigned short vh;
+	unsigned char ul, ind;		/* ind: it indicates (needs a confirm) */
+	unsigned char uuid[16];
+};
+
 struct hb {
 	struct hb_svc svc[HB_MAXSVC];
 	struct hb_chr chr[HB_MAXCHR];
-	unsigned short nots[HB_MAXNOT];	/* value handles that notify */
+	struct hb_not nots[HB_MAXNOT];
 	unsigned char nnot;
 	unsigned char nsvc;
 	unsigned char truncated;	/* more than we keep */
@@ -80,8 +87,22 @@ int hb_scan(struct sbg *g, int ms, struct hb_dev *d, int max);
 int hb_explore(struct hb *h, struct sbg *g,
 	       void (*emit)(void *ctx, const struct hb_item *it), void *ctx);
 
-/* Switch on the notifications found by hb_explore and give them to
- * g->notify for ms ms.  The number switched on, or SBG_FAIL. */
-int hb_listen(struct hb *h, struct sbg *g, int ms);
+/* Text for a value of a known sensor characteristic: temperature, humidity,
+ * pressure, battery (standard 0x2A6E 0x2A6F 0x2A6D 0x2A19), the health
+ * thermometer's 0x2A1C / 0x2A1E, and Xiaomi's LYWSD03MMC.  The length of the
+ * text in out (at most max-1, NUL ended), 0 for an unknown one. */
+int hb_decode(const unsigned char *uuid, int ul, const unsigned char *v, int n,
+							char *out, int max);
+
+/* Switch on the notifications / indications found by hb_explore (a write of
+ * each descriptor).  The number switched on, or SBG_FAIL. */
+int hb_subscribe(struct hb *h, struct sbg *g);
+
+/* Wait up to ms for notifications and indications (confirmed here); each goes
+ * to cb.  1 when the link is up, 0 when it has ended, SBG_CANCEL when a key
+ * came. */
+int hb_pump(struct hb *h, struct sbg *g, int ms,
+	    void (*cb)(void *ctx, const struct hb_not *nt,
+		       const unsigned char *d, int n), void *ctx);
 
 #endif
