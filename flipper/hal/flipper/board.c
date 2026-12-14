@@ -628,6 +628,12 @@ static void nr_lsn_idle(void)
 	nr_cmd(0xCD);				/* GOTO_SENSE */
 }
 
+/* A reader frame whose RXE hal_nfc_ltx read while it waited for its own
+ * TXE (the SPI-quiet time runs past a long answer's end): the next
+ * hal_nfc_lrx takes it, or the frame would be lost with the receiver
+ * still masked. */
+static uint32_t nr_pend;
+
 /* Act on what the chip reported: 1 the reader went (field off). */
 static int nr_lsn_ev(uint32_t acc)
 {
@@ -666,6 +672,7 @@ void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	NFC_CS(0);
 	nr_cmd(0xC2);				/* STOP */
 	(void) nr_irq();
+	nr_pend = 0;
 	nr_enable(NR_IRQ_LSN);
 	nr_cmd(0xCD);				/* GOTO_SENSE */
 }
@@ -689,7 +696,8 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 				 * anticollision (one select in five) */
 		nr_cmd(0xD1);
 	do {
-		acc = nr_irq();
+		acc = nr_irq() | nr_pend;
+		nr_pend = 0;
 		if (nr_lsn_ev(acc)) return 0;
 		if (!(acc & NR_IRQ_RXE)) continue;
 		i = nr_r(0x1F);
@@ -728,16 +736,17 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 	if (bits > 510 * 8) return -3;		/* the FIFO: 512 with the CRC */
 	nr_cmd(0xDB);				/* clear the FIFO */
 	nr_load(tx, bits, crc);
-	t0 = DWT->CYCCNT;
 	nr_cmd(0xC5);				/* TRANSMIT_WITHOUT_CRC */
 	/* SPI quiet while the frame is on air (9.44 us a bit, 9 bits a
 	 * byte, the CRC: about 12 us a data bit): load modulation is the
 	 * weak side, SPI noise near it cost answers */
 	hal_ow_delay(bits * 12);
+	t0 = DWT->CYCCNT;	/* the 10 ms for TXE count from here: the
+				 * quiet time alone is 10 ms at 105 bytes */
 	for (acc = 0; !(acc & (NR_IRQ_TXE | NR_IRQ_EOF))
 					&& ms_since(t0) < 10; acc |= nr_irq())
 		hal_ow_delay(NR_GAP_US);
-	(void) nr_lsn_ev(acc);
+	nr_pend = nr_lsn_ev(acc) ? 0 : acc & (NR_IRQ_RXE | NR_IRQ_ERR);
 	return (acc & NR_IRQ_TXE) ? 0 : -2;
 }
 

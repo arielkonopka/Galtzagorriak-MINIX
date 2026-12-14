@@ -432,8 +432,10 @@ FORWARD _PROTOTYPE( void rfid_field_off, (void)				);
 FORWARD _PROTOTYPE( int rfid_ioctl, (message *m_ptr)			);
 FORWARD _PROTOTYPE( int nfc_ioctl, (message *m_ptr)			);
 FORWARD _PROTOTYPE( int nfc_up, (void)					);
+#if !LATTRACE
 FORWARD _PROTOTYPE( int nfc_rw, (message *m_ptr, phys_bytes user,
 							int count)	);
+#endif
 FORWARD _PROTOTYPE( int rfid_emu_start, (message *m_ptr)			);
 FORWARD _PROTOTYPE( void rfid_emu_off, (void)				);
 FORWARD _PROTOTYPE( void ir_stop_tx, (void)				);
@@ -2160,7 +2162,9 @@ message *m_ptr;
 
   case NFC_MINOR:	/* frames as a card; the reader side is NFCIOCXFER
 			 * (#390's bring-up report line went, 2026-12-13) */
+#if !LATTRACE
 	if (hal_nfc_listening()) return(nfc_rw(m_ptr, user, count));
+#endif
 	return(EINVAL);
 
   case POWER_MINOR:
@@ -3895,11 +3899,12 @@ message *m_ptr;
 						(vir_bytes) sizeof(v));
 	if (user == 0) return(EFAULT);
 	phys_copy(user, vir2phys(&v), (phys_bytes) sizeof(v));
+	if (v != 0 && !(v & NFC_TECH_A)) return(ENOTTY);
+	pm_busy &= ~PM_NFC;		/* listening ends here (#682) */
 	if (v == 0) {
 		if (hal_nfc_active()) hal_nfc_stop();
 		return(OK);
 	}
-	if (!(v & NFC_TECH_A)) return(ENOTTY);
 	if (hal_nfc_listening()) hal_nfc_stop();	/* a card before */
 	if (hal_nfc_active()) return(OK);
 	if ((r = nfc_up()) != OK) return(r);
@@ -3908,6 +3913,9 @@ message *m_ptr;
 	return(OK);
   case NFCIOCLISTEN:			/* #682: a card; read/write carry
 					 * the frames after SELECT */
+#if LATTRACE	/* the latency build has no room for it (nfc emulate says ENOTTY) */
+	return(ENOTTY);
+#else
 	user = numap_src(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
 						(vir_bytes) sizeof(ls));
 	if (user == 0) return(EFAULT);
@@ -3920,6 +3928,7 @@ message *m_ptr;
 	if ((r = nfc_up()) != OK) return(r);
 	hal_nfc_listen(ls.uid, ls.uid_len, ls.atqa, ls.sak);
 	return(OK);
+#endif
   case NFCIOCXFER:
 	if (!hal_nfc_active()) return(EIO);
 	user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
@@ -3931,14 +3940,18 @@ message *m_ptr;
 	tx = numap_src(m_ptr->PROC_NR, (vir_bytes) io.tx,
 					(vir_bytes) ((io.tx_bits + 7) / 8));
 	if (tx == 0) return(EFAULT);
+#if !LATTRACE
 	if (hal_nfc_listening()) {	/* a card's answer: send only */
-		pm_busy &= ~PM_NFC;
-		if (hal_nfc_ltx((u8_t *) tx, io.tx_bits,
-				(io.flags & NFC_XF_CRC_TX) != 0) < 0) return(EIO);
+		r = hal_nfc_ltx((u8_t *) tx, io.tx_bits,
+					(io.flags & NFC_XF_CRC_TX) != 0);
+		if (r != -3 && r != -4)	/* it went as far as TRANSMIT: */
+			pm_busy &= ~PM_NFC;	/* the receiver is on again */
+		if (r < 0) return(EIO);
 		io.rx_bits = 0;
 		phys_copy(vir2phys(&io), user, (phys_bytes) sizeof(io));
 		return(OK);
 	}
+#endif
 	if (!(io.flags & NFC_XF_NO_RX)) {
 		if (io.rx_bits < 8) return(EINVAL);
 		rx = numap(m_ptr->PROC_NR, (vir_bytes) io.rx,
@@ -3971,6 +3984,7 @@ PRIVATE int nfc_up()
   return(OK);
 }
 
+#if !LATTRACE
 /*===========================================================================*
  *				nfc_rw					     *
  *===========================================================================*/
@@ -3988,9 +4002,10 @@ int count;
   int r, open;
 
   if (m_ptr->m_type == DEV_WRITE) {
-	pm_busy &= ~PM_NFC;
-	return(hal_nfc_ltx((u8_t *) user, (unsigned) count * 8, 1) == 0
-							? count : EIO);
+	r = hal_nfc_ltx((u8_t *) user, (unsigned) count * 8, 1);
+	if (r != -3 && r != -4)		/* it went as far as TRANSMIT */
+		pm_busy &= ~PM_NFC;	/* (refused: the next read unmasks) */
+	return(r == 0 ? count : EIO);
   }
   open = (pm_busy & PM_NFC) != 0;	/* the last frame had no answer */
   pm_busy &= ~PM_NFC;
@@ -3998,6 +4013,7 @@ int count;
   if (r > 0) pm_busy |= PM_NFC;		/* until write() answers it */
   return(r >= 0 ? r : EAGAIN);
 }
+#endif /* !LATTRACE */
 
 
 /*===========================================================================*
