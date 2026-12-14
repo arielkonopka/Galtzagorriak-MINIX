@@ -628,12 +628,6 @@ static void nr_lsn_idle(void)
 	nr_cmd(0xCD);				/* GOTO_SENSE */
 }
 
-/* A reader frame whose RXE hal_nfc_ltx read while it waited for its own
- * TXE (the SPI-quiet time runs past a long answer's end): the next
- * hal_nfc_lrx takes it, or the frame would be lost with the receiver
- * still masked. */
-static uint32_t nr_pend;
-
 /* Act on what the chip reported: 1 the reader went (field off). */
 static int nr_lsn_ev(uint32_t acc)
 {
@@ -672,7 +666,6 @@ void hal_nfc_listen(const uint8_t *uid, unsigned uid_len,
 	NFC_CS(0);
 	nr_cmd(0xC2);				/* STOP */
 	(void) nr_irq();
-	nr_pend = 0;
 	nr_enable(NR_IRQ_LSN);
 	nr_cmd(0xCD);				/* GOTO_SENSE */
 }
@@ -696,8 +689,7 @@ int hal_nfc_lrx(uint8_t *rx, unsigned room, unsigned ms, int unmask)
 				 * anticollision (one select in five) */
 		nr_cmd(0xD1);
 	do {
-		acc = nr_irq() | nr_pend;
-		nr_pend = 0;
+		acc = nr_irq();
 		if (nr_lsn_ev(acc)) return 0;
 		if (!(acc & NR_IRQ_RXE)) continue;
 		i = nr_r(0x1F);
@@ -746,7 +738,7 @@ int hal_nfc_ltx(const uint8_t *tx, unsigned bits, int crc)
 	for (acc = 0; !(acc & (NR_IRQ_TXE | NR_IRQ_EOF))
 					&& ms_since(t0) < 10; acc |= nr_irq())
 		hal_ow_delay(NR_GAP_US);
-	nr_pend = nr_lsn_ev(acc) ? 0 : acc & (NR_IRQ_RXE | NR_IRQ_ERR);
+	(void) nr_lsn_ev(acc);
 	return (acc & NR_IRQ_TXE) ? 0 : -2;
 }
 
