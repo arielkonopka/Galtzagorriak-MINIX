@@ -177,6 +177,9 @@
 #define PM_PULSE        0x08	/* the pulse engine captures (TIM2, DMA) */
 #define PM_GPIO         0x10	/* header pins watched for edges (R6.4) */
 #define PM_IBUTTON      0x20	/* a Dallas key emulated: 1-Wire slots (R6.7) */
+#define PM_NFC          0x40	/* an NFC card's frame awaits its answer: the
+				 * chip keeps its receiver masked until then
+				 * (#682, flipdev.c nfc_rw) */
 #define PM_LOWBAT  0x80000000	/* not a blocker: battery low, no new flash
 				 * erases (pm_minute) */
 #define PM_BLOCKERS 0x7FFFFFFF
