@@ -631,7 +631,7 @@ CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
 CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack
-CHMEM_zarataui := 3072	# the ring (128 B), the write buffer (256 B), the link (about 0.4 KB) and gui.c's frame buffer (bss);
+CHMEM_zarataui := 3584	# the ring (128 B), the write buffer (256 B), the link (about 0.4 KB) and gui.c's frame buffer (bss);
 			# the rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)

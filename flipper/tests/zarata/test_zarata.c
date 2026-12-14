@@ -94,8 +94,72 @@ static void portrait(void)
 	CHECK(zr_live_spread(&l, 8) == 4 * 16);		/* 8 steps of 1/2 dB */
 }
 
+static void survey(void)
+{
+	struct zr_head2 h, g;
+	struct zr_rec r, q;
+	struct zr_hist hi;
+	uint8_t b[ZR_HDR], rb[ZR2_REC];
+	int i, v;
+	const char *l = "soc=87 mv=3912 ma=-6 avg=-5 temp=243 flags=0x0181 usb=0 chg=1";
+
+	h.freq = 868300000UL; h.period_s = 600; h.window_s = 10; h.start = 1765750000UL;
+	zr_head2_put(b, &h);
+	CHECK(memcmp(b, "ZRS2", 4) == 0 && b[8] == 0x58 && b[9] == 0x02);
+	CHECK(b[10] == 10 && b[11] == ZR2_REC);
+	CHECK(zr_head2_get(b, ZR_HDR, &g) && g.freq == h.freq && g.period_s == 600 &&
+	      g.window_s == 10 && g.start == h.start);
+	b[11] = 9;				/* another record size: not ours */
+	CHECK(!zr_head2_get(b, ZR_HDR, &g));
+	CHECK(zr_count2(16 + 8 * 5 + 3) == 5 && zr_count2(10) == 0);
+	{ struct zr_head x; uint8_t c[ZR_HDR]; zr_head2_put(c, &h);
+	  CHECK(!zr_head_get(c, ZR_HDR, &x)); }	/* a ZRS1 reader refuses ZRS2 */
+
+	/* the levels of a window: 100 readings, -100 .. -1 */
+	zr_hist_clear(&hi);
+	for (i = 0; i < 100; i++) zr_hist_add(&hi, (int8_t) (-100 + i));
+	zr_hist_add(&hi, ZR_NODATA);		/* not counted */
+	CHECK(hi.n == 100);
+	memset(&r, 0, sizeof r);
+	CHECK(zr_hist_sum(&hi, &r) == 1);
+	CHECK(r.min == -100 && r.max == -1 && r.p10 == -91 && r.med == -51 && r.p90 == -11);
+	CHECK((r.flags & ZR2_F_NONE) == 0);
+	/* one level only: every figure is it */
+	zr_hist_clear(&hi);
+	for (i = 0; i < 7; i++) zr_hist_add(&hi, -83);
+	zr_hist_sum(&hi, &r);
+	CHECK(r.min == -83 && r.p10 == -83 && r.med == -83 && r.p90 == -83 && r.max == -83);
+	/* the strongest possible, 0 dBm, and the weakest, -127 */
+	zr_hist_clear(&hi);
+	zr_hist_add(&hi, 0); zr_hist_add(&hi, -127);
+	zr_hist_sum(&hi, &r);
+	CHECK(r.min == -127 && r.max == 0);
+	/* an empty window */
+	zr_hist_clear(&hi);
+	memset(&r, 0, sizeof r);
+	CHECK(zr_hist_sum(&hi, &r) == 0 && r.med == -128 && (r.flags & ZR2_F_NONE));
+
+	/* a record in 8 bytes and back */
+	r.min = -100; r.p10 = -95; r.med = -90; r.p90 = -80; r.max = -40;
+	r.temp_half = zr_temp_half(243); r.mv8 = zr_mv_enc(3912); r.flags = ZR2_F_CHG;
+	zr_rec_put(rb, &r);
+	zr_rec_get(rb, &q);
+	CHECK(memcmp(&q, &r, sizeof r) == 0);
+	CHECK(zr_temp_half(243) == 49 && zr_temp_half(-30) == -6 && zr_temp_half(2000) == 127);
+	CHECK(zr_temp_half(-2000) == -128 && zr_temp_half(0) == 0 && zr_temp_half(24) == 5);
+	CHECK(zr_mv_dec(zr_mv_enc(3912)) == 3912 && zr_mv_enc(2000) == 0 && zr_mv_enc(9999) == 255);
+
+	/* /dev/power */
+	CHECK(zr_key(l, (int) strlen(l), "temp=", &v) && v == 243);
+	CHECK(zr_key(l, (int) strlen(l), "mv=", &v) && v == 3912);
+	CHECK(zr_key(l, (int) strlen(l), "chg=", &v) && v == 1);
+	CHECK(zr_key(l, (int) strlen(l), "ma=", &v) && v == -6);
+	CHECK(!zr_key(l, (int) strlen(l), "nothing=", &v));
+}
+
 int main(void)
 {
+	survey();
 	header();
 	sample_and_line();
 	portrait();

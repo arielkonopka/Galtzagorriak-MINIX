@@ -17,6 +17,12 @@
  *			log (docs/manual/zarata.md).  Readings go to the card
  *			256 at a time, so the card is written about once in 9 s.
  *
+ * Survey (long acquisition): every minute or every ten minutes the radio
+ * listens for a 10 s window, one 8-byte record (min, p10, median, p90,
+ * max, battery temperature and voltage, USB flags) goes to
+ * /home/flipper/zarata/Snnn.zrs (the ZRS2 log) and the radio sleeps
+ * until the next window.  Back stops it.
+ *
  * The phone link (docs/manual/zarata.md): the app also serves the Zarata GATT
  * service (src/lib/zarata/zaratagatt.c) through a pair of FIFOs that the BLE
  * side (a daemon over raw HCI) opens; without them nothing changes.  A
@@ -49,6 +55,9 @@
 #define BOX_H		46		/* rows 9..54, the rule at 56 */
 #define DRAW_EVERY	3		/* readings between two redraws */
 #define REC_BUF		256
+#define POWER		"/dev/power"
+#define WINDOW_S	10
+#define SURVEY_FLUSH	10		/* records between two writes to the card */
 #define LINK_UP		"/tmp/zarata.up"	/* app -> bridge */
 #define LINK_DN		"/tmp/zarata.dn"	/* bridge -> app */
 
@@ -145,7 +154,7 @@ static void rec_head(unsigned long hz, unsigned ms)
 }
 
 /* Open the first free Z000.zrs ... Z999.zrs; 0, or -1 (no card, full). */
-static int rec_open(unsigned long hz)
+static int rec_open_as(unsigned long hz, char prefix, const unsigned char *head, int hn)
 {
 	char name[40], *p;
 	int i;
@@ -155,6 +164,7 @@ static int rec_open(unsigned long hz)
 	for (i = 0; i < 1000; i++) {
 		p = name;
 		strcpy(p, DIR "/Z");
+		name[sizeof DIR] = prefix;
 		p += strlen(p);
 		*p++ = (char) ('0' + i / 100);
 		*p++ = (char) ('0' + i / 10 % 10);
@@ -164,11 +174,17 @@ static int rec_open(unsigned long hz)
 			break;
 	}
 	if (rec < 0) return -1;
-	rec_head(hz, 0);
+	if (head != NULL) (void) write(rec, head, hn);
+	else rec_head(hz, 0);
 	rec_n = 0;
 	rlen = 0;
 	rec_t0 = now();
 	return 0;
+}
+
+static int rec_open(unsigned long hz)
+{
+	return rec_open_as(hz, 'Z', NULL, 0);
 }
 
 static void rec_close(unsigned long hz)
@@ -445,6 +461,172 @@ static void portrait(unsigned long hz)
 	(void) write(sg, "0", 1);		/* the radio sleeps */
 }
 
+/* ---- the survey ---- */
+
+static const struct { const char *name; unsigned period; } modes[] = {
+	{ "Live portrait", 0 },
+	{ "Survey, a window a minute", 60 },
+	{ "Survey, one in ten minutes", 600 },
+};
+#define NMODE	((int) (sizeof modes / sizeof modes[0]))
+
+/* The battery's temperature (half degrees), voltage code and flags, as
+ * /dev/power tells; a missing device leaves them at zero. */
+static void power_read(struct zr_rec *r)
+{
+	char t[200];
+	int fd, n, v;
+
+	r->temp_half = 0;
+	r->mv8 = 0;
+	if ((fd = open(POWER, O_RDONLY)) < 0) return;
+	n = read(fd, t, sizeof t);
+	close(fd);
+	if (n <= 0) return;
+	if (zr_key(t, n, "temp=", &v)) r->temp_half = zr_temp_half(v);
+	if (zr_key(t, n, "mv=", &v)) r->mv8 = zr_mv_enc(v);
+	if (zr_key(t, n, "usb=", &v) && v) r->flags |= ZR2_F_USB;
+	if (zr_key(t, n, "chg=", &v) && v) r->flags |= ZR2_F_CHG;
+}
+
+static void survey_draw(unsigned long hz, unsigned period, const struct zr_rec *r,
+			const char *state)
+{
+	char s[40], *p;
+	int y = 12;
+
+	gui_clear();
+	gui_title("SURVEY");
+	p = s;
+	sp_mhz(p, hz);
+	p += strlen(p);
+	strcpy(p, " MHz");
+	gui_text(GUI_W - 1 - (int) strlen(s) * 4, 1, s, 1);
+	p = s;
+	strcpy(p, "Records ");
+	p = num(p + 8, rec_n);
+	strcpy(p, period == 60 ? "  every 1 min" : "  every 10 min");
+	gui_text(2, y, s, 0);
+	if (rec_n > 0 && !(r->flags & ZR2_F_NONE)) {
+		p = s;
+		strcpy(p, "Last  -");
+		p = num(p + 7, (unsigned long) -r->min);
+		strcpy(p, " / -");
+		p = num(p + 4, (unsigned long) -r->med);
+		strcpy(p, " / -");
+		p = num(p + 4, (unsigned long) -r->max);
+		strcpy(p, " dBm");
+		gui_text(2, y + 10, s, 0);
+	}
+	if (rec_n > 0) {
+		int h = r->temp_half;
+
+		p = s;
+		strcpy(p, "Battery ");
+		p += 8;
+		if (h < 0) { *p++ = '-'; h = -h; }
+		p = num(p, (unsigned long) (h / 2));
+		strcpy(p, h % 2 ? ".5 C  " : ".0 C  ");
+		p = num(p + 6, (unsigned long) zr_mv_dec(r->mv8));
+		strcpy(p, " mV");
+		gui_text(2, y + 20, s, 0);
+	}
+	gui_text(2, y + 30, state, 0);
+	gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+	gui_text(1, HINT_Y, "Back  Stop and save", 0);
+	gui_flush();
+}
+
+/* Wait ms or until a key; 1 on Back. */
+static int pause_ms(long ms)
+{
+	struct gui_in in;
+	int k;
+
+	memset(&in, 0, sizeof in);
+	k = gui_input(&in, 0, (int) ms);
+	return k == KEY_BACK;
+}
+
+static void survey(unsigned long hz, unsigned period)
+{
+	struct zr_hist hist;
+	struct zr_rec r;
+	struct zr_head2 h;
+	unsigned char hb[ZR_HDR], rb[ZR2_REC];
+	int i, pend = 0, stop = 0, dbm;
+	long t_end, left;
+
+	memset(&r, 0, sizeof r);
+	h.freq = (uint32_t) hz;
+	h.period_s = (uint16_t) period;
+	h.window_s = WINDOW_S;
+	h.start = (uint32_t) time(NULL);
+	if (h.start < 1700000000UL) h.start = 0;
+	zr_head2_put(hb, &h);
+	if (rec_open_as(hz, 'S', hb, ZR_HDR) < 0) {
+		survey_draw(hz, period, &r, "No card or full");
+		gui_key();
+		return;
+	}
+	while (!stop) {
+		survey_draw(hz, period, &r, "Listening...");
+		zr_hist_clear(&hist);
+		memset(&r, 0, sizeof r);
+		if (tune(hz)) {
+			t_end = now() + WINDOW_S * CLK_TCK;
+			for (i = 0; now() - t_end < 0; i++) {
+				dbm = reading();
+				zr_hist_add(&hist, (int8_t) dbm);
+				if (i % 20 == 19 && gui_key_nowait() == KEY_BACK) {
+					stop = 1;
+					break;
+				}
+			}
+		}
+		(void) write(sg, "0", 1);		/* the radio sleeps */
+		if (stop) break;			/* a window cut short is lost */
+		zr_hist_sum(&hist, &r);
+		power_read(&r);
+		zr_rec_put(rb, &r);
+		memcpy(rbuf + rlen, rb, ZR2_REC);
+		rlen += ZR2_REC;
+		rec_n++;
+		if (++pend >= SURVEY_FLUSH) { rec_flush(); pend = 0; }
+		for (left = (long) period - WINDOW_S; left > 0 && !stop; left--) {
+			if (left % 10 == 0 || left == (long) period - WINDOW_S)
+				survey_draw(hz, period, &r, "Next window in ...");
+			stop = pause_ms(1000);
+		}
+	}
+	rec_flush();
+	if (rec >= 0) { close(rec); rec = -1; }
+}
+
+static int choose_mode(int sel)
+{
+	int i, y, k;
+
+	for (;;) {
+		gui_clear();
+		gui_title("ZARATA");
+		for (i = 0; i < NMODE; i++) {
+			y = 7 + i * 6;
+			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
+			gui_text(6, y, modes[i].name, i == sel);
+			if (i == sel) gui_text(1, y, ">", 1);
+		}
+		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
+		gui_flush();
+		k = gui_key();
+		if (k == KEY_BACK || k == 0) return -1;
+		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
+		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
+		if (k == KEY_OK) return sel;
+	}
+}
+
 static int choose(int sel)
 {
 	int i, y, k;
@@ -485,7 +667,12 @@ int main(int argc, char **argv)
 		gui_key();
 		return 0;
 	}
-	while ((sel = choose(sel)) >= 0)
-		portrait(freqs[sel].hz);
+	while ((sel = choose(sel)) >= 0) {
+		int m = choose_mode(0);
+
+		if (m < 0) continue;
+		if (modes[m].period == 0) portrait(freqs[sel].hz);
+		else survey(freqs[sel].hz, modes[m].period);
+	}
 	return 0;
 }

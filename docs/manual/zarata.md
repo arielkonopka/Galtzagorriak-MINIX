@@ -51,6 +51,48 @@ not its peak.
 `flipper/tools/zarata_show.py LOG.zrs --tau 5` draws a log as text on a PC, and it can send the
 picture to a Flipper (below).
 
+## Long surveys (ZRS2)
+
+After the frequency Zarata asks for the mode. **Survey** is for hours, days and seasons: every
+minute (or every ten minutes) the radio listens for **10 seconds**, one 8-byte record sums the
+window up, and the radio sleeps until the next one. A day of one-minute records is 11.5 KB, a
+year of ten-minute records 4.2 MB. The screen shows the number of records, the last window and
+the battery; Back stops the survey (a window that was still running is dropped) and closes the
+file. The records go to the card ten at a time (once in ten minutes at the fast rate).
+
+The file is `/home/flipper/zarata/S000.zrs`, `S001.zrs` and so on. Little endian, a 16-byte header
+and then the records:
+
+| Offset | Size | Meaning |
+|---|---|---|
+| 0 | 4 | `ZRS2` |
+| 4 | 4 | frequency in Hz |
+| 8 | 2 | the period in seconds (60 or 600) |
+| 10 | 1 | the window in seconds (10) |
+| 11 | 1 | the record size, 8 (a reader that sees another number skips what it does not know) |
+| 12 | 4 | start, UTC seconds since 1970 (0 if the clock was never set) |
+
+Record `i` is the window that began at start + `i` x period. One record, 8 bytes:
+
+| Byte | Meaning |
+|---|---|
+| 0..4 | RSSI in dBm, signed: the minimum, the 10th percentile, the median, the 90th percentile, the maximum of the window's readings (-128 each if the window gave no reading) |
+| 5 | the battery temperature in half degrees Celsius, signed (49 = 24.5 C) |
+| 6 | the battery voltage as (mV - 2800) / 8, unsigned (3912 mV = 139) |
+| 7 | flags: bit 0 USB power present, bit 1 charging, bit 2 the window gave no reading |
+
+The temperature and the voltage are there because the chip's RSSI drifts with both: a seasonal
+change in the noise is only a change in the air once these are taken out. USB power and charging
+change the noise floor too, so they are in the flags. If the Flipper is switched off, the file
+just ends; start a new survey and join the files by their start times.
+
+The battery temperature is the Flipper's own (the gauge), so it follows the room only slowly,
+and the Flipper's own warmth, if it sits on a charger. For a better reference, record `dht` (an
+AM2301) beside it; a future version may read it itself.
+
+`zarata_show.py` reads ZRS1 only so far. Not tested on the device: how much current a survey
+draws between windows (the screen goes dark by itself; see the row in issue #109).
+
 ## Bluetooth: a phone or a PC as a partner
 
 The Flipper offers one GATT service. The client can start the stream and receive the same bytes
