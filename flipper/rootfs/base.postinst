@@ -143,6 +143,13 @@ Meatzari:nobody:@game:/bin/meatzariui' /etc/apps >/etc/apps.new && chmod 644 /et
 	rm -f /etc/apps.new
 	grep '^Meatzari:' /etc/apps >/dev/null && echo "base: the launcher now has Meatzari"
 }
+# Zarata (the radio-noise toy) goes into the Tools folder, after Spectrum.
+test -f /etc/apps && grep '^Zarata:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Spectrum:nobody:/a\
+Zarata:nobody:@subghz:/bin/zarataui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Zarata:' /etc/apps >/dev/null && echo "base: the launcher now has Zarata"
+}
 # The Card detect app (RFID and NFC taking turns), in the Tools folder.
 test -f /etc/apps && grep '^Card detect:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^\[Tools:/a\

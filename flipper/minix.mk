@@ -483,6 +483,9 @@ GUIAPPS	+= kaosui
 # Hegan, an original cave flyer (gui/heganui.c over src/lib/hegan, host-tested
 # rules).
 GUIAPPS	+= heganui
+# Zarata, the radio-noise toy (gui/zarataui.c over src/lib/zarata, host-tested; reads
+# /dev/subghz, records the ZRS1 log).
+GUIAPPS	+= zarataui
 # Meatzari, an original digging game (gui/meatzariui.c over src/lib/meatzari,
 # host-tested rules and level generator, sprites from src/lib/sprite).
 GUIAPPS	+= meatzariui
@@ -628,6 +631,8 @@ CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
 CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack
+CHMEM_zarataui := 2560	# the ring (128 B), the write buffer (256 B) and gui.c's frame buffer (bss);
+			# the rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
 CHMEM_kaosui := 2560	# one union of about 0.7 KB (.bss) and gui.c's frame buffer
@@ -963,6 +968,14 @@ $(MB)/cmd/gui/heganui.o: gui/heganui.c gui/gui.h $(HEGAN_DIR)/hegancore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(HEGAN_DIR) -MMD -MP -c $< -o $@
 OBJS_heganui += $(MB)/hegan/hegancore.o
+ZARATA_DIR := $(MROOT)/src/lib/zarata
+$(MB)/zarata/zaratacore.o: $(ZARATA_DIR)/zaratacore.c $(ZARATA_DIR)/zaratacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/zarataui.o: gui/zarataui.c gui/gui.h gui/specmath.h $(ZARATA_DIR)/zaratacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+OBJS_zarataui += $(MB)/zarata/zaratacore.o $(MB)/cmd/gui/specmath.o
 MEATZARI_DIR := $(MROOT)/src/lib/meatzari
 $(MB)/meatzari/meatzaricore.o: $(MEATZARI_DIR)/meatzaricore.c $(MEATZARI_DIR)/meatzaricore.h
 	@mkdir -p $(dir $@)
@@ -1890,7 +1903,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.82
+BASE_VER := 7.83
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
