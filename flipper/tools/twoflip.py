@@ -344,11 +344,15 @@ class Minix(Port):
 			if len(ln) < 150:
 				chunk.append(ln)
 				continue
-			segs = [ln[k:k + 120] for k in range(0, len(ln), 120)]
-			for k, sg in enumerate(segs):
-				cmds.append(("echo %s'%s' >> %s" % (
-					"-n " if k < len(segs) - 1 else "",
-					sg.replace("'", "'\\''"), path), None))
+			# every piece behind a literal -n, the newline last: MINIX
+			# echo takes any first argument that starts with -n as
+			# the flag, so a piece "-n..." as the first argument
+			# would vanish
+			for k in range(0, len(ln), 120):
+				cmds.append(("echo -n '%s' >> %s" % (
+					ln[k:k + 120].replace("'", "'\\''"), path),
+					None))
+			cmds.append(("echo >> " + path, None))
 		for _ in range(3):
 			if any(self.run(c, 30, b)[0] != 0 for c, b in cmds):
 				continue
