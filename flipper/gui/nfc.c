@@ -1696,7 +1696,11 @@ static int cli_emulate(const char *path, int secs)
 	fflush(stdout);
 	while (!emu_stop) {
 		n = read(nfcfd, in, sizeof in);
-		if (n < 0) { if (errno == EINTR) continue; break; }
+		if (n < 0) {	/* EAGAIN: no frame in the driver's window
+				 * (the polled driver, #682 step a) */
+			if (errno == EINTR || errno == EAGAIN) continue;
+			break;
+		}
 		if (n == 0) { t2t_emu_reset(&em); continue; }
 		r = t2t_emu_frame(&em, in, n, out, sizeof out);
 		if (em.halted) t2t_emu_reset(&em);
