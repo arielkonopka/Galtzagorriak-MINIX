@@ -486,6 +486,9 @@ GUIAPPS	+= heganui
 # Meatzari, an original digging game (gui/meatzariui.c over src/lib/meatzari,
 # host-tested rules and level generator, sprites from src/lib/sprite).
 GUIAPPS	+= meatzariui
+# Xake, chess against a small alpha-beta engine (gui/xakeui.c over src/lib/xake,
+# host-tested rules and engine).
+GUIAPPS	+= xakeui
 # archive (issue #389): a window app (K.8), libgm statically, no gui.c.
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
@@ -630,6 +633,9 @@ CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (
 			# rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
+CHMEM_xakeui := 5120	# the position, the engine's stacks and the game's moves (about 1.6 KB,
+			# .bss) and gui.c's frame buffer (bss); the rest is stack (the search
+			# recurses up to 16 plies)
 CHMEM_kaosui := 2560	# one union of about 0.7 KB (.bss) and gui.c's frame buffer
 			# (bss); the rest is stack (a 64-bit logistic column, life's
 			# 24-row scratch)
@@ -972,6 +978,14 @@ $(MB)/cmd/gui/meatzariui.o: gui/meatzariui.c gui/gui.h $(MEATZARI_DIR)/meatzaric
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MEATZARI_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_meatzariui += $(MB)/meatzari/meatzaricore.o $(MB)/sprite/sprite.o
+XAKE_DIR := $(MROOT)/src/lib/xake
+$(MB)/xake/xakecore.o: $(XAKE_DIR)/xakecore.c $(XAKE_DIR)/xakecore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(XAKE_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/xakeui.o: gui/xakeui.c gui/gui.h $(XAKE_DIR)/xakecore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(XAKE_DIR) -MMD -MP -c $< -o $@
+OBJS_xakeui += $(MB)/xake/xakecore.o
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1890,7 +1904,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.83
+BASE_VER := 7.84
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

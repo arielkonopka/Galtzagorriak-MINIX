@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing.
 
@@ -202,6 +202,44 @@ RAM with the frame buffer; the mine is 0.7 KB. Nothing is saved: no files, no fl
 and the level generator are a small library (`src/lib/meatzari`) with host unit tests
 (`flipper/tests/meatzari`: 2100 levels from 300 seeds are checked for solvability, plus the rock,
 mole, key and teleporter rules), and the app (`meatzariui`) only draws and reads the buttons.
+
+## Xake
+
+**Xake** (Basque for "chess") is chess against a small engine, in the `Games/` folder. The board is on
+the left: pieces are letters, **P N B R Q K** (pawn, knight, bishop, rook, queen, king); white pieces are
+black letters on white, black pieces are white letters on black, and empty dark squares are dotted. A
+frame marks the cursor. The panel on the right says which side you play, the level, the move number,
+the last move (`You e2-e4`, `Xake g8-f6`), "Check!" and what is under the cursor (`e4 Pawn`). You play
+white at the bottom by default; playing black turns the board round and the engine moves first.
+
+| Button | Does |
+|---|---|
+| `^` `v` `<` `>` | move the cursor |
+| OK | take the piece under the cursor (its legal targets show: a dot on an empty square, the corners of a square that holds a piece you can capture); OK on a target moves it |
+| Back | drop the piece you took; with none taken, open the menu |
+
+The menu has **Resume**, **New game**, **Level** (OK steps 1 to 4), **Play** (White or Black, which
+starts a new game), **Take back** (your last move and the engine's answer) and **Quit**. The rules
+are complete: castling, en passant, check, mate, stalemate, and a draw by the 50-move rule or by too
+little material. A pawn that reaches the last rank becomes a queen. Threefold repetition is not
+detected. When a game ends, OK starts a new one and Back opens the menu (**XAKE-MATE** and
+**BERDINKETA**, "draw").
+
+The engine thinks for the whole time its side is to move, and the Flipper's other programs keep
+running. Level 1 looks 2 plies ahead and sometimes plays a weaker move on purpose, level 2 looks 3
+ahead, level 3 four and level 4 up to six (it may take several seconds in a busy position). While it
+thinks, **Back** stops it and it plays the best move it has found so far. It is a negamax search with
+alpha-beta pruning, iterative deepening, a search of captures at the end of every line, and an
+evaluation of material, pawn advance, centre control, king safety (and king activity in the end game),
+the bishop pair and rooks on the seventh rank. Example: play **e2-e4**, and on level 3 Xake answers
+with a developing move or a pawn in the centre; leave a queen hanging, and it takes it.
+
+Xake is about 9 KB of program on the card (loaded into RAM only while it runs) and 5 KB of RAM with
+the frame buffer; the game, the engine's work space and the 256 plies kept for Take back are 1.6 KB.
+Nothing is saved: no files, no flash writes, and a game ends with the app. The rules and the engine are
+a small library (`src/lib/xake`) with host unit tests (`flipper/tests/xake`: the standard perft counts
+of six positions, castling and en passant make/unmake, mate, stalemate, draws, finding a mate in one,
+and games of the engine against itself), and the app (`xakeui`) only draws and reads the buttons.
 
 ## Sprites for game makers
 
