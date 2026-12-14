@@ -80,10 +80,18 @@ int life_pop(const Life *l);
 #define FR_W		64		/* one map is 64 x 48 pixels */
 #define FR_H		48
 /* The map's zoom: x4 a step, FR_ZOOMS steps (x1 .. x16384).  FR_STEP is the
- * pixel size at step z, FR_ZMAXIT its step limit.  Q4.28 holds the picture
- * that deep: at x16384 a pixel is 768 units of 2^-28, and fewer than 0.5 %
- * of a map's pixels differ from a double-precision map at points on the
- * set's edge (about 1 % at x65536, a broken picture from x262144). */
+ * pixel size at step z, FR_ZMAXIT its step limit.  Q4.28 is not exact that
+ * deep (at x16384 a pixel is 768 units of 2^-28).  Pixels of the 3072 whose
+ * grey level differs from a double-precision map, on 2000 random maps a
+ * user reaches (zooming in on a grey pixel beside a black one, step by step):
+ *		x256	x1024	x4096	x16384	x65536
+ *	median	1	4	12	30	66
+ *	mean	2	6	16	36	73
+ *	worst	11	37	82	154	266
+ * Three in four are one grey level off, 94 % at most two.  After the dither
+ * about 3 pixels of the screen differ at x16384 (19 at worst): the picture
+ * stays right, a little noisier at the edge.  Each x4 deeper doubles the
+ * differences, so x16384 stays the deepest. */
 #define FR_ZOOMS	8
 #define FR_STEP(z)	((int32_t) (3 * (FR_ONE / 64)) >> (2 * (z)))
 #define FR_ZMAXIT(z)	(32 + 16 * (z))
