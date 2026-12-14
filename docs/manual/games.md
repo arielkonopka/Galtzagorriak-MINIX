@@ -95,8 +95,9 @@ runs away; the grey edge is how long the others take to escape. The little plus 
 while you move: when the cursor is inside the black body the Julia set is one connected piece, outside
 it falls into dust, and on the edge it is the most beautiful (try `-0.40+0.60i`, where it starts, then
 `-0.12+0.74i`, the rabbit). The title bar shows `c`. **OK** zooms the map in on the
-cursor by four (`x4`, `x16`, `x64`; one more OK shows the whole map again), and **holding OK** (about
-half a second) zooms back out one step, around the cursor. The screen has
+cursor by four (`x4`, `x16`, ... up to `x16384`; one more OK shows the whole map again), and **holding OK** (about
+half a second) zooms back out one step, around the cursor; a cursor moved past the edge of the whole
+map comes back to that edge at the next zoom. The screen has
 only black and white, so the grey levels are ordered dithering (a 4 x 4 Bayer pattern): more black
 dots the longer a point took to escape. The pictures are drawn a few columns at a time, so the keys
 answer at once. With **Dither: Floyd-Steinberg** each pixel's error (how far its black or white is
@@ -105,7 +106,8 @@ next column: smooth, but with the typical worm-like rows. With **Dither: Hilbert
 curve** instead (Riemersma's method): each picture is drawn as one winding line that fills it, and
 the error of every pixel (how far its black or white is from its grey) is carried on to the next ones
 along the line, so the grain is organic, without the regular grid of the Bayer pattern. Zoom, the
-cursor and the keys work the same. Numbers are fixed point (Q4.28), no floating point.
+cursor and the keys work the same. Numbers are fixed point (Q4.28), no floating point; at the deepest
+zooms its rounding shows as a little noise on the edge (about 1 % of the grey levels, a few dots).
 
 **IFS** (an *iterated function system*). A few maps of the plane, each one shrinking it, turning it
 and moving it; the picture is the one shape that is made of those shrunk copies of itself. It is
