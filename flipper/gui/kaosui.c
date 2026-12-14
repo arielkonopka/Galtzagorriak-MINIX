@@ -500,8 +500,9 @@ static void fr_move(int dx, int dy)
 
 /* OK: zoom in on c (x4 each, up to x16384, then the whole map again); a
  * held OK (out): one step back out, around c.  First c comes back into the
- * whole map: at x4 the cursor can go past its edge, and zooming there again
- * and again would carry c ever further, to the end of Q4.28. */
+ * whole map, to the nearest point inside it: zoomed in near its edge the
+ * cursor can go past it, and zooming there again and again would carry c
+ * ever further, to the end of Q4.28. */
 static void fr_zoom(int out)
 {
 	int64_t x, y;
@@ -514,10 +515,11 @@ static void fr_zoom(int out)
 	if (fr_locate() < 0) {		/* c is outside it: to its edge */
 		x = (int64_t) (u.fr.cr - u.fr.mx) / u.fr.step + 32;
 		y = (int64_t) (u.fr.ci - u.fr.my) / u.fr.step + 24;
-		if (x < 0) u.fr.cr = u.fr.mx - 32 * u.fr.step;
-		if (x >= FR_W) u.fr.cr = u.fr.mx + (FR_W - 33) * u.fr.step;
-		if (y < 0) u.fr.ci = u.fr.my - 24 * u.fr.step;
-		if (y >= FR_H) u.fr.ci = u.fr.my + (FR_H - 25) * u.fr.step;
+		/* the last Q4.28 unit fr_locate still takes (it truncates) */
+		if (x < 0) u.fr.cr = u.fr.mx - 33 * u.fr.step + 1;
+		if (x >= FR_W) u.fr.cr = u.fr.mx + (FR_W - 32) * u.fr.step - 1;
+		if (y < 0) u.fr.ci = u.fr.my - 25 * u.fr.step + 1;
+		if (y >= FR_H) u.fr.ci = u.fr.my + (FR_H - 24) * u.fr.step - 1;
 		fr_locate();
 	}
 	if (u.fr.zoom) {			/* around c */
