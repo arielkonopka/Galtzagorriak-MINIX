@@ -5328,8 +5328,11 @@ background work must either be very small or be swapped cleverly. Each backgroun
   `-msingle-pic-base`) would only relocate globals, not heap pointers, and is rejected for image swap.
   Instead, MM places processes so that a swapped image usually finds its range free again:
   - the **residents**, programs that run from the start to the power-off (launcher, devd,
-    update, getty, timed: `RESIDENTPROGS` in `minix.mk`), get the **highest** hole that fits (last
-    fit). The build gives their files the sticky bit (mode 1755); only root can set it on a file;
+    update, getty: `RESIDENTPROGS` in `minix.mk`), get the **highest** hole that fits (last
+    fit). The build gives their files the sticky bit (mode 1755); only root can set it on a file.
+    `timed` is not one: it fires the due timers, arms the RTC alarm and exits; INIT starts it
+    just before getty, so at the top it left a hole above getty when it ended (amended
+    2026-12-14, timed 2.6);
   - every other image (apps, the foreground app, commands, scripts, `timed` children) and fork's
     copies get the **lowest** hole that fits (first fit);
   - so the residents pack together at the top, everything that comes and goes stays at the
