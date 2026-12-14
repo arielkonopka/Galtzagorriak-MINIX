@@ -315,6 +315,15 @@ static int run(const unsigned char *addr, const char *layout, int wait)
 		return 1;
 	}
 	tty = open("/dev/console", O_RDONLY | O_NONBLOCK);
+	/* Security review 2026-12-14 (B3): only with the bond in the stack.
+	 * Without it (the stack started without the card's bonds, or they
+	 * were cleared) the request below is a new pairing, under blehid's
+	 * settings (no passkey), with whatever answers at the kept address:
+	 * its keys would have been taken.  ACI_GAP_IS_DEVICE_BONDED. */
+	if (sbg_cmd(&g, 0xFCA4, addr, 7, (unsigned char *) 0, 0) != 0) {
+		say("the bond of the kept keyboard is gone: blekbd pair", 0);
+		return 1;
+	}
 	if (sbg_connect(&g, addr, wait * 1000) != 0) {
 		say("the keyboard did not come: press a key on it, try again", 0);
 		return 1;
