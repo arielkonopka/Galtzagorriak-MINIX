@@ -75,7 +75,7 @@ do
 		homefs= ;;
 	*)	echo "rc: $1 has errors: mounted read-only, reboot fsck"
 		fsck_err=1
-		mount -r $1 $2 || echo "rc: cannot mount $1 on $2" ;;
+		mount $1 $2 -r || echo "rc: cannot mount $1 on $2" ;;
 	esac
 done
 # keep what was found in /usr/adm/fsck.log (at most ~16 KB)
