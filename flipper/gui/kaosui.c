@@ -17,8 +17,9 @@
  *		step while paused
  *	Mandelbrot / Julia  the Mandelbrot map on the left, the Julia set of the
  *		point under its cursor on the right, redrawn while you move:
- *		arrows move the cursor, OK zooms the map in on it (three steps,
- *		then the whole map), OK held zooms out a step.  Grey levels
+ *		arrows move the cursor, OK zooms the map in on it (x4 a
+ *		step up to x16384, then the whole map), OK held zooms out a
+ *		step.  Grey levels
  *		are ordered (Bayer) dithering of how long a point takes to
  *		escape; drawn a few columns at a time so the keys stay alive.
  *		The menu's last row, Dither, also offers Floyd-Steinberg and
@@ -323,7 +324,7 @@ static void life_open(void)
 
 static int fr_maxit(void)
 {
-	return 32 + 16 * u.fr.zoom;
+	return FR_ZMAXIT(u.fr.zoom);
 }
 
 /* Is the map's pixel (x, y) black? */
@@ -465,7 +466,7 @@ static void fr_open(void)
 {
 	u.fr.mx = -3 * (FR_ONE / 4);
 	u.fr.my = 0;
-	u.fr.step = 3 * (FR_ONE / 64);
+	u.fr.step = FR_STEP(0);
 	u.fr.cr = -2 * (FR_ONE / 5);
 	u.fr.ci = 3 * (FR_ONE / 5);
 	u.fr.zoom = 0;
@@ -497,20 +498,20 @@ static void fr_move(int dx, int dy)
 	fr_title();
 }
 
-/* OK: zoom in on c (x4 each, up to x64, then the whole map again); a held
- * OK (out): one step back out, around c. */
+/* OK: zoom in on c (x4 each, up to x16384, then the whole map again); a
+ * held OK (out): one step back out, around c. */
 static void fr_zoom(int out)
 {
 	if (out && u.fr.zoom == 0) return;	/* already the whole map */
-	u.fr.zoom = (uint8_t) ((u.fr.zoom + (out ? 3 : 1)) % 4);
+	u.fr.zoom = (uint8_t) ((u.fr.zoom + (out ? FR_ZOOMS - 1 : 1)) % FR_ZOOMS);
 	if (u.fr.zoom == 0) {
 		u.fr.mx = -3 * (FR_ONE / 4);
 		u.fr.my = 0;
-		u.fr.step = 3 * (FR_ONE / 64);
+		u.fr.step = FR_STEP(0);
 	} else {
 		u.fr.mx = u.fr.cr;
 		u.fr.my = u.fr.ci;
-		u.fr.step = 3 * (FR_ONE / 64) >> (2 * u.fr.zoom);
+		u.fr.step = FR_STEP(u.fr.zoom);
 	}
 	if (fr_locate() < 0) {		/* c is outside the whole map: nearest */
 		u.fr.px = 32;

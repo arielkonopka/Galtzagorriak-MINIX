@@ -167,6 +167,50 @@ static void life(void)
 	CHECK(i > 200 && i < 600);		/* about a quarter of 1536 */
 }
 
+/* z -> z^2 + c in double precision: the reference for the zoom test */
+static int dbl_iter(double cr, double ci, int maxit)
+{
+	double zr = 0, zi = 0, t;
+	int n;
+
+	for (n = 0; n < maxit; n++) {
+		if (zr * zr + zi * zi > 4.0) break;
+		t = zr * zr - zi * zi + cr;
+		zi = 2 * zr * zi + ci;
+		zr = t;
+	}
+	return n;
+}
+
+/* The deepest zoom Kaosa offers still draws the right picture: at points on
+ * the set's edge, fewer than 1 % of the map's pixels get a different grey
+ * level than in double precision (measured: at most 11 of 3072). */
+static void zoom_depth(void)
+{
+	static const double pts[][2] = { {-0.7453, 0.1127}, {-0.1011, 0.9563},
+		{0.2850, 0.0100}, {-1.7687, 0.0017}, {-0.74364, 0.13182} };
+	int z = FR_ZOOMS - 1, m = FR_ZMAXIT(z), p, x, y, diff;
+	int32_t step = FR_STEP(z), mx, my, cr, ci;
+
+	CHECK(FR_STEP(0) == 3 * (FR_ONE / 64));
+	CHECK(step >= 256);		/* far above the 1-unit resolution */
+	for (p = 0; p < 5; p++) {
+		mx = (int32_t) (pts[p][0] * FR_ONE);
+		my = (int32_t) (pts[p][1] * FR_ONE);
+		diff = 0;
+		for (y = 0; y < FR_H; y++)
+			for (x = 0; x < FR_W; x++) {
+				cr = mx + (x - FR_W / 2) * step;
+				ci = my + (y - FR_H / 2) * step;
+				if (fr_level(fr_iter(0, 0, cr, ci, m), m) !=
+				    fr_level(dbl_iter((double) cr / FR_ONE,
+						      (double) ci / FR_ONE, m), m))
+					diff++;
+			}
+		CHECK(diff * 100 < FR_W * FR_H);
+	}
+}
+
 static void fractal(void)
 {
 	int lev, n, x, y, s, row, col, in = 0, out = 0;
@@ -227,6 +271,7 @@ static void fractal(void)
 			putchar('\n');
 		}
 	}
+	zoom_depth();
 }
 
 /* #675: the Hilbert curve visits each pixel of the square once, a step
