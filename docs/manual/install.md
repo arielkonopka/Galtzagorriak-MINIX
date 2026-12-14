@@ -469,8 +469,15 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    Nothing is installed until you press **OK** on the Flipper. A file on its own, an MTP host or a
    remote shell cannot start an update. **Back** means later: the Flipper asks about that
    same file again after a day (at a start, or when the PC lets go of the cable). A file it refuses (bad signature, older than
-   the running system, another board) is shown once, with the reason.
-4. After OK the Flipper prepares the update (the screen shows what it does, e.g. `Copying 40%`) and restarts. During the restart it shows a progress
+   the running system, another board) is shown once, with the reason. When the Flipper has too
+   little free memory even to check the file (after a long time on), the window says only that an
+   update file is here; the check comes after the restart. Before base 7.78 such a file was shown
+   as refused, without a reason, and not asked about again.
+4. After OK (taken when you let go of the button) the Flipper restarts first (`Restarting to
+   install...`), so the update is prepared in fresh memory. After that start it goes on by itself,
+   without asking again: it prepares the update (the screen shows what it does, e.g.
+   `Copying 40%`) and restarts once more. If memory is short even then, it says so and does not
+   restart again. During the restart it shows a progress
    bar (about 10 seconds for a full release, less for a small one). **Do not take the battery out
    while the bar is showing.** If the power goes anyway, the next start carries on where it
    stopped.
