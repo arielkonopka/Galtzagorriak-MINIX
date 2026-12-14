@@ -36,11 +36,15 @@
 #define TARF	"/usr/.rescue.tar"
 #define FAILED	"/usr/.rescue.failed"
 
-/* Runs a program; its exit status, or -1. */
+/* Runs a program; its exit status, or -1.  Its standard output goes to
+ * /dev/null: devd runs this at every start, and mkpart -a's "rollback area"
+ * line landed on the console in the middle of whatever ran there (a CI
+ * power-cut run read it as a test program's output).  Errors (stderr) and
+ * this program's own messages still show. */
 static int run(const char *p, const char *a1, const char *a2, const char *a3)
 {
 	char *av[5];
-	int st = -1, n = 0;
+	int st = -1, n = 0, fd;
 	pid_t pid;
 
 	av[n++] = (char *) p;
@@ -49,6 +53,10 @@ static int run(const char *p, const char *a1, const char *a2, const char *a3)
 	if (a3) av[n++] = (char *) a3;
 	av[n] = NULL;
 	if ((pid = fork()) == 0) {
+		if ((fd = open("/dev/null", O_WRONLY)) >= 0) {
+			dup2(fd, 1);
+			if (fd != 1) close(fd);
+		}
 		execv(p, av);
 		_exit(127);
 	}
