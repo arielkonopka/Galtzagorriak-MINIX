@@ -85,7 +85,7 @@ static int add(uint16_t *o, int n, int max, int from, int to, int promo)
  * promotions only. */
 static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 {
-	int n = 0, s, f, r, pc, t, i, d, nf, nr, to, side = p->side, pr;
+	int n = 0, s, f, r, pc, t, i, d, nf, nr, to, side = p->side;
 
 	for (s = 0; s < 64; s++) {
 		pc = p->sq[s];
@@ -386,11 +386,17 @@ static void pick(const XkEng *e, const XkPos *p, uint16_t *o, int i, int n, int 
 	t = o[i]; o[i] = o[best]; o[best] = t;
 }
 
+#define XK_FIRST	20000L	/* nodes the first ply may take over the budget */
+
 static int tick(XkEng *e)
 {
 	e->nodes++;
-	if ((e->nodes & 255) == 0 && e->depth > 1) {
-		if (e->nodes >= e->max_nodes || (e->poll && e->poll(e->ctx)))
+	if ((e->nodes & 255) == 0) {
+		/* the first ply has its own allowance on top (a move must come
+		 * out of it), but it has an end too and hears the poll: its
+		 * captures search ran over a million nodes in busy positions */
+		if (e->nodes >= e->max_nodes + (e->depth > 1 ? 0 : XK_FIRST)
+		    || (e->poll && e->poll(e->ctx)))
 			e->stop = 1;
 	}
 	return e->stop;
@@ -502,7 +508,10 @@ uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,
 			int ns = 0;
 
 			xk_make(p, o[i], &u);
-			sc = -search(e, p, d - 1, -INF, noise > 0 ? INF : -alpha, 1);
+			/* the luck is added at the last depth only, and only
+			 * there every move needs its true score */
+			sc = -search(e, p, d - 1, -INF,
+				     noise > 0 && d == maxd ? INF : -alpha, 1);
 			xk_unmake(p, o[i], &u);
 			if (e->stop) break;
 			if (noise > 0 && d == maxd) ns = (int) (xr(e) % (unsigned) noise);
@@ -511,8 +520,10 @@ uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,
 				found = o[i];
 				ib = i;
 			}
-			if (sc > alpha && noise <= 0) alpha = sc;
+			if (sc > alpha && !(noise > 0 && d == maxd)) alpha = sc;
 		}
+		/* the first ply cut short: the best of the moves it did */
+		if (e->stop && d == 1 && i > 0) best = found;
 		if (e->stop) break;
 		/* a finished depth: its best move goes first at the next one */
 		best = found;

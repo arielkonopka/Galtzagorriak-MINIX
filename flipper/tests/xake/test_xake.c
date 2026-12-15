@@ -58,6 +58,8 @@ static int mvstr(const char *s)
 	return (s[1] - '1') * 8 + (s[0] - 'a');
 }
 
+static int stop_now(void *c) { (void) c; return 1; }
+
 static uint16_t think(const char *f, int depth, long nodes)
 {
 	static XkEng e;
@@ -174,6 +176,31 @@ int main(void)
 		m = xk_think(&e, &p, 5, 3000, 0, 7);
 		CHECK(m != 0 && e.done >= 1 && e.done < 5);
 		CHECK(xk_find(&p, XK_FROM(m), XK_TO(m), XK_PROMO(m)) == m);
+	}
+	/* the first ply has an end and hears the poll (it ran over a million
+	 * nodes here, with Back ignored); what it plays is legal */
+	{
+		static XkEng e;
+		static const char *busy[2] = {
+			"3rr1k1/3qb3/1p2bp2/pNpp1npp/P1PPpPnP/1P2P1P1/3BN1B1/1RQ1R1K1 w - - 0 1",
+			"3q1b2/2r2kp1/b1p4n/QRBp2rp/2PPppPP/4PP1N/P3N1B1/3K3R w - - 1 1"
+		};
+		int k, lv;
+		static const long bud[4] = { 1500, 8000, 30000, 150000 };
+		static const int dep[4] = { 2, 3, 4, 6 }, luck[4] = { 60, 20, 0, 0 };
+
+		for (k = 0; k < 2; k++)
+			for (lv = 0; lv < 4; lv++) {
+				fen(&p, busy[k]);
+				m = xk_think(&e, &p, dep[lv], bud[lv], luck[lv], 3);
+				CHECK(m != 0 && xk_find(&p, XK_FROM(m), XK_TO(m), XK_PROMO(m)) == m);
+				CHECK(e.nodes <= bud[lv] + 20000 + 256);
+			}
+		fen(&p, busy[0]);
+		e.poll = stop_now;
+		m = xk_think(&e, &p, 4, 30000, 0, 3);
+		e.poll = 0;
+		CHECK(m != 0 && e.nodes <= 512);
 	}
 	/* self-play for 60 plies stays legal and ends or goes on */
 	{

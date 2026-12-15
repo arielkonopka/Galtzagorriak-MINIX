@@ -98,7 +98,7 @@ typedef struct XkEng {
 } XkEng;
 
 /* Think about the side to move.  max_depth plies (1..XK_MAXPLY-5), at most
- * max_nodes nodes (the first ply always finishes), noise > 0 adds up to
+ * max_nodes nodes (the first ply may take 20000 more, then the best move it has is played), noise > 0 adds up to
  * that many centipawns of luck to a move's value (a weaker player).
  * Returns the move, or 0 when there is none. */
 uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,
