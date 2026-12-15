@@ -96,8 +96,8 @@ final class ZarataBle {
         gatt.writeCharacteristic(control);
     }
 
-    /** The most data bytes of one SHOW bitmap chunk at this MTU (3 ATT + 3 SHOW header). */
-    int showChunk() { return Math.max(1, Math.min(241, mtu - 6)); }
+    /** The most data bytes of one SHOW bitmap chunk at this MTU (3 ATT + 3 SHOW header) that the Flipper takes. */
+    int showChunk() { return Math.max(1, Math.min(ZarataGatt.SHOW_CHUNK, mtu - 6)); }
 
     /** Queues SHOW writes (no response); each goes out when the one before it has. */
     synchronized void writeShow(List<byte[]> frames) {

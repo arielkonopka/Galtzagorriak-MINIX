@@ -11,6 +11,8 @@ public final class ZarataGatt {
     /** Standard Client Characteristic Configuration descriptor. */
     public static final UUID CCCD = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb");
     public static final int WANTED_MTU = 247;
+    /** The most data bytes of one SHOW bitmap write the Flipper takes (its ZG_CHUNK): a longer value is refused. */
+    public static final int SHOW_CHUNK = 64;
     public static final int SCREEN_W = 128;
     public static final int SCREEN_H = 64;
     public static final int HINT_MAX = 20;
