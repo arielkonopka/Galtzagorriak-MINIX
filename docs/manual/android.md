@@ -31,6 +31,10 @@ done (it needs at least 200 readings).
    the start (band not allowed, no radio, or no card).
 4. The readings counter climbs; tau (the delay) and m (the dimension) refresh every 300 readings.
    The check box chooses mutual information or autocorrelation for tau.
+   Under the delay portrait the same orbit is drawn in 3 dimensions as a body: one finger turns
+   it, two fingers pinch to zoom and twist to tilt it; **4-D**, **5-D**, **6-D** embed it in more
+   dimensions and show it on its three principal axes (the line under the title says how much of
+   the spread they show); **Reset** brings back the first view.
 5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs**
    writes the log (ZRS1) to the app's folder.
 6. **Stop** ends the recording.

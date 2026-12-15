@@ -161,6 +161,27 @@ public final class CoreTest {
         check(cf != null && Double.isNaN(cf.dimension), "a constant series has no dimension to fit");
         check(Chaos.resolution(whole) == 1.0, "whole dBm: resolution 1");
 
+        // the projection for the picture that turns
+        double[][] sym = { { 2, 1, 0 }, { 1, 2, 0 }, { 0, 0, 5 } }, vec = new double[3][3];
+        double[] ev = Projection.jacobi(sym, vec);
+        Arrays.sort(ev);
+        check(Math.abs(ev[0] - 1) < 1e-9 && Math.abs(ev[1] - 3) < 1e-9 && Math.abs(ev[2] - 5) < 1e-9, "Jacobi eigenvalues 1, 3, 5");
+        Projection p3 = Projection.of(lz, 3, 8, 3000);
+        check(p3 != null && !p3.principal && p3.points.length > 2000 && p3.points[0].length == 3, "3 dimensions as they are");
+        check(Math.abs(p3.share[0] + p3.share[1] + p3.share[2] - 1) < 1e-9, "3 dimensions: the shares add up to 1");
+        Projection p5 = Projection.of(lz, 5, 8, 3000);
+        double reach = 0;
+        for (double[] q3 : p5.points) for (double c3 : q3) reach = Math.max(reach, Math.abs(c3));
+        check(p5.principal && Math.abs(reach - 1) < 1e-9, "5 dimensions: scaled to the unit box");
+        check(p5.share[0] >= p5.share[1] && p5.share[1] >= p5.share[2] && p5.share[0] + p5.share[1] + p5.share[2] > 0.9
+                && p5.share[0] + p5.share[1] + p5.share[2] <= 1 + 1e-9, "5 dimensions: three axes show most of it: "
+                + (p5.share[0] + p5.share[1] + p5.share[2]));
+        // a sine is a flat ellipse in any embedding: the third principal axis shows next to nothing
+        Projection ps = Projection.of(sine, 6, 12, 3000);
+        check(ps.share[2] < 0.01, "sine in 6 dimensions: flat, third share " + ps.share[2]);
+        check(Projection.of(sine, 2, 12, 100) == null && Projection.of(new double[20], 4, 12, 100) == null, "no projection");
+        check(Projection.of(flat, 4, 1, 100) != null, "a constant series projects to one point");
+
         // the whole analysis, and the axis ticks
         Analysis an = Analysis.run(sine, false, 200);
         check(an != null && an.tau == tac && an.dim == 2 && an.fnn.length == 6 && an.fnn[0] > 0.2 && an.fnn[1] < 0.1, "analysis of the sine");

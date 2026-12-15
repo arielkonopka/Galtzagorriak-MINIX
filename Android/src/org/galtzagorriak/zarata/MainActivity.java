@@ -53,6 +53,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr;
     private Analysis last;
     private ChartView[] charts;
+    private Orbit3DView orbit;
     private int intervalMs;
     private long freqHz;
     private Button connect, start, stop, sendA, sendR, save;
@@ -108,6 +109,23 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = pad / 2;
             col.addView(charts[i], lp);
+            if (kinds[i] == ChartView.PORTRAIT) {
+                orbit = new Orbit3DView(this);
+                lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                lp.topMargin = pad / 2;
+                col.addView(orbit, lp);
+                row = row(col);
+                for (int d = 3; d <= 6; d++) {
+                    final int dim = d;
+                    button(row, d + "-D", v -> orbit.dimension(dim));
+                }
+                button(row, "Reset", v -> orbit.reset());
+                for (int k = 0; k < row.getChildCount(); k++) {	// five in a row: equal shares, no wrapped label
+                    Button b = (Button) row.getChildAt(k);
+                    b.setPadding(0, b.getPaddingTop(), 0, b.getPaddingBottom());
+                    b.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                }
+            }
         }
 
         text(col, "As the Flipper's screen will show them (128 x 64):");
@@ -205,6 +223,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         picA.show(null);
         picR.show(null);
         for (ChartView c : charts) c.show(null, 0);
+        orbit.show(null, 0);
     }
 
     // --- Bluetooth ---
@@ -355,6 +374,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 picA.show(a);
                 picR.show(r);
                 for (ChartView c : charts) c.show(an, every);
+                orbit.show(x, an.tau);
                 refresh();
             });
         });
