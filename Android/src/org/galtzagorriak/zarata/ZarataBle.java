@@ -27,7 +27,7 @@ import org.galtzagorriak.zarata.core.ZarataGatt;
 /**
  * A thin BLE GATT client for the Zarata service. It looks for the service
  * UUID (the advertised name is not fixed). The listener is called on binder
- * threads. Not yet tried against a Flipper: see Android/README.md.
+ * threads.
  */
 @SuppressLint("MissingPermission") // MainActivity asks for the permissions first
 @SuppressWarnings("deprecation") // the pre-33 calls work on every version from 31 on
@@ -36,13 +36,16 @@ final class ZarataBle {
         void onState(String text);
         void onReady(int mtu);
         void onStream(byte[] frame);
+        /** Bytes from the Flipper on a channel of the phone link (ZarataGatt.CH_SHELL, ...). */
+        void onLink(int channel, byte[] bytes);
         void onDisconnected();
     }
 
     private final Context ctx;
     private final Listener listener;
     private BluetoothGatt gatt;
-    private BluetoothGattCharacteristic control, show;
+    private BluetoothGattCharacteristic control, show, shellIn;
+    private final ArrayDeque<byte[]> shellQueue = new ArrayDeque<>();
     private volatile int mtu = 23;
     private final ArrayDeque<byte[]> showQueue = new ArrayDeque<>();
     private boolean writing;
@@ -129,14 +132,38 @@ final class ZarataBle {
         pump();
     }
 
+    /** True when the Flipper has the shell service. */
+    synchronized boolean hasShell() { return shellIn != null; }
+
+    /** Queues bytes for a channel of the phone link, in pieces the Flipper takes; each goes out when the write before it has. */
+    synchronized void writeLink(int channel, byte[] bytes) {
+        int room = ZarataGatt.SHOW_CHUNK - 1, off = 0;
+        do {
+            int n = Math.min(room, bytes.length - off);
+            byte[] v = new byte[1 + n];
+            v[0] = (byte) channel;
+            System.arraycopy(bytes, off, v, 1, n);
+            shellQueue.add(v);
+            off += n;
+        } while (off < bytes.length);
+        pump();
+    }
+
     private synchronized void pump() {
-        if (writing || gatt == null || show == null) return;
-        byte[] next = showQueue.poll();
+        if (writing || gatt == null) return;
+        byte[] next = shellIn == null ? null : shellQueue.poll();	// what is typed goes before a picture
+        BluetoothGattCharacteristic to = shellIn;
+        int type = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT;
+        if (next == null) {
+            next = show == null ? null : showQueue.poll();
+            to = show;
+            type = BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
+        }
         if (next == null) return;
-        show.setWriteType(BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE);
-        show.setValue(next);
-        writing = gatt.writeCharacteristic(show);
-        if (!writing) showQueue.clear();	// the stack refused: drop the picture
+        to.setWriteType(type);
+        to.setValue(next);
+        writing = gatt.writeCharacteristic(to);
+        if (!writing) { showQueue.clear(); shellQueue.clear(); }	// the stack refused: drop what waits
     }
 
     private final BluetoothGattCallback cb = new BluetoothGattCallback() {
@@ -148,8 +175,9 @@ final class ZarataBle {
             if (state != BluetoothProfile.STATE_DISCONNECTED) return;
             synchronized (ZarataBle.this) {
                 showQueue.clear();
+                shellQueue.clear();
                 writing = false;
-                control = show = null;
+                control = show = shellIn = null;
                 gatt = null;
             }
             g.close();
@@ -204,8 +232,27 @@ final class ZarataBle {
         }
 
         @Override public void onDescriptorWrite(BluetoothGatt g, BluetoothGattDescriptor d, int status) {
-            if (status == BluetoothGatt.GATT_SUCCESS) listener.onReady(mtu);
-            else { listener.onState("Cannot turn the stream on (" + status + ")"); g.disconnect(); }
+            boolean ofShell = ZarataGatt.SHELL_OUT.equals(d.getCharacteristic().getUuid());
+            if (status != BluetoothGatt.GATT_SUCCESS && !ofShell) {
+                listener.onState("Cannot turn the stream on (" + status + ")");
+                g.disconnect();
+                return;
+            }
+            if (!ofShell) {	// the stream is on: now the shell's output, if the Flipper has a shell
+                BluetoothGattService sh = g.getService(ZarataGatt.SHELL_SERVICE);
+                BluetoothGattCharacteristic out = sh == null ? null : sh.getCharacteristic(ZarataGatt.SHELL_OUT);
+                BluetoothGattDescriptor c = out == null ? null : out.getDescriptor(ZarataGatt.CCCD);
+                if (c != null) {
+                    g.setCharacteristicNotification(out, true);
+                    c.setValue(BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE);
+                    if (g.writeDescriptor(c)) return;
+                }
+            } else if (status == BluetoothGatt.GATT_SUCCESS) {
+                synchronized (ZarataBle.this) {
+                    shellIn = g.getService(ZarataGatt.SHELL_SERVICE).getCharacteristic(ZarataGatt.SHELL_IN);
+                }
+            }
+            listener.onReady(mtu);
         }
 
         // Before Android 13 only this one is called; from 13 on the one below, whose
@@ -213,14 +260,18 @@ final class ZarataBle {
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c) {
             byte[] v = c.getValue();
             if (v != null && ZarataGatt.STREAM.equals(c.getUuid())) listener.onStream(v.clone());
+            else if (v != null && v.length > 0 && ZarataGatt.SHELL_OUT.equals(c.getUuid()))
+                listener.onLink(v[0] & 255, java.util.Arrays.copyOfRange(v, 1, v.length));
         }
 
         @Override public void onCharacteristicChanged(BluetoothGatt g, BluetoothGattCharacteristic c, byte[] value) {
             if (ZarataGatt.STREAM.equals(c.getUuid())) listener.onStream(value.clone());
+            else if (value.length > 0 && ZarataGatt.SHELL_OUT.equals(c.getUuid()))
+                listener.onLink(value[0] & 255, java.util.Arrays.copyOfRange(value, 1, value.length));
         }
 
         @Override public void onCharacteristicWrite(BluetoothGatt g, BluetoothGattCharacteristic c, int status) {
-            if (!ZarataGatt.SHOW.equals(c.getUuid())) return;
+            if (!ZarataGatt.SHOW.equals(c.getUuid()) && !ZarataGatt.SHELL_IN.equals(c.getUuid())) return;
             synchronized (ZarataBle.this) { writing = false; }
             pump();
         }

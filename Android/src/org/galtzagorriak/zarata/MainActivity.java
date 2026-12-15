@@ -28,6 +28,7 @@ import org.galtzagorriak.zarata.core.PageBitmap;
 import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
 import org.galtzagorriak.zarata.core.StreamAssembler;
+import org.galtzagorriak.zarata.core.ZarataGatt;
 import org.galtzagorriak.zarata.core.Zrs1;
 
 /**
@@ -52,6 +53,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr, tPec;
     private Analysis last;
     private ChartView[] charts;
+    private TextView shellOut;
+    private android.widget.EditText shellIn;
+    private final StringBuilder shellText = new StringBuilder();
     private LinearLayout tabs;
     private android.widget.FrameLayout pages;
     private Orbit3DView orbit;
@@ -183,6 +187,38 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         sendA = button(row, "Send attractor", v -> sendPicture(attractor));
         sendR = button(row, "Send recurrence", v -> sendPicture(recurrence));
+
+        // The shell: what the Flipper's /bin/sh writes, a line to type, and a few commands to tap.
+        col = page("Shell", pad);
+        text(col, "A shell on the Flipper (MINIX). It starts after OK on the Flipper, which must have Zarata open.");
+        row = row(col);
+        for (String cmd : new String[] { "uname -a", "ls -l /", "free", "date" }) {
+            final String c = cmd;
+            even(button(row, cmd, v -> shellSend(c)));
+        }
+        shellOut = new TextView(this);
+        shellOut.setTypeface(android.graphics.Typeface.MONOSPACE);
+        shellOut.setTextSize(12);
+        shellOut.setTextIsSelectable(true);
+        shellOut.setBackgroundColor(0xFF101010);
+        shellOut.setTextColor(0xFFE0E0E0);
+        shellOut.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
+        shellOut.setMinLines(18);
+        shellOut.setGravity(android.view.Gravity.BOTTOM);
+        row = row(col);
+        shellIn = new android.widget.EditText(this);
+        shellIn.setHint("command");
+        shellIn.setSingleLine(true);
+        shellIn.setTypeface(android.graphics.Typeface.MONOSPACE);
+        shellIn.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+                | android.text.InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD);	// no autocorrect in a command
+        shellIn.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEND);
+        shellIn.setOnEditorActionListener((v, id, e) -> { shellSend(shellIn.getText().toString()); shellIn.setText(""); return true; });
+        row.addView(shellIn, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        button(row, "Send", v -> { shellSend(shellIn.getText().toString()); shellIn.setText(""); });
+        button(row, "^C", v -> { if (connected) ble.writeLink(ZarataGatt.CH_SHELL, new byte[] { 3 }); });
+        col.addView(shellOut, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT));
 
         setContentView(top);
         choose(0);
@@ -350,6 +386,26 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private final Runnable askResume = () -> {
         if (connected && asm.firstGap() < asm.size()) ble.writeControl(Proto.resume(asm.firstGap()));
     };
+
+    /** A command line for the Flipper's shell; it is shown as typed, the shell does not echo. */
+    private void shellSend(String line) {
+        if (!connected) { shellPrint("[not connected]\n"); return; }
+        if (!ble.hasShell()) { shellPrint("[this Flipper has no shell service]\n"); return; }
+        shellPrint(line + "\n");
+        ble.writeLink(ZarataGatt.CH_SHELL, (line + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    private void shellPrint(String t) {
+        shellText.append(t.replace("\r", ""));
+        if (shellText.length() > 16000) shellText.delete(0, shellText.length() - 12000);
+        shellOut.setText(shellText);
+    }
+
+    @Override public void onLink(int channel, byte[] bytes) {
+        ui.post(() -> {
+            if (channel == ZarataGatt.CH_SHELL) shellPrint(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1));
+        });
+    }
 
     @Override public void onState(String text) { ui.post(() -> status.setText(text)); }
 
