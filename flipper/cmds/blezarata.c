@@ -9,10 +9,11 @@
  *				STREAM frames) and /tmp/zarata.dn (here to
  *				the app: the client's CONTROL and SHOW
  *				writes, and STATE), add the service to the
- *				stack, advertise it as "Zarata", accept one
+ *				stack, advertise it (by its UUID), accept one
  *				client, advertise again after it left
  *		-d		in the background, quietly; the FIFOs are
  *				there when the command returns
+ *		-v		say every event of the stack, in hex
  *		-p PID		end when process PID has ended (the app, so
  *				an app that crashed leaves no bridge)
  *	blezarata -k		stop the running one: a byte into its FIFO
@@ -54,7 +55,7 @@ static int fd;				/* /dev/ble */
 static int kfd = -1, upfd = -1, dnfd = -1;
 static unsigned short svc, hstream, hcontrol, hshow;
 static unsigned short conn = 0xFFFF, mtu = ZG_MTU_MIN;
-static char ready;
+static char ready, verbose;
 static unsigned char uuid[4][16];	/* service, STREAM, CONTROL, SHOW */
 static unsigned char ubuf[2 + 4 + ZG_CHUNK + 2 + 4 + ZG_CHUNK];
 static unsigned char ulen;
@@ -137,9 +138,26 @@ static void down(int ch, const unsigned char *b, int n)
 
 static int advertise(void);
 
+/* An event in hex (the first 16 bytes), for the one who runs it by hand */
+static void dump(const unsigned char *pk, int r)
+{
+	char b[3 * 16 + 1];
+	int i;
+
+	for (i = 0; i < r && i < 16; i++) {
+		b[3 * i] = "0123456789abcdef"[pk[i] >> 4];
+		b[3 * i + 1] = "0123456789abcdef"[pk[i] & 15];
+		b[3 * i + 2] = ' ';
+	}
+	b[3 * i] = 0;
+	say("event ", b);
+}
+
 static void handle_event(unsigned char *pk, int r)
 {
 	unsigned h, a, n;
+
+	if (verbose) dump(pk, r);
 
 	if (pk[1] == 0x3E && r >= 7 && (pk[3] == 0x01 || pk[3] == 0x0A)) {
 		if (pk[4] == 0) {
@@ -324,20 +342,22 @@ static int service(void)
 }
 
 /* Connectable, every 100 ms (it runs only while the app does), with the
- * name "Zarata" and the service's UUID: the phone looks for that. */
+ * service's UUID: the phone looks for that.  No name in it: flags (3), the
+ * UUID (18) and the TX power the stack adds (3) leave no room for one, and
+ * the stack refuses the lot (0x92, 2026-12-15); the name is the device's,
+ * read after connecting. */
 static int advertise(void)
 {
-	unsigned char p[40];
+	unsigned char p[32];
 
 	p[0] = 0;				/* connectable, undirected */
 	p[1] = 160; p[2] = 0; p[3] = 160; p[4] = 0;
 	p[5] = 0; p[6] = 0;
-	p[7] = 7; p[8] = 0x09;			/* the complete local name */
-	memcpy(p + 9, "Zarata", 6);
-	p[15] = 17; p[16] = 0x07;		/* complete list, 128-bit */
-	memcpy(p + 17, uuid[0], 16);
-	memset(p + 33, 0, 4);			/* no connection intervals */
-	return step("advertising", 0xFC83, p, 37, (unsigned char *) 0, 0);
+	p[7] = 0;				/* no local name */
+	p[8] = 17; p[9] = 0x07;			/* complete list, 128-bit */
+	memcpy(p + 10, uuid[0], 16);
+	memset(p + 26, 0, 4);			/* no connection intervals */
+	return step("advertising", 0xFC83, p, 30, (unsigned char *) 0, 0);
 }
 
 /* A STREAM frame as a notification.  One the stack cannot take now is
@@ -440,6 +460,7 @@ int main(int argc, char **argv)
 	}
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "-d") == 0) bg = 1;
+		else if (strcmp(argv[i], "-v") == 0) verbose = 1;
 		else if (strcmp(argv[i], "-p") == 0 && i + 1 < argc) {
 			const char *s = argv[++i];
 
@@ -448,7 +469,7 @@ int main(int argc, char **argv)
 			if (*s != 0 || watch <= 1) watch = -1;
 		} else watch = -1;
 		if (watch < 0) {
-			say("usage: blezarata [-d] [-p PID] | -k", (const char *) 0);
+			say("usage: blezarata [-d] [-v] [-p PID] | -k", (const char *) 0);
 			return 2;
 		}
 	}
@@ -516,7 +537,7 @@ int main(int argc, char **argv)
 	if (service() < 0) goto fail;
 	ready = 1;
 	if (advertise() < 0) goto fail;
-	say("advertising as Zarata", (const char *) 0);
+	say("advertising", (const char *) 0);
 	for (;;) {
 		t = 0;
 		if ((r = (int) read(fd, pk, sizeof pk)) > 2) {
