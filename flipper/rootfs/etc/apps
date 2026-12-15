@@ -28,6 +28,7 @@ Leizea:nobody:@game:/bin/leizeaui
 Kaosa:nobody:@game:/bin/kaosui
 Hegan:nobody:@game:/bin/heganui
 Meatzari:nobody:@game:/bin/meatzariui
+Xake:nobody:@game:/bin/xakeui
 []
 [System:@settings]
 Console:nobody:@console:/bin/console
