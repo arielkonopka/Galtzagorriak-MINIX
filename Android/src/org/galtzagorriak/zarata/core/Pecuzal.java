@@ -33,16 +33,21 @@ public final class Pecuzal {
     /** The continuity statistic for delays 0..maxLag, a row per cycle; the last cycle added nothing. */
     public final double[][] continuity;
     public final int maxLag, theiler;
+    /** The best delay of the last cycle, which was not kept, and what it would have done to L (NaN if there was none). */
+    public final int refused;
+    public final double refusedChange;
 
     private final double[] s;
 
-    private Pecuzal(double[] x, int maxLag, int theiler, int fiducials, double threshold) {
+    private Pecuzal(double[] x, int maxLag, int theiler, int fiducials, double threshold, double scatter) {
         this.maxLag = maxLag;
         this.theiler = theiler;
-        s = regular(x);
+        s = regular(x, scatter);
         int[] d = { 0 };
         double[] dec = new double[0];
         double[][] cont = new double[0][];
+        int no = -1;
+        double noL = Double.NaN;
         while (true) {
             double[] eps = continuity(d, fiducials);
             if (eps == null) break;
@@ -50,19 +55,24 @@ public final class Pecuzal {
             cont[cont.length - 1] = eps;
             if (d.length == MAX_DELAYS) break;
             int best = -1;
-            double bestL = -threshold;
+            double bestL = Double.MAX_VALUE;
             for (int tau : maxima(eps)) {
                 if (tau == 0 || has(d, tau)) continue;
                 double dl = decreaseOfL(d, tau, fiducials);
                 if (!Double.isNaN(dl) && dl < bestL) { bestL = dl; best = tau; }
             }
-            if (best < 0) break;
+            if (best < 0 || !(bestL < -threshold)) {
+                if (best >= 0) { no = best; noL = bestL; }
+                break;
+            }
             d = Arrays.copyOf(d, d.length + 1);
             d[d.length - 1] = best;
             dec = Arrays.copyOf(dec, dec.length + 1);
             dec[dec.length - 1] = bestL;
         }
         delays = d;
+        refused = no;
+        refusedChange = noL;
         decrease = dec;
         continuity = cont;
     }
@@ -77,9 +87,14 @@ public final class Pecuzal {
      * creep down to the last one. Null when the series is too short for it.
      */
     public static Pecuzal run(double[] x, int maxLag, int theiler, int fiducials, double threshold) {
+        return run(x, maxLag, theiler, fiducials, threshold, 1);
+    }
+
+    /** As above; scatter is the width of the scatter given to coarse readings, in steps of their grid (1: a whole step). */
+    public static Pecuzal run(double[] x, int maxLag, int theiler, int fiducials, double threshold, double scatter) {
         if (x.length > MAX_READINGS) x = Arrays.copyOfRange(x, x.length - MAX_READINGS, x.length);
         if (maxLag < 2 || x.length < 4 * maxLag + 200) return null;
-        return new Pecuzal(x, maxLag, Math.max(1, theiler), Math.max(50, fiducials), Math.max(0, threshold));
+        return new Pecuzal(x, maxLag, Math.max(1, theiler), Math.max(50, fiducials), Math.max(0, threshold), scatter);
     }
 
     /** All the L that the delays took off. */
@@ -95,7 +110,7 @@ public final class Pecuzal {
     }
 
     /** Zero mean, unit deviation; a coarse grid is scattered within its step first. */
-    static double[] regular(double[] x) {
+    static double[] regular(double[] x, double scatter) {
         int n = x.length;
         double[] sorted = x.clone();
         Arrays.sort(sorted);
@@ -111,7 +126,7 @@ public final class Pecuzal {
             long r = 0x2545F4914F6CDD1DL;
             for (int i = 0; i < n; i++) {
                 r ^= r << 13; r ^= r >>> 7; r ^= r << 17;	// xorshift: the same scatter every time
-                y[i] += ((r >>> 11) / (double) (1L << 53) - 0.5) * step;
+                y[i] += ((r >>> 11) / (double) (1L << 53) - 0.5) * step * scatter;
             }
         }
         double mean = 0, var = 0;

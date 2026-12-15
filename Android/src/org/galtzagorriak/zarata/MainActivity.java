@@ -243,7 +243,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 : String.format(java.util.Locale.ROOT, "%.4f /reading", last.chaos.lyapunov));
         tCorr.setText(!ch || Double.isNaN(last.chaos.dimension) ? "-" : String.format(java.util.Locale.ROOT, "%.2f", last.chaos.dimension));
         tPec.setText(!pics || last == null || last.pecuzal == null ? "-"
-                : last.pecuzal.delays.length == 1 ? "none: no delay adds structure"
+                : last.pecuzal.delays.length == 1 ? "none: noise" + (last.pecuzal.refused < 0 ? ""
+                        : String.format(java.util.Locale.ROOT, " (best delay %d: L %+.2f)", last.pecuzal.refused, last.pecuzal.refusedChange))
                 : java.util.Arrays.toString(last.pecuzal.delays).replaceAll("[\\[\\]]", ""));
     }
 

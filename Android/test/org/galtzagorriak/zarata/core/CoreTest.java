@@ -223,6 +223,8 @@ public final class CoreTest {
         Pecuzal pw = Pecuzal.run(white, 50, 1, 400, 0);
         System.out.println("  white noise PECUZAL: delays " + Arrays.toString(pw.delays));
         check(pw.delays.length == 1, "white noise: no embedding");
+        check(pw.refused > 0 && pw.refusedChange >= 0, "white noise: the best delay would not lower L: " + pw.refusedChange);
+        check(pl.refused < 0 || pl.refusedChange >= 0, "Lorenz: what was refused did not lower L");
         // whole dBm: the scatter keeps equal readings apart, and the answer stays
         double[] lzdb = new double[lz.length];
         for (int i = 0; i < lz.length; i++) lzdb[i] = Math.rint(-75 + lz[i]);
