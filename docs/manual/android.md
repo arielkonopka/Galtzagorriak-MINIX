@@ -35,7 +35,9 @@ done (it needs at least 200 readings).
    The check box chooses mutual information or autocorrelation for tau.
    Under the delay portrait the same orbit is drawn in 3 dimensions as a body: one finger turns
    it, two fingers pinch to zoom and twist to tilt it; **4-D**, **5-D**, **6-D** embed it in more
-   dimensions and show it on its three principal axes (the line under the title says how much of
+   dimensions and show it in its three widest directions, with one axis drawn for each dimension
+   (they are not at right angles in such a picture, and an axis that leans out of the view is
+   shorter; the line under the title says how much of
    the spread they show); **Reset** brings back the first view.
    **PECUZAL** under that picture shows the orbit in the PECUZAL embedding instead: its delays are
    chosen one at a time and need not be even (the tile **PECUZAL delays** lists them; the last chart

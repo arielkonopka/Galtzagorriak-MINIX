@@ -201,6 +201,14 @@ public final class CoreTest {
         // a sine is a flat ellipse in any embedding: the third principal axis shows next to nothing
         Projection ps = Projection.of(sine, 6, 12, 3000);
         check(ps.share[2] < 0.01, "sine in 6 dimensions: flat, third share " + ps.share[2]);
+        boolean ortho = p5.axes.length == 3 && p5.axes[0].length == 5;
+        for (int r = 0; ortho && r < 3; r++) for (int q = r; q < 3; q++) {
+            double dot = 0;
+            for (int k = 0; k < 5; k++) dot += p5.axes[r][k] * p5.axes[q][k];
+            if (Math.abs(dot - (r == q ? 1 : 0)) > 1e-9) ortho = false;
+        }
+        check(ortho, "the picture's three directions are at right angles: each of the 5 axes is drawn no longer than 1");
+        check(p3.axes[0][0] == 1 && p3.axes[1][1] == 1 && p3.axes[2][2] == 1 && p3.axes[0][1] == 0, "3 dimensions keep their own axes");
         check(Projection.of(sine, 2, 12, 100) == null && Projection.of(new double[20], 4, 12, 100) == null, "no projection");
         check(Projection.of(flat, 4, 1, 100) != null, "a constant series projects to one point");
 

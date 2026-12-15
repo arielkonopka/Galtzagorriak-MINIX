@@ -174,7 +174,7 @@ final class Orbit3DView extends View {
         int dims = byPecuzal ? (uneven == null ? 0 : uneven.length) : m;
         c.drawText(byPecuzal && dims < 2 ? "PECUZAL embedding"
                 : "Orbit in " + dims + " dimensions" + (byPecuzal ? " (PECUZAL)" : "")
-                + (dims > 3 ? ", on its three widest axes" : ""), pad, 22 * dp, text);
+                + (dims > 3 ? ", seen in its three widest directions" : ""), pad, 22 * dp, text);
         text.setFakeBoldText(false);
         text.setColor(ink2);
         text.setTextSize(12 * dp);
@@ -186,7 +186,7 @@ final class Orbit3DView extends View {
         }
         String lags = byPecuzal ? "delays " + java.util.Arrays.toString(uneven).replaceAll("[\\[\\]]", "") : "delay " + tau;
         c.drawText(p.principal
-                ? String.format(java.util.Locale.ROOT, "%s; the three axes show %.0f %% of the spread (%.0f + %.0f + %.0f)",
+                ? String.format(java.util.Locale.ROOT, "%s; the view shows %.0f %% of the spread (%.0f + %.0f + %.0f)",
                         lags, 100 * (p.share[0] + p.share[1] + p.share[2]), 100 * p.share[0], 100 * p.share[1], 100 * p.share[2])
                 : byPecuzal ? "axes x(t + d) for the " + lags
                 : "axes x(t), x(t + " + tau + "), x(t + " + 2 * tau + ")", pad, 42 * dp, text);
@@ -197,17 +197,17 @@ final class Orbit3DView extends View {
         c.save();
         c.clipRect(0, 50 * dp, w, getHeight() - 26 * dp);
 
-        // the three axes through the middle, with their names at the positive ends
-        String[] name = p.principal ? new String[] { "1", "2", "3" }
-                : byPecuzal ? new String[] { "x(t)", "x(t+" + uneven[1] + ")", uneven.length > 2 ? "x(t+" + uneven[2] + ")" : "" }
-                : new String[] { "x(t)", "x(t+" + tau + ")", "x(t+" + 2 * tau + ")" };
+        // the embedding's own axes through the middle, one for each dimension, with their names at
+        // the positive ends; beyond three dimensions they are not at right angles in the picture,
+        // and one that leans out of what is shown is drawn shorter
         float[] q = new float[3], o = new float[3];
-        for (int k = 0; k < 3; k++) {
-            double[] e = { k == 0 ? 1.15 : 0, k == 1 ? 1.15 : 0, k == 2 ? 1.15 : 0 };
-            at(e[0], e[1], e[2], cx, cy, half, q);
-            at(-e[0], -e[1], -e[2], cx, cy, half, o);
+        for (int k = 0; k < p.m; k++) {
+            int d = byPecuzal ? uneven[k] : k * tau;
+            double ex = 1.15 * p.axes[0][k], ey = 1.15 * p.axes[1][k], ez = 1.15 * p.axes[2][k];
+            at(ex, ey, ez, cx, cy, half, q);
+            at(-ex, -ey, -ez, cx, cy, half, o);
             c.drawLine(o[0], o[1], q[0], q[1], axis);
-            c.drawText(name[k], q[0] + 4 * dp, q[1] - 4 * dp, text);
+            c.drawText(d == 0 ? "x(t)" : "x(t+" + d + ")", q[0] + 4 * dp, q[1] - 4 * dp, text);
         }
 
         // the orbit, in layers from the back to the front

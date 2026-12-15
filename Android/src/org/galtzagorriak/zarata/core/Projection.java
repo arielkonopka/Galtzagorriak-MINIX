@@ -11,6 +11,12 @@ public final class Projection {
     public final double[][] points;
     /** The share of the variance each of the three axes shows (it adds up to 1 for 3 dimensions). */
     public final double[] share = new double[3];
+    /**
+     * The three directions of the picture in the embedding's coordinates, 3 rows of m: coordinate
+     * j of the embedding points along (axes[0][j], axes[1][j], axes[2][j]) in the picture, a
+     * vector no longer than 1 (shorter when that coordinate leans out of what is shown).
+     */
+    public final double[][] axes;
     public final int m, tau;
     public final boolean principal;
 
@@ -26,7 +32,7 @@ public final class Projection {
             for (int a = 0; a < m; a++) for (int b = 0; b < m; b++) cov[a][b] += (p[a] - mean[a]) * (p[b] - mean[b]) / n;
         double total = 0;
         for (int k = 0; k < m; k++) total += cov[k][k];
-        double[][] axes = new double[3][m];
+        axes = new double[3][m];
         if (!principal) {
             for (int k = 0; k < Math.min(3, m); k++) { axes[k][k] = 1; share[k] = total > 0 ? cov[k][k] / total : 0; }
         } else {
