@@ -41,6 +41,7 @@
 #include <sys/wait.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -618,6 +619,7 @@ static void survey(unsigned long hz, unsigned period)
  * dropped, but for the last state: portrait() finds the state and the
  * phone's records in the buffer and acts on them. */
 #define KEY_PHONE	(-2)
+#define KEY_SHELL	(-3)	/* the phone asks for a shell */
 
 static int menu_key(void)
 {
@@ -635,6 +637,10 @@ static int menu_key(void)
 			for (used = 0; llen - used >= 2; used += 2 + len) {
 				len = lbuf[used + 1];
 				if (llen - used < 2 + len) break;
+				if (lbuf[used] == ZG_CH_SHELL) {
+					llen = 0;	/* asking is enough */
+					return KEY_SHELL;
+				}
 				if (lbuf[used] == ZG_CH_STATE && len == 3)
 					memcpy(st, lbuf + used, 5);
 				else if (lbuf[used] == ZG_CH_SHOW
@@ -674,7 +680,7 @@ static int choose_mode(int sel)
 		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
 		gui_flush();
 		k = menu_key();
-		if (k == KEY_PHONE) return KEY_PHONE;
+		if (k == KEY_PHONE || k == KEY_SHELL) return k;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
 		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
@@ -699,12 +705,113 @@ static int choose(int sel)
 		gui_text(1, HINT_Y, "^/v Pick  OK Listen  Back Quit", 0);
 		gui_flush();
 		k = menu_key();
-		if (k == KEY_PHONE) return KEY_PHONE;
+		if (k == KEY_PHONE || k == KEY_SHELL) return k;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + NFREQ - 1) % NFREQ;
 		if (k == KEY_DOWN) sel = (sel + 1) % NFREQ;
 		if (k == KEY_OK) return sel;
 	}
+}
+
+/* ---- a shell for the phone ---- */
+
+static void shell_say(const char *t)
+{
+	unsigned char r[2 + ZG_CHUNK];
+	unsigned n = (unsigned) strlen(t);
+
+	if (up < 0 || n > ZG_CHUNK) return;
+	r[0] = ZG_CH_SHELL; r[1] = (unsigned char) n;
+	memcpy(r + 2, t, n);
+	(void) write(up, r, 2 + n);
+}
+
+static void shell_screen(const char *a, const char *b, const char *hint)
+{
+	gui_clear();
+	gui_title("PHONE SHELL");
+	gui_center(20, a, 0);
+	gui_center(30, b, 0);
+	gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+	gui_text(1, HINT_Y, hint, 0);
+	gui_flush();
+}
+
+/* The phone asked for a shell (the user, 2026-12-15: to show that this is
+ * a Unix).  Nothing starts before OK here: the link asks for no passkey,
+ * so the one holding the Flipper decides.  The shell is /bin/sh as this
+ * app's user (not root), its input and output on two pipes that are moved
+ * to and from the link; Back, the phone going away or the shell's own end
+ * ends it. */
+static void shell(void)
+{
+	unsigned char b[2 + ZG_CHUNK];
+	const uint8_t *d;
+	unsigned dl, used;
+	int in[2], out[2], k, n, r, ch, st, busy, over = 0;
+	pid_t p;
+
+	shell_screen("The phone asks for a shell", "(it runs as this app's user)",
+		     "OK Allow  Back Refuse");
+	for (;;) {
+		k = gui_key();
+		if (k == KEY_OK) break;
+		if (k == KEY_BACK || k == 0) {
+			shell_say("[refused on the Flipper]\n");
+			llen = 0;
+			return;
+		}
+	}
+	if (pipe(in) < 0) return;
+	if (pipe(out) < 0) { close(in[0]); close(in[1]); return; }
+	if ((p = fork()) == 0) {
+		(void) setsid();	/* its own group: ended as one */
+		(void) dup2(in[0], 0); (void) dup2(out[1], 1); (void) dup2(out[1], 2);
+		close(in[0]); close(in[1]); close(out[0]); close(out[1]);
+		if (up >= 0) close(up);
+		if (dn >= 0) close(dn);
+		(void) chdir("/");
+		execl("/bin/sh", "sh", "-i", (char *) 0);
+		_exit(127);
+	}
+	close(in[0]); close(out[1]);
+	if (p < 0) {
+		close(in[1]); close(out[0]);
+		shell_say("[no memory for a shell]\n");
+		return;
+	}
+	(void) fcntl(out[0], F_SETFL, O_NONBLOCK);
+	shell_screen("A shell runs for the phone", "", "Back Ends it");
+	llen = 0;
+	while (!over) {
+		busy = 0;
+		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
+			llen += (unsigned) n;
+			busy = 1;
+		}
+		for (used = 0; (r = zg_rec_next(lbuf + used, llen - used, sizeof lbuf,
+						&ch, &d, &dl)) > 0; used += (unsigned) r) {
+			if (ch == ZG_CH_SHELL && dl > 0) (void) write(in[1], d, dl);
+			else if (ch == ZG_CH_STATE && dl == 3 && d[0] == 0) over = 1;
+		}
+		if (r < 0) used = llen;
+		llen -= used;
+		memmove(lbuf, lbuf + used, llen);
+		n = read(out[0], b + 2, ZG_CHUNK);
+		if (n > 0) {
+			b[0] = ZG_CH_SHELL; b[1] = (unsigned char) n;
+			if (up >= 0) (void) write(up, b, 2 + (unsigned) n);
+			busy = 1;
+		} else if (n == 0) over = 1;		/* the shell ended */
+		if (gui_key_nowait() == KEY_BACK) over = 1;
+		if (!busy) (void) poll((struct pollfd *) 0, 0, 50);
+	}
+	close(in[1]); close(out[0]);
+	(void) kill(-p, SIGHUP);
+	(void) kill(p, SIGKILL);
+	(void) waitpid(p, &st, 0);
+	shell_say("\n[the shell ended]\n");
+	llen = 0;
 }
 
 /* The Bluetooth side runs while the app does (the user, 2026-12-15, as the
@@ -756,12 +863,21 @@ int main(int argc, char **argv)
 		int m, was = sel;
 
 		if ((sel = choose(sel)) == -1) break;
+		if (sel == KEY_SHELL) {
+			sel = was;
+			shell();
+			continue;
+		}
 		if (sel == KEY_PHONE) {		/* it names the frequency itself */
 			sel = was;
 			portrait(freqs[sel].hz);
 			continue;
 		}
 		m = choose_mode(0);
+		if (m == KEY_SHELL) {
+			shell();
+			continue;
+		}
 		if (m == KEY_PHONE) m = 0;
 		if (m < 0) continue;
 		if (modes[m].period == 0) portrait(freqs[sel].hz);

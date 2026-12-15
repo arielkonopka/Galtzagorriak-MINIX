@@ -58,7 +58,23 @@
  * record is  ch u8, len u8, len bytes.  Up: ZG_CH_STREAM, the frame to
  * notify.  Down: ZG_CH_CONTROL and ZG_CH_SHOW, a client's write as it came,
  * and ZG_CH_STATE, three bytes: connected (0 or 1), the ATT MTU u16 LE. */
-enum { ZG_CH_STREAM, ZG_CH_CONTROL, ZG_CH_SHOW, ZG_CH_STATE };
+enum { ZG_CH_STREAM, ZG_CH_CONTROL, ZG_CH_SHOW, ZG_CH_STATE, ZG_CH_SHELL,
+       ZG_CH_FILES };
+
+/* The phone link (the user, 2026-12-15: Zarata on the phone is to handle
+ * the Flipper as a whole: a shell, the files, later the card readers): a
+ * second service next to Zarata's with one characteristic each way, whose
+ * values are  ch u8, bytes  (at most ZG_CHUNK in all).  ch is the link's
+ * channel, ZG_CH_SHELL and up, and the record on the FIFOs has the same
+ * channel and the bytes, in both directions: a new subject is a new
+ * channel number, nothing new in the Bluetooth stack.  IN asks for an
+ * encrypted link.
+ * ZG_CH_SHELL: the bytes of a shell's input and output.  The first bytes
+ * from the phone ask for one; the app starts it only after OK on the
+ * Flipper, as its own user. */
+#define ZG_SHELL_SVC_UUID	"8d2adc83-db03-4221-a862-ae8a2263dc20"
+#define ZG_SHELL_OUT_UUID	"24816161-1ab7-4589-818a-fed795c2fa1c"	/* notify */
+#define ZG_SHELL_IN_UUID	"665a7ef4-22c2-4b7a-b0b0-198494e8e2a1"	/* write */
 
 struct zg_ops {
 	void *ctx;

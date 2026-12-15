@@ -54,9 +54,10 @@
 static int fd;				/* /dev/ble */
 static int kfd = -1, upfd = -1, dnfd = -1;
 static unsigned short svc, hstream, hcontrol, hshow;
+static unsigned short shsvc, shout, shin;	/* the shell's service; 0: none */
 static unsigned short conn = 0xFFFF, mtu = ZG_MTU_MIN;
 static char ready, verbose;
-static unsigned char uuid[4][16];	/* service, STREAM, CONTROL, SHOW */
+static unsigned char uuid[7][16];	/* service, STREAM, CONTROL, SHOW; the shell's service, OUT, IN */
 static unsigned char ubuf[2 + 4 + ZG_CHUNK + 2 + 4 + ZG_CHUNK];
 static unsigned char ulen;
 
@@ -182,6 +183,9 @@ static void handle_event(unsigned char *pk, int r)
 				down(ZG_CH_CONTROL, pk + 13, (int) n);
 			else if (a == (unsigned) hshow + 1)
 				down(ZG_CH_SHOW, pk + 13, (int) n);
+			else if (shin != 0 && a == (unsigned) shin + 1 && n >= 1
+				 && pk[13] >= ZG_CH_SHELL)	/* ch, bytes */
+				down(pk[13], pk + 14, (int) n - 1);
 		} else if (h == 0x0C03 && r >= 9) {	/* ATT MTU agreed */
 			mtu = (unsigned short) (pk[7] | pk[8] << 8);
 			if (mtu > STACKMTU) mtu = STACKMTU;
@@ -285,17 +289,17 @@ static int stack_set_up(void)
 }
 
 /* ACI_GATT_ADD_CHAR with a 128-bit UUID: its handle, 0 on an error */
-static unsigned short add_char(const unsigned char *u, int len, unsigned props,
-							unsigned evmask)
+static unsigned short add_char_to(unsigned short sv, const unsigned char *u,
+			int len, unsigned props, unsigned evmask, unsigned sec)
 {
 	unsigned char p[26], r[2];
 
-	p[0] = (unsigned char) svc; p[1] = (unsigned char) (svc >> 8);
+	p[0] = (unsigned char) sv; p[1] = (unsigned char) (sv >> 8);
 	p[2] = 0x02;					/* UUID_TYPE_128 */
 	memcpy(p + 3, u, 16);
 	p[19] = (unsigned char) len; p[20] = (unsigned char) (len >> 8);
 	p[21] = (unsigned char) props;
-	p[22] = 0x00;					/* no security */
+	p[22] = (unsigned char) sec;			/* 0: no security */
 	p[23] = (unsigned char) evmask;
 	p[24] = 16;					/* key size */
 	p[25] = 1;					/* variable length */
@@ -303,21 +307,66 @@ static unsigned short add_char(const unsigned char *u, int len, unsigned props,
 	return (unsigned short) (r[0] | r[1] << 8);
 }
 
-/* The service: found from an earlier start in this boot, or added. */
+static unsigned short add_char(const unsigned char *u, int len, unsigned props,
+							unsigned evmask)
+{
+	return add_char_to(svc, u, len, props, evmask, 0);
+}
+
+static void gatt_save(void)
+{
+	unsigned short h[8];
+	int k;
+
+	h[0] = 0x5A47; h[1] = svc; h[2] = hstream; h[3] = hcontrol; h[4] = hshow;
+	h[5] = shsvc; h[6] = shout; h[7] = shin;
+	if ((k = open(GATTF, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
+		(void) write(k, (char *) h, sizeof h);
+		close(k);
+	}
+}
+
+/* The shell's service, if the stack has room for it: without it the rest
+ * works.  IN wants an encrypted link (0x20). */
+static void shell_service(void)
+{
+	unsigned char p[19], r[2];
+
+	p[0] = 0x02;
+	memcpy(p + 1, uuid[4], 16);
+	p[17] = 0x01; p[18] = 6;	/* 1 + 3 (OUT with its CCCD) + 2 */
+	if (step("add shell service", 0xFD02, p, 19, r, 2) < 0) return;
+	shsvc = (unsigned short) (r[0] | r[1] << 8);
+	shout = add_char_to(shsvc, uuid[5], ZG_CHUNK, 0x10, 0x00, 0);
+	shin = add_char_to(shsvc, uuid[6], ZG_CHUNK, 0x08, 0x01, 0x20);
+	if (shout == 0 || shin == 0) shsvc = shout = shin = 0;
+	else hex("shell service ", shsvc);
+}
+
+/* The services: found from an earlier start in this boot, or added. */
 static int service(void)
 {
-	unsigned short h[5];
+	unsigned short h[8];
 	unsigned char p[19], r[2];
 	int k, n;
 
+	memset(h, 0, sizeof h);
 	if ((k = open(GATTF, O_RDONLY)) >= 0) {
-		n = (int) read(k, (char *) h, sizeof h);
+		n = (int) read(k, (char *) h, sizeof h);	/* 5 words: an
+						 * earlier version, no shell */
 		close(k);
-		if (n == (int) sizeof h && h[0] == 0x5A47 && h[1] != 0
+		if (n >= 10 && h[0] == 0x5A47 && h[1] != 0
 		    && is_service(h[1], uuid[0])) {
 			svc = h[1]; hstream = h[2]; hcontrol = h[3]; hshow = h[4];
 			say("the service is there from an earlier start",
 			    (const char *) 0);
+			if (n == (int) sizeof h && h[5] != 0
+			    && is_service(h[5], uuid[4])) {
+				shsvc = h[5]; shout = h[6]; shin = h[7];
+			} else {
+				shell_service();
+				gatt_save();
+			}
 			return 0;
 		}
 	}
@@ -332,12 +381,9 @@ static int service(void)
 	hshow = add_char(uuid[3], SHOWMAX, 0x04 | 0x08, 0x01);	/* write, and
 							 * without response */
 	if (hstream == 0 || hcontrol == 0 || hshow == 0) return -1;
-	h[0] = 0x5A47; h[1] = svc; h[2] = hstream; h[3] = hcontrol; h[4] = hshow;
-	if ((k = open(GATTF, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
-		(void) write(k, (char *) h, sizeof h);
-		close(k);
-	}
 	hex("Zarata service ", svc);
+	shell_service();
+	gatt_save();
 	return 0;
 }
 
@@ -374,6 +420,29 @@ static void notify(const unsigned char *b, int n)
 	(void) cmd(0xFD06, p, 6 + n, (unsigned char *) 0, 0);
 }
 
+/* A record of the phone link (a shell's output, a file) as notifications:
+ * ch, bytes, in pieces the MTU takes.  This is not a measurement that may
+ * have holes: one the stack cannot take now is tried again for half a
+ * second. */
+static void link_out(int ch, const unsigned char *b, int n)
+{
+	unsigned char p[7 + ZG_CHUNK];
+	int t, k, room = (mtu - 3 > ZG_CHUNK ? ZG_CHUNK : mtu - 3) - 1;
+
+	if (conn == 0xFFFF || shsvc == 0) return;
+	do {
+		k = n > room ? room : n;
+		p[0] = (unsigned char) shsvc; p[1] = (unsigned char) (shsvc >> 8);
+		p[2] = (unsigned char) shout; p[3] = (unsigned char) (shout >> 8);
+		p[4] = 0; p[5] = (unsigned char) (1 + k);
+		p[6] = (unsigned char) ch;
+		memcpy(p + 7, b, (size_t) k);
+		for (t = 0; t < 25 && cmd(0xFD06, p, 7 + k, (unsigned char *) 0, 0) != 0; t++)
+			nap(20);
+		b += k; n -= k;
+	} while (n > 0);
+}
+
 /* The app's records; 1 if any came */
 static int up_poll(void)
 {
@@ -387,6 +456,7 @@ static int up_poll(void)
 	while ((r = zg_rec_next(ubuf + used, ulen - used, sizeof ubuf, &ch, &d,
 								&dl)) > 0) {
 		if (ch == ZG_CH_STREAM) notify(d, (int) dl);
+		else if (ch >= ZG_CH_SHELL) link_out(ch, d, (int) dl);
 		used += r;
 	}
 	if (r < 0) used = ulen;			/* no record of ours: dropped */
@@ -494,6 +564,9 @@ int main(int argc, char **argv)
 	uuid_le(ZG_STREAM_UUID, uuid[1]);
 	uuid_le(ZG_CONTROL_UUID, uuid[2]);
 	uuid_le(ZG_SHOW_UUID, uuid[3]);
+	uuid_le(ZG_SHELL_SVC_UUID, uuid[4]);
+	uuid_le(ZG_SHELL_OUT_UUID, uuid[5]);
+	uuid_le(ZG_SHELL_IN_UUID, uuid[6]);
 	/* the FIFOs before the fork: the app finds them when -d returns */
 	if (fifo(KFIFO, 0622) < 0 || fifo(LINK_UP, 0622) < 0
 	    || fifo(LINK_DN, 0644) < 0
