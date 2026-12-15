@@ -797,6 +797,7 @@ OBJS_blehid += $(MB)/cardlog/cardlog.o
 # blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
 $(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata
 $(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
+OBJS_blezarata += $(MB)/zarata/zaratagatt.o	# the records' framing (zg_rec_next)
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \
