@@ -243,7 +243,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 : String.format(java.util.Locale.ROOT, "%.4f /reading", last.chaos.lyapunov));
         tCorr.setText(!ch || Double.isNaN(last.chaos.dimension) ? "-" : String.format(java.util.Locale.ROOT, "%.2f", last.chaos.dimension));
         tPec.setText(!pics || last == null || last.pecuzal == null ? "-"
-                : last.pecuzal.delays.length == 1 ? "none (no embedding)"
+                : last.pecuzal.delays.length == 1 ? "none: no delay adds structure"
                 : java.util.Arrays.toString(last.pecuzal.delays).replaceAll("[\\[\\]]", ""));
     }
 
@@ -323,6 +323,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             ui.removeCallbacks(askResume);
             if (asm.firstGap() < asm.size()) ui.postDelayed(askResume, 700);
             int n = asm.firstGap() - Zrs1.HEADER;
+            Zrs1 h = asm.header();
+            if (h != null && intervalMs == 0) {	// the header came: the pace of the readings, for the time axes
+                intervalMs = h.intervalMs;
+                status.setText("Live from the Flipper" + (h.intervalMs > 0 ? ", a reading every " + h.intervalMs + " ms" : ""));
+            }
             if (n >= MIN_READINGS && n - analysed >= 300) analyse();
             else refresh();
         });

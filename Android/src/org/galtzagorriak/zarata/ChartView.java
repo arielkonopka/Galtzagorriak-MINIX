@@ -299,7 +299,7 @@ final class ChartView extends View {
             for (int k = 1; k < a.pecuzal.delays.length; k++) reference(c, true, a.pecuzal.delays[k], k + ": " + a.pecuzal.delays[k]);
             if (a.pecuzal.delays.length == 1) {
                 small(ink2, Paint.Align.RIGHT);
-                c.drawText("no delay lowers L: no embedding", px1, py0 + 14 * dp, text);
+                c.drawText("no delay lowers L enough: the series looks like noise to PECUZAL", px1, py0 + 14 * dp, text);
             }
             readout(c, eps, 1, "delay %.0f: %.3f");
             break;
