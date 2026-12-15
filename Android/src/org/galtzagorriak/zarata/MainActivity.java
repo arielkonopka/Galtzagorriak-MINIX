@@ -50,7 +50,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private int tau, dim, analysed, generation;
     private PageBitmap attractor, recurrence;
 
-    private TextView status, tReadings, tFreq, tDelay, tDim;
+    private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr;
+    private Analysis last;
     private ChartView[] charts;
     private int intervalMs;
     private long freqHz;
@@ -62,6 +63,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         ble = new ZarataBle(this, this);
+        // a recording or a talk: the screen stays on while the app is in front
+        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -86,6 +89,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         tFreq = tile(row, "MHz");
         tDelay = tile(row, "Delay");
         tDim = tile(row, "Dimension");
+        row = row(col);
+        tLyap = tile(row, "Lyapunov exponent");
+        tCorr = tile(row, "Correlation dimension");
 
         useMi = new CheckBox(this);
         useMi.setText("Delay from mutual information (else autocorrelation)");
@@ -93,7 +99,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         useMi.setOnCheckedChangeListener((b, on) -> analyse());
         col.addView(useMi);
 
-        int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN };
+        int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN,
+                ChartView.DIVERGENCE, ChartView.CORRELATION };
         charts = new ChartView[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
             charts[i] = new ChartView(this, kinds[i]);
@@ -185,10 +192,16 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         tFreq.setText(freqHz > 0 ? String.format(java.util.Locale.ROOT, "%.2f", freqHz / 1e6) : "-");
         tDelay.setText(pics ? String.valueOf(tau) : "-");
         tDim.setText(pics ? String.valueOf(dim) : "-");
+        boolean ch = pics && last != null && last.chaos != null;
+        tLyap.setText(!ch || Double.isNaN(last.chaos.lyapunov) ? "-" : intervalMs > 0
+                ? String.format(java.util.Locale.ROOT, "%.2f /s", last.chaos.lyapunov * 1000 / intervalMs)
+                : String.format(java.util.Locale.ROOT, "%.4f /reading", last.chaos.lyapunov));
+        tCorr.setText(!ch || Double.isNaN(last.chaos.dimension) ? "-" : String.format(java.util.Locale.ROOT, "%.2f", last.chaos.dimension));
     }
 
     private void clearPictures() {
         attractor = recurrence = null;
+        last = null;
         picA.show(null);
         picR.show(null);
         for (ChartView c : charts) c.show(null, 0);
@@ -338,7 +351,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             final PageBitmap r = Render.recurrencePlot(an.recurrence);
             ui.post(() -> {
                 if (gen != generation) return;	// another log was started or opened meanwhile
-                tau = an.tau; dim = an.dim; attractor = a; recurrence = r;
+                tau = an.tau; dim = an.dim; attractor = a; recurrence = r; last = an;
                 picA.show(a);
                 picR.show(r);
                 for (ChartView c : charts) c.show(an, every);

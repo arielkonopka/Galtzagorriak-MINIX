@@ -19,6 +19,8 @@ public final class Analysis {
     /** The recurrence matrix of the series embedded in max(2, dim) dimensions, about RECURRENCE_N square. */
     public final boolean[][] recurrence;
     public final double min, max;
+    /** The Lyapunov exponent and the correlation dimension, in max(2, dim) + 1 dimensions; null for a short series. */
+    public final Chaos chaos;
 
     private Analysis(double[] x, boolean byMi) {
         this.x = x;
@@ -39,6 +41,7 @@ public final class Analysis {
         for (double v : x) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
         min = lo;
         max = hi;
+        chaos = Chaos.run(x, Math.max(2, dim) + 1, tau);
     }
 
     /** The analysis of x, or null with fewer than minReadings. */

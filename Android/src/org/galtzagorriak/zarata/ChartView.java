@@ -15,6 +15,7 @@ import android.view.View;
 import java.util.Locale;
 
 import org.galtzagorriak.zarata.core.Analysis;
+import org.galtzagorriak.zarata.core.Chaos;
 
 /**
  * One chart of the analysis, drawn for a phone screen or a projector:
@@ -23,7 +24,7 @@ import org.galtzagorriak.zarata.core.Analysis;
  * reads the value there.
  */
 final class ChartView extends View {
-    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4;
+    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4, DIVERGENCE = 5, CORRELATION = 6;
 
     private final int kind;
     private final float dp;
@@ -195,6 +196,62 @@ final class ChartView extends View {
         c.drawText(String.format(Locale.ROOT, fmt, i * xStep, y[i]), getWidth() - 14 * dp, 22 * dp, text);
     }
 
+    private void empty(Canvas c, String why) {
+        small(ink2, Paint.Align.CENTER);
+        c.drawText(why, getWidth() / 2f, getHeight() / 2f, text);
+    }
+
+    /** The fitted straight line over x from..to, dashed, with its result named at the top left of the plot. */
+    private void fitLine(Canvas c, double from, double to, double slope, double offset, String name) {
+        Path p = new Path();
+        p.moveTo(sx(from), sy(slope * from + offset));
+        p.lineTo(sx(to), sy(slope * to + offset));
+        c.drawPath(p, ref);
+        small(ink, Paint.Align.LEFT);
+        c.drawText(name, px0 + 8 * dp, py0 + 14 * dp, text);
+    }
+
+    private void drawDivergence(Canvas c) {
+        Chaos ch = a.chaos;
+        title(c, "Divergence of neighbouring orbits");
+        if (ch == null) { empty(c, "The series is too short"); return; }
+        double step = intervalMs > 0 ? intervalMs / 1000.0 : 1, lo = Double.MAX_VALUE, hi = -Double.MAX_VALUE;
+        for (double v : ch.divergence) if (!Double.isNaN(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+        if (!(hi > lo)) { empty(c, "No pair of neighbours moves apart"); return; }
+        frame(c, 0, (ch.divergence.length - 1) * step, Math.floor(lo), Math.ceil(hi),
+                intervalMs > 0 ? "time, s" : "readings", "mean ln distance", false, false);
+        polyline(c, ch.divergence, step);
+        if (!Double.isNaN(ch.lyapunov))
+            fitLine(c, ch.fitFrom * step, ch.fitTo * step, ch.lyapunov / step, ch.lyapunovOffset,
+                    String.format(Locale.ROOT, intervalMs > 0 ? "slope %.2f per second" : "slope %.4f per reading", ch.lyapunov / step));
+    }
+
+    private void drawCorrelation(Canvas c) {
+        Chaos ch = a.chaos;
+        title(c, "Correlation sum");
+        if (ch == null || ch.logR.length < 2) { empty(c, ch == null ? "The series is too short" : "All readings are the same"); return; }
+        int n = ch.logR.length;
+        frame(c, Math.floor(ch.logR[0]), Math.ceil(ch.logR[n - 1]), Math.floor(ch.logC[0]), 0,
+                "ln r (r in dB)", "ln C(r)", false, true);
+        Path p = new Path();
+        for (int i = 0; i < n; i++) {
+            if (i == 0) p.moveTo(sx(ch.logR[0]), sy(ch.logC[0])); else p.lineTo(sx(ch.logR[i]), sy(ch.logC[i]));
+        }
+        line.setStrokeWidth(2 * dp);
+        line.setAlpha(255);
+        c.drawPath(p, line);
+        for (int i = 0; i < n; i++) {
+            fill.setColor(surface);
+            c.drawCircle(sx(ch.logR[i]), sy(ch.logC[i]), 5 * dp, fill);
+            fill.setColor(series);
+            c.drawCircle(sx(ch.logR[i]), sy(ch.logC[i]), 3.5f * dp, fill);
+        }
+        if (!Double.isNaN(ch.dimension))
+            fitLine(c, ch.logR[ch.dimFrom], ch.logR[ch.dimTo], ch.dimension, ch.dimensionOffset,
+                    String.format(Locale.ROOT, "slope %.2f", ch.dimension));
+        else { small(ink, Paint.Align.LEFT); c.drawText("no steady slope to fit", px0 + 8 * dp, py0 + 14 * dp, text); }
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(surface);
         if (a == null) {
@@ -260,6 +317,14 @@ final class ChartView extends View {
                 else p.lineTo(sx(a.orbit[i][0]), sy(a.orbit[i][1]));
             }
             c.drawPath(p, line);
+            break;
+        }
+        case DIVERGENCE: {
+            drawDivergence(c);
+            break;
+        }
+        case CORRELATION: {
+            drawCorrelation(c);
             break;
         }
         default: {

@@ -136,6 +136,31 @@ public final class CoreTest {
         check(w2 < 0.1, "FNN of whole dBm, m=2: " + w2);
         check(PhaseSpace.fnnFraction(flat, 1, 1) == 0.0, "FNN of a constant series is 0");
 
+        // the Lyapunov exponent and the correlation dimension: Lorenz against a sine
+        double[] lz = new double[6000];
+        {
+            double X = 1, Y = 1, Z = 1, dt = 0.002;
+            for (int i = 0, k = 0; k < lz.length; i++) {
+                double dX = 10 * (Y - X), dY = X * (28 - Z) - Y, dZ = X * Y - 8.0 / 3 * Z;
+                X += dX * dt; Y += dY * dt; Z += dZ * dt;
+                if (i > 5000 && i % 10 == 0) lz[k++] = X;	// a reading every 0.02 time units
+            }
+        }
+        Chaos cl = Chaos.run(lz, 3, 8);
+        double perUnit = cl.lyapunov / 0.02;
+        System.out.println("  Lorenz: lambda " + perUnit + " per time unit (0.9 in the books), D2 " + cl.dimension
+                + " (2.05), fit " + cl.fitFrom + ".." + cl.fitTo);
+        check(perUnit > 0.6 && perUnit < 1.6, "Lorenz: Lyapunov exponent " + perUnit);
+        check(cl.dimension > 1.7 && cl.dimension < 2.4, "Lorenz: correlation dimension " + cl.dimension);
+        Chaos cs = Chaos.run(sine, 3, 12);
+        System.out.println("  sine: lambda " + cs.lyapunov + " per reading, D2 " + cs.dimension);
+        check(Math.abs(cs.lyapunov) < cl.lyapunov / 3, "sine: next to no divergence, " + cs.lyapunov + " against " + cl.lyapunov);
+        check(cs.dimension > 0.8 && cs.dimension < 1.5, "sine: dimension about 1, " + cs.dimension);
+        check(Chaos.run(new double[100], 3, 12) == null, "too short for the exponent");
+        Chaos cf = Chaos.run(flat, 2, 1);
+        check(cf != null && Double.isNaN(cf.dimension), "a constant series has no dimension to fit");
+        check(Chaos.resolution(whole) == 1.0, "whole dBm: resolution 1");
+
         // the whole analysis, and the axis ticks
         Analysis an = Analysis.run(sine, false, 200);
         check(an != null && an.tau == tac && an.dim == 2 && an.fnn.length == 6 && an.fnn[0] > 0.2 && an.fnn[1] < 0.1, "analysis of the sine");
