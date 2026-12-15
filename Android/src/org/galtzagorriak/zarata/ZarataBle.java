@@ -47,6 +47,8 @@ final class ZarataBle {
     private final ArrayDeque<byte[]> showQueue = new ArrayDeque<>();
     private boolean writing;
     private BluetoothLeScanner scanner;
+    private final ArrayDeque<BluetoothDevice> waiting = new ArrayDeque<>();
+    private boolean refreshed, wrong;
     private ScanCallback scan;
 
     ZarataBle(Context ctx, Listener listener) {
@@ -59,6 +61,28 @@ final class ZarataBle {
         scanner = adapter == null || !adapter.isEnabled() ? null : adapter.getBluetoothLeScanner();
         if (scanner == null) { listener.onState("Bluetooth is off"); return; }
         if (scan != null || gatt != null) return;
+        // A phone bonded to the Flipper (its keyboard) connects by itself as soon as the
+        // Flipper advertises, and a connected Flipper advertises no more: a scan would
+        // find nothing. So the devices the phone is connected to are asked first.
+        waiting.clear();
+        waiting.addAll(((BluetoothManager) ctx.getSystemService(Context.BLUETOOTH_SERVICE))
+                .getConnectedDevices(BluetoothProfile.GATT));
+        refreshed = false;
+        if (!next()) startScan();
+    }
+
+    /** Connects to the next connected device, if one is left. */
+    private synchronized boolean next() {
+        BluetoothDevice dev = waiting.poll();
+        if (dev == null) return false;
+        listener.onState("Asking a connected device...");
+        refreshed = false;
+        gatt = dev.connectGatt(ctx, false, cb, BluetoothDevice.TRANSPORT_LE);
+        return true;
+    }
+
+    private synchronized void startScan() {
+        if (scan != null || gatt != null || scanner == null) return;
         ScanFilter filter = new ScanFilter.Builder().setServiceUuid(new ParcelUuid(ZarataGatt.SERVICE)).build();
         ScanSettings settings = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
         scan = new ScanCallback() {
@@ -129,6 +153,12 @@ final class ZarataBle {
                 gatt = null;
             }
             g.close();
+            boolean other;
+            synchronized (ZarataBle.this) { other = wrong; wrong = false; }
+            if (other) {		// it was not a Zarata: the next one, or a scan
+                if (!next()) startScan();
+                return;
+            }
             listener.onDisconnected();
         }
 
@@ -141,7 +171,29 @@ final class ZarataBle {
             BluetoothGattService svc = g.getService(ZarataGatt.SERVICE);
             BluetoothGattCharacteristic stream = svc == null ? null : svc.getCharacteristic(ZarataGatt.STREAM);
             BluetoothGattDescriptor d = stream == null ? null : stream.getDescriptor(ZarataGatt.CCCD);
-            if (d == null) { listener.onState("The Zarata service is not there"); g.disconnect(); return; }
+            if (d == null) {
+                // The phone keeps a bonded device's services from an earlier day, from before
+                // the Flipper had this one: forget them (a hidden call) and ask once more.
+                boolean again = false;
+                synchronized (ZarataBle.this) {
+                    if (!refreshed) {
+                        refreshed = true;
+                        try {
+                            again = Boolean.TRUE.equals(BluetoothGatt.class.getMethod("refresh").invoke(g));
+                        } catch (ReflectiveOperationException | RuntimeException e) {
+                            again = false;
+                        }
+                    }
+                    if (!again) wrong = true;
+                }
+                if (again) {
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(g::discoverServices, 600);
+                    return;
+                }
+                listener.onState("The Zarata service is not there");
+                g.disconnect();
+                return;
+            }
             synchronized (ZarataBle.this) {
                 control = svc.getCharacteristic(ZarataGatt.CONTROL);
                 show = svc.getCharacteristic(ZarataGatt.SHOW);
