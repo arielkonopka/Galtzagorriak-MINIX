@@ -36,6 +36,7 @@ final class Orbit3DView extends View {
     private boolean spin = true;
     private float lastX, lastY, lastSpan;
     private double lastAngle;
+    private float lastMx, lastMy;
     private int fingers;
 
     Orbit3DView(Context c) {
@@ -88,7 +89,7 @@ final class Orbit3DView extends View {
         turn(1, 2, -0.35);
         zoom = 1;
         spin = true;
-        invalidate();
+        project();		// the embedding as it was first shown
     }
 
     private void project() {
@@ -131,6 +132,14 @@ final class Orbit3DView extends View {
                 if (d < -Math.PI) d += 2 * Math.PI;
                 if (lastSpan > 10 * dp && span > 10 * dp) zoom = Math.max(0.4, Math.min(12, zoom * span / lastSpan));
                 turn(0, 1, d);
+                // both fingers moved together: turn the embedding itself, the hidden dimensions come in
+                if (p != null && p.hidden() > 0) {
+                    double k = 3.0 / Math.max(1, getWidth());
+                    float mx = (e.getX(0) + e.getX(1)) / 2, my = (e.getY(0) + e.getY(1)) / 2;
+                    p.turn(0, 0, (mx - lastMx) * k);
+                    p.turn(1, 1 % p.hidden(), (my - lastMy) * k);
+                    if (p.hidden() > 2) p.turn(2, 2, (mx - lastMx) * k);
+                }
             }
             invalidate();
             break;
@@ -148,6 +157,8 @@ final class Orbit3DView extends View {
         if (j < n) {
             lastSpan = span(e, i, j);
             lastAngle = angle(e, i, j);
+            lastMx = (e.getX(i) + e.getX(j)) / 2;
+            lastMy = (e.getY(i) + e.getY(j)) / 2;
             fingers = 2;
         } else {
             lastX = e.getX(i);
@@ -174,7 +185,7 @@ final class Orbit3DView extends View {
         int dims = byPecuzal ? (uneven == null ? 0 : uneven.length) : m;
         c.drawText(byPecuzal && dims < 2 ? "PECUZAL embedding"
                 : "Orbit in " + dims + " dimensions" + (byPecuzal ? " (PECUZAL)" : "")
-                + (dims > 3 ? ", seen in its three widest directions" : ""), pad, 22 * dp, text);
+                + (dims > 3 ? ", three directions at a time" : ""), pad, 22 * dp, text);
         text.setFakeBoldText(false);
         text.setColor(ink2);
         text.setTextSize(12 * dp);
@@ -190,7 +201,7 @@ final class Orbit3DView extends View {
                         lags, 100 * (p.share[0] + p.share[1] + p.share[2]), 100 * p.share[0], 100 * p.share[1], 100 * p.share[2])
                 : byPecuzal ? "axes x(t + d) for the " + lags
                 : "axes x(t), x(t + " + tau + "), x(t + " + 2 * tau + ")", pad, 42 * dp, text);
-        c.drawText("one finger turns, two fingers zoom and tilt", pad, getHeight() - 10 * dp, text);
+        c.drawText(p.hidden() > 0 ? "one finger turns; two zoom, tilt, and drag in the hidden dimensions" : "one finger turns, two fingers zoom and tilt", pad, getHeight() - 10 * dp, text);
 
         float cx = w / 2, cy = 40 * dp + w / 2;
         double half = (w / 2 - pad) * 0.62 * zoom;
@@ -240,6 +251,10 @@ final class Orbit3DView extends View {
 
         if (spin) {
             turn(2, 0, 0.006);
+            // above 3 dimensions the embedding turns too, at paces that do not repeat soon
+            if (p.hidden() > 0) p.turn(0, 0, 0.0041);
+            if (p.hidden() > 1) p.turn(1, 1, 0.0029);
+            if (p.hidden() > 2) p.turn(2, 2, 0.0019);
             postInvalidateOnAnimation();
         }
     }

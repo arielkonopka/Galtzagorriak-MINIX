@@ -209,6 +209,27 @@ public final class CoreTest {
         }
         check(ortho, "the picture's three directions are at right angles: each of the 5 axes is drawn no longer than 1");
         check(p3.axes[0][0] == 1 && p3.axes[1][1] == 1 && p3.axes[2][2] == 1 && p3.axes[0][1] == 0, "3 dimensions keep their own axes");
+        // turning the embedding: a hidden dimension comes in, the directions stay at right angles
+        Projection pt = Projection.of(lz, 5, 8, 3000);
+        double first = pt.points[100][0], w0 = pt.share[0];
+        check(pt.hidden() == 2 && Projection.of(lz, 3, 8, 3000).hidden() == 0, "hidden dimensions");
+        pt.turn(0, 0, 0.7);
+        pt.turn(1, 1, -1.3);
+        boolean still = true;
+        for (int r = 0; r < 3; r++) for (int q = r; q < 3; q++) {
+            double dot = 0;
+            for (int k = 0; k < 5; k++) dot += pt.axes[r][k] * pt.axes[q][k];
+            if (Math.abs(dot - (r == q ? 1 : 0)) > 1e-9) still = false;
+        }
+        check(still && Math.abs(pt.points[100][0] - first) > 1e-6 && pt.share[0] < w0, "a turn moves the points and shows a narrower direction");
+        pt.turn(1, 1, 1.3);
+        pt.turn(0, 0, -0.7);
+        check(Math.abs(pt.points[100][0] - first) < 1e-9 && Math.abs(pt.share[0] - w0) < 1e-9, "turning back brings the first view");
+        pt.turn(0, 0, Math.PI / 2);
+        check(pt.share[0] < pt.share[1] && pt.share[0] < pt.share[2], "a quarter turn swaps the widest direction for a hidden, narrower one");
+        pt.turn(0, 5, 1);
+        pt.turn(3, 0, 1);
+        check(Math.abs(pt.points[100][1] - Projection.of(lz, 5, 8, 3000).points[100][1]) < 1e-9, "a turn that names no such direction does nothing");
         check(Projection.of(sine, 2, 12, 100) == null && Projection.of(new double[20], 4, 12, 100) == null, "no projection");
         check(Projection.of(flat, 4, 1, 100) != null, "a constant series projects to one point");
 

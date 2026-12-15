@@ -16,9 +16,13 @@ public final class Projection {
      * j of the embedding points along (axes[0][j], axes[1][j], axes[2][j]) in the picture, a
      * vector no longer than 1 (shorter when that coordinate leans out of what is shown).
      */
-    public final double[][] axes;
+    public final double[][] axes;	// rows of basis: turn() moves them
     public final int m, tau;
     public final boolean principal;
+
+    /** The centred embedding, n rows of m, and the directions: m rows at right angles, the first three shown. */
+    private final double[][] full, basis;
+    private double far, total;
 
     private Projection(double[][] e, int m, int tau) {
         this.m = m;
@@ -27,35 +31,62 @@ public final class Projection {
         int n = e.length;
         double[] mean = new double[m];
         for (double[] p : e) for (int k = 0; k < m; k++) mean[k] += p[k] / n;
+        full = new double[n][m];
+        for (int i = 0; i < n; i++) for (int k = 0; k < m; k++) full[i][k] = e[i][k] - mean[k];
         double[][] cov = new double[m][m];
-        for (double[] p : e)
-            for (int a = 0; a < m; a++) for (int b = 0; b < m; b++) cov[a][b] += (p[a] - mean[a]) * (p[b] - mean[b]) / n;
-        double total = 0;
+        for (double[] p : full)
+            for (int a = 0; a < m; a++) for (int b = 0; b < m; b++) cov[a][b] += p[a] * p[b] / n;
         for (int k = 0; k < m; k++) total += cov[k][k];
-        axes = new double[3][m];
+        basis = new double[m][m];
         if (!principal) {
-            for (int k = 0; k < Math.min(3, m); k++) { axes[k][k] = 1; share[k] = total > 0 ? cov[k][k] / total : 0; }
+            for (int k = 0; k < m; k++) basis[k][k] = 1;
         } else {
             double[][] v = new double[m][m];
             double[] ev = jacobi(cov, v);
-            for (int k = 0; k < 3; k++) {		// the three largest eigenvalues
+            for (int k = 0; k < m; k++) {		// by falling eigenvalue: the three widest are shown first
                 int best = -1;
                 for (int i = 0; i < m; i++) if (ev[i] != Double.NEGATIVE_INFINITY && (best < 0 || ev[i] > ev[best])) best = i;
-                for (int i = 0; i < m; i++) axes[k][i] = v[i][best];
-                share[k] = total > 0 ? ev[best] / total : 0;
+                for (int i = 0; i < m; i++) basis[k][i] = v[i][best];
                 ev[best] = Double.NEGATIVE_INFINITY;
             }
         }
+        axes = new double[][] { basis[0], basis[1], m > 2 ? basis[2] : new double[m] };
         points = new double[n][3];
-        double far = 0;
-        for (int i = 0; i < n; i++)
+        place();
+        for (double[] p : points) for (int k = 0; k < 3; k++) far = Math.max(far, Math.abs(p[k]));
+        place();
+    }
+
+    /** The points and the shares for the directions as they are now; the scale stays the first view's. */
+    private void place() {
+        double[] var = new double[3];
+        for (int i = 0; i < full.length; i++)
             for (int k = 0; k < 3; k++) {
                 double s = 0;
-                for (int j = 0; j < m; j++) s += (e[i][j] - mean[j]) * axes[k][j];
-                points[i][k] = s;
-                far = Math.max(far, Math.abs(s));
+                for (int j = 0; j < m; j++) s += full[i][j] * axes[k][j];
+                var[k] += s * s / full.length;
+                points[i][k] = far > 0 ? s / far : s;
             }
-        if (far > 0) for (double[] p : points) for (int k = 0; k < 3; k++) p[k] /= far;
+        for (int k = 0; k < 3; k++) share[k] = total > 0 ? var[k] / total : 0;
+    }
+
+    /** The dimensions that are not in the picture: m - 3, or 0. */
+    public int hidden() { return Math.max(0, m - 3); }
+
+    /**
+     * Turns the embedding itself, in the plane of the shown direction (0..2) and the hidden one
+     * (0..hidden() - 1): what was out of the picture comes into it. points, axes and share follow.
+     */
+    public void turn(int shown, int hiddenOne, double angle) {
+        if (shown < 0 || shown > 2 || hiddenOne < 0 || hiddenOne >= hidden()) return;
+        double[] a = basis[shown], h = basis[3 + hiddenOne];
+        double c = Math.cos(angle), s = Math.sin(angle);
+        for (int k = 0; k < m; k++) {
+            double ak = a[k], hk = h[k];
+            a[k] = c * ak + s * hk;
+            h[k] = c * hk - s * ak;
+        }
+        place();
     }
 
     /** The projection of x embedded in m >= 3 dimensions, or null when there are too few readings for it. */
