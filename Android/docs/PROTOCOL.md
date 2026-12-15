@@ -77,7 +77,8 @@ and up to 63 bytes (`ZarataBle.writeLink` cuts longer input into such values).
   refusal on its screen). A path is at most 62 bytes: a request is one value. A file whose bytes
   do not add up to the size it named is reported as failed, since a notification can be lost.
 
-Checked against the bench Flipper: the shell, and a directory listing.
+Checked against the bench Flipper: the shell with `^C`, a directory listing, and a fetch of a
+19 KB log (about 12 s, the same bytes as on the card), also while the shell ran.
 
 ## Not yet checked against a real device
 

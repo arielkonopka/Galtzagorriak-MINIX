@@ -60,7 +60,7 @@ open on one of its menus:
   leaves it, **Recordings** goes to `/home/flipper/zarata`. The first request waits for **OK** on
   the Flipper. A tap on a file fetches it into the app's folder (`flipper/`): a Zarata log
   (`.zrs`) is opened in the analysis at once, the start of a text file is shown under the list.
-  A log of 19 KB takes some tens of seconds. Nothing on the Flipper can be changed from here.
+  A log of 19 KB takes about 12 s. Nothing on the Flipper can be changed from here.
 
 ## Device tests (not done yet)
 

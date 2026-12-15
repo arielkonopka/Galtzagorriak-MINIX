@@ -39,8 +39,8 @@ build cannot be installed over an earlier one). `DEBUG=1 Android/build.sh` makes
   holes, the log's "no reading" bytes, the page layout, and the analysis on a noisy sine (delay,
   dimension 2, recurrence).
 - On a phone (Android 16) with the bench Flipper: connect, start, the live stream with its
-  analysis, a picture sent to the Flipper, the Shell tab (`uname -a`, `ls -l /`) and a directory
-  listing in the Files tab. Two-finger gestures of the 3-D view were not driven by a test.
+  analysis, a picture sent to the Flipper, the Shell tab (`uname -a`, `ls -l /`, `^C` on a
+  `sleep 60`) and the Files tab (a listing, a 19 KB log fetched whole and opened). Two-finger gestures of the 3-D view were not driven by a test.
 - Not done: a foreground service for long recordings, sharing a log from the app, writing files
   to the Flipper.
 - The mutual-information delay is the first minimum of a smoothed estimate. A pure sine has a flat

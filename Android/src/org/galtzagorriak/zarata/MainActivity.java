@@ -430,6 +430,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         fileJob = job;
         fileNote.setText(note);
         ble.writeLink(ZarataGatt.CH_FILES, request);
+        // an answer that does not start: say what to look at, the request stays open
+        ui.postDelayed(() -> {
+            if (fileJob == job && job.entries.isEmpty() && job.size < 0)
+                fileNote.setText("No answer yet. Is Zarata open on the Flipper? Press OK there if it asks.");
+        }, 6000);
         return true;
     }
 
