@@ -161,6 +161,28 @@ public final class CoreTest {
         check(cf != null && Double.isNaN(cf.dimension), "a constant series has no dimension to fit");
         check(Chaos.resolution(whole) == 1.0, "whole dBm: resolution 1");
 
+        // the frequency chooser: only what the radio can listen on
+        check(Bands.allowed(433_920_000L) && !Bands.allowed(666_000_000L) && !Bands.allowed(299_999_999L), "allowed");
+        check(Bands.nearest(666_000_000L) == 779_000_000L && Bands.nearest(500_000_000L) == 464_000_000L
+                && Bands.nearest(1) == 300_000_000L && Bands.nearest(2_000_000_000L) == 928_000_000L, "nearest edge");
+        check(Bands.at(-1) == 300_000_000L && Bands.at(0) == 300_000_000L && Bands.at(1) == 928_000_000L
+                && Bands.at(7) == 928_000_000L, "the ends of the line");
+        boolean inside = true, back = true;
+        for (int k = 0; k <= 2000; k++) {
+            long f = Bands.at(k / 2000.0);
+            if (!Bands.allowed(f) || f % Bands.STEP != 0) inside = false;
+            if (Math.abs(Bands.at(Bands.place(f)) - f) > Bands.STEP) back = false;
+        }
+        check(inside, "every place on the line is an allowed frequency on the grid");
+        check(back, "place and at agree");
+        check(Bands.at((Bands.end(0) + Bands.start(1)) / 2 - 0.001) == 348_000_000L
+                && Bands.at((Bands.end(0) + Bands.start(1)) / 2 + 0.001) == 387_000_000L, "a gap gives the nearer edge");
+        check(Bands.step(433_920_000L, 25_000) == 433_945_000L && Bands.step(347_990_000L, 25_000) == 348_000_000L
+                && Bands.step(348_000_000L, 25_000) == 387_000_000L && Bands.step(387_000_000L, -1_000_000) == 348_000_000L
+                && Bands.step(928_000_000L, 1_000_000) == 928_000_000L && Bands.step(300_000_000L, -25_000) == 300_000_000L,
+                "steps stop at an edge and then jump the gap");
+        check(Bands.mhz(433_920_000L).equals("433.920") && Bands.mhz(868_300_000L).equals("868.300"), "MHz text");
+
         // the projection for the picture that turns
         double[][] sym = { { 2, 1, 0 }, { 1, 2, 0 }, { 0, 0, 5 } }, vec = new double[3][3];
         double[] ev = Projection.jacobi(sym, vec);

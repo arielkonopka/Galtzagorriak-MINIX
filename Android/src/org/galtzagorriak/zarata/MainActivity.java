@@ -8,11 +8,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.text.InputType;
 import android.view.View;
 import android.widget.Button;
 import android.widget.CheckBox;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -25,6 +23,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import org.galtzagorriak.zarata.core.Analysis;
+import org.galtzagorriak.zarata.core.Bands;
 import org.galtzagorriak.zarata.core.PageBitmap;
 import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
@@ -57,7 +56,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private int intervalMs;
     private long freqHz;
     private Button connect, start, stop, sendA, sendR, save;
-    private EditText freq;
+    private FreqView freq;
+    private TextView freqText;
     private CheckBox useMi;
     private PicView picA, picR;
 
@@ -76,14 +76,30 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         connect = button(row, "Connect", v -> { if (connected) ble.disconnect(); else connectWithPermissions(); });
         button(row, "Open .zrs", v -> openFile());
 
+        // The frequency: only what the Flipper's radio can listen on can be chosen (the user,
+        // 2026-12-15: nobody remembers the ranges, so no field to type a number into).
         row = row(col);
-        freq = new EditText(this);
-        freq.setText("433.92");
-        freq.setHint("MHz");
-        freq.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
-        row.addView(freq, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        freqText = new TextView(this);
+        freqText.setTextSize(26);
+        row.addView(freqText, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         start = button(row, "Start", v -> startStream());
         stop = button(row, "Stop", v -> stopStream());
+        freq = new FreqView(this);
+        freq.onChange(() -> freqText.setText(Bands.mhz(freq.hz()) + " MHz"));
+        col.addView(freq);
+        row = row(col);
+        long[] moves = { -1_000_000, -25_000, 25_000, 1_000_000 };
+        String[] names = { "\u2212 1 MHz", "\u2212 25 kHz", "+ 25 kHz", "+ 1 MHz" };
+        for (int i = 0; i < moves.length; i++) {
+            final long d = moves[i];
+            even(button(row, names[i], v -> freq.set(Bands.step(freq.hz(), d))));
+        }
+        row = row(col);
+        for (long preset : new long[] { 315_000_000L, 433_920_000L, 868_300_000L, 915_000_000L }) {
+            final long f = preset;
+            even(button(row, Bands.mhz(f).replaceAll("0+$", "").replaceAll("\\.$", ""), v -> freq.set(f)));
+        }
+        freq.set(433_920_000L);
 
         row = row(col);
         tReadings = tile(row, "Readings");
@@ -188,6 +204,12 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         return r;
     }
 
+    /** A button that takes an equal share of its row. */
+    private void even(Button b) {
+        b.setPadding(0, b.getPaddingTop(), 0, b.getPaddingBottom());
+        b.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+    }
+
     private Button button(LinearLayout parent, String label, View.OnClickListener click) {
         Button b = new Button(this);
         b.setText(label);
@@ -242,18 +264,15 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     }
 
     private void startStream() {
-        double mhz;
-        try { mhz = Double.parseDouble(freq.getText().toString().replace(',', '.')); }
-        catch (NumberFormatException e) { status.setText("The frequency is not a number"); return; }
-        if (!(mhz >= 1 && mhz <= 4000)) { status.setText("The frequency is out of range"); return; }
+        final long hz = freq.hz();
         asm = new StreamAssembler();
         fileLog = null;
         analysed = 0;
         intervalMs = 0;
-        freqHz = Math.round(mhz * 1e6);
+        freqHz = hz;
         final int gen = ++generation;
         clearPictures();
-        ble.writeControl(Proto.start(Math.round(mhz * 1e6)));
+        ble.writeControl(Proto.start(hz));
         status.setText("Started, waiting for the first frame...");
         refresh();
         // There is no answer to a start: nothing for 2.5 s means the Flipper refused it.

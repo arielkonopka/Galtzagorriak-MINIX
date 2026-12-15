@@ -27,7 +27,9 @@ done (it needs at least 200 readings).
 1. On the Flipper open Zarata and its phone link (the BLE side needs the radio hookup).
 2. In the app press **Connect**. It looks for the Zarata service, so the device's name does not
    matter. The status line shows `Connected (MTU 247)`.
-3. Type a frequency in MHz and press **Start**. If nothing arrives within 2.5 s the Flipper refused
+3. Choose the frequency: drag the marker along the three bars (the ranges the Flipper's radio can
+   listen on, 300-348, 387-464 and 779-928 MHz; nothing between them can be chosen), step with the
+   buttons under it, or take one of the four usual frequencies. Press **Start**. If nothing arrives within 2.5 s the Flipper refused
    the start (band not allowed, no radio, or no card).
 4. The readings counter climbs; tau (the delay) and m (the dimension) refresh every 300 readings.
    The check box chooses mutual information or autocorrelation for tau.
