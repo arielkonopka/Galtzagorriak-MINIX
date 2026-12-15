@@ -167,6 +167,68 @@ static void life(void)
 	CHECK(i > 200 && i < 600);		/* about a quarter of 1536 */
 }
 
+/* z -> z^2 + c in double precision: the reference for the zoom test */
+static int dbl_iter(double cr, double ci, int maxit)
+{
+	double zr = 0, zi = 0, t;
+	int n;
+
+	for (n = 0; n < maxit; n++) {
+		if (zr * zr + zi * zi > 4.0) break;
+		t = zr * zr - zi * zi + cr;
+		zi = 2 * zr * zi + ci;
+		zr = t;
+	}
+	return n;
+}
+
+/* The deepest zoom Kaosa offers still draws the right picture.  Q4.28 is
+ * not exact there: on 2000 random maps a user reaches at x16384 a median
+ * of 30 of the 3072 pixels get another grey level than in double precision,
+ * 36 on average, 154 at worst, three in four of them one level off (see
+ * chaoscore.h).  Here eight maps that cross the set's edge (black and at
+ * least 4 grey levels): seven a user reaches by zooming in on the edge, 23
+ * to 80 pixels each, and the hardest point found, -0.356135+0.644915i, 163.
+ * Together 462 of 24576.  Lost precision shows: x65536 gives 943, x262144
+ * 1602, a pixel half as wide 666, an fr_iter one bit less precise 671; the
+ * limit is 560.  ZOOM_DIFFS=1 prints each map's count. */
+static void zoom_depth(void)
+{
+	static const double pts[8][2] = { {-0.356135, 0.644915},
+		{-1.179534, -0.246643}, {-0.935017, -0.247713},
+		{-0.980166, 0.280283}, {-0.210248, -0.692694},
+		{-1.119138, 0.263248}, {-0.037127, -0.802686},
+		{-0.008766, -0.740879} };
+	int z = FR_ZOOMS - 1, m = FR_ZMAXIT(z), p, x, y, a, b, n, sum = 0;
+	int diff, lev[17];
+	int32_t step = FR_STEP(z), mx, my, cr, ci;
+
+	CHECK(FR_STEP(0) == 3 * (FR_ONE / 64));
+	for (p = 0; p < 8; p++) {
+		mx = (int32_t) (pts[p][0] * FR_ONE);
+		my = (int32_t) (pts[p][1] * FR_ONE);
+		memset(lev, 0, sizeof lev);
+		diff = 0;
+		for (y = 0; y < FR_H; y++)
+			for (x = 0; x < FR_W; x++) {
+				cr = mx + (x - FR_W / 2) * step;
+				ci = my + (y - FR_H / 2) * step;
+				a = fr_level(fr_iter(0, 0, cr, ci, m), m);
+				b = fr_level(dbl_iter((double) cr / FR_ONE,
+						      (double) ci / FR_ONE, m), m);
+				lev[b]++;
+				if (a != b) diff++;
+			}
+		for (n = 0, b = 0; b < 16; b++) if (lev[b]) n++;
+		CHECK(lev[16] > 0 && n >= 4);		/* it crosses the edge */
+		if (getenv("ZOOM_DIFFS"))
+			printf("%+f%+fi x%ld: %d pixels differ, %d grey levels, %d black\n",
+			       pts[p][0], pts[p][1], 1L << (2 * z), diff, n, lev[16]);
+		sum += diff;
+	}
+	CHECK(sum < 560);
+}
+
 static void fractal(void)
 {
 	int lev, n, x, y, s, row, col, in = 0, out = 0;
@@ -227,6 +289,7 @@ static void fractal(void)
 			putchar('\n');
 		}
 	}
+	zoom_depth();
 }
 
 /* #675: the Hilbert curve visits each pixel of the square once, a step
