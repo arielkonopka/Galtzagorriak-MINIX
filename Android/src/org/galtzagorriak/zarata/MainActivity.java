@@ -28,6 +28,7 @@ import org.galtzagorriak.zarata.core.PageBitmap;
 import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
 import org.galtzagorriak.zarata.core.StreamAssembler;
+import org.galtzagorriak.zarata.core.FileLink;
 import org.galtzagorriak.zarata.core.ZarataGatt;
 import org.galtzagorriak.zarata.core.Zrs1;
 
@@ -56,6 +57,10 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private TextView shellOut;
     private android.widget.EditText shellIn;
     private final StringBuilder shellText = new StringBuilder();
+    private LinearLayout fileList;
+    private TextView filePath, fileNote;
+    private String fileDir = "/home/flipper/zarata", fileName;
+    private FileLink fileJob;
     private LinearLayout tabs;
     private android.widget.FrameLayout pages;
     private Orbit3DView orbit;
@@ -198,7 +203,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         }
         shellOut = new TextView(this);
         shellOut.setTypeface(android.graphics.Typeface.MONOSPACE);
-        shellOut.setTextSize(12);
+        shellOut.setTextSize(9);
         shellOut.setTextIsSelectable(true);
         shellOut.setBackgroundColor(0xFF101010);
         shellOut.setTextColor(0xFFE0E0E0);
@@ -219,6 +224,21 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         button(row, "^C", v -> { if (connected) ble.writeLink(ZarataGatt.CH_SHELL, new byte[] { 3 }); });
         col.addView(shellOut, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // The files: a directory of the Flipper, a tap fetches a file; a log (.zrs) is opened in the analysis.
+        col = page("Files", pad);
+        text(col, "Files on the Flipper, as Zarata's user there may read them. The first request waits for OK on the Flipper.");
+        row = row(col);
+        even(button(row, "Up", v -> fileList(FileLink.parent(fileDir))));
+        even(button(row, "Refresh", v -> fileList(fileDir)));
+        even(button(row, "Recordings", v -> fileList("/home/flipper/zarata")));
+        even(button(row, "/", v -> fileList("/")));
+        filePath = text(col, fileDir);
+        filePath.setTypeface(android.graphics.Typeface.MONOSPACE);
+        fileNote = text(col, "Tap Refresh to list.");
+        fileList = new LinearLayout(this);
+        fileList.setOrientation(LinearLayout.VERTICAL);
+        col.addView(fileList);
 
         setContentView(top);
         choose(0);
@@ -401,8 +421,82 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         shellOut.setText(shellText);
     }
 
+    // --- the Flipper's files ---
+
+    private boolean fileAsk(byte[] request, FileLink job, String note) {
+        if (!connected) { fileNote.setText("Not connected."); return false; }
+        if (!ble.hasShell()) { fileNote.setText("This Flipper has no phone link."); return false; }
+        if (request == null) { fileNote.setText("The path is too long for a request."); return false; }
+        fileJob = job;
+        fileNote.setText(note);
+        ble.writeLink(ZarataGatt.CH_FILES, request);
+        return true;
+    }
+
+    private void fileList(String dir) {
+        if (fileAsk(FileLink.request(true, dir), FileLink.listing(), "Listing… (press OK on the Flipper if it asks)")) {
+            fileDir = dir;
+            filePath.setText(dir);
+            fileList.removeAllViews();
+        }
+    }
+
+    private void fileFetch(String name) {
+        if (fileAsk(FileLink.request(false, FileLink.join(fileDir, name)), FileLink.fetching(), "Fetching " + name + "…"))
+            fileName = name;
+    }
+
+    private void fileRecord(byte[] r) {
+        FileLink job = fileJob;
+        if (job == null) return;
+        int what = job.feed(r);
+        if (what == FileLink.MORE) {
+            if (job.size > 0 && r.length > 0 && r[0] == 'D' && job.data.size() / 1024 != (job.data.size() - r.length + 1) / 1024)
+                fileNote.setText("Fetching " + fileName + ": " + job.data.size() + " of " + job.size + " bytes");
+            return;
+        }
+        fileJob = null;
+        if (what == FileLink.FAILED) { fileNote.setText("The Flipper says: " + FileLink.why(job.status) + "."); return; }
+        if (what == FileLink.LISTED) {
+            java.util.Collections.sort(job.entries, (a, b) -> a.dir != b.dir ? (a.dir ? -1 : 1) : a.name.compareTo(b.name));
+            for (FileLink.Entry e : job.entries) {
+                Button b = button(fileList, e.dir ? e.name + "/" : e.name + "   " + e.size + " B",
+                        v -> { if (e.dir) fileList(FileLink.join(fileDir, e.name)); else fileFetch(e.name); });
+                b.setBackground(null);
+                b.setAllCaps(false);
+                b.setTypeface(android.graphics.Typeface.MONOSPACE);
+                b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+            }
+            fileNote.setText(job.entries.isEmpty() ? "An empty directory." : job.entries.size() + " entries. Tap a file to fetch it.");
+            return;
+        }
+        byte[] got = job.data.toByteArray();
+        File dir = new File(getExternalFilesDir(null), "flipper");
+        File f = new File(dir, new File(fileName).getName());
+        try {
+            dir.mkdirs();
+            try (FileOutputStream out = new FileOutputStream(f)) { out.write(got); }
+        } catch (Exception e) {
+            fileNote.setText("Cannot save: " + e.getMessage());
+            return;
+        }
+        if (Zrs1.parse(got) != null) {
+            fileNote.setText("Fetched " + fileName + " (" + got.length + " bytes): opened in the analysis.");
+            load(Uri.fromFile(f));
+            choose(0);
+            return;
+        }
+        // not a log: show the start of it when it reads as text
+        int n = Math.min(got.length, 2000), odd = 0;
+        for (int i = 0; i < n; i++) if ((got[i] & 0xFF) < 9 || (got[i] & 0xFF) == 127) odd++;
+        fileNote.setText("Fetched " + fileName + " (" + got.length + " bytes), kept as " + f.getAbsolutePath()
+                + (odd == 0 && n > 0 ? "\n\n" + new String(got, 0, n, java.nio.charset.StandardCharsets.UTF_8)
+                        + (n < got.length ? "\n…" : "") : ""));
+    }
+
     @Override public void onLink(int channel, byte[] bytes) {
         ui.post(() -> {
+            if (channel == ZarataGatt.CH_FILES) fileRecord(bytes);
             if (channel == ZarataGatt.CH_SHELL) shellPrint(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1));
         });
     }

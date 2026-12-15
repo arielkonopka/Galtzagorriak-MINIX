@@ -247,6 +247,29 @@ public final class CoreTest {
         check(Analysis.ticks(3, 3, 5).length == 1, "no range, one tick");
         check(Analysis.label(-70).equals("-70") && Analysis.label(0.25).equals("0.25") && Analysis.label(0.30000000000000004).equals("0.3"), "labels");
 
+        // the files channel
+        check(Arrays.equals(new byte[] { 'L', '/', 'e', 't', 'c' }, FileLink.request(true, "/etc")), "a list request");
+        check(FileLink.request(false, "/" + new String(new char[FileLink.MAX_PATH])) == null, "a path too long for a request");
+        check(FileLink.request(false, "/" + new String(new char[FileLink.MAX_PATH - 1]).replace('\0', 'a')).length == ZarataGatt.SHOW_CHUNK - 1, "the longest request fits a value");
+        FileLink fl = FileLink.listing();
+        check(fl.feed(new byte[] { 'E', 'd', 0, 0, 0, 0, 'b', 'i', 'n' }) == FileLink.MORE
+                && fl.feed(new byte[] { 'E', 'f', 0x34, 0x12, 0, 0, 'r', 'c' }) == FileLink.MORE
+                && fl.feed(new byte[] { 'Z', 0 }) == FileLink.LISTED, "a listing ends at Z");
+        check(fl.entries.size() == 2 && fl.entries.get(0).dir && fl.entries.get(0).name.equals("bin")
+                && !fl.entries.get(1).dir && fl.entries.get(1).size == 0x1234 && fl.entries.get(1).name.equals("rc"), "its entries");
+        fl = FileLink.fetching();
+        check(fl.feed(new byte[] { 'I', 5, 0, 0, 0 }) == FileLink.MORE && fl.feed(new byte[] { 'D', 1, 2, 3 }) == FileLink.MORE
+                && fl.feed(new byte[] { 'D', 4, 5 }) == FileLink.MORE && fl.feed(new byte[] { 'Z', 0 }) == FileLink.FETCHED
+                && Arrays.equals(new byte[] { 1, 2, 3, 4, 5 }, fl.data.toByteArray()), "a file arrives whole");
+        fl = FileLink.fetching();
+        fl.feed(new byte[] { 'I', 5, 0, 0, 0 });
+        fl.feed(new byte[] { 'D', 1, 2, 3 });
+        check(fl.feed(new byte[] { 'Z', 0 }) == FileLink.FAILED && fl.status == -1, "a file that came short fails");
+        fl = FileLink.listing();
+        check(fl.feed(new byte[] { 'Z', 13 }) == FileLink.FAILED && fl.status == 13, "a refusal");
+        check(FileLink.parent("/home/flipper").equals("/home") && FileLink.parent("/home").equals("/") && FileLink.parent("/").equals("/")
+                && FileLink.join("/", "etc").equals("/etc") && FileLink.join("/etc", "rc").equals("/etc/rc"), "paths");
+
         System.out.println("zarata android core: " + checks + " checks, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }

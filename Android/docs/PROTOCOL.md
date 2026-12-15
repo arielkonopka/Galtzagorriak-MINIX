@@ -63,6 +63,22 @@ Page layout: 8 pages of 128 bytes, column `c` of page `p` is byte `128 p + c`, b
 of its page (`PageBitmap`). The app sends `00`, the eight or more `02` chunks (chunk size
 `MTU - 6`, at most 241), `03` and `04`, in that order (`ZarataShow.picture`).
 
+## The phone link (shell, files)
+
+A second service, `8d2adc83-db03-4221-a862-ae8a2263dc20`: OUT
+`24816161-1ab7-4589-818a-fed795c2fa1c` (notify) and IN `665a7ef4-22c2-4b7a-b0b0-198494e8e2a1`
+(write with response; the Flipper takes it on an encrypted link only). A value is a channel byte
+and up to 63 bytes (`ZarataBle.writeLink` cuts longer input into such values).
+
+- Channel 4, the shell: bytes for `/bin/sh` and bytes from it. The one-byte value `03` interrupts.
+- Channel 5, the files (`FileLink`): the phone sends `L` path, `G` path or `X`; the Flipper
+  answers `E` kind (`d`/`f`), size u32 LE, name for each entry of a directory, or `I` size u32 LE
+  and `D` bytes for a file, and ends with `Z` status (0 or the Flipper's errno; 13 also for a
+  refusal on its screen). A path is at most 62 bytes: a request is one value. A file whose bytes
+  do not add up to the size it named is reported as failed, since a notification can be lost.
+
+Checked against the bench Flipper: the shell, and a directory listing.
+
 ## Not yet checked against a real device
 
 Everything above is taken from the Flipper thread's description and host tests on both sides; no

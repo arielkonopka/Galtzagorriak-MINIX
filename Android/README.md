@@ -13,7 +13,7 @@ at build time. It shares nothing with the firmware in `src/` and `flipper/`.
 
 | Path | What |
 | --- | --- |
-| `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence; `Chaos`: largest Lyapunov exponent, correlation dimension; `Projection`: an embedding of 3 or more dimensions on three axes, principal axes above 3; `Pecuzal`: the PECUZAL embedding with uneven delays; `Bands`: the ranges the radio can listen on) and the drawing (`Render`). Host-tested. |
+| `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the files channel (`FileLink`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence; `Chaos`: largest Lyapunov exponent, correlation dimension; `Projection`: an embedding of 3 or more dimensions on three axes, principal axes above 3; `Pecuzal`: the PECUZAL embedding with uneven delays; `Bands`: the ranges the radio can listen on) and the drawing (`Render`). Host-tested. |
 | `src/org/galtzagorriak/zarata/` | The app: the BLE client (`ZarataBle`), the screen (`MainActivity`), the charts (`ChartView`: signal over time, delay portrait, recurrence plot, the delay curve, false neighbours by dimension), the orbit in 3 to 6 dimensions that turns under the finger (`Orbit3DView`), the preview of the Flipper's 128x64 picture (`PicView`). |
 | `test/` | `CoreTest`, the host tests of the core (a `main`, no test library). |
 | `docs/PROTOCOL.md` | The BLE protocol as the app uses it. |
@@ -38,11 +38,11 @@ build cannot be installed over an earlier one). `DEBUG=1 Android/build.sh` makes
 - Tested (host, JVM): the protocol bytes, the stream reassembly with reordering, duplicates and
   holes, the log's "no reading" bytes, the page layout, and the analysis on a noisy sine (delay,
   dimension 2, recurrence).
-- Built, not run: the app builds without warnings, but it has not run on a phone yet, and no phone
-  has talked to a Flipper (the Flipper's BLE side of Zarata does not exist yet). The device tests
-  are listed in `docs/manual/android.md`.
-- Not done: PECUZAL (the delay and dimension come from mutual information and false nearest
-  neighbours for now), a foreground service for long recordings, sharing a log from the app.
+- On a phone (Android 16) with the bench Flipper: connect, start, the live stream with its
+  analysis, a picture sent to the Flipper, the Shell tab (`uname -a`, `ls -l /`) and a directory
+  listing in the Files tab. Two-finger gestures of the 3-D view were not driven by a test.
+- Not done: a foreground service for long recordings, sharing a log from the app, writing files
+  to the Flipper.
 - The mutual-information delay is the first minimum of a smoothed estimate. A pure sine has a flat
   floor there; real RSSI noise gives a clearer minimum. The autocorrelation choice is there for
   comparison.

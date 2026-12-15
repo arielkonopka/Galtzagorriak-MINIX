@@ -45,6 +45,23 @@ done (it needs at least 200 readings).
    writes the log (ZRS1) to the app's folder.
 6. **Stop** ends the recording.
 
+## The tabs
+
+The top of the screen (the status line, **Connect**, **Open .zrs**, **Save .zrs**) stays; under
+it are tabs, one for each subject. **Radio**, **Phase space**, **Measures** and **Flipper's
+screen** are the radio noise's (the steps above). Two more work with any Flipper that has Zarata
+open on one of its menus:
+
+- **Shell**: a shell on the Flipper. Type a command and press **Send**, or tap one of the ready
+  ones (`uname -a`, `ls -l /`, `free`, `date`). The first one makes the Flipper ask "The phone
+  asks for a shell"; press **OK** there. The shell does not echo, so the app shows what you sent.
+  **^C** interrupts a running command. **Back** on the Flipper ends the shell.
+- **Files**: the Flipper's directories. **Refresh** lists, a tap on a directory enters it, **Up**
+  leaves it, **Recordings** goes to `/home/flipper/zarata`. The first request waits for **OK** on
+  the Flipper. A tap on a file fetches it into the app's folder (`flipper/`): a Zarata log
+  (`.zrs`) is opened in the analysis at once, the start of a text file is shown under the list.
+  A log of 19 KB takes some tens of seconds. Nothing on the Flipper can be changed from here.
+
 ## Device tests (not done yet)
 
 | What | OK looks like |
