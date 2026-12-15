@@ -39,6 +39,7 @@
 #include <sys/times.h>
 #include <sys/wait.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -305,6 +306,7 @@ static void link_open(void)
 {
 	struct stat st;
 
+	if (dn >= 0) return;		/* kept from the menu */
 	if (stat(LINK_DN, &st) < 0 || !S_ISFIFO(st.st_mode)) return;
 	dn = open(LINK_DN, O_RDONLY | O_NONBLOCK);
 	up = open(LINK_UP, O_WRONLY | O_NONBLOCK);	/* ENXIO: nobody reads */
@@ -456,9 +458,7 @@ static void portrait(unsigned long hz)
 	}
 	zg_end(&zg);
 	rec_close(cur_hz);
-	if (up >= 0) close(up);
-	if (dn >= 0) close(dn);
-	up = dn = -1;
+	/* the link stays open: the menus listen for the phone's start */
 	(void) write(sg, "0", 1);		/* the radio sleeps */
 }
 
@@ -604,6 +604,52 @@ static void survey(unsigned long hz, unsigned period)
 	if (rec >= 0) { close(rec); rec = -1; }
 }
 
+/* A key for a menu, or KEY_PHONE when the phone asked for a start or sent
+ * a picture (the user, 2026-12-15: with a phone there the app goes to the
+ * live screen by itself; Start on the phone did nothing unless that screen
+ * was open already).  What the bridge sends before that is read and
+ * dropped, but for the last state: portrait() finds the state and the
+ * phone's records in the buffer and acts on them. */
+#define KEY_PHONE	(-2)
+
+static int menu_key(void)
+{
+	unsigned char st[5];
+	unsigned used, len;
+	int k, n;
+
+	st[0] = ZG_CH_STATE; st[1] = 3;		/* it writes: it is there */
+	st[2] = 1; st[3] = ZG_MTU_MIN; st[4] = 0;
+	for (;;) {
+		if ((k = gui_key_nowait()) != 0) return k;
+		link_open();
+		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
+			llen += (unsigned) n;
+			for (used = 0; llen - used >= 2; used += 2 + len) {
+				len = lbuf[used + 1];
+				if (llen - used < 2 + len) break;
+				if (lbuf[used] == ZG_CH_STATE && len == 3)
+					memcpy(st, lbuf + used, 5);
+				else if (lbuf[used] == ZG_CH_SHOW
+					 || (lbuf[used] == ZG_CH_CONTROL && len == 5
+					     && lbuf[used + 2] == 0x01)) {
+					/* the state, then all from this record on */
+					llen -= used;
+					if (llen > sizeof lbuf - 5) llen = sizeof lbuf - 5;
+					memmove(lbuf + 5, lbuf + used, llen);
+					memcpy(lbuf, st, 5);
+					llen += 5;
+					return KEY_PHONE;
+				}
+			}
+			llen -= used;
+			memmove(lbuf, lbuf + used, llen);
+			if (llen == sizeof lbuf) llen = 0;	/* no record of ours */
+		}
+		(void) poll((struct pollfd *) 0, 0, 100);
+	}
+}
+
 static int choose_mode(int sel)
 {
 	int i, y, k;
@@ -620,7 +666,8 @@ static int choose_mode(int sel)
 		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
 		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
 		gui_flush();
-		k = gui_key();
+		k = menu_key();
+		if (k == KEY_PHONE) return KEY_PHONE;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
 		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
@@ -644,7 +691,8 @@ static int choose(int sel)
 		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
 		gui_text(1, HINT_Y, "^/v Pick  OK Listen  Back Quit", 0);
 		gui_flush();
-		k = gui_key();
+		k = menu_key();
+		if (k == KEY_PHONE) return KEY_PHONE;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + NFREQ - 1) % NFREQ;
 		if (k == KEY_DOWN) sel = (sel + 1) % NFREQ;
@@ -697,9 +745,17 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	bridge(1);
-	while ((sel = choose(sel)) >= 0) {
-		int m = choose_mode(0);
+	for (;;) {
+		int m, was = sel;
 
+		if ((sel = choose(sel)) == -1) break;
+		if (sel == KEY_PHONE) {		/* it names the frequency itself */
+			sel = was;
+			portrait(freqs[sel].hz);
+			continue;
+		}
+		m = choose_mode(0);
+		if (m == KEY_PHONE) m = 0;
 		if (m < 0) continue;
 		if (modes[m].period == 0) portrait(freqs[sel].hz);
 		else survey(freqs[sel].hz, modes[m].period);
