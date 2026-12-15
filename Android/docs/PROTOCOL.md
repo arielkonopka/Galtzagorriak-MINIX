@@ -3,7 +3,7 @@
 The canonical description is the Flipper side's manual page, `docs/manual/zarata.md` (branch
 `claude/project-thread-3oplgv` until it is merged), and its headers `src/lib/zarata/zaratagatt.h`
 and `zaratacore.h`. This page records what the Android code assumes, and where in the code.
-If the two ever differ, the Flipper side wins; fix `core/.../Protocol.kt` and `Zrs1.kt`.
+If the two ever differ, the Flipper side wins; fix `Proto.java`, `ZarataGatt.java` and `Zrs1.java` in `src/org/galtzagorriak/zarata/core/`.
 
 ## Service
 

@@ -1,48 +1,48 @@
 # Galtzagorriak for Android
 
 A companion app for Galtzagorriak MINIX on the Flipper Zero. First feature: a phone-side partner
-for the **Zarata** radio gadget. The Flipper streams RSSI readings over Bluetooth LE; the phone,
-with no RAM limits, finds the delay and the embedding dimension, draws the attractor and a
-recurrence plot, and sends a ready 128x64 picture back for the Flipper to show.
+for the **Zarata** radio gadget. The Flipper records RSSI readings; the phone, with no RAM limits,
+finds the delay and the embedding dimension, draws the attractor and a recurrence plot, and sends
+a ready 128x64 picture back for the Flipper to show. The log comes live over Bluetooth LE, or as a
+`.zrs` file copied from the Flipper's card.
 
-This folder is a separate Gradle build. It shares nothing with the firmware in `src/` and
-`flipper/`.
+The app is plain Java on the Android SDK: no Gradle, no Kotlin, no libraries, nothing downloaded
+at build time. It shares nothing with the firmware in `src/` and `flipper/`.
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `core/` | Pure Kotlin/JVM, no Android: the protocol (`Protocol.kt`), ZRS1 log reassembly (`Zrs1.kt`), the 128x64 page bitmap (`PageBitmap.kt`), the analysis (`PhaseSpace.kt`: mutual information, autocorrelation, false nearest neighbours, recurrence) and the renderer (`Render.kt`). Host-tested. |
-| `app/` | The Android app (Jetpack Compose): BLE client (`ZarataBle.kt`), state (`MainViewModel.kt`), screen (`MainActivity.kt`). |
+| `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence) and the drawing (`Render`). Host-tested. |
+| `src/org/galtzagorriak/zarata/` | The app: the BLE client (`ZarataBle`), the screen (`MainActivity`), the picture preview (`PicView`). |
+| `test/` | `CoreTest`, the host tests of the core (a `main`, no test library). |
 | `docs/PROTOCOL.md` | The BLE protocol as the app uses it. |
 
 ## Build and test
 
-`core` needs only a JDK (17 or newer) and Gradle 8.x:
+The tests need only a JDK (17 or newer):
 
-    cd Android
-    gradle :core:test
+    Android/test.sh
 
-The app needs the Android SDK, so it is only included when `ANDROID_HOME` is set (or with
-`-PwithApp`). With Android Studio, open this folder; or
+The app also needs the Android SDK with platform `android-35` and build-tools `35.0.0`, in
+`ANDROID_HOME` or `~/Android/Sdk`:
 
-    export ANDROID_HOME=~/Android/Sdk
-    cd Android
-    gradle :app:assembleDebug     # app/build/outputs/apk/debug/app-debug.apk
+    Android/build.sh          # build/zarata.apk
 
-Then enable USB debugging on the phone and `adb install` the APK. Android 8 or newer, Bluetooth
-LE. No Gradle wrapper is committed (a binary jar); use Gradle 8.x, or run `gradle wrapper` once.
+The first run makes a signing key in `Android/signing/` (never committed; keep it, or a later
+build cannot be installed over an earlier one). Then enable USB debugging on the phone and
+`adb install Android/build/zarata.apk`. Android 12 or newer.
 
 ## What is tested, what is not
 
 - Tested (host, JVM): the protocol bytes, the stream reassembly with reordering, duplicates and
-  holes, the page layout, and the analysis on a noisy sine (delay, dimension 2, recurrence).
-- **Not built, not run:** the `app/` module (no Android SDK in the cloud session that wrote it) and
-  the BLE connection to a real Flipper. Expect small compile fixes on the first build. The device
-  tests are listed in `docs/manual/android.md`.
+  holes, the log's "no reading" bytes, the page layout, and the analysis on a noisy sine (delay,
+  dimension 2, recurrence).
+- Built, not run: the app builds without warnings, but it has not run on a phone yet, and no phone
+  has talked to a Flipper (the Flipper's BLE side of Zarata does not exist yet). The device tests
+  are listed in `docs/manual/android.md`.
 - Not done: PECUZAL (the delay and dimension come from mutual information and false nearest
-  neighbours for now), a SHOW preview of what the Flipper really draws, saving and sharing from the
-  UI beyond a plain `.zrs` file, a foreground service for long recordings.
+  neighbours for now), a foreground service for long recordings, sharing a log from the app.
 - The mutual-information delay is the first minimum of a smoothed estimate. A pure sine has a flat
-  floor there; real RSSI noise gives a clearer minimum. The autocorrelation switch is there for
+  floor there; real RSSI noise gives a clearer minimum. The autocorrelation choice is there for
   comparison.

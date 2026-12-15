@@ -1,5 +1,5 @@
-# Host tests of the Android companion app's pure-Kotlin core (Android/core).
-# The Android application module needs the Android SDK and is not built here.
+# Host tests of the Android companion app's pure-Java core (Android/test.sh).
+# The app itself needs the Android SDK and is not built here.
 name: android-core
 
 on:
@@ -12,16 +12,12 @@ permissions:
 jobs:
   core:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.14.3'
       - name: Test core
-        working-directory: Android
-        run: gradle :core:test --console=plain
+        run: Android/test.sh

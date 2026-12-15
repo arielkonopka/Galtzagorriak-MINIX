@@ -1,0 +1,128 @@
+package org.galtzagorriak.zarata.core;
+
+import java.util.Arrays;
+import java.util.List;
+import java.util.Random;
+
+/** Host tests of the core, run by Android/test.sh with plain java (no test library). */
+public final class CoreTest {
+    private static int checks, failed;
+
+    private static void check(boolean ok, String what) {
+        checks++;
+        if (!ok) { failed++; System.out.println("FAIL " + what); }
+    }
+
+    private static byte[] cat(byte[]... parts) {
+        int n = 0;
+        for (byte[] p : parts) n += p.length;
+        byte[] out = new byte[n];
+        n = 0;
+        for (byte[] p : parts) { System.arraycopy(p, 0, out, n, p.length); n += p.length; }
+        return out;
+    }
+
+    private static byte[] u32(long v) {
+        return new byte[] { (byte) v, (byte) (v >> 8), (byte) (v >> 16), (byte) (v >> 24) };
+    }
+
+    private static byte[] header() {
+        return cat(new byte[] { 'Z', 'R', 'S', '1' }, u32(433_920_000), new byte[] { 33, 0, 0, 0 }, u32(1_700_000_000));
+    }
+
+    private static byte[] frame(int off, byte[] log, int from, int to) {
+        return cat(u32(off), Arrays.copyOfRange(log, from, to));
+    }
+
+    public static void main(String[] args) {
+        // the header
+        Zrs1 h = Zrs1.parse(header());
+        check(h != null && h.freqHz == 433_920_000 && h.intervalMs == 33 && h.startUnix == 1_700_000_000, "header parses");
+        check(Zrs1.parse(new byte[16]) == null, "no magic, no header");
+        check(Zrs1.parse(new byte[] { 'Z', 'R', 'S', '1' }) == null, "short header");
+
+        // the assembler: frames out of order, twice, with a hole
+        byte[] data = new byte[40];
+        for (int i = 0; i < 40; i++) data[i] = (byte) (-60 - i % 5);
+        byte[] log = cat(header(), data);
+        StreamAssembler a = new StreamAssembler();
+        check(a.feed(frame(0, log, 0, 20)), "frame 0");
+        check(a.feed(frame(36, log, 36, 56)), "frame 36 (20..35 skipped)");
+        check(a.firstGap() == 20 && !a.complete() && a.size() == 56, "the hole is seen");
+        check(a.header() != null, "the header is there");
+        check(a.readings().length == 4, "readings stop at the hole");
+        check(a.feed(frame(20, log, 20, 36)) && a.feed(frame(20, log, 20, 36)), "the hole filled, and a duplicate");
+        check(a.complete() && Arrays.equals(log, a.toFileBytes()), "the log is whole");
+        check(a.readings().length == 40 && a.readings()[39] == -64.0, "40 readings");
+        check(!a.feed(new byte[] { 1, 2 }), "a short frame is refused");
+        check(!a.feed(cat(u32(StreamAssembler.MAX_LOG), new byte[] { 1 })), "an offset past the limit is refused");
+        StreamAssembler nohdr = new StreamAssembler();
+        nohdr.feed(frame(8, log, 8, 30));
+        check(nohdr.header() == null && nohdr.readings().length == 0, "no header before its bytes came");
+        // a big frame far away grows the buffer
+        StreamAssembler far = new StreamAssembler();
+        check(far.feed(cat(u32(10000), new byte[200])) && far.size() == 10200 && far.firstGap() == 0, "far frame");
+
+        // "no reading" bytes
+        byte[] gaps = cat(header(), new byte[] { -128, -50, -128, -70 });
+        check(Arrays.equals(new double[] { -50, -50, -50, -70 }, Zrs1.readings(gaps, gaps.length)), "missing readings filled");
+        byte[] none = cat(header(), new byte[] { -128, -128 });
+        check(Zrs1.readings(none, none.length).length == 0, "no valid reading");
+        check(Zrs1.readings(header(), 16).length == 0, "header only");
+
+        // CONTROL and SHOW bytes
+        check(Arrays.equals(new byte[] { 1, 0x00, 0x2F, 0x2F, 0x19 }, Proto.start(0x192F2F00L)), "start");
+        check(Arrays.equals(new byte[] { 3, 0x10, 0x01, 0, 0 }, Proto.resume(0x110)), "resume");
+        check(Arrays.equals(new byte[] { 2 }, Proto.stop()), "stop");
+        byte[] page = new byte[1024];
+        for (int i = 0; i < 1024; i++) page[i] = (byte) i;
+        List<byte[]> w = Proto.bitmap(page, 128);
+        check(w.size() == 8 && w.get(3)[0] == 2 && w.get(1)[1] == (byte) 0x80 && w.get(1)[2] == 0 && w.get(7).length == 131, "bitmap chunks");
+        check(w.get(2)[1] == 0 && w.get(2)[2] == 1 && w.get(2)[3] == 0, "offset 256 little-endian");
+        List<byte[]> odd = Proto.bitmap(page, 241);
+        check(odd.size() == 5 && odd.get(4).length == 3 + 1024 - 4 * 241, "bitmap chunks at MTU 247");
+        check(Proto.hint("hi!!").length == 5 && Proto.hint("xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx").length == 21, "hint length");
+        check(Proto.hint("aąb")[2] == '?', "hint: non-ASCII");
+        List<byte[]> pts = Proto.points(new int[] { 1, 2, 3, 4, 200, 1 }, 100);
+        check(pts.size() == 1 && Arrays.equals(new byte[] { 1, 1, 2, 3, 4 }, pts.get(0)), "points, one outside dropped");
+        check(Proto.points(new int[] { 1, 1, 2, 2, 3, 3 }, 2).size() == 2, "points split");
+        check(Proto.picture(page, "t", 128).size() == 11 && Proto.picture(page, null, 128).size() == 10, "picture frames");
+
+        // the page layout: bit 0 is the top pixel
+        PageBitmap b = new PageBitmap();
+        b.set(5, 0); b.set(5, 9); b.set(-1, 0); b.set(128, 0); b.set(0, 64);
+        check(b.data[5] == 1 && b.data[128 + 5] == 2 && b.get(5, 9) && !b.get(5, 8) && !b.get(200, 0), "page layout");
+        PageBitmap l = new PageBitmap();
+        l.line(0, 0, 127, 63);
+        check(l.get(0, 0) && l.get(127, 63) && l.get(64, 32), "line");
+
+        // analysis: a noisy sine of period 50
+        Random rnd = new Random(42);
+        double[] sine = new double[1500];
+        for (int i = 0; i < sine.length; i++) sine[i] = 20 * Math.sin(2 * Math.PI * i / 50.0) - 70 + rnd.nextGaussian() * 0.5;
+        int tmi = PhaseSpace.tauFromMutualInformation(sine, 100), tac = PhaseSpace.tauFromAutocorrelation(sine, 100);
+        // the MI of a sine has a broad flat floor: only ask for a lag below half a period
+        check(tmi >= 2 && tmi <= 25, "tau from MI: " + tmi);
+        check(tac >= 8 && tac <= 18, "tau from autocorrelation: " + tac);
+        check(Math.abs(PhaseSpace.autocorrelation(sine, 50)[50] - 1) < 0.1, "autocorrelation at one period");
+        check(PhaseSpace.fnnFraction(sine, 1, 12) > 0.2, "FNN m=1: " + PhaseSpace.fnnFraction(sine, 1, 12));
+        check(PhaseSpace.fnnFraction(sine, 2, 12) < 0.1, "FNN m=2: " + PhaseSpace.fnnFraction(sine, 2, 12));
+        check(PhaseSpace.dimensionFromFnn(sine, 12, 6, 0.1) == 2, "dimension 2");
+        check(Double.isNaN(PhaseSpace.fnnFraction(new double[5], 1, 1)), "FNN: too few points");
+        double[] flat = new double[300];
+        check(PhaseSpace.tauFromMutualInformation(flat, 100) == 1 && PhaseSpace.tauFromAutocorrelation(flat, 100) == 1, "a constant series");
+        check(PhaseSpace.embed(sine, 3, 12).length == 1500 - 24 && PhaseSpace.embed(new double[3], 3, 5).length == 0, "embed");
+
+        // drawing
+        PageBitmap img = Render.attractor(sine, 12, 400);
+        check(!img.isEmpty(), "attractor drawn");
+        boolean[][] rm = PhaseSpace.recurrence(sine, 2, 12, 0.1, 400);
+        check(rm.length > 300 && rm[7][7], "recurrence matrix, diagonal set");
+        check(!Render.recurrencePlot(rm).isEmpty(), "recurrence plot drawn");
+        check(Render.attractor(new double[1], 12, 400).isEmpty() && Render.recurrencePlot(new boolean[0][]).isEmpty(), "nothing to draw");
+        check(!Render.attractor(flat, 1, 400).isEmpty(), "a constant series draws a dot");
+
+        System.out.println("zarata android core: " + checks + " checks, " + failed + " failed");
+        System.exit(failed == 0 ? 0 : 1);
+    }
+}

@@ -1,0 +1,295 @@
+package org.galtzagorriak.zarata;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import org.galtzagorriak.zarata.core.PageBitmap;
+import org.galtzagorriak.zarata.core.PhaseSpace;
+import org.galtzagorriak.zarata.core.Proto;
+import org.galtzagorriak.zarata.core.Render;
+import org.galtzagorriak.zarata.core.StreamAssembler;
+import org.galtzagorriak.zarata.core.Zrs1;
+
+/**
+ * The phone side of Zarata: takes the Flipper's RSSI log (live over
+ * Bluetooth, or a .zrs file), works out the delay and the embedding
+ * dimension, draws the attractor and a recurrence plot, and sends a
+ * picture back to the Flipper's screen.
+ */
+public final class MainActivity extends Activity implements ZarataBle.Listener {
+    private static final int REQ_PERMS = 1, REQ_OPEN = 2;
+    private static final int MIN_READINGS = 200, MAX_FILE = 16 * 1024 * 1024;
+
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private ZarataBle ble;
+    private StreamAssembler asm = new StreamAssembler();
+    private byte[] fileLog;			// a log opened from a file, or null: the live one
+    private boolean connected;
+    private int tau, dim, analysed, generation;
+    private PageBitmap attractor, recurrence;
+
+    private TextView status, numbers;
+    private Button connect, start, stop, sendA, sendR, save;
+    private EditText freq;
+    private CheckBox useMi;
+    private PicView picA, picR;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        ble = new ZarataBle(this, this);
+        int pad = (int) (16 * getResources().getDisplayMetrics().density);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(pad, pad, pad, pad);
+
+        status = text(col, "Not connected");
+        LinearLayout row = row(col);
+        connect = button(row, "Connect", v -> { if (connected) ble.disconnect(); else connectWithPermissions(); });
+        button(row, "Open .zrs", v -> openFile());
+
+        row = row(col);
+        freq = new EditText(this);
+        freq.setText("433.92");
+        freq.setHint("MHz");
+        freq.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        row.addView(freq, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        start = button(row, "Start", v -> startStream());
+        stop = button(row, "Stop", v -> stopStream());
+
+        numbers = text(col, "");
+        useMi = new CheckBox(this);
+        useMi.setText("Delay from mutual information (else autocorrelation)");
+        useMi.setChecked(true);
+        useMi.setOnCheckedChangeListener((b, on) -> analyse());
+        col.addView(useMi);
+
+        text(col, "Attractor");
+        picA = new PicView(this);
+        col.addView(picA);
+        text(col, "Recurrence plot");
+        picR = new PicView(this);
+        col.addView(picR);
+
+        row = row(col);
+        sendA = button(row, "Send attractor", v -> sendPicture(attractor));
+        sendR = button(row, "Send recurrence", v -> sendPicture(recurrence));
+        save = button(col, "Save .zrs", v -> saveLog());
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(col);
+        setContentView(scroll);
+        refresh();
+    }
+
+    @Override protected void onDestroy() {
+        super.onDestroy();
+        ble.disconnect();
+        worker.shutdownNow();
+    }
+
+    private TextView text(LinearLayout parent, String s) {
+        TextView t = new TextView(this);
+        t.setText(s);
+        t.setPadding(0, 12, 0, 12);
+        parent.addView(t);
+        return t;
+    }
+
+    private LinearLayout row(LinearLayout parent) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        parent.addView(r);
+        return r;
+    }
+
+    private Button button(LinearLayout parent, String label, View.OnClickListener click) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setOnClickListener(click);
+        parent.addView(b);
+        return b;
+    }
+
+    private void refresh() {
+        boolean pics = attractor != null;
+        connect.setText(connected ? "Disconnect" : "Connect");
+        start.setEnabled(connected);
+        stop.setEnabled(connected);
+        sendA.setEnabled(connected && pics);
+        sendR.setEnabled(connected && pics);
+        save.setEnabled(fileLog == null && asm.size() > Zrs1.HEADER);
+        int n = fileLog != null ? Math.max(0, fileLog.length - Zrs1.HEADER) : Math.max(0, asm.firstGap() - Zrs1.HEADER);
+        numbers.setText("Readings: " + n + (pics ? "   delay: " + tau + "   dimension: " + dim
+                : n < MIN_READINGS ? "   (the analysis needs " + MIN_READINGS + ")" : ""));
+    }
+
+    // --- Bluetooth ---
+
+    private void connectWithPermissions() {
+        String[] need = { Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT };
+        for (String p : need)
+            if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) { requestPermissions(need, REQ_PERMS); return; }
+        ble.scanAndConnect();
+    }
+
+    @Override public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        if (req != REQ_PERMS) return;
+        for (int r : results) if (r != PackageManager.PERMISSION_GRANTED) { status.setText("Bluetooth permission denied"); return; }
+        if (results.length > 0) ble.scanAndConnect();
+    }
+
+    private void startStream() {
+        double mhz;
+        try { mhz = Double.parseDouble(freq.getText().toString().replace(',', '.')); }
+        catch (NumberFormatException e) { status.setText("The frequency is not a number"); return; }
+        if (!(mhz >= 1 && mhz <= 4000)) { status.setText("The frequency is out of range"); return; }
+        asm = new StreamAssembler();
+        fileLog = null;
+        attractor = recurrence = null;
+        analysed = 0;
+        final int gen = ++generation;
+        picA.show(null);
+        picR.show(null);
+        ble.writeControl(Proto.start(Math.round(mhz * 1e6)));
+        status.setText("Started, waiting for the first frame...");
+        refresh();
+        // There is no answer to a start: nothing for 2.5 s means the Flipper refused it.
+        ui.postDelayed(() -> {
+            if (gen == generation && connected && asm.size() == 0)
+                status.setText("No data: the Flipper refused the start (band, radio or card?)");
+        }, 2500);
+    }
+
+    private void stopStream() {
+        ble.writeControl(Proto.stop());
+        status.setText("Stopped");
+        analyse();
+    }
+
+    private void sendPicture(PageBitmap bm) {
+        if (bm == null || !connected) return;
+        ble.writeShow(Proto.picture(bm.data, "tau=" + tau + " m=" + dim, ble.showChunk()));
+        status.setText("Picture sent");
+    }
+
+    private final Runnable askResume = () -> {
+        if (connected && asm.firstGap() < asm.size()) ble.writeControl(Proto.resume(asm.firstGap()));
+    };
+
+    @Override public void onState(String text) { ui.post(() -> status.setText(text)); }
+
+    @Override public void onReady(int mtu) {
+        ui.post(() -> { connected = true; status.setText("Connected (MTU " + mtu + ")"); refresh(); });
+    }
+
+    @Override public void onDisconnected() {
+        ui.post(() -> { connected = false; status.setText("Not connected"); refresh(); });
+    }
+
+    @Override public void onStream(byte[] frame) {
+        ui.post(() -> {
+            if (fileLog != null || !asm.feed(frame)) return;
+            // a hole that stays open for 0.7 s: ask the Flipper to send from there again
+            ui.removeCallbacks(askResume);
+            if (asm.firstGap() < asm.size()) ui.postDelayed(askResume, 700);
+            int n = asm.firstGap() - Zrs1.HEADER;
+            if (n >= MIN_READINGS && n - analysed >= 300) analyse();
+            else refresh();
+        });
+    }
+
+    // --- files ---
+
+    private void openFile() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("*/*");
+        startActivityForResult(i, REQ_OPEN);
+    }
+
+    @Override protected void onActivityResult(int req, int result, Intent data) {
+        if (req != REQ_OPEN || result != RESULT_OK || data == null || data.getData() == null) return;
+        final Uri uri = data.getData();
+        worker.execute(() -> {
+            byte[] log = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] b = new byte[8192];
+                for (int n; in != null && (n = in.read(b)) > 0 && out.size() <= MAX_FILE; ) out.write(b, 0, n);
+                if (out.size() <= MAX_FILE) log = out.toByteArray();
+            } catch (Exception e) { /* log stays null */ }
+            final byte[] got = log;
+            ui.post(() -> {
+                Zrs1 h = got == null ? null : Zrs1.parse(got);
+                if (h == null) { status.setText("Not a Zarata log (.zrs)"); return; }
+                fileLog = got;
+                generation++;
+                attractor = recurrence = null;
+                picA.show(null);
+                picR.show(null);
+                status.setText(String.format(java.util.Locale.ROOT, "File: %.3f MHz, %d readings%s", h.freqHz / 1e6,
+                        got.length - Zrs1.HEADER, h.intervalMs > 0 ? ", every " + h.intervalMs + " ms" : ""));
+                analyse();
+            });
+        });
+    }
+
+    private void saveLog() {
+        File dir = getExternalFilesDir(null);
+        if (dir == null || asm.size() <= Zrs1.HEADER) return;
+        File f = new File(dir, "zarata-" + System.currentTimeMillis() / 1000 + ".zrs");
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            out.write(asm.toFileBytes());
+            status.setText("Saved " + f.getAbsolutePath());
+        } catch (Exception e) {
+            status.setText("Cannot save: " + e.getMessage());
+        }
+    }
+
+    // --- analysis, off the main thread ---
+
+    private void analyse() {
+        final double[] x = fileLog != null ? Zrs1.readings(fileLog, fileLog.length) : asm.readings();
+        final boolean mi = useMi.isChecked();
+        final int gen = generation;
+        analysed = x.length;
+        refresh();
+        if (x.length < MIN_READINGS) return;
+        worker.execute(() -> {
+            final int t = mi ? PhaseSpace.tauFromMutualInformation(x, 100) : PhaseSpace.tauFromAutocorrelation(x, 100);
+            final int m = PhaseSpace.dimensionFromFnn(x, t, 6, 0.1);
+            final PageBitmap a = Render.attractor(x, t, 400);
+            final PageBitmap r = Render.recurrencePlot(PhaseSpace.recurrence(x, Math.max(2, m), t, 0.1, 400));
+            ui.post(() -> {
+                if (gen != generation) return;	// another log was started or opened meanwhile
+                tau = t; dim = m; attractor = a; recurrence = r;
+                picA.show(a);
+                picR.show(r);
+                refresh();
+            });
+        });
+    }
+}
