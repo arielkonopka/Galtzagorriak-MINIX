@@ -193,6 +193,14 @@ nothing new in the Bluetooth side. Two are served, while one of Zarata's menus i
   for the files"; after OK the phone reads what the app's user may read. Nothing can be written
   or removed through this channel.
 
+The files are served from the menus, from the live view and beside a running shell; a shell is
+started from a menu only. A phone that is also bonded as the Flipper's keyboard keeps the radio
+link when its app closes, so the Flipper does not see it leave: a shell stays until **Back**,
+and the files stay allowed until that link drops or Zarata is closed.
+
+On the bench Flipper: `uname -a`, `ls -l /`, a `sleep 60` ended by `^C`, a listing, and a 19 KB
+log fetched in about 12 s with the same bytes as on the card, also while the shell ran.
+
 Both ask on the Flipper's own screen because the Zarata service itself asks for no pairing: a
 shell or the files are given only by the person who holds the Flipper.
 

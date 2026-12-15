@@ -326,21 +326,32 @@ static void link_open(void)
 	}
 }
 
-/* Take what the bridge sent; 1 if the phone view needs a redraw. */
+static void files_gone(void);
+static void files_step(void);
+static int files_request(const unsigned char *d, unsigned dl);
+static int files_busy(void);
+
+/* Take what the bridge sent; 1 if the phone view needs a redraw.  The files
+ * are served here too, beside the stream. */
 static int link_poll(void)
 {
-	int n, was = zg.connected;
-	unsigned used;
+	const unsigned char *d;
+	int n, r, ch, was = zg.connected;
+	unsigned used, at, dl;
 
 	if (dn < 0) return 0;
 	n = read(dn, lbuf + llen, sizeof lbuf - llen);
 	if (n <= 0) return 0;			/* EAGAIN: nothing */
 	llen += (unsigned) n;
 	used = zg_feed(&zg, lbuf, llen);
+	for (at = 0; at < used && (r = zg_rec_next(lbuf + at, used - at, sizeof lbuf,
+						   &ch, &d, &dl)) > 0; at += (unsigned) r)
+		if (ch == ZG_CH_FILES) (void) files_request(d, dl);
 	llen -= used;
 	memmove(lbuf, lbuf + used, llen);
 	if (zg.connected && !was) { phone = 1; pic = 0; }
 	if (!zg.connected && was) {
+		files_gone();
 		phone = 0;
 		pic = 0;
 		if (rec >= 0) rec_close(cur_hz);
@@ -434,6 +445,7 @@ static void portrait(unsigned long hz)
 			note = "Saved";
 			note_end = now() + 2 * CLK_TCK;
 		}
+		files_step();
 		if (note != NULL && now() - note_end >= 0) note = NULL;
 		if (phone) {
 			if (redraw && !pic) draw_wait();
@@ -647,7 +659,7 @@ static void shell(void)
 {
 	unsigned char b[2 + ZG_CHUNK];
 	const uint8_t *d;
-	unsigned dl, used;
+	unsigned dl, used, bn = 0;
 	int in[2], out[2], k, n, r, ch, st, busy, over = 0;
 	pid_t p;
 
@@ -694,19 +706,30 @@ static void shell(void)
 			if (ch == ZG_CH_SHELL && dl == 1 && d[0] == 3)
 				(void) kill(-p, SIGINT);	/* ^C: no terminal makes it one */
 			else if (ch == ZG_CH_SHELL && dl > 0) (void) write(in[1], d, dl);
-			else if (ch == ZG_CH_STATE && dl == 3 && d[0] == 0) over = 1;
+			else if (ch == ZG_CH_FILES) {	/* the files go on beside it */
+				if (files_request(d, dl))
+					shell_screen("A shell runs for the phone", "", "Back Ends it");
+			} else if (ch == ZG_CH_STATE && dl == 3 && d[0] == 0) {
+				files_gone();
+				over = 1;
+			}
 		}
 		if (r < 0) used = llen;
 		llen -= used;
 		memmove(lbuf, lbuf + used, llen);
-		n = read(out[0], b + 2, ZG_CHUNK);
-		if (n > 0) {
-			b[0] = ZG_CH_SHELL; b[1] = (unsigned char) n;
-			if (up >= 0) (void) write(up, b, 2 + (unsigned) n);
-			busy = 1;
-		} else if (n == 0) over = 1;		/* the shell ended */
+		if (bn != 0 && up >= 0 && write(up, b, bn) == (int) bn) bn = 0;
+		if (bn == 0) {		/* what the link has not taken waits, the shell with it */
+			n = read(out[0], b + 2, ZG_CHUNK - 1);
+			if (n > 0) {
+				b[0] = ZG_CH_SHELL; b[1] = (unsigned char) n;
+				bn = 2 + (unsigned) n;
+				if (up < 0 || write(up, b, bn) == (int) bn) bn = 0;
+				busy = 1;
+			} else if (n == 0) over = 1;	/* the shell ended */
+		}
+		files_step();
 		if (gui_key_nowait() == KEY_BACK) over = 1;
-		if (!busy) (void) poll((struct pollfd *) 0, 0, 50);
+		if (!busy) (void) poll((struct pollfd *) 0, 0, files_busy() || bn != 0 ? 5 : 50);
 	}
 	close(in[1]); close(out[0]);
 	(void) kill(-p, SIGHUP);
@@ -743,6 +766,11 @@ static void files_end(void)
 	ffd = -1;
 	fmode = 0;
 	fpn = 0;
+}
+
+static int files_busy(void)
+{
+	return fmode != 0 || fpn != 0;
 }
 
 static void files_gone(void)
