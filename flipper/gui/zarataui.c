@@ -4,7 +4,8 @@
  *
  * The maths and the log format are src/lib/zarata (host-tested).  The
  * radio is /dev/subghz as Spectrum reads it: a read takes about 30 ms and
- * gives the RSSI at its start, so there are about 30 readings a second.
+ * gives the RSSI at its start, so, with the 10 ms pause after each (the other programs run then), there are
+ * about 25 readings a second.
  * Receive only; nothing here transmits.
  *
  *	frequency list	Up/Down choose, OK listen, Back leave
@@ -48,6 +49,7 @@
 #include "zaratacore.h"
 #include "zaratagatt.h"
 #include <errno.h>
+#include <poll.h>
 #include <sys/stat.h>
 
 #define HOME		"/home/flipper"
@@ -59,6 +61,7 @@
 #define REC_BUF		256
 #define POWER		"/dev/power"
 #define WINDOW_S	10
+#define PAUSE_MS	10		/* between two readings: the others run */
 #define SURVEY_FLUSH	10		/* records between two writes to the card */
 #define LINK_UP		"/tmp/zarata.up"	/* app -> bridge */
 #define LINK_DN		"/tmp/zarata.dn"	/* bridge -> app */
@@ -127,7 +130,11 @@ static int reading(void)
 	int n, v;
 
 	lseek(sg, 0L, SEEK_SET);
-	if ((n = read(sg, t, sizeof t)) <= 0) return ZR_NODATA;
+	n = read(sg, t, sizeof t);
+	/* the kernel holds its device task for the 30 ms of the read: a pause
+	 * lets the other programs run (a console command starved without it) */
+	(void) poll((struct pollfd *) 0, 0, PAUSE_MS);
+	if (n <= 0) return ZR_NODATA;
 	if (!zr_parse(t, n, &v)) return ZR_NODATA;
 	return zr_sample(v);
 }

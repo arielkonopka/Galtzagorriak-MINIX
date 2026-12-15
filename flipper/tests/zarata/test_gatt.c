@@ -236,8 +236,39 @@ static void feed(void)
 	zg_end(&z);
 }
 
+static void records(void)
+{
+	/* the bridge's reader: two records, then a third cut in two reads */
+	static const uint8_t in[] = { 0, 3, 1, 2, 3,  0, 0,  0, 4, 9, 8, 7, 6 };
+	const uint8_t *d;
+	unsigned len, used = 0;
+	int ch, r, got = 0;
+	uint8_t big[300];
+
+	CHECK(zg_rec_next(in, 1, 140, &ch, &d, &len) == 0);	/* one byte */
+	CHECK(zg_rec_next(in, 4, 140, &ch, &d, &len) == 0);	/* cut short */
+	CHECK(zg_rec_next(in, 5, 140, &ch, &d, &len) == 5 && ch == 0 &&
+	      len == 3 && d[0] == 1 && d[2] == 3);
+	while ((r = zg_rec_next(in + used, 9 - used, 140, &ch, &d, &len)) > 0) {   /* 9 bytes read so far */
+		used += (unsigned) r;
+		got++;
+	}
+	CHECK(got == 2 && used == 7);		/* the third needs 6 bytes, 2 are here */
+	CHECK(zg_rec_next(in + used, sizeof in - used, 140, &ch, &d, &len) == 6 &&
+	      len == 4 && d[3] == 6);
+	/* a record that can never fit the buffer */
+	memset(big, 0, sizeof big);
+	big[0] = 0; big[1] = 200;
+	CHECK(zg_rec_next(big, sizeof big, 140, &ch, &d, &len) == -1);
+	CHECK(zg_rec_next(big, 3, 140, &ch, &d, &len) == -1);	/* known from its length */
+	CHECK(zg_rec_next(big, sizeof big, 257, &ch, &d, &len) == 202);
+	big[1] = 255;			/* the longest length: 257 bytes in all */
+	CHECK(zg_rec_next(big, sizeof big, 257, &ch, &d, &len) == 257 && len == 255);
+}
+
 int main(void)
 {
+	records();
 	stream();
 	showing();
 	feed();

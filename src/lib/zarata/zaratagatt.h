@@ -101,6 +101,12 @@ void zg_write(struct zg *z, int ch, const uint8_t *b, unsigned n);
 void zg_put(struct zg *z, const uint8_t *b, unsigned n);
 void zg_flush(struct zg *z);			/* send what waits */
 void zg_end(struct zg *z);			/* the app ends the stream itself */
+/* The next record of b (n bytes): its length in bytes (2 + len) with its
+ * channel and data, 0 if it is not complete yet (read more), -1 if it can
+ * never fit in max bytes (the caller drops what it holds).  The framing both
+ * ends of the link use. */
+int zg_rec_next(const uint8_t *b, unsigned n, unsigned max, int *ch,
+		const uint8_t **data, unsigned *len);
 /* The complete records of a down FIFO's bytes (b, n); the number of bytes
  * used, the rest (a record cut short) is for the next call. */
 unsigned zg_feed(struct zg *z, const uint8_t *b, unsigned n);

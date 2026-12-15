@@ -189,24 +189,38 @@ void zg_end(struct zg *z)
 	z->streaming = 0;
 }
 
+int zg_rec_next(const uint8_t *b, unsigned n, unsigned max, int *ch,
+		const uint8_t **data, unsigned *len)
+{
+	unsigned l;
+
+	if (n < 2) return 0;
+	l = b[1];
+	if (2 + l > max) return -1;
+	if (n < 2 + l) return 0;
+	*ch = b[0];
+	*data = b + 2;
+	*len = l;
+	return (int) (2 + l);
+}
+
 unsigned zg_feed(struct zg *z, const uint8_t *b, unsigned n)
 {
 	unsigned used = 0, len;
+	const uint8_t *d;
+	int ch, r;
 
-	while (n - used >= 2) {
-		len = b[used + 1];
-		if (n - used < 2 + len) break;
-		if (b[used] == ZG_CH_STATE) {
-			if (len == 3 && b[used + 2] != 0) {
-				unsigned mtu = (unsigned) b[used + 3] |
-					       (unsigned) b[used + 4] << 8;
+	while ((r = zg_rec_next(b + used, n - used, 257, &ch, &d, &len)) > 0) {
+		if (ch == ZG_CH_STATE) {
+			if (len == 3 && d[0] != 0) {
+				unsigned mtu = (unsigned) d[1] | (unsigned) d[2] << 8;
 
 				if (!z->connected) zg_connect(z, mtu);
 				else zg_mtu(z, mtu);
 			} else if (len == 3) zg_disconnect(z);
 		} else
-			zg_write(z, b[used], b + used + 2, len);
-		used += 2 + len;
+			zg_write(z, ch, d, len);
+		used += (unsigned) r;
 	}
 	return used;
 }

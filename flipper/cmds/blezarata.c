@@ -377,17 +377,19 @@ static void notify(const unsigned char *b, int n)
 /* The app's records; 1 if any came */
 static int up_poll(void)
 {
-	int n, used = 0, l;
+	int n, used = 0, r, ch;
+	const unsigned char *d;
+	unsigned dl;
 
 	n = (int) read(upfd, ubuf + ulen, sizeof ubuf - ulen);
 	if (n <= 0) return 0;
 	ulen = (unsigned char) (ulen + n);
-	while (ulen - used >= 2 && ulen - used >= 2 + (l = ubuf[used + 1])) {
-		if (ubuf[used] == ZG_CH_STREAM) notify(ubuf + used + 2, l);
-		used += 2 + l;
+	while ((r = zg_rec_next(ubuf + used, ulen - used, sizeof ubuf, &ch, &d,
+								&dl)) > 0) {
+		if (ch == ZG_CH_STREAM) notify(d, (int) dl);
+		used += r;
 	}
-	if (ulen - used >= 2 && 2 + ubuf[used + 1] > (int) sizeof ubuf)
-		used = ulen;			/* no record of ours: dropped */
+	if (r < 0) used = ulen;			/* no record of ours: dropped */
 	ulen = (unsigned char) (ulen - used);
 	memmove(ubuf, ubuf + used, ulen);
 	return 1;

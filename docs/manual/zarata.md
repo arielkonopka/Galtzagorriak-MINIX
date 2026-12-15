@@ -8,7 +8,7 @@ and send a picture back for the Flipper to show. It only receives; nothing here 
 ## What you see
 
 Pick a frequency (433.920, 868.300, 315.000 or 915.000 MHz) and press **OK**. The Flipper reads
-the signal strength (RSSI, in dBm) about **30 times a second**: a reading takes about 30 ms.
+the signal strength (RSSI, in dBm) about **25 times a second**: a reading takes about 30 ms, and the app pauses 10 ms after each so that the other programs (the console, a command you type) still run.
 
 The picture is the series against itself, shifted by **tau** readings: each dot is the pair
 (the reading *tau* readings ago across, the newest reading up), for the last 128 readings; the
@@ -25,7 +25,7 @@ reconstruction of a phase space from one signal).
 | Back | stop and go back to the frequency list |
 
 The bottom line shows tau and, while recording, `REC` and the number of readings; the number
-at its right is the newest reading in dBm. At 30 readings a second, tau 4 is about 0.13 s.
+at its right is the newest reading in dBm. At 25 readings a second, tau 4 is about 0.16 s.
 
 ## The log (ZRS1)
 
@@ -39,7 +39,7 @@ The file is one 16-byte header and then one byte per reading. All numbers are li
 |---|---|---|
 | 0 | 4 | `ZRS1` |
 | 4 | 4 | frequency in Hz |
-| 8 | 2 | mean time between two readings in ms (about 33; measured by the recorder and written when it stops, 0 while it runs or if unknown) |
+| 8 | 2 | mean time between two readings in ms (about 40; measured by the recorder and written when it stops, 0 while it runs or if unknown) |
 | 10 | 2 | flags, 0 so far (bit 0 will mean: the readings are the 30 ms peaks, not the instants) |
 | 12 | 4 | start, UTC seconds since 1970 (0 if the clock was never set) |
 | 16 | n | one signed byte per reading: RSSI in dBm, clamped to -127..0; -128 means the radio gave no reading |
@@ -112,7 +112,7 @@ Ask for an ATT MTU of 247. With the default 23 everything still works, in smalle
 frame has offset 0 and carries the header; the readings follow. A frame holds at most 64 log
 bytes (MTU - 7 if smaller). A frame the link could not take is dropped but the offset moves on,
 so the client sees a gap in the offsets and can ask for the missing part. The header's interval is
-0 in the stream; measure it from the arrival of the frames (about 33 ms).
+0 in the stream; measure it from the arrival of the frames (about 40 ms).
 
 **CONTROL** value:
 
@@ -142,21 +142,32 @@ The Flipper switches to the **Phone picture** view when a client connects ("Conn
 for a picture" until the first frame) and back to the portrait when it disconnects; **Back**
 leaves the picture at any time. The radio keeps listening in both views.
 
-### The link to the Bluetooth stack (for developers)
+### The Bluetooth side: `blezarata` (for developers)
 
 The service is a state machine (`src/lib/zarata/zaratagatt.c`, host-tested over a fake link) that
-Zarata runs itself. The part that talks to CPU2 is a separate small daemon that makes the two
-FIFOs `/tmp/zarata.dn` (to the app) and `/tmp/zarata.up` (from the app), opens them, advertises
-the service and moves the records: one record is `ch` (1 byte), `len` (1 byte) and `len` bytes.
+Zarata runs itself. The part that talks to CPU2 is `flipper/cmds/blezarata.c`: Zarata starts it
+when it starts and stops it when it ends, so the service is there while the app runs and nothing
+stays in memory otherwise (`blezarata -k` stops it by hand, `-v` prints the stack's events, `-p PID`
+ends it when that process has ended). It adds the Zarata service to the running stack without a
+reset, so the keyboard's setup and the bonds stay, keeps the handles in `/tmp/zarata.gatt`, and
+moves records between the stack and the app through two FIFOs, `/tmp/zarata.dn` (to the app) and
+`/tmp/zarata.up` (from the app): one record is `ch` (1 byte), `len` (1 byte) and `len` bytes.
 Down: ch 1 a CONTROL write, ch 2 a SHOW write, as the client wrote it; ch 3 the state, three
-bytes: connected (0 or 1) and the MTU (u16). Up: ch 0 a STREAM value to notify. Zarata opens
-the FIFOs when it starts listening, if they exist; without them everything but Bluetooth works.
-That daemon is not written yet (it needs the device), so Bluetooth does not work over the air
-yet; everything else does.
+bytes: connected (0 or 1) and the MTU (u16). Up: ch 0 a STREAM value to notify. It does not start
+while `blehid` runs (a keyboard, the leash): one program owns `/dev/ble`'s events at a time. It is
+set-uid root because `/dev/ble` is root's and the app runs as nobody.
+
+On the bench Flipper (a phone with the Android companion): the phone connects (MTU 156),
+a start from the phone tunes, records and streams, and a picture from the phone is drawn. The
+advertising packet carries the service UUID only, not the name (both do not fit in the packet).
+A phone that is bonded to the Flipper as its keyboard connects by itself as soon as it
+advertises. **The service asks for no pairing**: anyone within range can connect while the app
+runs, start a recording (a new file on the card each time) and draw on the screen. Close the app
+when you do not want that.
 
 ## Limits
 
-- About 30 readings a second, not more: a read takes 30 ms.
+- About 25 readings a second, not more: a read takes 30 ms and a 10 ms pause follows.
 - The Flipper keeps 128 readings for the picture. The analysis (the choice of tau, the false
   nearest neighbours) is done by the phone or the PC, not on the Flipper.
 - The log is not encrypted; it is on `/home` like your other files.
