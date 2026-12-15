@@ -99,6 +99,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(col);
+        scroll.setFitsSystemWindows(true);	// Android 15+ draws under the bars otherwise
         setContentView(scroll);
         refresh();
     }
