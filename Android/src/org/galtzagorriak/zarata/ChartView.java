@@ -24,7 +24,7 @@ import org.galtzagorriak.zarata.core.Chaos;
  * reads the value there.
  */
 final class ChartView extends View {
-    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4, DIVERGENCE = 5, CORRELATION = 6;
+    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4, DIVERGENCE = 5, CORRELATION = 6, CONTINUITY = 7;
 
     private final int kind;
     private final float dp;
@@ -85,7 +85,7 @@ final class ChartView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (kind != SERIES && kind != DELAY) return false;
+        if (kind != SERIES && kind != DELAY && kind != CONTINUITY) return false;
         if (e.getAction() == MotionEvent.ACTION_UP && e.getEventTime() - e.getDownTime() < 400) {
             tapX = e.getX();
             invalidate();
@@ -281,6 +281,27 @@ final class ChartView extends View {
             if (!a.byMi) reference(c, false, 1 / Math.E, "1/e");
             reference(c, true, a.tau, "delay " + a.tau);
             readout(c, a.delayCurve, 1, a.byMi ? "delay %.0f: %.3f nats" : "delay %.0f: %.3f");
+            break;
+        }
+        case CONTINUITY: {
+            title(c, "PECUZAL: continuity statistic by delay, first cycle");
+            if (a.pecuzal == null || a.pecuzal.continuity.length == 0) {
+                small(ink2, Paint.Align.CENTER);
+                c.drawText("Too few readings for PECUZAL", getWidth() / 2f, getHeight() / 2f, text);
+                break;
+            }
+            double[] eps = a.pecuzal.continuity[0];
+            double top = 0;
+            for (double v : eps) top = Math.max(top, v);
+            frame(c, 0, eps.length - 1, 0, top * 1.12, "delay, readings", "mean \u03b5\u2605, standard deviations", false, false);
+            polyline(c, eps, 1);
+            // the delays it chose, in the order it chose them
+            for (int k = 1; k < a.pecuzal.delays.length; k++) reference(c, true, a.pecuzal.delays[k], k + ": " + a.pecuzal.delays[k]);
+            if (a.pecuzal.delays.length == 1) {
+                small(ink2, Paint.Align.RIGHT);
+                c.drawText("no delay lowers L: no embedding", px1, py0 + 14 * dp, text);
+            }
+            readout(c, eps, 1, "delay %.0f: %.3f");
             break;
         }
         case FNN: {

@@ -204,6 +204,34 @@ public final class CoreTest {
         check(Projection.of(sine, 2, 12, 100) == null && Projection.of(new double[20], 4, 12, 100) == null, "no projection");
         check(Projection.of(flat, 4, 1, 100) != null, "a constant series projects to one point");
 
+        // PECUZAL: delays one at a time, by the continuity statistic and the fall of L
+        check(Pecuzal.needed(8) == 6 && Pecuzal.needed(13) == 9, "binomial quantiles 6 of 8, 9 of 13");
+        check(Arrays.equals(Pecuzal.maxima(new double[] { 0, 2, 1, 3, 3, 1, 0 }), new int[] { 1, 3 }), "maxima, a flat top too");
+        check(Arrays.equals(Pecuzal.maxima(new double[] { 0, 1, 2 }), new int[] { 2 }), "no peak: the largest");
+        Pecuzal pl = Pecuzal.run(lz, 100, 8, 400, 0);
+        System.out.println("  Lorenz PECUZAL: delays " + Arrays.toString(pl.delays) + ", L falls by " + Arrays.toString(pl.decrease));
+        // the paper's example has 0, 18, 9 at a step of 0.01: here the step is 0.02
+        check(Arrays.equals(pl.delays, new int[] { 0, 9, 5 }) || Arrays.equals(pl.delays, new int[] { 0, 9, 4 }), "Lorenz: delays 0, 9, 5 (0, 18, 9 in the paper at half the step)");
+        check(pl.totalDecrease() < -0.5, "Lorenz: L falls well");
+        check(pl.continuity.length >= pl.delays.length - 1 && pl.continuity[0].length == 101, "a continuity curve per cycle");
+        Pecuzal psn = Pecuzal.run(sine, 60, 12, 400, 0);
+        System.out.println("  sine PECUZAL: delays " + Arrays.toString(psn.delays));
+        check(psn.delays.length == 2, "sine: two delays");
+        double[] white = new double[4000];
+        java.util.Random wn = new java.util.Random(5);
+        for (int i = 0; i < white.length; i++) white[i] = wn.nextGaussian();
+        Pecuzal pw = Pecuzal.run(white, 50, 1, 400, 0);
+        System.out.println("  white noise PECUZAL: delays " + Arrays.toString(pw.delays));
+        check(pw.delays.length == 1, "white noise: no embedding");
+        // whole dBm: the scatter keeps equal readings apart, and the answer stays
+        double[] lzdb = new double[lz.length];
+        for (int i = 0; i < lz.length; i++) lzdb[i] = Math.rint(-75 + lz[i]);
+        Pecuzal pq = Pecuzal.run(lzdb, 100, 8, 400, Pecuzal.NOISY);
+        System.out.println("  Lorenz in whole dB PECUZAL: delays " + Arrays.toString(pq.delays) + " " + Arrays.toString(pq.decrease));
+        check(pq.delays.length >= 3 && pq.delays.length <= 5, "Lorenz in whole dB: 3 to 5 delays");
+        check(Pecuzal.run(new double[100], 50, 1, 400, 0) == null, "too short: null");
+        check(PhaseSpace.embed(new double[] { 1, 2, 3, 4, 5 }, new int[] { 0, 3, 1 })[1][1] == 5, "uneven delays");
+
         // the whole analysis, and the axis ticks
         Analysis an = Analysis.run(sine, false, 200);
         check(an != null && an.tau == tac && an.dim == 2 && an.fnn.length == 6 && an.fnn[0] > 0.2 && an.fnn[1] < 0.1, "analysis of the sine");

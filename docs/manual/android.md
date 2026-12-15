@@ -37,6 +37,10 @@ done (it needs at least 200 readings).
    it, two fingers pinch to zoom and twist to tilt it; **4-D**, **5-D**, **6-D** embed it in more
    dimensions and show it on its three principal axes (the line under the title says how much of
    the spread they show); **Reset** brings back the first view.
+   **PECUZAL** under that picture shows the orbit in the PECUZAL embedding instead: its delays are
+   chosen one at a time and need not be even (the tile **PECUZAL delays** lists them; the last chart
+   shows the continuity statistic with the chosen delays marked). A series that no delay helps, as
+   white noise, gets none.
 5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs**
    writes the log (ZRS1) to the app's folder.
 6. **Stop** ends the recording.

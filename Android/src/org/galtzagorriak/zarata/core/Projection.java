@@ -14,11 +14,10 @@ public final class Projection {
     public final int m, tau;
     public final boolean principal;
 
-    private Projection(double[] x, int m, int tau, int maxPoints) {
+    private Projection(double[][] e, int m, int tau) {
         this.m = m;
         this.tau = tau;
         principal = m > 3;
-        double[][] e = PhaseSpace.thin(PhaseSpace.embed(x, m, tau), maxPoints);
         int n = e.length;
         double[] mean = new double[m];
         for (double[] p : e) for (int k = 0; k < m; k++) mean[k] += p[k] / n;
@@ -29,7 +28,7 @@ public final class Projection {
         for (int k = 0; k < m; k++) total += cov[k][k];
         double[][] axes = new double[3][m];
         if (!principal) {
-            for (int k = 0; k < 3; k++) { axes[k][k] = 1; share[k] = total > 0 ? cov[k][k] / total : 0; }
+            for (int k = 0; k < Math.min(3, m); k++) { axes[k][k] = 1; share[k] = total > 0 ? cov[k][k] / total : 0; }
         } else {
             double[][] v = new double[m][m];
             double[] ev = jacobi(cov, v);
@@ -55,7 +54,18 @@ public final class Projection {
 
     /** The projection of x embedded in m >= 3 dimensions, or null when there are too few readings for it. */
     public static Projection of(double[] x, int m, int tau, int maxPoints) {
-        return m < 3 || x.length - (m - 1) * tau < 10 ? null : new Projection(x, m, tau, maxPoints);
+        return m < 3 || x.length - (m - 1) * tau < 10 ? null
+                : new Projection(PhaseSpace.thin(PhaseSpace.embed(x, m, tau), maxPoints), m, tau);
+    }
+
+    /**
+     * The projection of x embedded with delays that need not be even (PECUZAL's);
+     * two delays give a flat picture. Null with fewer than two or too few readings.
+     * tau is 0 in it.
+     */
+    public static Projection of(double[] x, int[] delays, int maxPoints) {
+        double[][] e = delays.length < 2 ? new double[0][] : PhaseSpace.embed(x, delays);
+        return e.length < 10 ? null : new Projection(PhaseSpace.thin(e, maxPoints), delays.length, 0);
     }
 
     /** Eigenvalues of the symmetric a (which is destroyed); the eigenvectors become the columns of v. Cyclic Jacobi. */

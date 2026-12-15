@@ -13,7 +13,7 @@ at build time. It shares nothing with the firmware in `src/` and `flipper/`.
 
 | Path | What |
 | --- | --- |
-| `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence; `Chaos`: largest Lyapunov exponent, correlation dimension; `Projection`: an embedding of 3 or more dimensions on three axes, principal axes above 3) and the drawing (`Render`). Host-tested. |
+| `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence; `Chaos`: largest Lyapunov exponent, correlation dimension; `Projection`: an embedding of 3 or more dimensions on three axes, principal axes above 3; `Pecuzal`: the PECUZAL embedding with uneven delays; `Bands`: the ranges the radio can listen on) and the drawing (`Render`). Host-tested. |
 | `src/org/galtzagorriak/zarata/` | The app: the BLE client (`ZarataBle`), the screen (`MainActivity`), the charts (`ChartView`: signal over time, delay portrait, recurrence plot, the delay curve, false neighbours by dimension), the orbit in 3 to 6 dimensions that turns under the finger (`Orbit3DView`), the preview of the Flipper's 128x64 picture (`PicView`). |
 | `test/` | `CoreTest`, the host tests of the core (a `main`, no test library). |
 | `docs/PROTOCOL.md` | The BLE protocol as the app uses it. |

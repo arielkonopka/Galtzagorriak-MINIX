@@ -49,7 +49,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private int tau, dim, analysed, generation;
     private PageBitmap attractor, recurrence;
 
-    private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr;
+    private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr, tPec;
     private Analysis last;
     private ChartView[] charts;
     private Orbit3DView orbit;
@@ -109,6 +109,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         tLyap = tile(row, "Lyapunov exponent");
         tCorr = tile(row, "Correlation dimension");
+        row = row(col);
+        tPec = tile(row, "PECUZAL delays");
 
         useMi = new CheckBox(this);
         useMi.setText("Delay from mutual information (else autocorrelation)");
@@ -117,7 +119,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         col.addView(useMi);
 
         int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN,
-                ChartView.DIVERGENCE, ChartView.CORRELATION };
+                ChartView.DIVERGENCE, ChartView.CORRELATION, ChartView.CONTINUITY };
         charts = new ChartView[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
             charts[i] = new ChartView(this, kinds[i]);
@@ -135,11 +137,14 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                     final int dim = d;
                     button(row, d + "-D", v -> orbit.dimension(dim));
                 }
+                button(row, "PECUZAL", v -> orbit.pecuzal(true));
                 button(row, "Reset", v -> orbit.reset());
                 for (int k = 0; k < row.getChildCount(); k++) {	// five in a row: equal shares, no wrapped label
                     Button b = (Button) row.getChildAt(k);
                     b.setPadding(0, b.getPaddingTop(), 0, b.getPaddingBottom());
-                    b.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                    b.setLayoutParams(new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT,
+                            b.getText().length() > 5 ? 2 : 1));	// PECUZAL needs the room of two
+                    b.setMaxLines(1);
                 }
             }
         }
@@ -237,6 +242,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 ? String.format(java.util.Locale.ROOT, "%.2f /s", last.chaos.lyapunov * 1000 / intervalMs)
                 : String.format(java.util.Locale.ROOT, "%.4f /reading", last.chaos.lyapunov));
         tCorr.setText(!ch || Double.isNaN(last.chaos.dimension) ? "-" : String.format(java.util.Locale.ROOT, "%.2f", last.chaos.dimension));
+        tPec.setText(!pics || last == null || last.pecuzal == null ? "-"
+                : last.pecuzal.delays.length == 1 ? "none (no embedding)"
+                : java.util.Arrays.toString(last.pecuzal.delays).replaceAll("[\\[\\]]", ""));
     }
 
     private void clearPictures() {
@@ -245,7 +253,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         picA.show(null);
         picR.show(null);
         for (ChartView c : charts) c.show(null, 0);
-        orbit.show(null, 0);
+        orbit.show(null, 0, null);
     }
 
     // --- Bluetooth ---
@@ -393,7 +401,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 picA.show(a);
                 picR.show(r);
                 for (ChartView c : charts) c.show(an, every);
-                orbit.show(x, an.tau);
+                orbit.show(x, an.tau, an.pecuzal == null ? null : an.pecuzal.delays);
                 refresh();
             });
         });

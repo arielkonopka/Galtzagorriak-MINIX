@@ -21,6 +21,8 @@ public final class Analysis {
     public final double min, max;
     /** The Lyapunov exponent and the correlation dimension, in max(2, dim) + 1 dimensions; null for a short series. */
     public final Chaos chaos;
+    /** The PECUZAL embedding, with the delay above as its Theiler window; null for a short series. */
+    public final Pecuzal pecuzal;
 
     private Analysis(double[] x, boolean byMi) {
         this.x = x;
@@ -42,6 +44,7 @@ public final class Analysis {
         min = lo;
         max = hi;
         chaos = Chaos.run(x, Math.max(2, dim) + 1, tau);
+        pecuzal = Pecuzal.run(x, Math.min(MAX_LAG, x.length / 8), tau, 400, Pecuzal.NOISY);
     }
 
     /** The analysis of x, or null with fewer than minReadings. */

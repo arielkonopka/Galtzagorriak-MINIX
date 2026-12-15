@@ -28,6 +28,8 @@ final class Orbit3DView extends View {
     private final Path[] layer = new Path[LAYERS];
     private double[] x;
     private int tau, m = 3;
+    private int[] uneven;		// PECUZAL's delays, when they are shown
+    private boolean byPecuzal;
     private Projection p;
     private final double[] r = new double[9];	// the turn, a 3 x 3 matrix by rows
     private double zoom = 1;
@@ -57,15 +59,23 @@ final class Orbit3DView extends View {
     }
 
     /** The readings and their delay; null clears the picture. */
-    void show(double[] readings, int delay) {
+    void show(double[] readings, int delay, int[] pecuzal) {
         x = readings;
         tau = delay;
+        uneven = pecuzal;
+        project();
+    }
+
+    /** True: PECUZAL's embedding; false: even delays in the chosen dimension. */
+    void pecuzal(boolean on) {
+        byPecuzal = on;
         project();
     }
 
     /** The embedding dimension, 3 and up. */
     void dimension(int dim) {
         m = dim;
+        byPecuzal = false;
         project();
     }
 
@@ -82,7 +92,8 @@ final class Orbit3DView extends View {
     }
 
     private void project() {
-        p = x == null || tau < 1 ? null : Projection.of(x, m, tau, POINTS);
+        p = x == null || tau < 1 ? null
+                : byPecuzal ? (uneven == null ? null : Projection.of(x, uneven, POINTS)) : Projection.of(x, m, tau, POINTS);
         invalidate();
     }
 
@@ -160,17 +171,24 @@ final class Orbit3DView extends View {
         text.setColor(ink);
         text.setTextSize(15 * dp);
         text.setFakeBoldText(true);
-        c.drawText("Orbit in " + m + " dimensions" + (m > 3 ? ", on its three widest axes" : ""), pad, 22 * dp, text);
+        int dims = byPecuzal ? (uneven == null ? 0 : uneven.length) : m;
+        c.drawText(byPecuzal && dims < 2 ? "PECUZAL embedding"
+                : "Orbit in " + dims + " dimensions" + (byPecuzal ? " (PECUZAL)" : "")
+                + (dims > 3 ? ", on its three widest axes" : ""), pad, 22 * dp, text);
         text.setFakeBoldText(false);
         text.setColor(ink2);
         text.setTextSize(12 * dp);
         if (p == null) {
-            c.drawText(x == null ? "No readings yet" : "Too few readings for " + m + " dimensions", pad, 42 * dp, text);
+            c.drawText(x == null ? "No readings yet" : !byPecuzal ? "Too few readings for " + m + " dimensions"
+                    : uneven == null ? "Too few readings for PECUZAL"
+                    : "No delay lowers L: PECUZAL leaves the series as it is (as for white noise)", pad, 42 * dp, text);
             return;
         }
+        String lags = byPecuzal ? "delays " + java.util.Arrays.toString(uneven).replaceAll("[\\[\\]]", "") : "delay " + tau;
         c.drawText(p.principal
-                ? String.format(java.util.Locale.ROOT, "delay %d; the three axes show %.0f %% of the spread (%.0f + %.0f + %.0f)",
-                        tau, 100 * (p.share[0] + p.share[1] + p.share[2]), 100 * p.share[0], 100 * p.share[1], 100 * p.share[2])
+                ? String.format(java.util.Locale.ROOT, "%s; the three axes show %.0f %% of the spread (%.0f + %.0f + %.0f)",
+                        lags, 100 * (p.share[0] + p.share[1] + p.share[2]), 100 * p.share[0], 100 * p.share[1], 100 * p.share[2])
+                : byPecuzal ? "axes x(t + d) for the " + lags
                 : "axes x(t), x(t + " + tau + "), x(t + " + 2 * tau + ")", pad, 42 * dp, text);
         c.drawText("one finger turns, two fingers zoom and tilt", pad, getHeight() - 10 * dp, text);
 
@@ -181,6 +199,7 @@ final class Orbit3DView extends View {
 
         // the three axes through the middle, with their names at the positive ends
         String[] name = p.principal ? new String[] { "1", "2", "3" }
+                : byPecuzal ? new String[] { "x(t)", "x(t+" + uneven[1] + ")", uneven.length > 2 ? "x(t+" + uneven[2] + ")" : "" }
                 : new String[] { "x(t)", "x(t+" + tau + ")", "x(t+" + 2 * tau + ")" };
         float[] q = new float[3], o = new float[3];
         for (int k = 0; k < 3; k++) {

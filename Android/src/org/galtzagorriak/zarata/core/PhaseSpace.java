@@ -21,6 +21,16 @@ public final class PhaseSpace {
         return x.length == 0 ? 0 : s / x.length;
     }
 
+    /** Rows (x(t + d0), x(t + d1), ...) for delays that need not be even; empty when the series is too short. */
+    public static double[][] embed(double[] x, int[] delays) {
+        int far = 0;
+        for (int d : delays) far = Math.max(far, d);
+        int n = Math.max(0, x.length - far);
+        double[][] e = new double[n][delays.length];
+        for (int t = 0; t < n; t++) for (int k = 0; k < delays.length; k++) e[t][k] = x[t + delays[k]];
+        return e;
+    }
+
     /** Autocorrelation for lags 0..maxLag. */
     public static double[] autocorrelation(double[] x, int maxLag) {
         double mean = mean(x), var0 = 0;
