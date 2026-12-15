@@ -52,6 +52,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr, tPec;
     private Analysis last;
     private ChartView[] charts;
+    private LinearLayout tabs;
+    private android.widget.FrameLayout pages;
     private Orbit3DView orbit;
     private int intervalMs;
     private long freqHz;
@@ -67,14 +69,28 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         // a recording or a talk: the screen stays on while the app is in front
         getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(pad, pad, pad, pad);
-
-        status = text(col, "Not connected");
-        LinearLayout row = row(col);
+        // What stays on the screen: the state of the link, and the tabs. Zarata is to become the
+        // phone's side of the Flipper as a whole (the user, 2026-12-15), a tab a subject; the ones
+        // here are the radio noise's, and a tab for another service of the Flipper is one page() more.
+        LinearLayout top = new LinearLayout(this);
+        top.setOrientation(LinearLayout.VERTICAL);
+        top.setPadding(pad, pad / 2, pad, 0);
+        top.setFitsSystemWindows(true);	// Android 15+ draws under the bars otherwise
+        status = text(top, "Not connected");
+        LinearLayout row = row(top);
         connect = button(row, "Connect", v -> { if (connected) ble.disconnect(); else connectWithPermissions(); });
         button(row, "Open .zrs", v -> openFile());
+        save = button(row, "Save .zrs", v -> saveLog());
+        tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        android.widget.HorizontalScrollView strip = new android.widget.HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.addView(tabs);
+        top.addView(strip);
+        pages = new android.widget.FrameLayout(this);
+        top.addView(pages, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+
+        LinearLayout col = page("Radio", pad);
 
         // The frequency: only what the Flipper's radio can listen on can be chosen (the user,
         // 2026-12-15: nobody remembers the ranges, so no field to type a number into).
@@ -104,19 +120,22 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         tReadings = tile(row, "Readings");
         tFreq = tile(row, "MHz");
+        LinearLayout radio = col, space = page("Phase space", pad), measures = page("Measures", pad),
+                screen = page("Flipper's screen", pad);
+
+        row = row(space);
         tDelay = tile(row, "Delay");
         tDim = tile(row, "Dimension");
-        row = row(col);
-        tLyap = tile(row, "Lyapunov exponent");
-        tCorr = tile(row, "Correlation dimension");
-        row = row(col);
+        row = row(space);
         tPec = tile(row, "PECUZAL delays");
-
         useMi = new CheckBox(this);
         useMi.setText("Delay from mutual information (else autocorrelation)");
         useMi.setChecked(true);
         useMi.setOnCheckedChangeListener((b, on) -> analyse());
-        col.addView(useMi);
+        space.addView(useMi);
+        row = row(measures);
+        tLyap = tile(row, "Lyapunov exponent");
+        tCorr = tile(row, "Correlation dimension");
 
         int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN,
                 ChartView.DIVERGENCE, ChartView.CORRELATION, ChartView.CONTINUITY };
@@ -126,6 +145,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = pad / 2;
+            col = kinds[i] == ChartView.SERIES ? radio
+                    : kinds[i] == ChartView.PORTRAIT || kinds[i] == ChartView.RECURRENCE ? space : measures;
             col.addView(charts[i], lp);
             if (kinds[i] == ChartView.PORTRAIT) {
                 orbit = new Orbit3DView(this);
@@ -149,6 +170,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             }
         }
 
+        col = screen;
         text(col, "As the Flipper's screen will show them (128 x 64):");
         row = row(col);
         picA = new PicView(this);
@@ -161,12 +183,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         sendA = button(row, "Send attractor", v -> sendPicture(attractor));
         sendR = button(row, "Send recurrence", v -> sendPicture(recurrence));
-        save = button(col, "Save .zrs", v -> saveLog());
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.addView(col);
-        scroll.setFitsSystemWindows(true);	// Android 15+ draws under the bars otherwise
-        setContentView(scroll);
+        setContentView(top);
+        choose(0);
         refresh();
         if (getIntent() != null && getIntent().getData() != null) load(getIntent().getData());
     }
@@ -175,6 +194,31 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         super.onDestroy();
         ble.disconnect();
         worker.shutdownNow();
+    }
+
+    /** A new tab and its page, which scrolls. */
+    private LinearLayout page(String name, int pad) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(0, pad / 2, 0, pad);
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(col);
+        final int index = pages.getChildCount();
+        pages.addView(scroll);
+        Button b = button(tabs, name, v -> choose(index));
+        b.setBackground(null);
+        return col;
+    }
+
+    /** Shows page index; its tab is the one in full ink, with a line under it. */
+    private void choose(int index) {
+        for (int i = 0; i < pages.getChildCount(); i++) {
+            pages.getChildAt(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
+            Button b = (Button) tabs.getChildAt(i);
+            b.setAlpha(i == index ? 1f : 0.55f);
+            b.setPaintFlags(i == index ? b.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                    : b.getPaintFlags() & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+        }
     }
 
     private TextView text(LinearLayout parent, String s) {
