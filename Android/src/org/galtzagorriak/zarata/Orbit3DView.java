@@ -207,7 +207,6 @@ final class Orbit3DView extends View {
             at(ex, ey, ez, cx, cy, half, q);
             at(-ex, -ey, -ez, cx, cy, half, o);
             c.drawLine(o[0], o[1], q[0], q[1], axis);
-            c.drawText(d == 0 ? "x(t)" : "x(t+" + d + ")", q[0] + 4 * dp, q[1] - 4 * dp, text);
         }
 
         // the orbit, in layers from the back to the front
@@ -229,6 +228,13 @@ final class Orbit3DView extends View {
             line.setAlpha((int) ((dense ? 50 : 80) + near * (dense ? 130 : 150)));
             line.setStrokeWidth((1.1f + 0.9f * near) * dp);
             c.drawPath(layer[i], line);
+        }
+        // the axes' names over the orbit, so that one inside the cloud can still be read
+        text.setColor(ink);
+        for (int k = 0; k < p.m; k++) {
+            int d = byPecuzal ? uneven[k] : k * tau;
+            at(1.15 * p.axes[0][k], 1.15 * p.axes[1][k], 1.15 * p.axes[2][k], cx, cy, half, q);
+            c.drawText(d == 0 ? "x(t)" : "x(t+" + d + ")", q[0] + 4 * dp, q[1] - 4 * dp, text);
         }
         c.restore();
 
