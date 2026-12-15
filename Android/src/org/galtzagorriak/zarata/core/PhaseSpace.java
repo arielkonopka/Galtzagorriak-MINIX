@@ -94,7 +94,8 @@ public final class PhaseSpace {
      * (Kennel et al.): a neighbour in m dimensions is false if the next
      * coordinate separates the pair by more than rtol times their distance,
      * or the pair is farther apart than atol * sigma. Brute force, O(n^2);
-     * maxPoints subsamples a long log. NaN with too few points.
+     * maxPoints subsamples a long log. NaN with too few points. A pair is never
+     * taken as closer than the readings' resolution (whole dBm from the radio).
      */
     public static double fnnFraction(double[] x, int m, int tau, double rtol, double atol, int maxPoints) {
         double[][] e = embed(x, m + 1, tau);
@@ -103,6 +104,12 @@ public final class PhaseSpace {
         double mean = mean(x), var = 0;
         for (double v : x) var += (v - mean) * (v - mean);
         double sigma = Math.max(Math.sqrt(var / x.length), 1e-12);
+        double[] sorted = x.clone();
+        Arrays.sort(sorted);
+        double res = Double.MAX_VALUE;	// the readings' resolution: the smallest step between two values
+        for (int i = 1; i < sorted.length; i++)
+            if (sorted[i] > sorted[i - 1]) res = Math.min(res, sorted[i] - sorted[i - 1]);
+        if (res == Double.MAX_VALUE) res = sigma;
         int falseN = 0, total = 0;
         for (int i = 0; i < e.length; i += step) {
             double best = Double.MAX_VALUE;
@@ -115,8 +122,9 @@ public final class PhaseSpace {
             }
             if (bj < 0) continue;
             double dm = Math.sqrt(best), extra = Math.abs(e[i][m] - e[bj][m]);
-            if (dm < 1e-9 * sigma) continue;	// an exact repeat: the ratio means nothing
             total++;
+            // Whole-dBm readings give many exact repeats: no pair counts as closer than one step of the readings.
+            dm = Math.max(dm, res);
             if (extra / dm > rtol || Math.sqrt(dm * dm + extra * extra) / sigma > atol) falseN++;
         }
         return total == 0 ? Double.NaN : (double) falseN / total;

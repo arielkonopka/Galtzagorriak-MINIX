@@ -2,6 +2,7 @@
 # Build the Zarata companion app with the plain Android SDK tools: no Gradle,
 # nothing downloaded.  Needs the SDK (platform android-35, build-tools 35.0.0;
 # ANDROID_HOME or ~/Android/Sdk) and a JDK 17 or newer.
+# DEBUG=1 makes it debuggable (adb run-as, to put test logs into its folder).
 # Output: build/zarata.apk, signed with a local key in signing/ (made on the
 # first run; never committed).
 set -eu
@@ -18,7 +19,7 @@ mkdir -p build/app/gen build/app/classes build/app/dex
 "$BT/aapt2" compile --dir res -o build/app/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml -o build/app/unsigned.apk build/app/res.zip \
     --java build/app/gen --min-sdk-version 31 --target-sdk-version 35 \
-    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
+    --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" ${DEBUG:+--debug-mode}
 
 javac -Xlint:all -Xlint:-options -Werror -source 17 -target 17 -encoding UTF-8 -cp "$JAR" \
     -d build/app/classes $(find src build/app/gen -name '*.java')

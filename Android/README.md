@@ -14,7 +14,7 @@ at build time. It shares nothing with the firmware in `src/` and `flipper/`.
 | Path | What |
 | --- | --- |
 | `src/org/galtzagorriak/zarata/core/` | Pure Java, no Android: the protocol bytes (`Proto`, `ZarataGatt`), the ZRS1 log (`Zrs1`) and its reassembly from the stream (`StreamAssembler`), the 128x64 page bitmap (`PageBitmap`), the analysis (`PhaseSpace`: mutual information, autocorrelation, false nearest neighbours, recurrence) and the drawing (`Render`). Host-tested. |
-| `src/org/galtzagorriak/zarata/` | The app: the BLE client (`ZarataBle`), the screen (`MainActivity`), the picture preview (`PicView`). |
+| `src/org/galtzagorriak/zarata/` | The app: the BLE client (`ZarataBle`), the screen (`MainActivity`), the charts (`ChartView`: signal over time, delay portrait, recurrence plot, the delay curve, false neighbours by dimension), the preview of the Flipper's 128x64 picture (`PicView`). |
 | `test/` | `CoreTest`, the host tests of the core (a `main`, no test library). |
 | `docs/PROTOCOL.md` | The BLE protocol as the app uses it. |
 
@@ -30,7 +30,7 @@ The app also needs the Android SDK with platform `android-35` and build-tools `3
     Android/build.sh          # build/zarata.apk
 
 The first run makes a signing key in `Android/signing/` (never committed; keep it, or a later
-build cannot be installed over an earlier one). Then enable USB debugging on the phone and
+build cannot be installed over an earlier one). `DEBUG=1 Android/build.sh` makes a debuggable build (for `adb run-as`). Then enable USB debugging on the phone and
 `adb install Android/build/zarata.apk`. Android 12 or newer.
 
 ## What is tested, what is not

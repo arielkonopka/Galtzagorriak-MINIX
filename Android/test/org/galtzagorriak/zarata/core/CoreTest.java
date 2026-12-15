@@ -22,6 +22,12 @@ public final class CoreTest {
         return out;
     }
 
+    private static double[] round3(double[] a) {
+        double[] r = new double[a.length];
+        for (int i = 0; i < a.length; i++) r[i] = Math.rint(a[i] * 1000) / 1000;
+        return r;
+    }
+
     private static byte[] u32(long v) {
         return new byte[] { (byte) v, (byte) (v >> 8), (byte) (v >> 16), (byte) (v >> 24) };
     }
@@ -121,6 +127,27 @@ public final class CoreTest {
         check(!Render.recurrencePlot(rm).isEmpty(), "recurrence plot drawn");
         check(Render.attractor(new double[1], 12, 400).isEmpty() && Render.recurrencePlot(new boolean[0][]).isEmpty(), "nothing to draw");
         check(!Render.attractor(flat, 1, 400).isEmpty(), "a constant series draws a dot");
+
+        // whole-dBm readings, as the radio gives them: exact repeats must still count
+        double[] whole = new double[sine.length];
+        for (int i = 0; i < whole.length; i++) whole[i] = Math.rint(sine[i]);
+        double w1 = PhaseSpace.fnnFraction(whole, 1, 12), w2 = PhaseSpace.fnnFraction(whole, 2, 12);
+        check(w1 > 0.2, "FNN of whole dBm, m=1: " + w1);
+        check(w2 < 0.1, "FNN of whole dBm, m=2: " + w2);
+        check(PhaseSpace.fnnFraction(flat, 1, 1) == 0.0, "FNN of a constant series is 0");
+
+        // the whole analysis, and the axis ticks
+        Analysis an = Analysis.run(sine, false, 200);
+        check(an != null && an.tau == tac && an.dim == 2 && an.fnn.length == 6 && an.fnn[0] > 0.2 && an.fnn[1] < 0.1, "analysis of the sine");
+        check(an.delayCurve.length == 101 && Math.abs(an.delayCurve[0] - 1) < 1e-9, "autocorrelation curve");
+        check(an.orbit.length > 1000 && an.orbit[0].length == 2 && an.recurrence.length > 300, "orbit and recurrence");
+        check(an.min < -88 && an.max > -52, "range");
+        check(Analysis.run(new double[100], true, 200) == null, "too few readings");
+        check(Analysis.run(flat, true, 200) != null, "a constant series is analysed without a crash");
+        check(Arrays.equals(new double[] { -90, -80, -70, -60, -50 }, Analysis.ticks(-91.3, -48.2, 5)), "ticks by 10");
+        check(Arrays.equals(new double[] { 0, 0.2, 0.4, 0.6, 0.8, 1.0 }, round3(Analysis.ticks(0, 1, 5))), "ticks by 0.2");
+        check(Analysis.ticks(3, 3, 5).length == 1, "no range, one tick");
+        check(Analysis.label(-70).equals("-70") && Analysis.label(0.25).equals("0.25") && Analysis.label(0.30000000000000004).equals("0.3"), "labels");
 
         System.out.println("zarata android core: " + checks + " checks, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);

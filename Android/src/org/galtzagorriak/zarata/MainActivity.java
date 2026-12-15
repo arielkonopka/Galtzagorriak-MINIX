@@ -24,8 +24,8 @@ import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.galtzagorriak.zarata.core.Analysis;
 import org.galtzagorriak.zarata.core.PageBitmap;
-import org.galtzagorriak.zarata.core.PhaseSpace;
 import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
 import org.galtzagorriak.zarata.core.StreamAssembler;
@@ -50,7 +50,10 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private int tau, dim, analysed, generation;
     private PageBitmap attractor, recurrence;
 
-    private TextView status, numbers;
+    private TextView status, tReadings, tFreq, tDelay, tDim;
+    private ChartView[] charts;
+    private int intervalMs;
+    private long freqHz;
     private Button connect, start, stop, sendA, sendR, save;
     private EditText freq;
     private CheckBox useMi;
@@ -78,19 +81,36 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         start = button(row, "Start", v -> startStream());
         stop = button(row, "Stop", v -> stopStream());
 
-        numbers = text(col, "");
+        row = row(col);
+        tReadings = tile(row, "Readings");
+        tFreq = tile(row, "MHz");
+        tDelay = tile(row, "Delay");
+        tDim = tile(row, "Dimension");
+
         useMi = new CheckBox(this);
         useMi.setText("Delay from mutual information (else autocorrelation)");
         useMi.setChecked(true);
         useMi.setOnCheckedChangeListener((b, on) -> analyse());
         col.addView(useMi);
 
-        text(col, "Attractor");
+        int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN };
+        charts = new ChartView[kinds.length];
+        for (int i = 0; i < kinds.length; i++) {
+            charts[i] = new ChartView(this, kinds[i]);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = pad / 2;
+            col.addView(charts[i], lp);
+        }
+
+        text(col, "As the Flipper's screen will show them (128 x 64):");
+        row = row(col);
         picA = new PicView(this);
-        col.addView(picA);
-        text(col, "Recurrence plot");
+        row.addView(picA, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         picR = new PicView(this);
-        col.addView(picR);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1);
+        gap.leftMargin = pad / 2;
+        row.addView(picR, gap);
 
         row = row(col);
         sendA = button(row, "Send attractor", v -> sendPicture(attractor));
@@ -102,6 +122,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         scroll.setFitsSystemWindows(true);	// Android 15+ draws under the bars otherwise
         setContentView(scroll);
         refresh();
+        if (getIntent() != null && getIntent().getData() != null) load(getIntent().getData());
     }
 
     @Override protected void onDestroy() {
@@ -116,6 +137,23 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         t.setPadding(0, 12, 0, 12);
         parent.addView(t);
         return t;
+    }
+
+    /** A number with its name under it; four share a row. */
+    private TextView tile(LinearLayout parent, String label) {
+        LinearLayout t = new LinearLayout(this);
+        t.setOrientation(LinearLayout.VERTICAL);
+        TextView value = new TextView(this);
+        value.setTextSize(22);
+        value.setText("-");
+        TextView name = new TextView(this);
+        name.setTextSize(12);
+        name.setText(label);
+        t.addView(value);
+        t.addView(name);
+        t.setPadding(0, 12, 0, 12);
+        parent.addView(t, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        return value;
     }
 
     private LinearLayout row(LinearLayout parent) {
@@ -143,8 +181,17 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         sendR.setEnabled(connected && pics);
         save.setEnabled(fileLog == null && asm.size() > Zrs1.HEADER);
         int n = fileLog != null ? Math.max(0, fileLog.length - Zrs1.HEADER) : Math.max(0, asm.firstGap() - Zrs1.HEADER);
-        numbers.setText("Readings: " + n + (pics ? "   delay: " + tau + "   dimension: " + dim
-                : n < MIN_READINGS ? "   (the analysis needs " + MIN_READINGS + ")" : ""));
+        tReadings.setText(String.valueOf(n));
+        tFreq.setText(freqHz > 0 ? String.format(java.util.Locale.ROOT, "%.2f", freqHz / 1e6) : "-");
+        tDelay.setText(pics ? String.valueOf(tau) : "-");
+        tDim.setText(pics ? String.valueOf(dim) : "-");
+    }
+
+    private void clearPictures() {
+        attractor = recurrence = null;
+        picA.show(null);
+        picR.show(null);
+        for (ChartView c : charts) c.show(null, 0);
     }
 
     // --- Bluetooth ---
@@ -169,11 +216,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         if (!(mhz >= 1 && mhz <= 4000)) { status.setText("The frequency is out of range"); return; }
         asm = new StreamAssembler();
         fileLog = null;
-        attractor = recurrence = null;
         analysed = 0;
+        intervalMs = 0;
+        freqHz = Math.round(mhz * 1e6);
         final int gen = ++generation;
-        picA.show(null);
-        picR.show(null);
+        clearPictures();
         ble.writeControl(Proto.start(Math.round(mhz * 1e6)));
         status.setText("Started, waiting for the first frame...");
         refresh();
@@ -233,7 +280,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
 
     @Override protected void onActivityResult(int req, int result, Intent data) {
         if (req != REQ_OPEN || result != RESULT_OK || data == null || data.getData() == null) return;
-        final Uri uri = data.getData();
+        load(data.getData());
+    }
+
+    /** Reads a log from a document or a file of the app's own folder, off the main thread. */
+    private void load(final Uri uri) {
         worker.execute(() -> {
             byte[] log = null;
             try (InputStream in = getContentResolver().openInputStream(uri)) {
@@ -245,14 +296,14 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             final byte[] got = log;
             ui.post(() -> {
                 Zrs1 h = got == null ? null : Zrs1.parse(got);
-                if (h == null) { status.setText("Not a Zarata log (.zrs)"); return; }
+                if (h == null) { status.setText(got == null ? "Cannot read the file" : "Not a Zarata log (.zrs)"); return; }
                 fileLog = got;
                 generation++;
-                attractor = recurrence = null;
-                picA.show(null);
-                picR.show(null);
-                status.setText(String.format(java.util.Locale.ROOT, "File: %.3f MHz, %d readings%s", h.freqHz / 1e6,
-                        got.length - Zrs1.HEADER, h.intervalMs > 0 ? ", every " + h.intervalMs + " ms" : ""));
+                intervalMs = h.intervalMs;
+                freqHz = h.freqHz;
+                clearPictures();
+                status.setText(got.length - Zrs1.HEADER < MIN_READINGS ? "The analysis needs " + MIN_READINGS + " readings"
+                        : h.intervalMs > 0 ? "A log file, a reading every " + h.intervalMs + " ms" : "A log file");
                 analyse();
             });
         });
@@ -279,16 +330,18 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         analysed = x.length;
         refresh();
         if (x.length < MIN_READINGS) return;
+        final int every = intervalMs;
         worker.execute(() -> {
-            final int t = mi ? PhaseSpace.tauFromMutualInformation(x, 100) : PhaseSpace.tauFromAutocorrelation(x, 100);
-            final int m = PhaseSpace.dimensionFromFnn(x, t, 6, 0.1);
-            final PageBitmap a = Render.attractor(x, t, 400);
-            final PageBitmap r = Render.recurrencePlot(PhaseSpace.recurrence(x, Math.max(2, m), t, 0.1, 400));
+            final Analysis an = Analysis.run(x, mi, MIN_READINGS);
+            if (an == null) return;
+            final PageBitmap a = Render.attractor(x, an.tau, 400);
+            final PageBitmap r = Render.recurrencePlot(an.recurrence);
             ui.post(() -> {
                 if (gen != generation) return;	// another log was started or opened meanwhile
-                tau = t; dim = m; attractor = a; recurrence = r;
+                tau = an.tau; dim = an.dim; attractor = a; recurrence = r;
                 picA.show(a);
                 picR.show(r);
+                for (ChartView c : charts) c.show(an, every);
                 refresh();
             });
         });
