@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -513,7 +513,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod
+SUIDPROGS := passwd su guimod blezarata
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -676,6 +676,7 @@ CHMEM_pgpenc   := 12288	# the file is read in 512 B pieces; RSA's five 512 B
 CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blekbd := 4096	# #642: 100 B events, a 256 B layout, no stdio
+CHMEM_blezarata := 4096	# Zarata's Bluetooth side: 100 B packets, a 140 B link buffer, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
@@ -793,6 +794,9 @@ $(MB)/cardlog/cardlog.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
 $(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
+# blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
+$(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata
+$(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \

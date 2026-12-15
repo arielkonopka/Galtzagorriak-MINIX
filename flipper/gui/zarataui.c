@@ -37,6 +37,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/times.h>
+#include <sys/wait.h>
 #include <fcntl.h>
 #include <string.h>
 #include <time.h>
@@ -651,6 +652,34 @@ static int choose(int sel)
 	}
 }
 
+/* The Bluetooth side runs while the app does (the user, 2026-12-15, as the
+ * keyboard does for Teklatua): blezarata is started here and stopped at
+ * the end; it watches this process too, should it end another way.  With
+ * Bluetooth off or in use it does not start, and the app works without a
+ * phone.  The child only execs. */
+static void bridge(int on)
+{
+	char pid[12], *q = pid + sizeof pid;
+	unsigned v = (unsigned) getpid();
+	int st, k;
+	pid_t p;
+
+	if (!on) {
+		if ((k = open("/tmp/blezarata", O_WRONLY | O_NONBLOCK)) >= 0) {
+			(void) write(k, "k", 1);
+			close(k);
+		}
+		return;
+	}
+	*--q = 0;
+	do *--q = (char) ('0' + v % 10); while ((v /= 10) != 0);
+	if ((p = vfork()) == 0) {
+		execl("/bin/blezarata", "blezarata", "-d", "-p", q, (char *) 0);
+		_exit(127);
+	}
+	if (p > 0) (void) waitpid(p, &st, 0);
+}
+
 int main(int argc, char **argv)
 {
 	int sel = 0;
@@ -667,6 +696,7 @@ int main(int argc, char **argv)
 		gui_key();
 		return 0;
 	}
+	bridge(1);
 	while ((sel = choose(sel)) >= 0) {
 		int m = choose_mode(0);
 
@@ -674,5 +704,6 @@ int main(int argc, char **argv)
 		if (modes[m].period == 0) portrait(freqs[sel].hz);
 		else survey(freqs[sel].hz, modes[m].period);
 	}
+	bridge(0);
 	return 0;
 }
