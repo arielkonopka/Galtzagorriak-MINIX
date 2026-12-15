@@ -165,6 +165,37 @@ advertises. **The service asks for no pairing**: anyone within range can connect
 runs, start a recording (a new file on the card each time) and draw on the screen. Close the app
 when you do not want that.
 
+### The phone link: a shell and the files
+
+While Zarata is open, the Flipper offers a second service for the Android companion, a link
+that carries more than one subject:
+
+| | UUID | Kind |
+|---|---|---|
+| service | `8d2adc83-db03-4221-a862-ae8a2263dc20` | |
+| OUT | `24816161-1ab7-4589-818a-fed795c2fa1c` | notify, Flipper to phone |
+| IN | `665a7ef4-22c2-4b7a-b0b0-198494e8e2a1` | write, on an encrypted link only |
+
+A value is a channel number (1 byte) and up to 63 bytes. `blezarata` passes channels 4 and up
+between the phone and the app as FIFO records of the same channel, so a new subject needs
+nothing new in the Bluetooth side. Two are served, while one of Zarata's menus is on the screen
+(not during a recording):
+
+- **4, a shell.** The first bytes from the phone make the Flipper ask "The phone asks for a
+  shell"; **OK** starts `/bin/sh -i` as the app's user with the channel as its input and
+  output, **Back** refuses. While it runs the screen says so, and Back ends it; it also ends
+  when the phone disconnects. There is no terminal behind it: no echo and no line editing; a
+  value of the one byte 3 (^C) interrupts what the shell runs.
+- **5, the files.** A request is one value: `L` path lists a directory (the answer is one `E`
+  record for each entry: kind `d` or `f`, size u32 LE, name), `G` path sends a file (`I` size
+  u32 LE, then `D` records with the bytes), `X` stops; every answer ends with `Z` and a status
+  (0, or the errno). The first request of each connection asks on the Flipper, "The phone asks
+  for the files"; after OK the phone reads what the app's user may read. Nothing can be written
+  or removed through this channel.
+
+Both ask on the Flipper's own screen because the Zarata service itself asks for no pairing: a
+shell or the files are given only by the person who holds the Flipper.
+
 ## Limits
 
 - About 25 readings a second, not more: a read takes 30 ms and a 10 ms pause follows.

@@ -39,6 +39,7 @@
 #include <sys/stat.h>
 #include <sys/times.h>
 #include <sys/wait.h>
+#include <dirent.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -54,7 +55,7 @@
 #include <sys/stat.h>
 
 #define HOME		"/home/flipper"
-#define DIR		"/home/flipper/zarata"
+#define ZDIR		"/home/flipper/zarata"
 #define HINT_Y		58
 #define BOX_TOP		9
 #define BOX_H		46		/* rows 9..54, the rule at 56 */
@@ -170,11 +171,11 @@ static int rec_open_as(unsigned long hz, char prefix, const unsigned char *head,
 	int i;
 
 	mkdir(HOME, 0755);
-	mkdir(DIR, 0755);
+	mkdir(ZDIR, 0755);
 	for (i = 0; i < 1000; i++) {
 		p = name;
-		strcpy(p, DIR "/Z");
-		name[sizeof DIR] = prefix;
+		strcpy(p, ZDIR "/Z");
+		name[sizeof ZDIR] = prefix;
 		p += strlen(p);
 		*p++ = (char) ('0' + i / 100);
 		*p++ = (char) ('0' + i / 10 % 10);
@@ -612,107 +613,6 @@ static void survey(unsigned long hz, unsigned period)
 	if (rec >= 0) { close(rec); rec = -1; }
 }
 
-/* A key for a menu, or KEY_PHONE when the phone asked for a start or sent
- * a picture (the user, 2026-12-15: with a phone there the app goes to the
- * live screen by itself; Start on the phone did nothing unless that screen
- * was open already).  What the bridge sends before that is read and
- * dropped, but for the last state: portrait() finds the state and the
- * phone's records in the buffer and acts on them. */
-#define KEY_PHONE	(-2)
-#define KEY_SHELL	(-3)	/* the phone asks for a shell */
-
-static int menu_key(void)
-{
-	unsigned char st[5];
-	unsigned used, len;
-	int k, n;
-
-	st[0] = ZG_CH_STATE; st[1] = 3;		/* it writes: it is there */
-	st[2] = 1; st[3] = ZG_MTU_MIN; st[4] = 0;
-	for (;;) {
-		if ((k = gui_key_nowait()) != 0) return k;
-		link_open();
-		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
-			llen += (unsigned) n;
-			for (used = 0; llen - used >= 2; used += 2 + len) {
-				len = lbuf[used + 1];
-				if (llen - used < 2 + len) break;
-				if (lbuf[used] == ZG_CH_SHELL) {
-					llen = 0;	/* asking is enough */
-					return KEY_SHELL;
-				}
-				if (lbuf[used] == ZG_CH_STATE && len == 3)
-					memcpy(st, lbuf + used, 5);
-				else if (lbuf[used] == ZG_CH_SHOW
-					 || (lbuf[used] == ZG_CH_CONTROL && len == 5
-					     && lbuf[used + 2] == 0x01)) {
-					/* the state, then all from this record on */
-					llen -= used;
-					if (llen > sizeof lbuf - 5) llen = sizeof lbuf - 5;
-					memmove(lbuf + 5, lbuf + used, llen);
-					memcpy(lbuf, st, 5);
-					llen += 5;
-					return KEY_PHONE;
-				}
-			}
-			llen -= used;
-			memmove(lbuf, lbuf + used, llen);
-			if (llen == sizeof lbuf) llen = 0;	/* no record of ours */
-		}
-		(void) poll((struct pollfd *) 0, 0, 100);
-	}
-}
-
-static int choose_mode(int sel)
-{
-	int i, y, k;
-
-	for (;;) {
-		gui_clear();
-		gui_title("ZARATA");
-		for (i = 0; i < NMODE; i++) {
-			y = 7 + i * 6;
-			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
-			gui_text(6, y, modes[i].name, i == sel);
-			if (i == sel) gui_text(1, y, ">", 1);
-		}
-		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
-		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
-		gui_flush();
-		k = menu_key();
-		if (k == KEY_PHONE || k == KEY_SHELL) return k;
-		if (k == KEY_BACK || k == 0) return -1;
-		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
-		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
-		if (k == KEY_OK) return sel;
-	}
-}
-
-static int choose(int sel)
-{
-	int i, y, k;
-
-	for (;;) {
-		gui_clear();
-		gui_title("ZARATA");
-		for (i = 0; i < NFREQ; i++) {
-			y = 7 + i * 6;
-			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
-			gui_text(6, y, freqs[i].name, i == sel);
-			if (i == sel) gui_text(1, y, ">", 1);
-		}
-		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
-		gui_text(1, HINT_Y, "^/v Pick  OK Listen  Back Quit", 0);
-		gui_flush();
-		k = menu_key();
-		if (k == KEY_PHONE || k == KEY_SHELL) return k;
-		if (k == KEY_BACK || k == 0) return -1;
-		if (k == KEY_UP) sel = (sel + NFREQ - 1) % NFREQ;
-		if (k == KEY_DOWN) sel = (sel + 1) % NFREQ;
-		if (k == KEY_OK) return sel;
-	}
-}
-
 /* ---- a shell for the phone ---- */
 
 static void shell_say(const char *t)
@@ -791,7 +691,9 @@ static void shell(void)
 		}
 		for (used = 0; (r = zg_rec_next(lbuf + used, llen - used, sizeof lbuf,
 						&ch, &d, &dl)) > 0; used += (unsigned) r) {
-			if (ch == ZG_CH_SHELL && dl > 0) (void) write(in[1], d, dl);
+			if (ch == ZG_CH_SHELL && dl == 1 && d[0] == 3)
+				(void) kill(-p, SIGINT);	/* ^C: no terminal makes it one */
+			else if (ch == ZG_CH_SHELL && dl > 0) (void) write(in[1], d, dl);
 			else if (ch == ZG_CH_STATE && dl == 3 && d[0] == 0) over = 1;
 		}
 		if (r < 0) used = llen;
@@ -812,6 +714,257 @@ static void shell(void)
 	(void) waitpid(p, &st, 0);
 	shell_say("\n[the shell ended]\n");
 	llen = 0;
+}
+
+/* ---- the files, for the phone ----
+ * Channel ZG_CH_FILES of the phone link, served while a menu of the app is
+ * on the screen, after one OK on the Flipper for each phone that connects
+ * (the link asks for no passkey).  The app's user reads: what that user may
+ * not read, the phone does not get.  A request is one record:
+ *   'L' path   list a directory: 'E' kind ('d' or 'f'), size u32 LE, name
+ *              for each entry, then 'Z' status
+ *   'G' path   send a file: 'I' size u32 LE, then 'D' bytes ..., then 'Z'
+ *              status
+ *   'X'        stop what is being sent
+ * status is 0 or the errno (13 also when it was refused on the Flipper).
+ * A new request ends the one before it. */
+static char files_ok;			/* this phone was allowed */
+static unsigned char fmode;		/* 0 idle, 1 listing, 2 sending a file */
+static DIR *fdir;
+static int ffd = -1;
+static char fpath[ZG_CHUNK];
+static unsigned char fpend[2 + ZG_CHUNK], fpn;	/* a record that waits */
+
+static void files_end(void)
+{
+	if (fdir != NULL) closedir(fdir);
+	if (ffd >= 0) close(ffd);
+	fdir = NULL;
+	ffd = -1;
+	fmode = 0;
+	fpn = 0;
+}
+
+static void files_gone(void)
+{
+	files_end();
+	files_ok = 0;
+}
+
+static void files_status(int e)
+{
+	fpend[0] = ZG_CH_FILES; fpend[1] = 2;
+	fpend[2] = 'Z'; fpend[3] = (unsigned char) e;
+	fpn = 4;
+}
+
+static void put32(unsigned char *b, unsigned long v)
+{
+	b[0] = (unsigned char) v; b[1] = (unsigned char) (v >> 8);
+	b[2] = (unsigned char) (v >> 16); b[3] = (unsigned char) (v >> 24);
+}
+
+/* The next record of what is being sent, when the link has taken the one
+ * before it (a full FIFO: later). */
+static void files_step(void)
+{
+	char full[2 * ZG_CHUNK];
+	struct dirent *e;
+	struct stat st;
+	unsigned l;
+	int n;
+
+	if (fpn != 0) {
+		if (up < 0) { files_end(); return; }
+		if (write(up, fpend, fpn) != (int) fpn) return;
+		fpn = 0;
+	}
+	if (fmode == 1) {
+		do {
+			if ((e = readdir(fdir)) == NULL) {
+				files_end();
+				files_status(0);
+				return;
+			}
+		} while (strcmp(e->d_name, ".") == 0 || strcmp(e->d_name, "..") == 0);
+		l = (unsigned) strlen(e->d_name);
+		if (l > ZG_CHUNK - 7) l = ZG_CHUNK - 7;
+		strcpy(full, fpath);
+		strcat(full, "/");
+		strncat(full, e->d_name, ZG_CHUNK - 1);
+		st.st_mode = 0; st.st_size = 0;
+		(void) stat(full, &st);
+		fpend[0] = ZG_CH_FILES; fpend[1] = (unsigned char) (6 + l);
+		fpend[2] = 'E'; fpend[3] = S_ISDIR(st.st_mode) ? 'd' : 'f';
+		put32(fpend + 4, (unsigned long) st.st_size);
+		memcpy(fpend + 8, e->d_name, l);
+		fpn = (unsigned char) (8 + l);
+	} else if (fmode == 2) {
+		n = read(ffd, fpend + 3, ZG_CHUNK - 2);
+		if (n <= 0) {
+			files_end();
+			files_status(n < 0 ? errno : 0);
+			return;
+		}
+		fpend[0] = ZG_CH_FILES; fpend[1] = (unsigned char) (1 + n);
+		fpend[2] = 'D';
+		fpn = (unsigned char) (3 + n);
+	}
+}
+
+/* A request of the phone; 1 if the screen was used to ask. */
+static int files_request(const unsigned char *d, unsigned dl)
+{
+	struct stat st;
+	int asked = 0, k;
+
+	if (dl < 1) return 0;
+	files_end();
+	if (d[0] == 'X') return 0;
+	if ((d[0] != 'L' && d[0] != 'G') || dl < 2 || dl > ZG_CHUNK - 1) return 0;
+	if (!files_ok) {
+		shell_screen("The phone asks for the files", "(what this app's user may read)",
+			     "OK Allow  Back Refuse");
+		asked = 1;
+		for (;;) {
+			k = gui_key();
+			if (k == KEY_OK) break;
+			if (k == KEY_BACK || k == 0) {
+				files_status(EACCES);
+				return 1;
+			}
+		}
+		files_ok = 1;
+	}
+	memcpy(fpath, d + 1, dl - 1);
+	fpath[dl - 1] = 0;
+	if (d[0] == 'L') {
+		if ((fdir = opendir(fpath)) == NULL) files_status(errno ? errno : ENOENT);
+		else fmode = 1;
+	} else if ((ffd = open(fpath, O_RDONLY)) < 0 || fstat(ffd, &st) < 0
+		   || !S_ISREG(st.st_mode)) {
+		k = ffd < 0 ? errno : EISDIR;
+		files_end();
+		files_status(k);
+	} else {
+		fpend[0] = ZG_CH_FILES; fpend[1] = 5;
+		fpend[2] = 'I';
+		put32(fpend + 3, (unsigned long) st.st_size);
+		fpn = 7;
+		fmode = 2;
+	}
+	return asked;
+}
+
+/* A key for a menu, or KEY_PHONE when the phone asked for a start or sent
+ * a picture (the user, 2026-12-15: with a phone there the app goes to the
+ * live screen by itself; Start on the phone did nothing unless that screen
+ * was open already).  What the bridge sends before that is read and
+ * dropped, but for the last state: portrait() finds the state and the
+ * phone's records in the buffer and acts on them. */
+#define KEY_PHONE	(-2)
+#define KEY_SHELL	(-3)	/* the phone asks for a shell */
+#define KEY_AGAIN	(-4)	/* the screen was used: draw the menu again */
+
+static int menu_key(void)
+{
+	unsigned char st[5];
+	unsigned used, len;
+	int k, n, again = 0;
+
+	st[0] = ZG_CH_STATE; st[1] = 3;		/* it writes: it is there */
+	st[2] = 1; st[3] = ZG_MTU_MIN; st[4] = 0;
+	for (;;) {
+		if ((k = gui_key_nowait()) != 0) return k;
+		link_open();
+		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
+			llen += (unsigned) n;
+			for (used = 0; llen - used >= 2; used += 2 + len) {
+				len = lbuf[used + 1];
+				if (llen - used < 2 + len) break;
+				if (lbuf[used] == ZG_CH_SHELL) {
+					llen = 0;	/* asking is enough */
+					return KEY_SHELL;
+				}
+				if (lbuf[used] == ZG_CH_FILES) {
+					if (files_request(lbuf + used + 2, len))
+						again = 1;
+					continue;
+				}
+				if (lbuf[used] == ZG_CH_STATE && len == 3 && lbuf[used + 2] == 0)
+					files_gone();	/* the next phone asks again */
+				if (lbuf[used] == ZG_CH_STATE && len == 3)
+					memcpy(st, lbuf + used, 5);
+				else if (lbuf[used] == ZG_CH_SHOW
+					 || (lbuf[used] == ZG_CH_CONTROL && len == 5
+					     && lbuf[used + 2] == 0x01)) {
+					/* the state, then all from this record on */
+					llen -= used;
+					if (llen > sizeof lbuf - 5) llen = sizeof lbuf - 5;
+					memmove(lbuf + 5, lbuf + used, llen);
+					memcpy(lbuf, st, 5);
+					llen += 5;
+					return KEY_PHONE;
+				}
+			}
+			llen -= used;
+			memmove(lbuf, lbuf + used, llen);
+			if (llen == sizeof lbuf) llen = 0;	/* no record of ours */
+			if (again) return KEY_AGAIN;
+		}
+		files_step();
+		(void) poll((struct pollfd *) 0, 0, fmode != 0 || fpn != 0 ? 5 : 100);
+	}
+}
+
+static int choose_mode(int sel)
+{
+	int i, y, k;
+
+	for (;;) {
+		gui_clear();
+		gui_title("ZARATA");
+		for (i = 0; i < NMODE; i++) {
+			y = 7 + i * 6;
+			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
+			gui_text(6, y, modes[i].name, i == sel);
+			if (i == sel) gui_text(1, y, ">", 1);
+		}
+		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
+		gui_flush();
+		k = menu_key();
+		if (k == KEY_PHONE || k == KEY_SHELL) return k;
+		if (k == KEY_BACK || k == 0) return -1;
+		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
+		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
+		if (k == KEY_OK) return sel;
+	}
+}
+
+static int choose(int sel)
+{
+	int i, y, k;
+
+	for (;;) {
+		gui_clear();
+		gui_title("ZARATA");
+		for (i = 0; i < NFREQ; i++) {
+			y = 7 + i * 6;
+			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
+			gui_text(6, y, freqs[i].name, i == sel);
+			if (i == sel) gui_text(1, y, ">", 1);
+		}
+		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+		gui_text(1, HINT_Y, "^/v Pick  OK Listen  Back Quit", 0);
+		gui_flush();
+		k = menu_key();
+		if (k == KEY_PHONE || k == KEY_SHELL) return k;
+		if (k == KEY_BACK || k == 0) return -1;
+		if (k == KEY_UP) sel = (sel + NFREQ - 1) % NFREQ;
+		if (k == KEY_DOWN) sel = (sel + 1) % NFREQ;
+		if (k == KEY_OK) return sel;
+	}
 }
 
 /* The Bluetooth side runs while the app does (the user, 2026-12-15, as the
