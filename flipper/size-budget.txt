@@ -110,4 +110,8 @@ gzupdate  18944
 # 2026-12-14 (rescuearea: the programs it runs write to /dev/null, +16 B in CI): within 827392.
 # 2026-12-14 (Xake, the chess game): 827392 -> 836608 (estimate, CI to confirm): xakeui+xakecore 7.3 KB measured locally with the ARM gcc (text 3183 + core 4020) plus gui.c's 1.9 KB.  A card program, XIP flash.
 # 2026-12-14 (Xake, CI measured total 836664 after merging main): 836608 -> 837120.
-total      837120
+# 2026-12-15 (Zarata, the radio-noise toy, after Xake): 837120 -> 847360.  zarataui with its core and GATT service is about 9.5 KB (local gcc 14 total 846140).  A card program, XIP flash.
+# 2026-12-15 (blezarata, Zarata's Bluetooth side, and the 10 ms pause): 847360 -> 852992 (CI measured 852820): blezarata 4.9 KB of
+# text and 0.9 KB of data (the service, the events, the FIFO bridge; zaratagatt.o linked in for the framing).  A card program, XIP flash.
+# 2026-12-15 (the phone link in blezarata, its shell and files in zarataui): 852992 -> 857088 (local gcc 14 total 855896, CI about 0.4 KB more).
+total      857088
