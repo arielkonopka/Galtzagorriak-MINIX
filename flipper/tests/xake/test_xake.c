@@ -58,6 +58,8 @@ static int mvstr(const char *s)
 	return (s[1] - '1') * 8 + (s[0] - 'a');
 }
 
+static int stop_now(void *c) { (void) c; return 1; }
+
 static uint16_t think(const char *f, int depth, long nodes)
 {
 	static XkEng e;
@@ -93,16 +95,18 @@ int main(void)
 	CHECK(perft(&p, 1) == 14);
 	CHECK(perft(&p, 3) == 2812);
 	CHECK(perft(&p, 4) == 43238);
+	/* positions 4 and 5 hold promotions: the standard counts minus the
+	 * under-promotions (queen only; position 5 depth 1: 44 - 3 = 41) */
 	/* position 4: promotions and check evasions */
 	fen(&p, "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
 	CHECK(perft(&p, 1) == 6);
-	CHECK(perft(&p, 2) == 264);
-	CHECK(perft(&p, 3) == 9467);
+	CHECK(perft(&p, 2) == 228);
+	CHECK(perft(&p, 3) == 8087);
 	/* position 5 */
 	fen(&p, "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
-	CHECK(perft(&p, 1) == 44);
-	CHECK(perft(&p, 2) == 1486);
-	CHECK(perft(&p, 3) == 62379);
+	CHECK(perft(&p, 1) == 41);
+	CHECK(perft(&p, 2) == 1373);
+	CHECK(perft(&p, 3) == 54007);
 
 	/* make/unmake restores everything, castling and en passant included */
 	fen(&p, "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
@@ -125,7 +129,7 @@ int main(void)
 	/* promotion */
 	fen(&p, "8/P6k/8/8/8/8/8/K7 w - - 0 1");
 	m = xk_find(&p, mvstr("a7"), mvstr("a8"), XK_N);
-	CHECK(m && XK_PROMO(m) == XK_N);
+	CHECK(m == 0);	/* queen only: no under-promotion */
 	m = xk_find(&p, mvstr("a7"), mvstr("a8"), 0);
 	CHECK(m && XK_PROMO(m) == XK_Q);
 
@@ -173,6 +177,31 @@ int main(void)
 		CHECK(m != 0 && e.done >= 1 && e.done < 5);
 		CHECK(xk_find(&p, XK_FROM(m), XK_TO(m), XK_PROMO(m)) == m);
 	}
+	/* the first ply has an end and hears the poll (it ran over a million
+	 * nodes here, with Back ignored); what it plays is legal */
+	{
+		static XkEng e;
+		static const char *busy[2] = {
+			"3rr1k1/3qb3/1p2bp2/pNpp1npp/P1PPpPnP/1P2P1P1/3BN1B1/1RQ1R1K1 w - - 0 1",
+			"3q1b2/2r2kp1/b1p4n/QRBp2rp/2PPppPP/4PP1N/P3N1B1/3K3R w - - 1 1"
+		};
+		int k, lv;
+		static const long bud[4] = { 1500, 8000, 30000, 150000 };
+		static const int dep[4] = { 2, 3, 4, 6 }, luck[4] = { 60, 20, 0, 0 };
+
+		for (k = 0; k < 2; k++)
+			for (lv = 0; lv < 4; lv++) {
+				fen(&p, busy[k]);
+				m = xk_think(&e, &p, dep[lv], bud[lv], luck[lv], 3);
+				CHECK(m != 0 && xk_find(&p, XK_FROM(m), XK_TO(m), XK_PROMO(m)) == m);
+				CHECK(e.nodes <= bud[lv] + 20000 + 256);
+			}
+		fen(&p, busy[0]);
+		e.poll = stop_now;
+		m = xk_think(&e, &p, 4, 30000, 0, 3);
+		e.poll = 0;
+		CHECK(m != 0 && e.nodes <= 512);
+	}
 	/* self-play for 60 plies stays legal and ends or goes on */
 	{
 		static XkEng e;
@@ -186,6 +215,26 @@ int main(void)
 		}
 	}
 	if (fails) { printf("%d failed\n", fails); return 1; }
+	/* a saved game: replayed move by move, refused at the first bad one */
+	{
+		uint16_t g[4];
+
+		xk_start(&p);
+		g[0] = xk_find(&p, mvstr("e2"), mvstr("e4"), 0); xk_make(&p, g[0], &u);
+		g[1] = xk_find(&p, mvstr("e7"), mvstr("e5"), 0); xk_make(&p, g[1], &u);
+		g[2] = xk_find(&p, mvstr("g1"), mvstr("f3"), 0); xk_make(&p, g[2], &u);
+		CHECK(g[0] && g[1] && g[2]);
+		CHECK(xk_replay(&q, g, 3) == 0 && memcmp(&p, &q, sizeof p) == 0);
+		CHECK(xk_replay(&q, g, 0) == 0);
+		xk_start(&p);
+		CHECK(memcmp(&p, &q, sizeof p) == 0);
+		g[3] = XK_MOVE(mvstr("e5"), mvstr("e3"), 0);	/* not a move */
+		CHECK(xk_replay(&q, g, 4) == -1 && memcmp(&p, &q, sizeof p) == 0);
+		g[1] = 0;
+		CHECK(xk_replay(&q, g, 3) == -1);
+		g[1] = XK_MOVE(mvstr("e7"), mvstr("e5"), XK_N);	/* a promotion that is none */
+		CHECK(xk_replay(&q, g, 3) == -1);
+	}
 	printf("xake: ok\n");
 	return 0;
 }

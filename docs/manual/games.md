@@ -235,8 +235,10 @@ the bishop pair and rooks on the seventh rank. Example: play **e2-e4**, and on l
 with a developing move or a pawn in the centre; leave a queen hanging, and it takes it.
 
 Xake is about 9 KB of program on the card (loaded into RAM only while it runs) and 5 KB of RAM with
-the frame buffer; the game, the engine's work space and the 256 plies kept for Take back are 1.6 KB.
-Nothing is saved: no files, no flash writes, and a game ends with the app. The rules and the engine are
+the frame buffer; the game, the engine's work space and the 400 plies kept for Take back are 1.9 KB.
+The game is kept on the card: after every move Xake writes the moves, the level and your side to
+`/home/flipper/.xake` (under 1 KB) and reads it at the next start, so a game goes on after Quit or
+a restart. A game longer than 400 plies (200 moves each) is no longer saved or taken back. The rules and the engine are
 a small library (`src/lib/xake`) with host unit tests (`flipper/tests/xake`: the standard perft counts
 of six positions, castling and en passant make/unmake, mate, stalemate, draws, finding a mate in one,
 and games of the engine against itself), and the app (`xakeui`) only draws and reads the buttons.

@@ -74,6 +74,9 @@ void xk_unmake(XkPos *p, uint16_t m, const XkUndo *u);
 int xk_attacked(const XkPos *p, int sq, int by);	/* by: +1 or -1 */
 int xk_incheck(const XkPos *p);
 int xk_status(const XkPos *p);
+/* A saved game: the start position and n moves, each checked as legal.
+ * 0, or -1 (p is then the start position) at the first move that is not. */
+int xk_replay(XkPos *p, const uint16_t *mv, int n);
 /* Is the move of this piece a legal one?  Used by the UI to match a
  * from/to pair; returns the move (with its promotion) or 0. */
 uint16_t xk_find(const XkPos *p, int from, int to, int promo);
@@ -95,7 +98,7 @@ typedef struct XkEng {
 } XkEng;
 
 /* Think about the side to move.  max_depth plies (1..XK_MAXPLY-5), at most
- * max_nodes nodes (the first ply always finishes), noise > 0 adds up to
+ * max_nodes nodes (the first ply may take 20000 more, then the best move it has is played), noise > 0 adds up to
  * that many centipawns of luck to a move's value (a weaker player).
  * Returns the move, or 0 when there is none. */
 uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,

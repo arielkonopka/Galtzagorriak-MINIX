@@ -85,7 +85,7 @@ static int add(uint16_t *o, int n, int max, int from, int to, int promo)
  * promotions only. */
 static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 {
-	int n = 0, s, f, r, pc, t, i, d, nf, nr, to, side = p->side, pr;
+	int n = 0, s, f, r, pc, t, i, d, nf, nr, to, side = p->side;
 
 	for (s = 0; s < 64; s++) {
 		pc = p->sq[s];
@@ -100,7 +100,7 @@ static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 			to = nr * 8 + f;
 			if (p->sq[to] == 0 && (!caps || nr == last)) {
 				if (nr == last)
-					for (pr = XK_Q; pr >= XK_N; pr--) n = add(o, n, max, s, to, pr);
+					n = add(o, n, max, s, to, XK_Q);	/* queen only */
 				else {
 					n = add(o, n, max, s, to, 0);
 					if (r == (side > 0 ? 1 : 6) && p->sq[to + 8 * fwd] == 0)
@@ -113,7 +113,7 @@ static int gen(const XkPos *p, uint16_t *o, int max, int caps)
 				to = nr * 8 + nf;
 				if ((p->sq[to] != 0 && sgn(p->sq[to]) == -side) || to == p->ep) {
 					if (nr == last)
-						for (pr = XK_Q; pr >= XK_N; pr--) n = add(o, n, max, s, to, pr);
+						n = add(o, n, max, s, to, XK_Q);	/* queen only */
 					else
 						n = add(o, n, max, s, to, 0);
 				}
@@ -268,6 +268,23 @@ int xk_status(const XkPos *p)
 	return XK_PLAYING;
 }
 
+int xk_replay(XkPos *p, const uint16_t *mv, int n)
+{
+	XkUndo u;
+	int i;
+
+	xk_start(p);
+	for (i = 0; i < n; i++) {
+		if (mv[i] == 0 || xk_find(p, XK_FROM(mv[i]), XK_TO(mv[i]),
+					  XK_PROMO(mv[i])) != mv[i]) {
+			xk_start(p);
+			return -1;
+		}
+		xk_make(p, mv[i], &u);
+	}
+	return 0;
+}
+
 /* ------------------------------------------------------------------ */
 /* evaluation                                                          */
 
@@ -369,11 +386,17 @@ static void pick(const XkEng *e, const XkPos *p, uint16_t *o, int i, int n, int 
 	t = o[i]; o[i] = o[best]; o[best] = t;
 }
 
+#define XK_FIRST	20000L	/* nodes the first ply may take over the budget */
+
 static int tick(XkEng *e)
 {
 	e->nodes++;
-	if ((e->nodes & 255) == 0 && e->depth > 1) {
-		if (e->nodes >= e->max_nodes || (e->poll && e->poll(e->ctx)))
+	if ((e->nodes & 255) == 0) {
+		/* the first ply has its own allowance on top (a move must come
+		 * out of it), but it has an end too and hears the poll: its
+		 * captures search ran over a million nodes in busy positions */
+		if (e->nodes >= e->max_nodes + (e->depth > 1 ? 0 : XK_FIRST)
+		    || (e->poll && e->poll(e->ctx)))
 			e->stop = 1;
 	}
 	return e->stop;
@@ -414,7 +437,8 @@ static int search(XkEng *e, XkPos *p, int depth, int alpha, int beta, int ply)
 	uint16_t *o;
 
 	if (tick(e)) return 0;
-	if (p->half >= 100) return 0;
+	if (p->half >= 100)	/* a mate on the 100th ply still wins */
+		return xk_status(p) == XK_MATE ? -MATE + ply : 0;
 	chk = xk_incheck(p);
 	if (chk && ply < XK_MAXPLY - 6) depth++;
 	if (depth <= 0 || ply >= XK_MAXPLY - 5) return quiesce(e, p, alpha, beta, ply);
@@ -484,7 +508,10 @@ uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,
 			int ns = 0;
 
 			xk_make(p, o[i], &u);
-			sc = -search(e, p, d - 1, -INF, noise > 0 ? INF : -alpha, 1);
+			/* the luck is added at the last depth only, and only
+			 * there every move needs its true score */
+			sc = -search(e, p, d - 1, -INF,
+				     noise > 0 && d == maxd ? INF : -alpha, 1);
 			xk_unmake(p, o[i], &u);
 			if (e->stop) break;
 			if (noise > 0 && d == maxd) ns = (int) (xr(e) % (unsigned) noise);
@@ -493,8 +520,10 @@ uint16_t xk_think(XkEng *e, XkPos *p, int max_depth, long max_nodes,
 				found = o[i];
 				ib = i;
 			}
-			if (sc > alpha && noise <= 0) alpha = sc;
+			if (sc > alpha && !(noise > 0 && d == maxd)) alpha = sc;
 		}
+		/* the first ply cut short: the best of the moves it did */
+		if (e->stop && d == 1 && i > 0) best = found;
 		if (e->stop) break;
 		/* a finished depth: its best move goes first at the next one */
 		best = found;

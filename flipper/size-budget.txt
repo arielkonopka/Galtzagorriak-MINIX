@@ -116,4 +116,5 @@ gzupdate  18944
 # 2026-12-15 (the phone link in blezarata, its shell and files in zarataui): 852992 -> 857088 (local gcc 14 total 855896, CI about 0.4 KB more).
 # 2026-12-16 (#632): launcher RUNNING page stops programs: +1 KB; 857088 -> 858112.
 # 2026-12-16 (#609): Archive file manager (Info, Permissions, folders): +3 KB (CI measured 860648); 858112 -> 861184.
-total      861184
+# 2026-12-16 (Xake's saved game and review fixes, +0.5 KB, after the merges above): 861184 -> 862208.
+total      862208
