@@ -146,8 +146,8 @@ leaves the picture at any time. The radio keeps listening in both views.
 
 The service is a state machine (`src/lib/zarata/zaratagatt.c`, host-tested over a fake link) that
 Zarata runs itself. The part that talks to CPU2 is `flipper/cmds/blezarata.c`: Zarata starts it
-when it starts and stops it when it ends, so the service is there while the app runs and nothing
-stays in memory otherwise (`blezarata -k` stops it by hand, `-v` prints the stack's events, `-p PID`
+when you switch **Phone link** on and stops it when you switch it off or leave the app, so the
+service is there only then and nothing stays in memory otherwise (`blezarata -k` stops it by hand, `-v` prints the stack's events, `-p PID`
 ends it when that process has ended). It adds the Zarata service to the running stack without a
 reset, so the keyboard's setup and the bonds stay, keeps the handles in `/tmp/zarata.gatt`, and
 moves records between the stack and the app through two FIFOs, `/tmp/zarata.dn` (to the app) and
@@ -161,9 +161,12 @@ On the bench Flipper (a phone with the Android companion): the phone connects (M
 a start from the phone tunes, records and streams, and a picture from the phone is drawn. The
 advertising packet carries the service UUID only, not the name (both do not fit in the packet).
 A phone that is bonded to the Flipper as its keyboard connects by itself as soon as it
-advertises. **The service asks for no pairing**: anyone within range can connect while the app
-runs, start a recording (a new file on the card each time) and draw on the screen. Close the app
-when you do not want that.
+advertises. **The service asks for no pairing**: anyone within range can connect while Phone
+link is on, start a recording (a new file on the card each time) and draw on the screen. That is why
+**Phone link is off every time Zarata starts**: the last row of the frequency list reads
+`Phone link: off`; OK there switches it on (and off again). If Bluetooth is off or in use, the
+bottom line says so and the link stays off. Switch it off, or leave the app, when you do not want
+the service there.
 
 ### The phone link: a shell and the files
 
@@ -201,7 +204,7 @@ and the files stay allowed until that link drops or Zarata is closed.
 On the bench Flipper: `uname -a`, `ls -l /`, a `sleep 60` ended by `^C`, a listing, and a 19 KB
 log fetched in about 12 s with the same bytes as on the card, also while the shell ran.
 
-Both ask on the Flipper's own screen because the Zarata service itself asks for no pairing: a
+Both only work while Phone link is on, and ask on the Flipper's own screen because the Zarata service itself asks for no pairing: a
 shell or the files are given only by the person who holds the Flipper.
 
 ## Limits
