@@ -115,4 +115,5 @@ gzupdate  18944
 # text and 0.9 KB of data (the service, the events, the FIFO bridge; zaratagatt.o linked in for the framing).  A card program, XIP flash.
 # 2026-12-15 (the phone link in blezarata, its shell and files in zarataui): 852992 -> 857088 (local gcc 14 total 855896, CI about 0.4 KB more).
 # 2026-12-16 (#632): launcher RUNNING page stops programs: +1 KB; 857088 -> 858112.
-total      858112
+# 2026-12-16 (#609): Archive file manager (Info, Permissions, folders): +2 KB; 858112 -> 860160.
+total      860160
