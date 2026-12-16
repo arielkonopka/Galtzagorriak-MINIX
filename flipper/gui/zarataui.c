@@ -970,34 +970,74 @@ static int choose_mode(int sel)
 	}
 }
 
+static void bridge(int on);
+static char phone_on;			/* the Bluetooth side runs (off at every start) */
+
+/* Phone link on or off (the user, 2026-12-16: off by default, as nobody in
+ * range should be able to reach the app unasked).  Off ends the bridge and
+ * lets go of the FIFOs and of what a phone was allowed. */
+static int phone_link(int on)
+{
+	struct stat st;
+	int t, k;
+
+	if (on == phone_on) return 1;
+	if (on) {
+		bridge(1);
+		if (stat(LINK_DN, &st) < 0) return 0;	/* Bluetooth off or in use */
+	} else {
+		bridge(0);
+		for (t = 0; t < 40; t++) {	/* its end, so a switch back on starts it again */
+			if ((k = open("/tmp/blezarata", O_WRONLY | O_NONBLOCK)) < 0) break;
+			close(k);
+			(void) poll((struct pollfd *) 0, 0, 50);
+		}
+		if (dn >= 0) close(dn);
+		if (up >= 0) close(up);
+		dn = up = -1;
+		llen = 0;
+		files_gone();
+	}
+	phone_on = (char) on;
+	return 1;
+}
+
 static int choose(int sel)
 {
-	int i, y, k;
+	int i, y, k, nrow = NFREQ + 1;
+	const char *note = NULL;
 
 	for (;;) {
 		gui_clear();
 		gui_title("ZARATA");
-		for (i = 0; i < NFREQ; i++) {
+		for (i = 0; i < nrow; i++) {
 			y = 7 + i * 6;
 			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
-			gui_text(6, y, freqs[i].name, i == sel);
+			gui_text(6, y, i < NFREQ ? freqs[i].name :
+				 phone_on ? "Phone link: on" : "Phone link: off", i == sel);
 			if (i == sel) gui_text(1, y, ">", 1);
 		}
 		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
-		gui_text(1, HINT_Y, "^/v Pick  OK Listen  Back Quit", 0);
+		gui_text(1, HINT_Y, note != NULL ? note :
+			 sel == NFREQ ? "^/v Pick  OK Switch  Back Quit" :
+			 "^/v Pick  OK Listen  Back Quit", 0);
 		gui_flush();
+		note = NULL;
 		k = menu_key();
 		if (k == KEY_PHONE || k == KEY_SHELL) return k;
 		if (k == KEY_BACK || k == 0) return -1;
-		if (k == KEY_UP) sel = (sel + NFREQ - 1) % NFREQ;
-		if (k == KEY_DOWN) sel = (sel + 1) % NFREQ;
-		if (k == KEY_OK) return sel;
+		if (k == KEY_UP) sel = (sel + nrow - 1) % nrow;
+		if (k == KEY_DOWN) sel = (sel + 1) % nrow;
+		if (k == KEY_OK && sel == NFREQ) {
+			if (!phone_link(!phone_on))
+				note = "Bluetooth is off or busy";
+		} else if (k == KEY_OK) return sel;
 	}
 }
 
-/* The Bluetooth side runs while the app does (the user, 2026-12-15, as the
- * keyboard does for Teklatua): blezarata is started here and stopped at
- * the end; it watches this process too, should it end another way.  With
+/* The Bluetooth side runs while Phone link is on (the user, 2026-12-15, as
+ * the keyboard does for Teklatua; off at every start since 2026-12-16):
+ * blezarata is started by the switch and stopped by it or at the end; it watches this process too, should it end another way.  With
  * Bluetooth off or in use it does not start, and the app works without a
  * phone.  The child only execs. */
 static void bridge(int on)
@@ -1039,7 +1079,6 @@ int main(int argc, char **argv)
 		gui_key();
 		return 0;
 	}
-	bridge(1);
 	for (;;) {
 		int m, was = sel;
 
@@ -1064,6 +1103,6 @@ int main(int argc, char **argv)
 		if (modes[m].period == 0) portrait(freqs[sel].hz);
 		else survey(freqs[sel].hz, modes[m].period);
 	}
-	bridge(0);
+	phone_link(0);
 	return 0;
 }
