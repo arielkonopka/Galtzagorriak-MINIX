@@ -114,4 +114,5 @@ gzupdate  18944
 # 2026-12-15 (blezarata, Zarata's Bluetooth side, and the 10 ms pause): 847360 -> 852992 (CI measured 852820): blezarata 4.9 KB of
 # text and 0.9 KB of data (the service, the events, the FIFO bridge; zaratagatt.o linked in for the framing).  A card program, XIP flash.
 # 2026-12-15 (the phone link in blezarata, its shell and files in zarataui): 852992 -> 857088 (local gcc 14 total 855896, CI about 0.4 KB more).
-total      857088
+# 2026-12-16 (#632): launcher RUNNING page stops programs: +1 KB; 857088 -> 858112.
+total      858112
