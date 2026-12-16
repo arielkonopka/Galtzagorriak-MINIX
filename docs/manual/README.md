@@ -36,6 +36,7 @@ that brings them.
 23. [Berry scripts](berry.md): `berry`, the REPL (`berry -i`), the heap and instruction limits, bytecode (`.bec`); the bindings planned.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).
 25. [BLE Devices](hbscan.md): `hbscan`, a read-only Bluetooth explorer: scan, list what a device offers, save a log.
+26. [The Android companion app](android.md): `Android/`, the phone side of Zarata (BLE stream in, phase-space pictures back).
 
 More chapters (the apps, the shell and commands, packages, settings, the
 hardware devices, time and location) follow as the features settle. Release notes are in

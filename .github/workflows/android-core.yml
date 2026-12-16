@@ -1,0 +1,23 @@
+# Host tests of the Android companion app's pure-Java core (Android/test.sh).
+# The app itself needs the Android SDK and is not built here.
+name: android-core
+
+on:
+  pull_request:
+    paths: ['Android/**', '.github/workflows/android-core.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Test core
+        run: Android/test.sh
