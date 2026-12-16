@@ -32,7 +32,21 @@ OK on a file opens its page:
 - **Name**: rename it on the keyboard. The type ending stays: `telebista` becomes
   `telebista.ir`. A name that is already taken is not used.
 - **Favourite**: on puts the file in Favourites; off takes it out.
+- **Info**: the path, the size, owner and group, the mode (`rwxr-x---` and in octal) and the time of
+  the last change.
+- **Permissions**: nine switches (read, write, run for the owner, the group and the others) and
+  **Save**. Only the owner of a file (or root) may change it: the files that came from a PC over USB
+  are Archive's own, so you can. A file that belongs to someone else (for example root's folders from
+  a package) shows its mode as text and says who owns it; nothing can be changed there. A read-only card
+  (after a card error) says so. Set-uid, set-gid and sticky bits are left as they were.
 - **Delete**: asks first, then removes the file (and its favourite).
+
+## Folders
+
+The Browser's first two rows are **+ New folder** (a name on the keyboard, made when you leave the
+window with Back) and **. This folder**, which opens the page of the folder you are in: **Info**,
+**Permissions**, **Name** and **Delete**. A folder is deleted only when it is empty; otherwise you get a
+message and nothing is removed. `/home/flipper` itself has Info and Permissions only.
 
 ## Favourites file
 

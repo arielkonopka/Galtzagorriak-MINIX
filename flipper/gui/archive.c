@@ -21,8 +21,15 @@
  *
  *	Archive:nobody:@file:=/bin/archive	(/etc/apps)
  *
+ * A small file manager (#609): Info (owner, mode, size, time), Permissions
+ * (nine switches and Save, for what Archive's own user owns; else the mode as
+ * text), a new folder, and a folder's own actions (Info, Permissions, Name,
+ * Delete when empty) from the "This folder" row of the Browser.
+ *
  * RAM: no stdio, no libfuri; opendir's 1 KB DIR while a list is read;
- * the paths of the current folder and file in .bss (2 x 128 B).
+ * the paths of the current folder and file in .bss (2 x 128 B).  The names
+ * of owners are read from /etc/passwd and /etc/group a byte at a time (no
+ * getpwuid: its buffers would break the budget).
  */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -31,6 +38,8 @@
 #include <stdio.h>		/* rename() only: no stdio streams */
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+#include <errno.h>
 #include <unistd.h>
 #include "gm.h"
 
@@ -64,6 +73,10 @@ static int tab = -1;			/* the tab listed */
 static int depth;			/* Browser: folders below HOME */
 static char top;			/* window on top: m l f c t */
 static int lfirst;			/* the list's page */
+static int isdirf;			/* file is a folder */
+static int pbits;			/* Permissions: the nine bits as set */
+#define NFIX	2			/* Browser: "New folder", "This folder" */
+#define FIXN()	(tab == T_ALL ? NFIX : 0)
 
 /* ---- small things ---- */
 
@@ -230,7 +243,7 @@ static void w_list(int first)
 {
 	char id[4], key[6], name[PATHMAX], p[PATHMAX], lab[34];
 	const char *title;
-	int n = entry(-1, NULL), i;
+	int n = entry(-1, NULL) + FIXN(), i, fx = FIXN();
 
 	id[0] = 'l';
 	id[1] = (char) ('0' + depth % 10);	/* a folder deeper: a child */
@@ -247,13 +260,17 @@ static void w_list(int first)
 	}
 	gm_win(id, "list", title, n, first);
 	for (i = first; i < first + PAGE && i < n; i++) {
-		if (entry(i, name) < 0) break;
+		if (i >= fx && entry(i - fx, name) < 0) break;
 		key[0] = 'f';
 		key[1] = (char) ('0' + i / 1000 % 10);
 		key[2] = (char) ('0' + i / 100 % 10);
 		key[3] = (char) ('0' + i / 10 % 10);
 		key[4] = (char) ('0' + i % 10);
 		key[5] = 0;
+		if (i < fx) {			/* the fixed rows of the Browser */
+			gm_item(key, i == 0 ? "+ New folder" : ". This folder", "");
+			continue;
+		}
 		strncpy(lab, tab == T_FAV ? base(name) : name, sizeof lab - 1);
 		lab[sizeof lab - 1] = 0;
 		if (tab == T_ALL && join(p, dir, name) == 0 && isdir(p))
@@ -267,21 +284,172 @@ static void w_list(int first)
 static void w_file(void)
 {
 	char name[NAMEMAX + 1];
+	int home = strcmp(file, HOME) == 0;
 
+	isdirf = isdir(file);
 	strncpy(name, base(file), NAMEMAX);
 	name[NAMEMAX] = 0;
 	gm_win("file", "list", name, 0, 0);
-	gm_item("open", "Open", "");
-	gm_input("name", "Name", name, NAMEMAX);
-	gm_bool("fav", "Favourite", is_fav(file));
-	gm_item("del", "Delete", "");
+	if (!isdirf) gm_item("open", "Open", "");
+	if (!home) gm_input("name", "Name", name, NAMEMAX);
+	if (!isdirf) gm_bool("fav", "Favourite", is_fav(file));
+	gm_item("info", "Info", "");
+	gm_item("perm", "Permissions", "");
+	if (!home) gm_item("del", "Delete", "");
 	gm_show();
 	top = 'f';
 }
 
+/* The owner's or group's name for id from /etc/passwd or /etc/group (the
+ * id is the third field of both); the number as text when not found. */
+static void idname(const char *path, unsigned id, char *out)
+{
+	char l[48], c;
+	int fd = open(path, O_RDONLY), k = 0;
+	unsigned v;
+	char *p, *q;
+
+	sprintf(out, "%u", id);
+	if (fd < 0) return;
+	while (read(fd, &c, 1) == 1) {
+		if (c != '\n' && k < (int) sizeof l - 1) { l[k++] = c; continue; }
+		l[k] = 0;
+		k = 0;
+		if ((p = strchr(l, ':')) == NULL || (p = strchr(p + 1, ':')) == NULL)
+			continue;
+		v = (unsigned) atoi(p + 1);
+		if (v == id && (q = strchr(l, ':')) != NULL) {
+			*q = 0;
+			strncpy(out, l, 15);
+			out[15] = 0;
+			break;
+		}
+	}
+	close(fd);
+}
+
+static void rwx(char *o, unsigned m)
+{
+	o[0] = m & 4 ? 'r' : '-';
+	o[1] = m & 2 ? 'w' : '-';
+	o[2] = m & 1 ? 'x' : '-';
+}
+
+static void modestr(char *o, unsigned m)
+{
+	rwx(o, (m >> 6) & 7);
+	rwx(o + 3, (m >> 3) & 7);
+	rwx(o + 6, m & 7);
+	o[9] = 0;
+}
+
+/* Info: path (wrapped), size or entries, owner:group, mode, time. */
+static void w_info(void)
+{
+	struct stat st;
+	char l[34], on[16], gn[16], ms[10];
+	int i, len = (int) strlen(file);
+	struct tm *tm;
+
+	gm_win("info", "text", isdirf ? "Folder" : "File", 0, 0);
+	if (stat(file, &st) < 0) {
+		gm_line("cannot read it");
+		gm_show();
+		top = 't';
+		return;
+	}
+	for (i = 0; i < len; i += 30) {
+		strncpy(l, file + i, 30);
+		l[30] = 0;
+		gm_line(l);
+	}
+	if (isdirf) {
+		DIR *d = opendir(file);
+		struct dirent *e;
+		int n = 0;
+
+		if (d != NULL) {
+			while ((e = readdir(d)) != NULL)
+				if (strcmp(e->d_name, ".") && strcmp(e->d_name, "..")) n++;
+			closedir(d);
+		}
+		sprintf(l, "Entries: %d", n);
+	} else sprintf(l, "Size: %ld", (long) st.st_size);
+	gm_line(l);
+	idname("/etc/passwd", (unsigned) st.st_uid, on);
+	idname("/etc/group", (unsigned) st.st_gid, gn);
+	sprintf(l, "Owner: %s:%s", on, gn);
+	gm_line(l);
+	modestr(ms, (unsigned) st.st_mode);
+	sprintf(l, "Mode: %s %04o", ms, (unsigned) st.st_mode & 07777);
+	gm_line(l);
+	tm = localtime(&st.st_mtime);
+	sprintf(l, "%04d-%02d-%02d %02d:%02d", tm->tm_year + 1900, tm->tm_mon + 1,
+		tm->tm_mday, tm->tm_hour, tm->tm_min);
+	gm_line(l);
+	gm_show();
+	top = 't';
+}
+
+static const char *const pnames[9] = {
+	"Owner read", "Owner write", "Owner run", "Group read", "Group write",
+	"Group run", "Others read", "Others write", "Others run"
+};
+static const char pkeys[9][3] = { "p0", "p1", "p2", "p3", "p4", "p5", "p6", "p7", "p8" };
+
+/* Permissions: nine switches and Save for what we own (the kernel lets
+ * only the owner and root chmod); else the mode as text. */
+static void w_perm(void)
+{
+	struct stat st;
+	char l[34], on[16], ms[10];
+	int i;
+
+	gm_win("perm", "list", base(file), 0, 0);
+	if (stat(file, &st) < 0) {
+		gm_line("cannot read it");
+		gm_show();
+		top = 't';
+		return;
+	}
+	pbits = (int) (st.st_mode & 0777);
+	if (st.st_uid == geteuid() || geteuid() == 0) {
+		for (i = 0; i < 9; i++)
+			gm_bool(pkeys[i], pnames[i], (pbits >> (8 - i)) & 1);
+		gm_item("save", "Save", "");
+	} else {
+		idname("/etc/passwd", (unsigned) st.st_uid, on);
+		modestr(ms, pbits);
+		sprintf(l, "Owned by %s", on);
+		gm_line(l);
+		sprintf(l, "Owner:  %c%c%c", ms[0], ms[1], ms[2]);
+		gm_line(l);
+		sprintf(l, "Group:  %c%c%c", ms[3], ms[4], ms[5]);
+		gm_line(l);
+		sprintf(l, "Others: %c%c%c", ms[6], ms[7], ms[8]);
+		gm_line(l);
+		gm_line("Only the owner can");
+		gm_line("change it.");
+	}
+	gm_show();
+	top = 'p';
+}
+
+/* New folder: a name, made when the window is left (like Name). */
+static void w_newd(void)
+{
+	int max = gm_namemax(dir);
+
+	if (max < 1 || max > NAMEMAX) max = NAMEMAX;
+	gm_win("newd", "list", "New folder", 0, 0);
+	gm_input("nn", "Name", "", max);
+	gm_show();
+	top = 'n';
+}
+
 static void w_confirm(void)
 {
-	gm_win("delq", "confirm", "Delete", 0, 0);
+	gm_win("delq", "confirm", isdirf ? "Delete folder" : "Delete", 0, 0);
 	gm_line(base(file));
 	gm_action("yes", "Delete");
 	gm_show();
@@ -325,6 +493,8 @@ static void w_text(void)
 static void redraw(void)
 {
 	if (top == 'l') w_list(lfirst);
+	else if (top == 'n') w_newd();
+	else if (top == 'p') w_perm();
 	else if (top == 'f' || top == 'c' || top == 't') w_file();
 	else w_main();
 }
@@ -335,6 +505,15 @@ static void open_entry(int i)
 {
 	char name[PATHMAX], p[PATHMAX];
 
+	if (i < FIXN()) {			/* the Browser's fixed rows */
+		if (i == 0) w_newd();
+		else {
+			strcpy(file, dir);
+			w_file();
+		}
+		return;
+	}
+	i -= FIXN();
 	if (entry(i, name) < 0) { w_list(lfirst); return; }
 	if (tab == T_FAV) strcpy(p, name);
 	else if (join(p, dir, name) < 0) { gm_busy(0); return; }
@@ -364,7 +543,7 @@ static void do_open(void)
 static void do_rename(const char *to)
 {
 	char p[PATHMAX], d[PATHMAX], *s;
-	const char *ext = strrchr(base(file), '.');
+	const char *ext = isdirf ? NULL : strrchr(base(file), '.');
 
 	if (!to[0] || strchr(to, '/') || to[0] == '.') return;
 	strcpy(d, file);
@@ -377,7 +556,18 @@ static void do_rename(const char *to)
 	if (rename(file, p) == 0) {
 		if (is_fav(file)) fav_drop(file, p);
 		strcpy(file, p);
+		if (isdirf && !strcmp(file, dir)) strcpy(dir, p);
 	}
+}
+
+/* A new folder in the Browser's folder. */
+static void do_mkdir(const char *name)
+{
+	char p[PATHMAX];
+
+	if (!name[0] || strchr(name, '/') || name[0] == '.') return;
+	if (join(p, dir, name) < 0) return;
+	(void) mkdir(p, 0777);
 }
 
 static void submit(char **f)
@@ -391,6 +581,13 @@ static void submit(char **f)
 			if (v[0] == '1') fav_add(file);
 			else fav_drop(file, NULL);
 		} else if (!strcmp(k, "name")) do_rename(v);
+		else if (!strcmp(k, "nn")) do_mkdir(v);
+		else if (k[0] == 'p' && k[1] >= '0' && k[1] <= '8' && k[2] == 0) {
+			int bit = 1 << (8 - (k[1] - '0'));
+
+			if (v[0] == '1') pbits |= bit;	/* only stored: Save changes it */
+			else pbits &= ~bit;
+		}
 	}
 }
 
@@ -407,9 +604,28 @@ static void ok(const char *win, const char *key)
 		w_list(0);
 	} else if (win[0] == 'l' && key[0] == 'f') open_entry(atoi(key + 1));
 	else if (!strcmp(key, "open")) do_open();
-	else if (!strcmp(key, "del")) w_confirm();
+	else if (!strcmp(key, "info")) w_info();
+	else if (!strcmp(key, "perm")) w_perm();
+	else if (!strcmp(key, "save")) {
+		struct stat st;
+
+		if (stat(file, &st) < 0
+		    || chmod(file, (st.st_mode & 07000) | (mode_t) pbits) < 0) {
+			w_note(errno == EROFS ? "The card is read-only." :
+			       "Not changed:", errno == EROFS ? NULL :
+			       errno == EPERM ? "not yours to change." : "cannot do it.");
+			return;
+		}
+		w_note("Permissions saved.", NULL);
+	} else if (!strcmp(key, "del")) w_confirm();
 	else if (!strcmp(key, "yes")) {
-		if (unlink(file) == 0) fav_drop(file, NULL);
+		if (isdirf) {
+			if (rmdir(file) < 0) {
+				w_note("Not deleted:", errno == ENOTEMPTY || errno == EEXIST
+				       ? "the folder is not empty." : "cannot do it.");
+				return;
+			}
+		} else if (unlink(file) == 0) fav_drop(file, NULL);
 		w_list(lfirst);			/* the folder again */
 	} else gm_busy(0);
 }
@@ -425,7 +641,7 @@ static void back(const char *win)
 			depth--;
 			top = 'l';
 		} else top = 'm';
-	} else if (!strcmp(win, "file")) top = 'l';
+	} else if (!strcmp(win, "file") || !strcmp(win, "newd")) top = 'l';
 	else top = 'f';
 }
 
