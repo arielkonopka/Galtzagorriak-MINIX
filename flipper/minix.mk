@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -483,6 +483,9 @@ GUIAPPS	+= kaosui
 # Hegan, an original cave flyer (gui/heganui.c over src/lib/hegan, host-tested
 # rules).
 GUIAPPS	+= heganui
+# Zarata, the radio-noise toy (gui/zarataui.c over src/lib/zarata, host-tested; reads
+# /dev/subghz, records the ZRS1 log).
+GUIAPPS	+= zarataui
 # Meatzari, an original digging game (gui/meatzariui.c over src/lib/meatzari,
 # host-tested rules and level generator, sprites from src/lib/sprite).
 GUIAPPS	+= meatzariui
@@ -510,7 +513,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod
+SUIDPROGS := passwd su guimod blezarata
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -631,6 +634,8 @@ CHMEM_leizeaui := 2560	# the cave (about 0.5 KB, .bss) and gui.c's frame buffer
 			# (bss); the rest is stack (generating a level, drawing)
 CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack
+CHMEM_zarataui := 5120	# the ring (128 B), the write buffer (256 B), the link (about 0.4 KB) and gui.c's frame buffer (bss);
+			# the rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
 CHMEM_xakeui := 5120	# the position, the engine's stacks and the game's moves (about 1.6 KB,
@@ -671,6 +676,7 @@ CHMEM_pgpenc   := 12288	# the file is read in 512 B pieces; RSA's five 512 B
 CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blekbd := 4096	# #642: 100 B events, a 256 B layout, no stdio
+CHMEM_blezarata := 4096	# Zarata's Bluetooth side: 100 B packets, a 140 B link buffer, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
@@ -788,6 +794,10 @@ $(MB)/cardlog/cardlog.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
 $(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
+# blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
+$(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata
+$(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
+OBJS_blezarata += $(MB)/zarata/zaratagatt.o	# the records' framing (zg_rec_next)
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \
@@ -969,6 +979,17 @@ $(MB)/cmd/gui/heganui.o: gui/heganui.c gui/gui.h $(HEGAN_DIR)/hegancore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(HEGAN_DIR) -MMD -MP -c $< -o $@
 OBJS_heganui += $(MB)/hegan/hegancore.o
+ZARATA_DIR := $(MROOT)/src/lib/zarata
+$(MB)/zarata/zaratacore.o: $(ZARATA_DIR)/zaratacore.c $(ZARATA_DIR)/zaratacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+$(MB)/zarata/zaratagatt.o: $(ZARATA_DIR)/zaratagatt.c $(ZARATA_DIR)/zaratagatt.h $(ZARATA_DIR)/zaratacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/zarataui.o: gui/zarataui.c gui/gui.h gui/specmath.h $(ZARATA_DIR)/zaratacore.h $(ZARATA_DIR)/zaratagatt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(ZARATA_DIR) -MMD -MP -c $< -o $@
+OBJS_zarataui += $(MB)/zarata/zaratacore.o $(MB)/zarata/zaratagatt.o $(MB)/cmd/gui/specmath.o
 MEATZARI_DIR := $(MROOT)/src/lib/meatzari
 $(MB)/meatzari/meatzaricore.o: $(MEATZARI_DIR)/meatzaricore.c $(MEATZARI_DIR)/meatzaricore.h
 	@mkdir -p $(dir $@)
@@ -1904,7 +1925,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.85
+BASE_VER := 7.87
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
