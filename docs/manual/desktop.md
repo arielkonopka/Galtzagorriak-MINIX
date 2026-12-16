@@ -40,8 +40,13 @@ quiet.
 
 ## RUNNING
 
-This page will list the apps you parked with a long Back and let you end them (spec R12.20).
-Parking is not there yet, so it says `nothing running`.
+This page lists the programs that run in the background and show a status on the status line
+(`guimod status`), the jiggler first, each as `name  text`. If none runs it says `nothing running`.
+**OK** on a row asks (`Stop NAME? OK again`); a second **OK** stops it: first the program's own way
+(the jiggler: `jiggle -k`), else it gets SIGINT, and SIGKILL if it is still there after about 2 seconds.
+Any other key cancels. You can stop only what the record's own user may stop: the launcher does it as
+that user, so a record naming another user's program or `init` is refused by the system. The row goes
+when the program has ended. Parking apps (spec R12.20) is not there yet.
 
 ## Writing a module in shell
 
