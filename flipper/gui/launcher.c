@@ -47,6 +47,7 @@
 #include <minix/fg.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <poll.h>
 #include <pwd.h>
 #include <signal.h>
 #include <stdio.h>
@@ -419,7 +420,7 @@ static const struct page pages[] = {
 	{ "LAUNCHER", "OK Toggle  Back Done", -1, -1 },
 	{ "HOME", "<Apps  >Notes", PG_APPS, PG_NOTES },
 	{ "NOTES", "<Home OK Open Back Clear >Run", PG_HOME, PG_RUN },
-	{ "RUNNING", "<Notes", PG_NOTES, -1 },
+	{ "RUNNING", "<Notes OK Stop", PG_NOTES, -1 },
 	{ "NOTE", "OK Keep  Back Clear", -1, -1 },
 };
 static int nsel;			/* PG_NOTE: the notification shown */
@@ -472,11 +473,79 @@ static char *hm_text(char *b, unsigned hm)
 	return b;
 }
 
+/* The RUNNING page (#632): the programs with a status record, the jiggler
+ * first.  run_idx: the row's entry of desk.t[], or -1. */
+static int run_idx(int row)
+{
+	int pass, i, n = 0;
+
+	for (pass = 0; pass < 2; pass++)
+		for (i = 0; i < DK_NTILES; i++)
+			if (desk.t[i].kind == DV_STATUS
+			    && (strcmp(desk.t[i].name, "jiggle") == 0) == (pass == 0)
+			    && n++ == row)
+				return i;
+	return -1;
+}
+
+static int run_count(void)
+{
+	int i, n = 0;
+
+	for (i = 0; i < DK_NTILES; i++)
+		if (desk.t[i].kind == DV_STATUS) n++;
+	return n;
+}
+
+static int run_arm = -1;		/* the entry that OK has asked about */
+static char run_note[40];
+
+/* Stops the program of a record: its own way (jiggle -k), else SIGINT, then
+ * SIGKILL after about 2 s each.  The launcher is root, so the work is done by
+ * a grandchild (init reaps it) that first becomes the record's user and
+ * group: the record names a pid and a uid, and kill() as that uid cannot
+ * touch init or another user's program (EPERM). */
+static void run_stop(const struct dk_tile *t)
+{
+	pid_t c, g, w;
+	int pid = t->pid, i, ok;
+
+	if (pid <= 1) return;			/* never init or the kernel */
+	if ((c = fork()) < 0) return;
+	if (c > 0) {
+		(void) waitpid(c, (int *) 0, 0);
+		return;
+	}
+	if ((g = fork()) != 0) _exit(0);
+	if (t->uid != 0) {
+		if (setgid(99) < 0 || setuid(t->uid) < 0) _exit(1);
+	}
+	if (strcmp(t->name, "jiggle") == 0) {
+		if ((w = fork()) == 0) {
+			execl("/bin/jiggle", "jiggle", "-k", (char *) 0);
+			_exit(127);
+		}
+		if (w > 0) (void) waitpid(w, (int *) 0, 0);
+	} else
+		(void) kill(pid, SIGINT);
+	for (ok = 0; ok < 2; ok++) {
+		for (i = 0; i < 20; i++) {	/* up to 2 s */
+			if (kill(pid, 0) < 0 && errno == ESRCH) _exit(0);
+			(void) poll((struct pollfd *) 0, 0, 100);
+		}
+		if (ok == 0 && strcmp(t->name, "jiggle") == 0)
+			(void) kill(pid, SIGINT);
+		else
+			(void) kill(pid, SIGKILL);
+	}
+	_exit(0);
+}
+
 static int page_rows(int pg)
 {
 	return pg == PG_APPS ? nview : pg == PG_SYS ? SYS_N
 		: pg == PG_HOME ? dk_tiles(&desk) : pg == PG_NOTES ? desk.notes
-		: pg == PG_RUN ? 0 : pg == PG_NOTE ? 2 + ((int) strlen(
+		: pg == PG_RUN ? run_count() : pg == PG_NOTE ? 2 + ((int) strlen(
 			desk.n[nsel].body) + NOTE_COLS - 1) / NOTE_COLS : SET_N;
 }
 
@@ -506,7 +575,11 @@ static void page_row(int pg, int i, int y, int inv)
 
 	if (pg == PG_HOME)
 		gui_text(6, y, dk_tile(&desk, i)->text, inv);
-	else if (pg == PG_NOTES) {	/* "* Title          12:34" */
+	else if (pg == PG_RUN) {	/* "jiggle  J" */
+		const struct dk_tile *e = &desk.t[run_idx(i)];
+
+		gui_text(gui_text(6, y, e->name, inv) + 6, y, e->text, inv);
+	} else if (pg == PG_NOTES) {	/* "* Title          12:34" */
 		const struct dk_note *e = &desk.n[i];
 		char b[6];
 
@@ -788,10 +861,7 @@ static void draw(int pg, int sel, int top, const char *note)
 	if (pg == PG_APPS && n == 0) gui_center(30, "no apps in /etc/apps", 0);
 	if (pg == PG_HOME && n == 0) gui_center(30, "no tiles", 0);
 	if (pg == PG_NOTES && n == 0) gui_center(30, "no notifications", 0);
-	if (pg == PG_RUN) {		/* R12.20 (park) is not there yet */
-		gui_center(24, "nothing running", 0);
-		gui_center(36, "(parking apps comes later)", 0);
-	}
+	if (pg == PG_RUN && n == 0) gui_center(30, "nothing running", 0);
 	if (hints) {
 		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
 		gui_text(1, HINT_Y, note != NULL ? note : p->hints, 0);
@@ -1317,13 +1387,15 @@ int main(int argc, char **argv)
 			}
 			if (clock_shown && time((time_t *) NULL) / 60
 						!= shown_min) dirty = 1;
-			if (pg == PG_HOME && dk_purge(&desk, alive)) dirty = 1;
+			if ((pg == PG_HOME || pg == PG_RUN)
+			    && dk_purge(&desk, alive)) dirty = 1;
 			continue;
 		}
 		note = NULL;
 		dirty = 1;
 		idle_t = now_ticks();
-		if (pg == PG_HOME) (void) dk_purge(&desk, alive);
+		if (k != KEY_OK) run_arm = -1;
+		if (pg == PG_HOME || pg == PG_RUN) (void) dk_purge(&desk, alive);
 		/* Lock by hand: Back, OK, Back on the top level of APPS, within
 		 * LK_MS of each other; the first Back must have done nothing
 		 * (no folder to leave), so leaving a folder and starting an app
@@ -1377,7 +1449,20 @@ int main(int argc, char **argv)
 				(void) dk_purge(&desk, alive);
 			}
 		} else if (pg == PG_HOME || pg == PG_RUN) {
-			if (k == KEY_LEFT) {
+			if (pg == PG_RUN && k == KEY_OK && run_count() > 0) {
+				int e = run_idx(sel);
+
+				if (e >= 0 && run_arm == e) {	/* the second OK */
+					sprintf(run_note, "Stopping %.10s", desk.t[e].name);
+					run_stop(&desk.t[e]);
+					run_arm = -1;
+				} else if (e >= 0) {
+					run_arm = e;
+					sprintf(run_note, "Stop %.10s? OK again", desk.t[e].name);
+				}
+				note = run_note;
+				note_t = now_ticks();
+			} else if (k == KEY_LEFT) {
 				pg = pages[pg].left;
 				sel = pg == PG_APPS ? was : 0;
 				top = 0;

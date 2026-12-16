@@ -110,4 +110,5 @@ gzupdate  18944
 # 2026-12-14 (rescuearea: the programs it runs write to /dev/null, +16 B in CI): within 827392.
 # 2026-12-14 (Xake, the chess game): 827392 -> 836608 (estimate, CI to confirm): xakeui+xakecore 7.3 KB measured locally with the ARM gcc (text 3183 + core 4020) plus gui.c's 1.9 KB.  A card program, XIP flash.
 # 2026-12-14 (Xake, CI measured total 836664 after merging main): 836608 -> 837120.
-total      837120
+# 2026-12-16 (#632): launcher RUNNING page stops programs: +1 KB; 837120 -> 838144.
+total      838144
