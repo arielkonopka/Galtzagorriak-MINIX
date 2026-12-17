@@ -683,41 +683,72 @@ static void lock_conf(int *info, int *dot)
 	if ((p = strstr(b, "Lock dots: ")) != NULL) *dot = p[11] != 'o' || p[12] != 'f';
 }
 
-/* A reminder of the Reminders app (remind-N) is armed: its timer file is
- * there (no opendir: Ordua has no heap).  1..32 as in remind. */
-static int reminders_on(void)
+/* When the next reminder of the Reminders app (remind-N, 1..32 as in
+ * remind) is due, or 0 for none (r.t is the scratch). */
+static time_t reminders_next(time_t now)
 {
-	char p[APP_ID_MAX + 16];
-	struct stat st;
+	char id[APP_ID_MAX + 1];
+	time_t w, best = 0;
 	int i;
 
 	for (i = 1; i <= 32; i++) {
-		strcpy(p, APP_TIMERS "/remind-");
-		nat_num(p + strlen(p), (unsigned) i);
-		if (stat(p, &st) == 0) return 1;
+		strcpy(id, "remind-");
+		nat_num(id + 7, (unsigned) i);
+		memset(&r.t, 0, sizeof r.t);
+		if (timer_read(id, &r.t) < 0) continue;
+		if ((w = timer_next(&r.t, now)) != 0 && (best == 0 || w < best))
+			best = w;
 	}
-	return 0;
+	return best;
+}
+
+/* The pie for a time left: one char for the desktop.  A pie is 3x3 pixels,
+ * the centre and 8 ring pixels clockwise from the top; it covers 12 h.  Up
+ * to 12 h left: the centre and as many ring pixels as the fraction of 12 h
+ * (rounded up), 'a'..'i' (the centre alone: 'a').  More than 12 h: the
+ * second lap, (left - 12 h) the same way but only the ring, 'A'..'I' (24 h
+ * or more is a full ring).  '-': nothing is due. */
+static char pie(time_t now, time_t when)
+{
+	long rem, k;
+
+	if (when == 0) return '-';
+	rem = (long) (when - now);
+	if (rem < 0) rem = 0;
+	if (rem <= 12L * 3600) {
+		k = (rem * 8 + 12L * 3600 - 1) / (12L * 3600);
+		return (char) ('a' + k);
+	}
+	rem -= 12L * 3600;
+	if (rem > 12L * 3600) rem = 12L * 3600;
+	k = (rem * 8 + 12L * 3600 - 1) / (12L * 3600);
+	return (char) ('A' + k);
 }
 
 /* The desk clock: the desktop draws the time and ticks the minute; the
  * app gives two lines under it: the next alarm ("Next Tue 07:00" and its
  * label), today's date or today's holiday (Settings > Auto off > Lock
- * info).  "\1" and a digit in front of the first line ask for the two
- * 4 px circles left of the time: filled when armed, an outline when not,
- * bit 0 the alarms, bit 1 the reminders (Lock dots: off sends none). */
+ * info).  "\1", a digit and two pie letters in front of the first line ask
+ * for the two 4 px circles left of the time (filled when armed, an outline
+ * when not; bit 0 the alarms, bit 1 the reminders) and the two 3 px pies
+ * right of it (time left to the next alarm and reminder, pie()); Lock
+ * dots: off sends none. */
 static void w_clock(void)
 {
 	static const char wd[] = "SunMonTueWedThuFriSat";
 	static const char mn[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-	char a[32], *l = a + 2, label[LABEL + 1];
-	time_t now = time((time_t *) 0), when = 0;
+	char a[36], *l = a + 4, label[LABEL + 1];
+	time_t now = time((time_t *) 0), when = 0, rw;
 	struct tm *tm;
 	int info, dot, on, y;
 
 	lock_conf(&info, &dot);
 	on = next(now, &when, label) != 0;
 	a[0] = '\1';
-	a[1] = (char) ('0' + on + 2 * (dot ? reminders_on() : 0));
+	rw = dot ? reminders_next(now) : 0;
+	a[1] = (char) ('0' + on + 2 * (rw != 0));
+	a[2] = pie(now, on ? when : 0);
+	a[3] = pie(now, rw);
 	gm_win("clock", "clock", "Desk clock", 0, 0);
 	if (info == 1) {
 		tm = localtime(&now);
