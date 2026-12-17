@@ -334,6 +334,24 @@ public final class CoreTest {
         fl.next();
         check(fl.feed(new byte[] { 'Z', 0 }) == FileLink.FAILED && fl.status == -1, "an end before the close is a failure");
 
+        // what a card file says
+        String tag = "Filetype: Flipper NFC device\nVersion: 4\nDevice type: NTAG215\nUID: 04 11 22 33 44 55 66\nATQA: 44 00\nSAK: 00\nPages total: 135\n"
+                + "Page 0: 04 11 22 BF\nPage 1: 33 44 55 66\nPage 2: 44 48 00 00\nPage 3: E1 10 3E 00\n"
+                + "Page 4: 03 16 D1 01\nPage 5: 12 55 02 65\nPage 6: 78 61 6D 70\nPage 7: 6C 65 2E 6F\nPage 8: 72 67 2F 61\nPage 9: 3F 62 3D 31\nPage 10: FE 00 00 00\nPage 11: 00 00 00 00\n";
+        check("NTAG215".equals(CardText.value(tag, "Device type")) && CardText.value(tag, "Nothing") == null && CardText.pages(tag).length == 48, "a card file's values and pages");
+        check(CardText.ndef(CardText.pages(tag)).equals(java.util.Arrays.asList("https://www.example.org/a?b=1")), "the link in a tag's NDEF message");
+        check(CardText.summary(tag).equals("NTAG215, UID 04 11 22 33 44 55 66\nhttps://www.example.org/a?b=1"), "a tag's summary");
+        byte[] msg = { 0x03, 15, (byte) 0x91, 1, 4, 'T', 2, 'e', 'n', 'H', (byte) 0x51, 1, 3, 'U', 5, '1', '2', (byte) 0xFE };
+        byte[] two = new byte[16 + msg.length];
+        System.arraycopy(msg, 0, two, 16, msg.length);
+        check(CardText.ndef(two).equals(java.util.Arrays.asList("H", "tel:12")), "a text and a phone number, two records");
+        check(CardText.ndef(new byte[64]).isEmpty() && CardText.ndef(new byte[] { 1, 2, 3 }).isEmpty()
+                && CardText.ndef(java.util.Arrays.copyOf(CardText.pages(tag), 30)).isEmpty(), "no message, or a cut one: nothing, and no crash");
+        check(CardText.summary("Filetype: Flipper RFID key\nVersion: 1\nKey type: EM4100\nData: 01 02 03 04 05\n").equals("EM4100, 01 02 03 04 05")
+                && CardText.summary("hello\n").isEmpty()
+                && CardText.summary("Filetype: Flipper NFC device\nDevice type: NTAG213\nUID: 04 01 02 03 04 05 06\nPage 0: 04 01 02 8F\nPage 1: 03 04 05 06\nPage 2: 00 48 00 00\nPage 3: E1 10 12 00\nPage 4: 00 00 00 00\n")
+                        .equals("NTAG213, UID 04 01 02 03 04 05 06\nno NDEF message in its pages"), "other cards' summaries");
+
         // the clock
         check(Arrays.equals(new byte[] { 'S', (byte) 0xE9, 3, 0, 0 }, ClockLink.set(1000_500L)) && Arrays.equals(new byte[] { 'Q' }, ClockLink.ask()), "clock requests");
         check(ClockLink.told(new byte[] { 'T', 1, 2, 3, 4 }) == 0x04030201L && ClockLink.told(new byte[] { 'Z', 0 }) == -1

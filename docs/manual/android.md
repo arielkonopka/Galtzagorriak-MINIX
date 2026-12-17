@@ -75,6 +75,11 @@ the Flipper asks "The phone asks to write files"). On **Files** the name can be 
 a text of up to 16 KB, the content too: what is typed is the current file at once. **New**
 starts an empty text.
 
+Under the buttons the page says what the card is, in large type: its kind and number, and for
+an NFC tag with pages (NTAG, Ultralight) the NDEF message it carries, a link as a link to tap.
+The current files and the page that was open are kept when the screen is left: Android ends a
+screen now and then, and the app comes back as it was (to be connected again).
+
 **Write**, **Emulate** and **Remote** use the current file. If the Flipper does not have it as
 it is (it came from the phone, or was changed), it is saved there first, under its name. So a
 card read at one reader can be saved on the phone, opened again another day and emulated,

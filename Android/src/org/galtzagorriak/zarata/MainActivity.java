@@ -29,6 +29,7 @@ import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
 import org.galtzagorriak.zarata.core.Stats;
 import org.galtzagorriak.zarata.core.StreamAssembler;
+import org.galtzagorriak.zarata.core.CardText;
 import org.galtzagorriak.zarata.core.ClockLink;
 import org.galtzagorriak.zarata.core.FileLink;
 import org.galtzagorriak.zarata.core.ToolLink;
@@ -79,12 +80,16 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         String said = "";			// the last word on a request
         String key;				// its name in what the app keeps between runs
         final java.util.ArrayList<TextView> bars = new java.util.ArrayList<>();	// its line on each page
+        final java.util.ArrayList<TextView> abouts = new java.util.ArrayList<>();	// what the card says, on each page
+        Runnable after;				// what waits for a fetch to end
+        boolean fetching;			// a file of the Flipper is on its way
     }
     // The Flipper's clock against the phone's, kept between runs: the drift comes from it.
     private ClockLink clock;
     private boolean clockAfterSet, clockAsked;
     private TextView tClock, tOffset, tDrift, clockNote, clockLog;
     private int shownPage;
+    private boolean made;		// the screen is whole: what it shows may be kept
     private Browser docFor;		// the file a document of the phone was asked for
     private final java.util.ArrayList<Browser> subjects = new java.util.ArrayList<>();
     private static final int REQ_COPY = 3, REQ_SEND = 4, MAX_EDIT = 16000, MAX_SEND = 1 << 20;
@@ -329,6 +334,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         setContentView(top);
         int page = getPreferences(MODE_PRIVATE).getInt("page", 0);
         choose(page >= 0 && page < pages.getChildCount() ? page : 0);
+        made = true;
         refresh();
         if (getIntent() != null && getIntent().getData() != null) load(getIntent().getData());
     }
@@ -336,6 +342,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     /** Keeps each subject's current file, as it is now, for the next time the screen is made. */
     @Override protected void onPause() {
         super.onPause();
+        keep();
+    }
+
+    private void keep() {
+        if (!made) return;
         File dir = new File(getFilesDir(), "current");
         dir.mkdirs();
         android.content.SharedPreferences.Editor e = getPreferences(MODE_PRIVATE).edit();
@@ -398,6 +409,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
 
     /** Shows page index and its subject's row of tabs; the chosen tabs are in full ink, with a line under them. */
     private void choose(int index) {
+        if (made && index != shownPage) getPreferences(MODE_PRIVATE).edit().putInt("page", index).apply();
         shownPage = index;
         int g = pageGroup.get(index);
         shownIn.set(g, index);
@@ -425,6 +437,12 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 : "Current file: " + (n.isEmpty() ? "(no name)" : n) + ", " + c.length + " bytes"
                         + (b.at != null && java.util.Arrays.equals(c, b.got) ? ", as on the Flipper" : ", not on the Flipper");
         for (TextView t : b.bars) t.setText(b.said.isEmpty() ? line : line + "\n" + b.said);
+        // what the card says, large: its kind and number, and for an NFC tag the link or text it carries
+        String about = c == null || c.length > MAX_EDIT ? "" : CardText.summary(new String(c, java.nio.charset.StandardCharsets.UTF_8));
+        for (TextView t : b.abouts) {
+            if (!about.contentEquals(t.getText())) t.setText(about);
+            t.setVisibility(about.isEmpty() ? View.GONE : View.VISIBLE);
+        }
     }
 
     private void say(Browser b, String word) {
@@ -443,6 +461,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         b.edit.setText(text ? new String(got, java.nio.charset.StandardCharsets.UTF_8) : "");
         b.edit.setVisibility(text ? View.VISIBLE : View.GONE);
         shown(b);
+        keep();		// at once: a screen can end without a word
     }
 
     /** The current file of a subject, not yet on a page; home is its directory on the Flipper. */
@@ -498,6 +517,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         b.bars.add(t);
         LinearLayout row = row(col);
         even(button(row, "Save to phone", v -> {
+            if (fileJob != null && fb == b && b.fetching) {
+                b.after = () -> ((Button) v).performClick();	// the file is on its way: saved when it is here
+                say(b, "The file is still coming from the Flipper: it is saved when it is here.");
+                return;
+            }
             if (current(b) == null) { say(b, "Nothing to save yet."); return; }
             docFor = b;
             Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -507,6 +531,12 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             startActivityForResult(i, REQ_COPY);
         }));
         even(button(row, "Save to Flipper", v -> toFlipper(b, true, null)));
+        TextView about = text(col, "");
+        about.setTextSize(18);
+        about.setTextIsSelectable(true);
+        about.setAutoLinkMask(android.text.util.Linkify.WEB_URLS | android.text.util.Linkify.EMAIL_ADDRESSES);
+        about.setLinksClickable(true);
+        b.abouts.add(about);
         shown(b);
     }
 
@@ -1026,6 +1056,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         if (!ble.hasShell()) { say(b, "This Flipper has no phone link."); return false; }
         if (request == null) { say(b, "The path is too long for a request."); return false; }
         if (fb != null && fb != b && fileJob != null) say(fb, "Left for a request of another subject.");
+        if (fb != null) { fb.fetching = false; fb.after = null; }
         fb = b;
         fileJob = job;
         b.then = null;
@@ -1053,6 +1084,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         if (fileAsk(b, FileLink.request(false, path), FileLink.fetching(), "Fetching " + name + "…")) {
             fileName = name;
             b.asked = path;
+            b.fetching = true;
         }
     }
 
@@ -1080,6 +1112,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             return;
         }
         fileJob = null;
+        b.fetching = false;
+        Runnable after = b.after;
+        b.after = null;
         if (what == FileLink.FAILED) { say(b, "The Flipper says: " + FileLink.why(job.status) + "."); return; }
         if (what == FileLink.LISTED) {
             java.util.Collections.sort(job.entries, (p, q) -> p.dir != q.dir ? (p.dir ? -1 : 1) : p.name.compareTo(q.name));
@@ -1113,6 +1148,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         }
         b.said = "Opened from the Flipper.";
         setCurrent(b, fileName, got, b.asked);
+        if (after != null) after.run();
     }
 
     @Override public void onLink(int channel, byte[] bytes) {
