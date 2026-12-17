@@ -77,13 +77,16 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         byte[] sent;				// the bytes a put carries
         java.util.function.Consumer<String> then;	// what waits for the put: it gets the path
         String said = "";			// the last word on a request
+        String key;				// its name in what the app keeps between runs
         final java.util.ArrayList<TextView> bars = new java.util.ArrayList<>();	// its line on each page
     }
     // The Flipper's clock against the phone's, kept between runs: the drift comes from it.
     private ClockLink clock;
     private boolean clockAfterSet, clockAsked;
     private TextView tClock, tOffset, tDrift, clockNote, clockLog;
+    private int shownPage;
     private Browser docFor;		// the file a document of the phone was asked for
+    private final java.util.ArrayList<Browser> subjects = new java.util.ArrayList<>();
     private static final int REQ_COPY = 3, REQ_SEND = 4, MAX_EDIT = 16000, MAX_SEND = 1 << 20;
     /** The part of a page that runs a command of the Flipper and shows what it printed. */
     private static final class Tool {
@@ -322,9 +325,30 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         filesPage(page("Files", pad), pad, subject("/home/flipper"), "Files on the Flipper, as Zarata's user there may read them.");
 
         setContentView(top);
-        choose(0);
+        int page = getPreferences(MODE_PRIVATE).getInt("page", 0);
+        choose(page >= 0 && page < pages.getChildCount() ? page : 0);
         refresh();
         if (getIntent() != null && getIntent().getData() != null) load(getIntent().getData());
+    }
+
+    /** Keeps each subject's current file, as it is now, for the next time the screen is made. */
+    @Override protected void onPause() {
+        super.onPause();
+        File dir = new File(getFilesDir(), "current");
+        dir.mkdirs();
+        android.content.SharedPreferences.Editor e = getPreferences(MODE_PRIVATE).edit();
+        for (Browser b : subjects) {
+            byte[] c = current(b);
+            File f = new File(dir, b.key);
+            if (c == null) { f.delete(); continue; }
+            try (FileOutputStream out = new FileOutputStream(f)) {
+                out.write(c);
+            } catch (Exception x) { f.delete(); continue; }
+            e.putString("name" + b.key, b.name.getText().toString());
+            if (b.at != null && java.util.Arrays.equals(c, b.got)) e.putString("at" + b.key, b.at); else e.remove("at" + b.key);
+        }
+        e.putInt("page", shownPage);
+        e.apply();
     }
 
     @Override protected void onDestroy() {
@@ -372,6 +396,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
 
     /** Shows page index and its subject's row of tabs; the chosen tabs are in full ink, with a line under them. */
     private void choose(int index) {
+        shownPage = index;
         int g = pageGroup.get(index);
         shownIn.set(g, index);
         for (int i = 0; i < pages.getChildCount(); i++) {
@@ -444,6 +469,22 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         };
         b.edit.addTextChangedListener(w);
         b.name.addTextChangedListener(w);
+        // what it held when the app's screen was closed: Android may end a screen that is left
+        b.key = home.replace('/', '_');
+        subjects.add(b);
+        File kept = new File(new File(getFilesDir(), "current"), b.key);
+        android.content.SharedPreferences prefs = getPreferences(MODE_PRIVATE);
+        if (kept.isFile() && kept.length() <= MAX_SEND) {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(kept)) {
+                byte[] got = new byte[(int) kept.length()];
+                int n = 0;
+                for (int r; n < got.length && (r = in.read(got, n, got.length - n)) > 0; ) n += r;
+                if (n == got.length) {
+                    b.said = "Kept from the last time.";
+                    setCurrent(b, prefs.getString("name" + b.key, ""), got, prefs.getString("at" + b.key, null));
+                }
+            } catch (Exception e) { /* none kept */ }
+        }
         return b;
     }
 
