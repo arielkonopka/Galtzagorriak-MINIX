@@ -334,7 +334,8 @@ int main(void)
 		check(sg_val[0] == 3 && sg_val[1] == 2
 			&& conf_format(sg_find("power"), f, sizeof f) > 0
 			&& strcmp(f, "Auto off: 1 h\nAuto lock: 5 min\n"
-				     "Lock clock: small\n") == 0,
+				     "Lock clock: small\nLock info: alarm\n"
+				     "Lock dots: on\n") == 0,
 			"power: read and write, an unknown option ignored");
 		{	/* the charging light's rows (the user's wish,
 			 * 2026-12-07): not in power.conf; colours typed as
@@ -346,27 +347,29 @@ int main(void)
 			for (i = 0; i < SG_ROWS; i++) sg_val[i] = -1;
 			(void) sg_call(g, SG_LOAD, -1, NULL);
 			c[0] = 0;
-			(void) sg_call(g, SG_TEXT, 4, c);
-			check(n == 8 && sg_val[3] == 0 && sg_val[6] == 0
+			(void) sg_call(g, SG_TEXT, 6, c);
+			check(n == 10 && sg_val[5] == 0 && sg_val[8] == 0
 				&& strcmp(c, "#ff0000") == 0,
 				"power: charging light rows, defaults");
 			strcpy(c, "FF80a0");
-			(void) sg_call(g, SG_SET, 5, c);
-			strcpy(c, "#12345g");
 			(void) sg_call(g, SG_SET, 7, c);
+			strcpy(c, "#12345g");
+			(void) sg_call(g, SG_SET, 9, c);
 			strcpy(c, "#abc");
-			(void) sg_call(g, SG_SET, 4, c);
-			sg_val[3] = 2;
-			(void) sg_call(g, SG_TEXT, 5, c);
-			check(strcmp(c, "#ff80a0") == 0, "power: a colour typed");
+			(void) sg_call(g, SG_SET, 6, c);
+			sg_val[5] = 2;
 			(void) sg_call(g, SG_TEXT, 7, c);
+			check(strcmp(c, "#ff80a0") == 0, "power: a colour typed");
+			(void) sg_call(g, SG_TEXT, 9, c);
 			check(strcmp(c, "#00ff00") == 0, "power: a wrong colour ignored");
-			(void) sg_call(g, SG_TEXT, 4, c);
+			(void) sg_call(g, SG_TEXT, 6, c);
 			check(strcmp(c, "#ff0000") == 0, "power: a short one too");
 			sg_val[0] = 3; sg_val[1] = 2; sg_val[2] = 0;
+			sg_val[3] = 0; sg_val[4] = 0;
 			check(conf_format(g, f, sizeof f) > 0
 				&& strcmp(f, "Auto off: 1 h\nAuto lock: 5 min\n"
-				     "Lock clock: small\n") == 0,
+				     "Lock clock: small\nLock info: alarm\n"
+				     "Lock dots: on\n") == 0,
 				"power: the light is not in power.conf");
 		}
 		for (i = 0; i < SG_ROWS; i++) sg_val[i] = -1;
