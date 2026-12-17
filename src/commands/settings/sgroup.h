@@ -25,7 +25,7 @@
 
 #define S_NOSAVE	1	/* flags: applied, never written to the file */
 
-#define SG_ROWS		8	/* rows of a group at most */
+#define SG_ROWS		10	/* rows of a group at most */
 #define SG_TEXTMAX	32	/* SG_TEXT's buffer */
 
 /* Packed dates (16 bits: years 2000-2127) */
