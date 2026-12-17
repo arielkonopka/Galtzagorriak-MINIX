@@ -862,6 +862,22 @@ static int text_n(int x, int y, const char *t, int n, int inv)
 	return gui_text(x, y, b, inv);
 }
 
+/* A 4 px circle at x, y: filled or an outline. */
+static void circle(int x, int y, int fill)
+{
+	gui_hline(x + 1, x + 2, y, 1);
+	gui_hline(x + 1, x + 2, y + 3, 1);
+	if (fill) {
+		gui_hline(x, x + 3, y + 1, 1);
+		gui_hline(x, x + 3, y + 2, 1);
+	} else {
+		gui_pixel(x, y + 1, 1);
+		gui_pixel(x + 3, y + 1, 1);
+		gui_pixel(x, y + 2, 1);
+		gui_pixel(x + 3, y + 2, 1);
+	}
+}
+
 static void center_n(int y, const char *t)
 {
 	int n = (int) strlen(t);
@@ -1098,9 +1114,23 @@ static void draw(struct ses *s)
 		t[5] = 0;
 		gui_text_seg(24, 10, t);	/* 16x24 segments: the same
 						 * 80x24 as the 4x6 font x4 */
+		/* Ordua's lines: "\1" and a digit in front of the first one
+		 * ask for two 4 px circles left of the time (bit 0 alarms,
+		 * bit 1 reminders armed: filled, else an outline); a line that
+		 * is just "\2" is today's holiday (the desktop knows it, Ordua
+		 * has no stdio to read the file). */
 		for (i = 0, y = 38; i < w->nrows && y < 52; i++)
 			if (w->row[i].kind == RK_LINE) {
-				center_n(y, wr_label(w, i));
+				const char *l = wr_label(w, i);
+
+				if (*l == '\1') {
+					int bits = l[1] - '0', c;
+
+					l += 2;
+					for (c = 0; c < 2; c++)
+						circle(17, c ? 26 : 15, bits >> c & 1);
+				}
+				center_n(y, *l == '\2' ? holiday_today() : l);
 				y += 7;
 			}
 		break;
