@@ -341,7 +341,7 @@ control file:
 Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
 budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
 
-What changes in daily use: a large program that is not in flash (`mined`, `settings`, `berry`)
+What changes in daily use: a large program that is not in flash (`mined`, `settings`)
 takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
 With a second large app or a long pipeline in a USB session beside it, a start can be refused:
 the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close
