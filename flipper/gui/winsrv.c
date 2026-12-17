@@ -878,26 +878,38 @@ static void circle(int x, int y, int fill)
 	}
 }
 
-/* A 5 px pie at x, y (Ordua's pie letters): 'a'..'m' a filled slice, the
- * centre, 0..12 ring pixels clockwise from the top and the 8 pixels
- * between in the same proportion; 'A'..'M' the ring pixels only; else
- * none. */
-static void pie5(int x, int y, int ch)
+/* A 5 px pie at x, y for the time from now to when (9 hex digits, Ordua's
+ * hex9(); all zeros: nothing is due, no pie).  The ring has 12 pixels
+ * clockwise from the top, one for each hour, around a 3x3 middle; the pie
+ * covers 12 h.  Up to 12 h left: a filled slice of as many hours (rounded
+ * up; under a second the centre alone).  More: the second lap, the hours
+ * beyond 12 as ring pixels only (24 h or more is a full ring). */
+static void pie5(int x, int y, const char *hex, time_t now)
 {
 	static const signed char ring[12][2] = {
 		{2, 0}, {3, 0}, {4, 1}, {4, 2}, {4, 3}, {3, 4},
 		{2, 4}, {1, 4}, {0, 3}, {0, 2}, {0, 1}, {1, 0} };
 	static const signed char mid[8][2] = { {2, 1}, {3, 1}, {3, 2}, {3, 3},
 					       {2, 3}, {1, 3}, {1, 2}, {1, 1} };
+	time_t when = 0;
+	long rem;
 	int k, i;
 
-	if (ch >= 'a' && ch <= 'm') {
-		k = ch - 'a';
+	for (i = 0; i < 9; i++) {
+		k = hex[i];
+		if (k >= '0' && k <= '9') k -= '0';
+		else if (k >= 'a' && k <= 'f') k -= 'a' - 10;
+		else return;
+		when = when << 4 | k;
+	}
+	if (when == 0) return;
+	rem = when > now ? (when - now > 86400L ? 86400L : (long) (when - now)) : 0;
+	if (rem <= 12L * 3600) {
+		k = (int) ((rem + 3599) / 3600);
 		gui_pixel(x + 2, y + 2, 1);
 		for (i = 0; i < (k * 2 + 2) / 3; i++)
 			gui_pixel(x + mid[i][0], y + mid[i][1], 1);
-	} else if (ch >= 'A' && ch <= 'M') k = ch - 'A';
-	else return;
+	} else k = (int) ((rem - 12L * 3600 + 3599) / 3600);
 	for (i = 0; i < k; i++)
 		gui_pixel(x + ring[i][0], y + ring[i][1], 1);
 }
@@ -1138,10 +1150,11 @@ static void draw(struct ses *s)
 		t[5] = 0;
 		gui_text_seg(24, 10, t);	/* 16x24 segments: the same
 						 * 80x24 as the 4x6 font x4 */
-		/* Ordua's lines: "\1" and a digit in front of the first one
-		 * ask for two 4 px circles left of the time (bit 0 alarms,
-		 * bit 1 reminders armed: filled, else an outline) and two 5 px
-		 * pies right of it (the next alarm, the next reminder); a line that
+		/* Ordua's lines: "\1", a digit and two times in front of the
+		 * first one ask for two 4 px circles left of the time (bit 0
+		 * alarms, bit 1 reminders armed: filled, else an outline) and
+		 * two 5 px pies right of it (the next alarm, the next
+		 * reminder: pie5(), drawn again at every tick); a line that
 		 * is just "\2" is today's holiday (the desktop knows it, Ordua
 		 * has no stdio to read the file). */
 		for (i = 0, y = 38; i < w->nrows && y < 52; i++)
@@ -1151,11 +1164,12 @@ static void draw(struct ses *s)
 				if (*l == '\1') {
 					int bits = l[1] - '0', c;
 
+					if (strlen(l) < 20) continue;
 					for (c = 0; c < 2; c++) {
 						circle(17, c ? 26 : 15, bits >> c & 1);
-						pie5(107, c ? 25 : 14, l[2 + c]);
+						pie5(107, c ? 25 : 14, l + 2 + 9 * c, now);
 					}
-					l += 4;
+					l += 20;
 				}
 				center_n(y, *l == '\2' ? holiday_today() : l);
 				y += 7;
