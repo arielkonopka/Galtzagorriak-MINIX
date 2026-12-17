@@ -9,7 +9,7 @@ that brings them.
 2. [Power and battery](power.md): reading the battery current and the idle draw.
 3. [Hardware devices](devices.md): the `/dev` files for the Flipper's hardware (iButton, header pin voltages, the AM2301 temperature and humidity sensor `dht`, the DS18B20 thermometer `owtemp`).
 4. [Buttons and gestures](buttons.md): holding two buttons to force the backlight off or on (planned).
-5. [The SD card](sdcard.md): power loss, the boot-time check and pulling the card out (planned).
+5. [The SD card](sdcard.md): power loss, the boot-time check, pulling the card out, the card on a computer.
 6. [Swap](swap.md): idle programs on the SD card (`swap=plain`), what is never swapped, `free -v`.
 6b. [Memory blocks](blocks.md): app data in 4 KB blocks on the SD card (`blk=on`), `<blk.h>` and `libblk` for app authors.
 7. [Timers and alerts](timers.md): `/var/timers`, `timed`, `alert`, do-not-disturb (`/etc/notify.conf`).
@@ -34,11 +34,12 @@ that brings them.
 21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport; U2F (the USB part planned) and its key files.
 22. [Games](games.md): Snake.
 23. [Zarata](zarata.md): radio noise as a delay portrait, the ZRS1 RSSI log, the Bluetooth service for a phone or a PC.
-23. [Berry scripts](berry.md): `berry`, the REPL (`berry -i`), the heap and instruction limits, bytecode (`.bec`); the bindings planned.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).
 25. [BLE Devices](hbscan.md): `hbscan`, a read-only Bluetooth explorer: scan, list what a device offers, save a log.
 26. [BLE survey logger](blelog.md): `blelog`, every advertisement heard written to the card in the BLS1 format.
 27. [The Android companion app](android.md): `Android/`, the phone side of Zarata (BLE stream in, phase-space pictures back).
+
+Scripting: Berry was dropped (it does not fit). Scripts are `sh` on the Flipper, or run from a PC.
 
 More chapters (the apps, the shell and commands, packages, settings, the
 hardware devices, time and location) follow as the features settle. Release notes are in

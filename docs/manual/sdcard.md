@@ -3,7 +3,9 @@
 Spec section N, tasks T17a and T17b. The card-detect checks on the Flipper itself (pulling the
 card during a copy, the check on a full card) are still being measured (T17b).
 
-The whole file system (`/`, `/usr`, `/home`) lives on the microSD card. MINIX keeps recent
+The whole file system (`/`, `/usr`, `/home`) lives on the microSD card. `/home` is encrypted on
+a card set up by the current version (see [Rescue and an encrypted /home](encrypted-home.md)); the
+check, the clean mark and everything below work the same on it, with the card in the Flipper. MINIX keeps recent
 changes in memory and writes them to the card every 30 seconds (`update`), or at once with
 `sync`. There is no journal. Instead each file system has a **clean** mark:
 
@@ -133,23 +135,28 @@ partition after `/home` is none, so `/home` grows to the end of the card. There 
 64 MB, so `setup -H` converts a `/home` of up to about 60 MB; with more it says how much it
 needs and changes nothing (copy the rest to a computer first).
 
-## Checking the card on a computer
+## The card on a computer
 
-`/` and `/usr` are MINIX V2 file systems and `/home` is MINIX V3 (V2 on a card set up before;
-see above); Linux understands both. With the card in a reader
-(here as `/dev/sdX`), unmounted:
+With the card in a reader, only some of it is readable, because `/home` is encrypted
+(a card set up by the current version; the key lives in the Flipper, see
+[Rescue and an encrypted /home](encrypted-home.md)):
 
-    sudo fsck.minix -av /dev/sdX4      # /home; sdX1 is /, sdX2 is /usr
-
-A `/home` made as MINIX V3 on a computer (`mkfs.minix -3`, 1 KB blocks; names up to 60
-characters) is checked and repaired by the Flipper's `fsck` too, at boot like the others, and
-`fsck.minix -f` checks it on the computer. The Flipper can also make one itself: with `/home`
-unmounted, `mkfs -3 /dev/hd4` makes an empty MINIX V3 file system on all of the partition, also
-when it is larger than 4 GB (this erases everything on `/home`). The Flipper keeps its clean mark at byte 14 of the V3
-super block. Linux does not know it and leaves it as it is, so after writing to a V3 `/home` on a
-computer, check it there with `fsck.minix -f` before you put the card back.
-
-`fsck.minix` (from util-linux) uses the same clean mark as the Flipper.
+- `/` and `/usr` (partitions 1 and 2) are plain MINIX V2 file systems; Linux understands them:
+  `sudo mount -t minix -o ro /dev/sdX1 /mnt` (here `sdX` is the card; `lsblk` finds it).
+  `sudo fsck.minix -av /dev/sdX2` checks one with the card unmounted.
+- `/home` (partition 4) is encrypted, and a computer sees noise: it cannot be mounted, copied or
+  checked there, and `fsck.minix` must not be run on it. Get your files with
+  [Files to a PC over USB](usb-files.md), or copy the whole card as an image (a copy of an
+  encrypted card is as unreadable as the card; it opens only in the Flipper that holds the key,
+  or with the key backup and its passphrase).
+- Rescue (`/dev/hd3d`, inside the swap container) is plain and has the key backup.
+- A card set up before the encrypted `/home`, or one made with `sh /etc/setup -F` on a Flipper
+  without the key layer, has a plain `/home` (MINIX V3, or V2 on the oldest cards) that Linux
+  reads as before: `sudo fsck.minix -av /dev/sdX4`. Linux does not know the Flipper's clean mark
+  (byte 14 of the V3 super block), so after writing to a V3 `/home` on a computer, check it there
+  with `fsck.minix -f` before you put the card back. On the Flipper, `mkfs -3 /dev/hd4` (with
+  `/home` unmounted; erases it) makes an empty plain V3 file system on all of the partition, also
+  above 4 GB.
 
 ### Free space (`df`)
 
@@ -163,7 +170,7 @@ and the inode table), so its "total" is a little smaller than the partition.
 
 ## Checking and repairing the card by hand
 
-**Settings > Storage > Check card** asks for it from the launcher (planned, local agent's branch): set it to *next start*; the check runs at the next restart.
+**Settings > Storage > Check card** asks for it from the launcher: set it to *next start*; the check runs at the next restart (and never touches a locked `/home`). *Last check* shows what the last start found.
 
 `fsck` cannot be started from the shell on a running system: the launcher and the shell leave no
 memory hole big enough (`fsck: no memory to start it`). Ask for the check at the next start

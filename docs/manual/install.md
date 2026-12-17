@@ -341,7 +341,7 @@ control file:
 Info > FLASH. `pkg budget` still answers, with the number of pages installs have erased; the daily
 budget it used to set is gone, and `fcache_budget=` in an old `/etc/rc.conf` is ignored.
 
-What changes in daily use: a large program that is not in flash (`mined`, `settings`, `berry`)
+What changes in daily use: a large program that is not in flash (`mined`, `settings`)
 takes 20 to 36 KB more RAM while it runs. With the alarm, the reminders and one app that fits.
 With a second large app or a long pipeline in a USB session beside it, a start can be refused:
 the shell says `NAME: no memory to start it` and the launcher `no RAM: close an app`. Close
@@ -362,15 +362,14 @@ image, switching between downloaded and self-built images, an ABI change), copy 
       lsblk -o NAME,SIZE,TRAN,MODEL       # find the card, e.g. sdb; never the system disk
       sudo dd if=/dev/sdX of=flipper-sd-$(date +%F).img bs=4M status=progress
 
-- **Only the files**: Linux reads MINIX file systems. `/home` is the card's 4th partition:
-
-      sudo mount -t minix -o ro /dev/sdX4 /mnt && cp -a /mnt ~/flipper-home && sudo umount /mnt
-
-  (`/dev/mmcblk0p4` on a built-in reader.) Copy them back the same way after the new card's
-  first boot (mount without `-o ro`), or send them over the console.
-
-**(planned)** Files to and from a PC over USB with no card reader and no drivers (MTP, spec
-R10.4), also from Windows and macOS.
+- **Only the files**: `/home` is encrypted on a card set up by the current version, so a card
+  reader shows noise. Use [Files to a PC over USB](usb-files.md) (MTP, no card reader, no
+  drivers on Windows or Linux): copy `/home/flipper` out, and back in after the new card's first
+  boot. The whole-card image above is the other way, and it also holds the encrypted `/home`;
+  it opens only in the Flipper that has the key, so keep the key backup from Rescue and its
+  passphrase too (see [Rescue and an encrypted /home](encrypted-home.md)). A card with a plain
+  `/home` (set up before the encryption) can still be mounted on Linux:
+  `sudo mount -t minix -o ro /dev/sdX4 /mnt` (`/dev/mmcblk0p4` on a built-in reader).
 
 ### Updating to a newer build without erasing the card
 

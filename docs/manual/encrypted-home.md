@@ -1,8 +1,8 @@
 # The card: Rescue and an encrypted /home
 
-**Status:** the user-space half is built; the key layer in the kernel (the local agent's part,
-#584) is not there yet, so until it is, a new card gets a plain `/home` and everything below
-about keys applies from that day.
+**Status:** built and tried on a real card (#584, #590): the key layer in the kernel, the setup
+screens and `dckey` are all there. A new card gets an encrypted `/home`; on a Flipper whose
+kernel has no key layer (an old build) setup still makes a plain one.
 
 ## What the first start makes
 
@@ -19,7 +19,7 @@ Updates never touch `/home`.
 
 ## The key
 
-With the key layer the first start makes a random key for `/home`; every sector of it is
+The first start makes a random key for `/home`; every sector of it is
 encrypted. The Flipper makes a **passphrase** (12 to 24 characters, each one on the on-screen
 keyboard, no quotes) and shows it once, in groups, on the screen and the console. Write it on
 paper. It is stored nowhere. A **key backup** (`/rescue/home.gzkey`, 68 bytes: the key wrapped
