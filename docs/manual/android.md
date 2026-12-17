@@ -18,7 +18,7 @@ Internet permission.
 ## Use: a log file
 
 This needs no Bluetooth. Record in Zarata on the Flipper, copy the `.zrs` file from
-`/home/flipper/zarata/` to the phone (over USB), press **Open .zrs** and choose it. The status line
+`/home/flipper/zarata/` to the phone (over USB), press **Open .zrs** (Radio, Files) and choose it. The status line
 shows the frequency and the number of readings, and the two pictures appear when the analysis is
 done (it needs at least 200 readings).
 
