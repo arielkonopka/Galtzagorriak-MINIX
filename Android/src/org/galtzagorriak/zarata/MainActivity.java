@@ -57,11 +57,20 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private TextView shellOut;
     private android.widget.EditText shellIn;
     private final StringBuilder shellText = new StringBuilder();
-    private LinearLayout fileList;
-    private TextView filePath, fileNote;
-    private String fileDir = "/home/flipper/zarata", fileName;
+    /** One file list on a tab: a directory of the Flipper and what the last request said. */
+    private static final class Browser {
+        LinearLayout list;
+        TextView path, note;
+        String dir;
+    }
+    private Browser fb;			// the list that asked last: the answer is its
+    private String fileName;
     private FileLink fileJob;
-    private LinearLayout tabs;
+    // Two rows of tabs: the subjects (Radio, RFID, ...) and, under them, the pages of the chosen one.
+    private LinearLayout groups, tabs;
+    private android.widget.FrameLayout rows;
+    private final java.util.ArrayList<Button> pageTab = new java.util.ArrayList<>();
+    private final java.util.ArrayList<Integer> pageGroup = new java.util.ArrayList<>(), shownIn = new java.util.ArrayList<>();
     private android.widget.FrameLayout pages;
     private Orbit3DView orbit;
     private int intervalMs;
@@ -85,21 +94,25 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         top.setOrientation(LinearLayout.VERTICAL);
         top.setPadding(pad, pad / 2, pad, 0);
         top.setFitsSystemWindows(true);	// Android 15+ draws under the bars otherwise
-        status = text(top, "Not connected");
         LinearLayout row = row(top);
+        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        status = new TextView(this);
+        status.setText("Not connected");
+        row.addView(status, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
         connect = button(row, "Connect", v -> { if (connected) ble.disconnect(); else connectWithPermissions(); });
-        button(row, "Open .zrs", v -> openFile());
-        save = button(row, "Save .zrs", v -> saveLog());
-        tabs = new LinearLayout(this);
-        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        groups = new LinearLayout(this);
+        groups.setOrientation(LinearLayout.HORIZONTAL);
         android.widget.HorizontalScrollView strip = new android.widget.HorizontalScrollView(this);
         strip.setHorizontalScrollBarEnabled(false);
-        strip.addView(tabs);
+        strip.addView(groups);
         top.addView(strip);
+        rows = new android.widget.FrameLayout(this);
+        top.addView(rows);
         pages = new android.widget.FrameLayout(this);
         top.addView(pages, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
 
-        LinearLayout col = page("Radio", pad);
+        group("Radio");
+        LinearLayout col = page("Tuning", pad);
 
         // The frequency: only what the Flipper's radio can listen on can be chosen (the user,
         // 2026-12-15: nobody remembers the ranges, so no field to type a number into).
@@ -129,8 +142,16 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         tReadings = tile(row, "Readings");
         tFreq = tile(row, "MHz");
-        LinearLayout radio = col, space = page("Phase space", pad), measures = page("Measures", pad),
-                screen = page("Flipper's screen", pad);
+        LinearLayout radio = col, measures = page("Measurements", pad), space = page("Phase space", pad),
+                screen = page("Flipper's screen", pad), logs = page("Files", pad);
+
+        // The radio's files: a log of the phone's own, and the recordings on the Flipper's card.
+        text(logs, "A log on this phone: open one for the analysis, or keep the one received now.");
+        row = row(logs);
+        even(button(row, "Open .zrs", v -> openFile()));
+        save = button(row, "Save .zrs", v -> saveLog());
+        even(save);
+        browser(logs, pad, "/home/flipper/zarata", "The recordings on the Flipper: a tap fetches one and opens it in the analysis.");
 
         row = row(space);
         tDelay = tile(row, "Delay");
@@ -193,6 +214,19 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         sendA = button(row, "Send attractor", v -> sendPicture(attractor));
         sendR = button(row, "Send recurrence", v -> sendPicture(recurrence));
 
+        // The Flipper's other readers: for now the files each keeps on the card, read and shown here
+        // (the user, 2026-12-17: the phone as the Flipper's large display). Reading, writing and
+        // emulating from the phone need a channel the Flipper does not have yet.
+        group("RFID");
+        browser(page("Files", pad), pad, "/home/flipper/lfrfid", "The 125 kHz cards saved on the Flipper.");
+        group("NFC");
+        browser(page("Files", pad), pad, "/home/flipper/nfc", "The NFC cards and tags saved on the Flipper.");
+        group("1-Wire");
+        browser(page("Files", pad), pad, "/home/flipper/ibutton", "The iButton keys saved on the Flipper.");
+        group("Infrared");
+        browser(page("Files", pad), pad, "/home/flipper/infrared", "The infrared remotes saved on the Flipper.");
+
+        group("System");
         // The shell: what the Flipper's /bin/sh writes, a line to type, and a few commands to tap.
         col = page("Shell", pad);
         text(col, "A shell on the Flipper (MINIX). It starts after OK on the Flipper, which must have Zarata open.");
@@ -226,19 +260,8 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
         // The files: a directory of the Flipper, a tap fetches a file; a log (.zrs) is opened in the analysis.
-        col = page("Files", pad);
-        text(col, "Files on the Flipper, as Zarata's user there may read them. The first request waits for OK on the Flipper.");
-        row = row(col);
-        even(button(row, "Up", v -> fileList(FileLink.parent(fileDir))));
-        even(button(row, "Refresh", v -> fileList(fileDir)));
-        even(button(row, "Recordings", v -> fileList("/home/flipper/zarata")));
-        even(button(row, "/", v -> fileList("/")));
-        filePath = text(col, fileDir);
-        filePath.setTypeface(android.graphics.Typeface.MONOSPACE);
-        fileNote = text(col, "Tap Refresh to list.");
-        fileList = new LinearLayout(this);
-        fileList.setOrientation(LinearLayout.VERTICAL);
-        col.addView(fileList);
+        browser(page("Files", pad), pad, "/home/flipper",
+                "Files on the Flipper, as Zarata's user there may read them.");
 
         setContentView(top);
         choose(0);
@@ -252,7 +275,21 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         worker.shutdownNow();
     }
 
-    /** A new tab and its page, which scrolls. */
+    /** A new subject in the upper row of tabs; the pages made after it are its own. */
+    private void group(String name) {
+        final int g = groups.getChildCount();
+        Button b = button(groups, name, v -> choose(shownIn.get(g)));
+        b.setBackground(null);
+        tabs = new LinearLayout(this);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        android.widget.HorizontalScrollView strip = new android.widget.HorizontalScrollView(this);
+        strip.setHorizontalScrollBarEnabled(false);
+        strip.addView(tabs);
+        rows.addView(strip);
+        shownIn.add(pages.getChildCount());	// its first page, until another of its pages is chosen
+    }
+
+    /** A new tab of the subject and its page, which scrolls. */
     private LinearLayout page(String name, int pad) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -263,18 +300,48 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         pages.addView(scroll);
         Button b = button(tabs, name, v -> choose(index));
         b.setBackground(null);
+        b.setTextSize(13);
+        pageTab.add(b);
+        pageGroup.add(groups.getChildCount() - 1);
         return col;
     }
 
-    /** Shows page index; its tab is the one in full ink, with a line under it. */
+    private static void mark(Button b, boolean on) {
+        b.setAlpha(on ? 1f : 0.55f);
+        b.setPaintFlags(on ? b.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG
+                : b.getPaintFlags() & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+    }
+
+    /** Shows page index and its subject's row of tabs; the chosen tabs are in full ink, with a line under them. */
     private void choose(int index) {
+        int g = pageGroup.get(index);
+        shownIn.set(g, index);
         for (int i = 0; i < pages.getChildCount(); i++) {
             pages.getChildAt(i).setVisibility(i == index ? View.VISIBLE : View.GONE);
-            Button b = (Button) tabs.getChildAt(i);
-            b.setAlpha(i == index ? 1f : 0.55f);
-            b.setPaintFlags(i == index ? b.getPaintFlags() | android.graphics.Paint.UNDERLINE_TEXT_FLAG
-                    : b.getPaintFlags() & ~android.graphics.Paint.UNDERLINE_TEXT_FLAG);
+            mark(pageTab.get(i), i == index);
         }
+        for (int i = 0; i < groups.getChildCount(); i++) {
+            rows.getChildAt(i).setVisibility(i == g ? View.VISIBLE : View.GONE);
+            mark((Button) groups.getChildAt(i), i == g);
+        }
+    }
+
+    /** A file list on a page: it starts in home and can go anywhere the Flipper lets it. */
+    private void browser(LinearLayout col, int pad, final String home, String what) {
+        final Browser b = new Browser();
+        b.dir = home;
+        text(col, what + " The first request waits for OK on the Flipper.");
+        LinearLayout row = row(col);
+        even(button(row, "Up", v -> fileList(b, FileLink.parent(b.dir))));
+        even(button(row, "Refresh", v -> fileList(b, b.dir)));
+        even(button(row, "Home", v -> fileList(b, home)));
+        b.path = text(col, home);
+        b.path.setTypeface(android.graphics.Typeface.MONOSPACE);
+        b.note = text(col, "Tap Refresh to list.");
+        b.note.setTextIsSelectable(true);
+        b.list = new LinearLayout(this);
+        b.list.setOrientation(LinearLayout.VERTICAL);
+        col.addView(b.list);
     }
 
     private TextView text(LinearLayout parent, String s) {
@@ -423,56 +490,59 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
 
     // --- the Flipper's files ---
 
-    private boolean fileAsk(byte[] request, FileLink job, String note) {
-        if (!connected) { fileNote.setText("Not connected."); return false; }
-        if (!ble.hasShell()) { fileNote.setText("This Flipper has no phone link."); return false; }
-        if (request == null) { fileNote.setText("The path is too long for a request."); return false; }
+    private boolean fileAsk(Browser b, byte[] request, FileLink job, String note) {
+        if (!connected) { b.note.setText("Not connected."); return false; }
+        if (!ble.hasShell()) { b.note.setText("This Flipper has no phone link."); return false; }
+        if (request == null) { b.note.setText("The path is too long for a request."); return false; }
+        if (fb != null && fb != b && fileJob != null) fb.note.setText("Left for a request on another tab.");
+        fb = b;
         fileJob = job;
-        fileNote.setText(note);
+        b.note.setText(note);
         ble.writeLink(ZarataGatt.CH_FILES, request);
         // an answer that does not start: say what to look at, the request stays open
         ui.postDelayed(() -> {
             if (fileJob == job && job.entries.isEmpty() && job.size < 0)
-                fileNote.setText("No answer yet. Is Zarata open on the Flipper? Press OK there if it asks.");
+                b.note.setText("No answer yet. Is Zarata open on the Flipper, with Phone link on? Press OK there if it asks.");
         }, 6000);
         return true;
     }
 
-    private void fileList(String dir) {
-        if (fileAsk(FileLink.request(true, dir), FileLink.listing(), "Listing… (press OK on the Flipper if it asks)")) {
-            fileDir = dir;
-            filePath.setText(dir);
-            fileList.removeAllViews();
+    private void fileList(Browser b, String dir) {
+        if (fileAsk(b, FileLink.request(true, dir), FileLink.listing(), "Listing… (press OK on the Flipper if it asks)")) {
+            b.dir = dir;
+            b.path.setText(dir);
+            b.list.removeAllViews();
         }
     }
 
-    private void fileFetch(String name) {
-        if (fileAsk(FileLink.request(false, FileLink.join(fileDir, name)), FileLink.fetching(), "Fetching " + name + "…"))
+    private void fileFetch(Browser b, String name) {
+        if (fileAsk(b, FileLink.request(false, FileLink.join(b.dir, name)), FileLink.fetching(), "Fetching " + name + "…"))
             fileName = name;
     }
 
     private void fileRecord(byte[] r) {
         FileLink job = fileJob;
-        if (job == null) return;
+        final Browser b = fb;
+        if (job == null || b == null) return;
         int what = job.feed(r);
         if (what == FileLink.MORE) {
             if (job.size > 0 && r.length > 0 && r[0] == 'D' && job.data.size() / 1024 != (job.data.size() - r.length + 1) / 1024)
-                fileNote.setText("Fetching " + fileName + ": " + job.data.size() + " of " + job.size + " bytes");
+                b.note.setText("Fetching " + fileName + ": " + job.data.size() + " of " + job.size + " bytes");
             return;
         }
         fileJob = null;
-        if (what == FileLink.FAILED) { fileNote.setText("The Flipper says: " + FileLink.why(job.status) + "."); return; }
+        if (what == FileLink.FAILED) { b.note.setText("The Flipper says: " + FileLink.why(job.status) + "."); return; }
         if (what == FileLink.LISTED) {
-            java.util.Collections.sort(job.entries, (a, b) -> a.dir != b.dir ? (a.dir ? -1 : 1) : a.name.compareTo(b.name));
+            java.util.Collections.sort(job.entries, (p, q) -> p.dir != q.dir ? (p.dir ? -1 : 1) : p.name.compareTo(q.name));
             for (FileLink.Entry e : job.entries) {
-                Button b = button(fileList, e.dir ? e.name + "/" : e.name + "   " + e.size + " B",
-                        v -> { if (e.dir) fileList(FileLink.join(fileDir, e.name)); else fileFetch(e.name); });
-                b.setBackground(null);
-                b.setAllCaps(false);
-                b.setTypeface(android.graphics.Typeface.MONOSPACE);
-                b.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+                Button row = button(b.list, e.dir ? e.name + "/" : e.name + "   " + e.size + " B",
+                        v -> { if (e.dir) fileList(b, FileLink.join(b.dir, e.name)); else fileFetch(b, e.name); });
+                row.setBackground(null);
+                row.setAllCaps(false);
+                row.setTypeface(android.graphics.Typeface.MONOSPACE);
+                row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             }
-            fileNote.setText(job.entries.isEmpty() ? "An empty directory." : job.entries.size() + " entries. Tap a file to fetch it.");
+            b.note.setText(job.entries.isEmpty() ? "An empty directory." : job.entries.size() + " entries. Tap a file to fetch it.");
             return;
         }
         byte[] got = job.data.toByteArray();
@@ -482,11 +552,11 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             dir.mkdirs();
             try (FileOutputStream out = new FileOutputStream(f)) { out.write(got); }
         } catch (Exception e) {
-            fileNote.setText("Cannot save: " + e.getMessage());
+            b.note.setText("Cannot save: " + e.getMessage());
             return;
         }
         if (Zrs1.parse(got) != null) {
-            fileNote.setText("Fetched " + fileName + " (" + got.length + " bytes): opened in the analysis.");
+            b.note.setText("Fetched " + fileName + " (" + got.length + " bytes): opened in the analysis.");
             load(Uri.fromFile(f));
             choose(0);
             return;
@@ -494,9 +564,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         // not a log: show the start of it when it reads as text
         int n = Math.min(got.length, 2000), odd = 0;
         for (int i = 0; i < n; i++) if ((got[i] & 0xFF) < 9 || (got[i] & 0xFF) == 127) odd++;
-        fileNote.setText("Fetched " + fileName + " (" + got.length + " bytes), kept as " + f.getAbsolutePath()
+        b.note.setText(fileName + ", " + got.length + " bytes"
                 + (odd == 0 && n > 0 ? "\n\n" + new String(got, 0, n, java.nio.charset.StandardCharsets.UTF_8)
-                        + (n < got.length ? "\n…" : "") : ""));
+                        + (n < got.length ? "\n…" : "") : " (not text; kept in the app's folder, flipper/)"));
     }
 
     @Override public void onLink(int channel, byte[] bytes) {

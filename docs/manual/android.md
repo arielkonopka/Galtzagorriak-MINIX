@@ -45,26 +45,32 @@ done (it needs at least 200 readings).
    chosen one at a time and need not be even (the tile **PECUZAL delays** lists them; the last chart
    shows the continuity statistic with the chosen delays marked). A series that no delay helps, as
    white noise, gets none.
-5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs**
+5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs** (Radio, Files)
    writes the log (ZRS1) to the app's folder.
 6. **Stop** ends the recording.
 
 ## The tabs
 
-The top of the screen (the status line, **Connect**, **Open .zrs**, **Save .zrs**) stays; under
-it are tabs, one for each subject. **Radio**, **Phase space**, **Measures** and **Flipper's
-screen** are the radio noise's (the steps above). Two more work with any Flipper that has Zarata
-open on one of its menus:
+The top line is the state of the link and **Connect**. Under it are two rows of tabs: the
+subjects, and the pages of the chosen subject.
+
+| Subject | Pages |
+|---|---|
+| **Radio** | **Tuning** (the frequency, Start and Stop), **Measurements**, **Phase space**, **Flipper's screen** (the pictures to send), **Files** (Open .zrs and Save .zrs on the phone, and the recordings on the Flipper: a tap fetches one and opens it in the analysis) |
+| **RFID**, **NFC**, **1-Wire**, **Infrared** | **Files**: what the Flipper has saved of that kind (`lfrfid`, `nfc`, `ibutton`, `infrared` in `/home/flipper`). A tap fetches a file and shows its text, so the phone is the Flipper's large display for a saved card, key or remote. Reading, writing and emulating from the phone are not there yet. |
+| **System** | **Shell** and **Files** (any directory, from `/home/flipper`) |
+
+The pages that reach the Flipper need Zarata open there with **Phone link** on:
 
 - **Shell**: a shell on the Flipper. Type a command and press **Send**, or tap one of the ready
   ones (`uname -a`, `ls -l /`, `free`, `date`). The first one makes the Flipper ask "The phone
   asks for a shell"; press **OK** there. The shell does not echo, so the app shows what you sent.
   **^C** interrupts a running command. **Back** on the Flipper ends the shell.
-- **Files**: the Flipper's directories. **Refresh** lists, a tap on a directory enters it, **Up**
-  leaves it, **Recordings** goes to `/home/flipper/zarata`. The first request waits for **OK** on
-  the Flipper. A tap on a file fetches it into the app's folder (`flipper/`): a Zarata log
-  (`.zrs`) is opened in the analysis at once, the start of a text file is shown under the list.
-  A log of 19 KB takes about 12 s. Nothing on the Flipper can be changed from here.
+- **Files** (every one of them): **Refresh** lists, a tap on a directory enters it, **Up** leaves
+  it, **Home** goes back to where the page starts. The first request waits for **OK** on the
+  Flipper. A tap on a file fetches it into the app's folder (`flipper/`): a Zarata log (`.zrs`)
+  is opened in the analysis at once, the start of a text file is shown under the path. A log of
+  19 KB takes about 12 s. Nothing on the Flipper can be changed from here.
 
 ## Device tests (not done yet)
 
