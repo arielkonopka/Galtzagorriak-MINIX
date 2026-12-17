@@ -702,12 +702,12 @@ static time_t reminders_next(time_t now)
 	return best;
 }
 
-/* The pie for a time left: one char for the desktop.  A pie is a 5 px
- * disc: 12 ring pixels clockwise from the top, one for each hour, around a
- * 3x3 middle; it covers 12 h.  Up to 12 h left: a filled slice of as many
- * hours (rounded up), 'a'..'m' (under a second: 'a', the centre alone).
- * More than 12 h: the second lap, (left - 12 h) the same way but only the
- * ring, 'A'..'M' (24 h or more is a full ring).  '-': nothing is due. */
+/* The pie for a time left: one char for the desktop.  A pie covers 12 h in
+ * half hours (k = 0..24, rounded to the nearest).  Up to 12 h left: a filled
+ * pie, 'a' + k (under a quarter of an hour: the centre alone).  More than
+ * 12 h: the second lap, (left - 12 h) the same way but only the ring,
+ * 'A' + k (24 h or more is a full ring).  '-': nothing is due.  The desktop
+ * draws it as a clock face would show it (winsrv.c pie5). */
 static char pie(time_t now, time_t when)
 {
 	long rem, k;
@@ -716,12 +716,12 @@ static char pie(time_t now, time_t when)
 	rem = (long) (when - now);
 	if (rem < 0) rem = 0;
 	if (rem <= 12L * 3600) {
-		k = (rem + 3599) / 3600;
+		k = (rem + 900) / 1800;
 		return (char) ('a' + k);
 	}
 	rem -= 12L * 3600;
 	if (rem > 12L * 3600) rem = 12L * 3600;
-	k = (rem + 3599) / 3600;
+	k = (rem + 900) / 1800;
 	return (char) ('A' + k);
 }
 

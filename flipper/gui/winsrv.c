@@ -878,28 +878,32 @@ static void circle(int x, int y, int fill)
 	}
 }
 
-/* A 5 px pie at x, y (Ordua's pie letters): 'a'..'m' a filled slice, the
- * centre, 0..12 ring pixels clockwise from the top and the 8 pixels
- * between in the same proportion; 'A'..'M' the ring pixels only; else
- * none. */
+/* A 5 px pie at x, y (Ordua's pie letters): 'a'..'y' a filled pie of k
+ * half hours of the 12, 'A'..'Y' only its outer ring (the second lap), else
+ * none.  The pixels are the 5x5 square without its corners; one is lit when
+ * the angle of its centre, clockwise from the top, is under k x 15 degrees,
+ * so the lit part is what k half hours of 12 h look like on a clock face
+ * (the middle is lit from the first half hour). */
 static void pie5(int x, int y, int ch)
 {
-	static const signed char ring[12][2] = {
-		{2, 0}, {3, 0}, {4, 1}, {4, 2}, {4, 3}, {3, 4},
-		{2, 4}, {1, 4}, {0, 3}, {0, 2}, {0, 1}, {1, 0} };
-	static const signed char mid[8][2] = { {2, 1}, {3, 1}, {3, 2}, {3, 3},
-					       {2, 3}, {1, 3}, {1, 2}, {1, 1} };
-	int k, i;
+	static const signed char px[20][4] = {	/* x, y, angle / 3, ring */
+		{2, 0, 0, 1}, {2, 1, 0, 0}, {3, 0, 9, 1}, {3, 1, 15, 0},
+		{4, 1, 21, 1}, {3, 2, 30, 0}, {4, 2, 30, 1}, {4, 3, 39, 1},
+		{3, 3, 45, 0}, {3, 4, 51, 1}, {2, 3, 60, 0}, {2, 4, 60, 1},
+		{1, 4, 69, 1}, {1, 3, 75, 0}, {0, 3, 81, 1}, {0, 2, 90, 1},
+		{1, 2, 90, 0}, {0, 1, 99, 1}, {1, 1, 105, 0}, {1, 0, 111, 1} };
+	int k, i, ring = 0;
 
-	if (ch >= 'a' && ch <= 'm') {
+	if (ch >= 'a' && ch <= 'y') {
 		k = ch - 'a';
 		gui_pixel(x + 2, y + 2, 1);
-		for (i = 0; i < (k * 2 + 2) / 3; i++)
-			gui_pixel(x + mid[i][0], y + mid[i][1], 1);
-	} else if (ch >= 'A' && ch <= 'M') k = ch - 'A';
-	else return;
-	for (i = 0; i < k; i++)
-		gui_pixel(x + ring[i][0], y + ring[i][1], 1);
+	} else if (ch >= 'A' && ch <= 'Y') {
+		k = ch - 'A';
+		ring = 1;
+	} else return;
+	for (i = 0; i < 20; i++)
+		if (px[i][2] * 3 < k * 15 && (!ring || px[i][3]))
+			gui_pixel(x + px[i][0], y + px[i][1], 1);
 }
 
 static void center_n(int y, const char *t)
