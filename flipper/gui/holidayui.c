@@ -2,7 +2,8 @@
  *
  * holiday_today() returns "" or the name of today's holiday from
  * /usr/share/holidays (src/lib/holiday) for the country of
- * /etc/flipper/region, "" without a file or a match.  The lock screen shows
+ * /etc/flipper/region, then (a day without a holiday) the name day from
+ * /usr/share/namedays, "" without a file or a match.  The lock screen shows
  * it in place of the unlock hint.  Looked up once a day, and again when
  * the region file changes (travel, #670: one stat, no read): the answer is
  * kept (37 bytes of bss) for the date and file time it was found for. */
@@ -17,6 +18,7 @@
 #include "winsrv.h"
 
 #define HOL_FILE	"/usr/share/holidays"
+#define NAME_FILE	"/usr/share/namedays"
 
 const char *holiday_today(void)
 {
@@ -42,7 +44,9 @@ const char *holiday_today(void)
 		for (i = 0; i < n && cc[i] > ' '; i++) ;
 		cc[i < 0 ? 0 : i] = 0;
 	}
-	hol_today(HOL_FILE, cc, tm->tm_year + 1900, tm->tm_mon + 1, tm->tm_mday,
-		  name, sizeof name);
+	if (!hol_today(HOL_FILE, cc, tm->tm_year + 1900, tm->tm_mon + 1,
+		       tm->tm_mday, name, sizeof name))
+		hol_today(NAME_FILE, cc, tm->tm_year + 1900, tm->tm_mon + 1,
+			  tm->tm_mday, name, sizeof name);
 	return name;
 }
