@@ -52,6 +52,9 @@ final class ZarataBle {
     private BluetoothLeScanner scanner;
     private final ArrayDeque<BluetoothDevice> waiting = new ArrayDeque<>();
     private boolean refreshed, wrong;
+    // One connection's progress. Android can deliver a callback twice (the MTU's, and with it the
+    // discovery's): each step is taken once.
+    private boolean asked, waitingAgain, set;
     private ScanCallback scan;
 
     ZarataBle(Context ctx, Listener listener) {
@@ -169,6 +172,7 @@ final class ZarataBle {
     private final BluetoothGattCallback cb = new BluetoothGattCallback() {
         @Override public void onConnectionStateChange(BluetoothGatt g, int status, int state) {
             if (state == BluetoothProfile.STATE_CONNECTED) {
+                synchronized (ZarataBle.this) { asked = waitingAgain = set = false; }
                 if (!g.requestMtu(ZarataGatt.WANTED_MTU)) g.discoverServices();
                 return;
             }
@@ -192,6 +196,10 @@ final class ZarataBle {
 
         @Override public void onMtuChanged(BluetoothGatt g, int m, int status) {
             if (status == BluetoothGatt.GATT_SUCCESS) mtu = m;
+            synchronized (ZarataBle.this) {
+                if (asked) return;	// the second report of the same MTU
+                asked = true;
+            }
             g.discoverServices();
         }
 
@@ -199,6 +207,9 @@ final class ZarataBle {
             BluetoothGattService svc = g.getService(ZarataGatt.SERVICE);
             BluetoothGattCharacteristic stream = svc == null ? null : svc.getCharacteristic(ZarataGatt.STREAM);
             BluetoothGattDescriptor d = stream == null ? null : stream.getDescriptor(ZarataGatt.CCCD);
+            synchronized (ZarataBle.this) {
+                if (waitingAgain || set) return;	// a repeated report: the answer that counts comes
+            }
             if (d == null) {
                 // The phone keeps a bonded device's services from an earlier day, from before
                 // the Flipper had this one: forget them (a hidden call) and ask once more.
@@ -215,7 +226,11 @@ final class ZarataBle {
                     if (!again) wrong = true;
                 }
                 if (again) {
-                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(g::discoverServices, 600);
+                    synchronized (ZarataBle.this) { waitingAgain = true; }
+                    new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                        synchronized (ZarataBle.this) { waitingAgain = false; }
+                        g.discoverServices();
+                    }, 600);
                     return;
                 }
                 listener.onState("The Zarata service is not there");
@@ -223,6 +238,7 @@ final class ZarataBle {
                 return;
             }
             synchronized (ZarataBle.this) {
+                set = true;
                 control = svc.getCharacteristic(ZarataGatt.CONTROL);
                 show = svc.getCharacteristic(ZarataGatt.SHOW);
             }
