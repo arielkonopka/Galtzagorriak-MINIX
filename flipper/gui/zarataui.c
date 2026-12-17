@@ -691,7 +691,7 @@ static void shell_screen(const char *a, const char *b, const char *hint)
 /* What the phone may run through ZG_CH_TOOL: the Flipper's own readers'
  * commands, and nothing else.  The words go to the program as they are, no
  * shell reads them. */
-static const char *const tools[] = { "rfid", "ikey", "ir", "gpio" };
+static const char *const tools[] = { "rfid", "ikey", "ir", "gpio", "nfc" };
 static char tool_line[ZG_CHUNK];	/* the request that waits for relay() */
 static char tools_ok;			/* this phone was allowed */
 

@@ -203,12 +203,12 @@ nothing new in the Bluetooth side. Four are served, while one of Zarata's menus 
   count, and keeps a few records ahead of the count at most; `C` and the size (u32 LE) closes.
   The bytes go to `path.part`, which gets the name only when the size agrees, so a transfer that
   breaks leaves the file that was there. Nothing can be removed through this channel.
-- **6, the readers.** `R` and a command line runs one of `rfid`, `ikey`, `ir` or `gpio` for the
+- **6, the readers.** `R` and a command line runs one of `rfid`, `ikey`, `ir`, `gpio` or `nfc` for the
   phone, and nothing else: the words are parted at spaces and given to the program as they are,
   no shell reads them, and the program starts in `/home/flipper` as the app's user. The first
   request of each connection asks, "The phone asks to use the Flipper's readers and pins". The
   Flipper answers `S` when the program has started, `O` records with what it prints (output and
-  errors), and `Z` with its exit status at the end (126: not one of the four; 13: refused; 255:
+  errors), and `Z` with its exit status at the end (126: not one of the five; 13: refused; 255:
   stopped). `X` from the phone, **Back** on the Flipper or the phone going away stops it as
   Ctrl-C would, so that an emulation or a read leaves its reader in order; a program that does
   not end within a second is killed. One runs at a time, from a menu only: during a recording
