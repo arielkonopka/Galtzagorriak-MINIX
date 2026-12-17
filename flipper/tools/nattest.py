@@ -1127,7 +1127,7 @@ def main():
 					f.write(r.out)
 			print("%d failed" % fails)
 			return fails
-		for p in ("timed_2.6", "remind_1.4", "alarm_2.1"):
+		for p in ("timed_2.6", "remind_1.4", "alarm_2.2"):
 			check(r.sh("pkg install /lib/pkg/%s.tar" % p, 120) == 0,
 				"install the %s package" % p)
 		out = r.output("grep -c '^remind:.:21:11:' /etc/passwd; "
