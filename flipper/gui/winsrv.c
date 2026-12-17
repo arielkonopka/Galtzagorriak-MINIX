@@ -878,20 +878,27 @@ static void circle(int x, int y, int fill)
 	}
 }
 
-/* A 3x3 pie at x, y (Ordua's pie letters): 'a'..'i' the centre and 0..8
- * ring pixels clockwise from the top, 'A'..'I' the ring only, else none. */
-static void pie3(int x, int y, int ch)
+/* A 5 px pie at x, y (Ordua's pie letters): 'a'..'m' a filled slice, the
+ * centre, 0..12 ring pixels clockwise from the top and the 8 pixels
+ * between in the same proportion; 'A'..'M' the ring pixels only; else
+ * none. */
+static void pie5(int x, int y, int ch)
 {
-	static const signed char ring[8][2] = { {1, 0}, {2, 0}, {2, 1}, {2, 2},
-						{1, 2}, {0, 2}, {0, 1}, {0, 0} };
+	static const signed char ring[12][2] = {
+		{2, 0}, {3, 0}, {4, 1}, {4, 2}, {4, 3}, {3, 4},
+		{2, 4}, {1, 4}, {0, 3}, {0, 2}, {0, 1}, {1, 0} };
+	static const signed char mid[8][2] = { {2, 1}, {3, 1}, {3, 2}, {3, 3},
+					       {2, 3}, {1, 3}, {1, 2}, {1, 1} };
 	int k, i;
 
-	if (ch >= 'a' && ch <= 'i') {
+	if (ch >= 'a' && ch <= 'm') {
 		k = ch - 'a';
-		gui_pixel(x + 1, y + 1, 1);
-	} else if (ch >= 'A' && ch <= 'I') k = ch - 'A';
+		gui_pixel(x + 2, y + 2, 1);
+		for (i = 0; i < (k * 2 + 2) / 3; i++)
+			gui_pixel(x + mid[i][0], y + mid[i][1], 1);
+	} else if (ch >= 'A' && ch <= 'M') k = ch - 'A';
 	else return;
-	for (i = 0; i < k && i < 8; i++)
+	for (i = 0; i < k; i++)
 		gui_pixel(x + ring[i][0], y + ring[i][1], 1);
 }
 
@@ -1133,7 +1140,7 @@ static void draw(struct ses *s)
 						 * 80x24 as the 4x6 font x4 */
 		/* Ordua's lines: "\1" and a digit in front of the first one
 		 * ask for two 4 px circles left of the time (bit 0 alarms,
-		 * bit 1 reminders armed: filled, else an outline) and two 3 px
+		 * bit 1 reminders armed: filled, else an outline) and two 5 px
 		 * pies right of it (the next alarm, the next reminder); a line that
 		 * is just "\2" is today's holiday (the desktop knows it, Ordua
 		 * has no stdio to read the file). */
@@ -1146,7 +1153,7 @@ static void draw(struct ses *s)
 
 					for (c = 0; c < 2; c++) {
 						circle(17, c ? 26 : 15, bits >> c & 1);
-						pie3(108, c ? 26 : 15, l[2 + c]);
+						pie5(107, c ? 25 : 14, l[2 + c]);
 					}
 					l += 4;
 				}

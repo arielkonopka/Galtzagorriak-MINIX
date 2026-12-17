@@ -702,12 +702,12 @@ static time_t reminders_next(time_t now)
 	return best;
 }
 
-/* The pie for a time left: one char for the desktop.  A pie is 3x3 pixels,
- * the centre and 8 ring pixels clockwise from the top; it covers 12 h.  Up
- * to 12 h left: the centre and as many ring pixels as the fraction of 12 h
- * (rounded up), 'a'..'i' (the centre alone: 'a').  More than 12 h: the
- * second lap, (left - 12 h) the same way but only the ring, 'A'..'I' (24 h
- * or more is a full ring).  '-': nothing is due. */
+/* The pie for a time left: one char for the desktop.  A pie is a 5 px
+ * disc: 12 ring pixels clockwise from the top, one for each hour, around a
+ * 3x3 middle; it covers 12 h.  Up to 12 h left: a filled slice of as many
+ * hours (rounded up), 'a'..'m' (under a second: 'a', the centre alone).
+ * More than 12 h: the second lap, (left - 12 h) the same way but only the
+ * ring, 'A'..'M' (24 h or more is a full ring).  '-': nothing is due. */
 static char pie(time_t now, time_t when)
 {
 	long rem, k;
@@ -716,12 +716,12 @@ static char pie(time_t now, time_t when)
 	rem = (long) (when - now);
 	if (rem < 0) rem = 0;
 	if (rem <= 12L * 3600) {
-		k = (rem * 8 + 12L * 3600 - 1) / (12L * 3600);
+		k = (rem + 3599) / 3600;
 		return (char) ('a' + k);
 	}
 	rem -= 12L * 3600;
 	if (rem > 12L * 3600) rem = 12L * 3600;
-	k = (rem * 8 + 12L * 3600 - 1) / (12L * 3600);
+	k = (rem + 3599) / 3600;
 	return (char) ('A' + k);
 }
 
@@ -730,7 +730,7 @@ static char pie(time_t now, time_t when)
  * label), today's date or today's holiday (Settings > Auto off > Lock
  * info).  "\1", a digit and two pie letters in front of the first line ask
  * for the two 4 px circles left of the time (filled when armed, an outline
- * when not; bit 0 the alarms, bit 1 the reminders) and the two 3 px pies
+ * when not; bit 0 the alarms, bit 1 the reminders) and the two 5 px pies
  * right of it (time left to the next alarm and reminder, pie()); Lock
  * dots: off sends none. */
 static void w_clock(void)
