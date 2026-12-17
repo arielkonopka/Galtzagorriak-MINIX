@@ -311,6 +311,28 @@ static const struct zg_ops gops = {
 };
 
 /* Open the bridge's FIFOs, if it made them. */
+static void bridge(int on);
+static char phone_on;			/* the Bluetooth side runs (off at every start) */
+static long link_seen;			/* ticks when the bridge was last heard */
+
+/* The bridge tells its state every 2 s.  With Phone link on and nothing
+ * heard for 5 s, the app and the bridge are not on the same FIFOs (a bridge
+ * that ended, or was started again, behind the app's back: #714): let go of
+ * them, start the bridge if none listens, and open them again by name. */
+static void link_watch(void)
+{
+	int k;
+
+	if (!phone_on || now() - link_seen < 5 * CLK_TCK) return;
+	if (dn >= 0) close(dn);
+	if (up >= 0) close(up);
+	dn = up = -1;
+	llen = 0;
+	link_seen = now();
+	if ((k = open("/tmp/blezarata", O_WRONLY | O_NONBLOCK)) >= 0) close(k);
+	else bridge(1);
+}
+
 static void link_open(void)
 {
 	struct stat st;
@@ -339,9 +361,12 @@ static int link_poll(void)
 	int n, r, ch, was = zg.connected;
 	unsigned used, at, dl;
 
+	link_watch();
+	link_open();
 	if (dn < 0) return 0;
 	n = read(dn, lbuf + llen, sizeof lbuf - llen);
 	if (n <= 0) return 0;			/* EAGAIN: nothing */
+	link_seen = now();
 	llen += (unsigned) n;
 	used = zg_feed(&zg, lbuf, llen);
 	for (at = 0; at < used && (r = zg_rec_next(lbuf + at, used - at, sizeof lbuf,
@@ -697,7 +722,10 @@ static void shell(void)
 	llen = 0;
 	while (!over) {
 		busy = 0;
+		link_watch();
+		link_open();
 		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
+			link_seen = now();
 			llen += (unsigned) n;
 			busy = 1;
 		}
@@ -904,8 +932,10 @@ static int menu_key(void)
 	st[2] = 1; st[3] = ZG_MTU_MIN; st[4] = 0;
 	for (;;) {
 		if ((k = gui_key_nowait()) != 0) return k;
+		link_watch();
 		link_open();
 		if (dn >= 0 && (n = read(dn, lbuf + llen, sizeof lbuf - llen)) > 0) {
+			link_seen = now();
 			llen += (unsigned) n;
 			for (used = 0; llen - used >= 2; used += 2 + len) {
 				len = lbuf[used + 1];
@@ -970,8 +1000,6 @@ static int choose_mode(int sel)
 	}
 }
 
-static void bridge(int on);
-static char phone_on;			/* the Bluetooth side runs (off at every start) */
 
 /* Phone link on or off (the user, 2026-12-16: off by default, as nobody in
  * range should be able to reach the app unasked).  Off ends the bridge and
@@ -985,9 +1013,10 @@ static int phone_link(int on)
 	if (on) {
 		bridge(1);
 		if (stat(LINK_DN, &st) < 0) return 0;	/* Bluetooth off or in use */
+		link_seen = now();
 	} else {
 		bridge(0);
-		for (t = 0; t < 40; t++) {	/* its end, so a switch back on starts it again */
+		for (t = 0; t < 100; t++) {	/* its end (the kill FIFO goes last), so a switch back on starts it again */
 			if ((k = open("/tmp/blezarata", O_WRONLY | O_NONBLOCK)) < 0) break;
 			close(k);
 			(void) poll((struct pollfd *) 0, 0, 50);
