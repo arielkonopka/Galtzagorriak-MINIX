@@ -23,6 +23,8 @@ public final class Analysis {
     public final Chaos chaos;
     /** The PECUZAL embedding, with the delay above as its Theiler window; null for a short series. */
     public final Pecuzal pecuzal;
+    /** Moments, histogram and tests of the readings. */
+    public final Stats stats;
 
     private Analysis(double[] x, boolean byMi) {
         this.x = x;
@@ -44,6 +46,7 @@ public final class Analysis {
         min = lo;
         max = hi;
         chaos = Chaos.run(x, Math.max(2, dim) + 1, tau);
+        stats = Stats.run(x);
         pecuzal = Pecuzal.run(x, Math.min(MAX_LAG, x.length / 8), tau, 400, Pecuzal.NOISY);
     }
 

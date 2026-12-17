@@ -76,9 +76,24 @@ and up to 63 bytes (`ZarataBle.writeLink` cuts longer input into such values).
   and `D` bytes for a file, and ends with `Z` status (0 or the Flipper's errno; 13 also for a
   refusal on its screen). A path is at most 62 bytes: a request is one value. A file whose bytes
   do not add up to the size it named is reported as failed, since a notification can be lost.
+  `P` path gives the Flipper a file: after its `A` count (u32 LE, 0: the file is open) the phone
+  sends `W` records of up to 62 bytes, each answered by `A` with the bytes taken so far, and
+  never more than 8 records ahead of the last count (`FileLink.WINDOW`); `C` size u32 LE closes,
+  and `Z` 0 says the file was kept under its name.
+- Channel 6, the readers (`ToolLink`): `R` and a command line of at most 62 bytes (`rfid`,
+  `ikey`, `ir` or `gpio`; words parted by single spaces, no quoting), `X` stops. The Flipper
+  answers `S` (started), `O` bytes (what the command prints), `Z` status (the exit status; 13
+  refused, 16 busy with the radio, 126 not one of the four, 255 stopped). One request at a time:
+  the Flipper hears no second `R` while a command runs. A `Z` 255 with no `S` before it belongs
+  to a command given up earlier and is passed over.
+- Channel 7, the clock (`ClockLink`): `Q` is answered by `T` seconds since 1970 (u32 LE), sent as
+  the Flipper's second changes; the phone takes its own time at the arrival. `S` seconds sets the
+  clock, `Z` status answers (0, 13 refused, 1 not set).
 
 Checked against the bench Flipper: the shell with `^C`, a directory listing, and a fetch of a
-19 KB log (about 12 s, the same bytes as on the card), also while the shell ran.
+19 KB log (about 12 s, the same bytes as on the card), also while the shell ran; a tag read
+through channel 6 and its file fetched; the clock measured and set. Not yet: `P`, and the
+commands other than a read with `rfid`.
 
 ## Not yet checked against a real device
 

@@ -24,7 +24,7 @@ import org.galtzagorriak.zarata.core.Chaos;
  * reads the value there.
  */
 final class ChartView extends View {
-    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4, DIVERGENCE = 5, CORRELATION = 6, CONTINUITY = 7;
+    static final int SERIES = 0, DELAY = 1, FNN = 2, PORTRAIT = 3, RECURRENCE = 4, DIVERGENCE = 5, CORRELATION = 6, CONTINUITY = 7, HISTOGRAM = 8;
 
     private final int kind;
     private final float dp;
@@ -252,6 +252,43 @@ final class ChartView extends View {
         else { small(ink, Paint.Align.LEFT); c.drawText("no steady slope to fit", px0 + 8 * dp, py0 + 14 * dp, text); }
     }
 
+    /** How often each level was read, as bars, and the normal distribution of the same mean and deviation. */
+    private void drawHistogram(Canvas c) {
+        org.galtzagorriak.zarata.core.Stats s = a.stats;
+        title(c, "Distribution of the readings");
+        if (s == null || s.counts.length < 2) { empty(c, "All readings are the same"); return; }
+        int bins = s.counts.length;
+        double top = 0, h = s.binStep;
+        for (int i = 0; i < bins; i++) top = Math.max(top, s.counts[i]);
+        double peak = s.sd > 0 ? s.n * h / (s.sd * Math.sqrt(2 * Math.PI)) : 0;
+        frame(c, s.binFirst - h, s.binFirst + bins * h, 0, Math.max(top, peak) * 1.1, "RSSI, dBm", "readings", false, false);
+        float gap = sx(h) - sx(0) > 6 * dp ? dp : 0, r = Math.min(4 * dp, (sx(h) - sx(0)) / 2 - gap);
+        for (int i = 0; i < bins; i++) {
+            if (s.counts[i] == 0) continue;
+            double mid = s.binFirst + i * h;
+            float y = Math.min(sy(s.counts[i]), py1 - 1);
+            fill.setColor(series);
+            if (r > dp) c.drawRoundRect(new RectF(sx(mid - h / 2) + gap, y, sx(mid + h / 2) - gap, py1 + r), r, r, fill);
+            else c.drawRect(sx(mid - h / 2) + gap, y, sx(mid + h / 2) - gap, py1, fill);
+        }
+        fill.setColor(surface);		// the bars' feet stay square on the baseline
+        c.drawRect(px0, py1, px1, py1 + 5 * dp, fill);
+        c.drawLine(px0, py1, px1, py1, hair);
+        small(ink2, Paint.Align.CENTER);
+        for (double t : Analysis.ticks(dx0, dx1, 5)) c.drawText(Analysis.label(t), sx(t), py1 + 14 * dp, text);
+        if (s.sd > 0) {
+            Path p = new Path();
+            for (int k = 0; k <= 120; k++) {
+                double v = dx0 + (dx1 - dx0) * k / 120, z = (v - s.mean) / s.sd;
+                float y = sy(peak * Math.exp(-z * z / 2));
+                if (k == 0) p.moveTo(sx(v), y); else p.lineTo(sx(v), y);
+            }
+            c.drawPath(p, ref);
+            small(ink, Paint.Align.RIGHT);
+            c.drawText("dashed: normal, same mean and deviation", px1 - 2 * dp, py0 + 12 * dp, text);
+        }
+    }
+
     @Override protected void onDraw(Canvas c) {
         c.drawColor(surface);
         if (a == null) {
@@ -338,6 +375,10 @@ final class ChartView extends View {
                 else p.lineTo(sx(a.orbit[i][0]), sy(a.orbit[i][1]));
             }
             c.drawPath(p, line);
+            break;
+        }
+        case HISTOGRAM: {
+            drawHistogram(c);
             break;
         }
         case DIVERGENCE: {

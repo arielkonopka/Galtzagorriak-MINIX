@@ -27,8 +27,11 @@ import org.galtzagorriak.zarata.core.Bands;
 import org.galtzagorriak.zarata.core.PageBitmap;
 import org.galtzagorriak.zarata.core.Proto;
 import org.galtzagorriak.zarata.core.Render;
+import org.galtzagorriak.zarata.core.Stats;
 import org.galtzagorriak.zarata.core.StreamAssembler;
+import org.galtzagorriak.zarata.core.ClockLink;
 import org.galtzagorriak.zarata.core.FileLink;
+import org.galtzagorriak.zarata.core.ToolLink;
 import org.galtzagorriak.zarata.core.ZarataGatt;
 import org.galtzagorriak.zarata.core.Zrs1;
 
@@ -51,18 +54,44 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     private int tau, dim, analysed, generation;
     private PageBitmap attractor, recurrence;
 
-    private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr, tPec;
+    private TextView status, tReadings, tFreq, tDelay, tDim, tLyap, tCorr, tPec, tMean, tSd, tSkew, tKurt, tTests;
     private Analysis last;
     private ChartView[] charts;
     private TextView shellOut;
     private android.widget.EditText shellIn;
     private final StringBuilder shellText = new StringBuilder();
-    /** One file list on a tab: a directory of the Flipper and what the last request said. */
+    /**
+     * The current file of a subject (RFID, NFC, ...), shared by all its pages: what was read from a
+     * card, opened from the Flipper or from the phone last. Any page may replace it, keep it on the
+     * phone or on the Flipper, and the pages that write or emulate use it. With it, the list of the
+     * Flipper's directory it was opened from.
+     */
     private static final class Browser {
         LinearLayout list;
-        TextView path, note;
+        TextView path;
         String dir;
+        android.widget.EditText name, edit;	// its name, and its text to change (shown for a text)
+        byte[] got;				// its bytes as they came
+        String at;				// where the Flipper has these bytes, null when it has not
+        String asked;				// the Flipper's file a fetch asked for
+        byte[] sent;				// the bytes a put carries
+        java.util.function.Consumer<String> then;	// what waits for the put: it gets the path
+        String said = "";			// the last word on a request
+        final java.util.ArrayList<TextView> bars = new java.util.ArrayList<>();	// its line on each page
     }
+    // The Flipper's clock against the phone's, kept between runs: the drift comes from it.
+    private ClockLink clock;
+    private boolean clockAfterSet, clockAsked;
+    private TextView tClock, tOffset, tDrift, clockNote, clockLog;
+    private Browser docFor;		// the file a document of the phone was asked for
+    private static final int REQ_COPY = 3, REQ_SEND = 4, MAX_EDIT = 16000, MAX_SEND = 1 << 20;
+    /** The part of a page that runs a command of the Flipper and shows what it printed. */
+    private static final class Tool {
+        TextView note, out;
+        java.util.function.BiConsumer<Integer, String> done;
+    }
+    private Tool tp;			// the page whose command runs
+    private ToolLink toolJob;
     private Browser fb;			// the list that asked last: the answer is its
     private String fileName;
     private FileLink fileJob;
@@ -142,7 +171,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         row = row(col);
         tReadings = tile(row, "Readings");
         tFreq = tile(row, "MHz");
-        LinearLayout radio = col, measures = page("Measurements", pad), space = page("Phase space", pad),
+        LinearLayout radio = col, measures = page("Measurements", pad), stats = page("Statistics", pad), space = page("Phase space", pad),
                 screen = page("Flipper's screen", pad), logs = page("Files", pad);
 
         // The radio's files: a log of the phone's own, and the recordings on the Flipper's card.
@@ -151,7 +180,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         even(button(row, "Open .zrs", v -> openFile()));
         save = button(row, "Save .zrs", v -> saveLog());
         even(save);
-        browser(logs, pad, "/home/flipper/zarata", "The recordings on the Flipper: a tap fetches one and opens it in the analysis.");
+        filesPage(logs, pad, subject("/home/flipper/zarata"), "The recordings on the Flipper: a tap fetches one and opens it in the analysis.");
 
         row = row(space);
         tDelay = tile(row, "Delay");
@@ -167,7 +196,13 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         tLyap = tile(row, "Lyapunov exponent");
         tCorr = tile(row, "Correlation dimension");
 
-        int[] kinds = { ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN,
+        row = row(stats);
+        tMean = tile(row, "Mean, dBm");
+        tSd = tile(row, "Deviation, dB");
+        tSkew = tile(row, "Skewness");
+        tKurt = tile(row, "Excess kurtosis");
+
+        int[] kinds = { ChartView.HISTOGRAM, ChartView.SERIES, ChartView.PORTRAIT, ChartView.RECURRENCE, ChartView.DELAY, ChartView.FNN,
                 ChartView.DIVERGENCE, ChartView.CORRELATION, ChartView.CONTINUITY };
         charts = new ChartView[kinds.length];
         for (int i = 0; i < kinds.length; i++) {
@@ -175,7 +210,7 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
             lp.topMargin = pad / 2;
-            col = kinds[i] == ChartView.SERIES ? radio
+            col = kinds[i] == ChartView.SERIES ? radio : kinds[i] == ChartView.HISTOGRAM ? stats
                     : kinds[i] == ChartView.PORTRAIT || kinds[i] == ChartView.RECURRENCE ? space : measures;
             col.addView(charts[i], lp);
             if (kinds[i] == ChartView.PORTRAIT) {
@@ -200,6 +235,13 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
             }
         }
 
+        tTests = text(stats, "");
+        tTests.setTextSize(15);
+        tTests.setLineSpacing(0, 1.25f);
+        tTests.setTextIsSelectable(true);
+        text(stats, "The tests are read at the 5 % level. The two of the distribution take the readings as independent; "
+                + "the two of the order say whether they are.");
+
         col = screen;
         text(col, "As the Flipper's screen will show them (128 x 64):");
         row = row(col);
@@ -214,17 +256,32 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         sendA = button(row, "Send attractor", v -> sendPicture(attractor));
         sendR = button(row, "Send recurrence", v -> sendPicture(recurrence));
 
-        // The Flipper's other readers: for now the files each keeps on the card, read and shown here
-        // (the user, 2026-12-17: the phone as the Flipper's large display). Reading, writing and
-        // emulating from the phone need a channel the Flipper does not have yet.
+        // The Flipper's other readers (the user, 2026-12-17: the phone as the Flipper's large display
+        // and terminal): each subject has one current file, and pages that read, write and emulate it.
         group("RFID");
-        browser(page("Files", pad), pad, "/home/flipper/lfrfid", "The 125 kHz cards saved on the Flipper.");
+        Browser doc = subject("/home/flipper/lfrfid");
+        filesPage(page("Files", pad), pad, doc, "The 125 kHz cards saved on the Flipper.");
+        readPage(pad, doc, "Hold a 125 kHz card or tag to the Flipper's back, then Read (it looks for 20 s).", "rfid -n 40", ".rfid");
+        usePage("Write", pad, doc, "Writes the current file to a blank T5577 tag held to the Flipper's back.", "Write to the tag", "rfid write -f");
+        usePage("Emulate", pad, doc, "The Flipper is the card of the current file, for a reader, until Stop.", "Emulate", "rfid emulate -f");
         group("NFC");
-        browser(page("Files", pad), pad, "/home/flipper/nfc", "The NFC cards and tags saved on the Flipper.");
+        doc = subject("/home/flipper/nfc");
+        filesPage(page("Files", pad), pad, doc, "The NFC cards and tags saved on the Flipper. "
+                + "(Reading a card from the phone waits for the Flipper's side: its NFC works from its own screen only.)");
         group("1-Wire");
-        browser(page("Files", pad), pad, "/home/flipper/ibutton", "The iButton keys saved on the Flipper.");
+        doc = subject("/home/flipper/ibutton");
+        filesPage(page("Files", pad), pad, doc, "The iButton keys saved on the Flipper.");
+        readPage(pad, doc, "Hold a key to the Flipper's contacts, then Read (it waits 20 s).", "ikey read -n 80", ".ibtn");
+        usePage("Write", pad, doc, "Writes the current file to a blank held on the contacts.", "Write to the blank", "ikey write");
+        usePage("Emulate", pad, doc, "The Flipper is the key of the current file, for a reader on the contacts, for a minute or until Stop.",
+                "Emulate", "ikey emulate -t 60");
         group("Infrared");
-        browser(page("Files", pad), pad, "/home/flipper/infrared", "The infrared remotes saved on the Flipper.");
+        doc = subject("/home/flipper/infrared");
+        filesPage(page("Files", pad), pad, doc, "The infrared remotes saved on the Flipper.");
+        remotePage(pad, doc);
+        learnPage(pad, doc);
+        group("GPIO");
+        pinsPage(pad);
 
         group("System");
         // The shell: what the Flipper's /bin/sh writes, a line to type, and a few commands to tap.
@@ -259,9 +316,10 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         col.addView(shellOut, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        clockPage(pad);
+
         // The files: a directory of the Flipper, a tap fetches a file; a log (.zrs) is opened in the analysis.
-        browser(page("Files", pad), pad, "/home/flipper",
-                "Files on the Flipper, as Zarata's user there may read them.");
+        filesPage(page("Files", pad), pad, subject("/home/flipper"), "Files on the Flipper, as Zarata's user there may read them.");
 
         setContentView(top);
         choose(0);
@@ -326,22 +384,362 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         }
     }
 
-    /** A file list on a page: it starts in home and can go anywhere the Flipper lets it. */
-    private void browser(LinearLayout col, int pad, final String home, String what) {
+    /** The current file's bytes: its text as it was changed here, null when there is none. */
+    private byte[] current(Browser b) {
+        return b.edit.getVisibility() == View.VISIBLE
+                ? b.edit.getText().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8) : b.got;
+    }
+
+    /** Writes the current file's line on every page of its subject: the file, and the last word on it. */
+    private void shown(Browser b) {
+        byte[] c = current(b);
+        String n = b.name.getText().toString().trim();
+        String line = c == null ? "No current file: read one, or open one on the Files page."
+                : "Current file: " + (n.isEmpty() ? "(no name)" : n) + ", " + c.length + " bytes"
+                        + (b.at != null && java.util.Arrays.equals(c, b.got) ? ", as on the Flipper" : ", not on the Flipper");
+        for (TextView t : b.bars) t.setText(b.said.isEmpty() ? line : line + "\n" + b.said);
+    }
+
+    private void say(Browser b, String word) {
+        b.said = word;
+        shown(b);
+    }
+
+    /** Makes these bytes the subject's current file; at is where the Flipper has them, or null. */
+    private void setCurrent(Browser b, String name, byte[] got, String at) {
+        b.got = got;
+        b.at = at;
+        b.name.setText(name);
+        int odd = 0;
+        for (byte v : got) if ((v & 0xFF) < 9 || (v & 0xFF) == 127) odd++;
+        boolean text = odd == 0 && got.length <= MAX_EDIT;
+        b.edit.setText(text ? new String(got, java.nio.charset.StandardCharsets.UTF_8) : "");
+        b.edit.setVisibility(text ? View.VISIBLE : View.GONE);
+        shown(b);
+    }
+
+    /** The current file of a subject, not yet on a page; home is its directory on the Flipper. */
+    private Browser subject(String home) {
         final Browser b = new Browser();
         b.dir = home;
-        text(col, what + " The first request waits for OK on the Flipper.");
+        b.list = new LinearLayout(this);
+        b.list.setOrientation(LinearLayout.VERTICAL);
+        b.path = new TextView(this);
+        b.path.setText(home);
+        b.path.setTypeface(android.graphics.Typeface.MONOSPACE);
+        b.name = new android.widget.EditText(this);
+        b.name.setHint("file name");
+        b.name.setSingleLine(true);
+        b.edit = new android.widget.EditText(this);
+        b.edit.setTypeface(android.graphics.Typeface.MONOSPACE);
+        b.edit.setTextSize(13);
+        b.edit.setHorizontallyScrolling(true);
+        b.edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        b.edit.setVisibility(View.GONE);
+        android.text.TextWatcher w = new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence c, int a, int n, int m) { }
+            @Override public void onTextChanged(CharSequence c, int a, int n, int m) { }
+            @Override public void afterTextChanged(android.text.Editable e) { shown(b); }
+        };
+        b.edit.addTextChangedListener(w);
+        b.name.addTextChangedListener(w);
+        return b;
+    }
+
+    /** At the top of each page of a subject: its current file, and the two ways to keep it. */
+    private void bar(LinearLayout col, final Browser b) {
+        TextView t = text(col, "");
+        t.setTextSize(15);
+        t.setTextIsSelectable(true);
+        b.bars.add(t);
         LinearLayout row = row(col);
+        even(button(row, "Save to phone", v -> {
+            if (current(b) == null) { say(b, "Nothing to save yet."); return; }
+            docFor = b;
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/octet-stream");
+            i.putExtra(Intent.EXTRA_TITLE, b.name.getText().toString().trim());
+            startActivityForResult(i, REQ_COPY);
+        }));
+        even(button(row, "Save to Flipper", v -> toFlipper(b, true, null)));
+        shown(b);
+    }
+
+    /**
+     * Has the Flipper hold the current file, then gives its path there to then. A file the Flipper
+     * already has unchanged is not sent again, unless it is to be saved anew (under another name).
+     */
+    private void toFlipper(final Browser b, boolean anew, java.util.function.Consumer<String> then) {
+        byte[] bytes = current(b);
+        if (bytes == null) { say(b, "No current file yet."); return; }
+        String n = b.name.getText().toString().trim();
+        boolean same = b.at != null && java.util.Arrays.equals(bytes, b.got);
+        if (same && (!anew || b.at.equals(FileLink.join(b.dir, n)))) {
+            if (then != null) then.accept(b.at); else say(b, "The Flipper has it already, as " + b.at + ".");
+            return;
+        }
+        if (n.isEmpty() || n.indexOf('/') >= 0) { say(b, "The file needs a name (Files page), without '/'."); return; }
+        String path = FileLink.join(b.dir, n);
+        if (fileAsk(b, FileLink.put(path), FileLink.storing(bytes), "Sending " + bytes.length + " bytes to the Flipper… (press OK there if it asks)")) {
+            fileName = path;
+            b.sent = bytes;
+            b.then = then;
+        }
+    }
+
+    /** The Files page of a subject: the current file to name and change, the phone's files and the Flipper's. */
+    private void filesPage(LinearLayout col, int pad, final Browser b, String what) {
+        final String home = b.dir;
+        bar(col, b);
+        col.addView(b.name);
+        LinearLayout row = row(col);
+        even(button(row, "Open from phone", v -> {
+            docFor = b;
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, REQ_SEND);
+        }));
+        even(button(row, "New", v -> { setCurrent(b, "", new byte[0], null); say(b, "A new text: name it, write it below, save it."); }));
+        col.addView(b.edit);
+        text(col, what + " A tap opens a file as the current one. The first request waits for OK on the Flipper.");
+        row = row(col);
         even(button(row, "Up", v -> fileList(b, FileLink.parent(b.dir))));
         even(button(row, "Refresh", v -> fileList(b, b.dir)));
         even(button(row, "Home", v -> fileList(b, home)));
-        b.path = text(col, home);
-        b.path.setTypeface(android.graphics.Typeface.MONOSPACE);
-        b.note = text(col, "Tap Refresh to list.");
-        b.note.setTextIsSelectable(true);
-        b.list = new LinearLayout(this);
-        b.list.setOrientation(LinearLayout.VERTICAL);
+        col.addView(b.path);
         col.addView(b.list);
+    }
+
+    /** What the documents of the phone answered: where to keep the current file, or which file becomes it. */
+    private void document(int req, final Uri uri) {
+        final Browser b = docFor;
+        if (b == null) return;
+        if (req == REQ_COPY) {
+            byte[] bytes = current(b);
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                out.write(bytes);
+                say(b, "Saved on the phone (" + bytes.length + " bytes).");
+            } catch (Exception e) {
+                say(b, "Cannot save: " + e.getMessage());
+            }
+            return;
+        }
+        String shown = null;
+        try (android.database.Cursor c = getContentResolver().query(uri, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) {
+            if (c != null && c.moveToFirst()) shown = c.getString(0);
+        } catch (Exception e) { /* no name: the user gives one */ }
+        final String name = shown == null ? "" : shown.replace('/', '_');
+        worker.execute(() -> {
+            byte[] bytes = null;
+            try (InputStream in = getContentResolver().openInputStream(uri)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; in != null && (n = in.read(buf)) > 0 && out.size() <= MAX_SEND; ) out.write(buf, 0, n);
+                if (in != null && out.size() <= MAX_SEND) bytes = out.toByteArray();
+            } catch (Exception e) { /* bytes stay null */ }
+            final byte[] got = bytes;
+            ui.post(() -> {
+                if (got == null) { say(b, "Cannot read that file, or it is larger than 1 MB."); return; }
+                b.said = "Opened from the phone.";
+                setCurrent(b, name, got, null);
+            });
+        });
+    }
+
+    // --- the Flipper's readers: pages that run rfid, ikey, ir and gpio there ---
+
+    private Tool tool(LinearLayout col, int pad) {
+        Tool t = new Tool();
+        t.note = text(col, "");
+        t.out = new TextView(this);
+        t.out.setTypeface(android.graphics.Typeface.MONOSPACE);
+        t.out.setTextSize(17);		// read from across a room
+        t.out.setTextIsSelectable(true);
+        t.out.setPadding(0, pad / 2, 0, pad / 2);
+        col.addView(t.out);
+        return t;
+    }
+
+    private void toolRun(Tool t, String line, java.util.function.BiConsumer<Integer, String> done) {
+        if (!connected) { t.note.setText("Not connected."); return; }
+        if (!ble.hasShell()) { t.note.setText("This Flipper has no phone link."); return; }
+        byte[] r = ToolLink.request(line);
+        if (r == null) { t.note.setText("Too long for a request: " + line); return; }
+        if (toolJob != null) {		// one at a time: the Flipper hears no second request beside a command
+            t.note.setText(tp == t ? "The command before has not ended: Stop ends it." : "A command of another page has not ended: stop it there first.");
+            return;
+        }
+        final ToolLink job = new ToolLink();
+        tp = t;
+        toolJob = job;
+        t.done = done;
+        t.out.setText("");
+        t.note.setText("Asked for: " + line + "\nPress OK on the Flipper if it asks.");
+        ble.writeLink(ZarataGatt.CH_TOOL, r);
+        ui.postDelayed(() -> {
+            if (toolJob == job && !job.started)
+                t.note.setText("No answer yet. Is Zarata open on the Flipper at its list, with Phone link on? Press OK there if it asks.");
+        }, 6000);
+    }
+
+    /** Stops the page's command; one the Flipper never started is given up here. */
+    private void toolStop(Tool t) {
+        if (toolJob == null || tp != t) return;
+        if (connected) ble.writeLink(ZarataGatt.CH_TOOL, ToolLink.stop());
+        if (!toolJob.started) { toolJob = null; t.note.setText("Given up."); }
+    }
+
+    private void toolRecord(byte[] r) {
+        ToolLink job = toolJob;
+        Tool t = tp;
+        if (job == null || t == null) return;
+        boolean ran = job.started;
+        int what = job.feed(r);
+        if (r.length > 0 && r[0] == 'O') t.out.setText(job.text());
+        if (what == ToolLink.MORE) {
+            if (job.started && !ran) t.note.setText("Running on the Flipper…");
+            return;
+        }
+        toolJob = null;
+        t.note.setText(ToolLink.why(job.status));
+        if (t.done != null) t.done.accept(job.status, job.text());
+    }
+
+    /** Runs a command on the current file, once the Flipper has it. */
+    private void onCurrent(final Browser b, final Tool t, final String command, final java.util.function.BiConsumer<Integer, String> done) {
+        if (current(b) == null) { t.note.setText("No current file: read one, or open one on the Files page."); return; }
+        toFlipper(b, false, path -> {
+            if (!ToolLink.word(ToolLink.arg(path))) { t.note.setText("A name with a space in it cannot be given to the command: rename the file."); return; }
+            toolRun(t, command + " " + ToolLink.arg(path), done);
+        });
+    }
+
+    /** A page that reads what is held to a reader: it becomes the current file (kept on the Flipper as last, or as named). */
+    private void readPage(int pad, final Browser b, String what, final String command, final String ext) {
+        LinearLayout col = page("Read", pad);
+        bar(col, b);
+        text(col, what);
+        final android.widget.EditText name = new android.widget.EditText(this);
+        name.setHint("name on the Flipper (empty: last)");
+        name.setSingleLine(true);
+        col.addView(name);
+        final Tool[] t = { null };
+        final String home = b.dir;
+        LinearLayout row = row(col);
+        even(button(row, "Read", v -> {
+            String n = name.getText().toString().trim();
+            if (!n.isEmpty() && (!ToolLink.word(n) || n.indexOf('/') >= 0)) { t[0].note.setText("A name of letters and digits, please: no spaces, no '/'."); return; }
+            final String file = FileLink.join(home, (n.isEmpty() ? "last" : n) + ext);
+            toolRun(t[0], command + " -o " + ToolLink.arg(file), (status, said) -> {
+                if (status != 0) return;
+                t[0].note.setText("Read: it becomes the current file.");
+                fileFetch(b, file);
+            });
+        }));
+        even(button(row, "Stop", v -> toolStop(t[0])));
+        t[0] = tool(col, pad);
+    }
+
+    /** A page that gives the current file to a command: write it to a blank, or be it for a reader. */
+    private void usePage(String title, int pad, final Browser b, String what, String verb, final String command) {
+        LinearLayout col = page(title, pad);
+        bar(col, b);
+        text(col, what);
+        final Tool[] t = { null };
+        LinearLayout row = row(col);
+        even(button(row, verb, v -> onCurrent(b, t[0], command, null)));
+        even(button(row, "Stop", v -> toolStop(t[0])));
+        t[0] = tool(col, pad);
+    }
+
+    /** Infrared: the signals of the current remote file as buttons; a tap sends one. */
+    private void remotePage(int pad, final Browser b) {
+        LinearLayout col = page("Remote", pad);
+        bar(col, b);
+        text(col, "The current file as a remote: list its signals, tap one to send it.");
+        final Tool[] t = { null };
+        final LinearLayout keys = new LinearLayout(this);
+        keys.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = row(col);
+        even(button(row, "Signals", v -> onCurrent(b, t[0], "ir list", (status, text) -> {
+            keys.removeAllViews();
+            if (status != 0 || b.at == null) return;
+            final String file = ToolLink.arg(b.at);
+            LinearLayout line = null;
+            for (final String name : ToolLink.signals(text)) {
+                if (line == null || line.getChildCount() == 3) line = row(keys);
+                Button k = button(line, name, w -> {
+                    if (!ToolLink.word(name)) t[0].note.setText("A signal with a space in its name cannot be sent from here.");
+                    else toolRun(t[0], "ir send " + file + " " + name, null);
+                });
+                even(k);
+                k.setTextSize(16);
+            }
+            t[0].out.setText("");
+            t[0].note.setText(keys.getChildCount() == 0 ? "No signals in this file." : "Tap a signal to send it.");
+        })));
+        even(button(row, "Stop", v -> toolStop(t[0])));
+        col.addView(keys);
+        t[0] = tool(col, pad);
+    }
+
+    /** Infrared: one frame of a remote pointed at the Flipper, added to the current file under a name. */
+    private void learnPage(int pad, final Browser b) {
+        LinearLayout col = page("Learn", pad);
+        bar(col, b);
+        text(col, "Point a remote at the Flipper, tap Learn and press the remote's key once: the signal is added to the "
+                + "current file (with none, to learned.ir).");
+        final android.widget.EditText name = new android.widget.EditText(this);
+        name.setHint("signal (a name, as Power)");
+        name.setSingleLine(true);
+        col.addView(name);
+        final Tool[] t = { null };
+        final String home = b.dir;
+        LinearLayout row = row(col);
+        even(button(row, "Learn", v -> {
+            final String n = name.getText().toString().trim();
+            if (!ToolLink.word(n)) { t[0].note.setText("A name for the signal, please: no spaces."); return; }
+            final java.util.function.Consumer<String> learn = path -> {
+                if (!ToolLink.word(ToolLink.arg(path))) { t[0].note.setText("A file name with a space in it cannot be given to the command."); return; }
+                toolRun(t[0], "ir learn " + ToolLink.arg(path) + " " + n, (status, said) -> { if (status == 0) fileFetch(b, path); });
+            };
+            if (current(b) == null) learn.accept(FileLink.join(home, "learned.ir")); else toFlipper(b, false, learn);
+        }));
+        even(button(row, "Stop", v -> toolStop(t[0])));
+        t[0] = tool(col, pad);
+    }
+
+    /** GPIO: the header's pins, their levels, and what each is to be. */
+    private void pinsPage(int pad) {
+        LinearLayout col = page("Pins", pad);
+        text(col, "The pins of the Flipper's header. in, up and down make a pin an input (free, pulled up, pulled down); "
+                + "0 and 1 drive it, so mind what is wired to it; off lets it go.");
+        final Tool[] t = { null };
+        final LinearLayout table = new LinearLayout(this);
+        table.setOrientation(LinearLayout.VERTICAL);
+        final Runnable[] list = { null };
+        list[0] = () -> toolRun(t[0], "gpio", (status, text) -> {
+            if (status != 0) return;
+            table.removeAllViews();
+            for (final ToolLink.Pin pin : ToolLink.pins(text)) {
+                TextView line = text(table, pin.port.toUpperCase(java.util.Locale.ROOT) + "   pin " + pin.header + "   reads " + pin.level);
+                line.setTextSize(20);
+                line.setTypeface(android.graphics.Typeface.MONOSPACE);
+                LinearLayout row = row(table);
+                for (final String mode : new String[] { "in", "up", "down", "0", "1", "off" })
+                    even(button(row, mode, v -> toolRun(t[0], "gpio " + pin.port + " " + mode,
+                            (st, said) -> { if (st == 0) list[0].run(); })));
+            }
+            if (table.getChildCount() > 0) { t[0].out.setText(""); t[0].note.setText("Read just now. Refresh reads the levels again."); }
+        });
+        LinearLayout row = row(col);
+        even(button(row, "Refresh", v -> list[0].run()));
+        even(button(row, "Stop", v -> toolStop(t[0])));
+        col.addView(table);
+        t[0] = tool(col, pad);
     }
 
     private TextView text(LinearLayout parent, String s) {
@@ -391,6 +789,15 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         return b;
     }
 
+    /** One line of the tests' table: the statistic, p, and what it says at the 5 % level. */
+    private static String test(String name, Stats.Test t, String kept, String rejected) {
+        if (t == null) return name + ": cannot be made on these readings";
+        String p = t.p < 0.0001 ? "p < 0.0001" : String.format(java.util.Locale.ROOT, "p = %.4f", t.p);
+        String stat = t.df > 0 ? String.format(java.util.Locale.ROOT, "\u03c7\u00b2 = %.1f, %d d.f.", t.stat, t.df)
+                : String.format(java.util.Locale.ROOT, "z = %+.2f", t.stat);
+        return name + ": " + stat + ", " + p + "\n    \u2192 " + (t.p < 0.05 ? rejected : kept);
+    }
+
     private void refresh() {
         boolean pics = attractor != null;
         connect.setText(connected ? "Disconnect" : "Connect");
@@ -409,6 +816,18 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
                 ? String.format(java.util.Locale.ROOT, "%.2f /s", last.chaos.lyapunov * 1000 / intervalMs)
                 : String.format(java.util.Locale.ROOT, "%.4f /reading", last.chaos.lyapunov));
         tCorr.setText(!ch || Double.isNaN(last.chaos.dimension) ? "-" : String.format(java.util.Locale.ROOT, "%.2f", last.chaos.dimension));
+        Stats st = pics && last != null ? last.stats : null;
+        tMean.setText(st == null ? "-" : String.format(java.util.Locale.ROOT, "%.1f", st.mean));
+        tSd.setText(st == null ? "-" : String.format(java.util.Locale.ROOT, "%.2f", st.sd));
+        tSkew.setText(st == null ? "-" : String.format(java.util.Locale.ROOT, "%+.2f", st.skewness));
+        tKurt.setText(st == null ? "-" : String.format(java.util.Locale.ROOT, "%+.2f", st.kurtosis));
+        tTests.setText(st == null ? "The tests come with the analysis." :
+                "Is the distribution normal?\n"
+                + test("Chi-square on the histogram", st.chiSquare, "as a normal distribution", "not a normal distribution") + "\n"
+                + test("Jarque-Bera (skewness, kurtosis)", st.jarqueBera, "as a normal distribution", "not a normal distribution") + "\n\n"
+                + "Does a reading tell the next?\n"
+                + test("Runs about the median", st.runs, "in no order", "in an order: not independent") + "\n"
+                + test("Ljung-Box, " + (st.ljungBox == null ? 0 : st.ljungBox.df) + " lags", st.ljungBox, "uncorrelated", "correlated in time"));
         tPec.setText(!pics || last == null || last.pecuzal == null ? "-"
                 : last.pecuzal.delays.length == 1 ? "none: noise" + (last.pecuzal.refused < 0 ? ""
                         : String.format(java.util.Locale.ROOT, " (best delay %d: L %+.2f)", last.pecuzal.refused, last.pecuzal.refusedChange))
@@ -488,21 +907,91 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         shellOut.setText(shellText);
     }
 
+    // --- the Flipper's clock ---
+
+    private void clockPage(int pad) {
+        clock = ClockLink.load(getPreferences(MODE_PRIVATE).getString("clock", null));
+        LinearLayout col = page("Clock", pad);
+        text(col, "The Flipper's clock against this phone's. Measured now and then (also at each connection), the difference "
+                + "shows how the Flipper's clock drifts. Set gives it the phone's time and starts a new count.");
+        LinearLayout row = row(col);
+        tClock = tile(row, "Flipper's clock");
+        tOffset = tile(row, "Ahead of the phone");
+        row = row(col);
+        tDrift = tile(row, "Drift");
+        row = row(col);
+        even(button(row, "Measure", v -> clockAsk(false)));
+        even(button(row, "Set from phone", v -> {
+            if (!connected || !ble.hasShell()) { clockNote.setText("Not connected."); return; }
+            clockNote.setText("Asked to set the clock: press OK on the Flipper if it asks.");
+            ble.writeLink(ClockLink.CH, ClockLink.set(System.currentTimeMillis()));
+        }));
+        clockNote = text(col, "");
+        clockLog = text(col, "");
+        clockLog.setTypeface(android.graphics.Typeface.MONOSPACE);
+        clockLog.setTextSize(12);
+        clockLog.setTextIsSelectable(true);
+        clockShow();
+    }
+
+    private void clockAsk(boolean afterSet) {
+        if (!connected || !ble.hasShell()) { clockNote.setText("Not connected."); return; }
+        clockAfterSet = afterSet;
+        clockAsked = true;
+        ble.writeLink(ClockLink.CH, ClockLink.ask());
+        ui.postDelayed(() -> { if (clockAsked) clockNote.setText("No answer: is Zarata open on the Flipper, with Phone link on?"); }, 4000);
+    }
+
+    private void clockRecord(byte[] r) {
+        long now = System.currentTimeMillis(), secs = ClockLink.told(r);
+        int status = ClockLink.status(r);
+        if (status == 0) { clockNote.setText("The clock is set; measuring…"); clockAsk(true); }
+        else if (status > 0) clockNote.setText(status == 13 ? "Refused on the Flipper." : "The Flipper could not set its clock (status " + status + ").");
+        if (secs < 0 || !clockAsked) return;
+        clockAsked = false;
+        ClockLink.Entry e = clock.add(secs, now, clockAfterSet);
+        getPreferences(MODE_PRIVATE).edit().putString("clock", clock.save()).apply();
+        tClock.setText(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date(secs * 1000)));
+        clockNote.setText(clockAfterSet ? "Set from the phone: a new count starts here."
+                : e.base && clock.entries.size() > 1 ? "The clock was set meanwhile: a new count starts here."
+                : Double.isNaN(clock.driftPpm(10 * 60_000)) ? "Measured. The drift shows once two measurements of a count are 10 minutes apart." : "Measured.");
+        clockShow();
+    }
+
+    private void clockShow() {
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", java.util.Locale.ROOT);
+        int n = clock.entries.size();
+        tOffset.setText(n == 0 ? "-" : String.format(java.util.Locale.ROOT, "%+.2f s", clock.entries.get(n - 1).offsetMs / 1000.0));
+        double ppm = clock.driftPpm(10 * 60_000);
+        ClockLink.Entry from = clock.since();
+        tDrift.setText(Double.isNaN(ppm) ? "-"
+                : String.format(java.util.Locale.ROOT, "%+.1f ppm  (%+.2f s a day; %+.0f steps of rtc cal would mend it)",
+                        ppm, ppm * 0.0864, -ppm / ClockLink.CAL_STEP_PPM));
+        StringBuilder s = new StringBuilder(from == null ? "" : "Counted since " + f.format(new java.util.Date(from.atMs)) + "\n\n");
+        for (int i = n - 1; i >= Math.max(0, n - 12); i--) {
+            ClockLink.Entry e = clock.entries.get(i);
+            s.append(f.format(new java.util.Date(e.atMs))).append(String.format(java.util.Locale.ROOT, "  %+8.2f s", e.offsetMs / 1000.0))
+                    .append(e.base ? "  new count" : "").append('\n');
+        }
+        clockLog.setText(s);
+    }
+
     // --- the Flipper's files ---
 
     private boolean fileAsk(Browser b, byte[] request, FileLink job, String note) {
-        if (!connected) { b.note.setText("Not connected."); return false; }
-        if (!ble.hasShell()) { b.note.setText("This Flipper has no phone link."); return false; }
-        if (request == null) { b.note.setText("The path is too long for a request."); return false; }
-        if (fb != null && fb != b && fileJob != null) fb.note.setText("Left for a request on another tab.");
+        if (!connected) { say(b, "Not connected."); return false; }
+        if (!ble.hasShell()) { say(b, "This Flipper has no phone link."); return false; }
+        if (request == null) { say(b, "The path is too long for a request."); return false; }
+        if (fb != null && fb != b && fileJob != null) say(fb, "Left for a request of another subject.");
         fb = b;
         fileJob = job;
-        b.note.setText(note);
+        b.then = null;
+        say(b, note);
         ble.writeLink(ZarataGatt.CH_FILES, request);
         // an answer that does not start: say what to look at, the request stays open
         ui.postDelayed(() -> {
-            if (fileJob == job && job.entries.isEmpty() && job.size < 0)
-                b.note.setText("No answer yet. Is Zarata open on the Flipper, with Phone link on? Press OK there if it asks.");
+            if (fileJob == job && job.entries.isEmpty() && job.size < 0 && job.taken() < 0)
+                say(b, "No answer yet. Is Zarata open on the Flipper, with Phone link on? Press OK there if it asks.");
         }, 6000);
         return true;
     }
@@ -515,63 +1004,79 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         }
     }
 
-    private void fileFetch(Browser b, String name) {
-        if (fileAsk(b, FileLink.request(false, FileLink.join(b.dir, name)), FileLink.fetching(), "Fetching " + name + "…"))
+    /** Opens a file of the Flipper as the subject's current file. */
+    private void fileFetch(Browser b, String path) {
+        String name = new File(path).getName();
+        if (fileAsk(b, FileLink.request(false, path), FileLink.fetching(), "Fetching " + name + "…")) {
             fileName = name;
+            b.asked = path;
+        }
     }
 
     private void fileRecord(byte[] r) {
         FileLink job = fileJob;
         final Browser b = fb;
         if (job == null || b == null) return;
+        int was = job.taken();
         int what = job.feed(r);
+        for (byte[] more; (more = job.next()) != null; ) ble.writeLink(ZarataGatt.CH_FILES, more);
+        if (what == FileLink.MORE && job.taken() / 1024 != was / 1024) say(b, "Sending: the Flipper has " + job.taken() + " bytes");
+        if (what == FileLink.STORED) {
+            fileJob = null;
+            b.got = b.sent;
+            b.at = fileName;
+            say(b, "Saved on the Flipper as " + fileName + ".");
+            java.util.function.Consumer<String> then = b.then;
+            b.then = null;
+            if (then != null) then.accept(fileName);
+            return;
+        }
         if (what == FileLink.MORE) {
             if (job.size > 0 && r.length > 0 && r[0] == 'D' && job.data.size() / 1024 != (job.data.size() - r.length + 1) / 1024)
-                b.note.setText("Fetching " + fileName + ": " + job.data.size() + " of " + job.size + " bytes");
+                say(b, "Fetching " + fileName + ": " + job.data.size() + " of " + job.size + " bytes");
             return;
         }
         fileJob = null;
-        if (what == FileLink.FAILED) { b.note.setText("The Flipper says: " + FileLink.why(job.status) + "."); return; }
+        if (what == FileLink.FAILED) { say(b, "The Flipper says: " + FileLink.why(job.status) + "."); return; }
         if (what == FileLink.LISTED) {
             java.util.Collections.sort(job.entries, (p, q) -> p.dir != q.dir ? (p.dir ? -1 : 1) : p.name.compareTo(q.name));
             for (FileLink.Entry e : job.entries) {
                 Button row = button(b.list, e.dir ? e.name + "/" : e.name + "   " + e.size + " B",
-                        v -> { if (e.dir) fileList(b, FileLink.join(b.dir, e.name)); else fileFetch(b, e.name); });
+                        v -> { if (e.dir) fileList(b, FileLink.join(b.dir, e.name)); else fileFetch(b, FileLink.join(b.dir, e.name)); });
                 row.setBackground(null);
                 row.setAllCaps(false);
                 row.setTypeface(android.graphics.Typeface.MONOSPACE);
                 row.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
             }
-            b.note.setText(job.entries.isEmpty() ? "An empty directory." : job.entries.size() + " entries. Tap a file to fetch it.");
+            say(b, job.entries.isEmpty() ? "An empty directory." : job.entries.size() + " entries. Tap a file to open it.");
             return;
         }
         byte[] got = job.data.toByteArray();
-        File dir = new File(getExternalFilesDir(null), "flipper");
-        File f = new File(dir, new File(fileName).getName());
-        try {
-            dir.mkdirs();
-            try (FileOutputStream out = new FileOutputStream(f)) { out.write(got); }
-        } catch (Exception e) {
-            b.note.setText("Cannot save: " + e.getMessage());
-            return;
-        }
-        if (Zrs1.parse(got) != null) {
-            b.note.setText("Fetched " + fileName + " (" + got.length + " bytes): opened in the analysis.");
+        if (Zrs1.parse(got) != null) {		// a log: the radio's current file, opened in the analysis
+            File dir = new File(getExternalFilesDir(null), "flipper");
+            File f = new File(dir, fileName);
+            try {
+                dir.mkdirs();
+                try (FileOutputStream out = new FileOutputStream(f)) { out.write(got); }
+            } catch (Exception e) {
+                say(b, "Cannot keep the log: " + e.getMessage());
+                return;
+            }
+            b.said = "Opened in the analysis.";
+            setCurrent(b, fileName, got, b.asked);
             load(Uri.fromFile(f));
             choose(0);
             return;
         }
-        // not a log: show the start of it when it reads as text
-        int n = Math.min(got.length, 2000), odd = 0;
-        for (int i = 0; i < n; i++) if ((got[i] & 0xFF) < 9 || (got[i] & 0xFF) == 127) odd++;
-        b.note.setText(fileName + ", " + got.length + " bytes"
-                + (odd == 0 && n > 0 ? "\n\n" + new String(got, 0, n, java.nio.charset.StandardCharsets.UTF_8)
-                        + (n < got.length ? "\n…" : "") : " (not text; kept in the app's folder, flipper/)"));
+        b.said = "Opened from the Flipper.";
+        setCurrent(b, fileName, got, b.asked);
     }
 
     @Override public void onLink(int channel, byte[] bytes) {
         ui.post(() -> {
             if (channel == ZarataGatt.CH_FILES) fileRecord(bytes);
+            if (channel == ZarataGatt.CH_TOOL) toolRecord(bytes);
+            if (channel == ClockLink.CH) clockRecord(bytes);
             if (channel == ZarataGatt.CH_SHELL) shellPrint(new String(bytes, java.nio.charset.StandardCharsets.ISO_8859_1));
         });
     }
@@ -579,11 +1084,22 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     @Override public void onState(String text) { ui.post(() -> status.setText(text)); }
 
     @Override public void onReady(int mtu) {
-        ui.post(() -> { connected = true; status.setText("Connected (MTU " + mtu + ")"); refresh(); });
+        ui.post(() -> {
+            connected = true;
+            status.setText("Connected (MTU " + mtu + ")");
+            refresh();
+            ui.postDelayed(() -> { if (connected && ble.hasShell()) clockAsk(false); }, 1500);	// one measurement for each connection
+        });
     }
 
     @Override public void onDisconnected() {
-        ui.post(() -> { connected = false; status.setText("Not connected"); refresh(); });
+        ui.post(() -> {
+            connected = false;
+            status.setText("Not connected");
+            if (toolJob != null && tp != null) tp.note.setText("The link went: the Flipper stops the command.");
+            toolJob = null;
+            refresh();
+        });
     }
 
     @Override public void onStream(byte[] frame) {
@@ -613,8 +1129,9 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
     }
 
     @Override protected void onActivityResult(int req, int result, Intent data) {
-        if (req != REQ_OPEN || result != RESULT_OK || data == null || data.getData() == null) return;
-        load(data.getData());
+        if (result != RESULT_OK || data == null || data.getData() == null) return;
+        if (req == REQ_OPEN) load(data.getData());
+        if (req == REQ_COPY || req == REQ_SEND) document(req, data.getData());
     }
 
     /** Reads a log from a document or a file of the app's own folder, off the main thread. */
