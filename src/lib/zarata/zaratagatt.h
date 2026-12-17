@@ -59,7 +59,12 @@
  * notify.  Down: ZG_CH_CONTROL and ZG_CH_SHOW, a client's write as it came,
  * and ZG_CH_STATE, three bytes: connected (0 or 1), the ATT MTU u16 LE. */
 enum { ZG_CH_STREAM, ZG_CH_CONTROL, ZG_CH_SHOW, ZG_CH_STATE, ZG_CH_SHELL,
-       ZG_CH_FILES };
+       ZG_CH_FILES, ZG_CH_TOOL, ZG_CH_CLOCK };	/* TOOL: a reader's command for the phone: R line; O output, Z status, X stop */
+/* CLOCK: Q from the phone asks the time, answered by T secs u32 LE as the
+ * second changes; S secs u32 LE sets the clock (asked on the screen), Z
+ * status answers.  The app hands an allowed S to the bridge as the same
+ * record on the up FIFO: the bridge is root's and sets the clock, and does
+ * not pass that record on. */
 
 /* The phone link (the user, 2026-12-15: Zarata on the phone is to handle
  * the Flipper as a whole: a shell, the files, later the card readers): a

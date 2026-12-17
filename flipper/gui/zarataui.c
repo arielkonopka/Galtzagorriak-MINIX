@@ -43,6 +43,7 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <stdio.h>	/* rename() */
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -351,6 +352,9 @@ static void link_open(void)
 static void files_gone(void);
 static void files_step(void);
 static int files_request(const unsigned char *d, unsigned dl);
+static void tool_say(int code, const char *t);
+static int clock_request(const unsigned char *d, unsigned dl);
+static void clock_step(void);
 static int files_busy(void);
 
 /* Take what the bridge sent; 1 if the phone view needs a redraw.  The files
@@ -372,6 +376,9 @@ static int link_poll(void)
 	for (at = 0; at < used && (r = zg_rec_next(lbuf + at, used - at, sizeof lbuf,
 						   &ch, &d, &dl)) > 0; at += (unsigned) r)
 		if (ch == ZG_CH_FILES) (void) files_request(d, dl);
+		else if (ch == ZG_CH_CLOCK) (void) clock_request(d, dl);
+		else if (ch == ZG_CH_TOOL && dl >= 1 && d[0] == 'R')
+			tool_say(EBUSY, NULL);	/* the readers wait for the radio */
 	llen -= used;
 	memmove(lbuf, lbuf + used, llen);
 	if (zg.connected && !was) { phone = 1; pic = 0; }
@@ -471,6 +478,7 @@ static void portrait(unsigned long hz)
 			note_end = now() + 2 * CLK_TCK;
 		}
 		files_step();
+		clock_step();
 		if (note != NULL && now() - note_end >= 0) note = NULL;
 		if (phone) {
 			if (redraw && !pic) draw_wait();
@@ -680,24 +688,144 @@ static void shell_screen(const char *a, const char *b, const char *hint)
  * app's user (not root), its input and output on two pipes that are moved
  * to and from the link; Back, the phone going away or the shell's own end
  * ends it. */
-static void shell(void)
+/* What the phone may run through ZG_CH_TOOL: the Flipper's own readers'
+ * commands, and nothing else.  The words go to the program as they are, no
+ * shell reads them. */
+static const char *const tools[] = { "rfid", "ikey", "ir", "gpio", "nfc" };
+static char tool_line[ZG_CHUNK];	/* the request that waits for relay() */
+static char tools_ok;			/* this phone was allowed */
+
+/* 'O' and a text, 'Z' and a status, or (code < 0) 'S': the tool started. */
+/* ---- the clock, for the phone (ZG_CH_CLOCK) ----
+ * The phone compares the Flipper's clock with its own, now and then, and
+ * so finds how the clock drifts; it may also set it.  The time is told as
+ * the second changes, so the phone knows it closer than a second. */
+static char clock_ok;			/* this phone may set the clock */
+static char clock_wait;			/* a Q waits for the second to change */
+static time_t clock_was;
+
+static void clock_say(int what, unsigned long v, unsigned n)
+{
+	unsigned char b[7];
+
+	b[0] = ZG_CH_CLOCK; b[1] = (unsigned char) (1 + n);
+	b[2] = (unsigned char) what;
+	b[3] = (unsigned char) v; b[4] = (unsigned char) (v >> 8);
+	b[5] = (unsigned char) (v >> 16); b[6] = (unsigned char) (v >> 24);
+	if (up >= 0) (void) write(up, b, 3 + n);
+}
+
+static void clock_step(void)
+{
+	time_t tick = time((time_t *) 0);
+
+	if (!clock_wait || tick == clock_was) return;
+	clock_wait = 0;
+	/* the link carries 32 unsigned bits of it: good until 2106 */
+	clock_say('T', (unsigned long) tick, 4);	/* timecheck: ok */
+}
+
+/* A request of the phone; 1 if the screen was used to ask. */
+static int clock_request(const unsigned char *d, unsigned dl)
+{
+	time_t want, off, came = time((time_t *) 0);
+	int asked = 0, k, i;
+
+	if (dl == 1 && d[0] == 'Q') {
+		clock_was = time((time_t *) 0);
+		clock_wait = 1;
+	}
+	if (dl != 5 || d[0] != 'S') return 0;
+	if (!clock_ok) {
+		shell_screen("The phone asks to set", "the Flipper's clock",
+			     "OK Allow  Back Refuse");
+		asked = 1;
+		for (;;) {
+			k = gui_key();
+			if (k == KEY_OK) break;
+			if (k == KEY_BACK || k == 0) {
+				clock_say('Z', (unsigned long) EACCES, 1);
+				return 1;
+			}
+		}
+		clock_ok = 1;
+	}
+	want = (time_t) ((unsigned long) d[1] | (unsigned long) d[2] << 8
+		| (unsigned long) d[3] << 16 | (unsigned long) d[4] << 24);
+	want += time((time_t *) 0) - came;	/* the time the asking took */
+	/* to the bridge: it is root's */
+	clock_say('S', (unsigned long) want, 4);	/* timecheck: ok */
+	for (i = 0; i < 20; i++) {	/* set?  the phone is told what became of it */
+		(void) poll((struct pollfd *) 0, 0, 50);
+		off = time((time_t *) 0) - want;
+		if (off >= -1 && off <= 2) break;
+	}
+	clock_say('Z', (unsigned long) (i < 20 ? 0 : EPERM), 1);
+	return asked;
+}
+
+static void tool_say(int code, const char *t)
+{
+	unsigned char b[2 + ZG_CHUNK];
+	unsigned n = t != NULL ? (unsigned) strlen(t) : 1;
+
+	if (up < 0 || n > ZG_CHUNK - 1) return;
+	b[0] = ZG_CH_TOOL; b[1] = (unsigned char) (1 + n);
+	b[2] = (unsigned char) (t != NULL ? 'O' : code < 0 ? 'S' : 'Z');
+	if (t != NULL) memcpy(b + 3, t, n);
+	else b[3] = (unsigned char) code;
+	(void) write(up, b, 3 + n);
+}
+
+/* A program for the phone, its output sent as it comes: the shell (tool
+ * NULL; the phone's bytes are its input) or one of tools[] with its
+ * arguments (ZG_CH_TOOL: 'R' line starts it, 'O' bytes its output, 'Z'
+ * status its end, 'X' from the phone stops it).  Asked on the Flipper's own
+ * screen first: the shell every time, the tools once for each phone. */
+static void relay(char *tool)
 {
 	unsigned char b[2 + ZG_CHUNK];
 	const uint8_t *d;
-	unsigned dl, used, bn = 0;
-	int in[2], out[2], k, n, r, ch, st, busy, over = 0;
+	char *argv[14], path[24];
+	unsigned dl, used, bn = 0, i, head = tool != NULL ? 3 : 2;
+	int in[2], out[2], k, n, r, ch, st, busy, over = 0, argc = 0;
 	pid_t p;
 
-	shell_screen("The phone asks for a shell", "(it runs as this app's user)",
-		     "OK Allow  Back Refuse");
-	for (;;) {
-		k = gui_key();
-		if (k == KEY_OK) break;
-		if (k == KEY_BACK || k == 0) {
-			shell_say("[refused on the Flipper]\n");
-			llen = 0;
+	if (tool != NULL) {
+		for (; *tool != 0 && argc < 13; ) {	/* its words */
+			while (*tool == ' ') *tool++ = 0;
+			if (*tool == 0) break;
+			argv[argc++] = tool;
+			while (*tool != 0 && *tool != ' ') tool++;
+		}
+		argv[argc] = NULL;
+		for (i = 0; argc > 0 && i < sizeof tools / sizeof tools[0]; i++)
+			if (strcmp(argv[0], tools[i]) == 0) break;
+		if (argc == 0 || i == sizeof tools / sizeof tools[0]) {
+			tool_say(126, NULL);	/* not one of ours */
 			return;
 		}
+		strcpy(path, "/bin/");
+		strcat(path, argv[0]);
+	}
+	if (tool == NULL || !tools_ok) {
+		if (tool == NULL)
+			shell_screen("The phone asks for a shell", "(it runs as this app's user)",
+				     "OK Allow  Back Refuse");
+		else
+			shell_screen("The phone asks to use", "the Flipper's readers and pins",
+				     "OK Allow  Back Refuse");
+		for (;;) {
+			k = gui_key();
+			if (k == KEY_OK) break;
+			if (k == KEY_BACK || k == 0) {
+				if (tool == NULL) shell_say("[refused on the Flipper]\n");
+				else tool_say(EACCES, NULL);
+				llen = 0;
+				return;
+			}
+		}
+		if (tool != NULL) tools_ok = 1;
 	}
 	if (pipe(in) < 0) return;
 	if (pipe(out) < 0) { close(in[0]); close(in[1]); return; }
@@ -707,18 +835,25 @@ static void shell(void)
 		close(in[0]); close(in[1]); close(out[0]); close(out[1]);
 		if (up >= 0) close(up);
 		if (dn >= 0) close(dn);
-		(void) chdir("/");
-		execl("/bin/sh", "sh", "-i", (char *) 0);
+		if (sg >= 0) close(sg);
+		(void) chdir(tool != NULL ? HOME : "/");
+		if (tool != NULL) execv(path, argv);
+		else execl("/bin/sh", "sh", "-i", (char *) 0);
 		_exit(127);
 	}
 	close(in[0]); close(out[1]);
 	if (p < 0) {
 		close(in[1]); close(out[0]);
-		shell_say("[no memory for a shell]\n");
+		if (tool == NULL) shell_say("[no memory for a shell]\n");
+		else tool_say(ENOMEM, NULL);
 		return;
 	}
 	(void) fcntl(out[0], F_SETFL, O_NONBLOCK);
-	shell_screen("A shell runs for the phone", "", "Back Ends it");
+	if (tool == NULL) shell_screen("A shell runs for the phone", "", "Back Ends it");
+	else {
+		shell_screen(argv[0], "runs for the phone", "Back Ends it");
+		tool_say(-1, NULL);
+	}
 	llen = 0;
 	while (!over) {
 		busy = 0;
@@ -731,12 +866,22 @@ static void shell(void)
 		}
 		for (used = 0; (r = zg_rec_next(lbuf + used, llen - used, sizeof lbuf,
 						&ch, &d, &dl)) > 0; used += (unsigned) r) {
-			if (ch == ZG_CH_SHELL && dl == 1 && d[0] == 3)
+			if (tool == NULL && ch == ZG_CH_SHELL && dl == 1 && d[0] == 3)
 				(void) kill(-p, SIGINT);	/* ^C: no terminal makes it one */
-			else if (ch == ZG_CH_SHELL && dl > 0) (void) write(in[1], d, dl);
-			else if (ch == ZG_CH_FILES) {	/* the files go on beside it */
-				if (files_request(d, dl))
-					shell_screen("A shell runs for the phone", "", "Back Ends it");
+			else if (tool == NULL && ch == ZG_CH_SHELL && dl > 0)
+				(void) write(in[1], d, dl);
+			else if (tool != NULL && ch == ZG_CH_TOOL && dl >= 1 && d[0] == 'X')
+				over = 1;
+			else if (ch == ZG_CH_CLOCK) {
+				if (clock_request(d, dl)) {
+					if (tool == NULL) shell_screen("A shell runs for the phone", "", "Back Ends it");
+					else shell_screen(argv[0], "runs for the phone", "Back Ends it");
+				}
+			} else if (ch == ZG_CH_FILES) {	/* the files go on beside it */
+				if (files_request(d, dl)) {
+					if (tool == NULL) shell_screen("A shell runs for the phone", "", "Back Ends it");
+					else shell_screen(argv[0], "runs for the phone", "Back Ends it");
+				}
 			} else if (ch == ZG_CH_STATE && dl == 3 && d[0] == 0) {
 				files_gone();
 				over = 1;
@@ -746,24 +891,35 @@ static void shell(void)
 		llen -= used;
 		memmove(lbuf, lbuf + used, llen);
 		if (bn != 0 && up >= 0 && write(up, b, bn) == (int) bn) bn = 0;
-		if (bn == 0) {		/* what the link has not taken waits, the shell with it */
-			n = read(out[0], b + 2, ZG_CHUNK - 1);
+		if (bn == 0) {		/* what the link has not taken waits, the program with it */
+			n = read(out[0], b + head, ZG_CHUNK - 2);
 			if (n > 0) {
-				b[0] = ZG_CH_SHELL; b[1] = (unsigned char) n;
-				bn = 2 + (unsigned) n;
+				b[0] = (unsigned char) (tool != NULL ? ZG_CH_TOOL : ZG_CH_SHELL);
+				b[1] = (unsigned char) (n + (int) head - 2);
+				if (tool != NULL) b[2] = 'O';
+				bn = head + (unsigned) n;
 				if (up < 0 || write(up, b, bn) == (int) bn) bn = 0;
 				busy = 1;
-			} else if (n == 0) over = 1;	/* the shell ended */
+			} else if (n == 0) over = 2;	/* it ended by itself */
 		}
 		files_step();
+		clock_step();
 		if (gui_key_nowait() == KEY_BACK) over = 1;
 		if (!busy) (void) poll((struct pollfd *) 0, 0, files_busy() || bn != 0 ? 5 : 50);
 	}
 	close(in[1]); close(out[0]);
-	(void) kill(-p, SIGHUP);
-	(void) kill(p, SIGKILL);
-	(void) waitpid(p, &st, 0);
-	shell_say("\n[the shell ended]\n");
+	st = 0;
+	r = 0;
+	if (over != 2) {	/* a tool as Ctrl-C would end it: it puts its reader in order */
+		(void) kill(-p, tool != NULL ? SIGINT : SIGHUP);
+		for (i = 0; tool != NULL && i < 20 && (r = waitpid(p, &st, WNOHANG)) == 0; i++)
+			(void) poll((struct pollfd *) 0, 0, 50);
+		if (r == 0) (void) kill(p, SIGKILL);
+	}
+	if (r <= 0) (void) waitpid(p, &st, 0);
+	if (bn != 0 && up >= 0) (void) write(up, b, bn);	/* its last words, if the link takes them */
+	if (tool == NULL) shell_say("\n[the shell ended]\n");
+	else tool_say(over == 2 && WIFEXITED(st) ? WEXITSTATUS(st) : 255, NULL);
 	llen = 0;
 }
 
@@ -776,11 +932,20 @@ static void shell(void)
  *              for each entry, then 'Z' status
  *   'G' path   send a file: 'I' size u32 LE, then 'D' bytes ..., then 'Z'
  *              status
- *   'X'        stop what is being sent
+ *   'X'        stop what is being sent or taken
+ *   'P' path   take a file (asked once more: the phone writes), under the
+ *              user's home only: 'A' count u32 LE says it is open, then
+ *              'W' bytes ... from the phone, each answered by 'A' with
+ *              the bytes taken so far (the phone keeps a few ahead, no
+ *              more), then 'C' size u32 LE: the file gets its name if
+ *              that many bytes came, and 'Z' status ends it.  Until then
+ *              the bytes are in path.part, and a file of that name stays.
  * status is 0 or the errno (13 also when it was refused on the Flipper).
  * A new request ends the one before it. */
 static char files_ok;			/* this phone was allowed */
-static unsigned char fmode;		/* 0 idle, 1 listing, 2 sending a file */
+static char files_w;			/* and allowed to write */
+static unsigned char fmode;		/* 0 idle, 1 listing, 2 sending a file, 3 taking one */
+static unsigned long ftaken;
 static DIR *fdir;
 static int ffd = -1;
 static char fpath[ZG_CHUNK];
@@ -788,8 +953,15 @@ static unsigned char fpend[2 + ZG_CHUNK], fpn;	/* a record that waits */
 
 static void files_end(void)
 {
+	char part[ZG_CHUNK + 8];
+
 	if (fdir != NULL) closedir(fdir);
 	if (ffd >= 0) close(ffd);
+	if (fmode == 3) {		/* not finished: not kept */
+		strcpy(part, fpath);
+		strcat(part, ".part");
+		(void) unlink(part);
+	}
 	fdir = NULL;
 	ffd = -1;
 	fmode = 0;
@@ -805,6 +977,9 @@ static void files_gone(void)
 {
 	files_end();
 	files_ok = 0;
+	files_w = 0;
+	tools_ok = 0;
+	clock_ok = 0;
 }
 
 static void files_status(int e)
@@ -874,13 +1049,46 @@ static int files_request(const unsigned char *d, unsigned dl)
 	struct stat st;
 	int asked = 0, k;
 
+	char part[ZG_CHUNK + 8];
+
 	if (dl < 1) return 0;
+	if (fmode == 3 && (d[0] == 'W' || d[0] == 'C')) {
+		strcpy(part, fpath);
+		strcat(part, ".part");
+		k = 0;
+		if (d[0] == 'W') {
+			if (dl > 1 && write(ffd, d + 1, dl - 1) != (int) (dl - 1)) k = errno ? errno : EIO;
+			ftaken += dl - 1;
+			if (k == 0) {
+				fpend[0] = ZG_CH_FILES; fpend[1] = 5;
+				fpend[2] = 'A';
+				put32(fpend + 3, ftaken);
+				fpn = 7;
+				return 0;
+			}
+		} else if (dl != 5 || ftaken != ((unsigned long) d[1] | (unsigned long) d[2] << 8
+			   | (unsigned long) d[3] << 16 | (unsigned long) d[4] << 24))
+			k = EIO;
+		else {
+			close(ffd);
+			ffd = -1;
+			if (rename(part, fpath) < 0) k = errno;
+			else fmode = 0;		/* kept: nothing to take away */
+		}
+		files_end();
+		files_status(k);
+		return 0;
+	}
 	files_end();
 	if (d[0] == 'X') return 0;
-	if ((d[0] != 'L' && d[0] != 'G') || dl < 2 || dl > ZG_CHUNK - 1) return 0;
-	if (!files_ok) {
-		shell_screen("The phone asks for the files", "(what this app's user may read)",
-			     "OK Allow  Back Refuse");
+	if ((d[0] != 'L' && d[0] != 'G' && d[0] != 'P') || dl < 2 || dl > ZG_CHUNK - 1) return 0;
+	if (d[0] == 'P' ? !files_w : !files_ok) {
+		if (d[0] == 'P')
+			shell_screen("The phone asks to write files", "(in this app's user's home)",
+				     "OK Allow  Back Refuse");
+		else
+			shell_screen("The phone asks for the files", "(what this app's user may read)",
+				     "OK Allow  Back Refuse");
 		asked = 1;
 		for (;;) {
 			k = gui_key();
@@ -890,11 +1098,27 @@ static int files_request(const unsigned char *d, unsigned dl)
 				return 1;
 			}
 		}
+		if (d[0] == 'P') files_w = 1;
 		files_ok = 1;
 	}
 	memcpy(fpath, d + 1, dl - 1);
 	fpath[dl - 1] = 0;
-	if (d[0] == 'L') {
+	if (d[0] == 'P') {
+		strcpy(part, fpath);
+		strcat(part, ".part");
+		if (strncmp(fpath, HOME "/", sizeof HOME) != 0 || strstr(fpath, "/..") != NULL)
+			files_status(EACCES);
+		else if ((ffd = open(part, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
+			files_status(errno ? errno : EIO);
+		else {
+			fmode = 3;
+			ftaken = 0;
+			fpend[0] = ZG_CH_FILES; fpend[1] = 5;
+			fpend[2] = 'A';
+			put32(fpend + 3, 0UL);
+			fpn = 7;
+		}
+	} else if (d[0] == 'L') {
 		if ((fdir = opendir(fpath)) == NULL) files_status(errno ? errno : ENOENT);
 		else fmode = 1;
 	} else if ((ffd = open(fpath, O_RDONLY)) < 0 || fstat(ffd, &st) < 0
@@ -920,6 +1144,7 @@ static int files_request(const unsigned char *d, unsigned dl)
  * phone's records in the buffer and acts on them. */
 #define KEY_PHONE	(-2)
 #define KEY_SHELL	(-3)	/* the phone asks for a shell */
+#define KEY_TOOL	(-5)	/* the phone asks for one of the readers' commands */
 #define KEY_AGAIN	(-4)	/* the screen was used: draw the menu again */
 
 static int menu_key(void)
@@ -944,8 +1169,20 @@ static int menu_key(void)
 					llen = 0;	/* asking is enough */
 					return KEY_SHELL;
 				}
+				if (lbuf[used] == ZG_CH_TOOL && len >= 2 && len <= ZG_CHUNK
+				    && lbuf[used + 2] == 'R') {
+					memcpy(tool_line, lbuf + used + 3, len - 1);
+					tool_line[len - 1] = 0;
+					llen = 0;
+					return KEY_TOOL;
+				}
 				if (lbuf[used] == ZG_CH_FILES) {
 					if (files_request(lbuf + used + 2, len))
+						again = 1;
+					continue;
+				}
+				if (lbuf[used] == ZG_CH_CLOCK) {
+					if (clock_request(lbuf + used + 2, len))
 						again = 1;
 					continue;
 				}
@@ -971,7 +1208,8 @@ static int menu_key(void)
 			if (again) return KEY_AGAIN;
 		}
 		files_step();
-		(void) poll((struct pollfd *) 0, 0, fmode != 0 || fpn != 0 ? 5 : 100);
+		clock_step();
+		(void) poll((struct pollfd *) 0, 0, fmode != 0 || fpn != 0 || clock_wait ? 5 : 100);
 	}
 }
 
@@ -992,7 +1230,7 @@ static int choose_mode(int sel)
 		gui_text(1, HINT_Y, "^/v Pick  OK Start  Back", 0);
 		gui_flush();
 		k = menu_key();
-		if (k == KEY_PHONE || k == KEY_SHELL) return k;
+		if (k == KEY_PHONE || k == KEY_SHELL || k == KEY_TOOL) return k;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + NMODE - 1) % NMODE;
 		if (k == KEY_DOWN) sel = (sel + 1) % NMODE;
@@ -1053,7 +1291,7 @@ static int choose(int sel)
 		gui_flush();
 		note = NULL;
 		k = menu_key();
-		if (k == KEY_PHONE || k == KEY_SHELL) return k;
+		if (k == KEY_PHONE || k == KEY_SHELL || k == KEY_TOOL) return k;
 		if (k == KEY_BACK || k == 0) return -1;
 		if (k == KEY_UP) sel = (sel + nrow - 1) % nrow;
 		if (k == KEY_DOWN) sel = (sel + 1) % nrow;
@@ -1112,9 +1350,9 @@ int main(int argc, char **argv)
 		int m, was = sel;
 
 		if ((sel = choose(sel)) == -1) break;
-		if (sel == KEY_SHELL) {
+		if (sel == KEY_SHELL || sel == KEY_TOOL) {
+			relay(sel == KEY_TOOL ? tool_line : NULL);
 			sel = was;
-			shell();
 			continue;
 		}
 		if (sel == KEY_PHONE) {		/* it names the frequency itself */
@@ -1123,8 +1361,8 @@ int main(int argc, char **argv)
 			continue;
 		}
 		m = choose_mode(0);
-		if (m == KEY_SHELL) {
-			shell();
+		if (m == KEY_SHELL || m == KEY_TOOL) {
+			relay(m == KEY_TOOL ? tool_line : NULL);
 			continue;
 		}
 		if (m == KEY_PHONE) m = 0;

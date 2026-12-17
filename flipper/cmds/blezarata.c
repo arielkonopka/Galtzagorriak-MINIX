@@ -456,7 +456,12 @@ static int up_poll(void)
 	while ((r = zg_rec_next(ubuf + used, ulen - used, sizeof ubuf, &ch, &d,
 								&dl)) > 0) {
 		if (ch == ZG_CH_STREAM) notify(d, (int) dl);
-		else if (ch >= ZG_CH_SHELL) link_out(ch, d, (int) dl);
+		else if (ch == ZG_CH_CLOCK && dl == 5 && d[0] == 'S') {
+			/* the app's user allowed it on the screen; only root sets */
+			time_t t = (time_t) ((unsigned long) d[1] | (unsigned long) d[2] << 8
+				| (unsigned long) d[3] << 16 | (unsigned long) d[4] << 24);
+			(void) stime(&t);
+		} else if (ch >= ZG_CH_SHELL) link_out(ch, d, (int) dl);
 		used += r;
 	}
 	if (r < 0) used = ulen;			/* no record of ours: dropped */
