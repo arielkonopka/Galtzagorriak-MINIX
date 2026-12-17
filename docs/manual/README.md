@@ -36,7 +36,8 @@ that brings them.
 23. [Zarata](zarata.md): radio noise as a delay portrait, the ZRS1 RSSI log, the Bluetooth service for a phone or a PC.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).
 25. [BLE Devices](hbscan.md): `hbscan`, a read-only Bluetooth explorer: scan, list what a device offers, save a log.
-26. [The Android companion app](android.md): `Android/`, the phone side of Zarata (BLE stream in, phase-space pictures back).
+26. [BLE survey logger](blelog.md): `blelog`, every advertisement heard written to the card in the BLS1 format.
+27. [The Android companion app](android.md): `Android/`, the phone side of Zarata (BLE stream in, phase-space pictures back).
 
 Scripting: Berry was dropped (it does not fit). Scripts are `sh` on the Flipper, or run from a PC.
 

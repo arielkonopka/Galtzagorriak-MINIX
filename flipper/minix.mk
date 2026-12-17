@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -675,6 +675,7 @@ CHMEM_pgpenc   := 12288	# the file is read in 512 B pieces; RSA's five 512 B
 			# block (3 KB, .bss) with stdio and stack
 CHMEM_blescan  := 4096	# issue #388: the table (16 x 40 B), one HCI packet
 CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
+CHMEM_blelog := 3072	# the survey logger: a 512 B buffer, a 130 B link, 100 B events, no stdio
 CHMEM_blekbd := 4096	# #642: 100 B events, a 256 B layout, no stdio
 CHMEM_blezarata := 4096	# Zarata's Bluetooth side: 100 B packets, a 140 B link buffer, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
@@ -748,6 +749,16 @@ $(MB)/cmd/port/blekbd.o: cmds/blekbd.c $(KBD_DIR)/bootkbd.h apps/sbctl/sbgatt.h 
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(KBD_DIR) -I$(HID_DIR) -Iapps/sbctl -MMD -MP -c $< -o $@
 
+# blelog: the BLE survey logger.  The log format (src/lib/blelog, host-tested)
+# and sbctl's /dev/ble client (the objects blekbd builds).
+BLELOG_DIR := $(MROOT)/src/lib/blelog
+$(MB)/blelog/blelog.o: $(BLELOG_DIR)/blelog.c $(BLELOG_DIR)/blelog.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(BLELOG_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/blelog.o: cmds/blelog.c $(BLELOG_DIR)/blelog.h apps/sbctl/sbgatt.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(BLELOG_DIR) -Iapps/sbctl -MMD -MP -c $< -o $@
+
 # spinfifo (#331): processes spinning on EAGAIN, for m2test's L1 check.
 OBJS_spinfifo = $(MB)/cmd/spinfifo.o
 $(MB)/cmd/spinfifo.o: m2/spinfifo.c
@@ -802,6 +813,7 @@ OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \
 	       $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# #642
+OBJS_blelog += $(MB)/blelog/blelog.o $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# the survey logger, above
 OBJS_owtemp += $(MB)/ibkey/ibkey.o	# ibd_crc8 (libibkey), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
@@ -1749,7 +1761,7 @@ $(MB)/cmd/app/%.o: apps/%.c
 PKGDIR	:= $(MB)/pkgs
 PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
-	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.0.tar \
+	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.1.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
@@ -1784,9 +1796,9 @@ $(PKGDIR)/remind_1.4.tar: $(MB)/bin/remind tools/mkpkg.py rootfs/remind.postinst
 	   -D "Kanpaia: reminders (once, daily, every N minutes)" /usr/bin/remind=$<
 # Ordua: a window app (spec K.8, T25b), ended on Back (Background: exit).
 # set-gid gui (10): Ordua opens /dev/speaker for Try, then drops it (#480)
-$(PKGDIR)/alarm_2.0.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
+$(PKGDIR)/alarm_2.1.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 		rootfs/alarm.prerm
-	python3 -I tools/mkpkg.py -n alarm -v 2.0 -d timed -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n alarm -v 2.1 -d timed -o $(PKGDIR) \
 	   --timers --notify alarm --flash --window --background exit \
 	   -i @alarm --postinst rootfs/alarm.postinst --prerm rootfs/alarm.prerm \
 	   -D "Ordua: alarm clock with a desk clock (window app)" /usr/bin/alarm=$<,2755:10
@@ -1925,7 +1937,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.92
+BASE_VER := 7.95
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

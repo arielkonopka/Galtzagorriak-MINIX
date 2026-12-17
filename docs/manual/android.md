@@ -18,7 +18,7 @@ Internet permission.
 ## Use: a log file
 
 This needs no Bluetooth. Record in Zarata on the Flipper, copy the `.zrs` file from
-`/home/flipper/zarata/` to the phone (over USB), press **Open .zrs** and choose it. The status line
+`/home/flipper/zarata/` to the phone (over USB), press **Open .zrs** (Radio, Files) and choose it. The status line
 shows the frequency and the number of readings, and the two pictures appear when the analysis is
 done (it needs at least 200 readings).
 
@@ -45,26 +45,101 @@ done (it needs at least 200 readings).
    chosen one at a time and need not be even (the tile **PECUZAL delays** lists them; the last chart
    shows the continuity statistic with the chosen delays marked). A series that no delay helps, as
    white noise, gets none.
-5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs**
+5. **Send attractor** or **Send recurrence** shows that picture on the Flipper. **Save .zrs** (Radio, Files)
    writes the log (ZRS1) to the app's folder.
 6. **Stop** ends the recording.
 
 ## The tabs
 
-The top of the screen (the status line, **Connect**, **Open .zrs**, **Save .zrs**) stays; under
-it are tabs, one for each subject. **Radio**, **Phase space**, **Measures** and **Flipper's
-screen** are the radio noise's (the steps above). Two more work with any Flipper that has Zarata
-open on one of its menus:
+The top line is the state of the link and **Connect**. Under it are two rows of tabs: the
+subjects, and the pages of the chosen subject.
+
+| Subject | Pages |
+|---|---|
+| **Radio** | **Tuning** (the frequency, Start and Stop), **Measurements**, **Statistics**, **Phase space**, **Flipper's screen** (the pictures to send), **Files** (Open .zrs and Save .zrs on the phone, and the recordings on the Flipper: a tap fetches one and opens it in the analysis) |
+| **RFID** | **Files**, **Read**, **Write**, **Emulate** |
+| **NFC** | **Files**, **Read**, **Write**, **Emulate** |
+| **1-Wire** | **Files**, **Read**, **Write**, **Emulate** |
+| **Infrared** | **Files**, **Remote**, **Learn** |
+| **GPIO** | **Pins** |
+| **System** | **Shell**, **Clock**, **Files** (any directory, from `/home/flipper`) |
+
+### The current file
+
+Each subject has one current file, shared by all its pages, and its line is at the top of each
+of them: its name, its size, and whether the Flipper has it as it is here. Three things replace
+it: **Read** (what the reader saw), a tap on a file in the Flipper's list, and **Open from
+phone**. Two buttons under the line keep it: **Save to phone** (the phone asks where) and **Save
+to Flipper** (in the directory the list shows, under the name on the Files page; the first time
+the Flipper asks "The phone asks to write files"). On **Files** the name can be changed and, for
+a text of up to 16 KB, the content too: what is typed is the current file at once. **New**
+starts an empty text.
+
+Under the buttons the page says what the card is, in large type: its kind and number, and for
+an NFC tag with pages (NTAG, Ultralight) the NDEF message it carries, a link as a link to tap.
+The current files and the page that was open are kept when the screen is left: Android ends a
+screen now and then, and the app comes back as it was (to be connected again).
+
+**Write**, **Emulate** and **Remote** use the current file. If the Flipper does not have it as
+it is (it came from the phone, or was changed), it is saved there first, under its name. So a
+card read at one reader can be saved on the phone, opened again another day and emulated,
+without leaving the subject's pages.
+
+### The readers
+
+These pages run the Flipper's own commands and show what they print, in large type. The first
+one of a connection makes the Flipper ask "The phone asks to use the Flipper's readers and
+pins". One command runs at a time; **Stop** ends it. They work while Zarata shows its list of
+frequencies, not during a recording (the page then says the Flipper is busy).
+
+- **Read** (RFID: `rfid -n 40`, 20 s; 1-Wire: `ikey read -n 80`, 20 s): what was read is kept on
+  the Flipper as `last.rfid` or `last.ibtn` (or under the name given) and becomes the current
+  file.
+- NFC's **Read** is `nfc -r`: one look, so with no card on the Flipper's back it says so at once;
+  its **Write** is `nfc -w` and its **Emulate** `nfc emulate -t 60 -f`.
+- **Write** (`rfid write -f`, `ikey write`) writes the current file to a blank; **Emulate**
+  (`rfid emulate -f`, `ikey emulate -t 60`) makes the Flipper be it until Stop.
+- **Remote** lists the signals of the current file (`ir list`) as buttons; a tap sends one (`ir
+  send`). **Learn** adds a signal received from a remote to the current file (`ir learn`), or to
+  `learned.ir` when there is none.
+- **Pins** shows the eight pins of the header with their levels (`gpio`), and sets each: `in`,
+  `up`, `down` (an input: free, pulled up, pulled down), `0`, `1` (driven: mind what is wired to
+  it), `off`.
+
+A file or a signal with a space in its name cannot be given to a command: rename the file first.
+
+### Statistics
+
+Mean, standard deviation, skewness and excess kurtosis of the readings; a histogram on the
+readings' own grid (RSSI comes in steps) with the normal distribution of the same mean and
+deviation over it; and four tests, read at the 5 % level. Two ask whether the readings are
+spread as a normal distribution is: Pearson's chi-square on the histogram (bins joined until each
+expects 5 readings; the mean and deviation are fitted, so 3 degrees of freedom are taken off)
+and Jarque-Bera. Two ask whether a reading tells anything about the next: the runs test about
+the median and Ljung-Box on the first 20 autocorrelations. The first two take the readings as
+independent, which the other two check: for noise that follows itself, read them with care.
+
+### The clock
+
+**System, Clock** compares the Flipper's clock with the phone's. **Measure** (also done once at
+each connection) asks the Flipper's time, which it tells at the moment its second changes, so
+the difference is known to the delay of the link (some tens of ms). The measurements are kept
+between runs of the app. From the first of a count to the last, once they are 10 minutes apart,
+comes the drift: in parts per million, in seconds a day, and as the steps of `rtc cal` (0.954
+ppm each) that would mend it. **Set from phone** sets the Flipper's clock after OK on its screen
+and starts a new count; so does a jump no drift explains (the clock was set elsewhere). A day
+between two measurements gives a drift good to about 1 ppm.
+
+The pages that reach the Flipper need Zarata open there with **Phone link** on:
 
 - **Shell**: a shell on the Flipper. Type a command and press **Send**, or tap one of the ready
   ones (`uname -a`, `ls -l /`, `free`, `date`). The first one makes the Flipper ask "The phone
   asks for a shell"; press **OK** there. The shell does not echo, so the app shows what you sent.
   **^C** interrupts a running command. **Back** on the Flipper ends the shell.
-- **Files**: the Flipper's directories. **Refresh** lists, a tap on a directory enters it, **Up**
-  leaves it, **Recordings** goes to `/home/flipper/zarata`. The first request waits for **OK** on
-  the Flipper. A tap on a file fetches it into the app's folder (`flipper/`): a Zarata log
-  (`.zrs`) is opened in the analysis at once, the start of a text file is shown under the list.
-  A log of 19 KB takes about 12 s. Nothing on the Flipper can be changed from here.
+- **Files** (every one of them): **Refresh** lists, a tap on a directory enters it, **Up** leaves
+  it, **Home** goes back to where the page starts. The first request waits for **OK** on the
+  Flipper. A tap on a file opens it as the subject's current file; a Zarata log (`.zrs`) is also
+  opened in the analysis at once. A log of 19 KB takes about 12 s.
 
 ## Device tests (not done yet)
 

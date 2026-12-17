@@ -1,367 +1,367 @@
 # Name days for the lock screen (#493), Polish calendar (PL lines only).  Used on a day without a
 # holiday.  Same format as holidays.  Best effort from the common Polish calendar: edit freely;
 # the base package replaces this file.
-PL 01-01 Imieniny Mieczyslawa
-PL 01-02 Imieniny Makarego
-PL 01-03 Imieniny Danuty
-PL 01-04 Imieniny Tytusa
-PL 01-05 Imieniny Edwarda
-PL 01-06 Imieniny Kacpra
-PL 01-07 Imieniny Lucjana
-PL 01-08 Imieniny Seweryna
-PL 01-09 Imieniny Marcjanny
-PL 01-10 Imieniny Pawla
-PL 01-11 Imieniny Honoraty
-PL 01-12 Imieniny Arkadiusza
-PL 01-13 Imieniny Weroniki
-PL 01-14 Imieniny Feliksa
-PL 01-15 Imieniny Marcelego
-PL 01-16 Imieniny Waldemara
-PL 01-17 Imieniny Antoniego
-PL 01-18 Imieniny Piotra
-PL 01-19 Imieniny Henryka
-PL 01-20 Imieniny Fabiana
-PL 01-21 Imieniny Agnieszki
-PL 01-22 Imieniny Wincentego
-PL 01-23 Imieniny Jana
-PL 01-24 Imieniny Milosza
-PL 01-25 Imieniny Pawla
-PL 01-26 Imieniny Pauli
-PL 01-27 Imieniny Anieli
-PL 01-28 Imieniny Tomasza
-PL 01-29 Imieniny Walerego
-PL 01-30 Imieniny Martyny
-PL 01-31 Imieniny Marceli
-PL 02-01 Imieniny Ignacego
-PL 02-02 Imieniny Marii
-PL 02-03 Imieniny Blazeja
-PL 02-04 Imieniny Andrzeja
-PL 02-05 Imieniny Agaty
-PL 02-06 Imieniny Doroty
-PL 02-07 Imieniny Ryszarda
-PL 02-08 Imieniny Hieronima
-PL 02-09 Imieniny Apolonii
-PL 02-10 Imieniny Elwiry
-PL 02-11 Imieniny Lucjana
-PL 02-12 Imieniny Eulalii
-PL 02-13 Imieniny Katarzyny
-PL 02-14 Imieniny Walentego
-PL 02-15 Imieniny Jowity
-PL 02-16 Imieniny Danuty
-PL 02-17 Imieniny Aleksego
-PL 02-18 Imieniny Konstancji
-PL 02-19 Imieniny Arnolda
-PL 02-20 Imieniny Leona
-PL 02-21 Imieniny Eleonory
-PL 02-22 Imieniny Marty
-PL 02-23 Imieniny Romany
-PL 02-24 Imieniny Macieja
-PL 02-25 Imieniny Cezarego
-PL 02-26 Imieniny Aleksandra
-PL 02-27 Imieniny Gabriela
-PL 02-28 Imieniny Romana
-PL 02-29 Imieniny Lecha
-PL 03-01 Imieniny Antoniny
-PL 03-02 Imieniny Heleny
-PL 03-03 Imieniny Kunegundy
-PL 03-04 Imieniny Kazimierza
-PL 03-05 Imieniny Fryderyka
-PL 03-06 Imieniny Rozy
-PL 03-07 Imieniny Tomasza
-PL 03-08 Imieniny Feliksa
-PL 03-09 Imieniny Franciszki
-PL 03-10 Imieniny Cyriaka
-PL 03-11 Imieniny Konstantego
-PL 03-12 Imieniny Grzegorza
-PL 03-13 Imieniny Krystyny
-PL 03-14 Imieniny Matyldy
-PL 03-15 Imieniny Longina
-PL 03-16 Imieniny Hilarego
-PL 03-17 Imieniny Patryka
-PL 03-18 Imieniny Cyryla
-PL 03-19 Imieniny Jozefa
-PL 03-20 Imieniny Klaudii
-PL 03-21 Imieniny Benedykta
-PL 03-22 Imieniny Katarzyny
-PL 03-23 Imieniny Oktawiana
-PL 03-24 Imieniny Marka
-PL 03-25 Imieniny Marii
-PL 03-26 Imieniny Emanuela
-PL 03-27 Imieniny Lidii
-PL 03-28 Imieniny Sykstusa
-PL 03-29 Imieniny Wilhelma
-PL 03-30 Imieniny Amelii
-PL 03-31 Imieniny Balbiny
-PL 04-01 Imieniny Hugona
-PL 04-02 Imieniny Franciszka
-PL 04-03 Imieniny Ryszarda
-PL 04-04 Imieniny Izydora
-PL 04-05 Imieniny Ireny
-PL 04-06 Imieniny Celestyna
-PL 04-07 Imieniny Rufina
-PL 04-08 Imieniny Cezaryny
-PL 04-09 Imieniny Dymitra
-PL 04-10 Imieniny Michala
-PL 04-11 Imieniny Leona
-PL 04-12 Imieniny Juliusza
-PL 04-13 Imieniny Przemyslawa
-PL 04-14 Imieniny Waleriana
-PL 04-15 Imieniny Anastazji
-PL 04-16 Imieniny Bernadety
-PL 04-17 Imieniny Rudolfa
-PL 04-18 Imieniny Apoloniusza
-PL 04-19 Imieniny Leona
-PL 04-20 Imieniny Agnieszki
-PL 04-21 Imieniny Anzelma
-PL 04-22 Imieniny Leonii
-PL 04-23 Imieniny Wojciecha
-PL 04-24 Imieniny Jerzego
-PL 04-25 Imieniny Marka
-PL 04-26 Imieniny Marcelina
-PL 04-27 Imieniny Zyty
-PL 04-28 Imieniny Piotra
-PL 04-29 Imieniny Katarzyny
-PL 04-30 Imieniny Mariana
-PL 05-01 Imieniny Jozefa
-PL 05-02 Imieniny Zygmunta
-PL 05-03 Imieniny Marii
-PL 05-04 Imieniny Floriana
-PL 05-05 Imieniny Hilarego
-PL 05-06 Imieniny Judyty
-PL 05-07 Imieniny Gizeli
-PL 05-08 Imieniny Stanislawa
-PL 05-09 Imieniny Grzegorza
-PL 05-10 Imieniny Izydora
-PL 05-11 Imieniny Mamerta
-PL 05-12 Imieniny Pankracego
-PL 05-13 Imieniny Serafiny
-PL 05-14 Imieniny Macieja
-PL 05-15 Imieniny Zofii
-PL 05-16 Imieniny Andrzeja
-PL 05-17 Imieniny Paschalisa
-PL 05-18 Imieniny Eryka
-PL 05-19 Imieniny Iwona
-PL 05-20 Imieniny Bernardyna
-PL 05-21 Imieniny Wiktora
-PL 05-22 Imieniny Heleny
-PL 05-23 Imieniny Iwony
-PL 05-24 Imieniny Joanny
-PL 05-25 Imieniny Urbana
-PL 05-26 Imieniny Filipa
-PL 05-27 Imieniny Juliana
-PL 05-28 Imieniny Germana
-PL 05-29 Imieniny Maksymiliana
-PL 05-30 Imieniny Ferdynanda
-PL 05-31 Imieniny Anieli
-PL 06-01 Imieniny Jakuba
-PL 06-02 Imieniny Marcelina
-PL 06-03 Imieniny Karola
-PL 06-04 Imieniny Franciszka
-PL 06-05 Imieniny Bonifacego
-PL 06-06 Imieniny Norberta
-PL 06-07 Imieniny Roberta
-PL 06-08 Imieniny Medarda
-PL 06-09 Imieniny Pelagii
-PL 06-10 Imieniny Bogumily
-PL 06-11 Imieniny Barnaby
-PL 06-12 Imieniny Janiny
-PL 06-13 Imieniny Antoniego
-PL 06-14 Imieniny Elizy
-PL 06-15 Imieniny Wita
-PL 06-16 Imieniny Alina
-PL 06-17 Imieniny Adolfa
-PL 06-18 Imieniny Elzbiety
-PL 06-19 Imieniny Gerwazego
-PL 06-20 Imieniny Bogny
-PL 06-21 Imieniny Alojzego
-PL 06-22 Imieniny Pawlina
-PL 06-23 Imieniny Wandy
-PL 06-24 Imieniny Jana
-PL 06-25 Imieniny Wilhelma
-PL 06-26 Imieniny Jana
-PL 06-27 Imieniny Cyryla
-PL 06-28 Imieniny Ireneusza
-PL 06-29 Imieniny Piotra
-PL 06-30 Imieniny Emilii
-PL 07-01 Imieniny Haliny
-PL 07-02 Imieniny Urbana
-PL 07-03 Imieniny Jacka
-PL 07-04 Imieniny Malgorzaty
-PL 07-05 Imieniny Antoniego
-PL 07-06 Imieniny Dominiki
-PL 07-07 Imieniny Cyryla
-PL 07-08 Imieniny Edgara
-PL 07-09 Imieniny Weroniki
-PL 07-10 Imieniny Filipa
-PL 07-11 Imieniny Olgi
-PL 07-12 Imieniny Jana
-PL 07-13 Imieniny Malgorzaty
-PL 07-14 Imieniny Kamila
-PL 07-15 Imieniny Henryka
-PL 07-16 Imieniny Marii
-PL 07-17 Imieniny Aleksego
-PL 07-18 Imieniny Kamila
-PL 07-19 Imieniny Wincentego
-PL 07-20 Imieniny Hieronima
-PL 07-21 Imieniny Daniela
-PL 07-22 Imieniny Marii Magdaleny
-PL 07-23 Imieniny Brygidy
-PL 07-24 Imieniny Krystyny
-PL 07-25 Imieniny Jakuba
-PL 07-26 Imieniny Anny
-PL 07-27 Imieniny Natalii
-PL 07-28 Imieniny Wiktora
-PL 07-29 Imieniny Marty
-PL 07-30 Imieniny Julity
-PL 07-31 Imieniny Ignacego
-PL 08-01 Imieniny Alfonsa
-PL 08-02 Imieniny Euzebiusza
-PL 08-03 Imieniny Augusta
-PL 08-04 Imieniny Dominika
-PL 08-05 Imieniny Oswalda
-PL 08-06 Imieniny Jakuba
-PL 08-07 Imieniny Kajetana
-PL 08-08 Imieniny Cyriaka
-PL 08-09 Imieniny Romana
-PL 08-10 Imieniny Wawrzynca
-PL 08-11 Imieniny Zuzanny
-PL 08-12 Imieniny Klary
-PL 08-13 Imieniny Hipolita
-PL 08-14 Imieniny Maksymiliana
-PL 08-15 Imieniny Marii
-PL 08-16 Imieniny Rocha
-PL 08-17 Imieniny Jacka
-PL 08-18 Imieniny Heleny
-PL 08-19 Imieniny Ludwika
-PL 08-20 Imieniny Bernarda
-PL 08-21 Imieniny Piusa
-PL 08-22 Imieniny Cezarego
-PL 08-23 Imieniny Filipa
-PL 08-24 Imieniny Bartlomieja
-PL 08-25 Imieniny Ludwika
-PL 08-26 Imieniny Marii
-PL 08-27 Imieniny Moniki
-PL 08-28 Imieniny Augustyna
-PL 08-29 Imieniny Sabiny
-PL 08-30 Imieniny Rozy
-PL 08-31 Imieniny Rajmunda
-PL 09-01 Imieniny Idziego
-PL 09-02 Imieniny Stefana
-PL 09-03 Imieniny Grzegorza
-PL 09-04 Imieniny Rozalii
-PL 09-05 Imieniny Doroty
-PL 09-06 Imieniny Beaty
-PL 09-07 Imieniny Reginy
-PL 09-08 Imieniny Marii
-PL 09-09 Imieniny Piotra
-PL 09-10 Imieniny Mikolaja
-PL 09-11 Imieniny Prota
-PL 09-12 Imieniny Gwidona
-PL 09-13 Imieniny Jana
-PL 09-14 Imieniny Cypriana
-PL 09-15 Imieniny Nikodema
-PL 09-16 Imieniny Edyty
-PL 09-17 Imieniny Franciszka
-PL 09-18 Imieniny Irmy
-PL 09-19 Imieniny Januarego
-PL 09-20 Imieniny Eustachego
-PL 09-21 Imieniny Mateusza
-PL 09-22 Imieniny Maurycego
-PL 09-23 Imieniny Linusa
-PL 09-24 Imieniny Gerarda
-PL 09-25 Imieniny Aureli
-PL 09-26 Imieniny Kosmy
-PL 09-27 Imieniny Wincentego
-PL 09-28 Imieniny Waclawa
-PL 09-29 Imieniny Michala
-PL 09-30 Imieniny Hieronima
-PL 10-01 Imieniny Remigiusza
-PL 10-02 Imieniny Teofila
-PL 10-03 Imieniny Gerarda
-PL 10-04 Imieniny Franciszka
-PL 10-05 Imieniny Placyda
-PL 10-06 Imieniny Brunona
-PL 10-07 Imieniny Marka
-PL 10-08 Imieniny Brygidy
-PL 10-09 Imieniny Dionizego
-PL 10-10 Imieniny Franciszka
-PL 10-11 Imieniny Aleksandra
-PL 10-12 Imieniny Maksymiliana
-PL 10-13 Imieniny Edwarda
-PL 10-14 Imieniny Kaliksta
-PL 10-15 Imieniny Teresy
-PL 10-16 Imieniny Jadwigi
-PL 10-17 Imieniny Ignacego
-PL 10-18 Imieniny Lukasza
-PL 10-19 Imieniny Piotra
-PL 10-20 Imieniny Ireny
-PL 10-21 Imieniny Urszuli
-PL 10-22 Imieniny Filipa
-PL 10-23 Imieniny Seweryna
-PL 10-24 Imieniny Rafala
-PL 10-25 Imieniny Kryspina
-PL 10-26 Imieniny Lucjana
-PL 10-27 Imieniny Iwony
-PL 10-28 Imieniny Szymona
-PL 10-29 Imieniny Wioletty
-PL 10-30 Imieniny Zenobii
-PL 10-31 Imieniny Wolfganga
-PL 11-02 Imieniny Tobiasza
-PL 11-03 Imieniny Huberta
-PL 11-04 Imieniny Karola
-PL 11-05 Imieniny Elzbiety
-PL 11-06 Imieniny Feliksa
-PL 11-07 Imieniny Ernesta
-PL 11-08 Imieniny Gotfryda
-PL 11-09 Imieniny Teodora
-PL 11-10 Imieniny Leny
-PL 11-11 Imieniny Marcina
-PL 11-12 Imieniny Renaty
-PL 11-13 Imieniny Mikolaja
-PL 11-14 Imieniny Rogera
-PL 11-15 Imieniny Alberta
-PL 11-16 Imieniny Gertrudy
-PL 11-17 Imieniny Salomei
-PL 11-18 Imieniny Romana
-PL 11-19 Imieniny Elzbiety
-PL 11-20 Imieniny Anatola
-PL 11-21 Imieniny Marii
-PL 11-22 Imieniny Cecylii
-PL 11-23 Imieniny Klemensa
-PL 11-24 Imieniny Flory
-PL 11-25 Imieniny Katarzyny
-PL 11-26 Imieniny Sylwestra
-PL 11-27 Imieniny Waleriana
-PL 11-28 Imieniny Grzegorza
-PL 11-29 Imieniny Saturnina
-PL 11-30 Imieniny Andrzeja
-PL 12-01 Imieniny Natalii
-PL 12-02 Imieniny Balbiny
-PL 12-03 Imieniny Franciszka
-PL 12-04 Imieniny Barbary
-PL 12-05 Imieniny Sabiny
-PL 12-06 Imieniny Mikolaja
-PL 12-07 Imieniny Ambrozego
-PL 12-08 Imieniny Marii
-PL 12-09 Imieniny Leokadii
-PL 12-10 Imieniny Julii
-PL 12-11 Imieniny Damazego
-PL 12-12 Imieniny Dagmary
-PL 12-13 Imieniny Lucji
-PL 12-14 Imieniny Alfreda
-PL 12-15 Imieniny Niny
-PL 12-16 Imieniny Albiny
-PL 12-17 Imieniny Lazarza
-PL 12-18 Imieniny Gracjana
-PL 12-19 Imieniny Dariusza
-PL 12-20 Imieniny Dominika
-PL 12-21 Imieniny Tomasza
-PL 12-22 Imieniny Zenona
-PL 12-23 Imieniny Wiktorii
-PL 12-24 Imieniny Adama i Ewy
-PL 12-26 Imieniny Szczepana
-PL 12-27 Imieniny Jana
-PL 12-28 Imieniny Teofili
-PL 12-29 Imieniny Dawida
-PL 12-30 Imieniny Eugeniusza
-PL 12-31 Imieniny Sylwestra
+PL 01-01 Name day: Mieczyslaw
+PL 01-02 Name day: Makary
+PL 01-03 Name day: Danuta
+PL 01-04 Name day: Tytus
+PL 01-05 Name day: Edward
+PL 01-06 Name day: Kacper
+PL 01-07 Name day: Lucjan
+PL 01-08 Name day: Seweryn
+PL 01-09 Name day: Marcjanna
+PL 01-10 Name day: Pawel
+PL 01-11 Name day: Honorata
+PL 01-12 Name day: Arkadiusz
+PL 01-13 Name day: Weronika
+PL 01-14 Name day: Feliks
+PL 01-15 Name day: Marceli
+PL 01-16 Name day: Waldemar
+PL 01-17 Name day: Antoni
+PL 01-18 Name day: Piotr
+PL 01-19 Name day: Henryk
+PL 01-20 Name day: Fabian
+PL 01-21 Name day: Agnieszka
+PL 01-22 Name day: Wincenty
+PL 01-23 Name day: Jan
+PL 01-24 Name day: Milosz
+PL 01-25 Name day: Pawel
+PL 01-26 Name day: Paula
+PL 01-27 Name day: Aniela
+PL 01-28 Name day: Tomasz
+PL 01-29 Name day: Walery
+PL 01-30 Name day: Martyna
+PL 01-31 Name day: Marceli
+PL 02-01 Name day: Ignacy
+PL 02-02 Name day: Maria
+PL 02-03 Name day: Blazej
+PL 02-04 Name day: Andrzej
+PL 02-05 Name day: Agata
+PL 02-06 Name day: Dorota
+PL 02-07 Name day: Ryszard
+PL 02-08 Name day: Hieronim
+PL 02-09 Name day: Apolonia
+PL 02-10 Name day: Elwira
+PL 02-11 Name day: Lucjan
+PL 02-12 Name day: Eulalia
+PL 02-13 Name day: Katarzyna
+PL 02-14 Name day: Walenty
+PL 02-15 Name day: Jowita
+PL 02-16 Name day: Danuta
+PL 02-17 Name day: Aleksy
+PL 02-18 Name day: Konstancja
+PL 02-19 Name day: Arnold
+PL 02-20 Name day: Leon
+PL 02-21 Name day: Eleonora
+PL 02-22 Name day: Marta
+PL 02-23 Name day: Romana
+PL 02-24 Name day: Maciej
+PL 02-25 Name day: Cezary
+PL 02-26 Name day: Aleksander
+PL 02-27 Name day: Gabriel
+PL 02-28 Name day: Roman
+PL 02-29 Name day: Lech
+PL 03-01 Name day: Antonina
+PL 03-02 Name day: Helena
+PL 03-03 Name day: Kunegunda
+PL 03-04 Name day: Kazimierz
+PL 03-05 Name day: Fryderyk
+PL 03-06 Name day: Roza
+PL 03-07 Name day: Tomasz
+PL 03-08 Name day: Feliks
+PL 03-09 Name day: Franciszka
+PL 03-10 Name day: Cyriak
+PL 03-11 Name day: Konstanty
+PL 03-12 Name day: Grzegorz
+PL 03-13 Name day: Krystyna
+PL 03-14 Name day: Matylda
+PL 03-15 Name day: Longin
+PL 03-16 Name day: Hilary
+PL 03-17 Name day: Patryk
+PL 03-18 Name day: Cyryl
+PL 03-19 Name day: Jozef
+PL 03-20 Name day: Klaudia
+PL 03-21 Name day: Benedykt
+PL 03-22 Name day: Katarzyna
+PL 03-23 Name day: Oktawian
+PL 03-24 Name day: Marek
+PL 03-25 Name day: Maria
+PL 03-26 Name day: Emanuel
+PL 03-27 Name day: Lidia
+PL 03-28 Name day: Sykstus
+PL 03-29 Name day: Wilhelm
+PL 03-30 Name day: Amelia
+PL 03-31 Name day: Balbina
+PL 04-01 Name day: Hugon
+PL 04-02 Name day: Franciszek
+PL 04-03 Name day: Ryszard
+PL 04-04 Name day: Izydor
+PL 04-05 Name day: Irena
+PL 04-06 Name day: Celestyn
+PL 04-07 Name day: Rufin
+PL 04-08 Name day: Cezaryna
+PL 04-09 Name day: Dymitr
+PL 04-10 Name day: Michal
+PL 04-11 Name day: Leon
+PL 04-12 Name day: Juliusz
+PL 04-13 Name day: Przemyslaw
+PL 04-14 Name day: Walerian
+PL 04-15 Name day: Anastazja
+PL 04-16 Name day: Bernadeta
+PL 04-17 Name day: Rudolf
+PL 04-18 Name day: Apoloniusz
+PL 04-19 Name day: Leon
+PL 04-20 Name day: Agnieszka
+PL 04-21 Name day: Anzelm
+PL 04-22 Name day: Leonia
+PL 04-23 Name day: Wojciech
+PL 04-24 Name day: Jerzy
+PL 04-25 Name day: Marek
+PL 04-26 Name day: Marcelin
+PL 04-27 Name day: Zyta
+PL 04-28 Name day: Piotr
+PL 04-29 Name day: Katarzyna
+PL 04-30 Name day: Marian
+PL 05-01 Name day: Jozef
+PL 05-02 Name day: Zygmunt
+PL 05-03 Name day: Maria
+PL 05-04 Name day: Florian
+PL 05-05 Name day: Hilary
+PL 05-06 Name day: Judyta
+PL 05-07 Name day: Gizela
+PL 05-08 Name day: Stanislaw
+PL 05-09 Name day: Grzegorz
+PL 05-10 Name day: Izydor
+PL 05-11 Name day: Mamert
+PL 05-12 Name day: Pankracy
+PL 05-13 Name day: Serafina
+PL 05-14 Name day: Maciej
+PL 05-15 Name day: Zofia
+PL 05-16 Name day: Andrzej
+PL 05-17 Name day: Paschalis
+PL 05-18 Name day: Eryk
+PL 05-19 Name day: Iwo
+PL 05-20 Name day: Bernardyn
+PL 05-21 Name day: Wiktor
+PL 05-22 Name day: Helena
+PL 05-23 Name day: Iwona
+PL 05-24 Name day: Joanna
+PL 05-25 Name day: Urban
+PL 05-26 Name day: Filip
+PL 05-27 Name day: Julian
+PL 05-28 Name day: German
+PL 05-29 Name day: Maksymilian
+PL 05-30 Name day: Ferdynand
+PL 05-31 Name day: Aniela
+PL 06-01 Name day: Jakub
+PL 06-02 Name day: Marcelin
+PL 06-03 Name day: Karol
+PL 06-04 Name day: Franciszek
+PL 06-05 Name day: Bonifacy
+PL 06-06 Name day: Norbert
+PL 06-07 Name day: Robert
+PL 06-08 Name day: Medard
+PL 06-09 Name day: Pelagia
+PL 06-10 Name day: Bogumila
+PL 06-11 Name day: Barnaba
+PL 06-12 Name day: Janina
+PL 06-13 Name day: Antoni
+PL 06-14 Name day: Eliza
+PL 06-15 Name day: Wit
+PL 06-16 Name day: Alina
+PL 06-17 Name day: Adolf
+PL 06-18 Name day: Elzbieta
+PL 06-19 Name day: Gerwazy
+PL 06-20 Name day: Bogna
+PL 06-21 Name day: Alojzy
+PL 06-22 Name day: Paulin
+PL 06-23 Name day: Wanda
+PL 06-24 Name day: Jan
+PL 06-25 Name day: Wilhelm
+PL 06-26 Name day: Jan
+PL 06-27 Name day: Cyryl
+PL 06-28 Name day: Ireneusz
+PL 06-29 Name day: Piotr
+PL 06-30 Name day: Emilia
+PL 07-01 Name day: Halina
+PL 07-02 Name day: Urban
+PL 07-03 Name day: Jacek
+PL 07-04 Name day: Malgorzata
+PL 07-05 Name day: Antoni
+PL 07-06 Name day: Dominika
+PL 07-07 Name day: Cyryl
+PL 07-08 Name day: Edgar
+PL 07-09 Name day: Weronika
+PL 07-10 Name day: Filip
+PL 07-11 Name day: Olga
+PL 07-12 Name day: Jan
+PL 07-13 Name day: Malgorzata
+PL 07-14 Name day: Kamil
+PL 07-15 Name day: Henryk
+PL 07-16 Name day: Maria
+PL 07-17 Name day: Aleksy
+PL 07-18 Name day: Kamil
+PL 07-19 Name day: Wincenty
+PL 07-20 Name day: Hieronim
+PL 07-21 Name day: Daniel
+PL 07-22 Name day: Maria Magdalena
+PL 07-23 Name day: Brygida
+PL 07-24 Name day: Krystyna
+PL 07-25 Name day: Jakub
+PL 07-26 Name day: Anna
+PL 07-27 Name day: Natalia
+PL 07-28 Name day: Wiktor
+PL 07-29 Name day: Marta
+PL 07-30 Name day: Julita
+PL 07-31 Name day: Ignacy
+PL 08-01 Name day: Alfons
+PL 08-02 Name day: Euzebiusz
+PL 08-03 Name day: August
+PL 08-04 Name day: Dominik
+PL 08-05 Name day: Oswald
+PL 08-06 Name day: Jakub
+PL 08-07 Name day: Kajetan
+PL 08-08 Name day: Cyriak
+PL 08-09 Name day: Roman
+PL 08-10 Name day: Wawrzyniec
+PL 08-11 Name day: Zuzanna
+PL 08-12 Name day: Klara
+PL 08-13 Name day: Hipolit
+PL 08-14 Name day: Maksymilian
+PL 08-15 Name day: Maria
+PL 08-16 Name day: Roch
+PL 08-17 Name day: Jacek
+PL 08-18 Name day: Helena
+PL 08-19 Name day: Ludwik
+PL 08-20 Name day: Bernard
+PL 08-21 Name day: Pius
+PL 08-22 Name day: Cezary
+PL 08-23 Name day: Filip
+PL 08-24 Name day: Bartlomiej
+PL 08-25 Name day: Ludwik
+PL 08-26 Name day: Maria
+PL 08-27 Name day: Monika
+PL 08-28 Name day: Augustyn
+PL 08-29 Name day: Sabina
+PL 08-30 Name day: Roza
+PL 08-31 Name day: Rajmund
+PL 09-01 Name day: Idzi
+PL 09-02 Name day: Stefan
+PL 09-03 Name day: Grzegorz
+PL 09-04 Name day: Rozalia
+PL 09-05 Name day: Dorota
+PL 09-06 Name day: Beata
+PL 09-07 Name day: Regina
+PL 09-08 Name day: Maria
+PL 09-09 Name day: Piotr
+PL 09-10 Name day: Mikolaj
+PL 09-11 Name day: Prot
+PL 09-12 Name day: Gwidon
+PL 09-13 Name day: Jan
+PL 09-14 Name day: Cyprian
+PL 09-15 Name day: Nikodem
+PL 09-16 Name day: Edyta
+PL 09-17 Name day: Franciszek
+PL 09-18 Name day: Irma
+PL 09-19 Name day: Januariusz
+PL 09-20 Name day: Eustachy
+PL 09-21 Name day: Mateusz
+PL 09-22 Name day: Maurycy
+PL 09-23 Name day: Linus
+PL 09-24 Name day: Gerard
+PL 09-25 Name day: Aurelia
+PL 09-26 Name day: Kosma
+PL 09-27 Name day: Wincenty
+PL 09-28 Name day: Waclaw
+PL 09-29 Name day: Michal
+PL 09-30 Name day: Hieronim
+PL 10-01 Name day: Remigiusz
+PL 10-02 Name day: Teofil
+PL 10-03 Name day: Gerard
+PL 10-04 Name day: Franciszek
+PL 10-05 Name day: Placyd
+PL 10-06 Name day: Brunon
+PL 10-07 Name day: Marek
+PL 10-08 Name day: Brygida
+PL 10-09 Name day: Dionizy
+PL 10-10 Name day: Franciszek
+PL 10-11 Name day: Aleksander
+PL 10-12 Name day: Maksymilian
+PL 10-13 Name day: Edward
+PL 10-14 Name day: Kalikst
+PL 10-15 Name day: Teresa
+PL 10-16 Name day: Jadwiga
+PL 10-17 Name day: Ignacy
+PL 10-18 Name day: Lukasz
+PL 10-19 Name day: Piotr
+PL 10-20 Name day: Irena
+PL 10-21 Name day: Urszula
+PL 10-22 Name day: Filip
+PL 10-23 Name day: Seweryn
+PL 10-24 Name day: Rafal
+PL 10-25 Name day: Kryspin
+PL 10-26 Name day: Lucjan
+PL 10-27 Name day: Iwona
+PL 10-28 Name day: Szymon
+PL 10-29 Name day: Wioletta
+PL 10-30 Name day: Zenobia
+PL 10-31 Name day: Wolfgang
+PL 11-02 Name day: Tobiasz
+PL 11-03 Name day: Hubert
+PL 11-04 Name day: Karol
+PL 11-05 Name day: Elzbieta
+PL 11-06 Name day: Feliks
+PL 11-07 Name day: Ernest
+PL 11-08 Name day: Gotfryd
+PL 11-09 Name day: Teodor
+PL 11-10 Name day: Lena
+PL 11-11 Name day: Marcin
+PL 11-12 Name day: Renata
+PL 11-13 Name day: Mikolaj
+PL 11-14 Name day: Roger
+PL 11-15 Name day: Albert
+PL 11-16 Name day: Gertruda
+PL 11-17 Name day: Salomea
+PL 11-18 Name day: Roman
+PL 11-19 Name day: Elzbieta
+PL 11-20 Name day: Anatol
+PL 11-21 Name day: Maria
+PL 11-22 Name day: Cecylia
+PL 11-23 Name day: Klemens
+PL 11-24 Name day: Flora
+PL 11-25 Name day: Katarzyna
+PL 11-26 Name day: Sylwester
+PL 11-27 Name day: Walerian
+PL 11-28 Name day: Grzegorz
+PL 11-29 Name day: Saturnin
+PL 11-30 Name day: Andrzej
+PL 12-01 Name day: Natalia
+PL 12-02 Name day: Balbina
+PL 12-03 Name day: Franciszek
+PL 12-04 Name day: Barbara
+PL 12-05 Name day: Sabina
+PL 12-06 Name day: Mikolaj
+PL 12-07 Name day: Ambrozy
+PL 12-08 Name day: Maria
+PL 12-09 Name day: Leokadia
+PL 12-10 Name day: Julia
+PL 12-11 Name day: Damazy
+PL 12-12 Name day: Dagmara
+PL 12-13 Name day: Lucja
+PL 12-14 Name day: Alfred
+PL 12-15 Name day: Nina
+PL 12-16 Name day: Albina
+PL 12-17 Name day: Lazarz
+PL 12-18 Name day: Gracjan
+PL 12-19 Name day: Dariusz
+PL 12-20 Name day: Dominik
+PL 12-21 Name day: Tomasz
+PL 12-22 Name day: Zenon
+PL 12-23 Name day: Wiktoria
+PL 12-24 Name day: Adam i Ewa
+PL 12-26 Name day: Szczepan
+PL 12-27 Name day: Jan
+PL 12-28 Name day: Teofila
+PL 12-29 Name day: Dawid
+PL 12-30 Name day: Eugeniusz
+PL 12-31 Name day: Sylwester
