@@ -167,6 +167,9 @@ link is on, start a recording (a new file on the card each time) and draw on the
 `Phone link: off`; OK there switches it on (and off again). If Bluetooth is off or in use, the
 bottom line says so and the link stays off. Switch it off, or leave the app, when you do not want
 the service there.
+While it is on, Zarata listens for the Bluetooth side's sign of life (one every 2 s); if none
+comes for 5 s it opens the connection to it again and starts it if it is gone, so a phone only
+has to connect again.
 
 ### The phone link: a shell and the files
 

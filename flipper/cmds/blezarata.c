@@ -471,6 +471,10 @@ static void quit(void)
 	int t, r;
 
 	ready = 0;
+	/* the app's FIFOs first, the kill FIFO last: while that one is there a
+	 * new start is refused, so nobody makes new FIFOs for us to remove */
+	(void) unlink(LINK_UP);
+	(void) unlink(LINK_DN);
 	if (conn != 0xFFFF) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
@@ -486,8 +490,6 @@ static void quit(void)
 	state();
 	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);	/* not discoverable */
 	(void) unlink(KFIFO);
-	(void) unlink(LINK_UP);
-	(void) unlink(LINK_DN);
 }
 
 /* A FIFO of ours that others may use: mode as given whatever the umask */
