@@ -58,7 +58,7 @@ subjects, and the pages of the chosen subject.
 |---|---|
 | **Radio** | **Tuning** (the frequency, Start and Stop), **Measurements**, **Statistics**, **Phase space**, **Flipper's screen** (the pictures to send), **Files** (Open .zrs and Save .zrs on the phone, and the recordings on the Flipper: a tap fetches one and opens it in the analysis) |
 | **RFID** | **Files**, **Read**, **Write**, **Emulate** |
-| **NFC** | **Files** (the Flipper's NFC works from its own screen only, so there is nothing to read with from here yet) |
+| **NFC** | **Files**, **Read**, **Write**, **Emulate** |
 | **1-Wire** | **Files**, **Read**, **Write**, **Emulate** |
 | **Infrared** | **Files**, **Remote**, **Learn** |
 | **GPIO** | **Pins** |
@@ -90,6 +90,8 @@ frequencies, not during a recording (the page then says the Flipper is busy).
 - **Read** (RFID: `rfid -n 40`, 20 s; 1-Wire: `ikey read -n 80`, 20 s): what was read is kept on
   the Flipper as `last.rfid` or `last.ibtn` (or under the name given) and becomes the current
   file.
+- NFC's **Read** is `nfc -r`: one look, so with no card on the Flipper's back it says so at once;
+  its **Write** is `nfc -w` and its **Emulate** `nfc emulate -t 60 -f`.
 - **Write** (`rfid write -f`, `ikey write`) writes the current file to a blank; **Emulate**
   (`rfid emulate -f`, `ikey emulate -t 60`) makes the Flipper be it until Stop.
 - **Remote** lists the signals of the current file (`ir list`) as buttons; a tap sends one (`ir

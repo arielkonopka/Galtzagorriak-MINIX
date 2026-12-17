@@ -269,8 +269,10 @@ public final class MainActivity extends Activity implements ZarataBle.Listener {
         usePage("Emulate", pad, doc, "The Flipper is the card of the current file, for a reader, until Stop.", "Emulate", "rfid emulate -f");
         group("NFC");
         doc = subject("/home/flipper/nfc");
-        filesPage(page("Files", pad), pad, doc, "The NFC cards and tags saved on the Flipper. "
-                + "(Reading a card from the phone waits for the Flipper's side: its NFC works from its own screen only.)");
+        filesPage(page("Files", pad), pad, doc, "The NFC cards and tags saved on the Flipper.");
+        readPage(pad, doc, "Hold a card or a tag to the Flipper's back, then Read (one look: with no card it says so at once).", "nfc -r", ".nfc");
+        usePage("Write", pad, doc, "Writes the current file to a card or tag held to the Flipper's back, as the Flipper's NFC app does.", "Write to the card", "nfc -w");
+        usePage("Emulate", pad, doc, "The Flipper is the card of the current file, for a reader, for a minute or until Stop.", "Emulate", "nfc emulate -t 60 -f");
         group("1-Wire");
         doc = subject("/home/flipper/ibutton");
         filesPage(page("Files", pad), pad, doc, "The iButton keys saved on the Flipper.");

@@ -81,9 +81,9 @@ and up to 63 bytes (`ZarataBle.writeLink` cuts longer input into such values).
   never more than 8 records ahead of the last count (`FileLink.WINDOW`); `C` size u32 LE closes,
   and `Z` 0 says the file was kept under its name.
 - Channel 6, the readers (`ToolLink`): `R` and a command line of at most 62 bytes (`rfid`,
-  `ikey`, `ir` or `gpio`; words parted by single spaces, no quoting), `X` stops. The Flipper
+  `ikey`, `ir`, `gpio` or `nfc`; words parted by single spaces, no quoting), `X` stops. The Flipper
   answers `S` (started), `O` bytes (what the command prints), `Z` status (the exit status; 13
-  refused, 16 busy with the radio, 126 not one of the four, 255 stopped). One request at a time:
+  refused, 16 busy with the radio, 126 not one of them, 255 stopped). One request at a time:
   the Flipper hears no second `R` while a command runs. A `Z` 255 with no `S` before it belongs
   to a command given up earlier and is passed over.
 - Channel 7, the clock (`ClockLink`): `Q` is answered by `T` seconds since 1970 (u32 LE), sent as
