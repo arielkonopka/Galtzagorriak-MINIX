@@ -31,7 +31,7 @@ and reboot. `/etc/rc` then runs `swapon /dev/hd3 plain`. The choices are:
 |---|---|
 | `off` | no swap (the default) |
 | `plain` | swap without encryption |
-| `crypt` | swap encrypted with the card's key (#584; the kernel part is planned). Off while `/home` is locked |
+| `crypt` | swap encrypted with the card's key (#584: a random key at every start, kept only in RAM, so nothing swapped can be read from the card afterwards). Off while `/home` is locked |
 
 **What `plain` means.** The memory of swapped programs is on the card unencrypted. Someone
 who takes the card can read it. Each swapped image carries a checksum (CRC-32). A program whose
