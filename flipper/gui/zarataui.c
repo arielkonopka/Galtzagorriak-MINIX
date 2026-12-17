@@ -717,19 +717,18 @@ static void clock_say(int what, unsigned long v, unsigned n)
 
 static void clock_step(void)
 {
-	time_t t;
+	time_t tick = time((time_t *) 0);
 
-	if (!clock_wait || (t = time((time_t *) 0)) == clock_was) return;
+	if (!clock_wait || tick == clock_was) return;
 	clock_wait = 0;
-	clock_say('T', (unsigned long) t, 4);
+	/* the link carries 32 unsigned bits of it: good until 2106 */
+	clock_say('T', (unsigned long) tick, 4);	/* timecheck: ok */
 }
 
 /* A request of the phone; 1 if the screen was used to ask. */
 static int clock_request(const unsigned char *d, unsigned dl)
 {
-	unsigned long want;
-	time_t came = time((time_t *) 0);
-	long off;
+	time_t want, off, came = time((time_t *) 0);
 	int asked = 0, k, i;
 
 	if (dl == 1 && d[0] == 'Q') {
@@ -751,13 +750,14 @@ static int clock_request(const unsigned char *d, unsigned dl)
 		}
 		clock_ok = 1;
 	}
-	want = (unsigned long) d[1] | (unsigned long) d[2] << 8
-		| (unsigned long) d[3] << 16 | (unsigned long) d[4] << 24;
-	want += (unsigned long) (time((time_t *) 0) - came);	/* the time the asking took */
-	clock_say('S', want, 4);	/* to the bridge: it is root's */
+	want = (time_t) ((unsigned long) d[1] | (unsigned long) d[2] << 8
+		| (unsigned long) d[3] << 16 | (unsigned long) d[4] << 24);
+	want += time((time_t *) 0) - came;	/* the time the asking took */
+	/* to the bridge: it is root's */
+	clock_say('S', (unsigned long) want, 4);	/* timecheck: ok */
 	for (i = 0; i < 20; i++) {	/* set?  the phone is told what became of it */
 		(void) poll((struct pollfd *) 0, 0, 50);
-		off = (long) ((unsigned long) time((time_t *) 0) - want);
+		off = time((time_t *) 0) - want;
 		if (off >= -1 && off <= 2) break;
 	}
 	clock_say('Z', (unsigned long) (i < 20 ? 0 : EPERM), 1);

@@ -213,7 +213,7 @@ nothing new in the Bluetooth side. Four are served, while one of Zarata's menus 
   Ctrl-C would, so that an emulation or a read leaves its reader in order; a program that does
   not end within a second is killed. One runs at a time, from a menu only: during a recording
   the answer is `Z` 16 (busy).
-- **7, the clock.** `Q` asks the time: the Flipper answers `T` and the seconds since 1970 (u32
+- **7, the clock.** `Q` asks the time: the Flipper answers `T` and the seconds since 1970 (u32, unsigned: good until 2106;
   LE) at the moment its second changes, so a phone that notes when the answer came knows the
   Flipper's clock to the delay of the link, and two such measurements some hours apart give the
   drift of the clock. `S` and seconds sets the clock, after "The phone asks to set the Flipper's
