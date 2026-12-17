@@ -184,8 +184,8 @@ that carries more than one subject:
 
 A value is a channel number (1 byte) and up to 63 bytes. `blezarata` passes channels 4 and up
 between the phone and the app as FIFO records of the same channel, so a new subject needs
-nothing new in the Bluetooth side. Two are served, while one of Zarata's menus is on the screen
-(not during a recording):
+nothing new in the Bluetooth side. Four are served, while one of Zarata's menus is on the screen
+(not during a recording, but for what the list says below):
 
 - **4, a shell.** The first bytes from the phone make the Flipper ask "The phone asks for a
   shell"; **OK** starts `/bin/sh -i` as the app's user with the channel as its input and
@@ -196,16 +196,43 @@ nothing new in the Bluetooth side. Two are served, while one of Zarata's menus i
   record for each entry: kind `d` or `f`, size u32 LE, name), `G` path sends a file (`I` size
   u32 LE, then `D` records with the bytes), `X` stops; every answer ends with `Z` and a status
   (0, or the errno). The first request of each connection asks on the Flipper, "The phone asks
-  for the files"; after OK the phone reads what the app's user may read. Nothing can be written
-  or removed through this channel.
+  for the files"; after OK the phone reads what the app's user may read.
+  `P` path gives the Flipper a file, under `/home/flipper` only, and asks once more ("The phone
+  asks to write files"). The Flipper answers `A` and a u32 count of the bytes it has taken (0 when
+  the file is open); the phone sends `W` records with the bytes, each answered by `A` with the new
+  count, and keeps a few records ahead of the count at most; `C` and the size (u32 LE) closes.
+  The bytes go to `path.part`, which gets the name only when the size agrees, so a transfer that
+  breaks leaves the file that was there. Nothing can be removed through this channel.
+- **6, the readers.** `R` and a command line runs one of `rfid`, `ikey`, `ir`, `gpio` or `nfc` for the
+  phone, and nothing else: the words are parted at spaces and given to the program as they are,
+  no shell reads them, and the program starts in `/home/flipper` as the app's user. The first
+  request of each connection asks, "The phone asks to use the Flipper's readers and pins". The
+  Flipper answers `S` when the program has started, `O` records with what it prints (output and
+  errors), and `Z` with its exit status at the end (126: not one of the five; 13: refused; 255:
+  stopped). `X` from the phone, **Back** on the Flipper or the phone going away stops it as
+  Ctrl-C would, so that an emulation or a read leaves its reader in order; a program that does
+  not end within a second is killed. One runs at a time, from a menu only: during a recording
+  the answer is `Z` 16 (busy).
+- **7, the clock.** `Q` asks the time: the Flipper answers `T` and the seconds since 1970 (u32, unsigned: good until 2106;
+  LE) at the moment its second changes, so a phone that notes when the answer came knows the
+  Flipper's clock to the delay of the link, and two such measurements some hours apart give the
+  drift of the clock. `S` and seconds sets the clock, after "The phone asks to set the Flipper's
+  clock" (the seconds the asking took are added); `Z` and a status answers (0 set, 13 refused,
+  1 not set). The app runs as nobody and cannot set the clock: it hands the allowed request to
+  `blezarata`, which is root's, as a record on their FIFO. That FIFO is writable by any local
+  user, so while Phone link is on a local program could set the clock the same way.
 
-The files are served from the menus, from the live view and beside a running shell; a shell is
-started from a menu only. A phone that is also bonded as the Flipper's keyboard keeps the radio
+The files and the clock are served from the menus, from the live view and beside a running shell
+or reader's command; a shell or a command is started from a menu only. A phone that is also bonded as the Flipper's keyboard keeps the radio
 link when its app closes, so the Flipper does not see it leave: a shell stays until **Back**,
 and the files stay allowed until that link drops or Zarata is closed.
 
 On the bench Flipper: `uname -a`, `ls -l /`, a `sleep 60` ended by `^C`, a listing, and a 19 KB
-log fetched in about 12 s with the same bytes as on the card, also while the shell ran.
+log fetched in about 12 s with the same bytes as on the card, also while the shell ran. From the
+phone's pages: `rfid -n 40 -o lfrfid/last.rfid` read a tag and the file it left was fetched (111
+bytes); a read with no tag ended with status 1 and its message after 20 s; the clock was measured
+and set (within a second of a PC's clock afterwards). Not tried on a device yet: giving the
+Flipper a file, `ikey`, `ir`, `gpio`, writing and emulating.
 
 Both only work while Phone link is on, and ask on the Flipper's own screen because the Zarata service itself asks for no pairing: a
 shell or the files are given only by the person who holds the Flipper.
