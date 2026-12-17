@@ -299,6 +299,133 @@ public final class CoreTest {
         check(FileLink.parent("/home/flipper").equals("/home") && FileLink.parent("/home").equals("/") && FileLink.parent("/").equals("/")
                 && FileLink.join("/", "etc").equals("/etc") && FileLink.join("/etc", "rc").equals("/etc/rc"), "paths");
 
+        // a file for the Flipper
+        check(Arrays.equals(new byte[] { 'P', '/', 'h', '/', 'a' }, FileLink.put("/h/a")), "a put request");
+        byte[] big = new byte[1000];
+        for (int i = 0; i < big.length; i++) big[i] = (byte) i;
+        fl = FileLink.storing(big);
+        check(fl.next() == null && fl.taken() == -1, "nothing is sent before the Flipper opened the file");
+        check(fl.feed(new byte[] { 'A', 0, 0, 0, 0 }) == FileLink.MORE && fl.taken() == 0, "the Flipper opened it");
+        java.io.ByteArrayOutputStream wire = new java.io.ByteArrayOutputStream();
+        int ahead = 0, most = 0, counted = 0;
+        byte[] rec, end = null;
+        for (int guard = 0; guard < 1000 && end == null; guard++) {
+            while ((rec = fl.next()) != null) {
+                if (rec[0] == 'C') { end = rec; break; }
+                wire.write(rec, 1, rec.length - 1);
+                ahead = wire.size() - counted;
+                most = Math.max(most, ahead);
+            }
+            if (end == null) {		// the Flipper counts one record more
+                counted = Math.min(wire.size(), counted + ZarataGatt.SHOW_CHUNK - 2);
+                fl.feed(new byte[] { 'A', (byte) counted, (byte) (counted >> 8), 0, 0 });
+            }
+        }
+        check(Arrays.equals(big, wire.toByteArray()) && most <= FileLink.WINDOW + ZarataGatt.SHOW_CHUNK - 2 && most > 0, "the bytes go whole, a window ahead at most");
+        check(end != null && Arrays.equals(new byte[] { 'C', (byte) 0xE8, 3, 0, 0 }, end) && fl.next() == null, "the size closes it, once");
+        check(fl.feed(new byte[] { 'Z', 0 }) == FileLink.STORED, "kept");
+        fl = FileLink.storing(new byte[0]);
+        fl.feed(new byte[] { 'A', 0, 0, 0, 0 });
+        check(Arrays.equals(new byte[] { 'C', 0, 0, 0, 0 }, fl.next()), "an empty file is only closed");
+        fl = FileLink.storing(big);
+        check(fl.feed(new byte[] { 'Z', 13 }) == FileLink.FAILED && fl.status == 13, "a put refused");
+        fl = FileLink.storing(big);
+        fl.feed(new byte[] { 'A', 0, 0, 0, 0 });
+        fl.next();
+        check(fl.feed(new byte[] { 'Z', 0 }) == FileLink.FAILED && fl.status == -1, "an end before the close is a failure");
+
+        // what a card file says
+        String tag = "Filetype: Flipper NFC device\nVersion: 4\nDevice type: NTAG215\nUID: 04 11 22 33 44 55 66\nATQA: 44 00\nSAK: 00\nPages total: 135\n"
+                + "Page 0: 04 11 22 BF\nPage 1: 33 44 55 66\nPage 2: 44 48 00 00\nPage 3: E1 10 3E 00\n"
+                + "Page 4: 03 16 D1 01\nPage 5: 12 55 02 65\nPage 6: 78 61 6D 70\nPage 7: 6C 65 2E 6F\nPage 8: 72 67 2F 61\nPage 9: 3F 62 3D 31\nPage 10: FE 00 00 00\nPage 11: 00 00 00 00\n";
+        check("NTAG215".equals(CardText.value(tag, "Device type")) && CardText.value(tag, "Nothing") == null && CardText.pages(tag).length == 48, "a card file's values and pages");
+        check(CardText.ndef(CardText.pages(tag)).equals(java.util.Arrays.asList("https://www.example.org/a?b=1")), "the link in a tag's NDEF message");
+        check(CardText.summary(tag).equals("NTAG215, UID 04 11 22 33 44 55 66\nhttps://www.example.org/a?b=1"), "a tag's summary");
+        byte[] msg = { 0x03, 15, (byte) 0x91, 1, 4, 'T', 2, 'e', 'n', 'H', (byte) 0x51, 1, 3, 'U', 5, '1', '2', (byte) 0xFE };
+        byte[] two = new byte[16 + msg.length];
+        System.arraycopy(msg, 0, two, 16, msg.length);
+        check(CardText.ndef(two).equals(java.util.Arrays.asList("H", "tel:12")), "a text and a phone number, two records");
+        check(CardText.ndef(new byte[64]).isEmpty() && CardText.ndef(new byte[] { 1, 2, 3 }).isEmpty()
+                && CardText.ndef(java.util.Arrays.copyOf(CardText.pages(tag), 30)).isEmpty(), "no message, or a cut one: nothing, and no crash");
+        check(CardText.summary("Filetype: Flipper RFID key\nVersion: 1\nKey type: EM4100\nData: 01 02 03 04 05\n").equals("EM4100, 01 02 03 04 05")
+                && CardText.summary("hello\n").isEmpty()
+                && CardText.summary("Filetype: Flipper NFC device\nDevice type: NTAG213\nUID: 04 01 02 03 04 05 06\nPage 0: 04 01 02 8F\nPage 1: 03 04 05 06\nPage 2: 00 48 00 00\nPage 3: E1 10 12 00\nPage 4: 00 00 00 00\n")
+                        .equals("NTAG213, UID 04 01 02 03 04 05 06\nno NDEF message in its pages"), "other cards' summaries");
+
+        // the clock
+        check(Arrays.equals(new byte[] { 'S', (byte) 0xE9, 3, 0, 0 }, ClockLink.set(1000_500L)) && Arrays.equals(new byte[] { 'Q' }, ClockLink.ask()), "clock requests");
+        check(ClockLink.told(new byte[] { 'T', 1, 2, 3, 4 }) == 0x04030201L && ClockLink.told(new byte[] { 'Z', 0 }) == -1
+                && ClockLink.status(new byte[] { 'Z', 13 }) == 13 && ClockLink.status(new byte[] { 'T', 1, 2, 3, 4 }) == -1, "clock answers");
+        ClockLink ck = new ClockLink();
+        long day = 86_400_000L, t0 = 1_800_000_000_000L;
+        check(Double.isNaN(ck.driftPpm(0)) && ck.since() == null, "no drift without measurements");
+        ck.add(t0 / 1000, t0 + 40, true);			// just set: the Flipper is 40 ms behind (the link's delay)
+        check(ck.entries.get(0).offsetMs == -40 && ck.entries.get(0).base && Double.isNaN(ck.driftPpm(0)), "one measurement is no drift");
+        ck.add((t0 + day) / 1000 + 2, t0 + day + 40 + 272, false);	// a day later: 1.728 s ahead of where it was
+        check(Math.abs(ck.driftPpm(600_000) - 20.0) < 0.01 && Double.isNaN(ck.driftPpm(2 * day)), "20 ppm fast over a day");
+        ck.add((t0 + 2 * day) / 1000 + 3600, t0 + 2 * day, false);	// an hour off: set elsewhere
+        check(ck.entries.get(2).base && ck.since() == ck.entries.get(2) && Double.isNaN(ck.driftPpm(0)), "a jump starts a new count");
+        ck.add((t0 + 3 * day) / 1000 + 3599, t0 + 3 * day + 864, false);
+        check(Math.abs(ck.driftPpm(0) + 21.574) < 0.01, "a slow clock has a negative drift");
+        ClockLink again = ClockLink.load(ck.save());
+        check(again.entries.size() == 4 && again.entries.get(2).base && !again.entries.get(3).base
+                && again.entries.get(3).offsetMs == ck.entries.get(3).offsetMs && Math.abs(again.driftPpm(0) - ck.driftPpm(0)) < 1e-9
+                && ClockLink.load("x;1,2;;").entries.isEmpty() && ClockLink.load(null).entries.isEmpty(), "the log is kept as text");
+
+        // the statistics
+        check(Math.abs(Stats.chi2Q(3.841, 1) - 0.05) < 2e-4 && Math.abs(Stats.chi2Q(18.307, 10) - 0.05) < 2e-4
+                && Math.abs(Stats.chi2Q(2, 2) - Math.exp(-1)) < 1e-12 && Stats.chi2Q(0, 4) == 1, "chi-square tail");
+        check(Math.abs(Stats.normalCdf(1.96) - 0.975) < 1e-4 && Math.abs(Stats.normalCdf(-1.96) - 0.025) < 1e-4
+                && Math.abs(Stats.normalCdf(0) - 0.5) < 1e-12, "normal distribution function");
+        java.util.Random sr = new java.util.Random(7);
+        double[] gauss = new double[4000], wholeDb = new double[4000], unif = new double[4000], ar = new double[4000];
+        for (int i = 0; i < gauss.length; i++) {
+            gauss[i] = -70 + 3 * sr.nextGaussian();
+            wholeDb[i] = Math.rint(-70 + 3 * sr.nextGaussian());
+            unif[i] = -80 + 20 * sr.nextDouble();
+            ar[i] = (i == 0 ? 0 : 0.8 * ar[i - 1]) + sr.nextGaussian();
+        }
+        Stats sg = Stats.run(gauss), sw = Stats.run(wholeDb), su = Stats.run(unif), sa = Stats.run(ar);
+        System.out.println("  normal: chi2 p " + sg.chiSquare.p + ", JB p " + sg.jarqueBera.p + ", runs p " + sg.runs.p + ", LB p " + sg.ljungBox.p);
+        System.out.println("  normal in whole dB: chi2 " + sw.chiSquare.stat + " df " + sw.chiSquare.df + " p " + sw.chiSquare.p + ", bins " + sw.counts.length);
+        check(Math.abs(sg.mean + 70) < 0.2 && Math.abs(sg.sd - 3) < 0.15 && Math.abs(sg.skewness) < 0.15 && Math.abs(sg.kurtosis) < 0.3
+                && Math.abs(sg.median + 70) < 0.2, "moments of a normal sample");
+        check(sg.chiSquare.p > 0.01 && sg.jarqueBera.p > 0.01 && sg.runs.p > 0.01 && sg.ljungBox.p > 0.01, "a normal sample passes the four tests");
+        check(sw.binStep == 1 && sw.chiSquare.p > 0.01 && sw.counts.length < 30, "readings in wholeDb dB are binned on their grid and pass");
+        int total = 0;
+        double exp = 0;
+        for (int i = 0; i < sw.counts.length; i++) { total += sw.counts[i]; exp += sw.expected[i]; }
+        check(total == 4000 && Math.abs(exp - 4000) < 1e-6, "the histogram holds every reading, the expected as many");
+        check(su.chiSquare.p < 1e-6 && su.jarqueBera.p < 1e-6 && su.runs.p > 0.01 && su.counts.length <= Stats.MAX_BINS, "a uniform sample is not normal, but in no order");
+        check(sa.ljungBox.p < 1e-6 && sa.runs.p < 1e-6 && sa.runs.stat < 0, "a series that follows itself fails both tests of order");
+        Stats sf = Stats.run(new double[500]);
+        check(sf != null && sf.sd == 0 && sf.chiSquare == null && sf.jarqueBera == null && sf.runs == null && sf.ljungBox == null
+                && Stats.run(new double[0]) == null, "a constant series has no tests");
+
+        // the tools channel
+        check(Arrays.equals(new byte[] { 'R', 'g', 'p', 'i', 'o' }, ToolLink.request("gpio")), "a tool request");
+        check(ToolLink.request("") == null && ToolLink.request(new String(new char[ToolLink.MAX_LINE + 1]).replace('\0', 'a')) == null
+                && ToolLink.request(new String(new char[ToolLink.MAX_LINE]).replace('\0', 'a')).length == ZarataGatt.SHOW_CHUNK - 1, "the longest command line fits a value");
+        ToolLink tl = new ToolLink();
+        check(!tl.started && tl.feed(new byte[] { 'S' }) == ToolLink.MORE && tl.started, "the start is told");
+        check(tl.feed(new byte[] { 'O', 'E', 'M', ' ' }) == ToolLink.MORE && tl.feed(new byte[] { 'O', '1', '\r', '\n' }) == ToolLink.MORE
+                && tl.feed(new byte[] { 'Z', 0 }) == ToolLink.DONE && tl.status == 0 && tl.text().equals("EM 1\n"), "a tool's output and end");
+        tl = new ToolLink();
+        check(tl.feed(new byte[] { 'Z', (byte) 255 }) == ToolLink.MORE && !tl.started, "the stop of a command given up before is not this one's end");
+        check(tl.feed(new byte[] { 'S' }) == ToolLink.MORE && tl.feed(new byte[] { 'Z', (byte) 255 }) == ToolLink.DONE
+                && tl.status == ToolLink.STOPPED && tl.started, "a stopped tool");
+        tl = new ToolLink();
+        check(tl.feed(new byte[] { 'Z', 13 }) == ToolLink.DONE && tl.status == ToolLink.REFUSED, "a refusal needs no start");
+        check(ToolLink.word("a.rfid") && !ToolLink.word("my card.rfid") && !ToolLink.word("") && !ToolLink.word("-f"), "words of a command line");
+        check(ToolLink.arg("/home/flipper/lfrfid/a.rfid").equals("lfrfid/a.rfid") && ToolLink.arg("/etc/rc").equals("/etc/rc"), "a file as a tool takes it");
+        java.util.List<ToolLink.Pin> pins = ToolLink.pins("pa7 (pin  2)  1\npc0 (pin 16)  0\ngpio: no\n");
+        check(pins.size() == 2 && pins.get(0).port.equals("pa7") && pins.get(0).header.equals("2") && pins.get(0).level == '1'
+                && pins.get(1).port.equals("pc0") && pins.get(1).header.equals("16") && pins.get(1).level == '0', "gpio's pins");
+        java.util.List<String> sig = ToolLink.signals("Power                NEC address 0x04 command 0x08\nVol_up               raw, 67 durations at 38000 Hz\n"
+                + "Odd                  unknown protocol\nA_very_long_name_of_a_signal Samsung32 address 0x07 command 0x02\nir: x: no\n");
+        check(sig.size() == 4 && sig.get(0).equals("Power") && sig.get(1).equals("Vol_up") && sig.get(2).equals("Odd")
+                && sig.get(3).equals("A_very_long_name_of_a_signal"), "ir list's signals");
+
         System.out.println("zarata android core: " + checks + " checks, " + failed + " failed");
         System.exit(failed == 0 ? 0 : 1);
     }
