@@ -119,4 +119,5 @@ gzupdate  18944
 # 2026-12-16 (Xake's saved game and review fixes, +0.5 KB, after the merges above): 861184 -> 862208.
 # 2026-12-17 (Zarata's phone link: the readers' commands, files from the phone, the clock; and the link's heartbeat): 862208 -> 864256 (local gcc 14 total 863400, CI about 0.4 KB more).
 # 2026-12-17 (#493 lock info and dots): winsrv circles, alarm lines, settings rows: +1 KB; 864256 -> 865280.
-total      865280
+# 2026-12-17 (blelog, the BLE survey logger): about 3.3 KB (command, BLS1 writer, sbgatt linked in): 865280 -> 869376.
+total      869376
