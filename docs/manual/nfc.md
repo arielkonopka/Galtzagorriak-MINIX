@@ -7,11 +7,11 @@ firmware (spec Phase 14).
 > **Status.** The protocol layer is in the code and tested on a PC (`src/lib/libnfc`): card
 > activation (ISO 14443-3A: request, anticollision, select), telling a card's type from its
 > SAK, MIFARE Classic authentication, the dictionary attack and block read, and the MIFARE
-> Ultralight/NTAG page reader all run against software card models. The parts that need the
-> radio — reading a *real* card, emulation, the field detector — wait for the ST25R3916 driver
-> (spec Phase 13), so live reading, emulation and the field detector are **(planned)** until
-> that driver lands; the `nfc` **app** runs today with test cards (`nfc -L`, below). Saved-card files already work on dumps. The full `mfkey` key recovery
-> (Crypto-1 nonce/LFSR recovery) is still being ported and is **(planned)**.
+> Ultralight/NTAG page reader all run against software card models. The radio side
+> (the ST25R3916 driver, `/dev/nfc`) is in: `nfc emulate` answers a real reader (below). Where a
+> step below still says **(planned)**, it is not done yet: the field detector, the live read of
+> a MIFARE Classic card for the attack loop, and the full `mfkey` key recovery
+> (Crypto-1 nonce/LFSR recovery), which is still being ported.
 >
 > The stock (Unleashed) protocol stacks in `src/lib/nfc` now run on the PC as well, unchanged,
 > through a small adapter (#404): **ISO 14443-4A** (RATS/ATS, I-blocks, the card's "wait"

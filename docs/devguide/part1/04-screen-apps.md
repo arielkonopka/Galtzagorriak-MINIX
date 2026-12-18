@@ -105,8 +105,8 @@ width of the top text row with the screen's name in white, centred, in capitals.
 - Exceptions: the text console, full-screen content that a bar would hide (a picture, a
   graph that needs all 64 rows), and alert screens.
 
-`libfuri` apps in the Window layer get the same bar (section 4.9); the planned Berry `gui`
-binding and the desktop's windows will draw it too, so apps look alike whatever they are
+`libfuri` apps in the Window layer get the same bar (section 4.9); the desktop's
+windows draw it too, so apps look alike whatever they are
 written in.
 
 ### The rest of the screen: "Pine meets modern UX"
@@ -274,7 +274,7 @@ In practice:
 
 Any program can be in `/etc/apps`, including a shell script, but a shell costs about 10 KB and
 cannot draw text conveniently. Use scripts in the launcher for actions (toggle something, run a
-job, then exit) and C for anything with a screen. Desktop modules written in shell or Berry that
+job, then exit) and C for anything with a screen. Desktop modules written in shell that
 only send text records to the desktop are **(planned)** (chapter 7).
 
 ## 4.9 The `libfuri` GUI (ported stock apps)

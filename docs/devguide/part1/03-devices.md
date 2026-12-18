@@ -36,8 +36,8 @@ them is also in the [manual's device chapter](../../manual/devices.md).
 The user's view of most of these, with shell examples, is in the
 [manual's device chapter](../../manual/devices.md); this chapter is the programmer's view.
 
-Not yet: Sub-GHz transmit, `/dev/nfc`, `/dev/ble`, `/dev/sensor/*` are **(planned)** in spec
-Phases 8, 13, 15 and section H; the HID files work in QEMU, on the Flipper with T28b (3.10e).
+Not yet: `/dev/sensor/*` is **(planned)** (spec section H). Sub-GHz transmit, `/dev/nfc` and
+`/dev/ble` exist (3.10b and 3.10d).
 
 Rules that apply to all of them:
 - **Permissions decide access.** Launcher apps run in group `gui`. A program run from a login
@@ -128,7 +128,22 @@ write(fd, "off\n", 4);
 | Pattern | Runs in | |
 |---|---|---|
 | `blink`, `fast`, `double`, `pulse` + one colour | the LED chip's own program engines | the CPU can sleep (Stop2) meanwhile |
-| `rainbow`, `dual A B`, `dualsoft A B`, `morph A B` | the kernel, stepped up to 25 times a second | wakes the CPU briefly |
+| `rainbow`, `ikurrina`, `dual A B`, `dualsoft A B`, `morph A B` | the kernel, stepped up to 25 times a second | wakes the CPU briefly |
+
+`ikurrina` (`ikurina` is accepted too) takes no colour: it glides through red, green and white,
+the Basque flag (the ikurriña), 1 s each and 0.2 s per glide, like `rainbow`. In the kernel
+(`flipdev.c`) it is the same stepper as the rainbow with a flag bit (`RB_ALT`) that makes it use
+the three-colour table `rb_iku` instead of the six-colour one, so it costs no extra RAM. The
+kernel starts it by itself when the boot splash is up (`rb_iku_start`), and `/etc/rc` ends it
+with `echo off >/dev/led` when the launcher takes over; it is also the charging light's
+`ikurrina` mode and what shows at the goodbye screen of a power off. Extra words after it
+(`ikurrina red`) fail with `EINVAL`, as for `rainbow`. Any three raw bytes, `off` or another pattern
+replaces it.
+
+Three more lines are not patterns but settings: `console C` (a short flash of colour C for each
+USB console transfer), `charge MODE [A [B]]` (the charging light: `off`, `colour A`, `morph A B`,
+`ikurrina` or `rainbow`) and `full off|C` (the colour with power in and a full battery). They are
+described with the colours in the user manual, [Hardware devices](../../manual/devices.md).
 
 Colours are names (`red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `white`) or `#rrggbb`;
 an unknown pattern or colour fails with `EINVAL`. Three raw bytes or `off` stop a pattern. The
@@ -209,7 +224,7 @@ The shell command `gpio` takes header pin numbers or port names: `gpio 2 1`, `gp
 `gpio` (all levels). Pins 13 and 14 (PB6/PB7) are the debug UART and are not offered. Logic is
 3.3 V; never feed a pin more than that.
 
-Pulse capture and the 5 V supply on pin 1 are **(planned)** (spec R4b.7, H.2).
+Pulse capture is **(planned)** (spec R4b.7). The 5 V supply on pin 1 is a setting of `/dev/power`: `echo otg on > /dev/power` as root (see the manual's [Power and battery](../../manual/power.md)); stock's warning applies, 5 V on pin 1 may damage what is connected.
 
 ## 3.8 Voltages: `/dev/adc` and `/dev/adcs`
 
@@ -268,7 +283,7 @@ For other 1-Wire work (writing an RW1990 blank, talking to other 1-Wire parts) t
 bytes. Each bit slot masks interrupts for at most about 70 µs (the one measured exception to L4);
 pauses a part needs, such as EEPROM programming time, are yours, between calls. The `ikey`
 command (`flipper/cmds/ikey.c`: `ikey read`, `ikey write Dallas HEX`) is the worked example.
-Emulating a key and the Cyfral/Metakom keys are **(planned)** (R6.7, later parts).
+Emulating a key and the Cyfral and Metakom keys work too: `ikey emulate`, and `ikey write` for the TM01x blank (see the manual's [iButton keys](../../manual/ibutton.md)).
 
 ## 3.10a 125 kHz RFID: `/dev/rfid`
 
@@ -349,13 +364,13 @@ Where each radio stands on main, so you know what you can build on today:
 | Radio | State | Device | Tools and libraries |
 |---|---|---|---|
 | **125 kHz RFID** | works: read, write (T5577, EM4305), emulate, clear passwords, read blocks | `/dev/rfid` (3.10a) | `rfid` command; stock `lib/lfrfid` (25 protocols); the RFID launcher app. ASK/biphase protocols read and emulate; FSK and PSK ones are written but not yet read or emulated (T19b) |
-| **iButton** | works: read, write RW1990 | `/dev/ibutton` (3.10) | `ikey` |
-| **Sub-GHz** | receive: RSSI, the demodulated signal, every Unleashed decoder; transmit with the region's limits in QEMU, on the Flipper **(planned)** | `/dev/subghz`, `/dev/subghzraw`, `/dev/subghzpkt` (3.10b) | `subghz` command (package `subghz`); `libsubghz` (`src/lib/subghz`, 70 protocols, decoders and encoders) |
+| **iButton** | works: read, write RW1990 and TM01x, emulate, Cyfral and Metakom | `/dev/ibutton` (3.10) | `ikey` |
+| **Sub-GHz** | receive: RSSI, the demodulated signal, every Unleashed decoder; transmit with the region's limits; real remotes are still being tested on the device | `/dev/subghz`, `/dev/subghzraw`, `/dev/subghzpkt` (3.10b) | `subghz` command (package `subghz`); `libsubghz` (`src/lib/subghz`, 70 protocols, decoders and encoders) |
 | **Infrared** | works: send and receive, stock protocols and remote files | `/dev/ir` (3.9) | `ir` |
-| **NFC** (ST25R3916, 13.56 MHz) | **(planned)**, spec Phase 13–14 (milestone M6) | `/dev/nfc` to come: field control, polling NFC-A/B/F/V, `transceive` straight between the chip's FIFO and your buffer, card emulation with the chip's own anticollision | the stock NFC protocol libraries ported as user-space libraries. Nothing in the code yet |
-| **Bluetooth LE** (CPU2) | **(planned)**, spec Phase 15–16 (milestone M7). The radio core is never started today | a transport task `ble` and a `bled` daemon (GATT serial, battery, HID, pairing with a PIN on the screen), started on demand; `rpcd` for the official phone app | `sbctl` (Storz & Bickel remote) is the first app that is a BLE central: `flipper/apps/sbctl/sbgatt.c` is a small GATT client over `/dev/ble` (scan, connect, find by UUID, read, write, subscribe), host-tested against a scripted controller |
+| **NFC** (ST25R3916, 13.56 MHz) | works: field control, polling NFC-A/B/F/V, `transceive`, card emulation of NFC-A cards (`NFCIOCLISTEN`, the chip answers the anticollision itself) | `/dev/nfc`, interface in [NFC driver interface](../nfc-driver-interface.md) | the stock NFC protocol libraries as user-space libraries (`src/lib/nfc`, `libnfc`); the `nfc` command and app |
+| **Bluetooth LE** (CPU2) | works: ST's full stack on CPU2 (R16.1.0), peripheral and central/GATT client | `/dev/ble` | `ble`, `blekbd` (keyboard), `blescan`/`hbscan` (BLE Devices), `blelog`, `blezarata`; `sbctl` (`flipper/apps/sbctl/sbgatt.c`) is a small GATT client over `/dev/ble` (scan, connect, find by UUID, read, write, subscribe), host-tested against a scripted controller |
 
-What you can do now for the planned radios: write the protocol logic as a host-tested core with
+A good way to write a radio app: write the protocol logic as a host-tested core with
 no I/O (the `sbctl` and `camfind` pattern, chapter 2), so it only needs a thin layer once the
 device exists. Spec sections: NFC 13–14 and 14.1–14.2, BLE 15–16, Sub-GHz 8–9.
 
