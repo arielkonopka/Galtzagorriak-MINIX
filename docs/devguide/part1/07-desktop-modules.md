@@ -4,8 +4,7 @@
 > page, the status line, the FIFO `/var/run/gui` with `tile`, `status`, `notify` and `close`,
 > `guimod`) and the Notifications page fed by `notify_post()` (T23c, section 7.6) are in the
 > code. Still **planned**: the `window` record and reply FIFOs for background modules, the
-> Running page's list (R12.20, park), the C helper in `libapp` (`gm_open`, `gm_tile`) and the
-> Berry binding.
+> Running page's list (R12.20, park), the C helper in `libapp` (`gm_open`, `gm_tile`).
 
 ## 7.1 The model
 
@@ -15,9 +14,9 @@ list and the app menu. Other programs extend it as **modules**:
 - **A module is its own process**, with its own uid and groups. A crash or a garbage-collection
   pause in one module never stalls the desktop or the other modules. Expect at most about four
   modules at once.
-- **Modules may be written in C, Berry or shell.** All of them speak the same text protocol, so
+- **Modules may be written in C or shell.** All of them speak the same text protocol, so
   anything that can write a line can be a module. Modules whose logic has settled move to C
-  (less RAM, no GC pauses); Berry and shell are for new, rarely run or user-written modules.
+  (less RAM); shell is for new, rarely run or user-written modules.
 - **The desktop owns the screen and does navigation itself.** Scrolling a menu or moving focus
   never waits for a module to be scheduled. Modules get events like "item 2 selected", so the
   button-to-pixel budget (L1) does not depend on them.
@@ -100,16 +99,14 @@ int fd = open(DK_PATH, O_WRONLY | O_NONBLOCK);	/* group gui, or root */
 if (fd >= 0 && n > 0) write(fd, rec, n);	/* EAGAIN: the desktop is busy */
 ```
 
-A module with a menu will use the `window` record and its reply FIFO when they come; the same
-in Berry uses the `gui` binding (chapter 8).
+A module with a menu will use the `window` record and its reply FIFO when they come.
 
 ## 7.4 Related rules already in force
 
 - **Structured output** (spec K.1): commands that print records support `-t` (TSV with a header
   line, units in the field names). Modules can then pipe command output into records with
   little code.
-- Objects and pipelines of objects exist only inside one Berry process (`pipe` and `tsv`
-  modules, chapter 8). Between processes everything is text lines.
+- Between processes everything is text lines (object pipes were rejected).
 
 ## 7.5 Window apps (spec K.8)
 

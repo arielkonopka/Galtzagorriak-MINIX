@@ -265,8 +265,10 @@ A hard link (`ln`) to a file of another user needs read and write permission on 
 it `ln` says `Not owner`. Root may link anything. (A link to a file one may not write was a way to
 make a program of its owner write into it under another name.)
 
-**(planned)** A first-boot wizard on the LCD that asks for the root password, hostname, region,
-date, time zone and location (spec Phase 18b). Until then the clock starts from whatever the RTC holds; after the stock firmware that is your **local** time,
+The first start (`/etc/setup`) makes a random root password and shows it once, and sets up the
+encrypted `/home` (see [Rescue and an encrypted /home](encrypted-home.md)). **(planned)** A fuller
+first-boot wizard on the LCD that also asks for hostname, region, date, time zone and location (spec
+Phase 18b). Until then the clock starts from whatever the RTC holds; after the stock firmware that is your **local** time,
 but MINIX reads it as UTC: set it once with `date -u ...Z`.
 
 ## 7. Installing apps and updating the system
@@ -627,10 +629,11 @@ Not yet:
   the spec (`docs/spec/galtzagorriak-spec.md`).
 - A new time zone reaches programs started after the change; open shells keep the old one until
   the next login (section 6).
-- There is no on-screen keyboard yet; for typing use the USB console.
+- The on-screen keyboard exists only where a screen asks for text (for example the `/home` passphrase); for general typing use the USB console.
 - `/home` ends at 4 GB of the card (see section 6).
 - **(planned)** Connecting the official Flipper mobile app over Bluetooth (time sync, device
-  info, files; spec R15.7).
+  info, files; spec R15.7). The Zarata phone link and the [Android companion app](android.md) are
+  a different, working phone connection.
 - **(planned)** Installing MINIX on a second Flipper from a MINIX Flipper over Bluetooth, without a
   PC (spec Phase 21).
 - **(planned)** Wi-Fi devboard support (spec Phase 22, deferred).

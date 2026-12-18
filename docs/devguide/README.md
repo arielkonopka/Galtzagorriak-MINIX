@@ -36,10 +36,9 @@ For advanced users who want to write programs, apps, scripts and background jobs
 6. [Daemons, jobs and background work](part1/06-background.md): what works today, the
    background tiers, timers and alerts (`timed`, `alert`, `libapp`), swap, and how to choose.
 7. [Desktop modules and window apps](part1/07-desktop-modules.md): window apps with `libgm`
-   (spec K.8, in the code), and modules in C, Berry or shell that talk to the desktop over a
+   (spec K.8, in the code), and modules in C or shell that talk to the desktop over a
    TSV line protocol (spec K.2–K.4, **planned**).
-8. [Scripting in Berry](part1/08-berry.md) **(planned, outline)**: the Berry runtime, its
-   bindings and limits (spec Phase 7c).
+8. (Berry scripting was dropped: it does not fit. Scripts are `sh` on the Flipper, or run from a PC.)
 
 ## Part 2: Working on Galtzagorriak MINIX itself
 
@@ -84,7 +83,7 @@ The guide follows the code like the manual does (standing rule "docs follow beha
 [`docs/spec/next-tasks.md`](../spec/next-tasks.md)). A PR that changes an interface described
 here (a device file, a library call, a build target, a rule) updates the chapter, or removes a
 **(planned)** mark when it brings the feature. New chapters arrive as the features they describe
-land: desktop modules with Phase 5 and the desktop, Berry with Phase 7c, timers and alerts with
+land: desktop modules with Phase 5 and the desktop, timers and alerts with
 Phase 7b, user-space drivers with Phase 4b.
 
 ## Set aside for later

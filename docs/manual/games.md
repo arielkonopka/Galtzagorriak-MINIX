@@ -2,7 +2,7 @@
 
 The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
-write nothing.
+write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
 ## Leizea
 
