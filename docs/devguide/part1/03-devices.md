@@ -128,7 +128,22 @@ write(fd, "off\n", 4);
 | Pattern | Runs in | |
 |---|---|---|
 | `blink`, `fast`, `double`, `pulse` + one colour | the LED chip's own program engines | the CPU can sleep (Stop2) meanwhile |
-| `rainbow`, `dual A B`, `dualsoft A B`, `morph A B` | the kernel, stepped up to 25 times a second | wakes the CPU briefly |
+| `rainbow`, `ikurrina`, `dual A B`, `dualsoft A B`, `morph A B` | the kernel, stepped up to 25 times a second | wakes the CPU briefly |
+
+`ikurrina` (`ikurina` is accepted too) takes no colour: it glides through red, green and white,
+the Basque flag (the ikurriña), 1 s each and 0.2 s per glide, like `rainbow`. In the kernel
+(`flipdev.c`) it is the same stepper as the rainbow with a flag bit (`RB_ALT`) that makes it use
+the three-colour table `rb_iku` instead of the six-colour one, so it costs no extra RAM. The
+kernel starts it by itself when the boot splash is up (`rb_iku_start`), and `/etc/rc` ends it
+with `echo off >/dev/led` when the launcher takes over; it is also the charging light's
+`ikurrina` mode and what shows at the goodbye screen of a power off. Extra words after it
+(`ikurrina red`) fail with `EINVAL`, as for `rainbow`. Any three raw bytes, `off` or another pattern
+replaces it.
+
+Three more lines are not patterns but settings: `console C` (a short flash of colour C for each
+USB console transfer), `charge MODE [A [B]]` (the charging light: `off`, `colour A`, `morph A B`,
+`ikurrina` or `rainbow`) and `full off|C` (the colour with power in and a full battery). They are
+described with the colours in the user manual, [Hardware devices](../../manual/devices.md).
 
 Colours are names (`red`, `green`, `blue`, `yellow`, `cyan`, `magenta`, `white`) or `#rrggbb`;
 an unknown pattern or colour fails with `EINVAL`. Three raw bytes or `off` stop a pattern. The
