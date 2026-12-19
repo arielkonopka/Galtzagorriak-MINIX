@@ -1100,7 +1100,7 @@ static void load_lock(void)
 		if (strncmp(line, "Auto lock:", 10) == 0)
 			lock_min = (unsigned char) atoi(line + 10);	/* "never": 0 */
 		else if (strncmp(line, "Lock clock:", 11) == 0)
-			lock_big = strstr(line + 11, "desk") != NULL;
+			lock_big = strstr(line + 11, "small") == NULL;	/* desk clock, watch, custom */
 	fclose(f);
 }
 

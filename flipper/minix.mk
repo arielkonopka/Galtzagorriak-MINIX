@@ -825,6 +825,12 @@ $(MB)/cmd/gui/holiday.o: $(MROOT)/src/lib/holiday/holiday.c $(MROOT)/src/lib/hol
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/holiday -MMD -MP -c $< -o $@
 $(MB)/cmd/gui/holidayui.o: UCFLAGS += -I$(MROOT)/src/lib/holiday
+# the clock skins (the lock screen's layout files): src/lib/skin (tests/skin)
+OBJS_launcher += $(MB)/cmd/gui/skin.o
+$(MB)/cmd/gui/skin.o: $(MROOT)/src/lib/skin/skin.c $(MROOT)/src/lib/skin/skin.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/skin -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/winsrv.o: UCFLAGS += -I$(MROOT)/src/lib/skin
 # the Spectrum app's steps, scale and zoom (issue #157; tests/host spectest)
 OBJS_spectrum += $(MB)/cmd/gui/specmath.o
 # the Sub-GHz jamming canary (spec M.2): Spectrum's /dev/subghz line parser
@@ -1937,13 +1943,13 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.96
+BASE_VER := 7.97
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
 AID_EXAMPLE := rootfs/usr/share/nfc/aid_scan.nfc
 $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
-	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE)
+	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE) rootfs/usr/share/skins/watch
 	python3 -I tools/mkpkg.py -n base -v $(BASE_VER) -o $(PKGDIR) \
 	   --postinst rootfs/base.postinst \
 	   --os $(GZ_RELEASE) \
@@ -1954,6 +1960,7 @@ $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 	   /usr/share/nfc/aid_scan.nfc=$(AID_EXAMPLE)$(COMMA)644 \
 	   /usr/share/zones=rootfs/usr/share/zones$(COMMA)644 \
 	   /usr/share/holidays=rootfs/usr/share/holidays$(COMMA)644 \
+	   /usr/share/skins/watch=rootfs/usr/share/skins/watch$(COMMA)644 \
 	   /usr/share/namedays=rootfs/usr/share/namedays$(COMMA)644 \
 	   $(foreach a,$(ALIASES),/bin/$(word 1,$(subst =, ,$(a)))=$(MB)/bin/$(word 2,$(subst =, ,$(a))))
 .PHONY: base
