@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Xake](#xake) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
@@ -202,6 +202,36 @@ RAM with the frame buffer; the mine is 0.7 KB. Nothing is saved: no files, no fl
 and the level generator are a small library (`src/lib/meatzari`) with host unit tests
 (`flipper/tests/meatzari`: 2100 levels from 300 seeds are checked for solvability, plus the rock,
 mole, key and teleporter rules), and the app (`meatzariui`) only draws and reads the buttons.
+
+## Biltegia
+
+**Biltegia** (Basque for "the warehouse") is a crate-pushing puzzle, in the `Games/` folder. The
+whole warehouse (16 x 6 tiles) is on the screen. Push every **crate** (a box with a cross) onto a
+**spot** (a small diamond on the floor); a crate sitting on a spot is drawn filled in. When the last
+one is home the level is won (**ONDO!**, "well done") and **OK** goes on to the next.
+
+| Button | Does |
+|---|---|
+| arrows | step; walking into a crate pushes it one tile (holding repeats) |
+| OK | take the last move back; hold it to rewind; a tap with nothing left to take back plays the level again |
+| Back | leave the game |
+
+You can only **push**, never pull, and only one crate at a time: a crate cannot go into a wall,
+the edge or another crate. So a crate shoved into a corner is lost: take the moves back with OK.
+The title bar shows the level, crates home out of all crates (`1/3`) and your moves (`m25`); the bottom
+line says what just happened. Example: a crate with a wall right behind it on the spot's row can only
+be pushed along the wall, so push it from the other side first.
+
+Levels are made when you start: each game gets a new seed. A level is built from the finished picture
+(every crate on its spot) by playing real pushes backwards from random places, so **every level can be
+solved** by construction. Level 1 has one crate and each level adds more, up to seven, with more
+walls. There is no score and nothing is saved.
+
+Biltegia is about 3.7 KB of program on the card (loaded into RAM only while it runs) and 2.8 KB of RAM
+with the frame buffer; the warehouse and the undo list are 0.4 KB. No files, no flash writes. The rules
+and the level generator are a small library (`src/lib/biltegia`) with host unit tests
+(`flipper/tests/biltegia`: 3000 levels from 300 seeds are checked for soundness and the first 500 are
+solved by a search), and the app (`biltegiaui`) only draws and reads the buttons.
 
 ## Xake
 
