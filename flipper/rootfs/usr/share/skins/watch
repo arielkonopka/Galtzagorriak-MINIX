@@ -1,0 +1,17 @@
+# Clock skin "watch": an 80s digital watch (Settings > Auto off > Lock clock:
+# watch).  Draws between the title bar (y 0-6) and the hint line (y 58).
+# Copy it to /etc/flipper/skin, edit it and choose Lock clock: custom.
+# Commands: time, text, itext, days, hline, vline, box, fill, circle, pie
+# (see the manual, Launcher > Clock skins).  In a text: %H %M %d %m %y the
+# time and date, %a %b weekday and month name, %1 %2 the clock's two lines,
+# %h today's holiday.
+box 3 8 124 54
+days 29 11
+hline 5 122 18
+time 24 20
+hline 5 122 45
+text c 47 %1
+circle 11 24 1
+circle 11 34 2
+pie 109 23 1
+pie 109 33 2
