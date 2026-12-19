@@ -16,6 +16,8 @@
 #ifndef SBGATT_H
 #define SBGATT_H
 
+#include "bleio.h"
+
 #define SBG_NOCONN	0xFFFFu
 #define SBG_CANCEL	(-2)		/* cancelfd has something to read */
 #define SBG_FAIL	(-1)
@@ -31,7 +33,7 @@ struct sbg_dev {
 };
 
 struct sbg {
-	int fd;				/* /dev/ble */
+	struct bleio io;		/* /dev/ble, or bleown (bleio.h) */
 	int cancelfd;			/* or -1 */
 	unsigned short conn;		/* connection handle, SBG_NOCONN */
 	/* what a procedure collects */
@@ -46,7 +48,13 @@ struct sbg {
 	unsigned char pk[100];		/* the last event */
 };
 
-void sbg_init(struct sbg *g, int fd, int cancelfd);
+void sbg_init(struct sbg *g, int fd, int cancelfd);	/* a /dev/ble opened */
+/* Join bleown (several programs can use Bluetooth at once; bleio.h) or,
+ * without it, open /dev/ble.  role: BLEIO_CENTRAL or BLEIO_PERIPH.  0, or
+ * SBG_FAIL (no stack).  Waits for a stack that is starting. */
+int sbg_open(struct sbg *g, int role, int cancelfd);
+int sbg_isopen(const struct sbg *g);
+void sbg_close(struct sbg *g);
 
 /* One HCI/ACI command; its status (0 fine), or SBG_FAIL, SBG_CANCEL.  The
  * parameters after the status of a command complete go to rsp. */

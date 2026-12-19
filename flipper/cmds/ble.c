@@ -61,11 +61,12 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "bleio.h"
 #include <minix/hid.h>
 
 #define NAME_MAX_BLE	26
 #define ADV_MS		1000		/* the default advertising interval */
-static int fd;
+static struct bleio io;			/* /dev/ble, or bleown's FIFOs (bleio.h) */
 static int hidmode;			/* hid=yes: the leash's blehid types too */
 static int leashmode;			/* leash=yes: the phone leash */
 static int noadv;			/* up(): the roles only, no advertising */
@@ -94,9 +95,9 @@ static int cmd(unsigned op, const unsigned char *par, int n,
 	pk[0] = 0x01; pk[1] = (unsigned char) op;
 	pk[2] = (unsigned char) (op >> 8); pk[3] = (unsigned char) n;
 	if (n > 0) memcpy(pk + 4, par, n);
-	if (write(fd, pk, 4 + n) != 4 + n) return -1;
+	if (bleio_write(&io, pk, 4 + n) != 4 + n) return -1;
 	for (t = 0; t < 50; t++) {
-		if ((r = read(fd, pk, sizeof pk)) < 3) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) < 3) {
 			if (r < 0 && errno != EAGAIN) return -1;
 			nap(20);
 			continue;
@@ -219,7 +220,7 @@ static int scan(int secs)
 
 	if (step("scan (run \"ble up\" first)", 0xFC97, go, 6) < 0) return 1;
 	while (time((time_t *) 0) < end) {
-		if ((r = read(fd, pk, sizeof pk)) < 3) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) < 3) {
 			if (r < 0 && errno != EAGAIN) break;
 			nap(20);
 			continue;
@@ -239,7 +240,7 @@ static int event(unsigned char *pk, int max, int ms)
 	int r;
 
 	for (;;) {
-		if ((r = read(fd, pk, max)) >= 3) return r;
+		if ((r = bleio_read(&io, pk, max)) >= 3) return r;
 		if (r < 0 && errno != EAGAIN) return 0;
 		if (ms <= 0) return 0;
 		nap(20);
@@ -391,14 +392,12 @@ static int openble(void)
 {
 	int t;
 
-	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) {
-			say(errno == ENXIO ? "no BLE stack on CPU2 (see radio)"
-			  : errno == EAGAIN ? "CPU2 did not start"
-			  : "cannot open /dev/ble");
-			return 1;
-		}
-		nap(50);
+	(void) t;
+	if (bleio_open(&io, BLEIO_CENTRAL) < 0) {
+		say(errno == ENXIO ? "no BLE stack on CPU2 (see radio)"
+		  : errno == EAGAIN ? "CPU2 did not start"
+		  : "cannot open /dev/ble");
+		return 1;
 	}
 	return 0;
 }
