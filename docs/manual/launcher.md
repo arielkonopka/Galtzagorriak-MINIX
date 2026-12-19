@@ -115,7 +115,7 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | Auto off | Auto off | never, 10 min ... 4 h: power off after so long without a key (kept now; acting on it waits for the shutdown work, (planned)) |
 | | Auto lock | never, 1 min ... 30 min: the launcher locks after so long without a key. The screen shows `LOCKED`, the time and, on a holiday, its name (see *Holidays* below); there is no unlock hint on the lock screen. Press Back, OK, Back in a row (a wrong key starts again; stock uses Back three times). It counts from your last key on the launcher, and from the moment a program you started ends. Only the launcher locks: a program that is running keeps its keys |
 | | Lock by hand | Works with Auto lock `never` too. On the APPS page (the top level, not inside a folder) press **Back, OK, Back** one after another, each within 1.5 s of the last: the keys lock at once. The first Back does nothing there, and the OK of the gesture starts no program; if the third key does not come, press OK again to start the program. Or open SETTINGS and choose **Lock keys** (last row). Unlock as above (Back, OK, Back). Only the launcher locks, as with Auto lock |
-| | Lock clock | `small`: the lock screen shows `LOCKED` and the time in the small font. `desk clock`: Ordua's Desk clock is the lock screen (the time in segment digits, the next alarm, and on a holiday its name on the hint line); no key reaches Ordua while it is locked. Without the `alarm` package the launcher shows the time in segment digits itself |
+| | Lock clock | `small`: the lock screen shows `LOCKED` and the time in the small font. `desk clock`: Ordua's Desk clock is the lock screen (the time in segment digits, the next alarm, and on a holiday its name on the hint line); no key reaches Ordua while it is locked. Without the `alarm` package the launcher shows the time in segment digits itself. `watch` and `custom` are the desk clock drawn from a skin: an 80s digital watch, or a layout file of your own (see *Clock skins* below). A file that says `Lock clock: desk clock` keeps working as before |
 | | Lock info | What Ordua's desk clock (the lock screen) shows under the time: `alarm` (the next alarm and its label, as before), `date` (for example `Thu 17 Dec 2026`) or `holiday` (today's holiday or name day, bigger than the hint line; empty on a day without one). A file without this line means `alarm` |
 | | Lock dots | `on`: on the desk clock, two 4-pixel circles left of the time (upper: alarms, lower: reminders; filled when at least one is armed, an outline when none is) and two 5-pixel pies right of it showing how long is left to the next alarm (upper) and to the next reminder (lower). A pie is 5 pixels wide and reads like a clock face of 12 hours, filled clockwise from the top in half-hour steps (rounded to the nearest): 6 h left is exactly the right half, 7 h a bit more. With more than 12 h left it is the second lap: only the outer ring is drawn, filled for the time beyond 12 h, so 24 h or more is a full empty ring. Nothing due: no pie. `off`: no circles and no pies. A file without this line means `on` |
 | | Charge LED | what the LED shows while the battery charges: `off` (nothing, as before), `colour` (Colour 1, steady), `morph` (a slow glide from Colour 1 to Colour 2 and back, 5 s each way), `ikurrina` (red, green and white, as at the start) or `rainbow`. It starts within about 2 s of the charger starting and goes when the cable comes out. An alert that uses the LED (an alarm, a reminder) has it while it rings, and the charging light comes back after it |
@@ -482,6 +482,29 @@ record it gets from a window app (`gui< ...`) and every event it sends (`gui> ..
 console. It is off when the line is missing, and the settings page keeps it as it is.
 
 Writing a window app: the [Development Guide, chapter 7](../devguide/part1/07-desktop-modules.md).
+
+## Clock skins
+
+The desk clock (Ordua's Desk clock, and so the lock screen when `Lock clock` is not `small`) is drawn by the desktop. With `Lock clock: watch` it takes its layout from the file `/usr/share/skins/watch`, an 80s digital watch: a frame, the seven days of the week with today inverted, the time in segment digits, and under it the line that `Lock info` chooses (the next alarm, the date or today's holiday). `Lock dots` still decides whether the circles and pies of the alarms and reminders are drawn. With `Lock clock: custom` the layout is read from `/etc/flipper/skin`, a file of your own; copy the shipped one as the start (`cp /usr/share/skins/watch /etc/flipper/skin`, then `mined /etc/flipper/skin`, as root). The base package puts `/usr/share/skins/watch` back at every update, and never touches `/etc/flipper/skin`. If the chosen file is missing or has no command that works, the clock is drawn as before, so a mistake cannot leave a blank screen. The file is read once a minute, when the clock is redrawn; it takes no RAM between two draws (a file longer than 1 KB is cut there, a line longer than 95 characters is skipped).
+
+The screen is 128 x 64 pixels, `x` from the left and `y` from the top. The title bar is `y` 0 to 6 and the hint line starts at 56: draw in between. One command a line, numbers in decimal, `#` starts a comment, a line that is not understood is skipped:
+
+| Command | What it draws |
+|---|---|
+| `time X Y` | the time, `HH:MM`, in segment digits 16 x 24 each (80 pixels wide) with its top left corner at `X`, `Y` |
+| `text X Y STR` | `STR` in the small 4 x 6 font; write `c` instead of `X` to centre it. `itext` is the same in light on dark |
+| `days X Y` | `SU MO TU WE TH FR SA`, 10 pixels apart (68 wide), today inverted |
+| `hline X0 X1 Y`, `vline X Y0 Y1` | a line |
+| `box X0 Y0 X1 Y1`, `fill X0 Y0 X1 Y1` | an outline, a filled rectangle |
+| `circle X Y N` | the 4-pixel circle of the alarms (`N` 1) or the reminders (`N` 2): filled when one is armed, an outline when none is |
+| `pie X Y N` | the 5-pixel pie of the time left to the next alarm (`N` 1) or reminder (`N` 2), as above |
+
+In `STR`: `%H` and `%M` the hour and minute, `%d` the day, `%m` the month (two digits each), `%y` the year, `%a` the weekday (`THU`), `%b` the month (`DEC`), `%1` and `%2` the two lines of the desk clock (the first is what `Lock info` chooses; the second is the alarm's label with `Lock info: alarm`), `%h` today's holiday or name day, `%%` a percent sign. The font has ASCII only. `circle` and `pie` are not drawn when `Lock dots` is `off`. For example, a plain clock with the date under it:
+
+```
+time 24 14
+text c 44 %a %d %b %y
+```
 
 ## Holidays on the lock screen
 

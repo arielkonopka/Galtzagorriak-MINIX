@@ -51,6 +51,7 @@ run-chaos:
 # The lock screen's holidays (#493): Easter offsets, fixed days, the file.
 run-holiday:
 	$(MAKE) -C $(MROOT)/flipper/tests/holiday test
+	$(MAKE) -C $(MROOT)/flipper/tests/skin test
 
 run-kbd:
 	$(MAKE) -C $(MROOT)/flipper/tests/kbd test

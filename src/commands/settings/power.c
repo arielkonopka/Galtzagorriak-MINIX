@@ -28,8 +28,9 @@ const struct srow power_rows[] = {
 	{ "Auto lock", S_ENUM, 0, 0, 4, 1, "",
 	  "never|1 min|5 min|10 min|30 min" },
 	/* the locked screen: the time in the small font, or Ordua's desk
-	 * clock (the user's wish, 2026-11-27) */
-	{ "Lock clock", S_ENUM, 0, 0, 1, 1, "", "small|desk clock" },
+	 * clock (the user's wish, 2026-11-27); watch and custom are the desk
+	 * clock drawn from a skin file (the 80s watch, /etc/flipper/skin) */
+	{ "Lock clock", S_ENUM, 0, 0, 3, 1, "", "small|desk clock|watch|custom" },
 	/* the desk clock's two lines under the time: the next alarm, today's
 	 * date, or today's holiday (read by Ordua, `alarm -c`); two 4 px circles
 	 * left of the time: alarms and reminders armed (filled) or not

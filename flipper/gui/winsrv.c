@@ -44,6 +44,7 @@
 #include <time.h>
 #include <unistd.h>
 #include "gui.h"
+#include "skin.h"
 #include "winrec.h"
 #include "winsrv.h"
 
@@ -914,6 +915,44 @@ static void center_n(int y, const char *t)
 	text_n((GUI_W - n * 4) / 2, y, t, n, 0);
 }
 
+/* The clock skin chosen by "Lock clock:" of power.conf ("watch": the shipped
+ * /usr/share/skins/watch, "custom": /etc/flipper/skin): drawn in place of the
+ * standard layout, 1 when it was.  A missing or empty file falls back to the
+ * standard layout.  Read once a minute with the redraw; nothing is kept. */
+static const struct skin_ops skin_ops = { gui_hline, gui_vline, gui_fill,
+	gui_frame, gui_text, gui_text_seg, circle, pie5 };
+
+static int clock_skin(struct tm *tm, const char *l1, const char *l2,
+		      struct skin_data *sd)
+{
+	char b[160], *p;
+	const char *path = NULL;
+	int fd, n = 0;
+
+	if ((fd = open("/etc/flipper/power.conf", O_RDONLY)) >= 0) {
+		n = (int) read(fd, b, sizeof b - 1);
+		close(fd);
+	}
+	if (n <= 0) return 0;
+	b[n] = 0;
+	if ((p = strstr(b, "Lock clock: ")) != NULL) {
+		p += 12;
+		path = strncmp(p, "watch", 5) == 0 ? "/usr/share/skins/watch"
+			: strncmp(p, "custom", 6) == 0 ? "/etc/flipper/skin" : NULL;
+	}
+	if (path == NULL) return 0;
+	sd->hour = tm->tm_hour;
+	sd->min = tm->tm_min;
+	sd->wday = tm->tm_wday;
+	sd->mday = tm->tm_mday;
+	sd->mon = tm->tm_mon;
+	sd->year = tm->tm_year + 1900;
+	sd->l1 = l1;
+	sd->l2 = l2;
+	sd->hol = holiday_today();
+	return skin_draw(path, sd, &skin_ops) > 0;
+}
+
 static const unsigned char hourglass[5] = { 0xF8, 0x50, 0x20, 0x50, 0xF8 };
 
 static void title(struct ses *s, struct wr_win *w)
@@ -1132,8 +1171,32 @@ static void draw(struct ses *s)
 	case WK_CLOCK: {
 		time_t now = time((time_t *) NULL);
 		struct tm *tm = localtime(&now);
+		struct skin_data sd;
 		char t[6];
+		const char *l1 = "", *l2 = "";
 
+		/* Ordua's lines: "\1" and a digit in front of the first one
+		 * ask for two 4 px circles left of the time (bit 0 alarms,
+		 * bit 1 reminders armed: filled, else an outline) and two 5 px
+		 * pies right of it (the next alarm, the next reminder); a line that
+		 * is just "\2" is today's holiday (the desktop knows it, Ordua
+		 * has no stdio to read the file). */
+		memset(&sd, 0, sizeof sd);
+		for (i = 0, y = 0; i < w->nrows && y < 2; i++)
+			if (w->row[i].kind == RK_LINE) {
+				const char *l = wr_label(w, i);
+
+				if (*l == '\1') {
+					sd.dots = 1 + l[1] - '0';
+					sd.pie[0] = l[2];
+					sd.pie[1] = l[3];
+					l += 4;
+				}
+				if (*l == '\2') l = holiday_today();
+				if (y++ == 0) l1 = l;
+				else l2 = l;
+			}
+		if (clock_skin(tm, l1, l2, &sd)) break;
 		t[0] = (char) ('0' + tm->tm_hour / 10);
 		t[1] = (char) ('0' + tm->tm_hour % 10);
 		t[2] = ':';
@@ -1142,28 +1205,16 @@ static void draw(struct ses *s)
 		t[5] = 0;
 		gui_text_seg(24, 10, t);	/* 16x24 segments: the same
 						 * 80x24 as the 4x6 font x4 */
-		/* Ordua's lines: "\1" and a digit in front of the first one
-		 * ask for two 4 px circles left of the time (bit 0 alarms,
-		 * bit 1 reminders armed: filled, else an outline) and two 5 px
-		 * pies right of it (the next alarm, the next reminder); a line that
-		 * is just "\2" is today's holiday (the desktop knows it, Ordua
-		 * has no stdio to read the file). */
-		for (i = 0, y = 38; i < w->nrows && y < 52; i++)
-			if (w->row[i].kind == RK_LINE) {
-				const char *l = wr_label(w, i);
+		if (sd.dots) {
+			int c;
 
-				if (*l == '\1') {
-					int bits = l[1] - '0', c;
-
-					for (c = 0; c < 2; c++) {
-						circle(17, c ? 26 : 15, bits >> c & 1);
-						pie5(107, c ? 25 : 14, l[2 + c]);
-					}
-					l += 4;
-				}
-				center_n(y, *l == '\2' ? holiday_today() : l);
-				y += 7;
+			for (c = 0; c < 2; c++) {
+				circle(17, c ? 26 : 15, (sd.dots - 1) >> c & 1);
+				pie5(107, c ? 25 : 14, sd.pie[c]);
 			}
+		}
+		center_n(38, l1);
+		center_n(45, l2);
 		break;
 	}
 	}
