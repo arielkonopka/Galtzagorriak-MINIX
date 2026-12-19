@@ -37,7 +37,6 @@
 #endif
 
 #define DIR_	"/home/flipper/ble"
-#define FIFO	"/tmp/blehid"
 #define BUF	512
 #define FLUSH_MS 5000
 #define EV_GAPEND 0x0407
@@ -70,21 +69,10 @@ static void flush(void)
 
 static int openble(void)
 {
-	int t, fd, w;
-
-	if ((w = open(FIFO, O_WRONLY | O_NONBLOCK)) >= 0) {	/* one reader */
-		close(w);
-		say("blehid runs: end it first", 0);
+	if (sbg_open(&g, BLEIO_CENTRAL, -1) < 0) {
+		say("no Bluetooth stack: Settings > Bluetooth on", 0);
 		return -1;
 	}
-	for (t = 0; (fd = open("/dev/ble", O_RDWR | O_NONBLOCK)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) {
-			say("no Bluetooth stack: Settings > Bluetooth on", 0);
-			return -1;
-		}
-		(void) poll((struct pollfd *) 0, 0, 50);
-	}
-	sbg_init(&g, fd, -1);
 	return 0;
 }
 
@@ -146,7 +134,7 @@ int main(int argc, char **argv)
 	for (;;) {
 		ms = now_ms() - start;
 		if (secs > 0 && ms >= secs * 1000) break;
-		r = (int) read(g.fd, pk, sizeof pk);
+		r = bleio_read(&g.io, pk, (int) sizeof pk);
 		if (r < 3) {
 			if (r < 0 && errno != EAGAIN && errno != EINTR) break;
 			(void) poll((struct pollfd *) 0, 0, 20);

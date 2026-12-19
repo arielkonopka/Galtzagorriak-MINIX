@@ -460,7 +460,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -513,7 +513,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod blezarata
+SUIDPROGS := passwd su guimod blezarata bleown
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -678,6 +678,8 @@ CHMEM_ble  := 4096	# T30b: two 84 B packets, a 48 B command, no stdio
 CHMEM_blelog := 3072	# the survey logger: a 512 B buffer, a 130 B link, 100 B events, no stdio
 CHMEM_blekbd := 4096	# #642: 100 B events, a 256 B layout, no stdio
 CHMEM_blezarata := 4096	# Zarata's Bluetooth side: 100 B packets, a 140 B link buffer, no stdio
+CHMEM_bleown := 2048	# the one reader of /dev/ble: 100 B events, 96 B requests, 4 clients, the routing
+			# state (about 70 B) and a 64 B piece of the bonds, no stdio
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
@@ -734,6 +736,23 @@ $(MB)/hid/hid.o: $(HID_DIR)/hid.c $(HID_DIR)/libhid.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 OBJS_m2test = $(MB)/cmd/m2test.o $(MB)/hid/hid.o $(MB)/ibkey/ibkey.o
+# bleio (the way to /dev/ble through bleown, src/lib/bleio) and bleown (the one
+# reader of /dev/ble, with its routing src/lib/bleown, host-tested): several
+# Bluetooth programs at once.  Every program that talks to the stack links bleio.
+BLEIO_DIR  := $(MROOT)/src/lib/bleio
+BLEOWN_DIR := $(MROOT)/src/lib/bleown
+$(MB)/bleio/bleio.o: $(BLEIO_DIR)/bleio.c $(BLEIO_DIR)/bleio.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/bleio/bleio.win.o: $(BLEIO_DIR)/bleio.c $(BLEIO_DIR)/bleio.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+$(MB)/bleown/bleown.o: $(BLEOWN_DIR)/bleown.c $(BLEOWN_DIR)/bleown.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/bleown.o: CFLAGS_EXTRA = -I$(BLEIO_DIR) -I$(BLEOWN_DIR)
+$(MB)/cmd/port/ble.o: CFLAGS_EXTRA = -I$(BLEIO_DIR)
+
 # blekbd (#642): a BLE keyboard as the Flipper's keyboard.  The boot report
 # decoder (src/lib/kbd, host-tested), libhid's layouts and sbctl's central
 # and GATT client (apps/sbctl/sbgatt.c, sbproto.c for its scan's names).
@@ -743,11 +762,11 @@ $(MB)/kbd/bootkbd.o: $(KBD_DIR)/bootkbd.c $(KBD_DIR)/bootkbd.h
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 $(MB)/cmd/port/kbd/%.o: apps/sbctl/%.c apps/sbctl/sbgatt.h apps/sbctl/sbproto.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 $(MB)/cmd/port/blekbd.o: cmds/blekbd.c $(KBD_DIR)/bootkbd.h apps/sbctl/sbgatt.h \
 		$(HID_DIR)/libhid.h $(MROOT)/include/minix/fg.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -I$(KBD_DIR) -I$(HID_DIR) -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) -I$(KBD_DIR) -I$(HID_DIR) -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 
 # blelog: the BLE survey logger.  The log format (src/lib/blelog, host-tested)
 # and sbctl's /dev/ble client (the objects blekbd builds).
@@ -757,7 +776,7 @@ $(MB)/blelog/blelog.o: $(BLELOG_DIR)/blelog.c $(BLELOG_DIR)/blelog.h
 	@$(CC) $(UCFLAGS) -I$(BLELOG_DIR) -MMD -MP -c $< -o $@
 $(MB)/cmd/port/blelog.o: cmds/blelog.c $(BLELOG_DIR)/blelog.h apps/sbctl/sbgatt.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -I$(BLELOG_DIR) -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) -I$(BLELOG_DIR) -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 
 # spinfifo (#331): processes spinning on EAGAIN, for m2test's L1 check.
 OBJS_spinfifo = $(MB)/cmd/spinfifo.o
@@ -795,6 +814,11 @@ OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o) $(MB)/cmd/sh/test.o
 OBJS_mined = $(MINED_SRC:%=$(MB)/cmd/mined/%.o)
 OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
+# the Bluetooth programs: bleio (the way to /dev/ble), bleown's routing, above
+OBJS_bleown += $(MB)/bleown/bleown.o
+OBJS_ble += $(MB)/bleio/bleio.o
+OBJS_blehid += $(MB)/bleio/bleio.o
+OBJS_blezarata += $(MB)/bleio/bleio.o
 # cardlog (#558): one line into /var/log/messages, linked where it logs.
 # An explicit rule: a pattern one also matched cardlog.d.o, and make's
 # built-in "%: %.o" then linked an ELF over the included cardlog.d.
@@ -802,18 +826,19 @@ CARDLOG_DIR := $(MROOT)/src/lib/cardlog
 $(MB)/cardlog/cardlog.o: $(CARDLOG_DIR)/cardlog.c $(CARDLOG_DIR)/cardlog.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
-$(MB)/cmd/port/logger.o $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
+$(MB)/cmd/port/logger.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
+$(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR) -I$(BLEIO_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
 # blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
-$(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata
+$(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata -I$(BLEIO_DIR)
 $(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
 OBJS_blezarata += $(MB)/zarata/zaratagatt.o	# the records' framing (zg_rec_next)
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
-OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o \
+OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o $(MB)/bleio/bleio.o \
 	       $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# #642
-OBJS_blelog += $(MB)/blelog/blelog.o $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# the survey logger, above
+OBJS_blelog += $(MB)/bleio/bleio.o $(MB)/blelog/blelog.o $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# the survey logger, above
 OBJS_owtemp += $(MB)/ibkey/ibkey.o	# ibd_crc8 (libibkey), above
 $(foreach c,$(ZMODEM),$(eval OBJS_$(c) = $(MB)/cmd/zmodem/$(c).o))
 $(foreach c,$(GUIAPPS),$(eval OBJS_$(c) = $(MB)/cmd/gui/$(c).o $(GUI_LINK)))
@@ -1628,9 +1653,9 @@ WINAPPS	+= sbctl
 $(MB)/cmd/win/sbctl/%.o: apps/sbctl/%.c apps/sbctl/sbproto.h apps/sbctl/sbgatt.h \
 		$(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 OBJS_sbctl = $(MB)/cmd/win/sbctl/sbapp.o $(MB)/cmd/win/sbctl/sbproto.o \
-		$(MB)/cmd/win/sbctl/sbgatt.o $(GM_WIN_O)
+		$(MB)/cmd/win/sbctl/sbgatt.o $(MB)/bleio/bleio.win.o $(GM_WIN_O)
 CHMEM_sbctl := 3584	# K.8 (<= 4.5 KB open): the state (about 0.3 KB), the
 			# handles (54 B), the devices (48 B), the event buffer
 			# (100 B) and the stack of a register read (about
@@ -1644,16 +1669,16 @@ WINAPPS	+= hbscan
 $(MB)/cmd/win/hbscan/%.o: apps/hbscan/%.c apps/hbscan/hbgatt.h apps/sbctl/sbgatt.h \
 		$(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(WIN_CFLAGS) -Iapps/hbscan -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(WIN_CFLAGS) -Iapps/hbscan -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 $(MB)/cmd/win/hbscan/sbgatt.o: apps/sbctl/sbgatt.c apps/sbctl/sbgatt.h apps/sbctl/sbproto.h \
 		$(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
-	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
+	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -I$(BLEIO_DIR) -MMD -MP -c $< -o $@
 $(MB)/cmd/win/hbscan/sbproto.o: apps/sbctl/sbproto.c apps/sbctl/sbproto.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(WIN_CFLAGS) -Iapps/sbctl -MMD -MP -c $< -o $@
 OBJS_hbscan = $(MB)/cmd/win/hbscan/hbapp.o $(MB)/cmd/win/hbscan/hbgatt.o \
-		$(MB)/cmd/win/hbscan/sbgatt.o $(MB)/cmd/win/hbscan/sbproto.o $(GM_WIN_O)
+		$(MB)/cmd/win/hbscan/sbgatt.o $(MB)/cmd/win/hbscan/sbproto.o $(MB)/bleio/bleio.win.o $(GM_WIN_O)
 CHMEM_hbscan := 4096	# K.8 (<= 4.5 KB open): the screen lines (26 x 30 B), the
 			# discovery tables (about 0.5 KB), the devices (8 x 23 B),
 			# the event buffer (100 B), a read (20 B).  Not measured yet
@@ -1937,7 +1962,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.96
+BASE_VER := 7.97
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

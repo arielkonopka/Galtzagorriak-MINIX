@@ -389,23 +389,12 @@ static void redraw(void)
 /*===========================================================================*
  *				The radio				     *
  *===========================================================================*/
-static int openble(void)
-{
-	int t, fd;
-
-	for (t = 0; (fd = open("/dev/ble", O_RDWR | O_NONBLOCK)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) return -1;
-		(void) poll((struct pollfd *) 0, 0, 50);
-	}
-	return fd;
-}
-
 static void do_scan(void)
 {
-	int fd, n;
+	int n;
 
-	if (g.fd < 0 && (fd = openble()) >= 0) sbg_init(&g, fd, GM_EVFD);
-	if (g.fd < 0) {
+	if (!sbg_isopen(&g)) (void) sbg_open(&g, BLEIO_CENTRAL, GM_EVFD);
+	if (!sbg_isopen(&g)) {
 		note = "No Bluetooth stack";
 		return;
 	}
@@ -582,7 +571,6 @@ int main(int argc, char **argv)
 
 	(void) argv;
 	sbg_init(&g, -1, GM_EVFD);
-	g.fd = -1;
 	sb_init(&st, SB_UNKNOWN);
 	if (argc != 1 || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, "sbctl: start it from the launcher\n", 34);

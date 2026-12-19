@@ -33,8 +33,29 @@
 void sbg_init(struct sbg *g, int fd, int cancelfd)
 {
 	memset(g, 0, sizeof *g);
-	g->fd = fd;
+	bleio_direct(&g->io, fd);
 	g->cancelfd = cancelfd;
+	g->conn = SBG_NOCONN;
+}
+
+int sbg_open(struct sbg *g, int role, int cancelfd)
+{
+	struct bleio io;
+
+	if (bleio_open(&io, role) < 0) return SBG_FAIL;
+	sbg_init(g, -1, cancelfd);
+	g->io = io;
+	return 0;
+}
+
+int sbg_isopen(const struct sbg *g)
+{
+	return g->io.rfd >= 0;
+}
+
+void sbg_close(struct sbg *g)
+{
+	bleio_close(&g->io);
 	g->conn = SBG_NOCONN;
 }
 
@@ -54,7 +75,7 @@ static int event(struct sbg *g, int ms)
 	int r;
 
 	for (;;) {
-		r = (int) read(g->fd, g->pk, sizeof g->pk);
+		r = bleio_read(&g->io, g->pk, (int) sizeof g->pk);
 		if (r >= 3) {
 			g->evn = (short) r;
 			return r;
@@ -116,7 +137,7 @@ int sbg_cmd(struct sbg *g, unsigned op, const unsigned char *par, int n,
 	pk[2] = (unsigned char) (op >> 8);
 	pk[3] = (unsigned char) n;
 	if (n > 0) memcpy(pk + 4, par, n);
-	if (write(g->fd, pk, 4 + n) != 4 + n) return SBG_FAIL;
+	if (bleio_write(&g->io, pk, 4 + n) != 4 + n) return SBG_FAIL;
 	for (t = 0; t < 40; t++) {
 		if ((r = event(g, 500)) <= 0) return r == 0 ? SBG_FAIL : r;
 		if (g->pk[1] == 0x0E && r >= 7

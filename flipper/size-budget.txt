@@ -120,4 +120,5 @@ gzupdate  18944
 # 2026-12-17 (Zarata's phone link: the readers' commands, files from the phone, the clock; and the link's heartbeat): 862208 -> 864256 (local gcc 14 total 863400, CI about 0.4 KB more).
 # 2026-12-17 (#493 lock info and dots): winsrv circles, alarm lines, settings rows: +1 KB; 864256 -> 865280.
 # 2026-12-17 (blelog, the BLE survey logger): about 3.3 KB (command, BLS1 writer, sbgatt linked in): 865280 -> 869376.
-total      869376
+# 2026-12-19 (two Bluetooth programs at once: bleown 4.7 KB, bleio linked into blehid, blekbd, blelog, ble, blezarata, sbctl and hbscan, blekbd -r): local gcc 13 total 876944; 869376 -> 877568.
+total      877568

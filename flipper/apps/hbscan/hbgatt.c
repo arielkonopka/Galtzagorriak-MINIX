@@ -33,7 +33,7 @@ static int ev(struct sbg *g, int ms)
 	int r;
 
 	for (;;) {
-		r = (int) read(g->fd, g->pk, sizeof g->pk);
+		r = bleio_read(&g->io, g->pk, (int) sizeof g->pk);
 		if (r >= 3) {
 			g->evn = (short) r;
 			return r;

@@ -40,6 +40,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "bleio.h"
 #include "zaratagatt.h"
 
 #define KFIFO	"/tmp/blezarata"
@@ -51,7 +52,7 @@
 #define SHOWMAX	(3 + ZG_CHUNK)		/* the longest SHOW value taken */
 #define STACKMTU 156			/* the kernel starts the stack with it */
 
-static int fd;				/* /dev/ble */
+static struct bleio io;			/* /dev/ble, or bleown's FIFOs */
 static int kfd = -1, upfd = -1, dnfd = -1;
 static unsigned short svc, hstream, hcontrol, hshow;
 static unsigned short shsvc, shout, shin;	/* the shell's service; 0: none */
@@ -209,9 +210,9 @@ static int cmd(unsigned op, const unsigned char *par, int n,
 	pk[0] = 0x01; pk[1] = (unsigned char) op;
 	pk[2] = (unsigned char) (op >> 8); pk[3] = (unsigned char) n;
 	if (n > 0) memcpy(pk + 4, par, (size_t) n);
-	if (write(fd, pk, (size_t) (4 + n)) != 4 + n) return -1;
+	if (bleio_write(&io, pk, 4 + n) != 4 + n) return -1;
 	for (t = 0; t < 50; t++) {
-		if ((r = read(fd, pk, sizeof pk)) < 3) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) < 3) {
 			if (r < 0 && errno != EAGAIN) return -1;
 			nap(20);
 			continue;
@@ -246,7 +247,7 @@ static void drain(void)
 	int i, q;
 
 	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
-		if (read(fd, p, sizeof p) >= 0) {
+		if (bleio_read(&io, p, (int) sizeof p) >= 0) {
 			q = 0;
 			continue;
 		}
@@ -486,7 +487,7 @@ static void quit(void)
 		if (cmd(0xFC93, p, 3, (unsigned char *) 0, 0) == 0)
 			/* its end, so it is not left to the next user */
 			for (t = 0; t < 50; t++) {
-				if ((r = (int) read(fd, e, sizeof e)) >= 3
+				if ((r = bleio_read(&io, e, (int) sizeof e)) >= 3
 				    && e[1] == 0x05) break;
 				if (r < 0) nap(20);
 			}
@@ -594,16 +595,13 @@ int main(int argc, char **argv)
 		}
 	}
 	for (i = 0; i < 2; i++) {
-		for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
-			if (errno != EAGAIN || t == 60) {
-				say("cannot open /dev/ble", (const char *) 0);
-				goto fail;
-			}
-			nap(50);
+		if (bleio_open(&io, BLEIO_PERIPH) < 0) {
+			say("cannot open /dev/ble", (const char *) 0);
+			goto fail;
 		}
 		drain();
 		if (stack_set_up()) break;
-		close(fd);
+		bleio_close(&io);
 		if (i == 1) {
 			say("the stack is not set up", (const char *) 0);
 			goto fail;
@@ -622,7 +620,7 @@ int main(int argc, char **argv)
 	say("advertising", (const char *) 0);
 	for (;;) {
 		t = 0;
-		if ((r = (int) read(fd, pk, sizeof pk)) > 2) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) > 2) {
 			handle_event(pk, r);
 			t = 1;
 		}
