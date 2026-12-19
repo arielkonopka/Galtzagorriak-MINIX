@@ -39,6 +39,11 @@ OK on a file opens its page:
   are Archive's own, so you can. A file that belongs to someone else (for example root's folders from
   a package) shows its mode as text and says who owns it; nothing can be changed there. A read-only card
   (after a card error) says so. Set-uid, set-gid and sticky bits are left as they were.
+- **Copy to...** and **Move to...**: the folder picker (the same one the other apps use) opens at the
+  file's folder; go into any folder you may enter, choose **Use this folder**, and the file is copied or
+  moved there under the same name. A copy keeps the file's mode. A name that is already taken in that
+  folder, or too long for it, is refused; a full or read-only card says so, and a failed copy leaves no
+  half file. Folders can be neither copied nor moved yet. A moved file keeps its favourite.
 - **Delete**: asks first, then removes the file (and its favourite).
 
 ## Folders

@@ -24,7 +24,9 @@
  * A small file manager (#609): Info (owner, mode, size, time), Permissions
  * (nine switches and Save, for what Archive's own user owns; else the mode as
  * text), a new folder, and a folder's own actions (Info, Permissions, Name,
- * Delete when empty) from the "This folder" row of the Browser.
+ * Delete when empty) from the "This folder" row of the Browser.  A file
+ * can be copied or moved into any folder the picker (gm_pick, #608) shows:
+ * the copy goes through a 64 B stack buffer, the new file keeps the mode.
  *
  * RAM: no stdio, no libfuri; opendir's 1 KB DIR while a list is read;
  * the paths of the current folder and file in .bss (2 x 128 B).  The names
@@ -295,6 +297,10 @@ static void w_file(void)
 	if (!isdirf) gm_bool("fav", "Favourite", is_fav(file));
 	gm_item("info", "Info", "");
 	gm_item("perm", "Permissions", "");
+	if (!isdirf) {
+		gm_item("copy", "Copy to...", "");
+		gm_item("move", "Move to...", "");
+	}
 	if (!home) gm_item("del", "Delete", "");
 	gm_show();
 	top = 'f';
@@ -570,6 +576,74 @@ static void do_mkdir(const char *name)
 	(void) mkdir(p, 0777);
 }
 
+/* Copy the file into the folder to (a file of that name must not be
+ * there); 0, or an errno. */
+static int copy_to(const char *to)
+{
+	char b[64];
+	struct stat st;
+	int in, out, n, e = 0;
+
+	if ((in = open(file, O_RDONLY)) < 0) return errno;
+	if (fstat(in, &st) < 0) st.st_mode = 0644;
+	out = open(to, O_WRONLY | O_CREAT | O_EXCL, st.st_mode & 0777);
+	if (out < 0) { e = errno; close(in); return e; }
+	while ((n = read(in, b, sizeof b)) > 0)
+		if (write(out, b, (size_t) n) != n) { e = errno ? errno : ENOSPC; break; }
+	if (n < 0) e = errno;
+	close(in);
+	if (close(out) < 0 && !e) e = errno;
+	if (e) (void) unlink(to);		/* never a half copy */
+	return e;
+}
+
+/* Copy or move the file: the picker chooses the folder (ev: the event
+ * buffer the picker reuses). */
+static void xfer(char *ev, int evsize, int move)
+{
+	char p[PATHMAX], d[PATHMAX];
+	int r, max, e;
+
+	strcpy(p, file);
+	gm_dirup(p);
+	r = gm_pick(ev, evsize, p, sizeof p, move ? "Move to" : "Copy to", NULL,
+		    GM_PICK_DIR);
+	if (r < 0) exit(0);
+	if (r == 0) { w_file(); return; }
+	if (join(d, strcmp(p, "/") ? p : "", base(file)) < 0) {
+		w_note("The path is too long.", NULL);
+		return;
+	}
+	max = gm_namemax(p);
+	if (strcmp(d, file) == 0) w_note("It is already there.", NULL);
+	else if (max > 0 && (int) strlen(base(file)) > max)
+		w_note("The name is too long", "for that folder.");
+	else if (access(d, F_OK) == 0) w_note("A file of that name", "is there already.");
+	else {
+		e = 0;
+		if (move) {
+			if (rename(file, d) < 0) {
+				e = errno;
+				if (e == EXDEV && (e = copy_to(d)) == 0
+				    && unlink(file) < 0) { e = errno; (void) unlink(d); }
+			}
+		} else e = copy_to(d);
+		if (e) {
+			w_note(e == EROFS ? "The card is read-only." :
+			       e == ENOSPC ? "The card is full." : "Not done:",
+			       e == EROFS || e == ENOSPC ? NULL :
+			       e == EACCES || e == EPERM ? "not allowed there." :
+			       "cannot do it.");
+			return;
+		}
+		if (move) {
+			if (is_fav(file)) fav_drop(file, d);
+			strcpy(file, d);
+		}
+		w_note(move ? "Moved." : "Copied.", NULL);
+	}
+}
+
 static void submit(char **f)
 {
 	char *k, *v;
@@ -591,7 +665,7 @@ static void submit(char **f)
 	}
 }
 
-static void ok(const char *win, const char *key)
+static void ok(const char *win, const char *key, char *ev, int evsize)
 {
 	int i;
 
@@ -606,6 +680,8 @@ static void ok(const char *win, const char *key)
 	else if (!strcmp(key, "open")) do_open();
 	else if (!strcmp(key, "info")) w_info();
 	else if (!strcmp(key, "perm")) w_perm();
+	else if (!strcmp(key, "copy")) xfer(ev, evsize, 0);
+	else if (!strcmp(key, "move")) xfer(ev, evsize, 1);
 	else if (!strcmp(key, "save")) {
 		struct stat st;
 
@@ -657,7 +733,7 @@ int main(void)
 	w_main();
 	for (;;) {
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
-		case GM_OK: ok(f[1], f[2]); break;
+		case GM_OK: ok(f[1], f[2], ev, sizeof ev); break;
 		case GM_SUBMIT: submit(f); break;
 		case GM_BACK: back(f[1]); break;
 		case GM_PAGE: w_list(atoi(f[2])); break;
