@@ -150,6 +150,13 @@ Xake:nobody:@game:/bin/xakeui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.n
 	rm -f /etc/apps.new
 	grep '^Xake:' /etc/apps >/dev/null && echo "base: the launcher now has Xake"
 }
+# Biltegia (the crate puzzle) goes into the Games folder, after Xake.
+test -f /etc/apps && grep '^Biltegia:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Xake:nobody:/a\
+Biltegia:nobody:@game:/bin/biltegiaui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Biltegia:' /etc/apps >/dev/null && echo "base: the launcher now has Biltegia"
+}
 # Zarata (the radio-noise toy) goes into the Tools folder, after Spectrum.
 test -f /etc/apps && grep '^Zarata:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^Spectrum:nobody:/a\
