@@ -101,11 +101,28 @@ static void uuid_le(const char *s, unsigned char *u)
 
 /* A record for the app, if it listens (it opens the FIFO while it
  * records).  A new listener is told the state first. */
+/* A client left and the app has not been told (security review
+ * 2026-12-21, Z1): the record is written without waiting, and one lost to
+ * a full FIFO left the next client with what the app had allowed the one
+ * before it (files, the readers).  Nothing else goes down before it. */
+static char owe_gone;
+
 static void down_raw(int ch, const unsigned char *b, int n)
 {
+	static const unsigned char gone[5] = { ZG_CH_STATE, 3, 0, ZG_MTU_MIN, 0 };
 	unsigned char r[2 + SHOWMAX];
 
 	if (dnfd < 0 || n > SHOWMAX) return;
+	if (owe_gone) {
+		if (write(dnfd, gone, sizeof gone) != (int) sizeof gone) {
+			if (errno != EAGAIN) {
+				close(dnfd);
+				dnfd = -1;
+			}
+			return;
+		}
+		owe_gone = 0;
+	}
 	r[0] = (unsigned char) ch; r[1] = (unsigned char) n;
 	if (n > 0) memcpy(r + 2, b, (size_t) n);
 	if (write(dnfd, r, (size_t) (2 + n)) != 2 + n && errno != EAGAIN) {
@@ -171,6 +188,7 @@ static void handle_event(unsigned char *pk, int r)
 		hex("disconnected, reason ", pk[6]);
 		conn = 0xFFFF;
 		mtu = ZG_MTU_MIN;
+		owe_gone = 1;
 		tell();
 		if (ready) (void) advertise();
 	} else if (pk[1] == 0xFF && r >= 5) {
