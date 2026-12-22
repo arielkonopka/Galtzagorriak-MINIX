@@ -1064,6 +1064,10 @@ $(MB)/cmd/gui/xakeui.o: gui/xakeui.c gui/gui.h $(XAKE_DIR)/xakecore.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(XAKE_DIR) -MMD -MP -c $< -o $@
 OBJS_xakeui += $(MB)/xake/xakecore.o
+# updask logs its restarts (#715).
+OBJS_updask += $(MB)/cardlog/cardlog.o
+$(MB)/cmd/gui/updask.o: UCFLAGS += -I$(CARDLOG_DIR)
+$(MB)/cmd/gui/updask.o: $(CARDLOG_DIR)/cardlog.h
 OBJS_snakeui = $(MB)/cmd/gui/snakeui.o $(MB)/snake/snakecore.o $(GM_O)
 OBJS_subrem = $(MB)/cmd/gui/subrem.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # nfc (spec Phase 14, issue #412 item 4): a window app (K.8) on the
@@ -1982,7 +1986,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.02
+BASE_VER := 8.03
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
