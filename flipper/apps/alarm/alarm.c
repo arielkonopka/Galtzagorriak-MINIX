@@ -702,42 +702,33 @@ static time_t reminders_next(time_t now)
 	return best;
 }
 
-/* The pie for a time left: one char for the desktop.  A pie covers 12 h in
- * half hours (k = 0..24, rounded to the nearest).  Up to 12 h left: a filled
- * pie, 'a' + k (under a quarter of an hour: the centre alone).  More than
- * 12 h: the second lap, (left - 12 h) the same way but only the ring,
- * 'A' + k (24 h or more is a full ring).  '-': nothing is due.  The desktop
- * draws it as a clock face would show it (winsrv.c pie5). */
-static char pie(time_t now, time_t when)
+/* A due time for the desktop's pies: 9 hex digits (36 bits of seconds),
+ * all zeros for none.  The desktop turns it into the pie at every tick of
+ * the minute (winsrv.c pie_ch), so the pie shrinks while the clock stays
+ * open, as on a Flipper locked for the night. */
+static void hex9(char *d, time_t when)
 {
-	long rem, k;
+	int i;
 
-	if (when == 0) return '-';
-	rem = (long) (when - now);
-	if (rem < 0) rem = 0;
-	if (rem <= 12L * 3600) {
-		k = (rem + 900) / 1800;
-		return (char) ('a' + k);
+	for (i = 8; i >= 0; i--) {
+		d[i] = "0123456789abcdef"[(int) (when & 15)];
+		when >>= 4;
 	}
-	rem -= 12L * 3600;
-	if (rem > 12L * 3600) rem = 12L * 3600;
-	k = (rem + 900) / 1800;
-	return (char) ('A' + k);
 }
 
 /* The desk clock: the desktop draws the time and ticks the minute; the
  * app gives two lines under it: the next alarm ("Next Tue 07:00" and its
  * label), today's date or today's holiday (Settings > Auto off > Lock
- * info).  "\1", a digit and two pie letters in front of the first line ask
- * for the two 4 px circles left of the time (filled when armed, an outline
- * when not; bit 0 the alarms, bit 1 the reminders) and the two 5 px pies
- * right of it (time left to the next alarm and reminder, pie()); Lock
- * dots: off sends none. */
+ * info).  "\1", a digit and two due times (hex9()) in front of the first
+ * line ask for the two 4 px circles left of the time (filled when armed,
+ * an outline when not; bit 0 the alarms, bit 1 the reminders) and the two
+ * 5 px pies right of it (the time left to the next alarm and reminder,
+ * worked out by the desktop every minute); Lock dots: off sends none. */
 static void w_clock(void)
 {
 	static const char wd[] = "SunMonTueWedThuFriSat";
 	static const char mn[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
-	char a[36], *l = a + 4, label[LABEL + 1];
+	char a[52], *l = a + 20, label[LABEL + 1];
 	time_t now = time((time_t *) 0), when = 0, rw;
 	struct tm *tm;
 	int info, dot, on, y;
@@ -747,8 +738,8 @@ static void w_clock(void)
 	a[0] = '\1';
 	rw = dot ? reminders_next(now) : 0;
 	a[1] = (char) ('0' + on + 2 * (rw != 0));
-	a[2] = pie(now, on ? when : 0);
-	a[3] = pie(now, rw);
+	hex9(a + 2, on ? when : 0);
+	hex9(a + 11, rw);
 	gm_win("clock", "clock", "Desk clock", 0, 0);
 	if (info == 1) {
 		tm = localtime(&now);

@@ -1130,7 +1130,9 @@ static int files_request(const unsigned char *d, unsigned dl)
 	} else if (d[0] == 'L') {
 		if ((fdir = opendir(fpath)) == NULL) files_status(errno ? errno : ENOENT);
 		else fmode = 1;
-	} else if ((ffd = open(fpath, O_RDONLY)) < 0 || fstat(ffd, &st) < 0
+	} else if ((ffd = open(fpath, O_RDONLY | O_NONBLOCK)) < 0	/* (a FIFO's
+			 * open waited for a writer for good: review Z2) */
+		   || fstat(ffd, &st) < 0
 		   || !S_ISREG(st.st_mode)) {
 		k = ffd < 0 ? errno : EISDIR;
 		files_end();

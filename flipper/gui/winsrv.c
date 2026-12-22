@@ -907,6 +907,31 @@ static void pie5(int x, int y, int ch)
 			gui_pixel(x + px[i][0], y + px[i][1], 1);
 }
 
+/* The pie letter (pie5) for a due time of Ordua's: 9 hex digits, all
+ * zeros for nothing due ('-').  A pie covers 12 h in half hours (k = 0..24,
+ * rounded to the nearest): up to 12 h left 'a' + k, a filled pie (under a
+ * quarter of an hour the centre alone); more, the second lap, 'A' + k for
+ * the time beyond 12 h, the ring only (24 h or more: a full ring).  -1:
+ * not 9 hex digits (an older Ordua's letters). */
+static int pie_ch(const char *hex, time_t now)
+{
+	time_t when = 0;
+	long rem;
+	int i, d;
+
+	for (i = 0; i < 9; i++) {
+		d = hex[i];
+		if (d >= '0' && d <= '9') d -= '0';
+		else if (d >= 'a' && d <= 'f') d -= 'a' - 10;
+		else return -1;
+		when = when << 4 | d;
+	}
+	if (when == 0) return '-';
+	rem = when > now ? (when - now > 86400L ? 86400L : (long) (when - now)) : 0;
+	if (rem <= 12L * 3600) return 'a' + (int) ((rem + 900) / 1800);
+	return 'A' + (int) ((rem - 12L * 3600 + 900) / 1800);
+}
+
 static void center_n(int y, const char *t)
 {
 	int n = (int) strlen(t);
@@ -1175,22 +1200,35 @@ static void draw(struct ses *s)
 		char t[6];
 		const char *l1 = "", *l2 = "";
 
-		/* Ordua's lines: "\1" and a digit in front of the first one
-		 * ask for two 4 px circles left of the time (bit 0 alarms,
-		 * bit 1 reminders armed: filled, else an outline) and two 5 px
-		 * pies right of it (the next alarm, the next reminder); a line that
-		 * is just "\2" is today's holiday (the desktop knows it, Ordua
-		 * has no stdio to read the file). */
+		/* Ordua's lines: "\1", a digit and two due times (9 hex
+		 * digits each) in front of the first one ask for two 4 px
+		 * circles left of the time (bit 0 alarms, bit 1 reminders
+		 * armed: filled, else an outline) and two 5 px pies right of
+		 * it (the next alarm, the next reminder), worked out here at
+		 * every redraw so they follow the clock (an older Ordua sends
+		 * two pie letters instead); a line that is just "\2" is
+		 * today's holiday (the desktop knows it, Ordua has no stdio to
+		 * read the file). */
 		memset(&sd, 0, sizeof sd);
 		for (i = 0, y = 0; i < w->nrows && y < 2; i++)
 			if (w->row[i].kind == RK_LINE) {
 				const char *l = wr_label(w, i);
 
 				if (*l == '\1') {
+					int c0, c1;
+
 					sd.dots = 1 + l[1] - '0';
-					sd.pie[0] = l[2];
-					sd.pie[1] = l[3];
-					l += 4;
+					if (strlen(l) >= 20
+					    && (c0 = pie_ch(l + 2, now)) >= 0
+					    && (c1 = pie_ch(l + 11, now)) >= 0) {
+						sd.pie[0] = (char) c0;
+						sd.pie[1] = (char) c1;
+						l += 20;
+					} else {
+						sd.pie[0] = l[2];
+						sd.pie[1] = l[3];
+						l += 4;
+					}
 				}
 				if (*l == '\2') l = holiday_today();
 				if (y++ == 0) l1 = l;
