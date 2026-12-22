@@ -157,6 +157,13 @@ Biltegia:nobody:@game:/bin/biltegiaui' /etc/apps >/etc/apps.new && chmod 644 /et
 	rm -f /etc/apps.new
 	grep '^Biltegia:' /etc/apps >/dev/null && echo "base: the launcher now has Biltegia"
 }
+# Muinoa (artillery over a hill) goes into the Games folder, after Harriak.
+test -f /etc/apps && grep '^Muinoa:' /etc/apps >/dev/null || test ! -f /etc/apps || {
+	sed '/^Harriak:nobody:/a\
+Muinoa:nobody:@game:/bin/muinoaui' /etc/apps >/etc/apps.new && chmod 644 /etc/apps.new && mv /etc/apps.new /etc/apps
+	rm -f /etc/apps.new
+	grep '^Muinoa:' /etc/apps >/dev/null && echo "base: the launcher now has Muinoa"
+}
 # Zarata (the radio-noise toy) goes into the Tools folder, after Spectrum.
 test -f /etc/apps && grep '^Zarata:' /etc/apps >/dev/null || test ! -f /etc/apps || {
 	sed '/^Spectrum:nobody:/a\
