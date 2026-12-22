@@ -314,6 +314,15 @@ static const struct zg_ops gops = {
 /* Open the bridge's FIFOs, if it made them. */
 static void bridge(int on);
 static char phone_on;			/* the Bluetooth side runs (off at every start) */
+/* What the user allowed when switching Phone link on (the user,
+ * 2026-12-22): these work without asking for as long as the link is on;
+ * the rest asks on the screen as before.  Empty at every switch on. */
+#define G_SHELL	1
+#define G_READ	2
+#define G_WRITE	4
+#define G_TOOLS	8
+#define G_CLOCK	16
+static unsigned char pre;
 static long link_seen;			/* ticks when the bridge was last heard */
 
 /* The bridge tells its state every 2 s.  With Phone link on and nothing
@@ -808,7 +817,7 @@ static void relay(char *tool)
 		strcpy(path, "/bin/");
 		strcat(path, argv[0]);
 	}
-	if (tool == NULL || !tools_ok) {
+	if (tool == NULL ? !(pre & G_SHELL) : !tools_ok) {
 		if (tool == NULL)
 			shell_screen("The phone asks for a shell", "(it runs as this app's user)",
 				     "OK Allow  Back Refuse");
@@ -976,10 +985,10 @@ static int files_busy(void)
 static void files_gone(void)
 {
 	files_end();
-	files_ok = 0;
-	files_w = 0;
-	tools_ok = 0;
-	clock_ok = 0;
+	files_ok = (char) ((pre & G_READ) != 0);	/* what was asked goes, */
+	files_w = (char) ((pre & G_WRITE) != 0);	/* what was given at */
+	tools_ok = (char) ((pre & G_TOOLS) != 0);	/* the switch stays */
+	clock_ok = (char) ((pre & G_CLOCK) != 0);
 }
 
 static void files_status(int e)
@@ -1263,10 +1272,52 @@ static int phone_link(int on)
 		if (up >= 0) close(up);
 		dn = up = -1;
 		llen = 0;
+		pre = 0;
 		files_gone();
 	}
 	phone_on = (char) on;
 	return 1;
+}
+
+/* The grants, asked when Phone link is switched on: each row is ticked
+ * with OK, the last switches the link on; Back leaves it off.  1: on. */
+static int grants(void)
+{
+	static const char *const what[] = { "Shell", "Read files",
+		"Write files", "Readers and pins", "Set the clock" };
+	char line[24];
+	int i, y, k, sel = 5;
+	unsigned char g = 0;
+
+	for (;;) {
+		gui_clear();
+		gui_title("PHONE LINK: ALLOW");
+		for (i = 0; i < 6; i++) {
+			y = 7 + i * 6;
+			if (i < 5) {
+				strcpy(line, g & 1 << i ? "[x] " : "[ ] ");
+				strcat(line, what[i]);
+			} else
+				strcpy(line, "Switch on");
+			if (i == sel) gui_fill(0, y - 1, GUI_W - 1, y + 5, 1);
+			gui_text(6, y, line, i == sel);
+			if (i == sel) gui_text(1, y, ">", 1);
+		}
+		gui_text(1, 44, "Not ticked: asked on the screen", 0);
+		gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
+		gui_text(1, HINT_Y, sel == 5 ? "^/v Pick  OK Switch on  Back"
+			 : "^/v Pick  OK Tick  Back", 0);
+		gui_flush();
+		k = gui_key();
+		if (k == KEY_BACK || k == 0) return 0;
+		if (k == KEY_UP) sel = (sel + 5) % 6;
+		if (k == KEY_DOWN) sel = (sel + 1) % 6;
+		if (k == KEY_OK && sel < 5) g ^= (unsigned char) (1 << sel);
+		else if (k == KEY_OK) {
+			pre = g;	/* G_SHELL .. G_CLOCK, in this order */
+			return 1;
+		}
+	}
 }
 
 static int choose(int sel)
@@ -1296,8 +1347,12 @@ static int choose(int sel)
 		if (k == KEY_UP) sel = (sel + nrow - 1) % nrow;
 		if (k == KEY_DOWN) sel = (sel + 1) % nrow;
 		if (k == KEY_OK && sel == NFREQ) {
-			if (!phone_link(!phone_on))
+			if (!phone_on && !grants()) continue;
+			if (!phone_link(!phone_on)) {
+				pre = 0;
 				note = "Bluetooth is off or busy";
+			} else
+				files_gone();	/* the grants into force */
 		} else if (k == KEY_OK) return sel;
 	}
 }
