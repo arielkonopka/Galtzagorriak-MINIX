@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Xake](#xake) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Matxura](#matxura), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
@@ -267,6 +267,46 @@ degrees first and lob it over.
 Muinoa keeps no files and writes nothing; it needs about 0.2 KB of state and the 1 KB frame buffer.
 The rules are integer only (`src/lib/muinoa`), with host tests (`flipper/tests/muinoa`: 500 generated
 hills, flight, wind, craters, driving, and the computer's best shot hitting on 100 of 100 hills).
+
+## Matxura
+
+**Matxura** (Basque for "the breakdown") is an isometric wireframe adventure in the `Games/` folder.
+The drive of your ship is dead and **blows up in two hours**. Find the three parts (the **coil**, the
+**fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
+ship: nine rooms, joined differently, with the things hidden in other places.
+
+| Button | Does |
+|---|---|
+| Arrows | walk: Up is up-right on the screen, Right down-right, Down down-left, Left up-left |
+| OK | search or use what you face (a small triangle marks it) |
+| Back | the menu: resume, map, new ship, leave |
+
+The **clock is real** and keeps running while the game is closed or the Flipper is in your pocket, so
+a train ride fits well: play, put it away, come back. The game is kept on the card
+(`/home/flipper/.matxura`), written when something happens, not at every step.
+
+How a ship is put together:
+
+- Furniture (crates, bunks, shelves) may hold things: face it and press **OK**.
+- A crossed door is a locked **bulkhead**: it needs the **key card**.
+- The **locker** wants three digits. A **note** somewhere has them (**Up/Down** the digit,
+  **Left/Right** the next one, **OK** tries). A wrong code costs **2 minutes**.
+- A door with a bar and two dots has **no power**: find the **fuse** and the **fuse box**.
+- Beyond it the rooms are **dark**; you need the **lamp**.
+- At the **drive**, with all three parts, a last **tuning**: nine lamps, each press toggles one and its
+  neighbours; light all nine.
+
+The panel shows the room and what you carry; the **map** shows the rooms you have been in, their doors,
+locked ones with a bar, and the engine room marked **E**. At the end: **KONPONDUTA!** (repaired) or
+**DANBA!** (bang).
+
+Example: the first room's crate gives you the key card and a bunk next door the note. Go through the
+bulkhead, search the shelf for the lamp and the fuse, open the locker with the number from the note, put
+the fuse in the fuse box, and with the lamp search the dark rooms behind it.
+
+Matxura needs about 0.2 KB of state and the 1 KB frame buffer. The rules and the ship generator are a
+small library (`src/lib/matxura`) with host tests (`flipper/tests/matxura`: a robot that only walks and
+presses OK repairs 3000 generated ships).
 
 ## Xake
 
