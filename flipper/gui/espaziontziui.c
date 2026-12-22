@@ -41,7 +41,7 @@
 
 static Espaziontzia game;
 static struct gui_in in;
-static long deadline;			/* seconds since 1970 */
+static time_t deadline;
 
 static const int8_t dx[4] = { 0, 1, 0, -1 }, dy[4] = { -1, 0, 1, 0 };
 
@@ -88,21 +88,21 @@ static const char *iname(int bit)
  *				the card and the clock			     *
  *===========================================================================*/
 
-static long seconds(void)
+static time_t seconds(void)
 {
-	return (long) time((time_t *) 0);
+	return time((time_t *) 0);
 }
 
 /* The seconds to the bang; once the drive runs, what was left then. */
 static long left(void)
 {
 	if (game.s.flags & MXS_DONE) return game.s.spare;
-	return deadline - seconds() - game.s.lost;
+	return (long) (deadline - seconds()) - game.s.lost;
 }
 
 struct record {
 	uint32_t magic;
-	int32_t deadline;
+	uint32_t deadline;		/* ftime32_t, good until 2106 */
 	MxSave s;
 };
 
@@ -114,7 +114,7 @@ static void save(void)
 	if (fd < 0) return;
 	memset(&r, 0, sizeof r);
 	r.magic = MAGIC;
-	r.deadline = (int32_t) deadline;
+	r.deadline = (uint32_t) deadline;
 	r.s = game.s;
 	write(fd, (char *) &r, sizeof r);
 	close(fd);
