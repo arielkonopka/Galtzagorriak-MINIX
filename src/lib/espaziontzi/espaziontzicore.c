@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * matxuracore - see matxuracore.h. */
+ * espaziontzicore - see espaziontzicore.h. */
 #include <string.h>
-#include "matxuracore.h"
+#include "espaziontzicore.h"
 
 #define START	0
 
@@ -175,7 +175,7 @@ static void build(MxShip *s, uint32_t seed)
 	}
 }
 
-void mx_init(Matxura *g, uint32_t seed)
+void mx_init(Espaziontzia *g, uint32_t seed)
 {
 	build(&g->ship, seed);
 	memset(&g->s, 0, sizeof g->s);
@@ -188,7 +188,7 @@ void mx_init(Matxura *g, uint32_t seed)
 	g->s.seen = 1 << START;
 }
 
-int mx_load(Matxura *g, const MxSave *s)
+int mx_load(Espaziontzia *g, const MxSave *s)
 {
 	if (s->room >= MX_ROOMS || s->x >= MX_W || s->y >= MX_W || s->face > 3)
 		return 0;
@@ -197,7 +197,7 @@ int mx_load(Matxura *g, const MxSave *s)
 	return mx_furn_at(g, s->room, s->x, s->y) < 0;
 }
 
-int mx_furn_at(const Matxura *g, int r, int x, int y)
+int mx_furn_at(const Espaziontzia *g, int r, int x, int y)
 {
 	int i;
 
@@ -209,7 +209,7 @@ int mx_furn_at(const Matxura *g, int r, int x, int y)
 	return -1;
 }
 
-int mx_door(const Matxura *g, int r, int dir)
+int mx_door(const Espaziontzia *g, int r, int dir)
 {
 	int d = g->ship.door[r][dir];
 
@@ -218,7 +218,7 @@ int mx_door(const Matxura *g, int r, int dir)
 	return d;
 }
 
-int mx_dark(const Matxura *g, int r)
+int mx_dark(const Espaziontzia *g, int r)
 {
 	return (g->ship.dark >> r) & 1;
 }
@@ -234,7 +234,7 @@ static MxResult res(MxEvent e, int val)
 
 static const int8_t dx[4] = { 0, 1, 0, -1 }, dy[4] = { -1, 0, 1, 0 };
 
-MxResult mx_move(Matxura *g, int dir)
+MxResult mx_move(Espaziontzia *g, int dir)
 {
 	MxSave *s = &g->s;
 	int x = s->x + dx[dir], y = s->y + dy[dir], opened = 0, d;
@@ -266,7 +266,7 @@ MxResult mx_move(Matxura *g, int dir)
 	return res(opened ? MXE_UNLOCKED : MXE_ROOM, s->room);
 }
 
-static MxResult take(Matxura *g, int bit, const MxFurn *f)
+static MxResult take(Espaziontzia *g, int bit, const MxFurn *f)
 {
 	g->s.searched |= (uint32_t) 1 << bit;
 	if (!f->item) return res(MXE_NOTHING, 0);
@@ -274,7 +274,7 @@ static MxResult take(Matxura *g, int bit, const MxFurn *f)
 	return res(MXE_FOUND, f->item);
 }
 
-MxResult mx_act(Matxura *g)
+MxResult mx_act(Espaziontzia *g)
 {
 	MxSave *s = &g->s;
 	int i = mx_furn_at(g, s->room, s->x + dx[s->face], s->y + dy[s->face]);
@@ -308,7 +308,7 @@ MxResult mx_act(Matxura *g)
 	return take(g, bit, f);
 }
 
-MxResult mx_code(Matxura *g, int code)
+MxResult mx_code(Espaziontzia *g, int code)
 {
 	if (code != g->ship.code) {
 		g->s.lost = (uint16_t)(g->s.lost + MX_PENALTY);
@@ -318,7 +318,7 @@ MxResult mx_code(Matxura *g, int code)
 	return mx_act(g);
 }
 
-MxResult mx_tune(Matxura *g, int c)
+MxResult mx_tune(Espaziontzia *g, int c)
 {
 	int x = c % 3, y = c / 3;
 	uint16_t m = (uint16_t)(1 << c);

@@ -128,5 +128,5 @@ gzupdate  18944
 # 2026-12-22 (the same, merged with main after the skins, Archive copy/move and Biltegia): local gcc 14 total 885760; 877568 -> 887808.
 # 2026-12-22 (#728 merged with main after #734's grants, about 1 KB): 887808 -> 888832.
 # 2026-12-22 (Muinoa, artillery over a hill): 888832 -> 896000 (estimate, CI to confirm): muinoaui.o 3.0 KB + muinoacore.o 1.5 KB of text plus gui.c's share.  A card program, XIP flash.
-# 2026-12-23 (Matxura, the isometric ship game): 896000 -> 907264 (estimate, CI to confirm): about 8.5 KB of text and rodata (local gcc 13).  A card program, XIP flash.
+# 2026-12-23 (Espaziontzia, the isometric ship game): 896000 -> 907264 (estimate, CI to confirm): about 8.5 KB of text and rodata (local gcc 13).  A card program, XIP flash.
 total      907264

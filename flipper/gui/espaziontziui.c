@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * matxuraui - Matxura ("the breakdown"): repair your ship's drive within
+ * espaziontziui - Espaziontzia ("the spaceship"): repair your ship's drive within
  * two hours, or it blows up.  Isometric wireframe rooms.
  *
- * The rules and the ship generator are src/lib/matxura (host-tested).
+ * The rules and the ship generator are src/lib/espaziontzi (host-tested).
  * This file draws and reads the buttons:
  *
  *	arrows	walk (Up: up-right, Right: down-right, Down: down-left,
@@ -11,7 +11,7 @@
  *	Back	the menu: resume, map, new ship, leave
  *
  * The two hours are real ones and run on while the game is closed: the game
- * is kept in /home/flipper/.matxura on the card, written when something
+ * is kept in /home/flipper/.espaziontzia on the card, written when something
  * happens (a find, a door, a room, leaving), never while you just walk.
  * About 0.3 KB of state and the frame buffer, only while it runs.
  */
@@ -22,9 +22,9 @@
 #include <time.h>
 #include <unistd.h>
 #include "gui.h"
-#include "matxuracore.h"
+#include "espaziontzicore.h"
 
-#define SAVE	"/home/flipper/.matxura"
+#define SAVE	"/home/flipper/.espaziontzia"
 #define MAGIC	0x3152584DUL		/* "MXR1" */
 
 #define OX	38			/* the far corner of the floor */
@@ -33,7 +33,7 @@
 #define PANEL	80
 #define HINT	58
 
-static Matxura game;
+static Espaziontzia game;
 static struct gui_in in;
 static long deadline;			/* seconds since 1970 */
 
@@ -300,7 +300,7 @@ static void draw(const char *msg)
 	char b[34], *p;
 
 	gui_clear();
-	title("Matxura");
+	title("Espaziontzia");
 	blind = mx_dark(&game, r) && !(s->items & MXI_LAMP);
 	if (!blind) walls();
 	for (d = 0; d < 4; d++) door(d, mx_door(&game, r, d));
@@ -362,7 +362,7 @@ static int key(int ms)
 static void note(const char *l1, const char *l2, const char *l3, const char *l4)
 {
 	gui_clear();
-	title("Matxura");
+	title("Espaziontzia");
 	gui_center(14, l1, 0);
 	gui_center(23, l2, 0);
 	gui_center(32, l3, 0);
@@ -493,7 +493,7 @@ static int menu(void)
 
 	for (;;) {
 		gui_clear();
-		title("Matxura");
+		title("Espaziontzia");
 		for (i = 0; i < 4; i++) {
 			y = 11 + i * 11;
 			if (i == sel) gui_fill(2, y - 2, GUI_W - 3, y + 7, 1);

@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Matxura](#matxura), [Xake](#xake) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Espaziontzia](#espaziontzia), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
@@ -268,9 +268,9 @@ Muinoa keeps no files and writes nothing; it needs about 0.2 KB of state and the
 The rules are integer only (`src/lib/muinoa`), with host tests (`flipper/tests/muinoa`: 500 generated
 hills, flight, wind, craters, driving, and the computer's best shot hitting on 100 of 100 hills).
 
-## Matxura
+## Espaziontzia
 
-**Matxura** (Basque for "the breakdown") is an isometric wireframe adventure in the `Games/` folder.
+**Espaziontzia** (Basque for "the spaceship") is an isometric wireframe adventure in the `Games/` folder.
 The drive of your ship is dead and **blows up in two hours**. Find the three parts (the **coil**, the
 **fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
 ship: nine rooms, joined differently, with the things hidden in other places.
@@ -283,7 +283,7 @@ ship: nine rooms, joined differently, with the things hidden in other places.
 
 The **clock is real** and keeps running while the game is closed or the Flipper is in your pocket, so
 a train ride fits well: play, put it away, come back. The game is kept on the card
-(`/home/flipper/.matxura`), written when something happens, not at every step.
+(`/home/flipper/.espaziontzia`), written when something happens, not at every step.
 
 How a ship is put together:
 
@@ -304,8 +304,8 @@ Example: the first room's crate gives you the key card and a bunk next door the 
 bulkhead, search the shelf for the lamp and the fuse, open the locker with the number from the note, put
 the fuse in the fuse box, and with the lamp search the dark rooms behind it.
 
-Matxura needs about 0.2 KB of state and the 1 KB frame buffer. The rules and the ship generator are a
-small library (`src/lib/matxura`) with host tests (`flipper/tests/matxura`: a robot that only walks and
+Espaziontzia needs about 0.2 KB of state and the 1 KB frame buffer. The rules and the ship generator are a
+small library (`src/lib/espaziontzi`) with host tests (`flipper/tests/espaziontzi`: a robot that only walks and
 presses OK repairs 3000 generated ships).
 
 ## Xake

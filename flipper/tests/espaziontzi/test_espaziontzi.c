@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Host tests of src/lib/matxura: a robot that only walks and presses OK
+ * Host tests of src/lib/espaziontzi: a robot that only walks and presses OK
  * (mx_move, mx_act, mx_code, mx_tune) repairs 3000 generated ships. */
 #include <stdio.h>
 #include <string.h>
-#include "matxuracore.h"
+#include "espaziontzicore.h"
 
 static int fails, total;
 #define CHECK(c) do { total++; if (!(c)) { fails++; \
@@ -16,7 +16,7 @@ static int wrong_events;
  * items and flags found are merged into the real one. */
 static char seen[MX_ROOMS][MX_W][MX_W];
 
-static void use(Matxura *g)
+static void use(Espaziontzia *g)
 {
 	MxResult r = mx_act(g);
 	int c, i;
@@ -26,7 +26,7 @@ static void use(Matxura *g)
 	if (r.ev == MXE_TUNE) {
 		/* try every set of presses */
 		for (c = 0; c < 512; c++) {
-			Matxura t = *g;
+			Espaziontzia t = *g;
 
 			for (i = 0; i < 9; i++)
 				if (c & (1 << i)) mx_tune(&t, i);
@@ -36,13 +36,13 @@ static void use(Matxura *g)
 	}
 }
 
-static void walk(Matxura *g)
+static void walk(Espaziontzia *g)
 {
 	int d;
 
 	seen[g->s.room][g->s.x][g->s.y] = 1;
 	for (d = 0; d < 4; d++) {
-		Matxura t = *g;
+		Espaziontzia t = *g;
 		MxResult r = mx_move(&t, d);
 
 		if (r.ev == MXE_BLOCKED) {
@@ -71,7 +71,7 @@ int main(void)
 {
 	uint32_t seed;
 	int unsolved = 0, badlayout = 0, pass, r, i, j, drives, dark = 0, maxp = 0;
-	Matxura g, h;
+	Espaziontzia g, h;
 
 	for (seed = 1; seed <= 3000; seed++) {
 		mx_init(&g, seed * 2654435761u);

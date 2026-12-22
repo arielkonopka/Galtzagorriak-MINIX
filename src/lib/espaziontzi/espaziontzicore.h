@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * matxuracore - Matxura ("the breakdown"): the drive of your ship is dead
+ * espaziontzicore - Espaziontzia ("the spaceship"): the drive of your ship is dead
  * and will blow up in two hours; find the parts and repair it
  * (Galtzagorriak MINIX).  Pure code: no I/O, no malloc, no globals.
  *
@@ -12,8 +12,8 @@
  * the second bulkhead, the rooms behind it are dark without a lamp, and the
  * drive wants a coil, a fuel cell and a chip, then a last tuning.
  */
-#ifndef MATXURA_CORE_H
-#define MATXURA_CORE_H
+#ifndef ESPAZIONTZI_CORE_H
+#define ESPAZIONTZI_CORE_H
 
 #include <stdint.h>
 
@@ -88,7 +88,7 @@ typedef struct {
 typedef struct {
 	MxShip ship;
 	MxSave s;
-} Matxura;
+} Espaziontzia;
 
 /* What a move or an OK did. */
 typedef enum {
@@ -114,24 +114,24 @@ typedef enum {
 typedef struct { MxEvent ev; int val; } MxResult;
 
 /* A new ship from seed, the player at the start. */
-void mx_init(Matxura *g, uint32_t seed);
+void mx_init(Espaziontzia *g, uint32_t seed);
 /* A saved game: rebuild the ship from s->seed and take the state.  0 when
  * the state cannot be one of that ship. */
-int mx_load(Matxura *g, const MxSave *s);
-MxResult mx_move(Matxura *g, int dir);
+int mx_load(Espaziontzia *g, const MxSave *s);
+MxResult mx_move(Espaziontzia *g, int dir);
 /* OK: what is on the tile you face. */
-MxResult mx_act(Matxura *g);
+MxResult mx_act(Espaziontzia *g);
 /* The locker's code (when mx_act answered MXE_ASKCODE). */
-MxResult mx_code(Matxura *g, int code);
+MxResult mx_code(Espaziontzia *g, int code);
 /* Toggle lamp 0..8 of the tuning board and its neighbours; MXE_DONE when
  * all are lit. */
-MxResult mx_tune(Matxura *g, int cell);
+MxResult mx_tune(Espaziontzia *g, int cell);
 /* The furniture at (x, y) of room r, or -1. */
-int mx_furn_at(const Matxura *g, int r, int x, int y);
+int mx_furn_at(const Espaziontzia *g, int r, int x, int y);
 /* The room beside r on side dir (no door needed), or -1. */
 int mx_next_room(int r, int dir);
 /* The door's state now: MXD_* (an opened bulkhead is MXD_OPEN). */
-int mx_door(const Matxura *g, int r, int dir);
-int mx_dark(const Matxura *g, int r);
+int mx_door(const Espaziontzia *g, int r, int dir);
+int mx_dark(const Espaziontzia *g, int r);
 
-#endif /* MATXURA_CORE_H */
+#endif /* ESPAZIONTZI_CORE_H */
