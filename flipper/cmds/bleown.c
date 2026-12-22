@@ -15,6 +15,8 @@
  * seconds after pairing and when bleown ends (so a keyboard paired by
  * blekbd alone survives a restart; before, only blehid saved them).
  *
+ * A request's pid is the sender's word: programs of group ble trust each
+ * other (they may open /dev/ble themselves).
  * It ends by itself 5 s after the last program left.  Runs as root
  * (set-uid, /dev/ble and /dev/mem); the FIFO is root's and group ble's.
  * Exit status of the starter: 0 when it is ready (or already runs), 1 not.
@@ -183,6 +185,7 @@ static void join(int pid, int role)
 {
 	char name[24], d[8];
 	unsigned char ev[4] = { 0x04, 0xFE, 1, 0 };
+	struct stat sb;
 	int i, n = 0, p = pid, fd;
 
 	if (find(pid) >= 0 || (role != BLEIO_CENTRAL && role != BLEIO_PERIPH)
@@ -194,7 +197,12 @@ static void join(int pid, int role)
 	do d[n++] = (char) ('0' + p % 10); while ((p /= 10) > 0);
 	for (p = 12; n > 0; ) name[p++] = d[--n];
 	name[p] = 0;
-	if ((fd = open(name, O_WRONLY | O_NONBLOCK)) < 0) {
+	if ((fd = open(name, O_WRONLY | O_NONBLOCK)) >= 0
+	    && (fstat(fd, &sb) < 0 || !S_ISFIFO(sb.st_mode))) {
+		close(fd);		/* root writes only into a FIFO */
+		fd = -1;
+	}
+	if (fd < 0) {
 		if (i >= 0) (void) bo_drop(&bo, i, (unsigned short *) 0, 0);
 		return;
 	}
@@ -213,7 +221,10 @@ static void request(void)
 	for (;;) {
 		if (read(req, b, 1) != 1) return;
 		n = b[0];
-		if (n < 3 || n > 92) { return; }	/* out of step: drop all */
+		if (n < 3 || n > 92) {	/* out of step: drop what waits */
+			while (read(req, b, sizeof b) > 0) ;
+			return;
+		}
 		if (read(req, b + 1, (size_t) n) != n) return;
 		pid = b[1] | b[2] << 8;
 		if (b[3] == 0xE0) { if (n >= 4) join(pid, b[4]); continue; }
