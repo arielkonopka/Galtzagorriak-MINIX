@@ -492,6 +492,9 @@ GUIAPPS	+= meatzariui
 # Biltegia, an original crate-pushing puzzle (gui/biltegiaui.c over src/lib/biltegia,
 # host-tested rules and level generator, sprites from src/lib/sprite).
 GUIAPPS	+= biltegiaui
+# Muinoa, artillery over a hill (gui/muinoaui.c over src/lib/muinoa,
+# host-tested integer rules).
+GUIAPPS	+= muinoaui
 # Xake, chess against a small alpha-beta engine (gui/xakeui.c over src/lib/xake,
 # host-tested rules and engine).
 GUIAPPS	+= xakeui
@@ -643,6 +646,8 @@ CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffe
 			# rest is stack (generating a level)
 CHMEM_biltegiaui := 2816	# the warehouse (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
+CHMEM_muinoaui := 2560	# the field (about 0.2 KB, .bss) and gui.c's frame buffer
+			# (bss); the rest is stack
 CHMEM_xakeui := 5120	# the position, the engine's stacks and the game's moves (about 1.6 KB,
 			# .bss) and gui.c's frame buffer (bss); the rest is stack (the search
 			# recurses up to 16 plies)
@@ -1056,6 +1061,14 @@ $(MB)/cmd/gui/biltegiaui.o: gui/biltegiaui.c gui/gui.h $(BILTEGIA_DIR)/biltegiac
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(BILTEGIA_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_biltegiaui += $(MB)/biltegia/biltegiacore.o $(MB)/sprite/sprite.o
+MUINOA_DIR := $(MROOT)/src/lib/muinoa
+$(MB)/muinoa/muinoacore.o: $(MUINOA_DIR)/muinoacore.c $(MUINOA_DIR)/muinoacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(MUINOA_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/muinoaui.o: gui/muinoaui.c gui/gui.h $(MUINOA_DIR)/muinoacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(MUINOA_DIR) -MMD -MP -c $< -o $@
+OBJS_muinoaui += $(MB)/muinoa/muinoacore.o
 XAKE_DIR := $(MROOT)/src/lib/xake
 $(MB)/xake/xakecore.o: $(XAKE_DIR)/xakecore.c $(XAKE_DIR)/xakecore.h
 	@mkdir -p $(dir $@)
@@ -1982,7 +1995,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.01
+BASE_VER := 8.02
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

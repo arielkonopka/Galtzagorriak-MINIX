@@ -30,6 +30,7 @@ Hegan:nobody:@game:/bin/heganui
 Meatzari:nobody:@game:/bin/meatzariui
 Xake:nobody:@game:/bin/xakeui
 Biltegia:nobody:@game:/bin/biltegiaui
+Muinoa:nobody:@game:/bin/muinoaui
 []
 [System:@settings]
 Console:nobody:@console:/bin/console
