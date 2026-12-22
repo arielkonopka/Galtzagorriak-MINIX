@@ -123,4 +123,5 @@ gzupdate  18944
 # 2026-12-19 (clock skins, #727): src/lib/skin in the launcher, the skin call in winsrv; CI measured 869908: 869376 -> 870400.
 # 2026-12-19 (Archive copy/move, #609): CI measured 870992 (+1084 B over main's 869908): 870400 -> 871424.
 # 2026-12-19 (Biltegia, the crate puzzle): 871424 -> 877568 (estimate, CI to confirm): about 3 KB of text and rodata (rules and generator, sprites, app) plus gui.c's 1.9 KB.  A card program, XIP flash.
-total      877568
+# 2026-12-22 (Zarata's grants at Phone link on, #734; after #731 and #732): local gcc 14 total 877268, CI about 0.4 KB more: 877568 -> 878592.
+total      878592
