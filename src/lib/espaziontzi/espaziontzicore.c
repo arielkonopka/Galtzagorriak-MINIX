@@ -81,7 +81,7 @@ static MxFurn *place(MxShip *s, uint32_t *rs, const uint8_t *region, int reg,
 	for (i = 0; s->furn[r][i].kind != MXF_NONE; i++) ;
 	f = &s->furn[r][i];
 	f->kind = (uint8_t) kind;
-	f->item = (uint8_t) item;
+	f->item = (uint16_t) item;
 	/* a free spot */
 	for (;;) {
 		int p = (int) rnd(rs, 7), j;
@@ -157,8 +157,22 @@ static void build(MxShip *s, uint32_t seed)
 	place(s, &rs, region, 1, MXF_FUSEBOX, 0);
 	place(s, &rs, region, 2, plain(&rs), MXI_CELL);
 	place(s, &rs, region, 2, plain(&rs), MXI_CHIP);
+	/* the second act: the console near the start, the logs anywhere */
+	if (!place(s, &rs, region, 0, MXF_CORE, 0))
+		place(s, &rs, region, 1, MXF_CORE, 0);
+	for (i = MXI_LOG1; i <= MXI_LOG3; i <<= 1) {
+		g1 = (int) rnd(&rs, 3);
+		for (k = 0; k < 3; k++)
+			if (place(s, &rs, region, (g1 + k) % 3, plain(&rs), i))
+				break;
+	}
+	/* drones: about half the rooms, never the cabin */
+	for (r = 1; r < MX_ROOMS; r++)
+		if (rnd(&rs, 2) == 0)
+			s->drone[r] = (uint8_t)(1 + rnd(&rs, 10) +
+						64 * rnd(&rs, 2));
 	/* and some empty ones */
-	for (k = 0; k < 8; k++)
+	for (k = 0; k < 6; k++)
 		place(s, &rs, region, (int) rnd(&rs, 3), plain(&rs), 0);
 	s->code = (uint16_t)(100 + rnd(&rs, 900));
 	/* the tuning board: lit, then a few presses back, so it is solvable */
@@ -192,6 +206,7 @@ int mx_load(Espaziontzia *g, const MxSave *s)
 {
 	if (s->room >= MX_ROOMS || s->x >= MX_W || s->y >= MX_W || s->face > 3)
 		return 0;
+	if (s->talk >= MX_QUESTIONS || s->hits >= MX_BODIES) return 0;
 	build(&g->ship, s->seed);
 	g->s = *s;
 	return mx_furn_at(g, s->room, s->x, s->y) < 0;
@@ -234,16 +249,70 @@ static MxResult res(MxEvent e, int val)
 
 static const int8_t dx[4] = { 0, 1, 0, -1 }, dy[4] = { -1, 0, 1, 0 };
 
+int mx_drone(const Espaziontzia *g, int r, int *x, int *y)
+{
+	int d = g->ship.drone[r], t;
+
+	if (!d || (g->s.flags & MXS_FREE)) return 0;
+	t = (g->s.turns + (d & 63)) % (2 * (MX_W - 1));
+	if (t >= MX_W) t = 2 * (MX_W - 1) - t;
+	if (d & 64) { *x = MX_LANE; *y = t; }
+	else { *x = t; *y = MX_LANE; }
+	return 1;
+}
+
+static void place_robot(MxSave *s)
+{
+	s->room = START;
+	s->x = MX_DOOR;
+	s->y = MX_DOOR;
+	s->face = MX_E;
+}
+
+/* A turn has passed; the robot was at (ox, oy) of this room.  Did the drone
+ * meet it? */
+static int meet(Espaziontzia *g, int ox, int oy, MxResult *r)
+{
+	MxSave *s = &g->s;
+	int bx = -1, by = -1, ax, ay;
+
+	mx_drone(g, s->room, &bx, &by);
+	s->turns = (uint16_t)((s->turns + 1) % 50000);	/* 10 divides it */
+	if (!mx_drone(g, s->room, &ax, &ay)) return 0;
+	if (!(s->x == ax && s->y == ay) &&
+	    !(s->x == bx && s->y == by && ox == ax && oy == ay)) return 0;
+	s->hits++;
+	if (s->hits >= MX_BODIES) {
+		*r = res(MXE_LOST, 0);
+		return 1;
+	}
+	s->lost = (uint16_t)(s->lost + MX_REBUILD);
+	place_robot(s);
+	*r = res(MXE_KILLED, MX_BODIES - s->hits);
+	return 1;
+}
+
+MxResult mx_wait(Espaziontzia *g)
+{
+	MxResult r;
+
+	if (meet(g, g->s.x, g->s.y, &r)) return r;
+	return res(MXE_NONE, 0);
+}
+
 MxResult mx_move(Espaziontzia *g, int dir)
 {
 	MxSave *s = &g->s;
-	int x = s->x + dx[dir], y = s->y + dy[dir], opened = 0, d;
+	int ox = s->x, oy = s->y, x = ox + dx[dir], y = oy + dy[dir];
+	int opened = 0, d;
+	MxResult r;
 
 	s->face = (uint8_t) dir;
 	if (x >= 0 && x < MX_W && y >= 0 && y < MX_W) {
 		if (mx_furn_at(g, s->room, x, y) >= 0) return res(MXE_BLOCKED, 0);
 		s->x = (uint8_t) x;
 		s->y = (uint8_t) y;
+		if (meet(g, ox, oy, &r)) return r;
 		return res(MXE_STEP, 0);
 	}
 	/* out of the room: only through the door's tile */
@@ -263,7 +332,31 @@ MxResult mx_move(Espaziontzia *g, int dir)
 	else if (dir == MX_E) s->x = 0;
 	else s->x = MX_W - 1;
 	s->seen |= (uint16_t)(1 << s->room);
+	s->turns = (uint16_t)((s->turns + 1) % 50000);
 	return res(opened ? MXE_UNLOCKED : MXE_ROOM, s->room);
+}
+
+int mx_right(const Espaziontzia *g, int q)
+{
+	return (int)((g->s.seed >> (4 * q + 3)) % 3);
+}
+
+MxResult mx_say(Espaziontzia *g, int answer)
+{
+	MxSave *s = &g->s;
+
+	if (!(s->flags & MXS_DONE) || (s->flags & MXS_FREE))
+		return res(MXE_NONE, 0);
+	if (answer != mx_right(g, s->talk)) {
+		s->talk = 0;
+		return res(MXE_NOPE, 0);
+	}
+	if (!(s->items & (MXI_LOG1 << s->talk)))
+		return res(MXE_PROOF, s->talk);
+	if (++s->talk < MX_QUESTIONS) return res(MXE_TALK, s->talk);
+	s->talk = 0;
+	s->flags |= MXS_FREE;
+	return res(MXE_FREE, 0);
 }
 
 static MxResult take(Espaziontzia *g, int bit, const MxFurn *f)
@@ -281,13 +374,17 @@ MxResult mx_act(Espaziontzia *g)
 	const MxFurn *f;
 	int bit;
 
-	if (i < 0 || (s->flags & MXS_DONE)) return res(MXE_NONE, 0);
+	if (i < 0 || (s->flags & MXS_FREE)) return res(MXE_NONE, 0);
 	if (mx_dark(g, s->room) && !(s->items & MXI_LAMP))
 		return res(MXE_DARK, 0);
 	f = &g->ship.furn[s->room][i];
 	bit = s->room * MX_FURN + i;
 	switch (f->kind) {
+	case MXF_CORE:
+		if (!(s->flags & MXS_DONE)) return res(MXE_NOTYET, 0);
+		return res(MXE_TALK, s->talk);
 	case MXF_DRIVE:
+		if (s->flags & MXS_DONE) return res(MXE_NOTHING, 0);
 		if (!(s->flags & MXS_PARTS)) {
 			if ((s->items & MXI_PARTS) != MXI_PARTS)
 				return res(MXE_NEEDPARTS,
@@ -323,7 +420,8 @@ MxResult mx_tune(Espaziontzia *g, int c)
 	int x = c % 3, y = c / 3;
 	uint16_t m = (uint16_t)(1 << c);
 
-	if (!(g->s.flags & MXS_PARTS)) return res(MXE_NONE, 0);
+	if ((g->s.flags & (MXS_PARTS | MXS_DONE)) != MXS_PARTS)
+		return res(MXE_NONE, 0);
 	if (x > 0) m |= 1 << (c - 1);
 	if (x < 2) m |= 1 << (c + 1);
 	if (y > 0) m |= 1 << (c - 3);

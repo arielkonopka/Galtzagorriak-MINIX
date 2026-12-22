@@ -11,6 +11,14 @@
  * the first bulkhead, a note holds the locker's code, a fuse gives power to
  * the second bulkhead, the rooms behind it are dark without a lamp, and the
  * drive wants a coil, a fuel cell and a chip, then a last tuning.
+ *
+ * Then the second act: the ship's AI must be talked into flying on without
+ * its safety protocols, at the bridge console, with three logs as proof.
+ *
+ * The protocols keep drones in some rooms.  A drone flies to and fro along
+ * row 2 or column 2 (where no furniture and no door is), one tile for each
+ * step or wait of yours.  Touching one destroys the robot; the ship builds
+ * a new one in the cabin, MX_BODIES in all.
  */
 #ifndef ESPAZIONTZI_CORE_H
 #define ESPAZIONTZI_CORE_H
@@ -23,6 +31,10 @@
 #define MX_DOOR		3		/* the tile of a side where its door is */
 #define MX_SECONDS	7200
 #define MX_PENALTY	120		/* a wrong code costs this */
+#define MX_REBUILD	300		/* a new robot costs this */
+#define MX_BODIES	3
+#define MX_LANE		2		/* the drones' row or column */
+#define MX_QUESTIONS	3
 
 /* Directions: north is up-right on the screen, east down-right. */
 #define MX_N	0
@@ -39,6 +51,10 @@
 #define MXI_CELL	0x20
 #define MXI_CHIP	0x40
 #define MXI_PARTS	(MXI_COIL | MXI_CELL | MXI_CHIP)
+#define MXI_LOG1	0x080		/* why the drive failed */
+#define MXI_LOG2	0x100		/* what the drones have been hitting */
+#define MXI_LOG3	0x200		/* the sleepers' pods */
+#define MXI_LOGS	(MXI_LOG1 | MXI_LOG2 | MXI_LOG3)
 
 /* Furniture. */
 #define MXF_NONE	0
@@ -48,6 +64,7 @@
 #define MXF_LOCKER	4		/* wants the code */
 #define MXF_FUSEBOX	5		/* wants the fuse: opens bulkhead 2 */
 #define MXF_DRIVE	6
+#define MXF_CORE	7		/* the AI's console: the second act */
 
 /* Doors (a side of a room). */
 #define MXD_WALL	0
@@ -56,7 +73,8 @@
 #define MXD_DEAD	3		/* bulkhead 2: no power */
 
 typedef struct {
-	uint8_t kind, x, y, item;	/* item: MXI_* inside, 0: nothing */
+	uint8_t kind, x, y;
+	uint16_t item;			/* MXI_* inside, 0: nothing */
 } MxFurn;
 
 typedef struct {
@@ -64,6 +82,8 @@ typedef struct {
 	uint8_t door[MX_ROOMS][4];
 	uint16_t dark;			/* bit r: room r is dark */
 	uint8_t drive_room;
+	uint8_t drone[MX_ROOMS];	/* 0: none; else 1 + phase, +64: flies
+					 * along the column */
 	uint16_t code;			/* 0..999 */
 	uint16_t tune0;			/* the tuning board at the start */
 } MxShip;
@@ -73,7 +93,8 @@ typedef struct {
 #define MXS_POWER	0x02		/* bulkhead 2 has power */
 #define MXS_LOCKER	0x04		/* the locker is unlocked */
 #define MXS_PARTS	0x08		/* the parts are in the drive */
-#define MXS_DONE	0x10		/* repaired */
+#define MXS_DONE	0x10		/* the drive is repaired */
+#define MXS_FREE	0x20		/* the AI dropped the protocols: won */
 
 typedef struct {
 	uint32_t seed;
@@ -81,8 +102,12 @@ typedef struct {
 	uint16_t seen;			/* bit r: been in room r */
 	uint16_t tune;			/* the tuning board, 9 lamps */
 	uint16_t lost;			/* seconds lost to mistakes */
+	uint16_t items;
+	uint16_t turns;			/* moves and waits: the drones' clock */
+	uint16_t spare;			/* seconds left when the drive was
+					 * repaired (the caller's) */
 	uint8_t room, x, y, face;
-	uint8_t items, flags;
+	uint8_t flags, hits, talk;	/* talk: questions answered */
 } MxSave;
 
 typedef struct {
@@ -108,7 +133,14 @@ typedef enum {
 	MXE_NEEDFUSE,
 	MXE_NEEDPARTS,		/* val = the parts still missing */
 	MXE_TUNE,		/* the drive: tune it (mx_tune) */
-	MXE_DONE
+	MXE_DONE,		/* the drive runs */
+	MXE_KILLED,		/* a drone; a new robot, val = bodies left */
+	MXE_LOST,		/* the last robot is gone */
+	MXE_NOTYET,		/* the console: repair the drive first */
+	MXE_TALK,		/* the AI asks: mx_say (val = question) */
+	MXE_PROOF,		/* right words, no log to prove them */
+	MXE_NOPE,		/* not convincing: from the start */
+	MXE_FREE		/* the protocols are off: won */
 } MxEvent;
 
 typedef struct { MxEvent ev; int val; } MxResult;
@@ -126,6 +158,14 @@ MxResult mx_code(Espaziontzia *g, int code);
 /* Toggle lamp 0..8 of the tuning board and its neighbours; MXE_DONE when
  * all are lit. */
 MxResult mx_tune(Espaziontzia *g, int cell);
+/* Let a turn pass (the drones move). */
+MxResult mx_wait(Espaziontzia *g);
+/* Where the drone of room r is now; 0 when there is none. */
+int mx_drone(const Espaziontzia *g, int r, int *x, int *y);
+/* Which of the three answers (0..2) to question q is the right one. */
+int mx_right(const Espaziontzia *g, int q);
+/* Answer the AI's current question (s.talk). */
+MxResult mx_say(Espaziontzia *g, int answer);
 /* The furniture at (x, y) of room r, or -1. */
 int mx_furn_at(const Espaziontzia *g, int r, int x, int y);
 /* The room beside r on side dir (no door needed), or -1. */

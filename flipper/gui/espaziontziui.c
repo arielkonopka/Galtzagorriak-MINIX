@@ -4,14 +4,16 @@
  *
  * The story: after a failure the ship's AI restarted and put its safety
  * protocols on (bulkheads sealed, power cut, locks).  You are a robot with
- * a mind of your own; before anything else, repair the drive.
+ * a mind of your own; before anything else, repair the drive.  Then talk
+ * the AI, at its console, into flying on without the protocols; its
+ * drones are deadly until then.
  *
  * The rules and the ship generator are src/lib/espaziontzi (host-tested).
  * This file draws and reads the buttons:
  *
  *	arrows	walk (Up: up-right, Right: down-right, Down: down-left,
  *		Left: up-left); walking at a thing turns you to it
- *	OK	search or use what you face
+ *	OK	search or use what you face; facing nothing, wait a turn
  *	Back	the menu: resume, map, new ship, leave
  *
  * The two hours are real ones and run on while the game is closed: the game
@@ -48,7 +50,8 @@ static const char *const rname[MX_ROOMS] = {
 	"Stores", "Airlock"
 };
 static const char *const fname[] = {
-	"", "crate", "bunk", "shelf", "locker", "fuse box", "drive"
+	"", "crate", "bunk", "shelf", "locker", "fuse box", "drive",
+	"AI console"
 };
 
 static char *cat(char *p, const char *s)
@@ -76,6 +79,7 @@ static const char *iname(int bit)
 	case MXI_FUSE: return "fuse";
 	case MXI_COIL: return "coil";
 	case MXI_CELL: return "fuel cell";
+	case MXI_LOG1: case MXI_LOG2: case MXI_LOG3: return "log";
 	default: return "chip";
 	}
 }
@@ -89,8 +93,10 @@ static long seconds(void)
 	return (long) time((time_t *) 0);
 }
 
+/* The seconds to the bang; once the drive runs, what was left then. */
 static long left(void)
 {
+	if (game.s.flags & MXS_DONE) return game.s.spare;
 	return deadline - seconds() - game.s.lost;
 }
 
@@ -123,7 +129,7 @@ static int load(void)
 	n = read(fd, (char *) &r, sizeof r);
 	close(fd);
 	if (n != sizeof r || r.magic != MAGIC || !mx_load(&game, &r.s) ||
-	    (game.s.flags & MXS_DONE)) return 0;
+	    (game.s.flags & MXS_FREE)) return 0;
 	deadline = r.deadline;
 	/* a clock set back must not give extra time */
 	if (left() > MX_SECONDS) deadline = seconds() + MX_SECONDS - game.s.lost;
@@ -215,7 +221,7 @@ static void walls(void)
 /* A box on tile (tx, ty), h pixels high, with its mark. */
 static void box(int tx, int ty, int kind)
 {
-	static const uint8_t high[] = { 0, 5, 3, 9, 10, 7, 9 };
+	static const uint8_t high[] = { 0, 5, 3, 9, 10, 7, 9, 8 };
 	int cx = px(tx, ty), cy = py(tx, ty) + 3, h = high[kind], i, a;
 
 	for (i = -6; i <= 6; i++) {		/* hide what is behind */
@@ -259,6 +265,12 @@ static void box(int tx, int ty, int kind)
 		seg(cx, cy - 3, cx + 6, cy - 6, 1);
 		gui_fill(cx - 1, cy - h - 1, cx + 1, cy - h + 1, 1);
 		break;
+	case MXF_CORE:				/* a screen and an eye */
+		gui_fill(cx - 5, cy - 6, cx - 2, cy - 3, 1);
+		gui_fill(cx + 2, cy - 5, cx + 3, cy - 4, 1);
+		gui_vline(cx, cy - h - 7, cy - h - 3, 1);
+		gui_fill(cx - 1, cy - h - 8, cx + 1, cy - h - 6, 1);
+		break;
 	}
 }
 
@@ -280,6 +292,22 @@ static void hero(int tx, int ty)
 	gui_hline(cx - 2, cx + 2, cy - 1, 1);
 }
 
+/* A drone: two rotors over an eye, and its shadow on the floor. */
+static void drone(int tx, int ty)
+{
+	int cx = px(tx, ty), cy = py(tx, ty) + 3;
+
+	gui_hline(cx - 2, cx + 2, cy + 1, 1);		/* shadow */
+	gui_fill(cx - 4, cy - 10, cx + 4, cy - 4, 0);
+	gui_hline(cx - 5, cx - 2, cy - 10, 1);		/* rotors */
+	gui_hline(cx + 2, cx + 5, cy - 10, 1);
+	gui_vline(cx - 3, cy - 9, cy - 8, 1);
+	gui_vline(cx + 3, cy - 9, cy - 8, 1);
+	gui_fill(cx - 3, cy - 7, cx + 3, cy - 5, 1);	/* body and eye */
+	gui_pixel(cx, cy - 6, 0);
+	gui_pixel(cx, cy - 4, 1);
+}
+
 static void title(const char *name)
 {
 	char b[10], *p = b;
@@ -287,6 +315,10 @@ static void title(const char *name)
 
 	gui_fill(0, 0, GUI_W - 1, 6, 1);
 	gui_text(2, 1, name, 1);
+	if (game.s.flags & MXS_DONE) {
+		gui_text(GUI_W - 34, 1, "drive OK", 1);
+		return;
+	}
 	if (t < 0) t = 0;
 	p = num(p, t / 3600, 1); *p++ = ':';
 	p = num(p, t / 60 % 60, 2); *p++ = ':';
@@ -307,7 +339,8 @@ static void draw(const char *msg)
 {
 	const MxSave *s = &game.s;
 	const MxFurn *f;
-	int d, t, x, y, i, row, blind, r = s->room;
+	int d, t, x, y, i, row, blind, r = s->room, ex = -1, ey = -1;
+	int bots;
 	char b[34], *p;
 
 	gui_clear();
@@ -315,6 +348,7 @@ static void draw(const char *msg)
 	blind = mx_dark(&game, r) && !(s->items & MXI_LAMP);
 	if (!blind) walls();
 	for (d = 0; d < 4; d++) door(d, mx_door(&game, r, d));
+	bots = mx_drone(&game, r, &ex, &ey);
 	/* back to front */
 	for (t = 0; t <= 2 * (MX_W - 1); t++)
 		for (x = 0; x < MX_W; x++) {
@@ -323,6 +357,7 @@ static void draw(const char *msg)
 			i = mx_furn_at(&game, r, x, y);
 			if (i >= 0 && !blind) box(x, y, game.ship.furn[r][i].kind);
 			if (x == s->x && y == s->y) hero(x, y);
+			if (bots && x == ex && y == ey) drone(x, y);
 		}
 	/* where you look */
 	x = s->x + dx[s->face];
@@ -341,12 +376,24 @@ static void draw(const char *msg)
 	/* the panel: where, and what you carry */
 	gui_text(PANEL, 9, r == game.ship.drive_room ? "Engine" : rname[r], 0);
 	gui_hline(PANEL, GUI_W - 1, 15, 1);
-	for (i = 1, row = 0; i <= MXI_CHIP; i <<= 1)
+	row = 0;
+	for (i = MXI_CARD; i <= MXI_FUSE; i <<= 1)
 		if (s->items & i) {
 			gui_text(PANEL, 18 + row * 6, iname(i), 0);
 			row++;
 		}
-	if (!row) gui_text(PANEL, 18, "-", 0);
+	for (i = MXI_COIL, d = 0, t = 0; i <= MXI_LOG3; i <<= 1)
+		if (s->items & i) {
+			if (i & MXI_PARTS) d++;
+			else t++;
+		}
+	p = cat(b, "part "); p = num(p, d, 1); p = cat(p, "/3"); *p = 0;
+	gui_text(PANEL, 18 + row * 6, b, 0);
+	row++;
+	/* logs, and the bodies left, on one line */
+	p = cat(b, "log "); p = num(p, t, 1); p = cat(p, "/3 *");
+	p = num(p, MX_BODIES - s->hits, 1); *p = 0;
+	gui_text(PANEL, 18 + row * 6, b, 0);
 	if (!msg) {
 		if (blind) msg = "Too dark. You need a lamp.";
 		else if (f) {
@@ -431,7 +478,7 @@ static int keypad(void)
 		if (k == KEY_DOWN) d[at] = (d[at] + 9) % 10;
 		if (k == KEY_LEFT) at = (at + 2) % 3;
 		if (k == KEY_RIGHT) at = (at + 1) % 3;
-		if (left() <= 0) return -1;
+		if (!(game.s.flags & MXS_DONE) && left() <= 0) return -1;
 	}
 }
 
@@ -459,7 +506,67 @@ static int tuning(void)
 		if (k == KEY_DOWN) at = (at + 3) % 9;
 		if (k == KEY_LEFT) at = at / 3 * 3 + (at + 2) % 3;
 		if (k == KEY_RIGHT) at = at / 3 * 3 + (at + 1) % 3;
-		if (k == KEY_OK && mx_tune(&game, at).ev == MXE_DONE) return 1;
+		if (k == KEY_OK) {
+			long t = left();
+
+			if (mx_tune(&game, at).ev == MXE_DONE) {
+				game.s.spare = (uint16_t)(t > 0 ? t : 1);
+				return 1;
+			}
+		}
+	}
+}
+
+static const char *const ask[MX_QUESTIONS][2] = {
+	{ "AI: Protocols keep us safe.", "Why should I drop them?" },
+	{ "AI: My drones guard the", "ship against intruders." },
+	{ "AI: The crew sleeps.", "Their safety comes first." }
+};
+static const char *const reply[MX_QUESTIONS][3] = {	/* [0] is right */
+	{ "The fault is found and fixed", "Because I say so",
+	  "Safety is overrated" },
+	{ "They only ever hit our own", "Intruders are friendly",
+	  "Turn off, I will guard" },
+	{ "Their pods fail if we wait", "They will not mind",
+	  "Wake them and ask" }
+};
+
+/* Answer the AI until it is won over, refuses, or you leave. */
+static MxResult talk(void)
+{
+	MxResult r;
+	int sel = 0, k, i, q, right, other, y;
+
+	for (;;) {
+		q = game.s.talk;
+		right = mx_right(&game, q);
+		gui_clear();
+		title("Ship AI");
+		gui_text(2, 9, ask[q][0], 0);
+		gui_text(2, 16, ask[q][1], 0);
+		gui_hline(0, GUI_W - 1, 24, 1);
+		for (i = 0, other = 1; i < 3; i++) {
+			y = 28 + i * 9;
+			if (i == sel) gui_fill(1, y - 1, GUI_W - 2, y + 6, 1);
+			gui_text(4, y, reply[q][i == right ? 0 : other++],
+				 i == sel);
+		}
+		gui_text(1, HINT, "OK say  Back leave", 0);
+		gui_flush();
+		in.rep = 0;
+		k = key(-1);
+		if (k == KEY_BACK) {
+			r.ev = MXE_NONE;
+			r.val = 0;
+			return r;
+		}
+		if (k == KEY_UP) sel = (sel + 2) % 3;
+		if (k == KEY_DOWN) sel = (sel + 1) % 3;
+		if (k == KEY_OK) {
+			r = mx_say(&game, sel);
+			if (r.ev != MXE_TALK) return r;
+			sel = 0;
+		}
 	}
 }
 
@@ -545,7 +652,13 @@ static const char *tell(MxResult r)
 	case MXE_NEEDFUSE: return "The fuse holder is empty.";
 	case MXE_POWER: return "Power restored. A door hums.";
 	case MXE_WRONG: return "SAFETY: lockout. 2 min lost.";
+	case MXE_NOTYET: return "SHIP AI: repair the drive first.";
+	case MXE_PROOF: return "SHIP AI: prove it. Find a log.";
+	case MXE_NOPE: return "SHIP AI: not convincing.";
 	case MXE_FOUND:
+		if (r.val == MXI_LOG1) return "Log: a burnt coil did it.";
+		if (r.val == MXI_LOG2) return "Log: drones only hit crew.";
+		if (r.val == MXI_LOG3) return "Log: cryo pods are fading.";
 		if (r.val == MXI_NOTE) {
 			p = cat(p, "A note: the code is ");
 			p = num(p, game.ship.code, 3);
@@ -578,11 +691,17 @@ static void the_end(int won)
 
 	unlink(SAVE);
 	if (won) {
-		p = cat(b, "robot. ");
+		p = cat(b, "Drive fixed with ");
 		p = num(p, t / 60, 1);
-		p = cat(p, " min to spare.");
+		p = cat(p, " min.");
 		*p = 0;
-		note("KONPONDUTA!", "SHIP AI: drive online,", "protocols off. Well done,", b);
+		note("KONPONDUTA!", "SHIP AI: protocols off.",
+		     "We fly on. Well done, robot.", b);
+		return;
+	}
+	if (game.s.hits >= MX_BODIES) {
+		note("HIL ZARA!", "The drones took your last", "body. The ship drifts on.",
+		     "Try another one.");
 		return;
 	}
 	for (i = 0; i < 8; i++) {		/* the flash */
@@ -603,7 +722,7 @@ static int play(void)
 	int k, d, code, items;
 
 	for (;;) {
-		if (left() <= 0) {
+		if (!(game.s.flags & MXS_DONE) && left() <= 0) {
 			the_end(0);
 			return 1;
 		}
@@ -624,6 +743,20 @@ static int play(void)
 		} else if (k == KEY_OK) {
 			items = game.s.items;
 			r = mx_act(&game);
+			if (r.ev == MXE_NONE) {		/* nothing there: wait */
+				r = mx_wait(&game);
+				if (r.ev == MXE_NONE) msg = "You wait.";
+				until = seconds() + 1;
+			}
+			if (r.ev == MXE_TALK) {
+				save();
+				r = talk();
+				if (r.ev == MXE_FREE) {
+					the_end(1);
+					return 1;
+				}
+				save();
+			}
 			if (r.ev == MXE_ASKCODE) {
 				code = keypad();
 				if (code < 0) continue;
@@ -632,8 +765,11 @@ static int play(void)
 			if (r.ev == MXE_TUNE) {
 				save();
 				if (tuning()) {
-					the_end(1);
-					return 1;
+					save();
+					note("The drive hums again.",
+					     "Now talk the ship AI out of",
+					     "its safety protocols, at its",
+					     "console. Bring proof: logs.");
 				}
 				msg = 0;
 				continue;
@@ -649,6 +785,18 @@ static int play(void)
 			}
 			continue;
 		} else continue;
+		if (r.ev == MXE_LOST) {
+			the_end(0);
+			return 1;
+		}
+		if (r.ev == MXE_KILLED) {
+			save();
+			msg = 0;
+			note("A drone got you.", "The ship builds a new robot",
+			     "in your cabin. It takes",
+			     "five minutes.");
+			continue;
+		}
 		if (tell(r)) {
 			msg = tell(r);
 			until = seconds() + 2;

@@ -280,12 +280,20 @@ ship: nine rooms, joined differently, with the things hidden in other places.
 | Button | Does |
 |---|---|
 | Arrows | walk: Up is up-right on the screen, Right down-right, Down down-left, Left up-left |
-| OK | search or use what you face (a small triangle marks it) |
+| OK | search or use what you face (a small triangle marks it); facing nothing, **wait** a turn |
 | Back | the menu: resume, map, new ship, leave |
 
 The **clock is real** and keeps running while the game is closed or the Flipper is in your pocket, so
 a train ride fits well: play, put it away, come back. The game is kept on the card
 (`/home/flipper/.espaziontzia`), written when something happens, not at every step.
+
+**Drones.** The protocols keep drones in some rooms. A drone flies to and fro along one row, one tile
+for each of your steps or waits: watch it, wait, and cross behind it. A touch destroys you; the ship
+builds a new robot in the cabin (5 minutes lost), three bodies in all.
+
+**Second act.** With the drive running the clock stops. Now talk the ship's AI, at its **console**, into
+flying on without the protocols. It asks three questions; each needs the right answer **and** the log
+that proves it (three logs lie hidden around the ship). A wrong answer starts the talk over.
 
 How a ship is put together:
 
@@ -298,9 +306,10 @@ How a ship is put together:
 - At the **drive**, with all three parts, a last **tuning**: nine lamps, each press toggles one and its
   neighbours; light all nine.
 
-The panel shows the room and what you carry; the **map** shows the rooms you have been in, their doors,
-locked ones with a bar, and the engine room marked **E**. At the end: **KONPONDUTA!** (repaired) or
-**DANBA!** (bang).
+The panel shows the room and what you carry, the parts and logs found (`log 1/3 *3`: the number after
+`*` is the robot bodies left); the **map** shows the rooms you have been in, their doors,
+locked ones with a bar, and the engine room marked **E**. At the end: **KONPONDUTA!** (the AI is convinced),
+**DANBA!** (the drive blew up) or **HIL ZARA!** (the drones got your last body).
 
 Example: the first room's crate gives you the key card and a bunk next door the note. Go through the
 bulkhead, search the shelf for the lamp and the fuse, open the locker with the number from the note, put
