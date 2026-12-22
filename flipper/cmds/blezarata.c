@@ -25,10 +25,13 @@
  * service and the kernel's routing stay as they were.  The service asks
  * for no pairing: the readings are radio noise levels, and SHOW only
  * draws on the screen while the app shows its phone view.
- * It does not start while blehid runs (a keyboard, the leash): one
- * program owns /dev/ble's events at a time.  Set-uid root (/dev/ble is
- * root's); PID is only ever asked whether it lives.
- * Exit status: 0, 1 an error, 2 usage, 3 Bluetooth is off or in use.
+ * It runs next to blehid (the keyboard, the leash): bleown gives a
+ * host's link to both, and each takes the events of its own handles, so a
+ * phone that types through Teklatua can use Zarata on the same link.
+ * Then this program, ending, leaves the link and the advertising to
+ * blehid.  Set-uid root (/dev/ble is root's); PID is only ever asked
+ * whether it lives.
+ * Exit status: 0, 1 an error, 2 usage, 3 Bluetooth is off.
  */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -176,6 +179,13 @@ static void handle_event(unsigned char *pk, int r)
 		if (ready) (void) advertise();
 	} else if (pk[1] == 0xFF && r >= 5) {
 		h = (unsigned) (pk[3] | pk[4] << 8);
+		if ((h == 0x0C01 || h == 0x0C03) && r >= 7 && conn == 0xFFFF) {
+			/* a link that was there before we started (the phone
+			 * as Teklatua's host): bleown shares it with us */
+			conn = (unsigned short) (pk[5] | pk[6] << 8);
+			hex("on the link there, handle ", conn);
+			tell();
+		}
 		if (h == 0x0C01 && r >= 13) {		/* attribute modified */
 			a = (unsigned) (pk[7] | pk[8] << 8);
 			n = (unsigned) (pk[11] | pk[12] << 8);
@@ -471,6 +481,16 @@ static int up_poll(void)
 	return 1;
 }
 
+/* Does blehid run (its FIFO has a reader)? */
+static int hid_runs(void)
+{
+	int t;
+
+	if ((t = open(HIDFIFO, O_WRONLY | O_NONBLOCK)) < 0) return 0;
+	close(t);
+	return 1;
+}
+
 static void quit(void)
 {
 	unsigned char p[3], e[100];
@@ -481,7 +501,7 @@ static void quit(void)
 	 * new start is refused, so nobody makes new FIFOs for us to remove */
 	(void) unlink(LINK_UP);
 	(void) unlink(LINK_DN);
-	if (conn != 0xFFFF) {
+	if (conn != 0xFFFF && !hid_runs()) {	/* else the keyboard's link */
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
 		if (cmd(0xFC93, p, 3, (unsigned char *) 0, 0) == 0)
@@ -493,8 +513,10 @@ static void quit(void)
 			}
 		conn = 0xFFFF;
 	}
+	conn = 0xFFFF;
 	state();
-	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);	/* not discoverable */
+	if (!hid_runs())
+		(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);	/* not discoverable */
 	(void) unlink(KFIFO);
 }
 
@@ -555,11 +577,6 @@ int main(int argc, char **argv)
 	}
 	if (!bluetooth_on()) {
 		say("Bluetooth is off", (const char *) 0);
-		return 3;
-	}
-	if ((t = open(HIDFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
-		close(t);
-		say("blehid runs: Bluetooth is in use", (const char *) 0);
 		return 3;
 	}
 	if ((t = open(KFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {

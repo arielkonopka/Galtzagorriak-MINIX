@@ -1,4 +1,5 @@
-/* bleown routing: blehid (peripheral) and blekbd (central) at once. */
+/* bleown routing: blehid (peripheral) and blekbd (central) at once;
+ * blehid and Zarata's bridge on one host's link. */
 #include <stdio.h>
 #include <string.h>
 #include "bleown.h"
@@ -96,6 +97,33 @@ int main(void)
 	T(bo_add(&b, BO_CENTRAL) == kbd);
 	T(bo_add(&b, BO_CENTRAL) == 3);
 	T(bo_add(&b, BO_CENTRAL) == -1);
+
+	/* two peripherals (Teklatua's blehid and Zarata's bridge) share a
+	 * host's link; a peripheral that joins later shares it too */
+	{
+		struct bo c;
+		int k, z, z2;
+		unsigned char pair[] = { 0x04, 0xFF, 5, 0x01, 0x04, 0x42, 0x00, 0 };
+
+		bo_init(&c);
+		k = bo_add(&c, BO_PERIPH);
+		T(route(&c, conn_p, sizeof conn_p) == 1u << k);
+		z = bo_add(&c, BO_PERIPH);
+		T(route(&c, wr_p, sizeof wr_p) == ((1u << k) | (1u << z)));
+		T(route(&c, pair, sizeof pair) == ((1u << k) | (1u << z)));
+		T(bo_links(&c, z));
+		/* the bridge leaves: the link stays, it is the keyboard's */
+		T(bo_drop(&c, z, h, 4) == 0);
+		T(route(&c, wr_p, sizeof wr_p) == 1u << k);
+		/* both there when the host comes */
+		z2 = bo_add(&c, BO_PERIPH);
+		T(route(&c, disc_p, sizeof disc_p) == ((1u << k) | (1u << z2)));
+		T(route(&c, conn_p, sizeof conn_p) == ((1u << k) | (1u << z2)));
+		/* the last one leaving ends it */
+		T(bo_drop(&c, k, h, 4) == 0);
+		T(bo_drop(&c, z2, h, 4) == 1 && h[0] == 0x42);
+		T(route(&c, wr_p, sizeof wr_p) == 0);
+	}
 
 	printf(fails ? "bleown: %d failures\n" : "bleown: all ok\n", fails);
 	return fails != 0;

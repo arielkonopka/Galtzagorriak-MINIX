@@ -165,7 +165,7 @@ advertises. **The service asks for no pairing**: anyone within range can connect
 link is on, start a recording (a new file on the card each time) and draw on the screen. That is why
 **Phone link is off every time Zarata starts**: the last row of the frequency list reads
 `Phone link: off`; OK there switches it on (and off again). If Bluetooth is off or in use, the
-bottom line says so and the link stays off. Switch it off, or leave the app, when you do not want
+bottom line says so and the link stays off. The link works next to Teklatua over Bluetooth: a phone that already types through the Flipper (Teklatua, the jiggler) uses Zarata on the same connection, and switching the link off leaves that connection to the keyboard. Switch it off, or leave the app, when you do not want
 the service there.
 While it is on, Zarata listens for the Bluetooth side's sign of life (one every 2 s); if none
 comes for 5 s it opens the connection to it again and starts it if it is gone, so a phone only
