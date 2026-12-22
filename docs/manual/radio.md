@@ -210,8 +210,14 @@ so it also leaves the Console page. Bluetooth must be on (Settings > Bluetooth).
                            # "Type 123456 on the keyboard, Enter" (screen note and console)
 # blekbd pair -l de-DE     # the keyboard's layout (a Bad USB .kl name; en-US by default)
 # blekbd                   # later: press a key on the keyboard, then run this (it waits 60 s)
+# blekbd -r &              # the same, and when the keyboard sleeps or goes out of range look for it
+                           # again: 10 s every 20 s for as long as it runs (the radio rests between)
 # blekbd forget            # the bond and the kept keyboard go at once
 ```
+
+Running `blekbd -r &` once (put it in `/etc/rc.local` or your own startup script) keeps the keyboard
+usable all day, also with the Console page open: wake the keyboard with a key, and it types again
+within about 20 seconds. Without `-r`, `blekbd` ends when the keyboard goes.
 
 If the Flipper has lost the keyboard's bond (the Bluetooth bonds were cleared), `blekbd` says
 `the bond of the kept keyboard is gone: blekbd pair` and takes no keys until you pair again.
@@ -219,12 +225,38 @@ If the Flipper has lost the keyboard's bond (the Bluetooth bonds were cleared), 
 The rules it keeps: pairing only when you start it, with the passkey shown on the Flipper; keys
 only from a link the Flipper opened itself to the keyboard you paired and only once the link is
 encrypted with that bond. A device that connects to the Flipper (the Flipper as a keyboard for a
-computer, `blehid`) is never taken as input. `blekbd` does not run while `blehid` runs (Teklatua,
-Slides or Bad USB over Bluetooth): end that first. After pairing, the stack's security settings
-go back to what `blehid` uses, so Teklatua pairs with a computer exactly as before. The kept
+computer, `blehid`) is never taken as input. `blekbd` runs together with `blehid` (Teklatua, Slides
+or Bad USB over Bluetooth) and with the BLE Devices app: see "Several Bluetooth programs at once"
+below. After pairing, the stack's security settings go back to what `blehid` uses, so Teklatua
+pairs with a computer exactly as before (the settings belong to the whole stack: pair the keyboard
+when no computer is just pairing with the Flipper). The kept
 keyboard is `/etc/flipper/kbd` (its address and layout, mode 600). A boot keyboard sends no key
 repeat, so a held key types once. The latency-measuring system (`make latcheck`) leaves the
 keyboard out, for room: there `blekbd` says the device does not take keys. **(First version, 2026-12-11: not yet tried on the device.)**
+
+### Several Bluetooth programs at once: `bleown`
+
+The Bluetooth stack on CPU2 has one queue of events for the whole Flipper, and the kernel keeps
+nothing about it, so two programs reading it took each other's events. That is why `blekbd` once
+refused to run while `blehid` ran. Now one small program, `bleown`, is the only reader, and every
+Bluetooth program (`blekbd`, `blehid`, `blelog`, `ble`, Zarata's `blezarata`, BLE Devices, the
+vaporizer remote) talks to it. You do not start it: the first program that needs Bluetooth does,
+and it ends by itself 5 seconds after the last one has gone. While it runs it uses about 1 KB of
+RAM; with nothing using Bluetooth it uses none.
+
+What each program gets: the answer to its own commands, the events of its own links (the keyboard
+for `blekbd`, the connected computer for `blehid`), and the advertisements while it scans. So you
+can type on a Bluetooth keyboard while the Flipper is also a keyboard for your computer, or while
+BLE Devices looks at a sensor. A program that ends, or is stopped, has its links closed. Two things
+stay the stack's, not the program's: it advertises one name at a time (`blehid` and Zarata's phone
+link cannot both be the one that a phone finds), and a stack reset (`ble up`, `ble boot`) is
+refused while another program has a link, instead of cutting it.
+
+`bleown` also keeps the **bonds**. They are loaded from the card (`/etc/flipper/bt.keys`) before
+the stack starts, and saved about 3 seconds after pairing and when `bleown` ends, so a keyboard
+paired with `blekbd` alone is still paired after a restart (before, only `blehid` saved the
+bonds). `blekbd forget` and `blehid -f` are saved the same way. If `bleown` is not installed, the
+programs open the radio themselves as before, one at a time.
 
 ### Phone leash: a warning when the phone goes out of reach
 

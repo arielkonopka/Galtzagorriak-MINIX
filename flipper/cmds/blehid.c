@@ -68,8 +68,10 @@
 #include <unistd.h>
 #include "cardlog.h"
 #include "leash.h"
+#include "bleio.h"
 
-static int fd;
+static struct bleio io;			/* /dev/ble, through bleown when it runs */
+static char owned;			/* bleown keeps the bonds (loads, saves) */
 
 /* The report map: the USB HID's (flipper/hal/flipper/usb.c), ids 1 2 3 */
 static const unsigned char rmap[] = {
@@ -174,7 +176,7 @@ static int event(unsigned char *pk, int max, int ms)
 	int r, t;
 
 	for (t = 0; t <= ms; t += 20) {
-		if ((r = read(fd, pk, max)) > 2) return r;
+		if ((r = bleio_read(&io, pk, max)) > 2) return r;
 		nap(20);
 	}
 	return 0;
@@ -188,7 +190,7 @@ static int idle_event(unsigned char *pk, int max)
 {
 	int r;
 
-	if ((r = read(fd, pk, max)) > 2) return r;
+	if ((r = bleio_read(&io, pk, max)) > 2) return r;
 	nap(250);
 	return 0;
 }
@@ -205,7 +207,7 @@ static void tell(void)
 	p[1] = (unsigned char) svc; p[2] = (unsigned char) (svc >> 8);
 	p[3] = (unsigned char) rep[0]; p[4] = (unsigned char) (rep[0] >> 8);
 	p[5] = (unsigned char) (conn == 0xFFFF || leashon == 2 ? 0 : notif);
-	(void) write(fd, p, 6);
+	(void) bleio_write(&io, p, 6);
 }
 
 /* One command; its status (0 fine), -1 when it could not be sent or no
@@ -221,9 +223,9 @@ static int cmd(unsigned op, const unsigned char *par, int n,
 	pk[0] = 0x01; pk[1] = (unsigned char) op;
 	pk[2] = (unsigned char) (op >> 8); pk[3] = (unsigned char) n;
 	if (n > 0) memcpy(pk + 4, par, (size_t) n);
-	if (write(fd, pk, (size_t) (4 + n)) != 4 + n) return -1;
+	if (bleio_write(&io, pk, 4 + n) != 4 + n) return -1;
 	for (t = 0; t < 50; t++) {
-		if ((r = read(fd, pk, sizeof pk)) < 3) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) < 3) {
 			if (r < 0 && errno != EAGAIN) return -1;
 			nap(20);
 			continue;
@@ -301,7 +303,7 @@ static void drain(void)
 	int i, q;
 
 	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
-		if (read(fd, p, sizeof p) >= 0) {
+		if (bleio_read(&io, p, (int) sizeof p) >= 0) {
 			q = 0;
 			continue;
 		}
@@ -681,7 +683,7 @@ static void save_keys(void)
 {
 	int m, k, n;
 
-	if (!keys_ok) return;		/* the card's copy is the one */
+	if (owned || !keys_ok) return;	/* bleown's job, or the card's copy is the one */
 	if ((m = open("/dev/mem", O_RDONLY)) < 0) return;
 	if (lseek(m, (off_t) NVM, SEEK_SET) == (off_t) -1
 	    || read(m, nvm, NVMLEN) != NVMLEN) { close(m); return; }
@@ -787,7 +789,7 @@ static void quit(void)
 
 			/* its end, so it is not left to the next user */
 			for (t = 0; t < 50; t++) {
-				if ((r = (int) read(fd, e, sizeof e)) >= 3
+				if ((r = bleio_read(&io, e, (int) sizeof e)) >= 3
 				    && e[1] == 0x05) break;
 				if (r < 0) nap(20);
 			}
@@ -798,6 +800,7 @@ static void quit(void)
 	tell();
 	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);
 	save_keys();
+	bleio_close(&io);
 	(void) unlink(FIFO);
 	(void) unlink("/tmp/blehid.jig");	/* kept for the jiggler: no more */
 }
@@ -868,14 +871,15 @@ int main(int argc, char **argv)
 	if (!setonly && own_fifo() < 0) return 1;
 	conf_interval();
 	load_keys();
-	for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) {
-			say("cannot open /dev/ble", (const char *) 0);
-			cardlog("blehid", "cannot open /dev/ble");
-			(void) unlink(FIFO);
-			return 1;
-		}
-		nap(50);
+	if (bleio_open(&io, BLEIO_PERIPH) < 0) {
+		say("cannot open /dev/ble", (const char *) 0);
+		cardlog("blehid", "cannot open /dev/ble");
+		(void) unlink(FIFO);
+		return 1;
+	}
+	if (io.via) {			/* bleown loaded the bonds, and saves them */
+		owned = 1;
+		keys_ok = 1;
 	}
 	drain();
 	if (setonly) (void) unlink(GATTF);

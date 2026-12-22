@@ -170,7 +170,7 @@ files, Readers and pins, Set the clock), then OK on `Switch on`; Back leaves the
 not ticked is still asked on the screen when the phone wants it (and asked again for the next phone,
 as before); the ticks hold until the link is switched off, and the list is empty at every switch
 on. If Bluetooth is off or in use, the
-bottom line says so and the link stays off. Switch it off, or leave the app, when you do not want
+bottom line says so and the link stays off. The link works next to Teklatua over Bluetooth: a phone that already types through the Flipper (Teklatua, the jiggler) uses Zarata on the same connection, and switching the link off leaves that connection to the keyboard. Switch it off, or leave the app, when you do not want
 the service there.
 While it is on, Zarata listens for the Bluetooth side's sign of life (one every 2 s); if none
 comes for 5 s it opens the connection to it again and starts it if it is gone, so a phone only

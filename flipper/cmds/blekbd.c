@@ -8,11 +8,13 @@
  *			note and console): type it on the keyboard, then
  *			Enter.  The keyboard and LAYOUT (en-US) are kept in
  *			/etc/flipper/kbd; then it runs as below
- *	blekbd [-w SECS]	connect to the kept keyboard (waiting SECS
+ *	blekbd [-r] [-w SECS]	connect to the kept keyboard (waiting SECS
  *			seconds, 60, for it to wake and advertise), encrypt
  *			the link with the bond, and pass its keys to the
  *			system (KBDIOCKEY on /dev/buttons) until the
- *			keyboard goes; then it ends
+ *			keyboard goes; then it ends, or with -r (reconnect)
+ *			looks for it again, 10 s every 20 s, for as long as it
+ *			runs (the keyboard slept or went out of range)
  *	blekbd forget	the kept keyboard: its bond in the stack and the
  *			file
  *
@@ -59,7 +61,6 @@
 #include "libhid.h"
 
 #define CONF	"/etc/flipper/kbd"	/* "TYPE AABBCCDDEEFF LAYOUT\n" */
-#define FIFO	"/tmp/blehid"		/* a live one: blehid runs */
 
 static struct sbg g;
 static unsigned char kl[HID_KL_SIZE], prev[6];
@@ -167,23 +168,11 @@ static int conf_write(const unsigned char *addr, const char *layout)
 
 static int openble(void)
 {
-	int t, fd, w;
-
-	/* one reader of /dev/ble: not while blehid runs */
-	if ((w = open(FIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
-		close(w);
-		say("blehid runs (Bluetooth keyboard for a computer): ",
-		    "end it first");
+	/* through bleown: blehid or BLE Devices may run at the same time */
+	if (sbg_open(&g, BLEIO_CENTRAL, -1) < 0) {
+		say("no Bluetooth stack: Settings > Bluetooth on", 0);
 		return -1;
 	}
-	for (t = 0; (fd = open("/dev/ble", O_RDWR | O_NONBLOCK)) < 0; t++) {
-		if (errno != EAGAIN || t == 60) {
-			say("no Bluetooth stack: Settings > Bluetooth on", 0);
-			return -1;
-		}
-		nap(50);
-	}
-	sbg_init(&g, fd, -1);
 	g.notify = keys;
 	return 0;
 }
@@ -304,8 +293,38 @@ static int boot_reports(void)
 	return sbg_subscribe(&g, rep_vh);
 }
 
-static int run(const unsigned char *addr, const char *layout, int wait)
+/* One link: connect, encrypt with the bond, subscribe, pass the keys on
+ * until the keyboard goes.  0: it was on and is gone; 1: it did not come;
+ * 2: not usable (no encryption, no boot report: pair again). */
+static int session(const unsigned char *addr, int wait)
 {
+	if (sbg_connect(&g, addr, wait * 1000) != 0) return 1;
+	if (encrypt(0, 10000) != 0) {
+		say("the link is not encrypted with the bond: blekbd pair", 0);
+		sbg_disconnect(&g);
+		return 2;
+	}
+	secure = 1;
+	if (boot_reports() != 0) {
+		sbg_disconnect(&g);
+		return 2;
+	}
+	say("keyboard on", 0);
+	memset(prev, 0, sizeof prev);
+	while (sbg_pump(&g, 1000)) ;
+	secure = 0;
+	say("keyboard gone", 0);
+	return 0;
+}
+
+/* again: after the keyboard goes (it slept, it went out of range) look for
+ * it again, for as long as blekbd runs: a short try (WAIT s) every 20 s, so
+ * the radio rests in between. */
+static int run(const unsigned char *addr, const char *layout, int wait,
+								int again)
+{
+	int r;
+
 	if (hid_kl_load(kl, layout) < 0) {
 		say("no such layout: ", layout);
 		return 1;
@@ -320,29 +339,20 @@ static int run(const unsigned char *addr, const char *layout, int wait)
 	 * were cleared) the request below is a new pairing, under blehid's
 	 * settings (no passkey), with whatever answers at the kept address:
 	 * its keys would have been taken.  ACI_GAP_IS_DEVICE_BONDED. */
-	if (sbg_cmd(&g, 0xFCA4, addr, 7, (unsigned char *) 0, 0) != 0) {
-		say("the bond of the kept keyboard is gone: blekbd pair", 0);
-		return 1;
+	for (;;) {
+		if (sbg_cmd(&g, 0xFCA4, addr, 7, (unsigned char *) 0, 0) != 0) {
+			say("the bond of the kept keyboard is gone: blekbd pair", 0);
+			return 1;
+		}
+		r = session(addr, wait);
+		if (r == 2) return 1;
+		if (r == 1 && !again) {
+			say("the keyboard did not come: press a key on it, try again", 0);
+			return 1;
+		}
+		if (!again) return 0;
+		nap(r == 1 ? 20000 : 2000);	/* it slept: a pause, then look */
 	}
-	if (sbg_connect(&g, addr, wait * 1000) != 0) {
-		say("the keyboard did not come: press a key on it, try again", 0);
-		return 1;
-	}
-	if (encrypt(0, 10000) != 0) {
-		say("the link is not encrypted with the bond: blekbd pair", 0);
-		sbg_disconnect(&g);
-		return 1;
-	}
-	secure = 1;
-	if (boot_reports() != 0) {
-		sbg_disconnect(&g);
-		return 1;
-	}
-	say("keyboard on", 0);
-	memset(prev, 0, sizeof prev);
-	while (sbg_pump(&g, 1000)) ;
-	say("keyboard gone", 0);
-	return 0;
 }
 
 static unsigned long passkey(void)
@@ -417,7 +427,7 @@ static int pair(const char *layout, int secs)
 	if (conf_write(addr, layout) != 0) say("cannot write ", CONF);
 	say("paired", 0);
 	sbg_disconnect(&g);
-	return run(addr, layout, 10);
+	return run(addr, layout, 10, 0);
 }
 
 static int forget(void)
@@ -443,7 +453,7 @@ int main(int argc, char **argv)
 {
 	unsigned char addr[7];
 	char layout[HID_KL_NAME];
-	int i = 1, w = 60, secs = 20;
+	int i = 1, w = 60, secs = 20, again = 0;
 	const char *l = "en-US";
 
 	if (argc > 1 && strcmp(argv[1], "pair") == 0) {
@@ -463,6 +473,7 @@ int main(int argc, char **argv)
 	}
 	for (; i < argc; i++) {
 		if (strcmp(argv[i], "-w") == 0 && i + 1 < argc) w = atoi(argv[++i]);
+		else if (strcmp(argv[i], "-r") == 0) again = 1;
 		else return usage();
 	}
 	if (conf_read(addr, layout) != 0) {
@@ -470,5 +481,5 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (openble() < 0) return 1;
-	return run(addr, layout, w > 0 ? w : 60);
+	return run(addr, layout, w > 0 ? w : again ? 10 : 60, again);
 }

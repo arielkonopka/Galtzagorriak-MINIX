@@ -25,10 +25,13 @@
  * service and the kernel's routing stay as they were.  The service asks
  * for no pairing: the readings are radio noise levels, and SHOW only
  * draws on the screen while the app shows its phone view.
- * It does not start while blehid runs (a keyboard, the leash): one
- * program owns /dev/ble's events at a time.  Set-uid root (/dev/ble is
- * root's); PID is only ever asked whether it lives.
- * Exit status: 0, 1 an error, 2 usage, 3 Bluetooth is off or in use.
+ * It runs next to blehid (the keyboard, the leash): bleown gives a
+ * host's link to both, and each takes the events of its own handles, so a
+ * phone that types through Teklatua can use Zarata on the same link.
+ * Then this program, ending, leaves the link and the advertising to
+ * blehid.  Set-uid root (/dev/ble is root's); PID is only ever asked
+ * whether it lives.
+ * Exit status: 0, 1 an error, 2 usage, 3 Bluetooth is off.
  */
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -40,6 +43,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "bleio.h"
 #include "zaratagatt.h"
 
 #define KFIFO	"/tmp/blezarata"
@@ -51,7 +55,7 @@
 #define SHOWMAX	(3 + ZG_CHUNK)		/* the longest SHOW value taken */
 #define STACKMTU 156			/* the kernel starts the stack with it */
 
-static int fd;				/* /dev/ble */
+static struct bleio io;			/* /dev/ble, or bleown's FIFOs */
 static int kfd = -1, upfd = -1, dnfd = -1;
 static unsigned short svc, hstream, hcontrol, hshow;
 static unsigned short shsvc, shout, shin;	/* the shell's service; 0: none */
@@ -193,6 +197,13 @@ static void handle_event(unsigned char *pk, int r)
 		if (ready) (void) advertise();
 	} else if (pk[1] == 0xFF && r >= 5) {
 		h = (unsigned) (pk[3] | pk[4] << 8);
+		if ((h == 0x0C01 || h == 0x0C03) && r >= 7 && conn == 0xFFFF) {
+			/* a link that was there before we started (the phone
+			 * as Teklatua's host): bleown shares it with us */
+			conn = (unsigned short) (pk[5] | pk[6] << 8);
+			hex("on the link there, handle ", conn);
+			tell();
+		}
 		if (h == 0x0C01 && r >= 13) {		/* attribute modified */
 			a = (unsigned) (pk[7] | pk[8] << 8);
 			n = (unsigned) (pk[11] | pk[12] << 8);
@@ -227,9 +238,9 @@ static int cmd(unsigned op, const unsigned char *par, int n,
 	pk[0] = 0x01; pk[1] = (unsigned char) op;
 	pk[2] = (unsigned char) (op >> 8); pk[3] = (unsigned char) n;
 	if (n > 0) memcpy(pk + 4, par, (size_t) n);
-	if (write(fd, pk, (size_t) (4 + n)) != 4 + n) return -1;
+	if (bleio_write(&io, pk, 4 + n) != 4 + n) return -1;
 	for (t = 0; t < 50; t++) {
-		if ((r = read(fd, pk, sizeof pk)) < 3) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) < 3) {
 			if (r < 0 && errno != EAGAIN) return -1;
 			nap(20);
 			continue;
@@ -264,7 +275,7 @@ static void drain(void)
 	int i, q;
 
 	for (i = q = 0; i < 100 && q < 10; i++) {	/* until 200 ms quiet */
-		if (read(fd, p, sizeof p) >= 0) {
+		if (bleio_read(&io, p, (int) sizeof p) >= 0) {
 			q = 0;
 			continue;
 		}
@@ -488,6 +499,16 @@ static int up_poll(void)
 	return 1;
 }
 
+/* Does blehid run (its FIFO has a reader)? */
+static int hid_runs(void)
+{
+	int t;
+
+	if ((t = open(HIDFIFO, O_WRONLY | O_NONBLOCK)) < 0) return 0;
+	close(t);
+	return 1;
+}
+
 static void quit(void)
 {
 	unsigned char p[3], e[100];
@@ -498,20 +519,22 @@ static void quit(void)
 	 * new start is refused, so nobody makes new FIFOs for us to remove */
 	(void) unlink(LINK_UP);
 	(void) unlink(LINK_DN);
-	if (conn != 0xFFFF) {
+	if (conn != 0xFFFF && !hid_runs()) {	/* else the keyboard's link */
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
 		if (cmd(0xFC93, p, 3, (unsigned char *) 0, 0) == 0)
 			/* its end, so it is not left to the next user */
 			for (t = 0; t < 50; t++) {
-				if ((r = (int) read(fd, e, sizeof e)) >= 3
+				if ((r = bleio_read(&io, e, (int) sizeof e)) >= 3
 				    && e[1] == 0x05) break;
 				if (r < 0) nap(20);
 			}
 		conn = 0xFFFF;
 	}
+	conn = 0xFFFF;
 	state();
-	(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);	/* not discoverable */
+	if (!hid_runs())
+		(void) cmd(0xFC81, p, 0, (unsigned char *) 0, 0);	/* not discoverable */
 	(void) unlink(KFIFO);
 }
 
@@ -574,11 +597,6 @@ int main(int argc, char **argv)
 		say("Bluetooth is off", (const char *) 0);
 		return 3;
 	}
-	if ((t = open(HIDFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
-		close(t);
-		say("blehid runs: Bluetooth is in use", (const char *) 0);
-		return 3;
-	}
 	if ((t = open(KFIFO, O_WRONLY | O_NONBLOCK)) >= 0) {
 		close(t);
 		say("already running (blezarata -k stops it)", (const char *) 0);
@@ -612,17 +630,16 @@ int main(int argc, char **argv)
 		}
 	}
 	for (i = 0; i < 2; i++) {
-		for (t = 0; (fd = open("/dev/ble", O_RDWR)) < 0; t++) {
-			if (errno != EAGAIN || t == 60) {
-				say("cannot open /dev/ble", (const char *) 0);
-				goto fail;
-			}
-			nap(50);
+		if (bleio_open(&io, BLEIO_PERIPH) < 0) {
+			say("cannot open /dev/ble", (const char *) 0);
+			goto fail;
 		}
 		drain();
 		if (stack_set_up()) break;
-		close(fd);
-		if (i == 1) {
+		bleio_close(&io);
+		if (i == 1 || hid_runs()) {	/* blehid runs: it set the
+						 * stack up, an answer was lost;
+						 * never reset under it */
 			say("the stack is not set up", (const char *) 0);
 			goto fail;
 		}
@@ -640,7 +657,7 @@ int main(int argc, char **argv)
 	say("advertising", (const char *) 0);
 	for (;;) {
 		t = 0;
-		if ((r = (int) read(fd, pk, sizeof pk)) > 2) {
+		if ((r = bleio_read(&io, pk, (int) sizeof pk)) > 2) {
 			handle_event(pk, r);
 			t = 1;
 		}
