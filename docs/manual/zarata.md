@@ -164,7 +164,12 @@ A phone that is bonded to the Flipper as its keyboard connects by itself as soon
 advertises. **The service asks for no pairing**: anyone within range can connect while Phone
 link is on, start a recording (a new file on the card each time) and draw on the screen. That is why
 **Phone link is off every time Zarata starts**: the last row of the frequency list reads
-`Phone link: off`; OK there switches it on (and off again). If Bluetooth is off or in use, the
+`Phone link: off`; OK there switches it on (and off again). Switching it on first shows
+**Phone link: allow**: tick with OK what the phone may do without asking (Shell, Read files, Write
+files, Readers and pins, Set the clock), then OK on `Switch on`; Back leaves the link off. What is
+not ticked is still asked on the screen when the phone wants it (and asked again for the next phone,
+as before); the ticks hold until the link is switched off, and the list is empty at every switch
+on. If Bluetooth is off or in use, the
 bottom line says so and the link stays off. The link works next to Teklatua over Bluetooth: a phone that already types through the Flipper (Teklatua, the jiggler) uses Zarata on the same connection, and switching the link off leaves that connection to the keyboard. Switch it off, or leave the app, when you do not want
 the service there.
 While it is on, Zarata listens for the Bluetooth side's sign of life (one every 2 s); if none
