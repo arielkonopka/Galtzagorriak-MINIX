@@ -193,7 +193,7 @@ The time is in seven-segment digits. The desk clock can also be the launcher's l
 (Settings → Auto off → `Lock clock: desk clock`): the launcher then opens Ordua at the desk clock
 when it locks, and only Back, OK, Back in a row leave it.
 
-The lines under the time and the two small circles are configurable (Settings → Auto off): `Lock info` is `alarm` (the next alarm), `date` or `holiday`; `Lock dots` draws a circle for the alarms and one for the reminders (filled when armed, an outline when not) and, right of the time, a 5-pixel pie for each: the time left to the next alarm or reminder over two 12-hour laps (see the Launcher chapter).
+The lines under the time and the two small circles are configurable (Settings → Auto off): `Lock info` is `alarm` (the next alarm), `date` or `holiday`; `Lock dots` draws a circle for the alarms and one for the reminders (filled when armed, an outline when not) and, right of the time, a 5-pixel pie for each: the time left to the next alarm or reminder over two 12-hour laps (see the Launcher chapter). `Lock clock: watch` or `custom` draws the desk clock from a layout file (an 80s digital watch, or your own): see *Clock skins* in the Launcher chapter.
 
 From the shell:
 

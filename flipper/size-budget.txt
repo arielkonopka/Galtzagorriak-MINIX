@@ -120,5 +120,9 @@ gzupdate  18944
 # 2026-12-17 (Zarata's phone link: the readers' commands, files from the phone, the clock; and the link's heartbeat): 862208 -> 864256 (local gcc 14 total 863400, CI about 0.4 KB more).
 # 2026-12-17 (#493 lock info and dots): winsrv circles, alarm lines, settings rows: +1 KB; 864256 -> 865280.
 # 2026-12-17 (blelog, the BLE survey logger): about 3.3 KB (command, BLS1 writer, sbgatt linked in): 865280 -> 869376.
+# 2026-12-19 (clock skins, #727): src/lib/skin in the launcher, the skin call in winsrv; CI measured 869908: 869376 -> 870400.
+# 2026-12-19 (Archive copy/move, #609): CI measured 870992 (+1084 B over main's 869908): 870400 -> 871424.
+# 2026-12-19 (Biltegia, the crate puzzle): 871424 -> 877568 (estimate, CI to confirm): about 3 KB of text and rodata (rules and generator, sprites, app) plus gui.c's 1.9 KB.  A card program, XIP flash.
 # 2026-12-19 (two Bluetooth programs at once: bleown 4.7 KB, bleio linked into blehid, blekbd, blelog, ble, blezarata, sbctl and hbscan, blekbd -r): local gcc 13 total 876944; 869376 -> 877568.
-total      877568
+# 2026-12-22 (the same, merged with main after the skins, Archive copy/move and Biltegia): local gcc 14 total 885760; 877568 -> 887808.
+total      887808

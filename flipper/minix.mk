@@ -489,6 +489,9 @@ GUIAPPS	+= zarataui
 # Meatzari, an original digging game (gui/meatzariui.c over src/lib/meatzari,
 # host-tested rules and level generator, sprites from src/lib/sprite).
 GUIAPPS	+= meatzariui
+# Biltegia, an original crate-pushing puzzle (gui/biltegiaui.c over src/lib/biltegia,
+# host-tested rules and level generator, sprites from src/lib/sprite).
+GUIAPPS	+= biltegiaui
 # Xake, chess against a small alpha-beta engine (gui/xakeui.c over src/lib/xake,
 # host-tested rules and engine).
 GUIAPPS	+= xakeui
@@ -637,6 +640,8 @@ CHMEM_heganui := 2048	# the cave (about 0.4 KB, .bss) and gui.c's frame buffer (
 CHMEM_zarataui := 5120	# the ring (128 B), the write buffer (256 B), the link (about 0.4 KB) and gui.c's frame buffer (bss);
 			# the rest is stack
 CHMEM_meatzariui := 2560	# the mine (about 0.7 KB, .bss) and gui.c's frame buffer (bss); the
+			# rest is stack (generating a level)
+CHMEM_biltegiaui := 2816	# the warehouse (about 0.4 KB, .bss) and gui.c's frame buffer (bss); the
 			# rest is stack (generating a level)
 CHMEM_xakeui := 5120	# the position, the engine's stacks and the game's moves (about 1.6 KB,
 			# .bss) and gui.c's frame buffer (bss); the rest is stack (the search
@@ -850,6 +855,12 @@ $(MB)/cmd/gui/holiday.o: $(MROOT)/src/lib/holiday/holiday.c $(MROOT)/src/lib/hol
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/holiday -MMD -MP -c $< -o $@
 $(MB)/cmd/gui/holidayui.o: UCFLAGS += -I$(MROOT)/src/lib/holiday
+# the clock skins (the lock screen's layout files): src/lib/skin (tests/skin)
+OBJS_launcher += $(MB)/cmd/gui/skin.o
+$(MB)/cmd/gui/skin.o: $(MROOT)/src/lib/skin/skin.c $(MROOT)/src/lib/skin/skin.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/skin -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/winsrv.o: UCFLAGS += -I$(MROOT)/src/lib/skin
 # the Spectrum app's steps, scale and zoom (issue #157; tests/host spectest)
 OBJS_spectrum += $(MB)/cmd/gui/specmath.o
 # the Sub-GHz jamming canary (spec M.2): Spectrum's /dev/subghz line parser
@@ -1036,6 +1047,15 @@ $(MB)/cmd/gui/meatzariui.o: gui/meatzariui.c gui/gui.h $(MEATZARI_DIR)/meatzaric
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MEATZARI_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
 OBJS_meatzariui += $(MB)/meatzari/meatzaricore.o $(MB)/sprite/sprite.o
+BILTEGIA_DIR := $(MROOT)/src/lib/biltegia
+$(MB)/biltegia/biltegiacore.o: $(BILTEGIA_DIR)/biltegiacore.c $(BILTEGIA_DIR)/biltegiacore.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(BILTEGIA_DIR) -MMD -MP -c $< -o $@
+$(MB)/cmd/gui/biltegiaui.o: gui/biltegiaui.c gui/gui.h $(BILTEGIA_DIR)/biltegiacore.h \
+		$(BILTEGIA_DIR)/biltegiaart.h $(SPRITE_DIR)/sprite.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(BILTEGIA_DIR) -I$(SPRITE_DIR) -MMD -MP -c $< -o $@
+OBJS_biltegiaui += $(MB)/biltegia/biltegiacore.o $(MB)/sprite/sprite.o
 XAKE_DIR := $(MROOT)/src/lib/xake
 $(MB)/xake/xakecore.o: $(XAKE_DIR)/xakecore.c $(XAKE_DIR)/xakecore.h
 	@mkdir -p $(dir $@)
@@ -1962,13 +1982,13 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 7.97
+BASE_VER := 8.01
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
 AID_EXAMPLE := rootfs/usr/share/nfc/aid_scan.nfc
 $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
-	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE)
+	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE) rootfs/usr/share/skins/watch
 	python3 -I tools/mkpkg.py -n base -v $(BASE_VER) -o $(PKGDIR) \
 	   --postinst rootfs/base.postinst \
 	   --os $(GZ_RELEASE) \
@@ -1979,6 +1999,7 @@ $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 	   /usr/share/nfc/aid_scan.nfc=$(AID_EXAMPLE)$(COMMA)644 \
 	   /usr/share/zones=rootfs/usr/share/zones$(COMMA)644 \
 	   /usr/share/holidays=rootfs/usr/share/holidays$(COMMA)644 \
+	   /usr/share/skins/watch=rootfs/usr/share/skins/watch$(COMMA)644 \
 	   /usr/share/namedays=rootfs/usr/share/namedays$(COMMA)644 \
 	   $(foreach a,$(ALIASES),/bin/$(word 1,$(subst =, ,$(a)))=$(MB)/bin/$(word 2,$(subst =, ,$(a))))
 .PHONY: base
