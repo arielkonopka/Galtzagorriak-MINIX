@@ -271,7 +271,9 @@ hills, flight, wind, craters, driving, and the computer's best shot hitting on 1
 ## Espaziontzia
 
 **Espaziontzia** (Basque for "the spaceship") is an isometric wireframe adventure in the `Games/` folder.
-The drive of your ship is dead and **blows up in two hours**. Find the three parts (the **coil**, the
+After a failure the ship's AI restarted and put its **safety protocols** on: bulkheads sealed, power
+cut, lockers locked. You are the ship's **robot**, with a mind of your own, and you know what is at
+stake: first of all, repair the drive, or it **blows up in two hours**. Find the three parts (the **coil**, the
 **fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
 ship: nine rooms, joined differently, with the things hidden in other places.
 

@@ -2,6 +2,10 @@
  * espaziontziui - Espaziontzia ("the spaceship"): repair your ship's drive within
  * two hours, or it blows up.  Isometric wireframe rooms.
  *
+ * The story: after a failure the ship's AI restarted and put its safety
+ * protocols on (bulkheads sealed, power cut, locks).  You are a robot with
+ * a mind of your own; before anything else, repair the drive.
+ *
  * The rules and the ship generator are src/lib/espaziontzi (host-tested).
  * This file draws and reads the buttons:
  *
@@ -258,15 +262,22 @@ static void box(int tx, int ty, int kind)
 	}
 }
 
+/* The robot: an antenna, a head with two eyes, a body and its tracks. */
 static void hero(int tx, int ty)
 {
 	int cx = px(tx, ty), cy = py(tx, ty) + 4;
 
-	gui_fill(cx - 1, cy - 9, cx + 1, cy - 7, 1);	/* head */
-	gui_fill(cx - 2, cy - 6, cx + 2, cy - 5, 1);	/* shoulders */
-	gui_fill(cx - 1, cy - 4, cx + 1, cy - 3, 1);
-	gui_vline(cx - 1, cy - 2, cy, 1);
-	gui_vline(cx + 1, cy - 2, cy, 1);
+	gui_fill(cx - 3, cy - 11, cx + 3, cy, 0);
+	gui_pixel(cx, cy - 11, 1);
+	gui_pixel(cx, cy - 10, 1);
+	gui_fill(cx - 2, cy - 9, cx + 2, cy - 6, 1);	/* head */
+	gui_pixel(cx - 1, cy - 8, 0);
+	gui_pixel(cx + 1, cy - 8, 0);
+	gui_frame(cx - 3, cy - 5, cx + 3, cy - 2);	/* body */
+	gui_pixel(cx, cy - 4, 1);
+	gui_hline(cx - 3, cx - 1, cy, 1);		/* tracks */
+	gui_hline(cx + 1, cx + 3, cy, 1);
+	gui_hline(cx - 2, cx + 2, cy - 1, 1);
 }
 
 static void title(const char *name)
@@ -379,8 +390,12 @@ static void note(const char *l1, const char *l2, const char *l3, const char *l4)
 
 static void intro(void)
 {
-	note("The drive is dead and will", "blow up in two hours.",
-	     "Find the coil, the fuel cell", "and the chip. Good luck!");
+	note("SHIP AI: restart complete.", "Failure detected.",
+	     "Safety protocols: ON.", "Bulkheads sealed.");
+	note("You are the ship's robot.", "You think for yourself, and",
+	     "you know what is at stake:", "the drive blows in 2 hours.");
+	note("First, repair the drive.", "It needs a coil, a fuel cell",
+	     "and a chip.", "Go.");
 }
 
 /* The locker's three digits; -1 on Back. */
@@ -522,14 +537,14 @@ static const char *tell(MxResult r)
 	int i;
 
 	switch (r.ev) {
-	case MXE_LOCKED: return "Bulkhead locked: needs a card.";
-	case MXE_UNLOCKED: return "The card opens the bulkhead.";
-	case MXE_DEAD: return "No power to this bulkhead.";
+	case MXE_LOCKED: return "SAFETY: sealed. Card needed.";
+	case MXE_UNLOCKED: return "Card accepted. Seal open.";
+	case MXE_DEAD: return "SAFETY: power cut here.";
 	case MXE_DARK: return "Too dark to search.";
 	case MXE_NOTHING: return "Nothing there.";
-	case MXE_NEEDFUSE: return "An empty fuse holder.";
-	case MXE_POWER: return "Power! A bulkhead hums.";
-	case MXE_WRONG: return "Wrong code: 2 minutes lost.";
+	case MXE_NEEDFUSE: return "The fuse holder is empty.";
+	case MXE_POWER: return "Power restored. A door hums.";
+	case MXE_WRONG: return "SAFETY: lockout. 2 min lost.";
 	case MXE_FOUND:
 		if (r.val == MXI_NOTE) {
 			p = cat(p, "A note: the code is ");
@@ -563,11 +578,11 @@ static void the_end(int won)
 
 	unlink(SAVE);
 	if (won) {
-		p = cat(b, "with ");
+		p = cat(b, "robot. ");
 		p = num(p, t / 60, 1);
-		p = cat(p, " minutes to spare");
+		p = cat(p, " min to spare.");
 		*p = 0;
-		note("KONPONDUTA!", "The drive hums again,", b, "and you fly home.");
+		note("KONPONDUTA!", "SHIP AI: drive online,", "protocols off. Well done,", b);
 		return;
 	}
 	for (i = 0; i < 8; i++) {		/* the flash */
@@ -575,7 +590,7 @@ static void the_end(int won)
 		gui_flush();
 		key(120);
 	}
-	note("DANBA!", "The drive blew up.", "Your ship is stardust.",
+	note("DANBA!", "The drive blew up.", "Ship and robot are stardust.",
 	     "Try another one.");
 }
 
