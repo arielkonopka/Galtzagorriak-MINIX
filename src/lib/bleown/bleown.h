@@ -50,7 +50,7 @@ int bo_add(struct bo *b, int role);
 int bo_drop(struct bo *b, int cl, unsigned short *h, int max);
 /* A command packet (0x01, opcode, length, parameters) from client cl.
  * 0: send it; 1: refuse it (answer with bo_refusal): a reset of the stack
- * while another client has a link. */
+ * while another client is there. */
 int bo_cmd(struct bo *b, int cl, const unsigned char *pk, int n);
 /* The command status event that refuses the packet, 7 bytes. */
 void bo_refusal(const unsigned char *pk, unsigned char *ev);

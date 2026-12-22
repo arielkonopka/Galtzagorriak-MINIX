@@ -619,7 +619,9 @@ int main(int argc, char **argv)
 		drain();
 		if (stack_set_up()) break;
 		bleio_close(&io);
-		if (i == 1) {
+		if (i == 1 || hid_runs()) {	/* blehid runs: it set the
+						 * stack up, an answer was lost;
+						 * never reset under it */
 			say("the stack is not set up", (const char *) 0);
 			goto fail;
 		}

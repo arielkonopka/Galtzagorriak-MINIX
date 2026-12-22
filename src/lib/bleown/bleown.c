@@ -114,9 +114,10 @@ int bo_cmd(struct bo *b, int cl, const unsigned char *pk, int n)
 
 	if (n < 4 || pk[0] != 0x01) return 0;	/* not an HCI command */
 	op = pk[1] | pk[2] << 8;
-	if (op == OP_RESET) {	/* it would end the others' links */
+	if (op == OP_RESET) {	/* it would end the others' links and undo
+				 * their setup (services, advertising) */
 		for (i = 0; i < BO_CLIENTS; i++)
-			if (i != cl && bo_links(b, i)) return 1;
+			if (i != cl && b->role[i] != 0) return 1;
 	}
 	if (b->npend == BO_PEND) {		/* the oldest is given up */
 		memmove(b->pend, b->pend + 1, (BO_PEND - 1) * sizeof b->pend[0]);

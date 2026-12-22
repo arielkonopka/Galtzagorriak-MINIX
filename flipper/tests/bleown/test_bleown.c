@@ -26,7 +26,7 @@ int main(void)
 	int hid, kbd, scn;
 	unsigned short h[4];
 	/* command complete of 0x0C03 (opcode 03 0C): status 0 */
-	unsigned char cc_reset[] = { 0x04, 0x0E, 4, 1, 0x03, 0x0C, 0 };
+	unsigned char cc_reset[] = { 0x04, 0x0E, 4, 1, 0x81, 0xFC, 0 };	/* not discoverable */
 	unsigned char cc_scan[] = { 0x04, 0x0E, 4, 1, 0x0C, 0x20, 0 };
 	/* command status of 0xFC9C (opcode 9C FC) */
 	unsigned char cs_create[] = { 0x04, 0x0F, 4, 0, 1, 0x9C, 0xFC };
@@ -51,7 +51,7 @@ int main(void)
 	T(hid == 0 && kbd == 1 && scn == 2);
 
 	/* answers go to the one who asked, also when interleaved */
-	cmd(&b, hid, 0x0C03, 0);
+	cmd(&b, hid, 0xFC81, 0);
 	cmd(&b, kbd, 0x200C, 1);
 	T(route(&b, cc_scan, sizeof cc_scan) == 1u << kbd);
 	T(route(&b, cc_reset, sizeof cc_reset) == 1u << hid);
@@ -87,7 +87,7 @@ int main(void)
 	T(!bo_links(&b, kbd));
 	T(bo_cmd(&b, scn, reset, 4) == 1);	/* hid still has its host */
 	T(route(&b, disc_p, sizeof disc_p) == 1u << hid);
-	T(bo_cmd(&b, scn, reset, 4) == 0);
+	T(bo_cmd(&b, scn, reset, 4) == 1);	/* no links, but others are there */
 
 	/* a client that goes: its links are handed back to be ended */
 	cmd(&b, kbd, 0xFC9C, 0);
@@ -123,6 +123,11 @@ int main(void)
 		T(bo_drop(&c, k, h, 4) == 0);
 		T(bo_drop(&c, z2, h, 4) == 1 && h[0] == 0x42);
 		T(route(&c, wr_p, sizeof wr_p) == 0);
+		/* a reset is for the one alone (blehid -S at boot) */
+		z = bo_add(&c, BO_PERIPH);
+		T(bo_cmd(&c, z, reset, 4) == 0);
+		k = bo_add(&c, BO_PERIPH);
+		T(bo_cmd(&c, z, reset, 4) == 1);
 	}
 
 	printf(fails ? "bleown: %d failures\n" : "bleown: all ok\n", fails);

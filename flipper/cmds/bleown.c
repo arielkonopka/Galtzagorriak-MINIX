@@ -139,6 +139,31 @@ static void save_keys(void)
 	}
 }
 
+/* The bonds could not be loaded because the stack runs already ("ble
+ * boot" loaded them, blehid -L): if the stack reports bonded hosts it has
+ * the card's, and changes may go back to the card (blehid's rule).
+ * Before, only a bleown that had loaded them saved them, which was never
+ * after a boot: a pairing was lost at the next restart. */
+static void stack_keys(void)
+{
+	static const unsigned char q[4] = { 0x01, 0xA3, 0xFC, 0 };
+	unsigned char ev[100];
+	int t, r;
+
+	if (keys_ok || write(ble, q, 4) != 4) return;
+	for (t = 0; t < 50; t++) {		/* 1 s for the answer */
+		if ((r = (int) read(ble, ev, sizeof ev)) >= 8 && ev[1] == 0x0E
+		    && ev[4] == 0xA3 && ev[5] == 0xFC) {
+			if (ev[6] == 0 && ev[7] > 0) {
+				keys_ok = 1;
+				say("the stack has the bonds");
+			}
+			return;
+		}
+		nap(20);
+	}
+}
+
 static void later(void)
 {
 	save_at = time((time_t *) 0) + SAVE_S;
@@ -325,6 +350,7 @@ int main(void)
 		}
 		nap(50);
 	}
+	stack_keys();
 	if ((t = fork()) < 0) { (void) unlink(BLEIO_REQ); return 1; }
 	if (t > 0) return 0;		/* ready: the starter goes on */
 	(void) setsid();
