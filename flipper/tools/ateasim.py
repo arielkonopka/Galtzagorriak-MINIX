@@ -61,6 +61,18 @@ def swap_partition(disk):
         if e[4] == 0x82:
             start, n = struct.unpack_from("<II", e, 8)
             return start * SECTOR, n * SECTOR
+    # else, as atea's find_swap (#620): the first subpartition of a MINIX
+    # container (type 0x81) when it is a swap area
+    with open(disk, "rb") as f:
+        for i in range(4):
+            e = mbr[446 + 16 * i:462 + 16 * i]
+            if e[4] != 0x81:
+                continue
+            f.seek(struct.unpack_from("<I", e, 8)[0] * SECTOR)
+            t = f.read(SECTOR)
+            if t[510:512] == b"\x55\xaa" and t[446 + 4] == 0x82:
+                start, n = struct.unpack_from("<II", t, 446 + 8)
+                return start * SECTOR, n * SECTOR
     return None
 
 
