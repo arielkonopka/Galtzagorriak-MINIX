@@ -1,0 +1,178 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * citycore - the rules of Galtzagorriak: Loti, a small imp who overslept,
+ * crosses a future Warsaw to the forge.
+ *
+ * The game is an orchestrator: the world, the beings, the player's own graph
+ * and the state are files on the card, and memory holds one place, one being
+ * and the state at a time.  Each scene is a program of its own that reads
+ * the state, plays, writes it back and ends.  Nothing here allocates.
+ */
+#ifndef CITYCORE_H
+#define CITYCORE_H
+
+#include <stdint.h>
+
+/*---- the world file (flipper/tools/mkworld.py), little endian -----------*/
+#define CC_NONE		0xFFFF		/* no way out here */
+#define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
+#define CC_KLOBUK	14		/* the hen in the Saxon Garden */
+#define CC_NAME		24		/* a name's bytes, with the NUL */
+enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
+	CC_KINDS };
+enum { CC_N, CC_E, CC_S, CC_W, CC_V };	/* the ways out; V: another level */
+
+typedef struct {
+	char magic[4];			/* "GZW1" */
+	uint16_t places, names;
+	uint16_t home, forge, vault;	/* where things happen */
+	uint16_t text;			/* bytes of the names */
+} CcWorld;
+
+typedef struct {
+	uint16_t x, y;			/* metres from the north-west corner */
+	uint16_t name;
+	uint8_t kind, poi;		/* poi: CC_SIREN to CC_KLOBUK, or what a
+					 * shop there is (mkworld.py) */
+	uint16_t out[5];		/* the place each way leads to */
+	uint16_t spare;
+} CcPlace;
+
+int cc_world(int fd, CcWorld *w);			/* 1: it is one */
+int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p);
+int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
+
+/*---- the beings file (flipper/tools/mkbeings.py) ------------------------*/
+#define CCB_FRIEND	0x01		/* gives gifts or rest, never fights */
+#define CCB_THIEF	0x02		/* a hit takes magic, then it runs */
+#define CCB_MACHINE	0x04		/* electronics can be switched off */
+#define CCB_NOFIGHT	0x08		/* cannot be beaten, only escaped */
+#define CCB_BLIND	0x10		/* no favour keeps it off: a car */
+#define CCB_TEMPER	0x20		/* has the temper pinned to its place, so
+					 * its place is never CCG_CLEAR */
+
+/* The friends' numbers in the file. */
+enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG };
+
+typedef struct {
+	char name[14];
+	uint8_t where;			/* bit k: lives in places of kind k */
+	uint8_t flags;
+	uint8_t hp, def, hit, die;	/* hit: added to d20; die: its damage */
+	uint8_t weight;			/* how often it is met */
+	uint8_t spare;
+} CcBeing;
+
+int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
+
+/*---- the state: one file, two copies written in turn --------------------*/
+/* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
+ * clothes.  Numbers from 65 up belong to places and beings. */
+#define CC_SKILLS	40
+#define CC_BAG		64
+#define CC_USED		5		/* skills in use at once */
+#define CC_WORN		8		/* those, then three clothes */
+enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_SCENES };	/* the
+				 * next scene; each is a program of its own */
+enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
+#define CCQ_APPLE	0x01		/* carries the golden apple */
+#define CCQ_DONE	0x02		/* the worm has moved in */
+
+typedef struct {
+	uint32_t magic;			/* CC_MAGIC */
+	uint32_t turn;			/* the newer copy has the higher one */
+	uint32_t seed;			/* the dice */
+	uint32_t steps;
+	uint16_t place, from;		/* from: where to flee to */
+	uint8_t hp, hpmax, mp, mpmax;
+	uint8_t scene, being, quest, foe_hp;
+	uint8_t worn[CC_WORN];		/* 0: nothing, else the piece's number */
+	uint8_t bag[CC_BAG / 8];	/* bit n - 1: owns piece n */
+	uint8_t favour, favour_left;	/* a cockroach's: CCF_, steps to go */
+	uint16_t guliks;		/* cockroaches met; all are Gulik */
+	uint8_t wins;			/* every fifth makes Loti tougher */
+	uint8_t tale;			/* CCT_ */
+	uint8_t hx, hy;			/* where he stands in the place (view.h) */
+	uint8_t fate;			/* bit 0: which of the two sirens is kind */
+	uint8_t immortal;		/* turns and steps it still lasts */
+	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
+	uint8_t ward;			/* a rat's charm: venom will not kill */
+	uint8_t spare[4];
+	uint32_t sum;			/* of everything above */
+} CcState;
+#define CC_MAGIC	0x31535A47UL	/* "GZS1" */
+
+void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
+int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
+int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
+
+#define CC_CENTRE	0xFF		/* hx: in the middle, he was brought here */
+
+/* What a cockroach gives: it lasts some steps and is not a gift to keep. */
+enum { CCF_NONE, CCF_UNSEEN, CCF_SPARKS, CCF_KINDS };	/* unseen by the living;
+				 * an electric shield that machines shun */
+#define CCF_STEPS	12
+#define CCF_ERIS	23		/* every fifth Gulik: the law of fives */
+int cc_gulik(CcState *s);		/* meet one: the favour it gives */
+
+int cc_owns(const CcState *s, int gift);
+void cc_give(CcState *s, int gift);	/* into the bag, worn if there is room */
+int cc_wear(CcState *s, int slot, int gift);	/* 0: not owned, worn already */
+
+/*---- the player's own graph: two bytes a place ---------------------------*/
+#define CCG_WALKED	0x001F		/* the ways out taken from here */
+#define CCG_SEEN	0x0020
+#define CCG_CLEAR	0x0040		/* its being was beaten */
+#define CCG_TAKEN	0x0080		/* its thing was taken */
+int cc_mark(int fd, unsigned place, unsigned bits);	/* or them in */
+int cc_marks(int fd, unsigned place);		/* past the end: 0 */
+
+/*---- dice, walking, meeting, fighting ------------------------------------*/
+int cc_roll(CcState *s, int sides);		/* 1..sides */
+
+/* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
+ * fifth step gives back a little life and magic. */
+int cc_go(CcState *s, const CcPlace *p, int dir);
+
+/* The venom of the unkind siren, once a step: a life every second step and no
+ * strength comes back.  With a rat's charm it leaves one life and wears off
+ * after CC_VENOM steps, and the charm with it.  Without one only a cockroach or
+ * the other siren can cure it in time.  Returns 1 when it kills. */
+#define CC_VENOM	30
+#define CC_IMMORTAL	30
+int cc_venom(CcState *s);
+void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
+
+/* Who is met at p: the being's number, or -1.  marks: cc_marks of it.
+ * CC_PASSED is added when a favour let it pass by without a fight. */
+#define CC_PASSED	0x100
+int cc_meet(CcState *s, int fd, const CcPlace *p, int marks);
+
+/* What a turn is made of; gifts change it before it is played. */
+typedef struct {
+	int8_t hit, dmg;		/* added to Loti's d20 and damage */
+	int8_t armor;			/* taken off the being's damage */
+	int8_t heal;
+	uint8_t hidden;			/* the being cannot find Loti */
+	uint8_t stun;			/* the being does nothing */
+} CcTurn;
+
+enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
+#define CC_SPARK_MP	3
+enum { CCR_ON, CCR_WON, CCR_AWAY, CCR_DOWN, CCR_NOMAGIC };
+
+typedef struct {
+	uint8_t end;			/* CCR_ */
+	uint8_t d20, need;		/* the roll, and what it had to reach */
+	uint8_t dealt;
+	uint8_t foe_d20, foe_need, taken;	/* foe_d20 0: it did nothing */
+	uint8_t stolen;
+	uint8_t eris;			/* a 5 on Loti's die: one magic back */
+} CcBlow;
+
+/* The chance in percent that a roll of d20 + bonus reaches need. */
+int cc_chance(int bonus, int need);
+/* What Loti needs on the die for this action. */
+int cc_need(const CcBeing *b, const CcTurn *t, int action);
+CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action);
+
+#endif

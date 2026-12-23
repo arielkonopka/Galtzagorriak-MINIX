@@ -1,0 +1,33 @@
+# postinst of the loti package: Galtzagorriak in the launcher's Games folder.
+#
+# Only sh built-ins, no subshells, no grep (#271): pkg is still in memory
+# while this runs.  /etc/apps is never rewritten in place (#282): the new
+# list goes to /etc/apps.new, sync puts it on the card, mv renames it.
+test -f /etc/apps || exit 0	# no own copy: the launcher uses /rom's
+exec 3<&0 </etc/apps
+a=no
+while read l
+do
+	case "$l" in *:/usr/bin/loti) a=yes ;; esac
+done
+exec <&3 3<&-
+test $a = yes && exit 0
+exec 3<&0 4>&1 </etc/apps >/etc/apps.new
+ok=yes
+while read l
+do
+	echo "$l" || ok=no
+	case "$l" in
+	'[Games'*)
+		a=yes
+		echo 'Galtzagorriak:nobody:@game:/usr/bin/loti' || ok=no ;;
+	esac
+done
+test $a = yes || echo 'Galtzagorriak:nobody:@game:/usr/bin/loti' || ok=no
+exec <&3 >&4 3<&- 4>&-
+if test $ok = yes && sync && mv /etc/apps.new /etc/apps
+then chmod 644 /etc/apps; echo "loti: the launcher now has Galtzagorriak"
+else
+	rm -f /etc/apps.new
+	echo "loti: could not rewrite /etc/apps; start /usr/bin/loti by hand" >&2
+fi
