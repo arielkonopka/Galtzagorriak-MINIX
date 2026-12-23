@@ -289,6 +289,9 @@ The **clock is real** and keeps running while the game is closed or the Flipper 
 you can play on one train ride, put it away and go on days later. The game is kept on the card
 (`/home/flipper/.espaziontzia`), written when something happens, not at every step.
 
+If you leave the game open, the countdown is drawn once a minute after five minutes without a key, to
+save the battery. Any key brings back the usual pace; the time itself is always right.
+
 **Drones.** The protocols keep drones in some rooms. A drone flies to and fro along one row, one tile
 for each of your steps or waits: watch it, wait, and cross behind it. A touch destroys you; the ship
 builds a new robot in the cabin (7 hours lost), three bodies in all.
