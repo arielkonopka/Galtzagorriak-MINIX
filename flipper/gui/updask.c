@@ -36,6 +36,7 @@
 #include <unistd.h>
 #include <minix/fg.h>
 #include "gui.h"
+#include "cardlog.h"
 
 #define DIR_	"/home/flipper"
 #define LATER	DIR_ "/.update-later"
@@ -248,6 +249,7 @@ static void restart_to_install(void)
 	/* OK is up (ask() took it on its release); its line has an RC
 	 * filter: let it settle before the reset samples BOOT0 */
 	(void) poll((struct pollfd *) 0, 0, 500);
+	cardlog("updask", "OK pressed: restarting to install the update");
 	sync();
 	reboot(RBT_REBOOT);
 }
@@ -259,6 +261,7 @@ static void install(void)
 	int st = 1, pp[2];
 	pid_t pid;
 
+	cardlog("updask", "installing the update, then restarting");
 	nline = 0;
 	strcpy(line[nline++], "Installing, restarting...");
 	show("System update", "", 0);
@@ -295,6 +298,8 @@ static void install(void)
 		close(pp[0]);
 	}
 	if (pid > 0) (void) waitpid(pid, &st, 0);
+	/* 3: one typed on the console runs already (#715), and restarts */
+	if (WIFEXITED(st) && WEXITSTATUS(st) == 3) return;
 	if (st != 0) {
 		remember(0);
 		nline = 0;

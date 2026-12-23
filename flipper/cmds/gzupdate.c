@@ -37,7 +37,7 @@
  * (RS.6: keys/release.pub, the builder's ~/.config/galtzagorriak/
  * update.pub), compiled in until atea exists (T33b reads them in place).
  * A failure changes nothing and prints one line "gzupdate: <why>".
- * Exit 0 good, 1 refused, 2 usage or I/O error.
+ * Exit 0 good, 1 refused, 2 usage or I/O error, 3 another apply runs.
  *
  * RAM while it runs: the 4 KB read buffer (heap), the file's table
  * (1.3 KB) and the verifier's 2 KB of stack; 0 B when it is not running.
@@ -214,6 +214,8 @@ static gz_u32 stage_secs;		/* its size in sectors */
 #define PREV	USRDIR "/prev.update"	/* the rollback copy (RS.16) */
 #define PKGTAR	USRDIR "/pkg.tar"	/* one package of the file, pkgs() */
 #define POSTINST USRDIR "/postinst"	/* the base package's, base_postinst() */
+#define LOCK	USRDIR "/lock"		/* held while an apply runs */
+#define BUSY	3			/* apply: another one runs (updask.c) */
 #define AGAIN	3			/* pkgs(): run it again at the next start */
 #define TRIAL	USRDIR "/trial"		/* from apply until commit */
 #define PEND_MAGIC "GZPEND1"		/* 8 bytes with the 0 */
@@ -548,6 +550,29 @@ static int atea_state(unsigned long op)
 	return r < 0 && errno != ENXIO ? -1 : 0;
 }
 
+/* Only one apply at a time (#715): updask, started at boot after an OK on
+ * the screen, can run together with one typed on the console, and both
+ * would write the swap area and the staged trees.  An fcntl lock: it goes
+ * with the process, so a cut leaves nothing behind.  The descriptor stays
+ * open until the program ends. */
+static int lock_apply(void)
+{
+	struct flock l;
+	int fd;
+
+	(void) mkdir(USRDIR, 0755);
+	if ((fd = open(LOCK, O_RDWR | O_CREAT, 0600)) < 0)
+		return fail("cannot write", LOCK);
+	memset(&l, 0, sizeof l);
+	l.l_type = F_WRLCK;
+	l.l_whence = SEEK_SET;
+	if (fcntl(fd, F_SETLK, &l) == 0) return 0;
+	close(fd);
+	(void) fail("another update is being installed; the Flipper restarts "
+		    "when it is ready", NULL);
+	return BUSY;
+}
+
 static int apply(const char *path, int yes, int restart, long epoch,
 		 const unsigned char *rel)
 {
@@ -565,6 +590,10 @@ static int apply(const char *path, int yes, int restart, long epoch,
 			printf("gzupdate: not installed\n");
 			return 1;
 		}
+	}
+	if ((r = lock_apply()) != 0) {
+		close(fd);
+		return r;
 	}
 	led("rainbow\n");
 	/* 1: swap off; nothing on it must survive a restart (S.1). */
