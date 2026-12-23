@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * six scenes (loti.h) and the one the launcher starts: it reads the state
+ * seven scenes (loti.h) and the one the launcher starts: it reads the state
  * and, when another scene was left open, becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
@@ -176,7 +176,7 @@ static void poke(int dir)
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	piece_place(&L.f, &piece, &e, L.s.place);
 	if (e.say) say(e.say, -1);
-	if (e.what & PW_BAR) scene(CCS_BAR);
+	if (e.what & PW_SCENE) scene(e.arg);
 }
 
 static void leave(int dir)

@@ -9,6 +9,7 @@
 #include "barcore.h"
 #include "discord.h"
 #include "piece.h"
+#include "roomcore.h"
 #include "says.h"
 #include "view.h"
 #include "rats.h"
@@ -245,7 +246,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	uint8_t own[2];
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
-		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA };
+		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
+		KNIGHT, DANCE, FOX };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -357,7 +359,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10);	/* each guest and siren once, five bottles */
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13);	/* each guest and siren once, five bottles */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -416,7 +418,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	cc_new(&s, &w, 9);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0);
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_BAR);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_SCENE && e.arg == CCS_BAR);
 	was = s; was.known = CCK_JOHN | CCK_POKED | CCK_BARBARA;
 	for (i = 0; i < 6; i++) {
 		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
@@ -434,6 +436,23 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	was.steps = s.steps; was.bottles = s.bottles;
 		CHECK(!memcmp(&was, &s, sizeof s));
 	/* Loti drinks too: magic, magic, sleep */
+	/* the side quest: diploma, gum, fox, and nothing out of turn */
+	cc_new(&s, &w, 9);
+	for (i = 0; i < 2; i++) {
+		here(&f, &e, AT(KNIGHT), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_KNIGHT));
+		here(&f, &e, AT(DANCE), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_DANCE));
+		here(&f, &e, AT(FOX), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_FOX));
+	}
+	here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_DANCE_DOOR && !e.what);
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WAITS && !s.quest);
+	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
+	s.quest = CCQ_APPLE | CCQ_DIPLOMA;
+	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(e.say == SAY_KNIGHT_BOWS && !e.what);
+	here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
+	s.quest |= CCQ_GUM;
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WISDOM);
+	CHECK(s.quest == (CCQ_APPLE | CCQ_DIPLOMA | CCQ_FOX));
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_AFTER);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
 	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
 	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);
@@ -738,6 +757,66 @@ static void beer(void)
 	bar_move(&b, -1); CHECK(b.row == 2);
 }
 
+/* Somebody crosses the hall.  how 0: straight to the door; 1: never onto a
+ * frame if there is another way.  Returns the blows, or -1: never got there. */
+static int cross(uint32_t seed, int how, int *turns)
+{
+	static const int dx[] = { 0, 1, 0, -1, 0 }, dy[] = { -1, 0, 1, 0, 0 };
+	Room r;
+	int t, k, x, y, v, best, most, res, hits = 0;
+
+	room_knight(&r, seed);
+	for (t = 1; t < 2000; t++) {
+		CHECK(r.kx < ROOM_W && r.ky < ROOM_H && r.x < ROOM_W && r.y < ROOM_H);
+		for (k = 0, best = 4, most = -1000; k < 5; k++) {
+			x = r.x + dx[k]; y = r.y + dy[k];
+			if (x == ROOM_W && y == r.door) { best = k; break; }
+			if (x < 0 || x >= ROOM_W || y < 0 || y >= ROOM_H) continue;
+			v = 2 * x - (x > 5 ? 3 * (y > r.door ? y - r.door : r.door - y) : 0);
+			if (how && (room_leaps(&r, x, y) || (x == r.kx && y == r.ky))) v -= 100;
+			if (v > most) { most = v; best = k; }
+		}
+		res = room_flee(&r, best == 4 ? ROOM_WAIT : best);
+		if (res == RM_OUT) { *turns += t; return hits; }
+		if (res == RM_HIT) { hits++; room_again(&r); }
+	}
+	return -1;
+}
+
+static void halls(void)
+{
+	Room r;
+	uint32_t walk = 1;
+	int how, i, k, n, hits, turns, whole, met, res;
+
+	for (how = 0; how < 2; how++) {
+		for (i = hits = turns = whole = 0; i < 1000; i++) {
+			n = cross((uint32_t) i * 7919 + 1, how, &turns);
+			CHECK(n >= 0 || !how);
+			hits += n < 0 ? 99 : n; whole += n == 0;
+		}
+		printf("knight: %s: %d%% unhurt, %d.%02d blows, %d turns\n", how ? "with care" : "straight on",
+		       whole / 10, hits / 1000, hits % 1000 / 10, turns / 1000);
+		CHECK(how ? whole > 750 : whole < 500);
+	}
+	/* the dance: from the door every mannequin can be reached, one is a woman */
+	for (i = 0; i < 300; i++) {
+		room_dance(&r, (uint32_t) i * 31 + 1);
+		for (k = 0; k < ROOM_WHO; k++) for (n = 0; n < k; n++)
+			CHECK(r.wx[k] != r.wx[n] || r.wy[k] != r.wy[n]);
+		for (n = met = 0; n < 4000 && met != 7; n++) {
+			walk = walk * 1103515245 + 12345;
+			k = (int) (walk >> 20 & 3);
+			res = room_walk(&r, k == CC_W && r.x == 0 ? ROOM_WAIT : k);
+			CHECK(res != RM_OUT);
+			met |= (res == RM_WOMAN) | (res == RM_DUMMY) << 1 | (res == RM_DANCER) << 2;
+			for (k = 0; k < ROOM_WHO; k++) CHECK(r.wx[k] != r.x || r.wy[k] != r.y);
+		}
+		CHECK(met == 7);
+	}
+	room_dance(&r, 3); CHECK(room_walk(&r, CC_W) == RM_OUT);
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p;
@@ -747,7 +826,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); beer(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
  *
- * The game is six small programs, one in memory at a time: a scene plays,
+ * The game is seven small programs, one in memory at a time: a scene plays,
  * writes the state to the card and becomes the next one (exec).  They talk
  * through files only.
  */
@@ -52,7 +52,9 @@ int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
 void loti_tile(int n, int x, int y);
 int loti_picture(int n, unsigned char *b);	/* 64 bytes: ink, then cover */
+void loti_figure(const unsigned char *b, int x, int y);	/* one of those */
 void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
+#define SPRITE_KNIGHT	15		/* and a mannequin after him */
 #endif

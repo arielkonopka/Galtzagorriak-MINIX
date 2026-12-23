@@ -34,8 +34,8 @@ registry: $(PSRC) says.h
 	$(MKPIECES) build "$(CROSS)" $(CC_DIR) . $@
 
 SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
-	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c
-test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h
+	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c
+test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h
 	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
 
 clean:

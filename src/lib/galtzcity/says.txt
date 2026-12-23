@@ -98,3 +98,18 @@ BAR_RULES    Up, down: jump to a bar.|OK: fill a mug and slide it.|All must drin
 BAR_DONE     Every guest served, not a|mug broken. "You are hired,|dear. Again."
 BAR_BROKEN   Crash! Nobody was there to|catch it. "That was my|grandmother's mug."
 BAR_THIRST   A thirsty guest banged on|the tap. "Shift is over,|dear."
+KNIGHT       A neigh behind the gate. The|floor is a chessboard, and|somebody on it is angry.
+KNIGHT_RULES A mad chess knight! He leaps|to one of the frames. Reach|the door on the right.
+KNIGHT_HITS  Back to the gate. Mind the|frames, and his second leap|every fifth turn.
+KNIGHT_BOWS  The knight bows. One dancer|knows another.
+DIPLOMA      On a piano lies a diploma:|"Ballroom dancing, passed."|Your name is on it already.
+DANCE        Music, light, shoes: there is|a dance in the palace, as on|every night.
+DANCE_DOOR   "A diploma in ballroom|dancing, please. We had|accidents."
+DUMMY        A mannequin. It says nothing,|very elegantly.
+DANCER       "One, two, three, four, five.|Mind my feet!"
+WOMAN        It blinks. It is a woman!|"At last. Take this gum. It|glows. Do not ask."
+WOMAN_AGAIN  "I am working. Shh." She is|a mannequin again.
+FOX          A fox with starlight in its|fur sits where five corners|meet. It sniffs at you.
+FOX_WAITS    The fox chews the air, and|waits. It has all of time.
+FOX_WISDOM   The fox chews, and glows.|"Side quests are the road,|not the destination."
+FOX_AFTER    The fox blows a bubble. In it|is a very small Warsaw.

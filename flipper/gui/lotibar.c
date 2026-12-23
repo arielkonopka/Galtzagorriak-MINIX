@@ -37,18 +37,6 @@ static void say(const char *title, int n)
 	loti_popup(title, text);
 }
 
-static void figure(const unsigned char *b, int x, int y)
-{
-	int i, j, at, bit;
-
-	for (j = 0; j < 16; j++)
-		for (i = x < 0 ? -x : 0; i < 16; i++) {
-			at = 2 * j + (i >> 3);
-			bit = 0x80 >> (i & 7);
-			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
-		}
-}
-
 /* A mug that stands on the bar whose top is y; h: how full, 0 to 4. */
 static void mug(int x, int y, int h)
 {
@@ -72,7 +60,7 @@ static void draw(int step)
 		for (i = 0; i < BAR_SEATS; i++) if (bar.g[r][i].is != BG_NONE) {
 			const BarGuest *g = &bar.g[r][i];
 
-			figure(pic[2 + g->look], g->x / 4, y - 16);
+			loti_figure(pic[2 + g->look], g->x / 4, y - 16);
 			if (g->is == BG_HAPPY) mug(g->x / 4 + 12, y, 2);
 		}
 		gui_fill(0, y, BAR_WIDTH + 5, y + 1, 1);	/* the bar, and its tap */
@@ -83,7 +71,7 @@ static void draw(int step)
 	}
 	y = ROW_Y(bar.row) + 16;
 	if (bar.pour) mug(BAR_WIDTH - 5, y, (BAR_POUR - bar.pour) * 4 / BAR_POUR);
-	figure(pic[step], 111, y - 15);
+	loti_figure(pic[step], 111, y - 15);
 	gui_flush();
 }
 

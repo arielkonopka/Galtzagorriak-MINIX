@@ -17,8 +17,11 @@
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
 #define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
-					 * 19: a bottle, 20: Bat John, 21: Bat Barbara */
-#define CC_UNIQUE	21		/* the last of them */
+					 * 19: a bottle, 20: Bat John, 21: Bat Barbara,
+					 * 24: the fox */
+#define CC_CASTLE	22
+#define CC_PALACE	23
+#define CC_UNIQUE	24		/* the last of them */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -76,7 +79,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_SCENES };	/* the
+	CCS_ROOM, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
 #define CCK_JOHN	0x01		/* met Bat John */
@@ -85,6 +88,9 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE te
 #define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
+#define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
+#define CCQ_GUM		0x08		/* has the glowing gum */
+#define CCQ_FOX		0x10		/* the fox has it, and has spoken */
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */

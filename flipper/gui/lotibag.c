@@ -95,6 +95,8 @@ int main(void)
 		gui_title(title);
 		gui_text(1, 8, date, 0);
 		gui_text(1, 14, gold, 0);
+		if (L.s.quest & (CCQ_GUM | CCQ_DIPLOMA) && !(L.s.quest & CCQ_FOX))
+			gui_text(GUI_W - 29, 14, L.s.quest & CCQ_GUM ? "    gum" : "diploma", 0);
 		if (L.s.coins) {
 			sprintf(line, "%d$", L.s.coins);
 			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);

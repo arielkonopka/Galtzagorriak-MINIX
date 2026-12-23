@@ -12,7 +12,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
-	BARBARA };
+	BARBARA, KNIGHT, DANCE, FOX };
 #endif
 
 #ifndef PIECE_FN
@@ -213,7 +213,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case BARBARA:			/* his wife, in her bar; own[0]: she has asked, */
 		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
-		if (e->event == PE_THING) { e->what |= PW_BAR; return 0; }
+		if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_BAR; return 0; }
 		if (!(s->known & CCK_JOHN)) {
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
 		} else if (own[1] == 0) {
@@ -221,6 +221,27 @@ int PIECE_FN(PieceEnv *e)
 			if (s->bottles < CC_BOTTLES) s->bottles++;
 			e->say = SAY_BARBARA_KNOWS;
 		}
+		return 0;
+	case KNIGHT:			/* a chess knight, and he is mad */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_KNIGHT; }
+		} else if (s->quest & CCQ_DIPLOMA) e->say = SAY_KNIGHT_BOWS;
+		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
+		return 0;
+	case DANCE:			/* only with a diploma */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_DANCE; }
+		} else if (!(s->quest & CCQ_DIPLOMA)) e->say = SAY_DANCE_DOOR;
+		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
+		return 0;
+	case FOX:			/* gum for wisdom */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_FOX; }
+		} else if (s->quest & CCQ_FOX) e->say = SAY_FOX_AFTER;
+		else if (s->quest & CCQ_GUM) {
+			s->quest = (uint8_t) ((s->quest & ~CCQ_GUM) | CCQ_FOX);
+			e->say = SAY_FOX_WISDOM;
+		} else e->say = SAY_FOX_WAITS;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

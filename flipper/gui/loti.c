@@ -80,7 +80,8 @@ void loti_scene(int scene)
 {
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
-		"/usr/bin/lotitale", "/usr/bin/lotibar" };
+		"/usr/bin/lotitale", "/usr/bin/lotibar",
+		"/usr/bin/lotiroom" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -224,6 +225,18 @@ void loti_tile(int n, int x, int y)
 int loti_picture(int n, unsigned char *b)
 {
 	return pic(L.sprites, n, b, 64);
+}
+
+void loti_figure(const unsigned char *b, int x, int y)
+{
+	int i, j, at, bit;
+
+	for (j = 0; j < 16; j++)
+		for (i = x < 0 ? -x : 0; i < 16; i++) {
+			at = 2 * j + (i >> 3);
+			bit = 0x80 >> (i & 7);
+			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
+		}
 }
 
 void loti_sprite(int n, int x, int y, int k, int flip)

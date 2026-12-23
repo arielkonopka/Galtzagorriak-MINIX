@@ -404,6 +404,14 @@ A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shif
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`).
 
+**A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
+is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
+turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof
+costs 4 points of life and starts the crossing again; the door is the gap on the right. Behind it is a
+**diploma** in ballroom dancing. It opens the dance in the palace on Krakowskie Przedmiescie (`Palac
+Prezydencki`), where one of the five mannequins is worth walking into. What she gives you is for the
+**fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
+
 The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
 
