@@ -27,7 +27,13 @@ STREET, PARK, STATION, TUNNEL, SEWER, ROOF, VAULT = range(7)
 N, E, S, W, V = range(5)            # the ways out; V changes the level
 DX, DY = (0, 1, 0, -1), (-1, 0, 1, 0)
 POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
-       "theatre", "church", "library", "other"]
+       "theatre", "church", "library", "other", "siren I", "siren II", "Klobuk"]
+# Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
+# and a wet black hen from the Warmian tales, in the Saxon Garden
+# (on the map the four sides of the market have names of their own)
+SIRENS = [(12, "Wybrzeże Kościuszkowskie", None, 52.23953, 21.03065),
+          (13, "Strona ", "Rynek Starego Miasta", 52.24972, 21.01222),
+          (14, "", "Ogród Saski", 52.2405, 21.0085)]
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,
@@ -203,6 +209,13 @@ def main(argv):
         if count[id(p)]:
             # the rarest kind near a place tells most about it
             p.poi = min(count[id(p)], key=lambda k: (count[id(p)][k], k))
+    for k, street, name, lat, lon in SIRENS:
+        x, y = xy({"lat": lat, "lon": lon})
+        p = nearest(city, x, y, lambda q: q.name.startswith(ascii_(street)))
+        if math.hypot(p.x - x, p.y - y) > 200:
+            sys.exit("mkworld: %s is too far from its siren" % street)
+        p.poi = k
+        p.name = ascii_(name) if name else p.name
     # the metro
     station, extra = {}, []
     for e in centre:

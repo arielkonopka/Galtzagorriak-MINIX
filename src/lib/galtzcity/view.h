@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * view - what a place of the city looks like: 8 x 3 tiles, made from the
+ * place's kind and number each time it is entered, so nothing is stored.
+ *
+ * Loti stands on half tiles (8 pixels): hx 0..14, hy 0..4 is his top left
+ * corner.  Only his feet, the lower half of him, need free ground.
+ */
+#ifndef CITYVIEW_H
+#define CITYVIEW_H
+
+#include "citycore.h"
+
+#define VIEW_W	8
+#define VIEW_H	3
+#define VIEW_DOOR	2		/* the way to another level: column, row 1 */
+
+/* The order of TILES in flipper/tools/mktiles.py. */
+enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
+	V_RAILS, V_NICHE, V_WALK, V_GRAVEL, V_GRAVEL2,
+	V_STAIRS, V_MANHOLE, V_PIPE, V_LADDER,
+	V_SOLID,			/* from here on: not to be walked on */
+	V_HOUSE = V_SOLID, V_TOWER, V_FRONT, V_SHOP, V_TREE, V_BUSH, V_LAMP,
+	V_BIN, V_BENCH, V_POND, V_PILLAR, V_METRO, V_BRICK, V_WATER, V_CHIMNEY,
+	V_ANTENNA, V_SKYLIGHT, V_GAP, V_APPLE, V_SIREN, V_KLOBUK, V_TILES };
+
+typedef uint8_t View[VIEW_H][VIEW_W];
+
+/* n: the place's number; below: the kind of the place out[CC_V] leads to. */
+void view_make(const CcPlace *p, unsigned n, int below, View v);
+/* May Loti stand at hx, hy? */
+int view_free(View v, int hx, int hy);
+/* Where he appears when he came the way dir (CC_V: at the door). */
+void view_enter(int dir, int *hx, int *hy);
+/* A step the way dir: 1 moved, 0 blocked, 2 he walks out of the place. */
+int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
+/* Is he at the door to another level? */
+int view_door(const CcPlace *p, int hx, int hy);
+
+#endif

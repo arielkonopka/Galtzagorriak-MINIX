@@ -30,3 +30,30 @@ DAY2         The worm asked for a house.|Worms never ask.
 DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
 DAY4         The imps drew lots.|Loti fetches the apple,|before the morning shift.
 DAY5         Loti overslept.
+# The end, and other things that are told.
+END1         The worm looks at the apple.|It looks for a long time.
+END2         Then it moves in. The gold|has won over the worm.
+END3         You are late for work.|Nobody minds. Hail Eris.
+APPLE        Here it lies. It is heavy|and it hums. Now to the forge.
+DOWN         A rat pulls you home by the|hood. You wake up. Late.
+FORGE        The forge. The worm waits|for a house of gold.
+GULIK1       I am Gulik. Stay close:|the living will not see you.
+GULIK2       I am Gulik. Hold this wire.|Machines will keep away.
+TURTLE       Slow down. Sit. The city|will still be here.
+CYBORG       I was a clerk once. Then I|got better hands. Take one.
+FULL         Too many things at once.|Take something off first.
+# The two sirens of Warsaw are sisters: one is kind, one is not.
+SIREN_GIVES  The bronze lips move: for|thirty turns nothing|can end you.
+SIREN_HEALS  She draws the venom out.|My sister means no good.
+SIREN_BITES  Her kiss tastes of copper.|Venom! Find a Gulik,|or find her sister.
+SIREN_FAILS  Her kiss tastes of copper.|It cannot hurt you now.
+SIREN_AGAIN  Only bronze, and a sword.|She will not speak again.
+CURED        I am Gulik. We eat poison.|There. The venom is gone.
+WARD         A tooth on a string. While|you wear it, venom will|hurt but not kill.
+VENOM        The venom was faster. A rat|found you just in time.
+# The Klobuk of the Warmian tales: a wet hen that steals for whoever warms it.
+KLOBUK_COLD  A black hen, soaked through.|You have no 3 magic to|warm it.
+KLOBUK_WET   A black hen, soaked through.|You warm it with 3 magic.|It is a Klobuk. It is yours.
+KLOBUK_BUSY  The Klobuk preens itself.|It goes out again later.
+KLOBUK_GIVES The Klobuk is back with a sack|of sparks. Do not ask|whose they were.
+KLOBUK_GIFT  The Klobuk drags in something|big. Somebody will miss it.

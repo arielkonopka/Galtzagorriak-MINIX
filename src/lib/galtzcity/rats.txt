@@ -43,6 +43,7 @@ rat Lore: Ziri Usoa Mendi
   [2] It grew where you sat.|I am not angry any more.
   [3 gift=13] Chew this slowly. It grows|back what was bitten.
   [sent] Ziri says you are gentle|with small things.
+  [2] A wet hen sits in the Saxon|Garden. Warm it. It pays.
   [again] Listen. It is growing.
 
 rat Usoa: Beltz Lore Tximi
@@ -70,6 +71,7 @@ rat Otsana: Kepa Mendi Arrano
   [1] ...|Otsana. That is enough talk.
   [2] You again.
   [3] I had a brother at your|forge. He made small lamps.
+  [3] Two bronze sisters. One is|kind. Wear my tooth first.
   [4 gift=4] This was his. It puts out|what should not be lit.
   [apple] So the worm gets its house.|He would have liked that.
   [again] ...

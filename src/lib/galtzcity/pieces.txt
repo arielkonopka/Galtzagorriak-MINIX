@@ -48,3 +48,6 @@ Camera                 CAMERA     1     e      0
 Vending machine        VENDING    1     e      0
 Gust of wind           GUST       1     e      0
 Radio                  RADIO      1     e      0
+Siren I                SIREN      1     e      0
+Siren II               SIREN      2     e      0
+Klobuk                 KLOBUK     1     e      0

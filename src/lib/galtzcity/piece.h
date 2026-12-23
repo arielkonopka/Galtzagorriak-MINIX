@@ -42,6 +42,7 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */
 #define PW_FALL		0x02		/* down to the level below */
 #define PW_FIGHT	0x04		/* it wants a fight */
+#define PW_GIFT		0x08		/* Loti gets a skill he does not have */
 
 typedef struct {
 	uint8_t event, thing, arg;
@@ -100,5 +101,8 @@ typedef struct {
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place);
 /* The same for what Loti wears: skills and clothes. */
 int piece_loti(const PieceFiles *f, Piece *g, PieceEnv *e);
+/* Loti uses skill n: its cost is paid and it runs with PE_USE.  Returns what
+ * it did, -1 when it is no such skill, -2 when there is too little magic. */
+int piece_use(const PieceFiles *f, Piece *g, PieceEnv *e, int n);
 
 #endif
