@@ -85,6 +85,10 @@ If the cable comes out (or you press Cancel on the computer) in the middle of a 
 Flipper, the half-written file is removed: you never find a cut-off file later. `mtpd` ends when
 the cable goes and leaves no memory behind (about 7.4 KB while it runs, 0 otherwise).
 
+A copy **from** the Flipper that is cut off ends at once too: `mtpd` stops sending as soon as the
+computer is gone, and nothing of the old copy reaches the next connection. Plug the cable in
+again, wait a few seconds and open the Flipper as usual.
+
 ## On demand: `usbfiles`
 
 The Flipper starts **without** the MTP interface, so a computer shows no "new device" every

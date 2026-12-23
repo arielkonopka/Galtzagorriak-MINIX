@@ -434,9 +434,12 @@ static uint8_t mtp_wh, mtp_en;		/* write: header bytes, event bytes */
 static uint16_t mtp_wl, mtp_wf;		/*   frame bytes to go, its flags */
 #define MF_KEEP		0x1000		/* in mtp_wf: the event is being kept */
 
+/* A host for mtpd's bytes.  Not while the hangup waits to be read (#593):
+ * what mtpd still writes then was meant for the host that went, and the
+ * next one may be there already. */
 static int mtp_up(void)
 {
-	return configured && started == 1;
+	return configured && started == 1 && !(mtp_fl & MF_HANG);
 }
 
 /* The host went (reset, deconfigured, suspended): what mtpd has not read
@@ -446,6 +449,9 @@ static void mtp_gone(void)
 {
 	if (mtp_fl & MF_ACT) mtp_fl |= MF_HANG;
 	if (!mtp_st) mtp_rn = mtp_ri = 0;
+	/* A packet left in the endpoint goes too; read, or the endpoint
+	 * would refuse all others after a suspend without a reset (#593). */
+	if (mtp_pause) (void) usbd_ep_read(&udev, MTP_OUT_EP, mtp_rx, 0);
 	mtp_pause = 0;
 	mtp_tn = 0;
 	mtp_txb = mtp_evb = mtp_pend = mtp_full = 0;
@@ -645,6 +651,21 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 		tx_kick();
 		return usbd_ack;
 	}
+	/* The same for MTP's IN endpoints (#593): libmtp clears their halts
+	 * after an error. */
+	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE))
+	    == (USB_REQ_ENDPOINT | USB_REQ_STANDARD)
+	    && (req->wIndex == MTP_IN_EP || req->wIndex == MTP_INT_EP)
+	    && (req->bRequest == USB_STD_SET_FEATURE
+		|| req->bRequest == USB_STD_CLEAR_FEATURE)) {
+		if (req->wIndex == MTP_IN_EP) mtp_txb = 0;
+		else mtp_evb = 0;
+		if (req->bRequest == USB_STD_SET_FEATURE) return usbd_fail;
+		dev->driver->ep_setstall(req->wIndex, 0);
+		mtp_txgo();
+		line_event();
+		return usbd_ack;
+	}
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)
@@ -775,7 +796,9 @@ static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
 	(void) dev; (void) ep;
 	if (event == usbd_evt_susp) started = 2;
 	else started = 1;
-	if (event == usbd_evt_reset) hid_busy = 0;
+	/* A reset ends the configuration; the driver has cleared the
+	 * endpoints.  The next SET_CONFIGURATION starts it all again. */
+	if (event == usbd_evt_reset) configured = hid_busy = 0;
 	if (event == usbd_evt_susp || event == usbd_evt_reset) mtp_gone();
 	if (started != was || event == usbd_evt_reset)
 		hid_event(HAL_HID_EV_STATE);
@@ -1033,12 +1056,18 @@ int hal_line_room(void)
 
 /* mtpd's frames: take what can go now, the number of bytes used.  A full
  * packet buffer with the endpoint busy stops it (the rest is written when
- * line_event() says the endpoint is free). */
+ * line_event() says the endpoint is free).  -1: the host has gone and
+ * mtpd has not read the hangup yet; the frame is forgotten (#593). */
 int hal_line_write(const uint8_t *p, unsigned n)
 {
 	unsigned done = 0;
 	uint32_t s = irq_save();
 
+	if (mtp_fl & MF_HANG) {
+		mtp_wh = mtp_en = mtp_tn = mtp_pend = 0;
+		irq_restore(s);
+		return -1;
+	}
 	while (done < n) {
 		if (mtp_wh < 2) {			/* the frame header */
 			if (mtp_wh == 0) {
