@@ -1,0 +1,272 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * citycore - the rules of Galtzagorriak (citycore.h).
+ */
+#include <sys/types.h>
+#include <string.h>
+#include <unistd.h>
+#include "citycore.h"
+
+#define DEFENCE		11		/* what a being needs to hit Loti */
+
+static int at(int fd, long off, void *to, unsigned n)
+{
+	return lseek(fd, (off_t) off, SEEK_SET) == (off_t) off &&
+	       read(fd, (char *) to, n) == (int) n;
+}
+
+int cc_world(int fd, CcWorld *w)
+{
+	return at(fd, 0L, w, sizeof *w) && memcmp(w->magic, "GZW1", 4) == 0 &&
+	       w->places > 0 && w->home < w->places && w->forge < w->places &&
+	       w->vault < w->places;
+}
+
+int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p)
+{
+	int i;
+
+	if (n >= w->places ||
+	    !at(fd, (long) sizeof *w + (long) n * (long) sizeof *p, p, sizeof *p))
+		return 0;
+	/* a damaged card must not lead out of the world */
+	if (p->kind >= CC_KINDS) return 0;
+	for (i = 0; i < 5; i++)
+		if (p->out[i] >= w->places) p->out[i] = CC_NONE;
+	return 1;
+}
+
+int cc_name(int fd, const CcWorld *w, unsigned name, char *to)
+{
+	long tab = (long) sizeof *w + (long) w->places * (long) sizeof(CcPlace);
+	uint16_t off;
+	int n;
+
+	to[0] = 0;
+	if (name >= w->names || !at(fd, tab + 2L * name, &off, 2) ||
+	    off >= w->text) return 0;
+	if (lseek(fd, (off_t) (tab + 2L * w->names + off), SEEK_SET) < 0) return 0;
+	n = read(fd, to, CC_NAME - 1);
+	to[n > 0 ? n : 0] = 0;		/* the next names follow its own NUL */
+	return n > 0;
+}
+
+int cc_being(int fd, unsigned n, CcBeing *b)
+{
+	if (!at(fd, (long) n * (long) sizeof *b, b, sizeof *b)) return 0;
+	b->name[sizeof b->name - 1] = 0;
+	return b->die > 0;
+}
+
+/*---- state ---------------------------------------------------------------*/
+
+static uint32_t sum(const CcState *s)
+{
+	const uint8_t *p = (const uint8_t *) s;
+	uint32_t h = 2166136261UL;
+	unsigned i;
+
+	for (i = 0; i < sizeof *s - sizeof s->sum; i++) h = (h ^ p[i]) * 16777619UL;
+	return h;
+}
+
+void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
+{
+	memset(s, 0, sizeof *s);
+	s->magic = CC_MAGIC;
+	s->seed = seed ? seed : 1;
+	s->place = s->from = w->home;
+	s->hp = s->hpmax = 20;
+	s->mp = s->mpmax = 12;
+}
+
+int cc_load(int fd, CcState *s)
+{
+	CcState t;
+	int i, ok = 0;
+
+	for (i = 0; i < 2; i++) {
+		if (!at(fd, (long) i * (long) sizeof t, &t, sizeof t) ||
+		    t.magic != CC_MAGIC || t.sum != sum(&t) || t.seed == 0) continue;
+		if (!ok || t.turn > s->turn) *s = t;
+		ok = 1;
+	}
+	return ok;
+}
+
+int cc_save(int fd, CcState *s)
+{
+	s->turn++;			/* odd and even turns: the two copies */
+	s->sum = sum(s);
+	return lseek(fd, (off_t) ((s->turn & 1) * sizeof *s), SEEK_SET) >= 0 &&
+	       write(fd, (char *) s, sizeof *s) == (int) sizeof *s;
+}
+
+int cc_gulik(CcState *s)
+{
+	s->guliks++;
+	/* the first two show both kinds, then the dice choose */
+	s->favour = (uint8_t) (s->guliks <= 2 ? s->guliks : cc_roll(s, CCF_KINDS - 1));
+	s->favour_left = s->guliks % 5 ? CCF_STEPS : CCF_ERIS;
+	return s->favour;
+}
+
+int cc_owns(const CcState *s, int gift)
+{
+	return gift >= 1 && gift <= CC_BAG &&
+	       (s->bag[(gift - 1) / 8] >> ((gift - 1) % 8) & 1);
+}
+
+void cc_give(CcState *s, int gift)
+{
+	int i;
+
+	if (gift < 1 || gift > CC_BAG || cc_owns(s, gift)) return;
+	s->bag[(gift - 1) / 8] |= (uint8_t) (1 << (gift - 1) % 8);
+	i = gift > CC_SKILLS ? CC_USED : 0;
+	for (; i < (gift > CC_SKILLS ? CC_WORN : CC_USED); i++)
+		if (s->worn[i] == 0) { s->worn[i] = (uint8_t) gift; return; }
+}
+
+int cc_wear(CcState *s, int slot, int gift)
+{
+	int i;
+
+	if (slot < 0 || slot >= CC_WORN || (gift && !cc_owns(s, gift))) return 0;
+	if (gift && (gift > CC_SKILLS) != (slot >= CC_USED)) return 0;
+	for (i = 0; gift && i < CC_WORN; i++)
+		if (s->worn[i] == gift && i != slot) return 0;
+	s->worn[slot] = (uint8_t) gift;
+	return 1;
+}
+
+/*---- the player's graph --------------------------------------------------*/
+
+int cc_marks(int fd, unsigned place)
+{
+	uint16_t m;
+
+	return at(fd, 2L * place, &m, 2) ? m : 0;
+}
+
+int cc_mark(int fd, unsigned place, unsigned bits)
+{
+	uint16_t old = (uint16_t) cc_marks(fd, place), m = (uint16_t) (old | bits);
+
+	if (m == old) return 1;		/* nothing new: no write */
+	/* past the end the file system fills the gap with zeros */
+	return lseek(fd, (off_t) (2L * place), SEEK_SET) >= 0 &&
+	       write(fd, (char *) &m, 2) == 2;
+}
+
+/*---- play ----------------------------------------------------------------*/
+
+int cc_roll(CcState *s, int sides)
+{
+	uint32_t x = s->seed;
+
+	x ^= x << 13; x ^= x >> 17; x ^= x << 5;	/* xorshift32 */
+	s->seed = x;
+	return 1 + (int) ((x >> 8) % (uint32_t) sides);
+}
+
+int cc_go(CcState *s, const CcPlace *p, int dir)
+{
+	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
+	s->from = s->place;
+	s->place = p->out[dir];
+	s->steps++;
+	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
+	return 1;
+}
+
+int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
+{
+	CcBeing b;
+	int n, all = 0, pick;
+
+	if (marks & CCG_CLEAR) return -1;
+	/* a place seen before is mostly quiet: wandering stays a pleasure */
+	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
+	for (n = 0; cc_being(fd, n, &b); n++)
+		if (b.where >> p->kind & 1) all += b.weight;
+	if (all == 0) return -1;
+	pick = cc_roll(s, all);
+	for (n = 0; cc_being(fd, n, &b); n++)
+		if (b.where >> p->kind & 1 && (pick -= b.weight) <= 0) {
+			s->being = (uint8_t) n;
+			s->foe_hp = b.hp;
+			if (!(b.flags & (CCB_FRIEND | CCB_BLIND)) &&
+			    s->favour == (b.flags & CCB_MACHINE ? CCF_SPARKS : CCF_UNSEEN))
+				return n | CC_PASSED;
+			return n;
+		}
+	return -1;
+}
+
+int cc_chance(int bonus, int need)
+{
+	int n = 21 - (need - bonus);	/* faces that do it */
+
+	if (n < 1) n = 1;		/* a 20 always does, a 1 never */
+	if (n > 19) n = 19;
+	return n * 5;
+}
+
+int cc_need(const CcBeing *b, const CcTurn *t, int action)
+{
+	int need = b->def - 2 - t->hit;	/* Loti is quick: +2 */
+
+	if (action == CCA_SPARK) need -= 2;
+	if (action == CCA_TRICK) need = 12 - t->hit;
+	if (action == CCA_FLEE) need = 8 - (t->hidden ? 6 : 0) - (t->stun ? 6 : 0);
+	if (need < 2) need = 2;
+	if (need > 20) need = 20;
+	return need;
+}
+
+CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
+{
+	CcBlow r;
+	int done, n, stun = t->stun;
+
+	memset(&r, 0, sizeof r);
+	if (action == CCA_SPARK) {
+		if (s->mp < CC_SPARK_MP) { r.end = CCR_NOMAGIC; return r; }
+		s->mp = (uint8_t) (s->mp - CC_SPARK_MP);
+	}
+	r.need = (uint8_t) cc_need(b, t, action);
+	r.d20 = (uint8_t) cc_roll(s, 20);
+	if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
+	done = r.d20 == 20 || (r.d20 != 1 && r.d20 >= r.need);
+	if (done && action == CCA_FLEE) { r.end = CCR_AWAY; return r; }
+	if (done && action == CCA_TRICK) stun = 1;
+	if (done && action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {
+		n = cc_roll(s, action == CCA_SPARK ? 8 : 4) + t->dmg;
+		if (r.d20 == 20) n += cc_roll(s, action == CCA_SPARK ? 8 : 4);
+		if (n < 1) n = 1;
+		if (n > s->foe_hp) n = s->foe_hp;
+		r.dealt = (uint8_t) n;
+		s->foe_hp = (uint8_t) (s->foe_hp - n);
+		if (s->foe_hp == 0) { r.end = CCR_WON; return r; }
+	}
+	n = s->hp + t->heal;
+	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);
+	if (stun) return r;
+	r.foe_need = (uint8_t) (DEFENCE + (t->hidden ? 8 : 0));
+	r.foe_d20 = (uint8_t) cc_roll(s, 20);
+	if (r.foe_d20 != 20 && (r.foe_d20 == 1 || r.foe_d20 + b->hit < r.foe_need))
+		return r;
+	if (b->flags & CCB_THIEF) {
+		r.stolen = s->mp < 4 ? s->mp : 4;
+		s->mp = (uint8_t) (s->mp - r.stolen);
+		r.end = CCR_AWAY;	/* it runs with it */
+		return r;
+	}
+	n = cc_roll(s, b->die) - t->armor;
+	if (n < 0) n = 0;
+	if (n > s->hp) n = s->hp;
+	r.taken = (uint8_t) n;
+	s->hp = (uint8_t) (s->hp - n);
+	if (s->hp == 0) r.end = CCR_DOWN;
+	return r;
+}

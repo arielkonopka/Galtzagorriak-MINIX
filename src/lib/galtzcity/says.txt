@@ -1,0 +1,32 @@
+# What pieces and places say (flipper/tools/mkpieces.py makes says.h and the
+# says file): NAME text, '|' starts a new line, 3 lines of 30 letters, 84 in all.
+# The RADIO lines must stand together; they are the made-up transmissions.
+CAT_SLEEPS   The cat opens one eye|and closes it again.
+CAT_WOKEN    You stepped on its tail.|It is awake now.
+CAT_PROUD    This is its street.|It does not step aside.
+CAT_NODS     The proud cat nods.|You may pass.
+CAT_PLAYS    It chases your sparks|and purrs like a tram.
+CAT_FRIEND   It has been waiting for you.|It brought a string.
+CAT_HUNTS    An old cat with one ear.|It has done this before.
+CAT_KNOWS    The old cat remembers|how you fight.
+TRAM         A tram, out of nowhere!|You roll off the rails.
+VENT         Warm air from below.|You rest for a moment.
+VENDING      One can left in the machine.|It fizzes with magic.
+CAMERA       A camera turns its head|after you.
+GUST         A gust of wind!|You slide down the roof.
+RADIO        ...unit nine, the red cap is|gone again. Over.
+RADIO2       ...forge to all: the worm|will not sleep. Hurry.
+RADIO3       ...weather for the roofs:|wind, then more wind.
+RADIO4       ...lost, one golden thing.|Finder, do not bite it.
+RADIO5       ...taxi 77 here. A very small|man waved at me. Again.
+RADIO6       ...this is Gulik. Who is|speaking? No. I am Gulik.
+RADIO7       ...today's number is five.|Tomorrow's too. Over.
+RADIO8       ...found: one hot dog bun.|Owner, repent. Hail Eris.
+RADIO9       ...tram 23 is on time.|Nobody knows whose time.
+RADIO10      ...the Law of Fives is never|wrong. Count again.
+# The prologue: five days, shown under the names of the Discordian week.
+DAY1         The forge cast a worm|of pure gold.
+DAY2         The worm asked for a house.|Worms never ask.
+DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
+DAY4         The imps drew lots.|Loti fetches the apple,|before the morning shift.
+DAY5         Loti overslept.

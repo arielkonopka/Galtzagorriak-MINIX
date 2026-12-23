@@ -1,0 +1,75 @@
+# The rats of the city: flipper/tools/mkrats.py makes the file for the card.
+#
+# rat NAME: FRIEND FRIEND FRIEND
+#   [when] text        '|' starts a new line on the screen (30 letters each)
+# when: a number: from this meeting on (1 if left out)
+#       sent: only after a friend has spoken of Loti
+#       apple / noapple: with or without the golden apple
+#       again: may be said every time      gift=N: hands over gift N
+# A rat says the first line that fits and was not said yet.
+
+rat Arrano: Beltz Ziri Kepa
+  [1] I am Arrano. Late for the|forge again, little one?
+  [2] You came back. Most do not.|I will remember that.
+  [sent] They say you listen.|That is rare up there.
+  [3 gift=1] Take my hook. Any padlock|on this side will do.
+  [4 noapple] Golden light, under the|glass hill by the big station.
+  [again] Mind the trams.
+
+rat Beltz: Arrano Usoa Tximi
+  [1] Beltz. I count trains.|Do not talk while I count.
+  [2] Four hundred and six.|You may talk now.
+  [2 noapple] The third niche is the deep|one. Wait there for a gap.
+  [sent] Arrano's friend? Then sit.|The next one is far off.
+  [4 gift=16] You count well. Have this:|it hums, and things miss you.
+  [again] Shh. One is coming.
+
+rat Ziri: Arrano Kepa Lore
+  [1] Ziri! I collect keys.|Doors I leave to others.
+  [2] This one opens nothing.|It is my favourite.
+  [3 gift=2] You looked at them all.|Pick this one. Go on.
+  [sent] You know my friends!|Then you know my keys.
+  [again] Found any keys?
+
+rat Kepa: Ziri Arrano Otsana
+  [1] Name is Kepa. I smell cat|on you. Stay down wind.
+  [2] The grey one sleeps at noon.|The black one never does.
+  [3 gift=10] Stand like this. Now hit|where it is not looking.
+  [apple] That thing smells of an old|quarrel. Keep it covered.
+  [again] Cat. Two streets off.
+
+rat Lore: Ziri Usoa Mendi
+  [1] Lore. I grow moss on the|warm pipes. Do not sit there.
+  [2] It grew where you sat.|I am not angry any more.
+  [3 gift=13] Chew this slowly. It grows|back what was bitten.
+  [sent] Ziri says you are gentle|with small things.
+  [again] Listen. It is growing.
+
+rat Usoa: Beltz Lore Tximi
+  [1] Usoa. I hear the radio in|the rails. It says your name.
+  [2] Today it plays an old song.|Nobody up there sent it.
+  [3 noapple] It said: a window, a throw,|a golden thing falling.
+  [4 gift=19] Think of the cup. Not of|your hand. There. It moved.
+  [again] Quiet now. Only static.
+
+rat Tximi: Beltz Usoa Mendi
+  [1] Tximi, at your service. I|take things to pieces.
+  [2] It was a vending machine.|Now it is mostly soup.
+  [3 gift=7] Every robot has one screw|that matters. This finds it.
+  [sent] A friend of friends! Hold|this. No, the other end.
+  [again] Got anything broken?
+
+rat Mendi: Lore Tximi Otsana
+  [1] Mendi. I climbed the needle|tower. The top is windy.
+  [2] From up there the forge is|a red dot, far in the west.
+  [3 gift=22] The hawk looks for what|moves. So be what does not.
+  [apple] Heavy? Good things are.|Take the low road with it.
+  [again] Up is only a direction.
+
+rat Otsana: Kepa Mendi Arrano
+  [1] ...|Otsana. That is enough talk.
+  [2] You again.
+  [3] I had a brother at your|forge. He made small lamps.
+  [4 gift=4] This was his. It puts out|what should not be lit.
+  [apple] So the worm gets its house.|He would have liked that.
+  [again] ...
