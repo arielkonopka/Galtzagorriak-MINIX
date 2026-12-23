@@ -1,6 +1,6 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Xake](#xake) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Espaziontzia](#espaziontzia), [Xake](#xake) and [Snake](#snake). They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
@@ -232,6 +232,92 @@ with the frame buffer; the warehouse and the undo list are 0.4 KB. No files, no 
 and the level generator are a small library (`src/lib/biltegia`) with host unit tests
 (`flipper/tests/biltegia`: 3000 levels from 300 seeds are checked for soundness and the first 500 are
 solved by a search), and the app (`biltegiaui`) only draws and reads the buttons.
+
+## Muinoa
+
+**Muinoa** (Basque for "the hill") is an artillery duel, in the `Games/` folder: two self-propelled
+howitzers, one on each side of a hill, take turns shelling each other over it. Every battle has a new
+hill, and the ground you hit stays hit: craters open, and a gun drops with the ground under it.
+
+The menu chooses the other side: **the computer** (it starts with wide shots and ranges in, turn by
+turn), **a sharp computer** (ranges in faster and ends up exact), or **two players, one Flipper**,
+who pass it to each other (good on a train).
+
+| Button | Does |
+|---|---|
+| Up / Down | raise / lower the barrel, 15 to 85 degrees (holding repeats) |
+| Left / Right | less / more powder, 20 to 100 % |
+| OK | fire |
+| Back | the menu: resume, **drive**, new hill, leave |
+
+The title bar shows the **wind** (`>>` blows to the right, up to three arrows), which pushes the shell
+all through its flight and shifts a little every turn. Under it are both sides' hit points (100 each)
+and your elevation and charge; the small triangle marks whose turn it is. A shell that leaves the
+top of the screen is marked at the edge until it comes back.
+
+A direct hit takes about 60 points, a near burst less, and it counts for your own gun too. **Drive**
+(Left/Right, OK when done) moves your howitzer: 16 pixels of fuel for the whole battle, no climbing
+steeper than 2 pixels a step. Driving costs no turn, so shoot-and-scoot works. At the end the box says
+**IRABAZI!** (you won), **GALDU!** (you lost) or **BERDINKETA!** (a draw); **OK** starts a new hill.
+
+Example: at 45 degrees your shell lands just short of the enemy and the wind is `<<`. Press **Right**
+three times for more powder and fire again; if the hill is in the way, press **Up** to about 65
+degrees first and lob it over.
+
+Muinoa keeps no files and writes nothing; it needs about 0.2 KB of state and the 1 KB frame buffer.
+The rules are integer only (`src/lib/muinoa`), with host tests (`flipper/tests/muinoa`: 500 generated
+hills, flight, wind, craters, driving, and the computer's best shot hitting on 100 of 100 hills).
+
+## Espaziontzia
+
+**Espaziontzia** (Basque for "the spaceship") is an isometric wireframe adventure in the `Games/` folder.
+After a failure the ship's AI restarted and put its **safety protocols** on: bulkheads sealed, power
+cut, lockers locked. You are the ship's **robot**, with a mind of your own, and you know what is at
+stake: first of all, repair the drive, or it **blows up in two hours**. Find the three parts (the **coil**, the
+**fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
+ship: nine rooms, joined differently, with the things hidden in other places.
+
+| Button | Does |
+|---|---|
+| Arrows | walk: Up is up-right on the screen, Right down-right, Down down-left, Left up-left |
+| OK | search or use what you face (a small triangle marks it); facing nothing, **wait** a turn |
+| Back | the menu: resume, map, new ship, leave |
+
+The **clock is real** and keeps running while the game is closed or the Flipper is in your pocket, so
+a train ride fits well: play, put it away, come back. The game is kept on the card
+(`/home/flipper/.espaziontzia`), written when something happens, not at every step.
+
+**Drones.** The protocols keep drones in some rooms. A drone flies to and fro along one row, one tile
+for each of your steps or waits: watch it, wait, and cross behind it. A touch destroys you; the ship
+builds a new robot in the cabin (5 minutes lost), three bodies in all.
+
+**Second act.** With the drive running the clock stops. Now talk the ship's AI, at its **console**, into
+flying on without the protocols. It asks three questions; each needs the right answer **and** the log
+that proves it (three logs lie hidden around the ship). A wrong answer starts the talk over.
+
+How a ship is put together:
+
+- Furniture (crates, bunks, shelves) may hold things: face it and press **OK**.
+- A crossed door is a locked **bulkhead**: it needs the **key card**.
+- The **locker** wants three digits. A **note** somewhere has them (**Up/Down** the digit,
+  **Left/Right** the next one, **OK** tries). A wrong code costs **2 minutes**.
+- A door with a bar and two dots has **no power**: find the **fuse** and the **fuse box**.
+- Beyond it the rooms are **dark**; you need the **lamp**.
+- At the **drive**, with all three parts, a last **tuning**: nine lamps, each press toggles one and its
+  neighbours; light all nine.
+
+The panel shows the room and what you carry, the parts and logs found (`log 1/3 *3`: the number after
+`*` is the robot bodies left); the **map** shows the rooms you have been in, their doors,
+locked ones with a bar, and the engine room marked **E**. At the end: **KONPONDUTA!** (the AI is convinced),
+**DANBA!** (the drive blew up) or **HIL ZARA!** (the drones got your last body).
+
+Example: the first room's crate gives you the key card and a bunk next door the note. Go through the
+bulkhead, search the shelf for the lamp and the fuse, open the locker with the number from the note, put
+the fuse in the fuse box, and with the lamp search the dark rooms behind it.
+
+Espaziontzia needs about 0.2 KB of state and the 1 KB frame buffer. The rules and the ship generator are a
+small library (`src/lib/espaziontzi`) with host tests (`flipper/tests/espaziontzi`: a robot that only walks and
+presses OK repairs 3000 generated ships).
 
 ## Xake
 

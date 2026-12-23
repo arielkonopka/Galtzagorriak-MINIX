@@ -2954,7 +2954,7 @@ on the console and boots anyway (the next boot tries again; RS.16 counts the sta
   already in place with the right SHA-256 is skipped), so the switch simply finishes at the next
   boot. The old base files stay in `/.gzupdate/<old epoch>/` for one rollback. INIT's only
   addition is the epoch compare and one `fork`/`exec`/`wait` (+0 B static RAM).
-- **RS.15 First boot of the new system.** (Since base 8.02, #699: `finish` also runs the base
+- **RS.15 First boot of the new system.** (Since base 8.04, #699: `finish` also runs the base
   package's `CONTROL/postinst` from the update file, at every update, before the app packages; if it
   cannot start, the staged trees stay and the next start runs `finish` again.)
   `/etc/rc` runs `gzupdate finish`: `pkg bind` (R2b.6
