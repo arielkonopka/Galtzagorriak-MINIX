@@ -1,4 +1,4 @@
-# make test: the opcode list of /dev/spi on the host (a
+# make test: the opcode lists of /dev/spi and /dev/spiprog on the host (a
 # host C compiler only; run by tests/host in the `build` CI job).
 MROOT	:= ../../..
 CC	?= cc

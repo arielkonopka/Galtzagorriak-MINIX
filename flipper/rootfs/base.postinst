@@ -314,12 +314,23 @@ then
 	chgrp nfc /dev/nfc 2>/dev/null
 	chmod 660 /dev/nfc 2>/dev/null
 fi
-# Cards made before /dev/spi (reading SPI flash chips on the header) lack it.
+# Cards made before /dev/spi and /dev/spiprog (SPI flash chips on the
+# header) lack them and the group spiprog, which alone may erase and program.
+grep '^spiprog:' /etc/group >/dev/null || {
+	echo 'spiprog:*:16:root' >> /etc/group
+	echo "base: /etc/group now has spiprog"
+}
 if test ! -r /dev/spi
 then
 	mknod /dev/spi c 6 24 || echo "base: could not make /dev/spi"
 	chgrp gui /dev/spi 2>/dev/null
 	chmod 660 /dev/spi 2>/dev/null
+fi
+if test ! -r /dev/spiprog
+then
+	mknod /dev/spiprog c 6 25 || echo "base: could not make /dev/spiprog"
+	chgrp spiprog /dev/spiprog 2>/dev/null
+	chmod 660 /dev/spiprog 2>/dev/null
 fi
 # Older cards have "pkg bind /bin/*" in /etc/rc.  With 128 files in /bin
 # sh ran "out of string space" on the star and /etc/rc ended there: no
