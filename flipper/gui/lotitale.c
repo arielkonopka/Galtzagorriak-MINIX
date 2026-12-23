@@ -53,7 +53,8 @@ int main(void)
 		for (i = 0; i < 3; i++) page("The forge", SAY_END1 + i, i == 2 ? 0 : 1);
 		break;
 	case CCT_DOWN:
-		page("Solec", SAY_DOWN, SPRITE_BEINGS + CC_RAT);
+	case CCT_VENOM:
+		page("Solec", L.s.tale == CCT_DOWN ? SAY_DOWN : SAY_VENOM, SPRITE_BEINGS + CC_RAT);
 		break;
 	}
 	loti_scene(CCS_WALK);

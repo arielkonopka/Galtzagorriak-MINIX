@@ -281,11 +281,21 @@ def apple(x, y):
     return 1 if r > 1 else 0 if r > 0.8 else max(0.15, 1.1 - ball(x, y, 5, 5, 8))
 
 
+SIREN = ("  #    ###      ", "  #   #####     ", "  #   #...#     ", "  #   #.#.#     ",
+         "  #    ...  ### ", " ### ####  #.#.#", "  ########## # #", "  ## ####  #.#.#",
+         "     ####  ## ##", "    ######  ### ", "    #.#.#.#     ", "     #.#.#.# #  ",
+         "      #.#.#.### ", "       ####  ## ", "  ############  ", " ############## ")
+
+
+def siren(x, y):
+    return 0 if SIREN[y][x] == "#" else 1
+
+
 # view.h has the same order
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
-         brick, water, chimney, antenna, skylight, gap, apple]
+         brick, water, chimney, antenna, skylight, gap, apple, siren]
 
 
 def pack(rows):

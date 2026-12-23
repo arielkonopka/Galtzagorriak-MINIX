@@ -159,7 +159,11 @@ void loti_status(void)
 	sprintf(t, "Life %d/%d  Magic %d/%d", L.s.hp, L.s.hpmax, L.s.mp, L.s.mpmax);
 	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
 	gui_text(1, 57, t, 0);
-	if (L.s.favour) {
+	if (L.s.venom || L.s.immortal) {
+		if (L.s.venom) strcpy(t, "venom");
+		else sprintf(t, "safe %d", L.s.immortal);
+		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, L.s.venom != 0);
+	} else if (L.s.favour) {
 		sprintf(t, "%s %d", L.s.favour == CCF_UNSEEN ? "eye" : "zap", L.s.favour_left);
 		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, 0);
 	}

@@ -114,10 +114,7 @@ static void over(int end, int fled)
 	} else if (end == CCR_AWAY)
 		loti_popup("It ran away", "With some of your magic.");
 	else {
-		L.s.place = L.s.from = L.w.home;
-		L.s.hx = CC_CENTRE;
-		L.s.hp = (uint8_t) (L.s.hpmax / 2);
-		L.s.mp = (uint8_t) (L.s.mpmax / 2);
+		cc_home(&L.s, &L.w);
 		L.s.tale = CCT_DOWN;
 		loti_scene(CCS_TALE);
 	}

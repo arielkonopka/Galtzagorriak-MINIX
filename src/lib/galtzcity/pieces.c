@@ -10,7 +10,7 @@
 #define PIECE_NAMES
 enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
-	GUST, RADIO };
+	GUST, RADIO, SIREN };
 #endif
 
 #ifndef PIECE_FN
@@ -123,6 +123,21 @@ int PIECE_FN(PieceEnv *e)
 		if (s->hp > 2) DOWN(s->hp, 2);
 		e->what |= PW_FALL;
 		e->say = SAY_GUST;
+		return 0;
+	case SIREN:			/* two sisters; fate says which one is kind */
+		if (!((s->fate ^ LEVEL) & 1)) {
+			if (own[0]) { e->say = SAY_SIREN_AGAIN; return 0; }
+			if (!s->venom && !s->immortal) s->venom = 1;
+			e->say = s->venom ? SAY_SIREN_BITES : SAY_SIREN_FAILS;
+		} else if (own[0] == 0) {
+			s->immortal = CC_IMMORTAL;
+			s->venom = 0;
+			e->say = SAY_SIREN_GIVES;
+		} else if (s->venom) {
+			s->venom = 0;
+			e->say = SAY_SIREN_HEALS;
+		} else e->say = SAY_SIREN_AGAIN;
+		own[0] = 1;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

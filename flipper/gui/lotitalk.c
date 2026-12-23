@@ -50,6 +50,7 @@ static void rat(void)
 	RatFacts r;
 	RatMemory m;
 	RatLine l;
+	char text[LOTI_TEXT];
 	int n;
 
 	if (!rat_file(L.rats, &f)) return;
@@ -62,6 +63,11 @@ static void rat(void)
 		if (l.again) break;
 	}
 	rat_part(L.ratmem, n, &m);
+	if (!L.s.ward) {			/* every rat has a charm to spare */
+		L.s.ward = 1;
+		loti_say(SAY_WARD, text);
+		tell(r.name, text);
+	}
 	rest(5, 2);
 }
 
@@ -79,6 +85,11 @@ int main(void)
 		n = cc_gulik(&L.s);
 		loti_say(n == CCF_UNSEEN ? SAY_GULIK1 : SAY_GULIK2, text);
 		tell("Gulik", text);
+		if (L.s.venom) {
+			L.s.venom = 0;
+			loti_say(SAY_CURED, text);
+			tell("Gulik", text);
+		}
 		rest(2, 1);
 		break;
 	case CC_TURTLE:

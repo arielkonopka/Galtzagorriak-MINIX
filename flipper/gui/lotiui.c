@@ -85,6 +85,14 @@ static void look(void)
 	cc_name(L.world, &L.w, L.p.name, name);
 }
 
+/* His life is over: he wakes up at home. */
+static void home(int tale)
+{
+	cc_home(&L.s, &L.w);
+	L.s.tale = (uint8_t) tale;
+	loti_scene(CCS_TALE);
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
@@ -99,6 +107,10 @@ static void arrive(int dir)
 		draw(-1);
 		memset(&e, 0, sizeof e);
 		e.s = &L.s; e.roll = cc_roll; e.event = PE_ENTER;
+		if (L.s.venom) {
+			if (cc_venom(&L.s)) home(CCT_VENOM);
+			draw(-1);
+		}
 		piece_place(&L.f, &piece, &e, L.s.place);
 		if (e.say) say(e.say, -1);
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;

@@ -363,6 +363,13 @@ fight. Most cats have a home street and a temper of their own, and remember how 
 other rats and remembers you. Every cockroach is Gulik and helps for some steps: `eye` on the
 bottom line means that the living do not see you, `zap` that machines keep away.
 
+**The two sirens** of Warsaw are sisters. One stands by the river where Tamka ends, the other in the
+Old Town market. One is kind: for thirty turns nothing can end Loti (`safe 30` on the bottom line).
+The other's kiss is **venom**: he loses a point of life every second step and gets none back by
+walking. Which is which changes from game to game. Before you go, meet a **rat**: it gives Loti a tooth
+on a string, and while he wears it venom hurts but does not kill, and wears off after thirty steps,
+together with the tooth. If you are already poisoned, find a **Gulik**, who cures it, or the kind sister.
+
 The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
 

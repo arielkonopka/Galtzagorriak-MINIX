@@ -214,7 +214,7 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 static void pieces(int wfd, int bfd, int real, int pins)
 {
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
-		GUST, RADIO };
+		GUST, RADIO, SIREN };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -319,6 +319,37 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		if (e.say) k |= 1 << (e.say - SAY_RADIO);
 	}
 	CHECK(k == (1 << SAY_RADIOS) - 1);
+
+	/* the sirens: both are on the map, each with only her own piece */
+	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
+		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
+		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
+		n += pl[i].poi - CC_SIREN + 1;
+	}
+	CHECK(n == 3);
+	/* the second one is kind: a kiss of venom, a cure, and no end */
+	cc_new(&s, &w, 9); s.fate = 1;
+	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
+	here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
+	CHECK(s.venom == 0 && s.immortal == CC_IMMORTAL && e.say == SAY_SIREN_GIVES);
+	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(!s.venom && e.say == SAY_SIREN_AGAIN);
+	s.venom = 1; here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
+	CHECK(!s.venom && e.say == SAY_SIREN_HEALS);
+	/* venom kills without a rat's charm; with one it wears off */
+	for (n = 0; n < 2; n++) {
+		cc_new(&s, &w, 9); s.venom = 1;
+		s.ward = (uint8_t) n;
+		for (i = 1; i < 300 && !cc_venom(&s) && s.venom; i++) ;
+		CHECK(n ? s.hp > 0 && !s.venom && !s.ward && i == CC_VENOM : s.hp == 0 && i == 40);
+	}
+	s.venom = 1; s.immortal = 1; s.ward = 0;
+	for (i = 0; i < 1000; i++) CHECK(!cc_venom(&s) && s.venom);
+	/* while he is immortal no blow ends him, and the turns run out */
+	cc_being(bfd, 2, &b); b.hit = 30; b.die = 20;
+	memset(&t, 0, sizeof t);
+	cc_new(&s, &w, 9); s.immortal = CC_IMMORTAL; s.foe_hp = 255;
+	for (i = 0; i < CC_IMMORTAL; i++) CHECK(cc_fight(&s, &b, &t, CCA_TRICK).end == CCR_ON);
+	CHECK(s.immortal == 0 && s.hp >= 1);
 
 	/* skills: a safe of level 3 gives way to the third version only */
 	e.event = PE_THING; e.thing = PT_SAFE; e.arg = 3;

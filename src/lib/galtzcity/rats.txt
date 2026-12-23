@@ -70,6 +70,7 @@ rat Otsana: Kepa Mendi Arrano
   [1] ...|Otsana. That is enough talk.
   [2] You again.
   [3] I had a brother at your|forge. He made small lamps.
+  [3] Two bronze sisters. One is|kind. Wear my tooth first.
   [4 gift=4] This was his. It puts out|what should not be lit.
   [apple] So the worm gets its house.|He would have liked that.
   [again] ...

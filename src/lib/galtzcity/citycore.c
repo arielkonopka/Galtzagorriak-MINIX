@@ -79,6 +79,7 @@ void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
 	s->mp = s->mpmax = 12;
 	s->scene = CCS_TALE;
 	s->hx = CC_CENTRE;
+	s->fate = (uint8_t) (s->seed ^ s->seed >> 7);
 }
 
 int cc_load(int fd, CcState *s)
@@ -176,12 +177,34 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
 	s->from = s->place;
 	s->place = p->out[dir];
-	if (++s->steps % 5 == 0) {
+	if (s->immortal) s->immortal--;
+	if (++s->steps % 5 == 0 && !s->venom) {
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
 	}
 	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
 	return 1;
+}
+
+void cc_home(CcState *s, const CcWorld *w)
+{
+	s->place = s->from = w->home;
+	s->hx = CC_CENTRE;
+	s->hp = (uint8_t) (s->hpmax / 2);
+	s->mp = (uint8_t) (s->mpmax / 2);
+	s->venom = 0;
+}
+
+int cc_venom(CcState *s)
+{
+	if (s->venom == 0) return 0;
+	if (++s->venom > CC_VENOM && s->ward) {
+		s->venom = s->ward = 0;
+		return 0;
+	}
+	if (s->venom > 250) s->venom -= 2;	/* never round to 0 */
+	if (s->venom & 1 && !(s->hp <= 1 && (s->ward || s->immortal))) s->hp--;
+	return s->hp == 0;
 }
 
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
@@ -232,7 +255,7 @@ int cc_need(const CcBeing *b, const CcTurn *t, int action)
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 {
 	CcBlow r;
-	int done, n, stun = t->stun;
+	int done, n, stun = t->stun, never = s->immortal > 0;
 
 	memset(&r, 0, sizeof r);
 	if (action == CCA_SPARK) {
@@ -254,6 +277,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		s->foe_hp = (uint8_t) (s->foe_hp - n);
 		if (s->foe_hp == 0) { r.end = CCR_WON; return r; }
 	}
+	if (s->immortal) s->immortal--;
 	n = s->hp + t->heal;
 	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);
 	if (stun) return r;
@@ -270,6 +294,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	n = cc_roll(s, b->die) - t->armor;
 	if (n < 0) n = 0;
 	if (n > s->hp) n = s->hp;
+	if (never && n == s->hp) n--;	/* nothing can end him */
 	r.taken = (uint8_t) n;
 	s->hp = (uint8_t) (s->hp - n);
 	if (s->hp == 0) r.end = CCR_DOWN;
