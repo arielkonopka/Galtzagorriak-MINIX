@@ -216,6 +216,10 @@ $(KOBJ): MCFLAGS += $(SYSOPT)
 $(KOBJ): CFLAGS += $(SYSOPT)
 $(MB)/mm/%.o: MCFLAGS += $(SYSOPT)
 $(MB)/fs/%.o: MCFLAGS += $(SYSOPT)
+# The device task also without the loop optimizers (about 250 B): its loops
+# are timed by counters and timers, not by how fast they run.
+$(MB)/kernel/arm/flipdev.c.o: MCFLAGS += -fno-tree-loop-optimize \
+	-fno-move-loop-invariants
 
 $(MB)/kernel/%.o: $(KDIR)/%
 	@mkdir -p $(dir $@)
