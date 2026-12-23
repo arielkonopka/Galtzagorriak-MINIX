@@ -9,6 +9,7 @@
 #include "discord.h"
 #include "piece.h"
 #include "says.h"
+#include "view.h"
 #include "rats.h"
 
 static int total, fails;
@@ -178,6 +179,8 @@ static void fights(int wfd, int bfd)
 		printf("\n");
 	}
 	CHECK(n == 12);
+	CHECK(cc_being(bfd, CC_RAT, &b) && strcmp(b.name, "rat") == 0);
+	CHECK(cc_being(bfd, CC_CYBORG, &b) && strcmp(b.name, "cyborg") == 0);
 	CHECK((seen & 0x3F) == 0x3F);	/* somebody lives in every kind */
 	/* the shown chance is the true one */
 	CHECK(cc_chance(0, 11) == 50 && cc_chance(0, 2) == 95 && cc_chance(0, 25) == 5);
@@ -211,7 +214,7 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 static void pieces(int wfd, int bfd, int real, int pins)
 {
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
-		GUST, RADIO };
+		GUST, RADIO, SIREN };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -317,6 +320,37 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	CHECK(k == (1 << SAY_RADIOS) - 1);
 
+	/* the sirens: both are on the map, each with only her own piece */
+	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
+		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
+		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
+		n += pl[i].poi - CC_SIREN + 1;
+	}
+	CHECK(n == 3);
+	/* the second one is kind: a kiss of venom, a cure, and no end */
+	cc_new(&s, &w, 9); s.fate = 1;
+	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
+	here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
+	CHECK(s.venom == 0 && s.immortal == CC_IMMORTAL && e.say == SAY_SIREN_GIVES);
+	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(!s.venom && e.say == SAY_SIREN_AGAIN);
+	s.venom = 1; here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
+	CHECK(!s.venom && e.say == SAY_SIREN_HEALS);
+	/* venom kills without a rat's charm; with one it wears off */
+	for (n = 0; n < 2; n++) {
+		cc_new(&s, &w, 9); s.venom = 1;
+		s.ward = (uint8_t) n;
+		for (i = 1; i < 300 && !cc_venom(&s) && s.venom; i++) ;
+		CHECK(n ? s.hp > 0 && !s.venom && !s.ward && i == CC_VENOM : s.hp == 0 && i == 40);
+	}
+	s.venom = 1; s.immortal = 1; s.ward = 0;
+	for (i = 0; i < 1000; i++) CHECK(!cc_venom(&s) && s.venom);
+	/* while he is immortal no blow ends him, and the turns run out */
+	cc_being(bfd, 2, &b); b.hit = 30; b.die = 20;
+	memset(&t, 0, sizeof t);
+	cc_new(&s, &w, 9); s.immortal = CC_IMMORTAL; s.foe_hp = 255;
+	for (i = 0; i < CC_IMMORTAL; i++) CHECK(cc_fight(&s, &b, &t, CCA_TRICK).end == CCR_ON);
+	CHECK(s.immortal == 0 && s.hp >= 1);
+
 	/* skills: a safe of level 3 gives way to the third version only */
 	e.event = PE_THING; e.thing = PT_SAFE; e.arg = 3;
 	for (n = 1; n <= 3; n++) CHECK(native[n](&e) == (n == 3));
@@ -338,6 +372,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		}
 	printf("goshawk beaten: bare %d, with three gifts %d of 1000\n", won[0], won[1]);
 	CHECK(won[1] > won[0] + 300);
+	/* using a skill costs magic; one that is not for use costs nothing */
+	memset(&t, 0, sizeof t); s.mp = 5;
+	CHECK(piece_use(&f, &g, &e, 22) == 1 && s.mp == 1 && t.hidden == 2);
+	CHECK(piece_use(&f, &g, &e, 22) == -2 && piece_use(&f, &g, &e, 1) == -1 && s.mp == 1);
+	e.event = PE_TURN;
 	/* skills and clothes work side by side */
 	cc_give(&s, 42); memset(&t, 0, sizeof t);
 	CHECK(piece_loti(&f, &g, &e) == 4 && t.armor == 4);
@@ -485,6 +524,49 @@ static void calendar(void)
 	CHECK(strcmp(discord_week(4), "Setting Orange") == 0 && SAY_DAY5 == SAY_DAY1 + 4);
 }
 
+/* In every place each way out can be walked to from wherever Loti appears. */
+static void views(int wfd)
+{
+	CcWorld w;
+	View v, u;
+	unsigned i, bad = 0, used[V_TILES];
+	int d, e, x, y, from, below;
+
+	memset(used, 0, sizeof used);
+	cc_world(wfd, &w);
+	for (i = 0; i < w.places; i++) {
+		const CcPlace *p = &pl[i];
+		below = p->out[CC_V] == CC_NONE ? 0 : pl[p->out[CC_V]].kind;
+		view_make(p, i, below, v); view_make(p, i, below, u);
+		if (memcmp(u, v, sizeof v) != 0) bad++;
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) used[v[y][x]]++;
+		for (from = -1; from <= CC_V; from++) {
+			uint8_t on[5][15];
+			int more = 1, out = 0;
+			/* he came the way `from`, so the way back is there */
+			if (from >= 0 && p->out[from == CC_V ? CC_V : from ^ 2] == CC_NONE) continue;
+			memset(on, 0, sizeof on);
+			view_enter(from, &x, &y);
+			if (!view_free(v, x, y)) { bad++; continue; }
+			on[y][x] = 1;
+			while (more)
+				for (more = y = 0; y < 5; y++) for (x = 0; x < 15; x++) {
+					if (!on[y][x]) continue;
+					if (view_door(p, x, y)) out |= 1 << CC_V;
+					for (d = 0; d < 4; d++) {
+						int a = x, b = y;
+						e = view_step(p, v, &a, &b, d);
+						if (e == 2) out |= 1 << d;
+						if (e == 1 && !on[b][a]) more = on[b][a] = 1;
+					}
+				}
+			for (d = 0; d < 5; d++) if (!(out >> d & 1) != (p->out[d] == CC_NONE)) bad++;
+		}
+	}
+	CHECK(bad == 0);
+	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0);
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p;
@@ -494,7 +576,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); world(w); state(w); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); world(w); views(w); state(w); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

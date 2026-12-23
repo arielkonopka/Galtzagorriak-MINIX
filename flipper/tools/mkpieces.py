@@ -23,6 +23,7 @@ MOST, HEAD, EVENTS, SAY = 4176, 32, "emtaux", 86
 # pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
 TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
 CATS = (0, 1, 5)
+SIRENS = {12: "Siren I", 13: "Siren II"}          # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],
@@ -89,7 +90,10 @@ def pins(src, world, out):
     for i in range(places):
         kind = data[16 + 20 * i + 6]
         got = [number[p] for p, c in PINNED.get(kind, []) if rnd.random() * 100 < c][:3]
-        if kind in CATS:
+        siren = SIRENS.get(data[16 + 20 * i + 7])
+        if siren:                # nothing else speaks there
+            got = [number[siren]]
+        elif kind in CATS:
             k = rnd.random() * 100
             for p, c in TEMPERS:
                 if 0 <= k < c:
