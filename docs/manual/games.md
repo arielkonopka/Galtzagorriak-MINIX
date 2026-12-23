@@ -332,7 +332,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.1.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.2.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -374,6 +374,26 @@ together with the tooth. If you are already poisoned, find a **Gulik**, who cure
 hen and steals for whoever takes it in. It sits in the Saxon Garden (`Ogrod Saski`). Warm it with 3
 points of magic, then come back after 23 steps or more: it fills Loti's magic and gives 5 points of
 life, and the first time, and every fifth time after that, it brings a skill he does not have.
+
+**Guests from far away** each have one place of their own:
+
+| Who | Where | Does |
+|---|---|---|
+| Giewont, the sleeping knight | in a sewer under the middle of the city | gives advice, all of it about another universe |
+| Skarbnik, the ghost of the mines | in the metro tunnel by Swietokrzyska | shares his bread: full life, once in 23 steps |
+| Twardowski, the sorcerer from the Moon | on a roof by Stanislawa Moniuszki | his mirror swaps life and magic |
+| Luce Brie, a master from the other side of the disc | Plac Grzybowski | see below |
+| Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walk into him to poke him |
+
+**Luce Brie** wants *amarena*, a cheap cherry wine. Give him a bottle (he takes it by himself) and he teaches Loti to fight
+hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
+passer-by out of the way. Without it he may attack. Five places in the city have a **bottle**, for
+example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps. Loti carries up to
+five.
+
+He can also drink it himself: it is the last row of his things. A bottle fills his **magic**, and so
+does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
+he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
 The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.

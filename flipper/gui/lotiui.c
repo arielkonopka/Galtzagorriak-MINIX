@@ -64,6 +64,15 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
+	/* a person in the way, and somebody who owes Loti a favour */
+	if (L.s.ally && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
+		draw(n);
+		loti_popup(who, "It is in your way.");
+		L.s.ally = 0;
+		cc_mark(L.graph, L.s.place, CCG_CLEAR);
+		say(SAY_LUCE_HELPS, CC_LUCE);
+		return;
+	}
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.being = b.flags; e.event = PE_MEET;
 	piece_place(&L.f, &piece, &e, L.s.place);
@@ -93,6 +102,15 @@ static void home(int tale)
 	loti_scene(CCS_TALE);
 }
 
+/* What a place gives: the next of three levels from lo on, or anything. */
+static int gift(int lo)
+{
+	int n;
+
+	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
+	return loti_fresh(1, CC_SKILLS);
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
@@ -113,7 +131,16 @@ static void arrive(int dir)
 		}
 		piece_place(&L.f, &piece, &e, L.s.place);
 		if (e.say) say(e.say, -1);
-		if (e.what & PW_GIFT && (n = loti_fresh(1, CC_SKILLS)) != 0) {
+		if (e.what & PW_FIGHT) {	/* the place itself attacks */
+			CcBeing b;
+
+			if (cc_being(L.beings, e.being, &b)) {
+				L.s.being = e.being;
+				L.s.foe_hp = b.hp;
+				scene(CCS_FIGHT);
+			}
+		}
+		if (e.what & PW_GIFT && (n = gift(e.arg)) != 0) {
 			cc_give(&L.s, n);
 			loti_given(n);
 			draw(-1);
@@ -135,6 +162,20 @@ static void arrive(int dir)
 	if (L.s.place != L.w.home && L.s.place != L.w.forge)
 		meet(cc_meet(&L.s, L.beings, &L.p, marks));
 	draw(-1);
+}
+
+/* Loti walks into the one who lives here (view_make puts them at 5, 0). */
+static void poke(int dir)
+{
+	int x = hx + (dir == CC_E) - (dir == CC_W);
+	int y = hy + (dir == CC_S) - (dir == CC_N);
+	PieceEnv e;
+
+	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > 11) return;
+	memset(&e, 0, sizeof e);
+	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
+	piece_place(&L.f, &piece, &e, L.s.place);
+	if (e.say) say(e.say, -1);
 }
 
 static void leave(int dir)
@@ -172,7 +213,9 @@ int main(void)
 		if (dir == CC_W) left = 1;
 		if (dir == CC_E) left = 0;
 		step ^= 1;
-		if (view_step(&L.p, view, &hx, &hy, dir) == 2) leave(dir);
-		else draw(-1);
+		k = view_step(&L.p, view, &hx, &hy, dir);
+		if (k == 2) { leave(dir); continue; }
+		if (k == 0) poke(dir);
+		draw(-1);
 	}
 }

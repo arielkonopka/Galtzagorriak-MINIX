@@ -16,6 +16,9 @@
 #define CC_NONE		0xFFFF		/* no way out here */
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
+#define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
+					 * 19: a bottle, 20: Bat John */
+#define CC_UNIQUE	20		/* the last of them */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -31,7 +34,7 @@ typedef struct {
 typedef struct {
 	uint16_t x, y;			/* metres from the north-west corner */
 	uint16_t name;
-	uint8_t kind, poi;		/* poi: CC_SIREN to CC_KLOBUK, or what a
+	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
 	uint16_t spare;
@@ -51,7 +54,8 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 					 * its place is never CCG_CLEAR */
 
 /* The friends' numbers in the file. */
-enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG };
+enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
+	CC_LUCE };			/* only by his piece: he has no weight */
 
 typedef struct {
 	char name[14];
@@ -96,7 +100,11 @@ typedef struct {
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t spare[4];
+	uint8_t bottles;		/* 0 to CC_BOTTLES */
+	uint8_t ally;			/* 1: Luce Brie deals with the next person */
+	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
+	uint8_t spare;			/* new fields go here, and 0 means nothing new:
+					 * games saved by older versions must go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x31535A47UL	/* "GZS1" */
@@ -139,7 +147,17 @@ int cc_go(CcState *s, const CcPlace *p, int dir);
  * the other siren can cure it in time.  Returns 1 when it kills. */
 #define CC_VENOM	30
 #define CC_IMMORTAL	30
+#define CC_BOTTLES	5
 int cc_venom(CcState *s);
+
+/* Loti drinks a bottle himself: all his magic is back.  The third one before
+ * the first two wear off puts him to sleep for CC_NAP steps: some life comes
+ * back, half the magic goes, favours run out, and so does the rest of the wine.
+ * Venom does not sleep. */
+#define CC_SIP		15
+#define CC_NAP		23
+enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
+int cc_drink(CcState *s);
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

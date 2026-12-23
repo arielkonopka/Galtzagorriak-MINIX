@@ -137,6 +137,34 @@ static void state(int wfd)
 	close(fd);
 }
 
+/* The file of a game saved by package 1.0: every later version goes on with it. */
+static const uint8_t saved[] = {
+	0x47, 0x5A, 0x53, 0x31, 0x02, 0x00, 0x00, 0x00, 0xEA, 0x07, 0x00, 0x00, 0xCE, 0x08, 0x00, 0x00,
+	0x0A, 0x04, 0x50, 0x04, 0x11, 0x14, 0x05, 0x0C, 0x04, 0x00, 0x01, 0x00, 0x04, 0x0C, 0x00, 0x00,
+	0x00, 0x29, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00,
+	0x09, 0x00, 0xFF, 0x00, 0xE5, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x96, 0x94, 0x32, 0x06,
+	0x47, 0x5A, 0x53, 0x31, 0x01, 0x00, 0x00, 0x00, 0xEA, 0x07, 0x00, 0x00, 0xCD, 0x08, 0x00, 0x00,
+	0x0A, 0x04, 0x50, 0x04, 0x11, 0x14, 0x05, 0x0C, 0x04, 0x00, 0x01, 0x00, 0x04, 0x0C, 0x00, 0x00,
+	0x00, 0x29, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00,
+	0x09, 0x00, 0xFF, 0x00, 0xE5, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0xE2, 0x35, 0xC9, 0xCA
+};
+
+static void old_save(void)
+{
+	CcState s;
+	int fd = open("test_old", O_RDWR | O_CREAT | O_TRUNC, 0600);
+
+	CHECK(fd >= 0 && write(fd, saved, sizeof saved) == (int) sizeof saved);
+	CHECK(sizeof saved == 2 * sizeof s && cc_load(fd, &s));
+	CHECK(s.place == 1034 && s.from == 1104 && s.steps == 2254 && s.hp == 17 && s.mp == 5);
+	CHECK(s.quest == CCQ_APPLE && s.guliks == 6 && s.wins == 9 && s.ward == 1);
+	CHECK(cc_owns(&s, 4) && cc_owns(&s, 12) && cc_owns(&s, 41));
+	CHECK(!s.bottles && !s.ally && !s.tipsy && !s.venom);	/* what 1.0 did not know */
+	CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 2254);
+	close(fd);
+	unlink("test_old");
+}
+
 static void fights(int wfd, int bfd)
 {
 	static const char *const act[] = { "strike", "spark", "best" };
@@ -178,7 +206,7 @@ static void fights(int wfd, int bfd)
 		}
 		printf("\n");
 	}
-	CHECK(n == 12);
+	CHECK(n == 13);
 	CHECK(cc_being(bfd, CC_RAT, &b) && strcmp(b.name, "rat") == 0);
 	CHECK(cc_being(bfd, CC_CYBORG, &b) && strcmp(b.name, "cyborg") == 0);
 	CHECK((seen & 0x3F) == 0x3F);	/* somebody lives in every kind */
@@ -214,7 +242,8 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 static void pieces(int wfd, int bfd, int real, int pins)
 {
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
-		GUST, RADIO, SIREN, KLOBUK = SIREN + 2 };
+		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
+		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -326,7 +355,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 6);
+	CHECK(n == 28 + 5 * 8 + 9);	/* each guest and siren once, five bottles */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -345,6 +374,62 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.what = 0;
 		here(&f, &e, AT(KLOBUK), PE_ENTER, 0);
 		CHECK(s.mp == s.mpmax && s.hp == 8 && !(e.what & PW_GIFT) == (i % 5 != 0));
+	}
+	/* the guests: advice in a circle, bread now and then, a mirror */
+	cc_new(&s, &w, 9);
+	for (i = 0; i < 300; i++) {
+		was = s;
+		here(&f, &e, AT(GIEWONT), PE_ENTER, 0);
+		CHECK(e.say == (i ? SAY_ADVICE + (i - 1) % SAY_ADVICES : SAY_GIEWONT));
+		CHECK(!memcmp(&was, &s, sizeof s));	/* only words */
+	}
+	s.hp = 3; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == s.hpmax);
+	s.hp = 3; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == 3 && e.say == SAY_SKARBNIK_DARK);
+	s.steps += 23; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == s.hpmax);
+	for (i = 1; i <= s.hpmax; i++) for (n = 0; n <= s.mpmax; n++) {
+		s.hp = (uint8_t) i; s.mp = (uint8_t) n;
+		here(&f, &e, AT(TWARDOWSKI), PE_ENTER, 0);
+		CHECK(s.hp >= 1 && s.hp <= s.hpmax && s.mp <= s.mpmax);
+		if (i == s.hpmax && n == 0) CHECK(s.hp == 1 && s.mp == s.mpmax);
+	}
+	/* Luce Brie: wine buys a favour and three lessons, five wins apart; no wine is a risk */
+	cc_new(&s, &w, 9);
+	for (i = n = 0; i < 40; i++, s.wins++) {
+		e.arg = 0; s.bottles = 2; s.ally = 0;
+		here(&f, &e, AT(LUCE), PE_ENTER, 0);
+		CHECK(s.bottles == 1 && s.ally == 1 && !(e.what & PW_FIGHT));
+		if (e.what & PW_GIFT) { CHECK(i == 5 * n && e.arg == 10); n++; }
+	}
+	CHECK(n == 3 && e.say == SAY_LUCE_DRINKS);
+	s.bottles = s.ally = 0;
+	for (i = n = 0; i < 400; i++) {
+		here(&f, &e, AT(LUCE), PE_ENTER, 0);
+		if (e.what & PW_FIGHT) { CHECK(e.being == CC_LUCE); n++; }
+	}
+	CHECK(n > 150 && n < 250 && !s.ally);
+	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie") && !cc_being(bfd, CC_LUCE + 1, &b));
+	for (i = 0; i < 700; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_ENTER, 0);
+	CHECK(s.bottles == CC_BOTTLES);
+	/* Bat John does nothing, whatever is done to him */
+	cc_new(&s, &w, 9); was = s;
+	for (i = 0; i < 6; i++) {
+		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
+		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
+		here(&f, &e, AT(GIEWONT), PE_THING, 0); CHECK(e.say == 0);
+	}
+	CHECK(!memcmp(&was, &s, sizeof s));
+	/* Loti drinks too: magic, magic, sleep */
+	cc_new(&s, &w, 9); s.bottles = 5; s.hp = 1; s.mp = 0; s.steps = 7; s.favour = CCF_UNSEEN; s.favour_left = 9;
+	CHECK(cc_drink(&s) == CCD_FINE && s.mp == s.mpmax && s.bottles == 4);
+	s.mp = 0;
+	CHECK(cc_drink(&s) == CCD_TIPSY && s.mp == s.mpmax && s.steps == 7 && s.favour);
+	CHECK(cc_drink(&s) == CCD_ASLEEP && s.mp == s.mpmax / 2 && s.steps == 7 + CC_NAP && s.hp == 5);
+	CHECK(!s.bottles && !s.tipsy && !s.favour && cc_drink(&s) == CCD_NONE);
+	s.bottles = 1; s.tipsy = CC_SIP; s.hp = s.hpmax;	/* one a while ago is no harm */
+	CHECK(cc_drink(&s) == CCD_TIPSY && s.hp == s.hpmax);
+	for (n = 0; n < 2; n++) {	/* venom goes on in his sleep */
+		cc_new(&s, &w, 9); s.bottles = 1; s.tipsy = 2 * CC_SIP; s.venom = 1; s.hp = 5; s.ward = (uint8_t) n;
+		CHECK(cc_drink(&s) == (n ? CCD_ASLEEP : CCD_DEAD) && s.hp == n);
 	}
 	/* venom kills without a rat's charm; with one it wears off */
 	for (n = 0; n < 2; n++) {
@@ -587,7 +672,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); world(w); views(w); state(w); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

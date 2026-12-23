@@ -27,13 +27,25 @@ STREET, PARK, STATION, TUNNEL, SEWER, ROOF, VAULT = range(7)
 N, E, S, W, V = range(5)            # the ways out; V changes the level
 DX, DY = (0, 1, 0, -1), (-1, 0, 1, 0)
 POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
-       "theatre", "church", "library", "other", "siren I", "siren II", "Klobuk"]
+       "theatre", "church", "library", "other", "siren I", "siren II", "Klobuk", "Giewont", "Skarbnik", "Twardowski",
+       "Luce Brie", "bottle", "Bat John"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
 SIRENS = [(12, "Wybrzeże Kościuszkowskie", None, 52.23953, 21.03065),
           (13, "Strona ", "Rynek Starego Miasta", 52.24972, 21.01222),
           (14, "", "Ogród Saski", 52.2405, 21.0085)]
+# those who are far from home: the sleeping knight under Plac Defilad, the ghost of
+# the Silesian mines in the metro by Rondo ONZ, the sorcerer from the Moon on a roof,
+# and a master of the fist from the other side of the disc by Plac Grzybowski
+GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
+          (17, ROOF, 52.2350, 21.0100), (18, STREET, 52.2360, 21.0033),
+          # and five bottles, of course five
+          (19, STREET, 52.2375, 21.0010), (19, STREET, 52.2335, 21.0185),
+          (19, STREET, 52.2345, 21.0290), (19, STREET, 52.2475, 21.0135),
+          (19, STREET, 52.2290, 21.0110),
+          # Bat John lives in the sewers by the Palace of Culture
+          (20, SEWER, 52.2318, 21.0045)]
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,
@@ -279,13 +291,19 @@ def main(argv):
         extra += [ra, rb] + chain(ra, rb, 1, "Roofs", ROOF)
     place = largest(city + extra)
     index = {id(p): i for i, p in enumerate(place)}
-    names = sorted({p.name for p in place})
-    nid = {n: i for i, n in enumerate(names)}
     # where it starts, and the forge
     kop, das = station["Centrum Nauki Kopernik"], station["Rondo Daszynskiego"]
     street = [p for p in city if p.kind == STREET and id(p) in index]
     home = nearest(street, kop.x - 250, kop.y + 350)
     forge = nearest(street, das.x + 60, das.y - 200, lambda p: p.out[V] is not kop)
+    for k, kind, lat, lon in GUESTS:
+        x, y = xy({"lat": lat, "lon": lon})
+        q = nearest(place, x, y, lambda q: q.kind == kind and not q.poi and q not in (home, forge))
+        q.poi = k
+        if k == 20:
+            q.name = "Bat Hole"
+    names = sorted({p.name for p in place})
+    nid = {n: i for i, n in enumerate(names)}
     blob, off = b"", []
     for n in names:
         off.append(len(blob))

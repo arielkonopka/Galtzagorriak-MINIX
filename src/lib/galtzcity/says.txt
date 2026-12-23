@@ -57,3 +57,33 @@ KLOBUK_WET   A black hen, soaked through.|You warm it with 3 magic.|It is a Klob
 KLOBUK_BUSY  The Klobuk preens itself.|It goes out again later.
 KLOBUK_GIVES The Klobuk is back with a sack|of sparks. Do not ask|whose they were.
 KLOBUK_GIFT  The Klobuk drags in something|big. Somebody will miss it.
+# Guests from far away.  Giewont's advice is about another universe, where Warsaw is
+# a steam engine; the ADVICE lines must stand together.
+GIEWONT      A knight asleep on his sword:|Giewont! He wakes up only|to give advice.
+ADVICE       Warsaw is the best steam|engine in the galaxy. Oil it|before you turn left.
+ADVICE2      Never trust a typewriter. It|writes by itself, and it|writes about you.
+ADVICE3      When the third moon whistles,|pay the stairs. In spoons.
+ADVICE4      I knew this river when it was|a Tuesday. A poor Tuesday.
+ADVICE5      Boil the map for nine hours.|If it sings, go north of it.
+ADVICE6      All cats are the same clock.|Ask it only for the minutes.
+ADVICE7      Warsaw has forty valves. Do|not touch the ninth. We had|to build a new sky.
+ADVICE8      The typewriter resigned. Now|the letters write letters.|I do not open mine.
+ADVICE9      Salt the door before you wed|the ladder. My uncle did not.
+ADVICE10     Fill her with coal by noon,|and Warsaw will pull all|eleven suns uphill.
+SKARBNIK     Skarbnik, a ghost of the|mines. He took a wrong turn.|You share his bread.
+SKARBNIK_DARK Only a small lamp, far away.|He walks his round.
+TWARDOWSKI   Twardowski, off the Moon on|a rooster. In his mirror life|and magic trade places.
+TWARDOWSKI2  The mirror again! Life and|magic trade places.
+LUCE         Luce Brie, from the other side|of the disc, drinks. "I owe|you. Now stand so."
+LUCE_MORE    He drinks. "Five wins! Good|for one who lives on top. I|owe you. Look: like this."
+LUCE_DRINKS  Luce Brie drinks. "The world|is flat. I owe you one|person."
+LUCE_WAIT    A master from the other side|of the disc looks at your|hands: "No amarena? Hm."
+LUCE_THIRST  "I fell through the whole disc|and you bring NO AMARENA?"|Luce Brie attacks!
+LUCE_HELPS   Luce Brie drops off a roof.|"Mind the edge," he says. The|way is free.
+BOTTLE       Amarena, almost full.|Somebody thirsty would do|a lot for it.
+DRINK        Cherries, sugar and a spark.|All your magic is back.
+DRINK_MORE   The street sways a little.|Magic full. One more and you|will fall asleep.
+DRINK_NAP    You wake up 23 steps later.|Half your magic is gone, and|all the amarena.
+BAT          Bat John. Big, dark, silent.|He looks deadly. Nobody has|dared to poke him yet.
+BAT_AVE      You poke Bat John.|He turns his head slowly:|"Ave Ozzy!"
+BAT_LATIN    "Nunc tempus non est. Sed cum|redibo, fortasse et illam|cratem refigam."

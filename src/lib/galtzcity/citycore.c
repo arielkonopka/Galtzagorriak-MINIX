@@ -178,6 +178,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 	s->from = s->place;
 	s->place = p->out[dir];
 	if (s->immortal) s->immortal--;
+	if (s->tipsy) s->tipsy--;
 	if (++s->steps % 5 == 0 && !s->venom) {
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
@@ -192,7 +193,7 @@ void cc_home(CcState *s, const CcWorld *w)
 	s->hx = CC_CENTRE;
 	s->hp = (uint8_t) (s->hpmax / 2);
 	s->mp = (uint8_t) (s->mpmax / 2);
-	s->venom = 0;
+	s->venom = s->tipsy = 0;
 }
 
 int cc_venom(CcState *s)
@@ -205,6 +206,30 @@ int cc_venom(CcState *s)
 	if (s->venom > 250) s->venom -= 2;	/* never round to 0 */
 	if (s->venom & 1 && !(s->hp <= 1 && (s->ward || s->immortal))) s->hp--;
 	return s->hp == 0;
+}
+
+int cc_drink(CcState *s)
+{
+	int i, life;
+
+	if (s->bottles == 0) return CCD_NONE;
+	s->bottles--;
+	s->mp = s->mpmax;
+	s->tipsy += CC_SIP;
+	if (s->tipsy <= CC_SIP) return CCD_FINE;
+	if (s->tipsy <= 2 * CC_SIP) return CCD_TIPSY;
+	s->mp /= 2;
+	s->steps += CC_NAP;
+	s->tipsy = s->immortal = s->bottles = 0;
+	s->favour = CCF_NONE;
+	s->favour_left = 0;
+	if (s->venom) {
+		for (i = 0; i < CC_NAP; i++) if (cc_venom(s)) return CCD_DEAD;
+	} else {
+		life = s->hp + CC_NAP / 5;
+		s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
+	}
+	return CCD_ASLEEP;
 }
 
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
