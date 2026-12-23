@@ -18,16 +18,21 @@ throw-away key of tools/updatetest.py; minix.mk).  Then it checks:
     a second run has nothing to do;
   - QEMU boots the flashed image to a root shell; INIT ran gztree
     (RS.14): /etc/gz-tree has the new epoch; /bin/sum and a /usr file,
-    changed before apply, are the update's again, the changed ones are
-    kept in /.gzupdate/0/ and /usr/.gzupdate/0/;
+    changed before apply, are the update's again, and commit removed the
+    changed ones, which gztree kept in /.gzupdate/0/ and /usr/.gzupdate/0/;
   - ACS.3 for atea's flash step: a cut at every page operation leaves the
     first page erased or the whole new image, and the next run finishes;
   - /etc/rc ran `gzupdate finish` (staged trees removed) and `commit`
-    (/usr/.gzupdate/trial removed).
+    (/usr/.gzupdate/trial removed);
+  - finish ran the base package's postinst (#699, #708): an old line of
+    /etc/rc is repaired and a missing app is back in /etc/apps; if it
+    cannot run, the staged trees stay and the next finish tries again;
+  - finish removes old trees that commit left (#701).
 
 Needs `make BOARD=qemu minix base-flash base disk`.
 
-Usage: gzapplytest.py"""
+Usage: gzapplytest.py [--no-cuts]	(--no-cuts: without the ACS.3 cuts,
+which take most of the time)"""
 import hashlib
 import importlib.util
 import os
@@ -84,6 +89,15 @@ def main():
 		sumref = r.output("echo hello | sum")
 		r.sh("cp /bin/od /bin/sum; mkdir /usr/share /usr/share/region; "
 		     "echo x > /usr/share/region/AL.reg; sync")
+		# An older card's own files (#699, #708): the update leaves
+		# /etc/rc and /etc/apps alone, the base postinst repairs them.
+		r.sh("grep -v '^Xake:' /etc/apps > /tmp/a; cp /tmp/a /etc/apps; "
+		     "sed 's/mount .1 .2 -r/mount -r $1 $2/' /etc/rc > /tmp/a; "
+		     "cp /tmp/a /etc/rc; rm /tmp/a; sync")
+		v = r.output("grep -c '^Xake:' /etc/apps; "
+			     "grep -c 'mount -r .1 .2' /etc/rc")
+		check(v is not None and v.split() == [b"0", b"1"],
+		      "an old /etc/rc and /etc/apps are set up (%r)" % v)
 		r.send("gzupdate apply -y -n -e %d /lib/gzu/apply.upd; echo @@$?@@"
 		       % (ep - 1))
 		m = r.wait(rb"@@(\d+)@@", 300)
@@ -133,7 +147,7 @@ def main():
 		base = open(os.path.join(MB, "minix-base.bin"), "rb").read()
 		cutf = os.path.join(keep, "cut.bin")
 		bad_cut, n = None, 0
-		while True:
+		while "--no-cuts" not in sys.argv[1:]:
 			n += 1
 			with open(os.path.join(MB, "minix.bin"), "rb") as f, \
 			     open(cutf, "wb") as g:
@@ -154,10 +168,12 @@ def main():
 			with open(disk, "r+b") as d:	# pending again
 				d.seek(part[0] + len(data))
 				d.write(pend)
-		check(bad_cut is None and n > 2,
-		      "ACS.3: a cut at each of the %d page operations of atea's "
-		      "flash step, the next start finishes it%s" %
-		      (n - 1, "" if bad_cut is None else " (" + bad_cut + ")"))
+		if n:
+			check(bad_cut is None and n > 2,
+			      "ACS.3: a cut at each of the %d page operations "
+			      "of atea's flash step, the next start finishes it%s"
+			      % (n - 1, "" if bad_cut is None
+				 else " (" + bad_cut + ")"))
 		with open(disk, "r+b") as d:
 			d.seek(part[0] + len(data))
 			d.write(pend)
@@ -174,8 +190,12 @@ def main():
 		check(rc == 0 and "nothing pending" in msg,
 		      "a second atea run has nothing to do")
 		r2 = pc.Run(0xFFFFFFFF, 0, image=flash, reuse=keep)
+		r2.pw = r.pw		# the first start chose it
 		r = r2
-		check(r2.login(), "the flashed image boots to a root shell")
+		if not r2.login():
+			print(r2.out[-3000:].decode("latin-1"))
+			raise SystemExit("gzapplytest: no root shell")
+		check(True, "the flashed image boots to a root shell")
 		v = r2.output("ver | head -1")
 		check(v is not None and len(v) > 0, "ver runs (%r)" % v)
 		# RS.14: INIT ran gztree before /etc/rc.
@@ -191,16 +211,41 @@ def main():
 		check(v is not None and v.strip() == b"3", "the staged trees "
 		      "and the trial flag are gone after finish and commit "
 		      "(%r)" % v)
+		v = r2.output("grep '^Xake:' /etc/apps")
+		check(v is not None and v.startswith(b"Xake:nobody:"),
+		      "the base postinst added the launcher line (%r)" % v)
+		v = r2.output("grep -c 'mount .1 .2 -r' /etc/rc")
+		check(v is not None and v.strip() == b"1",
+		      "the base postinst repaired /etc/rc (%r)" % v)
+		v = r2.output("ls /usr/.gzupdate/postinst 2>&1 | grep -c 'No such'")
+		check(v is not None and v.strip() == b"1",
+		      "the postinst's copy is gone (%r)" % v)
+		# #701: a tree that commit left goes at a later start.
+		r2.sh("mkdir /.gzupdate/7 /usr/.gzupdate/8; "
+		      "echo x > /.gzupdate/7/f; gzupdate finish")
+		v = r2.output("ls -d /.gzupdate/7 /usr/.gzupdate/8 2>&1 | "
+			      "grep -c 'No such'")
+		check(v is not None and v.strip() == b"2",
+		      "finish sweeps old trees left behind (%r)" % v)
+		# The postinst cannot be written (a directory in its place).
+		r2.sh("mkdir /usr/.gzupdate/postinst /.gzupdate/%d; "
+		      "gzupdate finish" % ep)
+		v = r2.output("ls -d /.gzupdate/%d; rmdir /usr/.gzupdate/postinst"
+			      % ep)
+		check(v == b"/.gzupdate/%d\n" % ep,
+		      "no postinst run: the trees stay (%r)" % v)
+		r2.sh("gzupdate finish", 90)
+		v = r2.output("ls -d /.gzupdate/%d 2>&1 | grep -c 'No such'" % ep)
+		check(v is not None and v.strip() == b"1",
+		      "the next finish is through (%r)" % v)
 		v = r2.output("cat /etc/gz-tree")
 		check(v == b"%d\n" % ep, "/etc/gz-tree is %d (%r)" % (ep, v))
 		v = r2.output("echo hello | sum")
 		check(v == sumref, "the staged /bin/sum is in place (%r)" % v)
-		v = r2.output("cmp /.gzupdate/0/bin/sum /bin/od && echo same")
-		check(v is not None and b"same" in v,
-		      "the old /bin/sum kept in /.gzupdate/0 (%r)" % v)
-		v = r2.output("cat /usr/.gzupdate/0/share/region/AL.reg")
-		check(v == b"x\n", "the old /usr file kept in "
-		      "/usr/.gzupdate/0 (%r)" % v)
+		v = r2.output("ls -d /.gzupdate/0 /usr/.gzupdate/0 2>&1 | "
+			      "grep -c 'No such'")
+		check(v is not None and v.strip() == b"2",
+		      "commit removed the old files' trees (#627) (%r)" % v)
 		v = r2.output("wc -c < /usr/share/region/AL.reg")
 		check(v is not None and v.strip().isdigit() and int(v) > 2,
 		      "the staged /usr file is in place (%r)" % v)

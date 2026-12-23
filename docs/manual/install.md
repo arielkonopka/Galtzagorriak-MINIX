@@ -515,6 +515,8 @@ card. Without the file the packages stay out and `pkg install` brings them back.
 
 **Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
 
+**Settings files an update does not replace.** `/etc/rc`, `/etc/profile` and the launcher's list `/etc/apps` are your card's own, so an update leaves them in place. At the first start of the new system `gzupdate` runs the base package's repair script, which adds only what is missing: a new app's line in the launcher, a corrected line in `/etc/rc`, a new `/dev` file. The console shows a `base: ...` line for each change; changes to `/etc/rc` work from the start after that. A standard app's line you deleted from `/etc/apps` comes back at the next update. If the script cannot start (`gzupdate: the next start finishes the update`), restart the Flipper: it tries again by itself. (Before base 8.04 an update file did not do this, so new apps were missing from the launcher: the next update adds them.)
+
 After an update `pkg list` and `pkg info base` show the base version that now runs.
 
 **Where the file is staged.** `gzupdate apply` copies the file raw to the card's first swap area
@@ -529,6 +531,7 @@ back, instead of calling the update committed. It also remembers that update (`/
 the same file is not offered again, `gzupdate check` says `this update did not start; the previous system
 is back`, and only a newer update is accepted. After every start, `gzupdate commit` removes the staged
 trees of all other epochs (`/.gzupdate/N`, `/usr/.gzupdate/N`), so old updates do not pile up on the card.
+A tree it could not remove (too little memory just then) goes at a later start.
 
 **Going back.** Before it writes a new system, `atea` saves the running one (the image in the Flipper's
 flash, about 400 KB, written to the card in a few seconds; the screen says `Saving the old system`)
