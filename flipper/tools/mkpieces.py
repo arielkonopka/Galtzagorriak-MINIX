@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""mkpieces - the registry of the game Galtzagorriak's logic (piece.h and
+pieces.txt in src/lib/galtzcity).
+
+  mkpieces.py says source-dir says.h says        the lines pieces can say
+  mkpieces.py native source-dir native.c         every piece for host tests
+  mkpieces.py pins source-dir world pins         what is pinned to the places
+  mkpieces.py build CROSS source-dir gen-dir registry   compile them all
+
+The heads come first (32 bytes, an unused number all zeros), then the code.
+A piece may have 4176 bytes (4 KB + 2%); longer logic is split into several.
+One that has data or needs the linker is refused: it could not run from the
+game's buffer."""
+import os
+import random
+import re
+import struct
+import subprocess
+import sys
+import tempfile
+
+MOST, HEAD, EVENTS, SAY = 4176, 32, "emtaux", 86
+# pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
+TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
+CATS = (0, 1, 5)
+PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
+          1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
+          3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],
+          5: [("Gust of wind", 45), ("Radio", 25), ("Warm vent", 15)]}
+
+
+def registry(src):
+    out = []
+    for no, line in enumerate(open(os.path.join(src, "pieces.txt")), 1):
+        line = line.split("#")[0].rstrip()
+        if line.startswith("= "):
+            if int(line[2:]) <= len(out):
+                sys.exit("pieces.txt:%d: the number is taken" % no)
+            out += [None] * (int(line[2:]) - 1 - len(out))
+        elif line:
+            f = line[23:].split()
+            if len(f) != 4 or len(line[:23].strip()) > 18 or set(f[2]) - set(EVENTS):
+                sys.exit("pieces.txt:%d: name, code, level, events, cost" % no)
+            out.append((line[:23].strip(), f[0], int(f[1]),
+                        sum(1 << EVENTS.index(c) for c in f[2]), int(f[3])))
+    return out
+
+
+def says(src, header, out):
+    names, data, radio = [], b"\0" * SAY, 0
+    for no, line in enumerate(open(os.path.join(src, "says.txt")), 1):
+        if line.startswith("#") or not line.strip():
+            continue
+        name, text = line.rstrip().split(None, 1)
+        if len(text) > 84 or text.count("|") > 2 or max(map(len, text.split("|"))) > 30:
+            sys.exit("says.txt:%d: too long" % no)
+        names.append(name)
+        radio += name.startswith("RADIO")
+        data += struct.pack("%ds" % SAY, text.encode("ascii"))
+    with open(header, "w") as f:
+        f.write("/* made by flipper/tools/mkpieces.py from says.txt */\n")
+        f.write("#define SAY_SIZE %d\n#define SAY_RADIOS %d\n" % (SAY, radio))
+        for i, n in enumerate(names, 1):
+            f.write("#define SAY_%s %d\n" % (n, i))
+    open(out, "wb").write(data)
+
+
+def native(src, out):
+    reg = registry(src)
+    with open(out, "w") as f:
+        f.write('#include "piece.h"\n')
+        for i, r in enumerate(reg, 1):
+            if not r:
+                continue
+            code, level = r[1:3]
+            f.write("#undef PIECE\n#undef LEVEL\n#undef PIECE_FN\n#define PIECE %s\n"
+                    "#define LEVEL %d\n#define PIECE_FN piece_%d\n"
+                    '#include "pieces.c"\n' % (code, level, i))
+        f.write("int (*const native[])(PieceEnv *) = { 0, %s };\n" %
+                ", ".join("piece_%d" % i if r else "0" for i, r in enumerate(reg, 1)))
+        f.write("const int natives = %d;\n" % len(reg))
+
+
+def pins(src, world, out):
+    reg = registry(src)
+    number = {r[0]: i for i, r in enumerate(reg, 1) if r}
+    data, rnd, n, res = open(world, "rb").read(), random.Random(77), 0, b""
+    places = struct.unpack_from("<H", data, 4)[0]
+    for i in range(places):
+        kind = data[16 + 20 * i + 6]
+        got = [number[p] for p, c in PINNED.get(kind, []) if rnd.random() * 100 < c][:3]
+        if kind in CATS:
+            k = rnd.random() * 100
+            for p, c in TEMPERS:
+                if 0 <= k < c:
+                    got.append(number[p])
+                k -= c
+        n += len(got)
+        for p in got + [0] * (4 - len(got)):
+            res += bytes([p, reg[p - 1][3] if p else 0])
+    open(out, "wb").write(res)
+    print("mkpieces: %d pins on %d places, %d bytes" % (n, places, len(res)))
+
+
+def fnv(b):
+    h = 2166136261
+    for c in b:
+        h = (h ^ c) * 16777619 & 0xFFFFFFFF
+    return h
+
+
+def registry_file(rows):
+    heads, text = struct.pack("<II24x", 0x32505A47, len(rows)), b""
+    for r in rows:
+        if not r:
+            heads += bytes(HEAD)
+            continue
+        name, level, events, cost, code = r
+        head = struct.pack("<IH3B19s", HEAD * (len(rows) + 1) + len(text), len(code),
+                           events, level, cost, name.encode("ascii"))
+        heads += struct.pack("<I", fnv(head + code)) + head
+        text += code + bytes(-len(code) % 4)
+    return heads + text
+
+
+def build(cross, src, gen, out):
+    rows, most, made = [], (0, ""), 0
+    with tempfile.TemporaryDirectory() as tmp:
+        obj, raw = os.path.join(tmp, "p.o"), os.path.join(tmp, "p.bin")
+        for r in registry(src):
+            if not r:
+                rows.append(None)
+                continue
+            name, code, level, events, cost = r
+            made += 1
+            if not cross:       # host tests on a machine without the ARM compiler
+                rows.append((name, level, events, cost, bytes(2)))
+                continue
+            subprocess.check_call(
+                [cross + "gcc", "-mcpu=cortex-m4", "-mthumb", "-mfloat-abi=soft", "-Os",
+                 "-std=gnu89", "-ffreestanding", "-fno-jump-tables", "-Wall", "-Werror",
+                 "-DPIECE=" + code, "-DLEVEL=%d" % level, "-I" + src, "-I" + gen,
+                 "-c", os.path.join(src, "pieces.c"), "-o", obj])
+            rel = subprocess.check_output([cross + "objdump", "-r", "-j", ".text", obj], text=True)
+            if "R_ARM" in rel:
+                sys.exit("mkpieces: %s is not self-contained:\n%s" % (name, rel))
+            size = subprocess.check_output([cross + "size", "-A", obj], text=True)
+            if re.search(r"^\.(data|bss|rodata)\S*\s+[1-9]", size, re.M):
+                sys.exit("mkpieces: %s has data:\n%s" % (name, size))
+            subprocess.check_call([cross + "objcopy", "-O", "binary", "-j", ".text", obj, raw])
+            text = open(raw, "rb").read()
+            if not 0 < len(text) <= MOST:
+                sys.exit("mkpieces: %s: %d bytes of code, split it" % (name, len(text)))
+            most = max(most, (len(text), name))
+            rows.append((name, level, events, cost, text))
+    data = registry_file(rows)
+    open(out, "wb").write(data)
+    print("mkpieces: %d pieces, %d bytes, the longest code %d bytes (%s)" %
+          ((made, len(data)) + most))
+
+
+JOB = {"says": says, "native": native, "pins": pins, "build": build}
+if len(sys.argv) < 4 or sys.argv[1] not in JOB:
+    sys.exit(__doc__)
+JOB[sys.argv[1]](*sys.argv[2:])

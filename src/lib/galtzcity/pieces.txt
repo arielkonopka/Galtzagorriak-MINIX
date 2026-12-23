@@ -1,0 +1,50 @@
+# The registry of the game's logic (piece.h).  flipper/tools/mkpieces.py
+# compiles pieces.c once for each line here; "= n" sets the next
+# number.  Saved games and the pins hold numbers: add, never renumber.
+#
+# events: e enter, m meet, t turn, a after a fight, u use, x a thing
+#
+# name                 code       level events cost
+Lock picking I         LOCKS      1     x      0
+Lock picking II        LOCKS      2     x      0
+Lock picking III       LOCKS      3     x      0
+Circuit killer I       ELECTRO    1     ux     3
+Circuit killer II      ELECTRO    2     ux     3
+Circuit killer III     ELECTRO    3     ux     3
+Dismantling I          DISMANTLE  1     tx     0
+Dismantling II         DISMANTLE  2     tx     0
+Dismantling III        DISMANTLE  3     tx     0
+Hand to hand I         MELEE      1     t      0
+Hand to hand II        MELEE      2     t      0
+Hand to hand III       MELEE      3     t      0
+Regeneration I         REGEN      1     t      0
+Regeneration II        REGEN      2     t      0
+Regeneration III       REGEN      3     t      0
+Shield I               SHIELD     1     t      0
+Shield II              SHIELD     2     t      0
+Shield III             SHIELD     3     t      0
+Telekinesis I          TELEKIN    1     ux     3
+Telekinesis II         TELEKIN    2     ux     3
+Telekinesis III        TELEKIN    3     ux     3
+Unseen I               HIDE       1     u      4
+Unseen II              HIDE       2     u      4
+Unseen III             HIDE       3     u      4
+# clothes: 41..64
+= 41
+Red cap                CAP        1     t      0
+Thick coat             SHIELD     1     t      0
+Felt boots             BOOTS      1     t      0
+# from 65: tempers of cats
+= 65
+Sleepy                 SLEEPY     1     m      0
+Proud                  PROUD      1     ma     0
+Playful                PLAYFUL    1     m      0
+Old hunter             HUNTER     1     mta    0
+# what places do
+= 81
+Tram line              TRAM       1     e      0
+Warm vent              VENT       1     e      0
+Camera                 CAMERA     1     e      0
+Vending machine        VENDING    1     e      0
+Gust of wind           GUST       1     e      0
+Radio                  RADIO      1     e      0

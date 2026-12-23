@@ -1,0 +1,44 @@
+# Galtzagorriak rules, world, beings, rats and pieces: host unit tests.
+#   make test    build and run them with the host compiler
+# The registry needs a compiler for the ARM; without one a host stand-in with
+# the same records is made, because the tests never run the ARM code.
+CC	?= cc
+CC_DIR	= ../../../src/lib/galtzcity
+TOOLS	= ../../tools
+CROSS	?= $(shell command -v arm-none-eabi-gcc >/dev/null && echo arm-none-eabi-)
+CFLAGS	?= -O2 -Wall -Wextra -std=c99 -D_XOPEN_SOURCE=700 \
+	   -fsanitize=address,undefined -g
+MKPIECES = python3 -I $(TOOLS)/mkpieces.py
+PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(TOOLS)/mkpieces.py
+FILES	= beings rats registry pins
+
+test: test_city $(FILES)
+	./test_city $(CC_DIR)/warsaw.world $(FILES)
+
+beings: $(CC_DIR)/beings.txt $(TOOLS)/mkbeings.py
+	python3 -I $(TOOLS)/mkbeings.py $(CC_DIR)/beings.txt $@
+
+rats: $(CC_DIR)/rats.txt $(TOOLS)/mkrats.py
+	python3 -I $(TOOLS)/mkrats.py $(CC_DIR)/rats.txt $@
+
+says.h: $(CC_DIR)/says.txt $(TOOLS)/mkpieces.py
+	$(MKPIECES) says $(CC_DIR) $@ says
+
+native.c: $(PSRC)
+	$(MKPIECES) native $(CC_DIR) $@
+
+pins: $(PSRC) $(CC_DIR)/warsaw.world
+	$(MKPIECES) pins $(CC_DIR) $(CC_DIR)/warsaw.world $@
+
+registry: $(PSRC) says.h
+	$(MKPIECES) build "$(CROSS)" $(CC_DIR) . $@
+
+SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
+	  $(CC_DIR)/discord.c
+test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h
+	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
+
+clean:
+	-rm -f test_city native.c says.h says $(FILES)
+
+.PHONY: test clean
