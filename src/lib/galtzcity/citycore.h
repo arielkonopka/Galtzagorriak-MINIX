@@ -47,6 +47,9 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_TEMPER	0x20		/* has the temper pinned to its place, so
 					 * its place is never CCG_CLEAR */
 
+/* The friends' numbers in the file. */
+enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG };
+
 typedef struct {
 	char name[14];
 	uint8_t where;			/* bit k: lives in places of kind k */
@@ -65,7 +68,9 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_BAG		64
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
-enum { CCS_WALK, CCS_FIGHT, CCS_FRIEND, CCS_END };	/* the next scene */
+enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_SCENES };	/* the
+				 * next scene; each is a program of its own */
+enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN };	/* what CCS_TALE tells */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 
@@ -81,7 +86,10 @@ typedef struct {
 	uint8_t bag[CC_BAG / 8];	/* bit n - 1: owns piece n */
 	uint8_t favour, favour_left;	/* a cockroach's: CCF_, steps to go */
 	uint16_t guliks;		/* cockroaches met; all are Gulik */
-	uint8_t spare[12];
+	uint8_t wins;			/* every fifth makes Loti tougher */
+	uint8_t tale;			/* CCT_ */
+	uint8_t hx, hy;			/* where he stands in the place (view.h) */
+	uint8_t spare[8];
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x31535A47UL	/* "GZS1" */
@@ -89,6 +97,8 @@ typedef struct {
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
 int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
+
+#define CC_CENTRE	0xFF		/* hx: in the middle, he was brought here */
 
 /* What a cockroach gives: it lasts some steps and is not a gift to keep. */
 enum { CCF_NONE, CCF_UNSEEN, CCF_SPARKS, CCF_KINDS };	/* unseen by the living;
@@ -112,7 +122,8 @@ int cc_marks(int fd, unsigned place);		/* past the end: 0 */
 /*---- dice, walking, meeting, fighting ------------------------------------*/
 int cc_roll(CcState *s, int sides);		/* 1..sides */
 
-/* Go one way out of p: 1 and the state moved, 0 when there is none. */
+/* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
+ * fifth step gives back a little life and magic. */
 int cc_go(CcState *s, const CcPlace *p, int dir);
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

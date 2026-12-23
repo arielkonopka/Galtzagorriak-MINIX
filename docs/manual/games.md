@@ -1,6 +1,7 @@
 # Games
 
-The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Espaziontzia](#espaziontzia), [Xake](#xake) and [Snake](#snake). They are
+The launcher's **Games/** folder holds [Harriak](#harriak), [Leizea](#leizea), [Kaosa](#kaosa), [Hegan](#hegan), [Meatzari](#meatzari), [Biltegia](#biltegia), [Muinoa](#muinoa), [Espaziontzia](#espaziontzia), [Xake](#xake) and [Snake](#snake), and
+[Galtzagorriak](#galtzagorriak) once you install its package. They are
 apps loaded from the card into RAM only while they run: they take no flash, keep no files and
 write nothing, except Xake, which keeps its game in `/home/flipper/.xake`.
 
@@ -319,6 +320,54 @@ the fuse in the fuse box, and with the lamp search the dark rooms behind it.
 Espaziontzia needs about 0.2 KB of state and the 1 KB frame buffer. The rules and the ship generator are a
 small library (`src/lib/espaziontzi`) with host tests (`flipper/tests/espaziontzi`: a robot that only walks and
 presses OK repairs 3000 generated ships).
+
+## Galtzagorriak
+
+Loti, a small imp in a red cap, has overslept. Somewhere in the city lies a golden apple, and the
+forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
+you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
+with sewers and roofs that no map shows.
+
+![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
+
+It is a package of its own, about 140 KB on the card:
+
+    pkg install /lib/pkg/loti_1.0.tar      # or send it with flipper/tools/flsend
+
+| Button | Does |
+|---|---|
+| Arrows | walk; over the edge of the screen Loti comes to the next place |
+| OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
+| Back | leave the game; it goes on where you left it |
+
+**Life and magic** stand on the bottom line. Every fifth step gives a little of both back, and
+friends give more. When life runs out nothing is lost: a rat pulls Loti home by the hood.
+
+**Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
+and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
+
+**Fights** go by turns with a 20-sided die, and each choice shows its chance.
+
+| Choice | Does |
+|---|---|
+| Strike | up to 4 points of damage |
+| Spark | up to 8, and easier to land, for 3 points of magic |
+| Trick | the other does nothing this turn |
+| Flee | back to the place you came from |
+| Skill | one of the skills you wear, once in a turn; it costs magic, not the turn |
+
+People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
+fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+
+**Friends** are rats, cockroaches and, rarely, a turtle or a cyborg. Every rat has a name, knows
+other rats and remembers you. Every cockroach is Gulik and helps for some steps: `eye` on the
+bottom line means that the living do not see you, `zap` that machines keep away.
+
+The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
+from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
+
+The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
+[ODbL](https://www.openstreetmap.org/copyright); the sewers and roofs are invented.
 
 ## Xake
 

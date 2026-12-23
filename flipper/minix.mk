@@ -1811,9 +1811,64 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Igui -MMD -MP -c $< -o $@
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
+# Galtzagorriak, the city game (src/lib/galtzcity): five scenes, each a small
+# program, that take turns in memory, and the city as files on the card.  Its
+# own package (loti_1.0.tar) and never in flash: the scenes run pieces of code
+# from their own RAM, and the data of a flash program is not executable (R4a.2).
+LOTI_DIR := $(MROOT)/src/lib/galtzcity
+LOTI_GEN := $(MB)/galtzcity
+LOTIPROGS := lotiui lotifight lotitalk lotibag lotitale
+CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
+			# buffer are .bss; the rest is the stack
+CHMEM_lotifight := 4096
+CHMEM_lotitalk := 4096
+CHMEM_lotibag := 4096
+CHMEM_lotitale := 4096
+LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h
+$(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt tools/mkpieces.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkpieces.py says $(LOTI_DIR) $@ $(LOTI_GEN)/says
+$(LOTIPROGS:%=$(MB)/cmd/loti/%.o) $(MB)/cmd/loti/loti.o: $(MB)/cmd/loti/%.o: gui/%.c $(LOTI_HDRS)
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -Igui -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
+$(LOTI_GEN)/%.o: $(LOTI_DIR)/%.c $(LOTI_HDRS)
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(LOTI_DIR) -MMD -MP -c $< -o $@
+$(foreach p,$(LOTIPROGS),$(eval OBJS_$(p) = $(MB)/cmd/loti/$(p).o $(MB)/cmd/loti/loti.o \
+	$(LOTI_GEN)/citycore.o $(GUI_LINK)))
+OBJS_lotiui += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o
+OBJS_lotifight += $(LOTI_GEN)/piece.o
+OBJS_lotitalk += $(LOTI_GEN)/piece.o $(LOTI_GEN)/rats.o
+OBJS_lotibag += $(LOTI_GEN)/piece.o $(LOTI_GEN)/discord.o
+OBJS_lotitale += $(LOTI_GEN)/discord.o
+# The files of the city, made on the PC.
+LOTI_DATA := world beings rats tiles sprites says pins registry apple.pbm
+$(LOTI_GEN)/world: $(LOTI_DIR)/warsaw.world
+	@mkdir -p $(dir $@)
+	cp $< $@
+$(LOTI_GEN)/apple.pbm: $(LOTI_DIR)/apple.pbm
+	@mkdir -p $(dir $@)
+	cp $< $@
+$(LOTI_GEN)/says: $(LOTI_GEN)/says.h ;
+$(LOTI_GEN)/beings: $(LOTI_DIR)/beings.txt tools/mkbeings.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkbeings.py $< $@
+$(LOTI_GEN)/rats: $(LOTI_DIR)/rats.txt tools/mkrats.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkrats.py $< $@
+$(LOTI_GEN)/tiles: $(LOTI_DIR)/sprites.txt tools/mktiles.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mktiles.py $< $@ $(LOTI_GEN)/sprites
+$(LOTI_GEN)/sprites: $(LOTI_GEN)/tiles ;
+$(LOTI_GEN)/pins: $(LOTI_DIR)/pieces.txt $(LOTI_DIR)/warsaw.world tools/mkpieces.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkpieces.py pins $(LOTI_DIR) $(LOTI_DIR)/warsaw.world $@
+$(LOTI_GEN)/registry: $(LOTI_DIR)/pieces.txt $(LOTI_DIR)/pieces.c $(LOTI_HDRS) tools/mkpieces.py
+	python3 -I tools/mkpieces.py build $(CROSS) $(LOTI_DIR) $(LOTI_GEN) $@
+
 # The programs that use the shared libgui (alert, which also uses the furi
 # library, keeps its own copy)
-GUIPROGS := $(GUIAPPS) $(STPROGS)
+GUIPROGS := $(GUIAPPS) $(STPROGS) $(LOTIPROGS)
 CHMEM_selftest := 5120	# opendir() mallocs a 1 KB DIR, and MM keeps 1.5 KB
 			# (SAFETY_BYTES) between heap and stack: 3 KB failed on the device
 CHMEM_board := 3072	# 2 x 512 B buffers (static), stdio
@@ -1840,7 +1895,8 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar
+	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar \
+	   $(PKGDIR)/loti_1.0.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1999,6 +2055,16 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.c=$(GM_DIR)/gm.c \
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
+# Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
+$(PKGDIR)/loti_1.0.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
+	python3 -I tools/mkpkg.py -n loti -v 1.0 -o $(PKGDIR) -i @game \
+	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
+	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
+	   /usr/bin/loti=$(MB)/bin/lotiui \
+	   $(foreach p,$(filter-out lotiui,$(LOTIPROGS)),/usr/bin/$(p)=$(MB)/bin/$(p)) \
+	   $(foreach f,$(LOTI_DATA),/usr/share/loti/$(f)=$(LOTI_GEN)/$(f)$(COMMA)644) \
+	   /usr/share/loti/README=$(LOTI_DIR)/warsaw.README$(COMMA)644
 # The hardware self test (spec 7b.3).
 $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 		rootfs/selftest.postinst rootfs/selftest.prerm \
@@ -2046,8 +2112,9 @@ UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
 UPDATE_LOAD	:= $(SYS_BASE)
 UPDATE_FROM_MIN	?= 0.1.2
-# test and demo packages are not part of a release (at most 16 sections)
-UPDATE_NOT	:= tests hello stest gmdemo
+# test and demo packages are not part of a release (at most 16 sections), nor
+# is berry, which was dropped (the user's decision, 2026-12-07)
+UPDATE_NOT	:= tests hello stest gmdemo berry
 UPDATE_PKGS	:= $(foreach p,$(PKGS),$(if $(filter $(UPDATE_NOT),\
 		   $(firstword $(subst _, ,$(notdir $(p))))),,$(p)))
 UPDATE_KEYS	= $(wildcard keys/release.pub) \

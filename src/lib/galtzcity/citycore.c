@@ -77,6 +77,8 @@ void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
 	s->place = s->from = w->home;
 	s->hp = s->hpmax = 20;
 	s->mp = s->mpmax = 12;
+	s->scene = CCS_TALE;
+	s->hx = CC_CENTRE;
 }
 
 int cc_load(int fd, CcState *s)
@@ -174,7 +176,10 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
 	s->from = s->place;
 	s->place = p->out[dir];
-	s->steps++;
+	if (++s->steps % 5 == 0) {
+		if (s->hp < s->hpmax) s->hp++;
+		if (s->mp < s->mpmax) s->mp++;
+	}
 	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
 	return 1;
 }

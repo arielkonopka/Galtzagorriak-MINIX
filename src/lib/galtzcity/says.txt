@@ -30,3 +30,15 @@ DAY2         The worm asked for a house.|Worms never ask.
 DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
 DAY4         The imps drew lots.|Loti fetches the apple,|before the morning shift.
 DAY5         Loti overslept.
+# The end, and other things that are told.
+END1         The worm looks at the apple.|It looks for a long time.
+END2         Then it moves in. The gold|has won over the worm.
+END3         You are late for work.|Nobody minds. Hail Eris.
+APPLE        Here it lies. It is heavy|and it hums. Now to the forge.
+DOWN         A rat pulls you home by the|hood. You wake up. Late.
+FORGE        The forge. The worm waits|for a house of gold.
+GULIK1       I am Gulik. Stay close:|the living will not see you.
+GULIK2       I am Gulik. Hold this wire.|Machines will keep away.
+TURTLE       Slow down. Sit. The city|will still be here.
+CYBORG       I was a clerk once. Then I|got better hands. Take one.
+FULL         Too many things at once.|Take something off first.

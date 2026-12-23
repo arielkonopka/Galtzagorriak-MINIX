@@ -100,5 +100,8 @@ typedef struct {
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place);
 /* The same for what Loti wears: skills and clothes. */
 int piece_loti(const PieceFiles *f, Piece *g, PieceEnv *e);
+/* Loti uses skill n: its cost is paid and it runs with PE_USE.  Returns what
+ * it did, -1 when it is no such skill, -2 when there is too little magic. */
+int piece_use(const PieceFiles *f, Piece *g, PieceEnv *e, int n);
 
 #endif
