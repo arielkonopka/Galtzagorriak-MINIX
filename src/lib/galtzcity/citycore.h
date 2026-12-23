@@ -15,6 +15,7 @@
 /*---- the world file (flipper/tools/mkworld.py), little endian -----------*/
 #define CC_NONE		0xFFFF		/* no way out here */
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
+#define CC_KLOBUK	14		/* the hen in the Saxon Garden */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -30,7 +31,7 @@ typedef struct {
 typedef struct {
 	uint16_t x, y;			/* metres from the north-west corner */
 	uint16_t name;
-	uint8_t kind, poi;		/* poi: CC_SIREN and one more, or what a
+	uint8_t kind, poi;		/* poi: CC_SIREN to CC_KLOBUK, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
 	uint16_t spare;

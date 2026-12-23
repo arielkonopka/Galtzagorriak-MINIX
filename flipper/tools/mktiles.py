@@ -287,15 +287,25 @@ SIREN = ("  #    ###      ", "  #   #####     ", "  #   #...#     ", "  #   #.#.
          "      #.#.#.### ", "       ####  ## ", "  ############  ", " ############## ")
 
 
+KLOBUK = ("  .    .    .   ", "    .    .    . ", "         ###    ", " .      #####  .",
+          "        ##o##   ", "  #   . #####   ", " ###    ####  . ", " ####  #####    ",
+          " ###########  . ", "  ##########    ", "  #o#######   . ", " . ##o####      ",
+          "    #####  .    ", "  .  # #      . ", "     # #  .     ", " ############## ")
+
+
 def siren(x, y):
     return 0 if SIREN[y][x] == "#" else 1
+
+
+def klobuk(x, y):           # with rain: an o is the paper inside it
+    return 0 if KLOBUK[y][x] in "#." else 1
 
 
 # view.h has the same order
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
-         brick, water, chimney, antenna, skylight, gap, apple, siren]
+         brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk]
 
 
 def pack(rows):

@@ -42,6 +42,7 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */
 #define PW_FALL		0x02		/* down to the level below */
 #define PW_FIGHT	0x04		/* it wants a fight */
+#define PW_GIFT		0x08		/* Loti gets a skill he does not have */
 
 typedef struct {
 	uint8_t event, thing, arg;

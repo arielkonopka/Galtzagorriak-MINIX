@@ -332,7 +332,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.0.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.1.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -369,6 +369,11 @@ The other's kiss is **venom**: he loses a point of life every second step and ge
 walking. Which is which changes from game to game. Before you go, meet a **rat**: it gives Loti a tooth
 on a string, and while he wears it venom hurts but does not kill, and wears off after thirty steps,
 together with the tooth. If you are already poisoned, find a **Gulik**, who cures it, or the kind sister.
+
+**The Klobuk** (Polish *Kłobuk*) comes from the tales of Warmia: a spirit that looks like a wet black
+hen and steals for whoever takes it in. It sits in the Saxon Garden (`Ogrod Saski`). Warm it with 3
+points of magic, then come back after 23 steps or more: it fills Loti's magic and gives 5 points of
+life, and the first time, and every fifth time after that, it brings a skill he does not have.
 
 The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
