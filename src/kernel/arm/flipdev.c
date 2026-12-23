@@ -32,9 +32,9 @@
  *				  0 low, 1 high (output), 2 input, 3 input
  *				  with pull-up, 4 with pull-down, 5 off
  *				read: one byte per pin, '0' or '1', from pin 0
- *	minor 24 /dev/spi	25xx flash chips on header pins 0-3, read only
- *				(<minix/spi.h>); /dev/gpio refuses those pins while
- *				a process holds them
+ *	minors 24, 25		/dev/spi, /dev/spiprog: 25xx flash chips on header
+ *				pins 0-3 (<minix/spi.h>): read, and erase/program;
+ *				/dev/gpio refuses those pins while a process holds them
  *	minors 17-19		/dev/hidkbd, /dev/hidmouse, /dev/hidcons:
  *				USB HID reports (hiddev.c, <minix/hid.h>)
  *	minor 7  /dev/ir	infrared, "raw" timings: 32-bit little endian
@@ -88,7 +88,7 @@
 #include <minix/spi.h>
 #include <signal.h>
 #include "ibemu.c"		/* the Dallas key's 1-Wire slave (R6.7) */
-#include "spiop.c"		/* the opcode list of /dev/spi */
+#include "spiop.c"		/* the opcode lists of /dev/spi, /dev/spiprog */
 
 #define LCD_MINOR	0
 #define BTN_MINOR	1
@@ -111,7 +111,8 @@
 #define LAST_MINOR	16	/* (17-19: USB HID, hiddev.c) */
 #define SGPKT_MINOR	20	/* Sub-GHz packets, <minix/subghz.h> */
 #define BLE_MINOR	23	/* CPU2's BLE stack: HCI packets (T30b, #390) */
-#define SPI_MINOR	24	/* SPI flash chips on the header, read only (<minix/spi.h>) */
+#define SPI_MINOR	24	/* SPI flash chips on the header, read (<minix/spi.h>) */
+#define SPIPROG_MINOR	25	/* the same, erase and program only */
 #define NFC_MINOR	22	/* the ST25R3916 (#390, <minix/nfc.h>; 21: mtpline) */
 #define NFC_LISTEN_MS	10	/* a card's read waits this long (#682) */
 /* 21: /dev/mtpline (mtpline.c) */
@@ -138,6 +139,7 @@ PRIVATE volatile u8_t gp_watch;	/* R6.4: header pins watched for edges */
 PRIVATE volatile u8_t gp_last;	/*   their levels at the last tick */
 PRIVATE volatile u8_t gp_chg;	/*   changed since the last read */
 PRIVATE u8_t spi_proc;	/* who holds the SPI pins (header 0-3), slot + 1 */
+PRIVATE u8_t spi_open;	/*   which of /dev/spi (1), /dev/spiprog (2) are open */
 PRIVATE u8_t spi_mode;	/*   0 or 3 */
 PRIVATE u8_t spi_nop;	/*   kept opcode bytes of /dev/spi */
 PRIVATE u8_t spi_op[SPI_OPMAX];
@@ -554,12 +556,13 @@ PUBLIC void flipdev_task()
 			ir_paused &= IR_PAUSED;	/* the default gap again */
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == GPIO_MINOR
 				&& gp_proc == fm.PROC_NR + 1) gp_stop();
-		if (fm.DEVICE == SPI_MINOR) {
+		if (fm.DEVICE == SPI_MINOR || fm.DEVICE == SPIPROG_MINOR) {
 			if (fm.m_type == DEV_OPEN) {
 				r = spi_open_dev(&fm);
 				break;
 			}
-			if (spi_proc != 0) spi_release();	/* the last close */
+			spi_open &= ~(fm.DEVICE == SPI_MINOR ? 1 : 2);
+			if (spi_open == 0 && spi_proc != 0) spi_release();
 		}
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == IBUTTON_MINOR
 				&& ie.proc == fm.PROC_NR + 1) ib_stop();
@@ -581,6 +584,7 @@ PUBLIC void flipdev_task()
 		r = (unsigned) fm.DEVICE <= LAST_MINOR
 				|| fm.DEVICE == SGPKT_MINOR
 				|| fm.DEVICE == SPI_MINOR
+				|| fm.DEVICE == SPIPROG_MINOR
 				|| fm.DEVICE == NFC_MINOR ? OK : ENXIO;
 		if (fm.DEVICE == BLE_MINOR) {	/* an open starts the stack */
 			r = fm.m_type != DEV_OPEN ? OK : hal_ble_open();
@@ -607,7 +611,8 @@ PUBLIC void flipdev_task()
 		  : fm.DEVICE == IBUTTON_MINOR ? ow_run(&fm)
 		  : fm.DEVICE == IR_MINOR ? ir_ioctl(&fm)
 		  : fm.DEVICE == GPIO_MINOR ? gp_ioctl(&fm)
-		  : fm.DEVICE == SPI_MINOR ? spi_ioctl(&fm)
+		  : fm.DEVICE == SPI_MINOR || fm.DEVICE == SPIPROG_MINOR
+		    ? spi_ioctl(&fm)
 		  : fm.DEVICE == SUBGHZ_MINOR || fm.DEVICE == SGRAW_MINOR
 		    || fm.DEVICE == SGPKT_MINOR ? sg_ioctl(&fm)
 		  : fg_ioctl(&fm);
@@ -681,7 +686,7 @@ int proc_nr;			/* the process that has exited */
   if (ie.proc == proc_nr + 1) ib_stop();	/* R6.7: a key emulated */
   if (as_proc == proc_nr + 1) adcs_end(FALSE);	/* R4b.5: an ADC stream */
   if (gp_proc == proc_nr + 1) gp_stop();	/* R6.4: a watched pin */
-  if (spi_proc == proc_nr + 1) spi_release();	/* the SPI pins */
+  if (spi_proc == proc_nr + 1) spi_release();	/* the SPI pins, both devices */
 }
 
 
@@ -777,11 +782,12 @@ message *m_ptr;
  *===========================================================================*/
 PRIVATE void spi_release()
 {
-/* The holder closed /dev/spi or exited: the four pins go back to analog,
+/* The holder closed both devices or exited: the four pins go back to analog,
  * high impedance, as /dev/gpio's "off", and the kept opcode is forgotten. */
   unsigned i;
 
   spi_proc = 0;
+  spi_open = 0;
   spi_nop = 0;
   pm_busy &= ~PM_SPI;
   for (i = 0; i < 4; i++) (void) hal_gpio(i, HAL_GPIO_OFF);
@@ -794,8 +800,8 @@ PRIVATE void spi_release()
 PRIVATE int spi_open_dev(m_ptr)
 message *m_ptr;
 {
-/* open() of /dev/spi (<minix/spi.h>): the first open takes the pins for the
- * process, later ones of the same process share them.  The
+/* open() of /dev/spi or /dev/spiprog (<minix/spi.h>): the first open takes
+ * the pins for the process, later ones of the same process share them.  The
  * pins are clocked here, not by SPI1, so no radio can be in the way. */
   if (spi_proc != 0 && spi_proc != m_ptr->PROC_NR + 1) return(EBUSY);
   if (spi_proc == 0) {
@@ -810,6 +816,7 @@ message *m_ptr;
 	spi_proc = m_ptr->PROC_NR + 1;
 	pm_busy |= PM_SPI;		/* CS may be low: no Stop2 meanwhile */
   }
+  spi_open |= m_ptr->DEVICE == SPI_MINOR ? 1 : 2;
   return(OK);
 }
 
@@ -820,7 +827,7 @@ message *m_ptr;
 PRIVATE int spi_ioctl(m_ptr)
 message *m_ptr;
 {
-/* SPIIOCCONF: the clock and the mode. */
+/* SPIIOCCONF: the clock and the mode, for both devices. */
   struct spi_conf c;
   phys_bytes user;
   unsigned long khz;
@@ -851,15 +858,16 @@ phys_bytes user;		/* the caller's buffer (numap'ed by do_rw) */
 int count;
 {
 /* /dev/spi: write keeps an opcode (nothing is sent), read is the whole
- * transaction.  The opcodes allowed are spiop.c's.  The device task is busy while the bits go
+ * transaction.  /dev/spiprog: a write is the whole transaction.  The
+ * opcodes allowed are spiop.c's.  The device task is busy while the bits go
  * out, at most 10 ms (the whole task serves every device), with interrupts
  * on: one only stretches a half period. */
   u8_t b[SPI_OPMAX];
   unsigned long bits;
-  int n;
+  int r, n;
 
   if (spi_proc != m_ptr->PROC_NR + 1) return(EBUSY);	/* a child's copy */
-  if (m_ptr->m_type == DEV_WRITE) {
+  if (m_ptr->DEVICE == SPI_MINOR && m_ptr->m_type == DEV_WRITE) {
 	if (count > SPI_OPMAX) return(EINVAL);
 	phys_copy(user, vir2phys(b), (phys_bytes) count);
 	n = spiop_rd(b[0]);
@@ -869,17 +877,31 @@ int count;
 	spi_nop = (u8_t) count;
 	return(count);
   }
-  /* read */
-  if (spi_nop == 0) return(EINVAL);		/* no opcode kept */
-  if (count > SPI_RDMAX) count = SPI_RDMAX;
-  /* what fits in 10 ms at this clock: 10 * khz bits in all */
-  bits = 10UL * spi_khz;
-  if (bits < 8UL * (spi_nop + 1)) return(EINVAL);	/* even 1 byte */
-  if ((unsigned long) count > bits / 8 - spi_nop)
-	count = (int) (bits / 8 - spi_nop);
+  if (m_ptr->DEVICE == SPI_MINOR) {			/* read */
+	if (spi_nop == 0) return(EINVAL);		/* no opcode kept */
+	if (count > SPI_RDMAX) count = SPI_RDMAX;
+	/* what fits in 10 ms at this clock: 10 * khz bits in all */
+	bits = 10UL * spi_khz;
+	if (bits < 8UL * (spi_nop + 1)) return(EINVAL);	/* even 1 byte */
+	if ((unsigned long) count > bits / 8 - spi_nop)
+		count = (int) (bits / 8 - spi_nop);
+	(void) hal_gpio(2, HAL_GPIO_LOW);
+	hal_spi_xfer(spi_op, (u8_t *) 0, spi_nop, spi_khz);
+	hal_spi_xfer((u8_t *) 0, (u8_t *) user, (unsigned) count, spi_khz);
+	(void) hal_gpio(3, spi_mode & 1);
+	(void) hal_gpio(2, HAL_GPIO_HIGH);
+	return(count);
+  }
+  /* /dev/spiprog */
+  if (m_ptr->m_type != DEV_WRITE) return(EINVAL);
+  if (count > SPI_PROGMAX) return(EINVAL);
+  /* only the first bytes are looked at; the data goes out of the caller's
+   * memory (the caller waits for this call, nothing changes it) */
+  phys_copy(user, vir2phys(b), (phys_bytes) (count < 5 ? count : 5));
+  if ((r = spiop_wr(b, count)) != 0) return(r);
+  if (8UL * count > 10UL * spi_khz) return(EINVAL);	/* too slow a clock */
   (void) hal_gpio(2, HAL_GPIO_LOW);
-  hal_spi_xfer(spi_op, (u8_t *) 0, spi_nop, spi_khz);
-  hal_spi_xfer((u8_t *) 0, (u8_t *) user, (unsigned) count, spi_khz);
+  hal_spi_xfer((u8_t *) user, (u8_t *) 0, (unsigned) count, spi_khz);
   (void) hal_gpio(3, spi_mode & 1);
   (void) hal_gpio(2, HAL_GPIO_HIGH);
   return(count);
@@ -2061,6 +2083,7 @@ message *m_ptr;
 #endif
 
   case SPI_MINOR:
+  case SPIPROG_MINOR:
 	return(spi_rw(m_ptr, user, count));
 
   case LCD_MINOR:

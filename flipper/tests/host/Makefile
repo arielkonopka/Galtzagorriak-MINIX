@@ -92,7 +92,7 @@ run-lfrfid:
 run-ibkey:
 	$(MAKE) -C $(MROOT)/flipper/tests/ibkey test
 
-# /dev/spi: the opcode list (src/kernel/arm/spiop.c).
+# /dev/spi and /dev/spiprog: the opcode lists (src/kernel/arm/spiop.c).
 run-spiop:
 	$(MAKE) -C $(MROOT)/flipper/tests/spiop test
 # libdht (issue #358): the AM2301/DHT21/DHT22 frame decoder (make dhttest).

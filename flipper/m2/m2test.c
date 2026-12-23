@@ -2163,11 +2163,11 @@ static void gpio_tests(void)
 #endif
 
 #ifdef BOARD_QEMU
-/* /dev/spi against QEMU's fake 25xx chip (32 MB, EF 40 19, "lo" at 0x100
- * and "hi" at 0x01000100; hal/qemu/board.c): refused opcodes, 3- and 4-byte
- * addresses, the limits, the pins' owner (EBUSY for another process,
- * /dev/gpio refused pins 0-3) and their release when the holder is killed.
- * The opcode list alone: flipper/tests/spiop. */
+/* /dev/spi and /dev/spiprog against QEMU's fake 25xx chip (32 MB, EF 40 19;
+ * hal/qemu/board.c): refused opcodes, write enable, programming only clears
+ * bits, busy time, 3- and 4-byte addresses, the pins' owner (EBUSY for
+ * another process, /dev/gpio refused pins 0-3) and their release when the
+ * holder is killed.  The opcode lists alone: flipper/tests/spiop. */
 static int spi_r(int fd, const unsigned char *op, int nop, unsigned char *buf,
 								int n)
 {
@@ -2175,55 +2175,125 @@ static int spi_r(int fd, const unsigned char *op, int nop, unsigned char *buf,
 	return read(fd, (char *) buf, n);
 }
 
+static void spi_wait(int fd)			/* status read until not busy */
+{
+	unsigned char op = 0x05, st;
+	int i;
+
+	for (i = 0; i < 500; i++)
+		if (spi_r(fd, &op, 1, &st, 1) != 1 || !(st & 1)) return;
+}
+
+static int spi_wren(int pg)
+{
+	unsigned char c = 0x06;
+
+	return write(pg, (char *) &c, 1) == 1;
+}
+
 static void spi_tests(void)
 {
 	static unsigned char big[SPI_RDMAX + 16];
-	static const unsigned char bad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
-		0x06, 0x04, 0x02, 0x12, 0x20, 0x21, 0x52, 0xD8, 0xDC, 0xB7 };
-	unsigned char op[8], r[16];
+	static const unsigned char rdbad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
+		0x06, 0x02, 0x20, 0xD8, 0xB7, 0xAB };
+	static const unsigned char pgbad[] = { 0xC7, 0x60, 0x01, 0x31, 0x11,
+		0x9F, 0x03, 0xB7, 0x52, 0x32 };
+	unsigned char op[8], r[16], c;
 	struct spi_conf cf;
-	int fd, g, st, e, i;
+	int fd, pg, g, st, e, i;
 	pid_t pid;
 
-	if ((fd = open("/dev/spi", O_RDWR)) < 0) {
-		check(0, "spi: open");
+	if ((fd = open("/dev/spi", O_RDWR)) < 0
+	    || (pg = open("/dev/spiprog", O_WRONLY)) < 0) {
+		check(0, "spi: open /dev/spi and /dev/spiprog");
 		return;
 	}
-	memset(op, 0, sizeof op);
 	op[0] = 0x9F;
 	check(spi_r(fd, op, 1, r, 3) == 3 && r[0] == 0xEF && r[1] == 0x40
 		&& r[2] == 0x19, "spi: JEDEC id of the fake chip (EF 40 19)");
+	memset(op, 0, sizeof op);
 	op[0] = 0x5A;
 	check(spi_r(fd, op, 5, r, 4) == 4 && memcmp(r, "SFDP", 4) == 0,
 		"spi: the SFDP signature");
 
 	e = 1;
-	for (i = 0; i < sizeof bad; i++) {
-		op[0] = bad[i];
+	for (i = 0; i < sizeof rdbad; i++) {
+		op[0] = rdbad[i];
 		e = e && write(fd, (char *) op, 4) < 0 && errno == EPERM;
 	}
-	check(e, "spi: what would change the chip is refused (EPERM)");
+	check(e, "spi: /dev/spi refuses what would change the chip (EPERM)");
+	e = 1;
+	for (i = 0; i < sizeof pgbad; i++) {
+		op[0] = pgbad[i];
+		e = e && write(pg, (char *) op, 4) < 0 && errno == EPERM;
+	}
+	check(e, "spiprog: no chip erase, no status writes, no reads (EPERM)");
 	op[0] = 0x03;
-	check(write(fd, (char *) op, 3) < 0 && errno == EINVAL,
-		"spi: a wrong length is EINVAL");
-
-	op[1] = 0; op[2] = 1; op[3] = 0;
-	check(spi_r(fd, op, 4, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
-		"spi: a 3-byte read (03)");
-	op[0] = 0x0B; op[4] = 0;
-	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
-		"spi: a 3-byte fast read (0B)");
-	op[0] = 0x13; op[1] = 1; op[2] = 0; op[3] = 1; op[4] = 0;
-	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
-		"spi: a 4-byte read above 16 MB (13)");
-	op[0] = 0x0C; op[5] = 0;
-	check(spi_r(fd, op, 6, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
-		"spi: a 4-byte fast read (0C)");
+	e = write(fd, (char *) op, 3) < 0 && errno == EINVAL;
+	op[0] = 0x02; op[1] = 0; op[2] = 0; op[3] = 0xFF; op[4] = 1; op[5] = 2;
+	e = e && write(pg, (char *) op, 6) < 0 && errno == EINVAL;
+	check(e, "spi: a wrong length and a program over its page are EINVAL");
 
 	memset(op, 0, sizeof op);
 	op[0] = 0x03;
-	check(spi_r(fd, op, 4, big, sizeof big) == SPI_RDMAX
-		&& big[0] == 0xFF, "spi: a long read is cut to SPI_RDMAX");
+	check(spi_r(fd, op, 4, r, 1) == 1 && r[0] == 0xFF,
+		"spi: an unwritten chip reads 0xFF");
+	op[0] = 0x02; op[3] = 0x10; op[4] = 0xA5;
+	check(write(pg, (char *) op, 5) == 5, "spiprog: a program is sent");
+	op[0] = 0x03;
+	check(spi_r(fd, op, 4, r, 1) == 1 && r[0] == 0xFF,
+		"spiprog: without write enable the chip ignores it");
+	e = spi_wren(pg);
+	op[0] = 0x02; op[4] = 0xA5; op[5] = 0x5A;
+	e = e && write(pg, (char *) op, 6) == 6;
+	op[6] = 0x05;
+	check(e && spi_r(fd, &op[6], 1, &c, 1) == 1 && (c & 1),
+		"spiprog: the chip is busy after a program");
+	spi_wait(fd);
+	op[0] = 0x03;
+	check(spi_r(fd, op, 4, r, 2) == 2 && r[0] == 0xA5 && r[1] == 0x5A,
+		"spiprog: the programmed bytes read back");
+	(void) spi_wren(pg);
+	op[0] = 0x02; op[4] = 0xF0;
+	(void) write(pg, (char *) op, 5);
+	spi_wait(fd);
+	op[0] = 0x03;
+	check(spi_r(fd, op, 4, r, 1) == 1 && r[0] == (0xA5 & 0xF0),
+		"spiprog: a program only clears bits");
+	(void) spi_wren(pg);
+	op[0] = 0x20; op[3] = 0;
+	(void) write(pg, (char *) op, 4);
+	spi_wait(fd);
+	op[0] = 0x03; op[3] = 0x10;
+	check(spi_r(fd, op, 4, r, 1) == 1 && r[0] == 0xFF,
+		"spiprog: a sector erase sets 0xFF");
+
+	/* four-byte addresses: 0x01000000 is out of reach for three bytes */
+	(void) spi_wren(pg);
+	op[0] = 0x12; op[1] = 1; op[2] = 0; op[3] = 0; op[4] = 0; op[5] = 0x22;
+	(void) write(pg, (char *) op, 6);
+	spi_wait(fd);
+	op[0] = 0x13;
+	check(spi_r(fd, op, 5, r, 1) == 1 && r[0] == 0x22,
+		"spi: 4-byte opcodes (12, 13) reach above 16 MB");
+	op[0] = 0x0C;
+	check(spi_r(fd, op, 6, r, 1) == 1 && r[0] == 0x22,
+		"spi: the 4-byte fast read (0C)");
+	op[0] = 0x03; op[1] = 0;
+	check(spi_r(fd, op, 4, r, 1) == 1 && r[0] == 0xFF,
+		"spi: a 3-byte read at 0 does not see it");
+	(void) spi_wren(pg);
+	op[0] = 0x21; op[1] = 1;
+	(void) write(pg, (char *) op, 5);
+	spi_wait(fd);
+	op[0] = 0x13;
+	check(spi_r(fd, op, 5, r, 1) == 1 && r[0] == 0xFF,
+		"spiprog: 4-byte sector erase (21)");
+
+	/* the limits */
+	op[0] = 0x03; op[1] = 0;
+	check(spi_r(fd, op, 4, big, sizeof big) == SPI_RDMAX,
+		"spi: a long read is cut to SPI_RDMAX");
 	cf.hz = 1000; cf.mode = 0;		/* 10 bits fit in 10 ms */
 	e = ioctl(fd, SPIIOCCONF, &cf) == 0;
 	op[0] = 0x9F;
@@ -2239,6 +2309,7 @@ static void spi_tests(void)
 	fflush(stdout);
 	if ((pid = fork()) == 0) {
 		e = open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
+		e = e && open("/dev/spiprog", O_WRONLY) < 0 && errno == EBUSY;
 		e = e && read(fd, (char *) r, 1) < 0 && errno == EBUSY;
 		_exit(e ? 0 : 1);
 	}
@@ -2251,11 +2322,14 @@ static void spi_tests(void)
 		e = write(g, (char *) w, 2) < 0 && errno == EBUSY;
 		w[0] = 4;			/* pin 4 is not SPI's */
 		e = e && write(g, (char *) w, 2) == 2;
-		close(fd);
+		close(pg);			/* one of two: still held */
 		w[0] = 0;
+		e = e && write(g, (char *) w, 2) < 0 && errno == EBUSY;
+		close(fd);			/* the last one: free */
 		e = e && write(g, (char *) w, 2) == 2;
-		check(e, "spi: /dev/gpio is refused pins 0-3 until the close");
-		w[1] = 6;			/* a watched pin */
+		check(e, "spi: /dev/gpio is refused pins 0-3 until both are "
+								"closed");
+		w[0] = 0; w[1] = 6;		/* a watched pin */
 		e = write(g, (char *) w, 2) == 2
 			&& open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
 		check(e, "spi: open is refused while /dev/gpio watches a pin");
