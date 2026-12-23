@@ -24,7 +24,7 @@
 /* SPIIOCXFER: clock out len bytes from tx and clock in len bytes to rx at
  * the same time.  tx or rx may be NULL (zeros are sent, or the answer is
  * dropped); they may be the same buffer.  The device task is busy for the
- * whole transfer, so len * 8 bits must take at most 50 ms at khz (else
+ * whole transfer, so len * 8 bits must take at most 10 ms at khz (else
  * EINVAL); a longer one is sent in pieces with SPI_CS_KEEP.
  * len == 0 sets the chip select only: low with SPI_CS_KEEP, else high. */
 struct spi_xfer {

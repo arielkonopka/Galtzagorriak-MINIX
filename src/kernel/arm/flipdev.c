@@ -782,7 +782,7 @@ message *m_ptr;
  * header's first four pins, bit-banged by the HAL (no SPI1, so no sharing
  * with Sub-GHz and NFC).  Nothing is kept here but who holds the pins; the
  * mode and the speed come with every call.  The task is busy for the whole
- * transfer, at most 50 ms (checked), with interrupts on.  noinline: x
+ * transfer, at most 10 ms (checked), with interrupts on.  noinline: x
  * stays off the device task's frame (see gp_ioctl). */
   struct spi_xfer x;
   phys_bytes user, tx = 0, rx = 0;
@@ -801,7 +801,7 @@ message *m_ptr;
   khz = x.khz == 0 ? 1000 : x.khz;
   if (khz > SPI_KHZ_MAX) khz = SPI_KHZ_MAX;
   if (x.mode > 3 || (x.flags & ~(SPI_LSB | SPI_CS_KEEP | SPI_NO_CS)) != 0
-		|| x.len > SPI_MAX || x.len * 8 > 50 * khz) return(EINVAL);
+		|| x.len > SPI_MAX || x.len * 8 > 10 * khz) return(EINVAL);
   if (spi_proc != 0 && spi_proc != m_ptr->PROC_NR + 1) return(EBUSY);
   if (spi_proc == 0 && (gp_watch & 0x0F)) return(EBUSY);	/* watched */
   if (x.len > 0) {
