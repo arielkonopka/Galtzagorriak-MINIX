@@ -15,3 +15,7 @@ with their pin numbers) as the `gpio` command does, through `/dev/gpio`.
 - **5V on GPIO**: not in this app yet; as root, `echo otg on > /dev/power` switches it (and `otg off`),
   see [Power and battery](power.md). Stock's warning applies: 5 V on pin 1 may damage what is connected.
 - **USB-UART Bridge**: **(planned)**; for now use the console on USB.
+- **SPI flash chips** (25xx, such as PC BIOS chips): pins 2 MOSI, 3 MISO, 4 CS, 5 SCK, 9 3.3 V,
+  8 GND; the chip's WP and HOLD go to 3.3 V. **3.3 V chips only:** a 1.8 V chip needs an adapter.
+  The system has the device (`/dev/spi`, read only); the command and the app that dump a chip are
+  **(planned)**. While a program holds it, pins 2 to 5 cannot be set here.

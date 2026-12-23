@@ -14,7 +14,7 @@ B	:= build
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
 	   spectest pmstattest tztest
 
-all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-dht run-ir \
+all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
@@ -91,6 +91,10 @@ run-lfrfid:
 # protocols, every key round trip (make ibkeytest).
 run-ibkey:
 	$(MAKE) -C $(MROOT)/flipper/tests/ibkey test
+
+# /dev/spi: the opcode list (src/kernel/arm/spiop.c).
+run-spiop:
+	$(MAKE) -C $(MROOT)/flipper/tests/spiop test
 # libdht (issue #358): the AM2301/DHT21/DHT22 frame decoder (make dhttest).
 run-dht:
 	$(MAKE) -C $(MROOT)/flipper/tests/dht test
