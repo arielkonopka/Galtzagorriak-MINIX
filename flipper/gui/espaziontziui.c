@@ -423,10 +423,31 @@ static void draw(const char *msg)
  *				the small screens			     *
  *===========================================================================*/
 
+#define IDLE_S	(5 * 60)	/* no key for so long: draw less often */
+static long touched;		/* the last key, in seconds() */
+
 /* A key, or 0 after ms (-1: wait). */
 static int key(int ms)
 {
-	return gui_input(&in, KEY_BACK | KEY_OK, ms) & ~KEY_LONG;
+	int k = gui_input(&in, KEY_BACK | KEY_OK, ms) & ~KEY_LONG;
+
+	if (k != 0) touched = seconds();
+	return k;
+}
+
+/* A key, or 0 when it is time to draw the countdown again: every second,
+ * but once a minute after IDLE_S without a key, so that a game left open
+ * lets the Flipper sleep (the user, 2026-12-23).  Never past the deadline. */
+static int tick(void)
+{
+	long t = 1;
+
+	if (seconds() - touched >= IDLE_S) {
+		t = 60;
+		if (!(game.s.flags & MXS_DONE) && left() < t) t = left();
+		if (t < 1) t = 1;
+	}
+	return key((int) (t * 1000));
 }
 
 static void note(const char *l1, const char *l2, const char *l3, const char *l4)
@@ -483,7 +504,7 @@ static int keypad(void)
 		gui_center(HINT, "^/v digit </> next OK try", 0);
 		gui_flush();
 		in.rep = KEY_UP | KEY_DOWN;
-		k = key(1000);
+		k = tick();
 		if (k == KEY_BACK) return -1;
 		if (k == KEY_OK) return d[0] * 100 + d[1] * 10 + d[2];
 		if (k == KEY_UP) d[at] = (d[at] + 1) % 10;
@@ -512,7 +533,7 @@ static int tuning(void)
 		gui_center(HINT, "Light all nine.  OK press", 0);
 		gui_flush();
 		in.rep = 0;
-		k = key(1000);
+		k = tick();
 		if (k == KEY_BACK || left() <= 0) return 0;
 		if (k == KEY_UP) at = (at + 6) % 9;
 		if (k == KEY_DOWN) at = (at + 3) % 9;
@@ -636,7 +657,7 @@ static int menu(void)
 		gui_text(1, HINT, "OK choose  Back resume", 0);
 		gui_flush();
 		in.rep = 0;
-		k = key(1000);
+		k = tick();
 		if (k == KEY_BACK) return 0;
 		if (k == KEY_OK) return sel;
 		if (k == KEY_UP) sel = (sel + 3) % 4;
@@ -742,7 +763,7 @@ static int play(void)
 		draw(msg);
 		in.rep = KEY_UP | KEY_RIGHT | KEY_DOWN | KEY_LEFT;
 		in.rep_ms = 140;
-		k = key(1000);
+		k = tick();
 		if (k == 0) continue;
 		d = k == KEY_UP ? MX_N : k == KEY_RIGHT ? MX_E :
 		    k == KEY_DOWN ? MX_S : k == KEY_LEFT ? MX_W_ : -1;
@@ -820,6 +841,7 @@ int main(void)
 {
 	if (gui_open() < 0) return 1;
 	memset(&in, 0, sizeof in);
+	touched = seconds();
 	if (!load()) {
 		fresh();
 		intro();
