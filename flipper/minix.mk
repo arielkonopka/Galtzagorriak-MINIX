@@ -208,6 +208,14 @@ GZ_RELEASE = $(shell sed -n 's/.*define GZ_RELEASE[^"]*"\(.*\)".*/\1/p' \
 KOBJ	:= $(KSRC:%=$(MB)/kernel/%.o) \
 	   $(filter-out %/main.o %/string.o,$(HAL_SRC:%.c=$(BUILD)/%.o))
 # (string routines come from libc.a: memops.S, ansi/memcmp.c, strlen.c)
+# The system image must end before libc.bin (156 KB, --sys-max): the kernel,
+# the HAL, MM and FS are compiled without the second scheduling pass, which
+# only reorders instructions and picks longer encodings (about 600 B here).
+SYSOPT	:= -fno-schedule-insns2
+$(KOBJ): MCFLAGS += $(SYSOPT)
+$(KOBJ): CFLAGS += $(SYSOPT)
+$(MB)/mm/%.o: MCFLAGS += $(SYSOPT)
+$(MB)/fs/%.o: MCFLAGS += $(SYSOPT)
 
 $(MB)/kernel/%.o: $(KDIR)/%
 	@mkdir -p $(dir $@)

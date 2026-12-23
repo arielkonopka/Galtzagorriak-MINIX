@@ -2193,7 +2193,7 @@ static int spi_wren(int pg)
 
 static void spi_tests(void)
 {
-	static unsigned char big[4096];
+	static unsigned char big[SPI_RDMAX + 16];
 	static const unsigned char rdbad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
 		0x06, 0x02, 0x20, 0xD8, 0xB7, 0xAB };
 	static const unsigned char pgbad[] = { 0xC7, 0x60, 0x01, 0x31, 0x11,

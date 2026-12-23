@@ -784,11 +784,13 @@ PRIVATE void spi_release()
 {
 /* The holder closed both devices or exited: the four pins go back to analog,
  * high impedance, as /dev/gpio's "off", and the kept opcode is forgotten. */
+  unsigned i;
+
   spi_proc = 0;
   spi_open = 0;
   spi_nop = 0;
   pm_busy &= ~PM_SPI;
-  hal_spi_close();
+  for (i = 0; i < 4; i++) (void) hal_gpio(i, HAL_GPIO_OFF);
 }
 
 
@@ -807,7 +809,10 @@ message *m_ptr;
 	spi_mode = 0;
 	spi_khz = 1000;
 	spi_nop = 0;
-	hal_spi_open(0);
+	(void) hal_gpio(2, HAL_GPIO_HIGH);	/* CS high, then the rest */
+	(void) hal_gpio(3, HAL_GPIO_LOW);
+	(void) hal_gpio(0, HAL_GPIO_LOW);
+	(void) hal_gpio(1, HAL_GPIO_IN);
 	spi_proc = m_ptr->PROC_NR + 1;
 	pm_busy |= PM_SPI;		/* CS may be low: no Stop2 meanwhile */
   }
@@ -839,7 +844,7 @@ message *m_ptr;
   if (khz > SPI_KHZ_MAX) khz = SPI_KHZ_MAX;
   spi_mode = c.mode;
   spi_khz = (u16_t) khz;
-  hal_spi_open(spi_mode);	/* the clock's idle level before CS falls */
+  (void) hal_gpio(3, spi_mode & 1);	/* the clock idles high in mode 3 */
   return(OK);
 }
 
@@ -880,11 +885,11 @@ int count;
 	if (bits < 8UL * (spi_nop + 1)) return(EINVAL);	/* even 1 byte */
 	if ((unsigned long) count > bits / 8 - spi_nop)
 		count = (int) (bits / 8 - spi_nop);
-	hal_spi_cs(1);
-	hal_spi_xfer(spi_op, (u8_t *) 0, spi_nop, spi_mode, spi_khz, 0);
-	hal_spi_xfer((u8_t *) 0, (u8_t *) user, (unsigned) count, spi_mode,
-								spi_khz, 0);
-	hal_spi_cs(0);
+	(void) hal_gpio(2, HAL_GPIO_LOW);
+	hal_spi_xfer(spi_op, (u8_t *) 0, spi_nop, spi_khz);
+	hal_spi_xfer((u8_t *) 0, (u8_t *) user, (unsigned) count, spi_khz);
+	(void) hal_gpio(3, spi_mode & 1);
+	(void) hal_gpio(2, HAL_GPIO_HIGH);
 	return(count);
   }
   /* /dev/spiprog */
@@ -895,10 +900,10 @@ int count;
   phys_copy(user, vir2phys(b), (phys_bytes) (count < 5 ? count : 5));
   if ((r = spiop_wr(b, count)) != 0) return(r);
   if (8UL * count > 10UL * spi_khz) return(EINVAL);	/* too slow a clock */
-  hal_spi_cs(1);
-  hal_spi_xfer((u8_t *) user, (u8_t *) 0, (unsigned) count, spi_mode, spi_khz,
-									0);
-  hal_spi_cs(0);
+  (void) hal_gpio(2, HAL_GPIO_LOW);
+  hal_spi_xfer((u8_t *) user, (u8_t *) 0, (unsigned) count, spi_khz);
+  (void) hal_gpio(3, spi_mode & 1);
+  (void) hal_gpio(2, HAL_GPIO_HIGH);
   return(count);
 }
 
