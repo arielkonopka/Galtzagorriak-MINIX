@@ -23,6 +23,7 @@
 #include <minix/ibutton.h>
 #include <minix/hid.h>
 #include <minix/subghz.h>
+#include <minix/spi.h>
 #include "libhid.h"
 #include "ibkey.h"
 #include <minix/partition.h>
@@ -2158,6 +2159,125 @@ static void gpio_tests(void)
 		(void) write(g2, (char *) op, 2);
 		close(g2);
 	}
+}
+#endif
+
+#ifdef BOARD_QEMU
+/* /dev/spi against QEMU's fake 25xx chip (32 MB, EF 40 19, "lo" at 0x100
+ * and "hi" at 0x01000100; hal/qemu/board.c): refused opcodes, 3- and 4-byte
+ * addresses, the limits, the pins' owner (EBUSY for another process,
+ * /dev/gpio refused pins 0-3) and their release when the holder is killed.
+ * The opcode list alone: flipper/tests/spiop. */
+static int spi_r(int fd, const unsigned char *op, int nop, unsigned char *buf,
+								int n)
+{
+	if (write(fd, (char *) op, nop) != nop) return -1;
+	return read(fd, (char *) buf, n);
+}
+
+static void spi_tests(void)
+{
+	static unsigned char big[SPI_RDMAX + 16];
+	static const unsigned char bad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
+		0x06, 0x04, 0x02, 0x12, 0x20, 0x21, 0x52, 0xD8, 0xDC, 0xB7 };
+	unsigned char op[8], r[16];
+	struct spi_conf cf;
+	int fd, g, st, e, i;
+	pid_t pid;
+
+	if ((fd = open("/dev/spi", O_RDWR)) < 0) {
+		check(0, "spi: open");
+		return;
+	}
+	memset(op, 0, sizeof op);
+	op[0] = 0x9F;
+	check(spi_r(fd, op, 1, r, 3) == 3 && r[0] == 0xEF && r[1] == 0x40
+		&& r[2] == 0x19, "spi: JEDEC id of the fake chip (EF 40 19)");
+	op[0] = 0x5A;
+	check(spi_r(fd, op, 5, r, 4) == 4 && memcmp(r, "SFDP", 4) == 0,
+		"spi: the SFDP signature");
+
+	e = 1;
+	for (i = 0; i < sizeof bad; i++) {
+		op[0] = bad[i];
+		e = e && write(fd, (char *) op, 4) < 0 && errno == EPERM;
+	}
+	check(e, "spi: what would change the chip is refused (EPERM)");
+	op[0] = 0x03;
+	check(write(fd, (char *) op, 3) < 0 && errno == EINVAL,
+		"spi: a wrong length is EINVAL");
+
+	op[1] = 0; op[2] = 1; op[3] = 0;
+	check(spi_r(fd, op, 4, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
+		"spi: a 3-byte read (03)");
+	op[0] = 0x0B; op[4] = 0;
+	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
+		"spi: a 3-byte fast read (0B)");
+	op[0] = 0x13; op[1] = 1; op[2] = 0; op[3] = 1; op[4] = 0;
+	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
+		"spi: a 4-byte read above 16 MB (13)");
+	op[0] = 0x0C; op[5] = 0;
+	check(spi_r(fd, op, 6, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
+		"spi: a 4-byte fast read (0C)");
+
+	memset(op, 0, sizeof op);
+	op[0] = 0x03;
+	check(spi_r(fd, op, 4, big, sizeof big) == SPI_RDMAX
+		&& big[0] == 0xFF, "spi: a long read is cut to SPI_RDMAX");
+	cf.hz = 1000; cf.mode = 0;		/* 10 bits fit in 10 ms */
+	e = ioctl(fd, SPIIOCCONF, &cf) == 0;
+	op[0] = 0x9F;
+	e = e && spi_r(fd, op, 1, r, 3) < 0 && errno == EINVAL;
+	cf.hz = 0; cf.mode = 1;
+	e = e && ioctl(fd, SPIIOCCONF, &cf) < 0 && errno == EINVAL;
+	cf.mode = 3;
+	e = e && ioctl(fd, SPIIOCCONF, &cf) == 0
+		&& spi_r(fd, op, 1, r, 3) == 3;
+	check(e, "spi: too slow a clock and mode 1 are EINVAL, mode 3 reads");
+
+	/* the owner */
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		e = open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
+		e = e && read(fd, (char *) r, 1) < 0 && errno == EBUSY;
+		_exit(e ? 0 : 1);
+	}
+	check(pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0, "spi: another process gets EBUSY");
+	if ((g = open("/dev/gpio", O_RDWR)) >= 0) {
+		unsigned char w[2];
+
+		w[0] = 2; w[1] = 1;		/* pin 2 is the chip select */
+		e = write(g, (char *) w, 2) < 0 && errno == EBUSY;
+		w[0] = 4;			/* pin 4 is not SPI's */
+		e = e && write(g, (char *) w, 2) == 2;
+		close(fd);
+		w[0] = 0;
+		e = e && write(g, (char *) w, 2) == 2;
+		check(e, "spi: /dev/gpio is refused pins 0-3 until the close");
+		w[1] = 6;			/* a watched pin */
+		e = write(g, (char *) w, 2) == 2
+			&& open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
+		check(e, "spi: open is refused while /dev/gpio watches a pin");
+		close(g);
+	}
+
+	/* a holder that is killed releases the pins */
+	fflush(stdout);
+	if ((pid = fork()) == 0) {
+		if (open("/dev/spi", O_RDWR) < 0) _exit(1);
+		for (;;) (void) poll((struct pollfd *) NULL, 0, 1000);
+	}
+	(void) poll((struct pollfd *) NULL, 0, 300);
+	check(open("/dev/spi", O_RDWR) < 0 && errno == EBUSY,
+		"spi: held by a running process: EBUSY");
+	kill(pid, SIGKILL);
+	check(waitpid(pid, &st, 0) == pid, "spi: the holder was killed");
+	fd = open("/dev/spi", O_RDWR);
+	op[0] = 0x9F;
+	check(fd >= 0 && spi_r(fd, op, 1, r, 3) == 3 && r[0] == 0xEF,
+		"spi: the killed holder's pins are free again");
+	if (fd >= 0) close(fd);
 }
 #endif
 
@@ -4320,6 +4440,7 @@ int main(int argc, char **argv)
 	stockapp_tests();
 	nfc_tests();
 	gpio_tests();
+	spi_tests();
 	card_tests();
 	flash_mark();
 	sflag_tests();
