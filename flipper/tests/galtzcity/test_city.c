@@ -1,0 +1,500 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Host tests of citycore and of the shipped world and beings files.
+ */
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
+#include "discord.h"
+#include "piece.h"
+#include "says.h"
+#include "rats.h"
+
+static int total, fails;
+#define CHECK(c) do { total++; if (!(c)) { fails++; \
+	printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
+
+static CcPlace pl[8000];
+static uint16_t dist[8000], queue[8000];
+
+static int temp(void)
+{
+	char n[] = "/tmp/cityXXXXXX";
+	int fd = mkstemp(n);
+
+	unlink(n);
+	return fd;
+}
+
+static void bfs(const CcWorld *w, unsigned from)
+{
+	unsigned h = 0, t = 0, d;
+
+	memset(dist, 0xFF, sizeof dist);
+	dist[from] = 0; queue[t++] = (uint16_t) from;
+	(void) w;
+	while (h < t) {
+		unsigned p = queue[h++];
+		for (d = 0; d < 5; d++) {
+			unsigned q = pl[p].out[d];
+			if (q == CC_NONE || dist[q] != CC_NONE) continue;
+			dist[q] = (uint16_t) (dist[p] + 1);
+			queue[t++] = (uint16_t) q;
+		}
+	}
+}
+
+static void world(int fd)
+{
+	CcWorld w;
+	char name[CC_NAME];
+	unsigned i, d, bad = 0, far = 0, unnamed = 0, dead = 0, longest = 0;
+
+	CHECK(sizeof(CcWorld) == 16 && sizeof(CcPlace) == 20);
+	CHECK(cc_world(fd, &w));
+	for (i = 0; i < w.places; i++) {
+		CHECK(cc_place(fd, &w, i, &pl[i]) || (bad++, 0));
+		if (!cc_name(fd, &w, pl[i].name, name) || !name[0]) unnamed++;
+		if (strlen(name) > longest) longest = strlen(name);
+	}
+	CHECK(!cc_place(fd, &w, w.places, &pl[i]));
+	for (i = 0; i < w.places; i++) {
+		int n = 0;
+		for (d = 0; d < 5; d++) {
+			unsigned q = pl[i].out[d];
+			if (q == CC_NONE) continue;
+			n++;
+			/* the way back is on the opposite side */
+			if (pl[q].out[d == CC_V ? CC_V : d ^ 2] != i) bad++;
+			if (d != CC_V && (pl[i].kind >= CC_TUNNEL) != (pl[q].kind >= CC_TUNNEL)
+			    && pl[i].kind != CC_STATION && pl[q].kind != CC_STATION) bad++;
+		}
+		if (n < 2) dead++;
+	}
+	CHECK(bad == 0);
+	CHECK(unnamed == 0);
+	bfs(&w, w.home);
+	for (i = 0; i < w.places; i++) if (dist[i] == CC_NONE) far++;
+	CHECK(far == 0);
+	CHECK(pl[w.vault].kind == CC_VAULT && pl[w.home].kind == CC_STREET);
+	cc_name(fd, &w, pl[w.home].name, name);
+	printf("world: %u places, %u dead ends, home %s, vault %u steps, forge %u steps, longest name %u\n",
+	       w.places, dead, name, dist[w.vault], dist[w.forge], longest);
+	CHECK(dist[w.vault] > 10 && dist[w.forge] > 10);
+	/* walking: out and back again */
+	{
+		CcState s;
+		cc_new(&s, &w, 7);
+		for (d = 0; d < 5; d++) {
+			unsigned a = s.place;
+			if (!cc_go(&s, &pl[a], (int) d)) { CHECK(s.place == a); continue; }
+			CHECK(s.from == a);
+			CHECK(cc_go(&s, &pl[s.place], d == CC_V ? CC_V : (int) (d ^ 2)) && s.place == a);
+		}
+	}
+}
+
+static void state(int wfd)
+{
+	CcWorld w;
+	CcState s, t;
+	int fd = temp(), i;
+	char x = 0x55;
+
+	CHECK(sizeof(CcState) == 64);
+	CHECK(cc_world(wfd, &w));
+	CHECK(!cc_load(fd, &s));
+	cc_new(&s, &w, 42);
+	for (i = 0; i < 5; i++) {
+		s.steps = (uint32_t) i;
+		CHECK(cc_save(fd, &s));
+		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i);
+	}
+	CHECK(lseek(fd, 0, SEEK_END) == 128);
+	/* power cut in the middle of the newest copy: the one before is used */
+	CHECK(lseek(fd, (s.turn & 1) * 64 + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
+	CHECK(cc_load(fd, &t) && t.steps == 3);
+	/* gifts */
+	for (i = 1; i <= 7; i++) cc_give(&s, i);
+	CHECK(s.worn[0] == 1 && s.worn[4] == 5 && cc_owns(&s, 7) && !cc_owns(&s, 8));
+	CHECK(!cc_owns(&s, 0) && !cc_owns(&s, 65));
+	CHECK(cc_wear(&s, 0, 7) && s.worn[0] == 7);
+	CHECK(!cc_wear(&s, 1, 7) && !cc_wear(&s, 1, 9) && !cc_wear(&s, 5, 1));
+	CHECK(cc_wear(&s, 1, 0) && s.worn[1] == 0);
+	/* clothes have slots of their own */
+	cc_give(&s, 41);
+	CHECK(s.worn[CC_USED] == 41 && !cc_wear(&s, 1, 41) && !cc_wear(&s, 6, 1));
+	cc_give(&s, 65);
+	CHECK(!cc_owns(&s, 65));
+	close(fd);
+	/* the graph */
+	fd = temp();
+	CHECK(cc_marks(fd, 2000) == 0);
+	CHECK(cc_mark(fd, 2000, CCG_SEEN) && cc_mark(fd, 2000, 1 << CC_E));
+	CHECK(cc_marks(fd, 2000) == (CCG_SEEN | 1 << CC_E) && cc_marks(fd, 1999) == 0);
+	close(fd);
+}
+
+static void fights(int wfd, int bfd)
+{
+	static const char *const act[] = { "strike", "spark", "best" };
+	CcWorld w;
+	CcState s;
+	CcBeing b;
+	CcTurn t0;
+	int n, i, a, seen = 0, met = 0;
+
+	memset(&t0, 0, sizeof t0);
+	CHECK(sizeof(CcBeing) == 22);
+	CHECK(cc_world(wfd, &w));
+	for (n = 0; cc_being(bfd, n, &b); n++) {
+		seen |= b.where;
+		if (b.flags & CCB_FRIEND) continue;
+		printf("%-14s", b.name);
+		for (a = 0; a < 3; a++) {
+			int won = 0, away = 0, left = 0, rounds = 0;
+			for (i = 0; i < 4000; i++) {
+				CcBlow r;
+				int k, end = CCR_ON;
+				cc_new(&s, &w, (uint32_t) (i * 7919 + 1));
+				s.foe_hp = b.hp;
+				for (k = 0; k < 300 && end == CCR_ON; k++) {
+					int m = a == 0 ? CCA_STRIKE : s.mp >= CC_SPARK_MP ? CCA_SPARK : CCA_STRIKE;
+					if (a == 2 && (b.flags & CCB_NOFIGHT)) m = CCA_FLEE;
+					r = cc_fight(&s, &b, &t0, m);
+					end = r.end;
+					if (r.dealt && (b.flags & CCB_NOFIGHT)) end = 99;
+				}
+				rounds += k;
+				if (end == 99 || end == CCR_ON) CHECK(end == CCR_ON);
+				won += end == CCR_WON; away += end == CCR_AWAY; left += s.hp;
+			}
+			printf("  %s %d%% won %d%% away %d hp left %d turns", act[a],
+			       won / 40, away / 40, left / 4000, rounds / 4000);
+			/* with a cool head nobody in the street is hopeless */
+			if (a == 2) CHECK(won + away >= 4000 * 70 / 100);
+		}
+		printf("\n");
+	}
+	CHECK(n == 12);
+	CHECK((seen & 0x3F) == 0x3F);	/* somebody lives in every kind */
+	/* the shown chance is the true one */
+	CHECK(cc_chance(0, 11) == 50 && cc_chance(0, 2) == 95 && cc_chance(0, 25) == 5);
+	/* no magic: refused, nothing rolled */
+	cc_new(&s, &w, 5); s.mp = 2; i = (int) s.seed;
+	cc_being(bfd, 0, &b); s.foe_hp = b.hp;
+	CHECK(cc_fight(&s, &b, &t0, CCA_SPARK).end == CCR_NOMAGIC && (int) s.seed == i);
+	/* meetings */
+	for (i = 0; i < 20000; i++) met += cc_meet(&s, bfd, &pl[w.home], 0) >= 0;
+	CHECK(met > 4400 && met < 5600);
+	CHECK(cc_meet(&s, bfd, &pl[w.home], CCG_CLEAR) == -1);
+	CHECK(cc_meet(&s, bfd, &pl[w.vault], 0) == -1);
+}
+
+/* The ARM code cannot run here: the same source built for the host stands in,
+ * found by the number of the piece that was loaded. */
+extern int (*const native[])(PieceEnv *);
+extern const int natives;
+int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
+
+static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int being)
+{
+	static uint32_t room[PIECE_MOST / 4];
+	static Piece g = { { 0, 0, 0, 0, 0, 0, "" }, (uint8_t *) room, sizeof room, 0 };
+
+	e->event = (uint8_t) event; e->being = (uint8_t) being;
+	e->what = e->say = 0;
+	return piece_place(f, &g, e, (unsigned) place);
+}
+
+static void pieces(int wfd, int bfd, int real, int pins)
+{
+	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
+		GUST, RADIO };
+	CcWorld w;
+	CcState s, was;
+	CcBeing b;
+	CcTurn t;
+	Piece g;
+	PieceEnv e;
+	PieceFiles f;
+	Pin pin[PINS];
+	int i, k, n, made = 0, pinned = 0, won[2] = { 0, 0 };
+	uint32_t room[PIECE_MOST / 4 + 1];
+	static uint8_t masks[256], all[70000];
+	long size;
+
+	CHECK(sizeof(PieceHead) == 32 && sizeof pin == 8 && natives < 256);
+	/* the shipped registry: every record whole, unused numbers refused */
+	g.code = (uint8_t *) room; g.room = PIECE_MOST; g.n = 0;
+	for (n = 1; n <= natives; n++) {
+		k = piece_load(real, n, &g);
+		CHECK(k == (native[n] != 0));
+		if (!k) continue;
+		made++;
+		masks[n] = g.h.events;
+	}
+	CHECK(!piece_load(real, 0, &g) && !piece_load(real, natives + 1, &g));
+	/* the shipped pins: only pieces that exist, with their own masks */
+	cc_world(wfd, &w);
+	CHECK(lseek(pins, 0, SEEK_END) == (long) w.places * (long) sizeof pin);
+	for (i = 0; i < w.places; i++) {
+		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
+		for (k = 0; k < PINS; k++) if (pin[k].piece) {
+			pinned++;
+			CHECK(pin[k].piece > CC_BAG && masks[pin[k].piece] &&
+			      masks[pin[k].piece] == pin[k].events);
+		}
+	}
+	printf("registry: %d pieces, %d pinned\n", made, pinned);
+
+	/* places of our own, one piece each: place n has piece 64 + n */
+	f.reg = real; f.pins = temp(); f.own = temp();
+	for (n = 0; n <= natives - CC_BAG; n++) {
+		memset(pin, 0, sizeof pin);
+		if (n && masks[CC_BAG + n]) {
+			pin[2].piece = (uint8_t) (CC_BAG + n); pin[2].events = masks[CC_BAG + n];
+		}
+		CHECK(write(f.pins, pin, sizeof pin) == sizeof pin);
+	}
+#define AT(p) ((p) - CC_BAG)
+	cc_new(&s, &w, 9);
+	memset(&e, 0, sizeof e); memset(&t, 0, sizeof t);
+	e.s = &s; e.t = &t; e.roll = cc_roll;
+	/* nothing pinned, not listening, or past the end: nothing runs */
+	CHECK(!here(&f, &e, 0, PE_ENTER, 0) && !here(&f, &e, AT(TRAM), PE_MEET, 0));
+	CHECK(!here(&f, &e, 5000, PE_ENTER, 0) && lseek(f.own, 0, SEEK_END) == 0);
+
+	/* cats.  A temper is no business of a squirrel */
+	was = s;
+	for (n = SLEEPY; n <= HUNTER; n++) {
+		here(&f, &e, AT(n), PE_MEET, 0);
+		CHECK(e.what == 0 && e.say == 0 && memcmp(&s, &was, sizeof s) == 0);
+	}
+	/* the proud one fights until it is beaten, then nods for good */
+	CHECK(here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER) == 1 && e.what == PW_FIGHT);
+	e.arg = CCR_AWAY; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
+	here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER); CHECK(e.what == PW_FIGHT);
+	e.arg = CCR_WON; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
+	here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER);
+	CHECK(e.what == PW_PASS && e.say == SAY_CAT_NODS);
+	/* the old hunter remembers each fight, up to three */
+	for (i = 0; i < 5; i++) {
+		memset(&t, 0, sizeof t);
+		here(&f, &e, AT(HUNTER), PE_TURN, CCB_TEMPER);
+		CHECK(t.armor == -(i < 3 ? i : 3));
+		here(&f, &e, AT(HUNTER), PE_AFTER, CCB_TEMPER);
+	}
+	for (i = k = 0; i < 4000; i++) {
+		here(&f, &e, AT(SLEEPY), PE_MEET, CCB_TEMPER);
+		k += e.what == PW_FIGHT;
+	}
+	CHECK(k > 850 && k < 1150);
+	s.hp = 5;
+	for (i = 0; i < 3; i++) here(&f, &e, AT(PLAYFUL), PE_MEET, CCB_TEMPER);
+	CHECK(s.hp == 11 && s.mp == 6 && e.say == SAY_CAT_FRIEND);
+
+	/* places */
+	s.hp = 1; s.mp = 0; s.steps = 65530;
+	here(&f, &e, AT(VENT), PE_ENTER, 0); CHECK(s.hp == 6 && e.say == SAY_VENT);
+	s.steps += 39; here(&f, &e, AT(VENT), PE_ENTER, 0); CHECK(s.hp == 6 && !e.say);
+	s.steps += 1; here(&f, &e, AT(VENT), PE_ENTER, 0); CHECK(s.hp == 11);
+	here(&f, &e, AT(VENDING), PE_ENTER, 0); CHECK(s.mp == 6);
+	s.steps += 5000; here(&f, &e, AT(VENDING), PE_ENTER, 0); CHECK(s.mp == 6);
+	here(&f, &e, AT(CAMERA), PE_ENTER, 0); CHECK(s.mp == 5 && e.say == SAY_CAMERA);
+	s.favour = CCF_UNSEEN;
+	here(&f, &e, AT(CAMERA), PE_ENTER, 0); CHECK(s.mp == 5);
+	/* neither trams nor wind can end the walk */
+	for (i = k = 0; i < 4000; i++) {
+		here(&f, &e, AT(TRAM), PE_ENTER, 0); k += e.say == SAY_TRAM;
+		here(&f, &e, AT(GUST), PE_ENTER, 0); CHECK(!e.say == !(e.what & PW_FALL));
+	}
+	CHECK(s.hp > 0 && s.hp <= 3 && k > 480 && k < 720);
+	for (i = k = 0; i < 20; i++) {
+		here(&f, &e, AT(RADIO), PE_ENTER, 0);
+		if (e.say) k |= 1 << (e.say - SAY_RADIO);
+	}
+	CHECK(k == (1 << SAY_RADIOS) - 1);
+
+	/* skills: a safe of level 3 gives way to the third version only */
+	e.event = PE_THING; e.thing = PT_SAFE; e.arg = 3;
+	for (n = 1; n <= 3; n++) CHECK(native[n](&e) == (n == 3));
+	/* melee, regeneration and shield 3 together against the goshawk */
+	cc_being(bfd, 2, &b);
+	for (n = 0; n < 2; n++)
+		for (i = 0; i < 1000; i++) {
+			int end = CCR_ON;
+			cc_new(&s, &w, (uint32_t) i * 31 + 1);
+			s.foe_hp = b.hp;
+			if (n) { cc_give(&s, 12); cc_give(&s, 15); cc_give(&s, 18); }
+			while (end == CCR_ON) {
+				memset(&t, 0, sizeof t);
+				e.event = PE_TURN; e.being = b.flags;
+				piece_loti(&f, &g, &e);
+				end = cc_fight(&s, &b, &t, CCA_STRIKE).end;
+			}
+			won[n] += end == CCR_WON;
+		}
+	printf("goshawk beaten: bare %d, with three gifts %d of 1000\n", won[0], won[1]);
+	CHECK(won[1] > won[0] + 300);
+	/* skills and clothes work side by side */
+	cc_give(&s, 42); memset(&t, 0, sizeof t);
+	CHECK(piece_loti(&f, &g, &e) == 4 && t.armor == 4);
+
+	/* the longest piece fills the buffer, a longer one is refused */
+	size = lseek(real, 0, SEEK_END);
+	CHECK(size > 0 && size < 60000 && pread(real, all, (size_t) size, 0) == size);
+	n = temp();
+	for (k = 0; k < 2; k++) {
+		PieceHead *h = (PieceHead *) (void *) (all + 32);
+		uint32_t sum = 2166136261UL;
+		const uint8_t *q = (const uint8_t *) h + 4;
+		h->off = (uint32_t) size; h->size = (uint16_t) (PIECE_MOST + 2 * k);
+		for (i = 0; i < 28; i++) sum = (sum ^ q[i]) * 16777619UL;
+		for (i = 0; i < h->size; i++) sum = (sum ^ all[size + i]) * 16777619UL;
+		h->sum = sum;
+		CHECK(pwrite(n, all, sizeof all, 0) == sizeof all);
+		g.n = 0; room[PIECE_MOST / 4] = 0x5A5A5A5AUL;
+		CHECK(piece_load(n, 1, &g) == !k && room[PIECE_MOST / 4] == 0x5A5A5A5AUL);
+	}
+	g.n = 0; g.room = 8;
+	CHECK(!piece_load(n, 3, &g) || g.h.size <= 8);	/* nor past a small buffer */
+	g.room = PIECE_MOST;
+	/* one wrong byte: refused, never run */
+	CHECK(piece_load(n, 2, &g));
+	all[g.h.off] ^= 1;
+	CHECK(pwrite(n, all, sizeof all, 0) == sizeof all);
+	CHECK(piece_load(n, 2, &g));		/* still in the buffer, not read */
+	g.n = 0;
+	CHECK(!piece_load(n, 2, &g) && g.n == 0);
+	close(n);
+	close(f.pins); close(f.own);
+}
+
+static void friends(int wfd, int bfd, int rfd)
+{
+	CcWorld w;
+	CcState s;
+	CcPlace q[2];
+	RatFile f;
+	RatFacts r;
+	RatMemory m, z;
+	RatLine l;
+	CcBeing b;
+	int mem = temp(), i, n, k, seen = 0, local = 0, passed[3] = { 0, 0, 0 };
+
+	cc_world(wfd, &w);
+	/* each cockroach is Gulik; the first two show both favours */
+	cc_new(&s, &w, 77);
+	CHECK(cc_gulik(&s) == CCF_UNSEEN && cc_gulik(&s) == CCF_SPARKS && s.guliks == 2);
+	for (k = CCF_NONE; k < CCF_KINDS; k++)
+		for (i = 0; i < 20000; i++) {
+			s.favour = (uint8_t) k;
+			n = cc_meet(&s, bfd, &pl[w.home], 0);
+			if (n < 0 || !(n & CC_PASSED)) continue;
+			passed[k]++;
+			CHECK(cc_being(bfd, n & 0xFF, &b));
+			CHECK(!(b.flags & CCB_BLIND) &&
+			      !(b.flags & CCB_MACHINE) == (k == CCF_UNSEEN));
+		}
+	CHECK(passed[0] == 0 && passed[1] > 500 && passed[2] > 500);
+	while (s.guliks < 5) { cc_gulik(&s); CHECK(s.favour_left == (s.guliks == 5 ? CCF_ERIS : CCF_STEPS)); }
+	cc_gulik(&s);
+	q[0].out[0] = q[1].out[0] = 0;
+	for (i = 0; i < CCF_STEPS; i++) { CHECK(s.favour != CCF_NONE); cc_go(&s, q, 0); }
+	CHECK(s.favour == CCF_NONE);		/* and it wears off */
+
+	CHECK(sizeof(RatFile) == 8 && sizeof(RatFacts) == 16 && sizeof(RatLine) == 92 &&
+	      sizeof(RatMemory) == 16);
+	CHECK(rat_file(rfd, &f));
+	/* the same street, mostly the same rat; the whole city, all of them */
+	for (i = n = 0; i < 1000; i++) {
+		k = rat_here(&s, rfd, &f, &pl[w.home]);
+		if (i == 0) local = k;
+		n += k == local;
+	}
+	CHECK(n > 600 || n < 200);	/* the first one may have been a visitor */
+	for (i = 0; i < w.places; i++) seen |= 1 << rat_here(&s, rfd, &f, &pl[i]);
+	CHECK(seen == (1 << f.rats) - 1);
+
+	/* a rat never met knows nothing; one met remembers; its friends hear */
+	cc_new(&s, &w, 3);
+	rat_facts(rfd, &f, 0, &r);
+	CHECK(strcmp(r.name, "Arrano") == 0);
+	CHECK(rat_meet(&s, mem, 0, &r, &m) == RAT_NOBODY && m.met == 1);
+	CHECK(rat_says(&s, rfd, &f, &r, &m, &l) && strstr(l.text, "I am Arrano"));
+	CHECK(rat_says(&s, rfd, &f, &r, &m, &l) && l.again);
+	CHECK(rat_part(mem, 0, &m));
+	s.steps = 50;
+	CHECK(rat_meet(&s, mem, 0, &r, &m) == RAT_NOBODY && m.met == 2);
+	CHECK(rat_says(&s, rfd, &f, &r, &m, &l) && strstr(l.text, "You came back"));
+	rat_part(mem, 0, &m);
+	rat_facts(rfd, &f, 1, &r);		/* Beltz, a friend of Arrano */
+	CHECK(rat_meet(&s, mem, 1, &r, &z) == 0 && z.met == 1);
+	CHECK(rat_says(&s, rfd, &f, &r, &z, &l) && strstr(l.text, "Beltz"));
+	CHECK(rat_says(&s, rfd, &f, &r, &z, &l) && l.sent);
+	rat_part(mem, 1, &z);
+	CHECK(rat_meet(&s, mem, 1, &r, &z) == RAT_NOBODY);	/* told once */
+	/* every rat: all it has to say in ten meetings, each line once */
+	for (i = 0; i < f.rats; i++) {
+		int said = 0, gift = 0;
+		CHECK(rat_facts(rfd, &f, i, &r));
+		s.quest = 0;
+		for (k = 0; k < 10; k++) {
+			if (k == 8) s.quest = CCQ_APPLE;
+			rat_meet(&s, mem, i, &r, &m);
+			for (n = 0; rat_says(&s, rfd, &f, &r, &m, &l) && !l.again; n++) {
+				said++;
+				if (l.gift) { gift++; CHECK(l.gift <= 24 && cc_owns(&s, l.gift)); }
+			}
+			rat_part(mem, i, &m);
+		}
+		CHECK(gift == 1);
+		CHECK(m.told == ((uint32_t) 1 << (r.count - 1)) - 1);
+	}
+	close(mem);
+}
+
+static void calendar(void)
+{
+	static const struct { int year, yday; const char *text; } day[] = {
+		{ 2026, 356, "Boomtime, The Aftermath 65, 3192 YOLD" },
+		{ 2026, 0, "Sweetmorn, Chaos 1, 3192 YOLD" },
+		{ 2026, 364, "Setting Orange, The Aftermath 73, 3192 YOLD" },
+		{ 2024, 58, "Prickle-Prickle, Chaos 59, 3190 YOLD" },
+		{ 2024, 59, "St. Tib's Day, 3190 YOLD" },
+		{ 2024, 60, "Setting Orange, Chaos 60, 3190 YOLD" },
+		{ 2024, 365, "Setting Orange, The Aftermath 73, 3190 YOLD" },
+		{ 2100, 59, "Setting Orange, Chaos 60, 3266 YOLD" },
+	};
+	Discord d;
+	char text[DISCORD_TEXT];
+	int i, y;
+
+	for (i = 0; i < 8; i++) {
+		discord(day[i].year, day[i].yday, &d);
+		CHECK(discord_text(&d, text) == (int) strlen(day[i].text) &&
+		      strcmp(text, day[i].text) == 0);
+	}
+	for (y = 2023; y < 2025; y++)
+		for (i = 0; i < 365 + (y == 2024); i++) {
+			discord(y, i, &d);
+			CHECK(discord_text(&d, text) < DISCORD_TEXT && d.day <= 73 && d.season < 5);
+		}
+	CHECK(strcmp(discord_week(4), "Setting Orange") == 0 && SAY_DAY5 == SAY_DAY1 + 4);
+}
+
+int main(int argc, char **argv)
+{
+	int w, b, r, g, p;
+
+	if (argc != 6) return 2;
+	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
+	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
+	p = open(argv[5], O_RDONLY);
+	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
+	calendar(); world(w); state(w); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	printf("%d checks, %d failed\n", total, fails);
+	return fails != 0;
+}
