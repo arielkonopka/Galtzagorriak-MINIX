@@ -24,7 +24,8 @@
  * after a power cut.
  *
  * `finish` (RS.15, run by /etc/rc after `pkg bind` binds the new
- * base programs): when /etc/gz-tree has this system's epoch, removes the
+ * base programs): when /etc/gz-tree has this system's epoch, runs the base
+ * package's postinst (#699), installs the app packages again, then removes the
  * staged trees /.gzupdate/<epoch>/ and /usr/.gzupdate/<epoch>/ (gztree
  * left only copies identical to the files in place); the old files in
  * /.gzupdate/<old>/ stay for one rollback.  Run again it finds nothing.
@@ -212,6 +213,8 @@ static gz_u32 stage_secs;		/* its size in sectors */
 #define CUR	USRDIR "/cur.update"	/* the running system's file */
 #define PREV	USRDIR "/prev.update"	/* the rollback copy (RS.16) */
 #define PKGTAR	USRDIR "/pkg.tar"	/* one package of the file, pkgs() */
+#define POSTINST USRDIR "/postinst"	/* the base package's, base_postinst() */
+#define AGAIN	3			/* pkgs(): run it again at the next start */
 #define TRIAL	USRDIR "/trial"		/* from apply until commit */
 #define PEND_MAGIC "GZPEND1"		/* 8 bytes with the 0 */
 
@@ -615,49 +618,56 @@ static int ids_field(const char *l)
 	    || strcmp(l, "Ble") == 0 || strcmp(l, "Gui") == 0;
 }
 
-/* The Package: and Version: of the CONTROL/control member of the package
- * archive at section s (a ustar file), into name and ver; 0 or -1. */
-static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver,
-		     char *ids)
+/* Find member want of the package archive at section s (a ustar file):
+ * its place and size go into ctl_off and ctl_len; 0 or -1. */
+static int pkg_member(int fd, const struct gzu_sect *s, const char *want)
 {
 	gz_u8 hd[GZU_SECTOR];
-	char *l, *e, *v;
 	gz_u32 off = s->off, end = s->off + s->len;
-	unsigned long size;
-	unsigned n;
 
-	name[0] = ver[0] = ids[0] = 0;
 	while (off + GZU_SECTOR <= end) {
 		if (rd(&fd, off, hd, GZU_SECTOR) != GZU_SECTOR || hd[0] == 0)
 			return -1;
 		off += GZU_SECTOR;
-		size = oct(hd + 124, 11);
-		if (strncmp((char *) hd, "CONTROL/control", 16) == 0) {
-			n = size < BUFSZ - 1 ? (unsigned) size : BUFSZ - 1;
-			ctl_off = off;
-			ctl_len = n;
-			if (rd(&fd, off, buf, n) != (long) n) return -1;
-			buf[n] = 0;
-			for (l = (char *) buf; *l; l = e + 1) {
-				e = strchr(l, '\n');
-				if (e) *e = 0;
-				if ((v = strchr(l, ':')) != NULL) {
-					*v++ = 0;
-					while (*v == ' ') v++;
-					if (strcmp(l, "Package") == 0)
-						strncat(name, v, 31);
-					else if (strcmp(l, "Version") == 0)
-						strncat(ver, v, 31);
-					else if (ids_field(l))
-						strncat(ids, v, 11);
-				}
-				if (!e) break;
-			}
-			return name[0] ? 0 : -1;
-		}
-		off += (gz_u32) ((size + GZU_SECTOR - 1) / GZU_SECTOR * GZU_SECTOR);
+		ctl_off = off;
+		ctl_len = (gz_u32) oct(hd + 124, 11);
+		if (ctl_len > end - off) return -1;
+		if (strncmp((char *) hd, want, 100) == 0) return 0;
+		off += (ctl_len + GZU_SECTOR - 1) / GZU_SECTOR * GZU_SECTOR;
 	}
 	return -1;
+}
+
+/* The Package: and Version: of the CONTROL/control member of the package
+ * archive at section s, into name and ver; 0 or -1. */
+static int pkg_ident(int fd, const struct gzu_sect *s, char *name, char *ver,
+		     char *ids)
+{
+	char *l, *e, *v;
+	unsigned n;
+
+	name[0] = ver[0] = ids[0] = 0;
+	if (pkg_member(fd, s, "CONTROL/control") < 0) return -1;
+	if (ctl_len > BUFSZ - 1) ctl_len = BUFSZ - 1;
+	n = (unsigned) ctl_len;
+	if (rd(&fd, ctl_off, buf, n) != (long) n) return -1;
+	buf[n] = 0;
+	for (l = (char *) buf; *l; l = e + 1) {
+		e = strchr(l, '\n');
+		if (e) *e = 0;
+		if ((v = strchr(l, ':')) != NULL) {
+			*v++ = 0;
+			while (*v == ' ') v++;
+			if (strcmp(l, "Package") == 0)
+				strncat(name, v, 31);
+			else if (strcmp(l, "Version") == 0)
+				strncat(ver, v, 31);
+			else if (ids_field(l))
+				strncat(ids, v, 11);
+		}
+		if (!e) break;
+	}
+	return name[0] ? 0 : -1;
 }
 
 /* Is name installed at version ver (its .control in pkg's database)? */
@@ -714,6 +724,59 @@ static int in_list(const char *list, const char *name)
 	}
 	fclose(f);
 	return found;
+}
+
+/* Run a program and wait for it: its exit status (128 + the signal), or
+ * -1 when it could not start, which is said here (#701: at start-up the
+ * reason was memory, and nothing told). */
+static int spawn(const char *prg, const char *a1, const char *a2)
+{
+	pid_t pid;
+	int st;
+
+	if ((pid = fork()) == 0) {
+		execl(prg, prg, a1, a2, (char *) NULL);
+		_exit(errno == ENOMEM ? 126 : 127);
+	}
+	if (pid < 0 || waitpid(pid, &st, 0) != pid) {
+		fprintf(stderr, "gzupdate: %s: %s\n", prg, strerror(errno));
+		return -1;
+	}
+	if (!WIFEXITED(st)) return 128 + WTERMSIG(st);
+	st = WEXITSTATUS(st);
+	if (st == 126 || st == 127) {
+		fprintf(stderr, "gzupdate: %s: %s\n", prg,
+			strerror(st == 126 ? ENOMEM : ENOENT));
+		return -1;
+	}
+	return st;
+}
+
+/* The base package's postinst (#699): it brings what an update does not
+ * replace (/etc/rc, /etc/apps, /dev) up to date.  Every block of it looks
+ * before it changes anything, so it runs at every update.  0, or -1 when
+ * it did not run: finish() then keeps the staged trees and the next start
+ * tries again. */
+static int base_postinst(int fd, const struct gzu_sect *s)
+{
+	int out, r;
+
+	if (pkg_member(fd, s, "CONTROL/postinst") < 0) return 0;
+	if ((out = open(POSTINST, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0) {
+		(void) fail("cannot write", POSTINST);
+		return -1;
+	}
+	r = copy_out(fd, ctl_off, ctl_len, out, NULL);
+	close(out);
+	if (r < 0) {
+		(void) fail("cannot write", POSTINST);
+		unlink(POSTINST);
+		return -1;
+	}
+	if ((r = spawn("/bin/sh", POSTINST, NULL)) > 0)
+		printf("gzupdate: the base postinst ended with %d\n", r);
+	unlink(POSTINST);
+	return r < 0 ? -1 : 0;
 }
 
 /* The installed packages built for other libc / libfuri ids than this
@@ -777,8 +840,7 @@ static int pkgs(const char *file, const char *list)
 	struct gzu_running run;
 	const char *why;
 	off_t size;
-	int fd, out, st, bad = 0;
-	pid_t pid;
+	int fd, out, bad = 0;
 
 	if (access(file, F_OK) != 0) return 0;
 	if (!buf && !(buf = malloc(BUFSZ))) return 2;
@@ -796,6 +858,11 @@ static int pkgs(const char *file, const char *list)
 		return 1;
 	}
 	for (i = 0; i < info.nsect; i++) {
+		if (!list && info.sect[i].type == GZU_ROOT
+		    && base_postinst(fd, &info.sect[i]) < 0) {
+			close(fd);
+			return AGAIN;
+		}
 		/* The root section is the base package: its control file
 		 * becomes the database's, so `pkg list` shows the version
 		 * that runs (its files were placed by finish). */
@@ -824,13 +891,7 @@ static int pkgs(const char *file, const char *list)
 		}
 		close(out);
 		printf("gzupdate: %s %s\n", name, ver);
-		if ((pid = fork()) == 0) {
-			execl("/bin/pkg", "pkg", "install", PKGTAR, (char *) 0);
-			_exit(127);
-		}
-		st = 1;
-		if (pid > 0) (void) waitpid(pid, &st, 0);
-		if (st != 0) {
+		if (spawn("/bin/pkg", "install", PKGTAR) != 0) {
 			say("a package failed to install");
 			bad = 1;
 		}
@@ -843,17 +904,37 @@ static int pkgs(const char *file, const char *list)
 
 static int rm_r(const char *dir)
 {
-	pid_t pid;
-	int st = -1;
-
 	if (access(dir, F_OK) != 0) return 0;
-	if ((pid = fork()) == 0) {
-		execl("/bin/rm", "rm", "-rf", dir, (char *) NULL);
-		_exit(127);
+	return spawn("/bin/rm", "-rf", dir) == 0 ? 0
+					       : fail("cannot remove", dir);
+}
+
+/* Every staged tree of another epoch goes: the ones of old updates and of
+ * a rolled-back one (#627).  Lowest epoch first, the directory closed
+ * before rm runs; one that stays does not keep the others (#701). */
+static void sweep(const char *dir)
+{
+	char p[48];
+	struct dirent *e;
+	DIR *d;
+	long n, next, last = -1;
+
+	for (;;) {
+		next = -1;
+		if (!(d = opendir(dir))) return;
+		while ((e = readdir(d)) != NULL) {
+			if (e->d_name[0] < '0' || e->d_name[0] > '9') continue;
+			n = atol(e->d_name);
+			if (n != (long) GZ_EPOCH && n > last
+			    && (next < 0 || n < next))
+				next = n;
+		}
+		closedir(d);
+		if (next < 0) return;
+		sprintf(p, "%s/%ld", dir, next);
+		(void) rm_r(p);
+		last = next;
 	}
-	if (pid < 0 || waitpid(pid, &st, 0) != pid || st != 0)
-		return fail("cannot remove", dir);
-	return 0;
 }
 
 static int finish(void)
@@ -869,43 +950,28 @@ static int finish(void)
 	if (n <= 0 || atol((ep[n] = 0, ep)) != GZ_EPOCH) return 0;
 	sprintf(path1, TOPDIR "/%ld", (long) GZ_EPOCH);
 	sprintf(path2, USRDIR "/%ld", (long) GZ_EPOCH);
-	if (access(path1, F_OK) != 0 && access(path2, F_OK) != 0) return 0;
+	if (access(path1, F_OK) != 0 && access(path2, F_OK) != 0) {
+		/* Nothing to finish.  Old trees commit could not remove (no
+		 * memory, #701) go now, unless an update is on its way. */
+		if (access(TRIAL, F_OK) != 0) {
+			sweep(TOPDIR);
+			sweep(USRDIR);
+		}
+		return 0;
+	}
 	printf("gzupdate: finishing the update to epoch %ld\n",
 	       (long) GZ_EPOCH);
 	led("rainbow\n");	/* until rc ends the boot screen's light */
-	(void) pkgs(CUR, NULL);		/* before the trees go: a cut runs it again */
+	/* before the trees go: a cut runs it again */
+	if (pkgs(CUR, NULL) == AGAIN) {
+		printf("gzupdate: the next start finishes the update\n");
+		return 1;
+	}
 	sprintf(path1, TOPDIR "/%ld", (long) GZ_EPOCH);	/* again: pkgs()   */
 	sprintf(path2, USRDIR "/%ld", (long) GZ_EPOCH);	/* uses the buffers */
 	if ((r = rm_r(path1)) != 0 || (r = rm_r(path2)) != 0) return r;
 	sync();
 	return 0;
-}
-
-/* Every staged tree of another epoch goes: the ones of old updates and of
- * a rolled-back one (#627).  One at a time, the directory closed before
- * rm runs. */
-static void sweep(const char *dir)
-{
-	char p[48];
-	struct dirent *e;
-	DIR *d;
-	int i, found;
-
-	for (i = 0; i < 16; i++) {
-		found = 0;
-		if (!(d = opendir(dir))) return;
-		while ((e = readdir(d)) != NULL) {
-			if (e->d_name[0] < '0' || e->d_name[0] > '9'
-			    || atol(e->d_name) == (long) GZ_EPOCH
-			    || strlen(dir) + strlen(e->d_name) > sizeof p - 2)
-				continue;
-			sprintf(p, "%s/%s", dir, e->d_name);
-			found = 1;
-			break;
-		}
-		closedir(d);
-		if (!found || rm_r(p) != 0) return;
-	}
 }
 
 static int commit(void)
