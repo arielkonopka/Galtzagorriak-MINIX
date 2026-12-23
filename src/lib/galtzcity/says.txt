@@ -51,3 +51,9 @@ SIREN_AGAIN  Only bronze, and a sword.|She will not speak again.
 CURED        I am Gulik. We eat poison.|There. The venom is gone.
 WARD         A tooth on a string. While|you wear it, venom will|hurt but not kill.
 VENOM        The venom was faster. A rat|found you just in time.
+# The Klobuk of the Warmian tales: a wet hen that steals for whoever warms it.
+KLOBUK_COLD  A black hen, soaked through.|You have no 3 magic to|warm it.
+KLOBUK_WET   A black hen, soaked through.|You warm it with 3 magic.|It is a Klobuk. It is yours.
+KLOBUK_BUSY  The Klobuk preens itself.|It goes out again later.
+KLOBUK_GIVES The Klobuk is back with a sack|of sparks. Do not ask|whose they were.
+KLOBUK_GIFT  The Klobuk drags in something|big. Somebody will miss it.

@@ -214,7 +214,7 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 static void pieces(int wfd, int bfd, int real, int pins)
 {
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
-		GUST, RADIO, SIREN };
+		GUST, RADIO, SIREN, KLOBUK = SIREN + 2 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -326,7 +326,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 3);
+	CHECK(n == 6);
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -335,6 +335,17 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(!s.venom && e.say == SAY_SIREN_AGAIN);
 	s.venom = 1; here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
 	CHECK(!s.venom && e.say == SAY_SIREN_HEALS);
+	/* the Klobuk: warmed for 3 magic, then it brings things in its own time */
+	cc_new(&s, &w, 9); s.mp = 2;
+	here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_COLD);
+	s.mp = 5; here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_WET);
+	here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_BUSY);
+	for (i = 0; i < 11; i++) {
+		s.steps += 23; s.hp = 3; s.mp = 0;
+		e.what = 0;
+		here(&f, &e, AT(KLOBUK), PE_ENTER, 0);
+		CHECK(s.mp == s.mpmax && s.hp == 8 && !(e.what & PW_GIFT) == (i % 5 != 0));
+	}
 	/* venom kills without a rat's charm; with one it wears off */
 	for (n = 0; n < 2; n++) {
 		cc_new(&s, &w, 9); s.venom = 1;

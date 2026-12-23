@@ -46,6 +46,8 @@ void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
 void loti_status(void);			/* the bottom line: life, magic */
+int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
+void loti_given(int n);			/* tell of a gift */
 void loti_tile(int n, int x, int y);
 void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 

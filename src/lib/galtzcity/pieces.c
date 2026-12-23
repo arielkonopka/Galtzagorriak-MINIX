@@ -10,7 +10,7 @@
 #define PIECE_NAMES
 enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
-	GUST, RADIO, SIREN };
+	GUST, RADIO, SIREN, KLOBUK };
 #endif
 
 #ifndef PIECE_FN
@@ -138,6 +138,22 @@ int PIECE_FN(PieceEnv *e)
 			e->say = SAY_SIREN_HEALS;
 		} else e->say = SAY_SIREN_AGAIN;
 		own[0] = 1;
+		return 0;
+	case KLOBUK:			/* warm it once, and it steals for Loti */
+		n = own[0] | own[1] << 8;	/* the steps when it last gave */
+		if (own[3] != 'K') {		/* own[2]: times it gave */
+			if (s->mp < 3) { e->say = SAY_KLOBUK_COLD; return 0; }
+			s->mp -= 3;
+			own[2] = 0; own[3] = 'K';
+			e->say = SAY_KLOBUK_WET;
+		} else {
+			if ((uint16_t) (s->steps - n) < 23) { e->say = SAY_KLOBUK_BUSY; return 0; }
+			UP(s->hp, s->hpmax, 5);
+			s->mp = s->mpmax;
+			if (own[2]++ % 5 == 0) { e->what |= PW_GIFT; e->say = SAY_KLOBUK_GIFT; }
+			else e->say = SAY_KLOBUK_GIVES;
+		}
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8);
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

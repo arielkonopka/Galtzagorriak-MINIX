@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-23) **Galtzagorriak: the Klobuk.** The wet black hen of the Warmian tales sits in the Saxon Garden; whoever warms it gets magic, life and now and then a skill, all of it stolen. Saved games go on. Package `loti` 1.1.
 - (the user's request 2026-12-23) **Galtzagorriak: Loti the imp wanders through Warsaw.** A game in its own package (`pkg install /lib/pkg/loti_1.0.tar`): real streets from OpenStreetMap, dice fights, rats that remember you, cats with tempers, two sirens of whom only one is kind, skills to find, a golden apple. Five small programs take turns in memory and everything else is read from the card. Not yet tried on a Flipper. The dropped `berry` package is no longer in the `.update` file, which holds 16 parts at most.
 - (the user's request 2026-12-23) **The engine of Galtzagorriak, the city game (no app yet).** Loti the imp crosses the centre of Warsaw, made from OpenStreetMap data: 2151 places in a 50 KB file. World, saves, rats' memories and the game's logic live on the card; the logic is a registry of small functions pinned to places and to Loti and read one at a time into one buffer of at most 4 KB + 2 %. Host tests in `flipper/tests/galtzcity`.
 - (the user's request 2026-12-23) **Espaziontzia has a one-page legend.** The story and a key to the symbols with enlarged icons, drawn by the game's own code: `docs/manual/espaziontzia-legend.md`, linked from games.md. Documentation only.

@@ -97,7 +97,7 @@ static void home(int tale)
 static void arrive(int dir)
 {
 	PieceEnv e;
-	int marks, falls = 0;
+	int marks, n, falls = 0;
 
 	for (;;) {
 		look();
@@ -113,6 +113,11 @@ static void arrive(int dir)
 		}
 		piece_place(&L.f, &piece, &e, L.s.place);
 		if (e.say) say(e.say, -1);
+		if (e.what & PW_GIFT && (n = loti_fresh(1, CC_SKILLS)) != 0) {
+			cc_give(&L.s, n);
+			loti_given(n);
+			draw(-1);
+		}
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}

@@ -169,6 +169,28 @@ void loti_status(void)
 	}
 }
 
+/* Only the heads are read: no buffer for code. */
+int loti_fresh(int lo, int hi)
+{
+	Piece piece;
+	int n, k = 0, got = 0;
+
+	for (n = lo; n <= hi; n++)
+		if (!cc_owns(&L.s, n) && piece_head(L.f.reg, n, &piece) &&
+		    cc_roll(&L.s, ++k) == 1) got = n;
+	return got;
+}
+
+void loti_given(int n)
+{
+	Piece piece;
+	char text[64];
+
+	if (!piece_head(L.f.reg, n, &piece)) return;
+	sprintf(text, "%s|OK in the street opens|your things.", piece.h.name);
+	loti_popup("A gift", text);
+}
+
 static int pic(int fd, int n, unsigned char *b, int size)
 {
 	return lseek(fd, (off_t) ((long) n * size), SEEK_SET) >= 0 &&
