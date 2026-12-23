@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
+ *
+ * The game is five small programs, one in memory at a time: a scene plays,
+ * writes the state to the card and becomes the next one (exec).  They talk
+ * through files only.
+ */
+#ifndef LOTI_H
+#define LOTI_H
+
+#include "gui.h"
+#include "citycore.h"
+#include "piece.h"
+
+/* The files a scene wants open. */
+#define LF_BEINGS	0x01
+#define LF_ART		0x02		/* tiles and sprites */
+#define LF_PIECES	0x04		/* registry, pins, what pins remember */
+#define LF_GRAPH	0x08
+#define LF_RATS		0x10		/* and what rats remember */
+
+typedef struct {
+	CcWorld w;
+	CcState s;
+	CcPlace p;			/* loti_place */
+	struct gui_in in;
+	int world, says, beings, tiles, sprites, graph, rats, ratmem;
+	PieceFiles f;
+} Loti;
+extern Loti L;
+
+#define loti_home(name)	"/home/flipper/.loti/" name
+#define loti_data(name)	"/usr/share/loti/" name
+
+/* The screen, the buttons, the files and the state.  Returns 1 for a saved
+ * game, 0 for a new one; does not return when a file is missing. */
+int loti_start(int files);
+void loti_place(void);			/* read the place Loti is in */
+void loti_scene(int scene);		/* save and become that scene */
+void loti_quit(void);			/* save and end */
+int loti_key(int clicks, int rep);	/* the next key; closes nothing */
+
+#define LOTI_TEXT	96
+void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
+/* Up to three lines, parted by '|', from y down; a title may stand above. */
+void loti_lines(int y, const char *text);
+void loti_popup(const char *title, const char *text);	/* until OK or Back */
+void loti_status(void);			/* the bottom line: life, magic */
+int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
+void loti_given(int n);			/* tell of a gift */
+void loti_tile(int n, int x, int y);
+void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
+
+#define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
+#endif
