@@ -273,7 +273,7 @@ hills, flight, wind, craters, driving, and the computer's best shot hitting on 1
 **Espaziontzia** (Basque for "the spaceship") is an isometric wireframe adventure in the `Games/` folder.
 After a failure the ship's AI restarted and put its **safety protocols** on: bulkheads sealed, power
 cut, lockers locked. You are the ship's **robot**, with a mind of your own, and you know what is at
-stake: first of all, repair the drive, or it **blows up in two hours**. Find the three parts (the **coil**, the
+stake: first of all, repair the drive, or it **blows up in a week**. Find the three parts (the **coil**, the
 **fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
 ship: nine rooms, joined differently, with the things hidden in other places.
 
@@ -284,12 +284,12 @@ ship: nine rooms, joined differently, with the things hidden in other places.
 | Back | the menu: resume, map, new ship, leave |
 
 The **clock is real** and keeps running while the game is closed or the Flipper is in your pocket, so
-a train ride fits well: play, put it away, come back. The game is kept on the card
+you can play on one train ride, put it away and go on days later. The game is kept on the card
 (`/home/flipper/.espaziontzia`), written when something happens, not at every step.
 
 **Drones.** The protocols keep drones in some rooms. A drone flies to and fro along one row, one tile
 for each of your steps or waits: watch it, wait, and cross behind it. A touch destroys you; the ship
-builds a new robot in the cabin (5 minutes lost), three bodies in all.
+builds a new robot in the cabin (7 hours lost), three bodies in all.
 
 **Second act.** With the drive running the clock stops. Now talk the ship's AI, at its **console**, into
 flying on without the protocols. It asks three questions; each needs the right answer **and** the log
@@ -300,7 +300,7 @@ How a ship is put together:
 - Furniture (crates, bunks, shelves) may hold things: face it and press **OK**.
 - A crossed door is a locked **bulkhead**: it needs the **key card**.
 - The **locker** wants three digits. A **note** somewhere has them (**Up/Down** the digit,
-  **Left/Right** the next one, **OK** tries). A wrong code costs **2 minutes**.
+  **Left/Right** the next one, **OK** tries). A wrong code costs **3 hours**.
 - A door with a bar and two dots has **no power**: find the **fuse** and the **fuse box**.
 - Beyond it the rooms are **dark**; you need the **lamp**.
 - At the **drive**, with all three parts, a last **tuning**: nine lamps, each press toggles one and its

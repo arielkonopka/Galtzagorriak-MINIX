@@ -1,11 +1,11 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * espaziontzicore - Espaziontzia ("the spaceship"): the drive of your ship is dead
- * and will blow up in two hours; find the parts and repair it
+ * and will blow up in a week; find the parts and repair it
  * (Galtzagorriak MINIX).  Pure code: no I/O, no malloc, no globals.
  *
  * The ship is 3 x 3 rooms of 6 x 6 tiles.  Its layout comes entirely from
  * a seed (mx_init), so a saved game is only the small MxSave.  The clock is
- * the caller's; the core only counts the seconds lost to mistakes.
+ * the caller's; the core only counts the minutes lost to mistakes.
  *
  * The chain, the same in every ship but in other rooms: a key card opens
  * the first bulkhead, a note holds the locker's code, a fuse gives power to
@@ -29,9 +29,9 @@
 #define MX_W		6		/* tiles of a room, each way */
 #define MX_FURN		3		/* pieces of furniture a room, at most */
 #define MX_DOOR		3		/* the tile of a side where its door is */
-#define MX_SECONDS	7200
-#define MX_PENALTY	120		/* a wrong code costs this */
-#define MX_REBUILD	300		/* a new robot costs this */
+#define MX_SECONDS	604800L		/* a week */
+#define MX_PENALTY	180		/* minutes a wrong code costs */
+#define MX_REBUILD	420		/* minutes a new robot costs */
 #define MX_BODIES	3
 #define MX_LANE		2		/* the drones' row or column */
 #define MX_QUESTIONS	3
@@ -101,10 +101,10 @@ typedef struct {
 	uint32_t searched;		/* bit room * MX_FURN + i */
 	uint16_t seen;			/* bit r: been in room r */
 	uint16_t tune;			/* the tuning board, 9 lamps */
-	uint16_t lost;			/* seconds lost to mistakes */
+	uint16_t lost;			/* minutes lost to mistakes */
 	uint16_t items;
 	uint16_t turns;			/* moves and waits: the drones' clock */
-	uint16_t spare;			/* seconds left when the drive was
+	uint16_t spare;			/* minutes left when the drive was
 					 * repaired (the caller's) */
 	uint8_t room, x, y, face;
 	uint8_t flags, hits, talk;	/* talk: questions answered */
