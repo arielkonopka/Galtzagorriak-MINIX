@@ -2177,7 +2177,7 @@ static int spi_r(int fd, const unsigned char *op, int nop, unsigned char *buf,
 
 static void spi_tests(void)
 {
-	static unsigned char big[4096];
+	static unsigned char big[SPI_RDMAX + 16];
 	static const unsigned char bad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
 		0x06, 0x04, 0x02, 0x12, 0x20, 0x21, 0x52, 0xD8, 0xDC, 0xB7 };
 	unsigned char op[8], r[16];

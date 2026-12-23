@@ -490,10 +490,12 @@ void hal_tone(unsigned hz, unsigned vol) { (void) hz; (void) vol; }
 void hal_vibro(int on) { (void) on; }
 /* GPIO: remembered levels only, so programs can be tried in QEMU. */
 static unsigned char gpio_level[HAL_GPIO_PINS];
+static void fc_cs(int on);
 int hal_gpio(unsigned pin, unsigned op)
 {
 	if (pin >= HAL_GPIO_PINS || op > HAL_GPIO_OFF) return -1;
 	if (op <= HAL_GPIO_HIGH) gpio_level[pin] = op;
+	if (pin == 2) fc_cs(op == HAL_GPIO_LOW);	/* the fake chip's CS */
 	return 0;
 }
 /* R6.4: no EXTI on the QEMU board: watched pins are sampled. */
@@ -515,19 +517,19 @@ int hal_gpio_read(unsigned pin)
  * (3 / 20 / 100) and everything but the status read is ignored meanwhile,
  * 3- and 4-byte addressing (B7 / E9, or the 4-byte opcodes 13 12 21 DC).
  * The chip is a state machine fed one byte at a time; the data stays in
- * .bss of the QEMU image only: the chip is sparse, 4 KB sectors that were
- * written have a slot (16 of them, 64 KB), all others read 0xFF; a program
- * into a 17th sector is dropped. At power on
+ * .bss of the QEMU image only: the chip is sparse, 256 B pages that were
+ * written have a slot (8 of them: this RAM is taken from the programs), all
+ * others read 0xFF; a program into a 9th page is dropped. At power on
  * it holds "lo" at 0x100 and "hi" at 0x01000100, so the addressing can
  * be checked through /dev/spi alone. */
 #define FC_SIZE		0x2000000u	/* 32 MB */
 #define FC_PAGE		256u
-#define FC_SLOTS	16
+#define FC_SLOTS	8
 #define FC_NONE		0xFFFFFFFFu
-static uint8_t fc_mem[FC_SLOTS][4096];
-static uint32_t fc_sec[FC_SLOTS];	/* sector number held, or FC_NONE */
+static uint8_t fc_mem[FC_SLOTS][FC_PAGE];
+static uint32_t fc_pg[FC_SLOTS];	/* page number held, or FC_NONE */
 static struct {
-	uint8_t init, open, cs, wel, a4, cmd, alen, busy_kind;
+	uint8_t init, cs, wel, a4, cmd, alen, busy_kind;
 	uint32_t n, addr, busy;
 } fc;
 
@@ -538,7 +540,7 @@ static void fc_start(void)
 	unsigned i;
 
 	if (fc.init) return;
-	for (i = 0; i < FC_SLOTS; i++) fc_sec[i] = FC_NONE;
+	for (i = 0; i < FC_SLOTS; i++) fc_pg[i] = FC_NONE;
 	fc.init = 1;
 	fc_preload();
 }
@@ -558,22 +560,22 @@ static uint8_t *fc_ptr(uint32_t a, int make)	/* NULL: reads 0xFF */
 	unsigned i, free_ = FC_SLOTS, k;
 
 	for (i = 0; i < FC_SLOTS; i++) {
-		if (fc_sec[i] == a >> 12) return &fc_mem[i][a & 4095];
-		if (fc_sec[i] == FC_NONE && free_ == FC_SLOTS) free_ = i;
+		if (fc_pg[i] == a / FC_PAGE) return &fc_mem[i][a % FC_PAGE];
+		if (fc_pg[i] == FC_NONE && free_ == FC_SLOTS) free_ = i;
 	}
 	if (!make || free_ == FC_SLOTS) return NULL;
-	fc_sec[free_] = a >> 12;
-	for (k = 0; k < 4096; k++) fc_mem[free_][k] = 0xFF;
-	return &fc_mem[free_][a & 4095];
+	fc_pg[free_] = a / FC_PAGE;
+	for (k = 0; k < FC_PAGE; k++) fc_mem[free_][k] = 0xFF;
+	return &fc_mem[free_][a % FC_PAGE];
 }
 
-static void fc_erase(uint32_t a, uint32_t sz)	/* sz: a multiple of 4 KB */
+static void fc_erase(uint32_t a, uint32_t sz)	/* sz: a multiple of a page */
 {
 	unsigned i;
 
 	for (i = 0; i < FC_SLOTS; i++)
-		if (fc_sec[i] != FC_NONE && fc_sec[i] >= a >> 12
-		    && fc_sec[i] < (a + sz) >> 12) fc_sec[i] = FC_NONE;
+		if (fc_pg[i] != FC_NONE && fc_pg[i] >= a / FC_PAGE
+		    && fc_pg[i] < (a + sz) / FC_PAGE) fc_pg[i] = FC_NONE;
 }
 
 /* Address bytes the opcode takes (0: none; 3 or 4), data/dummy follows. */
@@ -685,38 +687,29 @@ static void fc_end(void)			/* CS went high */
 	fc.n = 0;
 }
 
-void hal_spi_open(unsigned mode)
+static void fc_cs(int on)
 {
-	(void) mode;
-	fc_start();
-	fc.open = 1;
-	fc.cs = 0;
-	fc.n = 0;
+	if (on == fc.cs) return;
+	if (on) {
+		fc_start();
+		fc.n = 0;
+	} else
+		fc_end();
+	fc.cs = (uint8_t) on;
 }
-void hal_spi_close(void)
-{
-	if (fc.cs) fc_end();
-	fc.cs = 0;
-	fc.open = 0;
-}
-void hal_spi_cs(int on)
-{
-	if (on && !fc.cs) fc.n = 0;
-	if (!on && fc.cs) fc_end();
-	fc.cs = on != 0;
-}
-void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned mode,
-						unsigned khz, int lsb)
+
+void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned khz)
 {
 	unsigned i;
 	uint8_t o;
 
-	(void) mode; (void) khz; (void) lsb;
+	(void) khz;
 	for (i = 0; i < n; i++) {
 		o = fc.cs ? fc_byte(tx != NULL ? tx[i] : 0) : 0;
 		if (rx != NULL) rx[i] = o;
 	}
 }
+
 /* QEMU has no RNG: a xorshift seeded from the tick count.  Not random. */
 int hal_random(uint32_t *w)
 {
