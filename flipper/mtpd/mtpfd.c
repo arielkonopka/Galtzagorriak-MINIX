@@ -38,9 +38,6 @@ static unsigned left;		/* bytes of the current OUT frame */
  * word of its header (the core always writes a container's 12 byte header
  * first, in one call), and the frame that completes it carries F_END. */
 static unsigned long cont_left;
-/* A write failed because the host has gone (the kernel's EIO, #593): the
- * hangup frame has been read here, and tr_read() says so from now on. */
-static int gone;
 
 void tr_fd(int in, int out)
 {
@@ -48,7 +45,6 @@ void tr_fd(int in, int out)
 	out_fd = out;
 	left = 0;
 	cont_left = 0;
-	gone = 0;
 }
 
 static int rd_all(void *buf, unsigned n)
@@ -66,13 +62,15 @@ static int rd_all(void *buf, unsigned n)
 	return 1;
 }
 
-/* Read up to the hangup, so that the next mtpd does not find it. */
+/* A write failed because the host has gone (the kernel's EIO, #593): read
+ * up to the hangup, so that the next mtpd does not find it, and nothing
+ * after it: tr_read() fails from now on. */
 static void to_hangup(void)
 {
 	char junk[32];
 
 	while (tr_read(junk, sizeof(junk)) > 0) ;
-	gone = 1;
+	in_fd = -1;
 }
 
 static int wr_all(const void *buf, unsigned n)
@@ -84,7 +82,7 @@ static int wr_all(const void *buf, unsigned n)
 		r = write(out_fd, p, n);
 		if (r < 0 && errno == EINTR) continue;
 		if (r <= 0) {
-			if (r < 0 && errno == EIO && !gone) to_hangup();
+			if (r < 0 && errno == EIO && in_fd >= 0) to_hangup();
 			return TR_ERR;
 		}
 		p += r;
@@ -100,7 +98,6 @@ int tr_read(void *buf, unsigned n)
 	int r;
 
 	if (n == 0) return TR_ERR;
-	if (gone) return TR_EOF;
 	if (left == 0) {
 		if ((r = rd_all(h, 2)) != 1) return r;
 		f = h[0] | h[1] << 8;
