@@ -17,7 +17,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
-     run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
+     run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
 run-libfuri:
@@ -346,3 +346,7 @@ clean:
 	rm -rf $(B)
 
 .PHONY: all clean run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-ir
+
+# Galtzagorriak: the world of Warsaw, the dice, the fights, the gifts.
+run-galtzcity:
+	$(MAKE) -C $(MROOT)/flipper/tests/galtzcity test
