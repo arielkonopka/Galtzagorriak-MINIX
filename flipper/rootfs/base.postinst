@@ -314,7 +314,7 @@ then
 	chgrp nfc /dev/nfc 2>/dev/null
 	chmod 660 /dev/nfc 2>/dev/null
 fi
-# Cards made before /dev/spi (the SPI master on the header) lack it.
+# Cards made before /dev/spi (reading SPI flash chips on the header) lack it.
 if test ! -r /dev/spi
 then
 	mknod /dev/spi c 6 24 || echo "base: could not make /dev/spi"

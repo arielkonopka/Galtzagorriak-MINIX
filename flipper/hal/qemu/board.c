@@ -517,7 +517,9 @@ int hal_gpio_read(unsigned pin)
  * The chip is a state machine fed one byte at a time; the data stays in
  * .bss of the QEMU image only: the chip is sparse, 4 KB sectors that were
  * written have a slot (16 of them, 64 KB), all others read 0xFF; a program
- * into a 17th sector is dropped.  hal_spi_fake() peeks at it for tests. */
+ * into a 17th sector is dropped. At power on
+ * it holds "lo" at 0x100 and "hi" at 0x01000100, so the addressing can
+ * be checked through /dev/spi alone. */
 #define FC_SIZE		0x2000000u	/* 32 MB */
 #define FC_PAGE		256u
 #define FC_SLOTS	16
@@ -529,6 +531,8 @@ static struct {
 	uint32_t n, addr, busy;
 } fc;
 
+static void fc_preload(void);
+
 static void fc_start(void)
 {
 	unsigned i;
@@ -536,6 +540,17 @@ static void fc_start(void)
 	if (fc.init) return;
 	for (i = 0; i < FC_SLOTS; i++) fc_sec[i] = FC_NONE;
 	fc.init = 1;
+	fc_preload();
+}
+
+static uint8_t *fc_ptr(uint32_t a, int make);
+
+static void fc_preload(void)
+{
+	uint8_t *p;
+
+	if ((p = fc_ptr(0x100, 1)) != NULL) { p[0] = 'l'; p[1] = 'o'; }
+	if ((p = fc_ptr(0x01000100, 1)) != NULL) { p[0] = 'h'; p[1] = 'i'; }
 }
 
 static uint8_t *fc_ptr(uint32_t a, int make)	/* NULL: reads 0xFF */
@@ -567,6 +582,8 @@ static unsigned fc_alen(uint8_t c)
 	switch (c) {
 	case 0x03: case 0x0B: case 0x02: case 0x20: case 0x52: case 0xD8:
 		return fc.a4 ? 4 : 3;
+	case 0x5A:
+		return 3;			/* SFDP: always three */
 	case 0x13: case 0x0C: case 0x12: case 0x21: case 0xDC:
 		return 4;
 	}
@@ -598,6 +615,7 @@ static uint8_t fc_byte(uint8_t in)
 		if (fc.busy > 0) fc.busy--;
 		return out;
 	}
+	if (fc.cmd == 0x35 || fc.cmd == 0x15) return 0;	/* status 2, 3 */
 	if (fc.busy > 0) return 0;		/* busy: all else ignored */
 	if (fc.cmd == 0x9F) {			/* RDID */
 		static const uint8_t id[3] = { 0xEF, 0x40, 0x19 };
@@ -622,6 +640,14 @@ static uint8_t fc_byte(uint8_t in)
 		return 0;
 	}
 	switch (fc.cmd) {
+	case 0x5A: {				/* the SFDP header, one dummy */
+		static const uint8_t sfdp[8] = { 'S', 'F', 'D', 'P', 6, 1, 0, 0xFF };
+
+		if (n == (uint32_t) fc.alen + 1) return 0;
+		out = fc.addr < sizeof sfdp ? sfdp[fc.addr] : 0xFF;
+		fc.addr = (fc.addr + 1) & 0xFFFFFFu;
+		return out;
+	}
 	case 0x0B: case 0x0C:			/* one dummy byte, then data */
 		if (n == (uint32_t) fc.alen + 1) return 0;
 		/* fall through */
@@ -691,9 +717,6 @@ void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned mode,
 		if (rx != NULL) rx[i] = o;
 	}
 }
-/* For tests: 0 the pins are free, else 1; 2 chip selected. */
-int hal_spi_fake(void) { return fc.open ? 1 + fc.cs : 0; }
-
 /* QEMU has no RNG: a xorshift seeded from the tick count.  Not random. */
 int hal_random(uint32_t *w)
 {

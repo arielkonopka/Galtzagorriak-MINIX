@@ -2163,160 +2163,119 @@ static void gpio_tests(void)
 #endif
 
 #ifdef BOARD_QEMU
-/* /dev/spi against QEMU's fake 25xx chip (32 MB, EF 40 19; hal/qemu/
- * board.c): the opcodes of a real chip (write enable, programming only
- * clears bits, page wrap, busy time, 3- and 4-byte addresses), the pins'
- * owner (EBUSY for another process, /dev/gpio refused on pins 0-3) and
- * their release when the holder is killed. */
-static int spi_x(int fd, const unsigned char *tx, unsigned char *rx, unsigned n,
-								int keep)
+/* /dev/spi against QEMU's fake 25xx chip (32 MB, EF 40 19, "lo" at 0x100
+ * and "hi" at 0x01000100; hal/qemu/board.c): refused opcodes, 3- and 4-byte
+ * addresses, the limits, the pins' owner (EBUSY for another process,
+ * /dev/gpio refused pins 0-3) and their release when the holder is killed.
+ * The opcode list alone: flipper/tests/spiop. */
+static int spi_r(int fd, const unsigned char *op, int nop, unsigned char *buf,
+								int n)
 {
-	struct spi_xfer x;
-
-	memset(&x, 0, sizeof x);
-	x.tx = (void *) tx; x.rx = rx; x.len = n; x.khz = 1000;
-	x.flags = keep ? SPI_CS_KEEP : 0;
-	return ioctl(fd, SPIIOCXFER, &x);
-}
-
-static void spi_wait(int fd)			/* status read until not busy */
-{
-	unsigned char t[2], r[2];
-	int i;
-
-	for (i = 0; i < 500; i++) {
-		t[0] = 0x05; t[1] = 0;
-		if (spi_x(fd, t, r, 2, 0) < 0 || !(r[1] & 1)) return;
-	}
+	if (write(fd, (char *) op, nop) != nop) return -1;
+	return read(fd, (char *) buf, n);
 }
 
 static void spi_tests(void)
 {
-	unsigned char t[16], r[16];
-	struct spi_xfer x;
-	int fd, g, st, e;
+	static unsigned char big[4096];
+	static const unsigned char bad[] = { 0x01, 0x31, 0x11, 0xC7, 0x60,
+		0x06, 0x04, 0x02, 0x12, 0x20, 0x21, 0x52, 0xD8, 0xDC, 0xB7 };
+	unsigned char op[8], r[16];
+	struct spi_conf cf;
+	int fd, g, st, e, i;
 	pid_t pid;
 
 	if ((fd = open("/dev/spi", O_RDWR)) < 0) {
 		check(0, "spi: open");
 		return;
 	}
-	t[0] = 0x9F;
-	check(spi_x(fd, t, r, 4, 0) == 0 && r[1] == 0xEF && r[2] == 0x40
-		&& r[3] == 0x19, "spi: JEDEC id of the fake chip (EF 40 19)");
-	t[0] = 0x03; t[1] = 0; t[2] = 0; t[3] = 0; t[4] = 0;
-	check(spi_x(fd, t, r, 5, 0) == 0 && r[4] == 0xFF,
-		"spi: an unwritten chip reads 0xFF");
-	t[0] = 0x02; t[1] = 0; t[2] = 0; t[3] = 0xFE; t[4] = 0xA5;
-	(void) spi_x(fd, t, r, 5, 0);		/* no write enable */
-	t[0] = 0x03;
-	(void) spi_x(fd, t, r, 5, 0);
-	check(r[4] == 0xFF, "spi: a program without write enable is ignored");
-	t[0] = 0x06;
-	(void) spi_x(fd, t, r, 1, 0);
-	t[0] = 0x02; t[3] = 0xFE; t[4] = 0xA5; t[5] = 0x5A; t[6] = 0x0F;
-	(void) spi_x(fd, t, r, 7, 0);		/* 0xFE, 0xFF, wraps to 0x00 */
-	t[0] = 0x05; t[1] = 0;
-	(void) spi_x(fd, t, r, 2, 0);
-	check((r[1] & 1) == 1, "spi: the chip is busy after a program");
-	spi_wait(fd);
-	t[0] = 0x03; t[1] = 0; t[2] = 0; t[3] = 0xFE;
-	(void) spi_x(fd, t, r, 6, 0);
-	check(r[4] == 0xA5 && r[5] == 0x5A, "spi: the programmed bytes read back");
-	t[3] = 0x00;
-	(void) spi_x(fd, t, r, 5, 0);
-	check(r[4] == 0x0F, "spi: the page wrapped to its own start");
-	t[0] = 0x06;
-	(void) spi_x(fd, t, r, 1, 0);
-	t[0] = 0x02; t[3] = 0xFE; t[4] = 0xF0;
-	(void) spi_x(fd, t, r, 5, 0);
-	spi_wait(fd);
-	t[0] = 0x03;
-	(void) spi_x(fd, t, r, 5, 0);
-	check(r[4] == (0xA5 & 0xF0), "spi: a program only clears bits");
-	t[0] = 0x06;
-	(void) spi_x(fd, t, r, 1, 0);
-	t[0] = 0x20; t[1] = 0; t[2] = 0; t[3] = 0;
-	(void) spi_x(fd, t, r, 4, 0);		/* 4 KB sector erase */
-	spi_wait(fd);
-	t[0] = 0x03; t[3] = 0xFE;
-	(void) spi_x(fd, t, r, 5, 0);
-	check(r[4] == 0xFF, "spi: sector erase sets 0xFF");
+	memset(op, 0, sizeof op);
+	op[0] = 0x9F;
+	check(spi_r(fd, op, 1, r, 3) == 3 && r[0] == 0xEF && r[1] == 0x40
+		&& r[2] == 0x19, "spi: JEDEC id of the fake chip (EF 40 19)");
+	op[0] = 0x5A;
+	check(spi_r(fd, op, 5, r, 4) == 4 && memcmp(r, "SFDP", 4) == 0,
+		"spi: the SFDP signature");
 
-	/* four-byte addresses: 0x01000000 is out of reach for three bytes */
-	t[0] = 0x06;
-	(void) spi_x(fd, t, r, 1, 0);
-	t[0] = 0x12; t[1] = 1; t[2] = 0; t[3] = 0; t[4] = 0; t[5] = 0x22;
-	(void) spi_x(fd, t, r, 6, 0);
-	spi_wait(fd);
-	t[0] = 0x13;
-	(void) spi_x(fd, t, r, 6, 0);
-	check(r[5] == 0x22, "spi: 4-byte opcodes (12, 13) reach above 16 MB");
-	t[0] = 0x03; t[1] = 0; t[2] = 0; t[3] = 0;
-	(void) spi_x(fd, t, r, 5, 0);
-	check(r[4] == 0xFF, "spi: a 3-byte read does not see it");
-	t[0] = 0xB7;
-	(void) spi_x(fd, t, r, 1, 0);
-	t[0] = 0x03; t[1] = 1; t[2] = 0; t[3] = 0; t[4] = 0;
-	(void) spi_x(fd, t, r, 6, 0);
-	check(r[5] == 0x22, "spi: after B7 the plain read takes 4 bytes");
-	t[0] = 0xE9;
-	(void) spi_x(fd, t, r, 1, 0);
+	e = 1;
+	for (i = 0; i < sizeof bad; i++) {
+		op[0] = bad[i];
+		e = e && write(fd, (char *) op, 4) < 0 && errno == EPERM;
+	}
+	check(e, "spi: what would change the chip is refused (EPERM)");
+	op[0] = 0x03;
+	check(write(fd, (char *) op, 3) < 0 && errno == EINVAL,
+		"spi: a wrong length is EINVAL");
 
-	/* the rules */
-	memset(&x, 0, sizeof x);
-	x.len = SPI_MAX + 1;
-	e = ioctl(fd, SPIIOCXFER, &x) < 0 && errno == EINVAL;
-	x.len = 8; x.mode = 4;
-	e = e && ioctl(fd, SPIIOCXFER, &x) < 0 && errno == EINVAL;
-	x.mode = 0; x.khz = 1;			/* 8 bits at 1 kHz: 8 ms ok */
-	x.len = 2;				/* 16 bits at 1 kHz: 16 ms */
-	e = e && ioctl(fd, SPIIOCXFER, &x) < 0 && errno == EINVAL;
-	check(e, "spi: a long, a bad-mode and a too slow transfer are EINVAL");
+	op[1] = 0; op[2] = 1; op[3] = 0;
+	check(spi_r(fd, op, 4, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
+		"spi: a 3-byte read (03)");
+	op[0] = 0x0B; op[4] = 0;
+	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "lo", 2) == 0,
+		"spi: a 3-byte fast read (0B)");
+	op[0] = 0x13; op[1] = 1; op[2] = 0; op[3] = 1; op[4] = 0;
+	check(spi_r(fd, op, 5, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
+		"spi: a 4-byte read above 16 MB (13)");
+	op[0] = 0x0C; op[5] = 0;
+	check(spi_r(fd, op, 6, r, 2) == 2 && memcmp(r, "hi", 2) == 0,
+		"spi: a 4-byte fast read (0C)");
+
+	memset(op, 0, sizeof op);
+	op[0] = 0x03;
+	check(spi_r(fd, op, 4, big, sizeof big) == SPI_RDMAX
+		&& big[0] == 0xFF, "spi: a long read is cut to SPI_RDMAX");
+	cf.hz = 1000; cf.mode = 0;		/* 10 bits fit in 10 ms */
+	e = ioctl(fd, SPIIOCCONF, &cf) == 0;
+	op[0] = 0x9F;
+	e = e && spi_r(fd, op, 1, r, 3) < 0 && errno == EINVAL;
+	cf.hz = 0; cf.mode = 1;
+	e = e && ioctl(fd, SPIIOCCONF, &cf) < 0 && errno == EINVAL;
+	cf.mode = 3;
+	e = e && ioctl(fd, SPIIOCCONF, &cf) == 0
+		&& spi_r(fd, op, 1, r, 3) == 3;
+	check(e, "spi: too slow a clock and mode 1 are EINVAL, mode 3 reads");
+
+	/* the owner */
 	fflush(stdout);
-	if ((pid = fork()) == 0) {		/* another process: busy */
-		int c = open("/dev/spi", O_RDWR);
-
-		t[0] = 0x9F;
-		_exit(c >= 0 && spi_x(c, t, r, 4, 0) < 0 && errno == EBUSY
-			? 0 : 1);
+	if ((pid = fork()) == 0) {
+		e = open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
+		e = e && read(fd, (char *) r, 1) < 0 && errno == EBUSY;
+		_exit(e ? 0 : 1);
 	}
 	check(pid > 0 && waitpid(pid, &st, 0) == pid && WIFEXITED(st)
 		&& WEXITSTATUS(st) == 0, "spi: another process gets EBUSY");
 	if ((g = open("/dev/gpio", O_RDWR)) >= 0) {
-		unsigned char op[2];
+		unsigned char w[2];
 
-		op[0] = 2; op[1] = 1;		/* pin 2 is the chip select */
-		e = write(g, (char *) op, 2) < 0 && errno == EBUSY;
-		op[0] = 4;			/* pin 4 is not SPI's */
-		e = e && write(g, (char *) op, 2) == 2;
-		op[1] = 5;
-		(void) write(g, (char *) op, 2);
-		check(e, "spi: /dev/gpio is refused pins 0-3 while SPI holds "
-								"them");
+		w[0] = 2; w[1] = 1;		/* pin 2 is the chip select */
+		e = write(g, (char *) w, 2) < 0 && errno == EBUSY;
+		w[0] = 4;			/* pin 4 is not SPI's */
+		e = e && write(g, (char *) w, 2) == 2;
+		close(fd);
+		w[0] = 0;
+		e = e && write(g, (char *) w, 2) == 2;
+		check(e, "spi: /dev/gpio is refused pins 0-3 until the close");
+		w[1] = 6;			/* a watched pin */
+		e = write(g, (char *) w, 2) == 2
+			&& open("/dev/spi", O_RDWR) < 0 && errno == EBUSY;
+		check(e, "spi: open is refused while /dev/gpio watches a pin");
 		close(g);
 	}
-	check(ioctl(fd, SPIIOCOFF) == 0, "spi: SPIIOCOFF lets the pins go");
-	t[0] = 0x9F;
-	check(spi_x(fd, t, r, 4, 0) == 0, "spi: the next transfer takes them again");
-	close(fd);				/* close lets go */
 
 	/* a holder that is killed releases the pins */
+	fflush(stdout);
 	if ((pid = fork()) == 0) {
-		int c = open("/dev/spi", O_RDWR);
-
-		t[0] = 0x06;
-		if (c < 0 || spi_x(c, t, r, 1, 1) < 0) _exit(1);  /* CS kept */
+		if (open("/dev/spi", O_RDWR) < 0) _exit(1);
 		for (;;) (void) poll((struct pollfd *) NULL, 0, 1000);
 	}
 	(void) poll((struct pollfd *) NULL, 0, 300);
-	fd = open("/dev/spi", O_RDWR);
-	t[0] = 0x9F;
-	e = fd >= 0 && spi_x(fd, t, r, 4, 0) < 0 && errno == EBUSY;
-	check(e, "spi: held by a running process: EBUSY");
+	check(open("/dev/spi", O_RDWR) < 0 && errno == EBUSY,
+		"spi: held by a running process: EBUSY");
 	kill(pid, SIGKILL);
 	check(waitpid(pid, &st, 0) == pid, "spi: the holder was killed");
-	check(fd >= 0 && spi_x(fd, t, r, 4, 0) == 0 && r[1] == 0xEF,
+	fd = open("/dev/spi", O_RDWR);
+	op[0] = 0x9F;
+	check(fd >= 0 && spi_r(fd, op, 1, r, 3) == 3 && r[0] == 0xEF,
 		"spi: the killed holder's pins are free again");
 	if (fd >= 0) close(fd);
 }
