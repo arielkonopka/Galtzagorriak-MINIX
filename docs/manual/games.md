@@ -276,6 +276,7 @@ cut, lockers locked. You are the ship's **robot**, with a mind of your own, and 
 stake: first of all, repair the drive, or it **blows up in a week**. Find the three parts (the **coil**, the
 **fuel cell** and the **chip**), take them to the drive and tune it. Every new game builds another
 ship: nine rooms, joined differently, with the things hidden in other places.
+The story and a key to the symbols are on one page: [the legend](espaziontzia-legend.md).
 
 | Button | Does |
 |---|---|
