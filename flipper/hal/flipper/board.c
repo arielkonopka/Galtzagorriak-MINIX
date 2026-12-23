@@ -4140,6 +4140,90 @@ int hal_gpio_read(unsigned pin)
 	return gpio_get(hdr[pin].port, hdr[pin].pin);
 }
 
+/* SPI master on the header (/dev/spi): MOSI PA7, MISO PA6, CS PA4, SCK PB3,
+ * bit-banged with BSRR writes.  The pins are SPI1's alternative ones, but
+ * the peripheral is the radios' (an interrupt, hal_subghz_tx_end, switches
+ * it on and off), so using it here would need a lock around every
+ * transfer; the loop needs none.  A half period is at least a few cycles
+ * (about 2 MHz at 64 MHz); slower clocks wait on the cycle counter. */
+#define SPI_MOSI(v)	gpio_set(GPIOA, 7, v)
+#define SPI_MISO()	gpio_get(GPIOA, 6)
+#define SPI_SCK(v)	gpio_set(GPIOB, 3, v)
+
+void hal_spi_open(unsigned mode)
+{
+	gpio_set(GPIOA, 4, 1);			/* CS inactive, then drive */
+	gpio_cfg(GPIOA, 4, MODE_OUT, PULL_NONE, 0);
+	SPI_SCK((mode >> 1) & 1);
+	gpio_cfg(GPIOB, 3, MODE_OUT, PULL_NONE, 0);
+	SPI_MOSI(0);
+	gpio_cfg(GPIOA, 7, MODE_OUT, PULL_NONE, 0);
+	gpio_cfg(GPIOA, 6, MODE_IN, PULL_NONE, 0);
+}
+
+void hal_spi_close(void)
+{
+	(void) hal_gpio(0, HAL_GPIO_OFF);
+	(void) hal_gpio(1, HAL_GPIO_OFF);
+	(void) hal_gpio(2, HAL_GPIO_OFF);
+	(void) hal_gpio(3, HAL_GPIO_OFF);
+}
+
+void hal_spi_cs(int on)
+{
+	gpio_set(GPIOA, 4, !on);
+}
+
+static inline void spi_wait(uint32_t cycles)
+{
+	uint32_t t0 = DWT->CYCCNT;
+
+	while (DWT->CYCCNT - t0 < cycles) ;
+}
+
+void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned mode,
+						unsigned khz, int lsb)
+{
+	unsigned cpol = (mode >> 1) & 1, cpha = mode & 1, b;
+	uint32_t half;
+	uint8_t out, in;
+
+	if (khz == 0) khz = 1;
+	if (khz > HAL_SPI_KHZ_MAX) khz = HAL_SPI_KHZ_MAX;
+	half = hal_cpu_hz() / (2000u * khz);	/* cycles per half period */
+	half = half > 8 ? half - 8 : 0;		/* the loop's own time */
+	SPI_SCK(cpol);
+	while (n-- > 0) {
+		out = tx != NULL ? *tx++ : 0;
+		in = 0;
+		for (b = 0; b < 8; b++) {
+			unsigned bit = lsb ? (out >> b) & 1 : (out >> (7 - b)) & 1;
+			unsigned v;
+
+			if (cpha == 0) {	/* data set before the leading edge,
+						 * taken at it */
+				SPI_MOSI(bit);
+				if (half) spi_wait(half);
+				SPI_SCK(!cpol);
+				v = SPI_MISO();
+				if (half) spi_wait(half);
+				SPI_SCK(cpol);
+			} else {		/* set at the leading edge, taken at
+						 * the trailing one */
+				SPI_SCK(!cpol);
+				SPI_MOSI(bit);
+				if (half) spi_wait(half);
+				SPI_SCK(cpol);
+				v = SPI_MISO();
+				if (half) spi_wait(half);
+			}
+			if (lsb) in |= (uint8_t) (v << b);
+			else in = (uint8_t) (in << 1 | v);
+		}
+		if (rx != NULL) *rx++ = in;
+	}
+}
+
 /* ADC on the header pins (R6.4, part 1: one-shot).  ADC1 channels of the
  * eight pins (0: none, PB3/PB2), and VREFINT (channel 0) to know VDDA:
  * its factory value was taken at 3.6 V (VREFINT_CAL, ST's LL header).

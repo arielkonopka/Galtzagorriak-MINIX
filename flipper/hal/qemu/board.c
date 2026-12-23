@@ -505,6 +505,195 @@ int hal_gpio_read(unsigned pin)
 {
 	return pin < HAL_GPIO_PINS ? gpio_level[pin] : -1;
 }
+/* /dev/spi: no pins in QEMU; a fake 25xx SPI NOR flash chip (32 MB, JEDEC
+ * id EF 40 19, so addresses above 16 MB need the 4-byte mode) sits on the bus so the driver and its tests run
+ * without hardware.  It behaves as a real one does where the drivers can
+ * tell: write enable is needed and is cleared when CS goes high, a
+ * program only clears bits (new = old AND data) and wraps inside its 256 B
+ * page, an erase sets a 4 KB / 32 KB / 64 KB block to 0xFF, a program or
+ * erase keeps the chip busy (status bit 0) for a number of status reads
+ * (3 / 20 / 100) and everything but the status read is ignored meanwhile,
+ * 3- and 4-byte addressing (B7 / E9, or the 4-byte opcodes 13 12 21 DC).
+ * The chip is a state machine fed one byte at a time; the data stays in
+ * .bss of the QEMU image only: the chip is sparse, 4 KB sectors that were
+ * written have a slot (16 of them, 64 KB), all others read 0xFF; a program
+ * into a 17th sector is dropped.  hal_spi_fake() peeks at it for tests. */
+#define FC_SIZE		0x2000000u	/* 32 MB */
+#define FC_PAGE		256u
+#define FC_SLOTS	16
+#define FC_NONE		0xFFFFFFFFu
+static uint8_t fc_mem[FC_SLOTS][4096];
+static uint32_t fc_sec[FC_SLOTS];	/* sector number held, or FC_NONE */
+static struct {
+	uint8_t init, open, cs, wel, a4, cmd, alen, busy_kind;
+	uint32_t n, addr, busy;
+} fc;
+
+static void fc_start(void)
+{
+	unsigned i;
+
+	if (fc.init) return;
+	for (i = 0; i < FC_SLOTS; i++) fc_sec[i] = FC_NONE;
+	fc.init = 1;
+}
+
+static uint8_t *fc_ptr(uint32_t a, int make)	/* NULL: reads 0xFF */
+{
+	unsigned i, free_ = FC_SLOTS, k;
+
+	for (i = 0; i < FC_SLOTS; i++) {
+		if (fc_sec[i] == a >> 12) return &fc_mem[i][a & 4095];
+		if (fc_sec[i] == FC_NONE && free_ == FC_SLOTS) free_ = i;
+	}
+	if (!make || free_ == FC_SLOTS) return NULL;
+	fc_sec[free_] = a >> 12;
+	for (k = 0; k < 4096; k++) fc_mem[free_][k] = 0xFF;
+	return &fc_mem[free_][a & 4095];
+}
+
+static void fc_erase(uint32_t a, uint32_t sz)	/* sz: a multiple of 4 KB */
+{
+	unsigned i;
+
+	for (i = 0; i < FC_SLOTS; i++)
+		if (fc_sec[i] != FC_NONE && fc_sec[i] >= a >> 12
+		    && fc_sec[i] < (a + sz) >> 12) fc_sec[i] = FC_NONE;
+}
+
+/* Address bytes the opcode takes (0: none; 3 or 4), data/dummy follows. */
+static unsigned fc_alen(uint8_t c)
+{
+	switch (c) {
+	case 0x03: case 0x0B: case 0x02: case 0x20: case 0x52: case 0xD8:
+		return fc.a4 ? 4 : 3;
+	case 0x13: case 0x0C: case 0x12: case 0x21: case 0xDC:
+		return 4;
+	}
+	return 0;
+}
+
+static uint8_t fc_byte(uint8_t in)
+{
+	uint8_t out = 0;
+	uint32_t n = fc.n++;
+
+	if (n == 0) {
+		fc.cmd = in;
+		fc.alen = (uint8_t) fc_alen(in);
+		fc.addr = 0;
+		fc.busy_kind = 0;
+		if (in == 0x06 && fc.busy == 0) fc.wel = 1;
+		else if (in == 0x04 && fc.busy == 0) fc.wel = 0;
+		else if (in == 0xB7 && fc.busy == 0) fc.a4 = 1;
+		else if (in == 0xE9 && fc.busy == 0) fc.a4 = 0;
+		else if ((in == 0xC7 || in == 0x60) && fc.wel && fc.busy == 0) {
+			fc_erase(0, FC_SIZE);
+			fc.busy_kind = 3;
+		}
+		return 0;
+	}
+	if (fc.cmd == 0x05) {			/* RDSR */
+		out = (uint8_t) ((fc.busy > 0 ? 1 : 0) | (fc.wel ? 2 : 0));
+		if (fc.busy > 0) fc.busy--;
+		return out;
+	}
+	if (fc.busy > 0) return 0;		/* busy: all else ignored */
+	if (fc.cmd == 0x9F) {			/* RDID */
+		static const uint8_t id[3] = { 0xEF, 0x40, 0x19 };
+
+		return n <= 3 ? id[n - 1] : 0;
+	}
+	if (n <= fc.alen) {			/* the address, MSB first */
+		fc.addr = fc.addr << 8 | in;
+		if (n == fc.alen) {
+			if (!fc.a4 && fc.alen == 3) fc.addr &= 0xFFFFFFu;
+			fc.addr &= FC_SIZE - 1;
+			if (fc.wel && (fc.cmd == 0x20 || fc.cmd == 0x21
+			    || fc.cmd == 0x52 || fc.cmd == 0xD8
+			    || fc.cmd == 0xDC)) {
+				uint32_t sz = (fc.cmd == 0x20 || fc.cmd == 0x21)
+					? 4096 : fc.cmd == 0x52 ? 32768 : 65536;
+
+				fc_erase(fc.addr & ~(sz - 1), sz);
+				fc.busy_kind = 2;
+			}
+		}
+		return 0;
+	}
+	switch (fc.cmd) {
+	case 0x0B: case 0x0C:			/* one dummy byte, then data */
+		if (n == (uint32_t) fc.alen + 1) return 0;
+		/* fall through */
+	case 0x03: case 0x13:
+		{
+			uint8_t *q = fc_ptr(fc.addr, 0);
+
+			out = q != NULL ? *q : 0xFF;
+		}
+		fc.addr = (fc.addr + 1) & (FC_SIZE - 1);
+		return out;
+	case 0x02: case 0x12:
+		if (!fc.wel) return 0;
+		{
+			uint8_t *q = fc_ptr(fc.addr, 1);
+
+			if (q != NULL) *q &= in;
+		}
+		/* a page wraps to its own start */
+		fc.addr = (fc.addr & ~(FC_PAGE - 1))
+					| ((fc.addr + 1) & (FC_PAGE - 1));
+		fc.busy_kind = 1;
+		return 0;
+	}
+	return 0;
+}
+
+static void fc_end(void)			/* CS went high */
+{
+	if (fc.busy_kind != 0) {
+		fc.busy = fc.busy_kind == 1 ? 3 : fc.busy_kind == 2 ? 20 : 100;
+		fc.wel = 0;
+	}
+	fc.busy_kind = 0;
+	fc.n = 0;
+}
+
+void hal_spi_open(unsigned mode)
+{
+	(void) mode;
+	fc_start();
+	fc.open = 1;
+	fc.cs = 0;
+	fc.n = 0;
+}
+void hal_spi_close(void)
+{
+	if (fc.cs) fc_end();
+	fc.cs = 0;
+	fc.open = 0;
+}
+void hal_spi_cs(int on)
+{
+	if (on && !fc.cs) fc.n = 0;
+	if (!on && fc.cs) fc_end();
+	fc.cs = on != 0;
+}
+void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned mode,
+						unsigned khz, int lsb)
+{
+	unsigned i;
+	uint8_t o;
+
+	(void) mode; (void) khz; (void) lsb;
+	for (i = 0; i < n; i++) {
+		o = fc.cs ? fc_byte(tx != NULL ? tx[i] : 0) : 0;
+		if (rx != NULL) rx[i] = o;
+	}
+}
+/* For tests: 0 the pins are free, else 1; 2 chip selected. */
+int hal_spi_fake(void) { return fc.open ? 1 + fc.cs : 0; }
+
 /* QEMU has no RNG: a xorshift seeded from the tick count.  Not random. */
 int hal_random(uint32_t *w)
 {
