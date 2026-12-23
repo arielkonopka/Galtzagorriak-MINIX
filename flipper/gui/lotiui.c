@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * five scenes (loti.h) and the one the launcher starts: it reads the state
+ * six scenes (loti.h) and the one the launcher starts: it reads the state
  * and, when another scene was left open, becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
@@ -65,10 +65,10 @@ static void meet(int n)
 		scene(CCS_TALK);
 	}
 	/* a person in the way, and somebody who owes Loti a favour */
-	if (L.s.ally && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
+	if (L.s.known & CCK_ALLY && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
 		draw(n);
 		loti_popup(who, "It is in your way.");
-		L.s.ally = 0;
+		L.s.known &= (uint8_t) ~CCK_ALLY;
 		cc_mark(L.graph, L.s.place, CCG_CLEAR);
 		say(SAY_LUCE_HELPS, CC_LUCE);
 		return;
@@ -176,6 +176,7 @@ static void poke(int dir)
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	piece_place(&L.f, &piece, &e, L.s.place);
 	if (e.say) say(e.say, -1);
+	if (e.what & PW_BAR) scene(CCS_BAR);
 }
 
 static void leave(int dir)

@@ -1,0 +1,161 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * lotibar - Galtzagorriak: the Bat Pit (scene of loti.h).  Bat Barbara sells
+ * beer for gold coins, and the coins are earned here: a shift behind three
+ * bars (src/lib/galtzcity/barcore.h).
+ */
+#include <sys/types.h>
+#include <sys/times.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "barcore.h"
+#include "loti.h"
+#include "says.h"
+
+#define ROW_H	19
+#define ROW_Y(r)	(7 + ROW_H * (r))
+
+static Bar bar;
+/* Loti, Loti steps, then the guests: read once, a shift does not wait for the card. */
+static const uint8_t who[2 + BAR_LOOKS] = { 0, 1, SPRITE_BEINGS + 3, SPRITE_BEINGS + CC_GULIK,
+	SPRITE_BEINGS, SPRITE_BEINGS + CC_RAT, SPRITE_BEINGS + CC_LUCE };
+static unsigned char pic[2 + BAR_LOOKS][64];	/* ink, then where it covers */
+
+static long now(void)
+{
+	struct tms t;
+
+	return (long) times(&t);
+}
+
+static void say(const char *title, int n)
+{
+	char text[LOTI_TEXT];
+
+	loti_say(n, text);
+	loti_popup(title, text);
+}
+
+static void figure(const unsigned char *b, int x, int y)
+{
+	int i, j, at, bit;
+
+	for (j = 0; j < 16; j++)
+		for (i = x < 0 ? -x : 0; i < 16; i++) {
+			at = 2 * j + (i >> 3);
+			bit = 0x80 >> (i & 7);
+			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
+		}
+}
+
+/* A mug that stands on the bar whose top is y; h: how full, 0 to 4. */
+static void mug(int x, int y, int h)
+{
+	gui_fill(x - 1, y - 7, x + 6, y - 1, 0);
+	gui_frame(x, y - 6, x + 4, y - 1);
+	gui_vline(x + 6, y - 5, y - 3, 1);
+	gui_pixel(x + 5, y - 5, 1); gui_pixel(x + 5, y - 3, 1);
+	if (h) gui_fill(x + 1, y - 1 - h, x + 3, y - 2, 1);
+}
+
+static void draw(int step)
+{
+	char t[GUI_COLS + 1];
+	int r, i, y;
+
+	gui_clear();
+	sprintf(t, "Bat Pit  %d of %d served", bar.served, BAR_SHIFT);
+	gui_title(t);
+	for (r = 0; r < BAR_ROWS; r++) {
+		y = ROW_Y(r) + 16;
+		for (i = 0; i < BAR_SEATS; i++) if (bar.g[r][i].is != BG_NONE) {
+			const BarGuest *g = &bar.g[r][i];
+
+			figure(pic[2 + g->look], g->x / 4, y - 16);
+			if (g->is == BG_HAPPY) mug(g->x / 4 + 12, y, 2);
+		}
+		gui_fill(0, y, BAR_WIDTH + 5, y + 1, 1);	/* the bar, and its tap */
+		gui_fill(BAR_WIDTH + 2, y - 12, BAR_WIDTH + 4, y - 1, 1);
+		gui_hline(BAR_WIDTH - 1, BAR_WIDTH + 2, y - 10, 1);
+		gui_hline(BAR_WIDTH + 1, BAR_WIDTH + 5, y - 14, 1);
+		for (i = 0; i < BAR_MUGS; i++) if (bar.mug[r][i]) mug(bar.mug[r][i] / 4, y, 4);
+	}
+	y = ROW_Y(bar.row) + 16;
+	if (bar.pour) mug(BAR_WIDTH - 5, y, (BAR_POUR - bar.pour) * 4 / BAR_POUR);
+	figure(pic[step], 111, y - 15);
+	gui_flush();
+}
+
+static void shift(void)
+{
+	long next;
+	int k, ms, pay, step = 0;
+	char t[LOTI_TEXT];
+
+	say("Work", SAY_BAR_RULES);
+	L.s.seed += (uint32_t) now();
+	bar_new(&bar, (uint32_t) cc_roll(&L.s, 30000) * 65537);
+	draw(0);
+	L.in.rep = 0;
+	next = now() + CLK_TCK * BAR_MS / 1000;
+	while (!bar.end) {
+		ms = (int) ((next - now()) * 1000 / CLK_TCK);
+		k = gui_input(&L.in, KEY_BACK, ms > 0 ? ms : 0) & ~KEY_LONG;
+		if (k == KEY_BACK) break;
+		if (k == KEY_UP || k == KEY_DOWN) { bar_move(&bar, k == KEY_UP ? -1 : 1); step ^= 1; }
+		if (k == KEY_OK) bar_pour(&bar);
+		if (now() < next) continue;
+		bar_tick(&bar);
+		next += CLK_TCK * BAR_MS / 1000;
+		if (now() - next > CLK_TCK / 2) next = now();	/* it was held up: do not race */
+		draw(step);
+	}
+	if (bar.end == BAR_BROKEN || bar.end == BAR_THIRST) {	/* show where */
+		gui_led(255, 0, 0);
+		k = ROW_Y(bar.end_row);
+		gui_text(bar.end == BAR_BROKEN ? 2 : BAR_WIDTH - 24, k + 8, bar.end == BAR_BROKEN ? "CRASH" : "BEER!", 1);
+		gui_flush();
+		sleep(1);
+		gui_led(0, 0, 0);
+	}
+	if (bar.end) say("Bat Barbara", bar.end == BAR_DONE ? SAY_BAR_DONE :
+			 bar.end == BAR_BROKEN ? SAY_BAR_BROKEN : SAY_BAR_THIRST);
+	pay = bar_pay(&bar);
+	L.s.coins = (uint8_t) (L.s.coins + pay > 255 ? 255 : L.s.coins + pay);
+	sprintf(t, "%d served: %d gold coin%s.|A coin for every five, and|one more for all %d.",
+		bar.served, pay, pay == 1 ? "" : "s", BAR_SHIFT);
+	loti_popup("Your pay", t);
+}
+
+int main(void)
+{
+	static const char *const item[] = { "Beer for 1 gold coin", "Work: pour beer", "Talk to Barbara",
+		"Back to the street" };
+	static const unsigned char beer[] = { SAY_BEER_NONE, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
+	char t[GUI_COLS + 1];
+	int sel = 0, i, k;
+
+	loti_start(LF_ART);
+	for (i = 0; i < 2 + BAR_LOOKS; i++) loti_picture(who[i], pic[i]);
+	for (;;) {
+		gui_clear();
+		gui_title("Bat Pit, Tamka");
+		sprintf(t, "Gold coins %d", L.s.coins);
+		gui_text(4, 10, t, 0);
+		for (i = 0; i < 4; i++) {
+			if (i == sel) gui_fill(0, 19 + 8 * i, GUI_W - 1, 26 + 8 * i, 1);
+			gui_text(4, 20 + 8 * i, item[i], i == sel);
+		}
+		loti_status();
+		gui_flush();
+		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		if (k == KEY_UP) sel = (sel + 3) % 4;
+		if (k == KEY_DOWN) sel = (sel + 1) % 4;
+		if (k == KEY_BACK || (k == KEY_OK && sel == 3)) loti_scene(CCS_WALK);
+		if (k != KEY_OK) continue;
+		if (sel == 0) loti_drunk("Beer", cc_beer(&L.s), beer);
+		if (sel == 1) shift();
+		if (sel == 2) say("Bat Barbara", L.s.known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE);
+	}
+}

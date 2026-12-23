@@ -45,17 +45,9 @@ static void toggle(int n)
 
 static void drink(void)
 {
-	static const uint8_t say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
-	int how = cc_drink(&L.s);
-	char text[LOTI_TEXT];
+	static const unsigned char say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
 
-	if (how == CCD_DEAD) {
-		cc_home(&L.s, &L.w);
-		L.s.tale = CCT_VENOM;
-		loti_scene(CCS_TALE);
-	}
-	loti_say(say[how], text);
-	loti_popup("Amarena", text);
+	loti_drunk("Amarena", cc_drink(&L.s), say);
 }
 
 /* "Gold: 900 m NW": magic feels it. */
@@ -103,6 +95,10 @@ int main(void)
 		gui_title(title);
 		gui_text(1, 8, date, 0);
 		gui_text(1, 14, gold, 0);
+		if (L.s.coins) {
+			sprintf(line, "%d$", L.s.coins);
+			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
+		}
 		if (sel < top) top = sel;
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);

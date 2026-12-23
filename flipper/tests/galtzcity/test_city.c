@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "barcore.h"
 #include "discord.h"
 #include "piece.h"
 #include "says.h"
@@ -159,7 +160,7 @@ static void old_save(void)
 	CHECK(s.place == 1034 && s.from == 1104 && s.steps == 2254 && s.hp == 17 && s.mp == 5);
 	CHECK(s.quest == CCQ_APPLE && s.guliks == 6 && s.wins == 9 && s.ward == 1);
 	CHECK(cc_owns(&s, 4) && cc_owns(&s, 12) && cc_owns(&s, 41));
-	CHECK(!s.bottles && !s.ally && !s.tipsy && !s.venom && !s.known);	/* what 1.0 did not know */
+	CHECK(!s.bottles && !s.coins && !s.tipsy && !s.venom && !s.known);	/* what 1.0 did not know */
 	CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 2254);
 	close(fd);
 	unlink("test_old");
@@ -396,18 +397,18 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* Luce Brie: wine buys a favour and three lessons, five wins apart; no wine is a risk */
 	cc_new(&s, &w, 9);
 	for (i = n = 0; i < 40; i++, s.wins++) {
-		e.arg = 0; s.bottles = 2; s.ally = 0;
+		e.arg = 0; s.bottles = 2; s.known = 0;
 		here(&f, &e, AT(LUCE), PE_ENTER, 0);
-		CHECK(s.bottles == 1 && s.ally == 1 && !(e.what & PW_FIGHT));
+		CHECK(s.bottles == 1 && s.known == CCK_ALLY && !(e.what & PW_FIGHT));
 		if (e.what & PW_GIFT) { CHECK(i == 5 * n && e.arg == 10); n++; }
 	}
 	CHECK(n == 3 && e.say == SAY_LUCE_DRINKS);
-	s.bottles = s.ally = 0;
+	s.bottles = s.known = 0;
 	for (i = n = 0; i < 400; i++) {
 		here(&f, &e, AT(LUCE), PE_ENTER, 0);
 		if (e.what & PW_FIGHT) { CHECK(e.being == CC_LUCE); n++; }
 	}
-	CHECK(n > 150 && n < 250 && !s.ally);
+	CHECK(n > 150 && n < 250 && !s.known);
 	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie") && !cc_being(bfd, CC_LUCE + 1, &b));
 	for (i = 0; i < 700; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_ENTER, 0);
 	CHECK(s.bottles == CC_BOTTLES);
@@ -415,7 +416,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	cc_new(&s, &w, 9);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0);
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_POKE);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_BAR);
 	was = s; was.known = CCK_JOHN | CCK_POKED | CCK_BARBARA;
 	for (i = 0; i < 6; i++) {
 		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
@@ -430,12 +431,13 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* his wife has heard of it */
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA_KNOWS && s.bottles == 1);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && s.bottles == 1);
-	s.steps += 23; here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA_TAB && s.bottles == 2);
-	s.steps += 23; s.bottles = CC_BOTTLES; here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && s.bottles == CC_BOTTLES);
 	was.steps = s.steps; was.bottles = s.bottles;
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_POKED);
-	CHECK(!memcmp(&was, &s, sizeof s));
+		CHECK(!memcmp(&was, &s, sizeof s));
 	/* Loti drinks too: magic, magic, sleep */
+	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
+	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
+	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);
+	CHECK(cc_beer(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.bottles = 5; s.hp = 1; s.mp = 0; s.steps = 7; s.favour = CCF_UNSEEN; s.favour_left = 9;
 	CHECK(cc_drink(&s) == CCD_FINE && s.mp == s.mpmax && s.bottles == 4);
 	s.mp = 0;
@@ -680,6 +682,62 @@ static void views(int wfd)
 	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0);
 }
 
+/* Somebody works at the bar: looks every wait ticks, and serves the thirsty
+ * guest who is nearest to a tap and has no mug on its way. */
+static int shift(uint32_t seed, int wait, Bar *b)
+{
+	int t, r, i, need, best, at, k;
+
+	bar_new(b, seed);
+	for (t = 0; t < 6000 && !bar_tick(b); t++) {
+		if (t % wait || b->pour) continue;
+		for (r = 0, best = -1, at = -1; r < BAR_ROWS; r++) {
+			for (i = need = 0, k = -1; i < BAR_SEATS; i++) if (b->g[r][i].is == BG_THIRSTY) {
+				need++;
+				if (b->g[r][i].x > k) k = b->g[r][i].x;
+			}
+			for (i = 0; i < BAR_MUGS; i++) need -= b->mug[r][i] != 0;
+			if (need > 0 && k > at) { at = k; best = r; }
+		}
+		if (best < 0) continue;
+		if (best == b->row) CHECK(bar_pour(b) && !bar_pour(b));
+		else bar_move(b, best > b->row ? 1 : -1);
+	}
+	CHECK(b->end && b->served <= b->came && b->came <= BAR_SHIFT);
+	return b->end;
+}
+
+static void beer(void)
+{
+	static const int wait[] = { 1, 5, 10, 16, 24 };
+	Bar b;
+	int i, k, n, pay, len;
+
+	for (k = 0; k < 5; k++) {
+		for (i = n = pay = 0; i < 500; i++) {
+			n += shift((uint32_t) i * 7919 + 1, wait[k], &b) == BAR_DONE;
+			pay += bar_pay(&b);
+			CHECK(b.end != BAR_DONE || (b.served == BAR_SHIFT && bar_pay(&b) == 5));
+		}
+		printf("bar: a look every %d ms: %d%% whole shifts, %d.%d coins\n",
+		       wait[k] * BAR_MS, n / 5, pay / 500, pay / 50 % 10);
+		if (k < 2) CHECK(n == 500);	/* it can always be done */
+	}
+	CHECK(n < 250);				/* and not asleep */
+	/* a mug for nobody breaks; doing nothing leaves them thirsty */
+	bar_new(&b, 5); CHECK(bar_pour(&b));
+	bar_move(&b, 1); CHECK(b.row == 1);	/* not while he pours */
+	for (i = 0; i < 9 && !bar_tick(&b); i++) ;
+	bar_new(&b, 5); b.next = 200; bar_pour(&b);
+	for (len = 0; !bar_tick(&b); len++) ;
+	CHECK(b.end == BAR_BROKEN && b.end_row == 1 && bar_pay(&b) == 0 && len < 60);
+	bar_new(&b, 5);
+	for (len = 0; !bar_tick(&b); len++) ;
+	CHECK(b.end == BAR_THIRST && len > 150);
+	bar_new(&b, 5); bar_move(&b, 1); CHECK(b.row == 2); bar_move(&b, 1); CHECK(b.row == 0);
+	bar_move(&b, -1); CHECK(b.row == 2);
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p;
@@ -689,7 +747,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

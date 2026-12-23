@@ -208,13 +208,10 @@ int cc_venom(CcState *s)
 	return s->hp == 0;
 }
 
-int cc_drink(CcState *s)
+static int sip(CcState *s)
 {
 	int i, life;
 
-	if (s->bottles == 0) return CCD_NONE;
-	s->bottles--;
-	s->mp = s->mpmax;
 	s->tipsy += CC_SIP;
 	if (s->tipsy <= CC_SIP) return CCD_FINE;
 	if (s->tipsy <= 2 * CC_SIP) return CCD_TIPSY;
@@ -230,6 +227,22 @@ int cc_drink(CcState *s)
 		s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
 	}
 	return CCD_ASLEEP;
+}
+
+int cc_drink(CcState *s)
+{
+	if (s->bottles == 0) return CCD_NONE;
+	s->bottles--;
+	s->mp = s->mpmax;
+	return sip(s);
+}
+
+int cc_beer(CcState *s)
+{
+	if (s->coins == 0) return CCD_NONE;
+	s->coins--;
+	s->hp = s->hpmax;
+	return sip(s);
 }
 
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)

@@ -89,6 +89,12 @@ BAT_AVE      You poke Bat John.|He turns his head slowly:|"Ave Ozzy!"
 BAT_LATIN    "Nunc tempus non est. Sed cum|redibo, fortasse et illam|cratem refigam."
 BARBARA      Bat Barbara, most elegant.|"Have you seen my John? Big,|dark, does nothing?"
 BARBARA_KNOWS "You met John! Did he do the|grate? No? Have an amarena.|It goes on his tab."
-BARBARA_TAB  Bat Barbara pours an amarena.|"On John's tab, dear."
 BARBARA_POKE "Poke my John, dear, not me.|He is somewhere below the|Palace."
 BARBARA_POKED "So it is you who pokes my|John! Do go on. He likes it.|Ave Ozzy!"
+BEER         Cold, with a hat of foam.|All your life is back.
+BEER_MORE    The bar sways a little. Life|is full. One more and you|will fall asleep.
+BEER_NONE    "No gold coin, no beer, dear.|There is always work here."
+BAR_RULES    Up, down: jump to a bar.|OK: fill a mug and slide it.|All must drink, none break.
+BAR_DONE     Every guest served, not a|mug broken. "You are hired,|dear. Again."
+BAR_BROKEN   Crash! Nobody was there to|catch it. "That was my|grandmother's mug."
+BAR_THIRST   A thirsty guest banged on|the tap. "Shift is over,|dear."

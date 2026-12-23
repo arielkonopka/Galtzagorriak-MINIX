@@ -183,7 +183,7 @@ int PIECE_FN(PieceEnv *e)
 			return 0;
 		}
 		s->bottles--;
-		s->ally = 1;
+		s->known |= CCK_ALLY;
 		n = s->wins - own[0];		/* a lesson, and the next after 5 wins */
 		if (own[1] < 3 && (own[1] == 0 || n < 0 || n >= 5)) {
 			e->say = own[1] ? SAY_LUCE_MORE : SAY_LUCE;
@@ -211,21 +211,16 @@ int PIECE_FN(PieceEnv *e)
 		e->say = own[1] & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE;
 		own[1] += own[1] < 254 ? 1 : -1;	/* "very often" */
 		return 0;
-	case BARBARA:			/* his wife, in her bar; own[2]: she has asked */
-		s->known |= CCK_BARBARA;
-		if (e->event == PE_THING) {
-			e->say = s->known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE;
-			return 0;
-		}
+	case BARBARA:			/* his wife, in her bar; own[0]: she has asked, */
+		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
+		if (e->event == PE_THING) { e->what |= PW_BAR; return 0; }
 		if (!(s->known & CCK_JOHN)) {
-			if (own[2] == 0) { own[2] = 1; e->say = SAY_BARBARA; }
-			return 0;
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
+		} else if (own[1] == 0) {
+			own[1] = 1;
+			if (s->bottles < CC_BOTTLES) s->bottles++;
+			e->say = SAY_BARBARA_KNOWS;
 		}
-		n = own[0] | own[1] << 8;	/* a bottle for news of him, then one in 23 steps */
-		if (s->bottles >= CC_BOTTLES || (own[3] && (uint16_t) (s->steps - n) < 23)) return 0;
-		e->say = own[3] ? SAY_BARBARA_TAB : SAY_BARBARA_KNOWS;
-		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 1;
-		s->bottles++;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

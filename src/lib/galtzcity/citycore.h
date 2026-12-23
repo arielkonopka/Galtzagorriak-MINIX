@@ -75,12 +75,14 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_BAG		64
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
-enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_SCENES };	/* the
+enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
+	CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
 #define CCK_JOHN	0x01		/* met Bat John */
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
+#define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 
@@ -104,7 +106,7 @@ typedef struct {
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
 	uint8_t bottles;		/* 0 to CC_BOTTLES */
-	uint8_t ally;			/* 1: Luce Brie deals with the next person */
+	uint8_t coins;			/* gold ones, for work at the Bat Pit */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
 	uint8_t known;			/* CCK_: what the guests tell each other.
 					 * New fields must keep the size and take 0 for
@@ -162,6 +164,8 @@ int cc_venom(CcState *s);
 #define CC_NAP		23
 enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
+/* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
+int cc_beer(CcState *s);
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

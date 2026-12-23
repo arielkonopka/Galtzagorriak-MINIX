@@ -45,6 +45,7 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 					 * puts the being's number in being */
 #define PW_GIFT		0x08		/* Loti gets a skill he does not have: the
 					 * next level from arg on, or any (arg 0) */
+#define PW_BAR		0x10		/* into the Bat Pit (CCS_BAR) */
 
 typedef struct {
 	uint8_t event, thing, arg;
