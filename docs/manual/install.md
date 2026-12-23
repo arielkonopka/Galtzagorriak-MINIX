@@ -519,6 +519,8 @@ card. Without the file the packages stay out and `pkg install` brings them back.
 
 After an update `pkg list` and `pkg info base` show the base version that now runs.
 
+**The screen asks too.** When a `.update` file is in `/home/flipper`, the Flipper asks about it on its screen at each start and when the PC lets go of the card, also while you work on the console. OK there restarts the Flipper, and the next start installs the update and restarts once more. So with a file in that folder use either the screen or `gzupdate apply`, not both. Only one install runs at a time: a second one says `another update is being installed` and changes nothing. `apply -n` leaves out only its own restart. `/var/log/messages` has an `updask` line for each restart that came from the screen.
+
 **Where the file is staged.** `gzupdate apply` copies the file raw to the card's first swap area
 and `atea` reads it from there at the next start. On a card made with a swap container (`mkpart` "82/4",
 which every card set up by `setup` since the encrypted `/home` is) that area is the first swap
@@ -555,6 +557,7 @@ flash.
 | `not signed by a trusted key` | The file was not signed by the project's key or your own key. It may come from somewhere else. |
 | `bad signature`, `... damaged (hash mismatch)`, `padding not zero`, `truncated file` | The file was changed or did not copy completely. Copy it again and check it against the `.sha512` file. |
 | `for another board (...)` | The file is for another device (for example the QEMU build). |
+| `another update is being installed; the Flipper restarts when it is ready` | An update you confirmed on the screen, or another `gzupdate apply`, is running. Wait for it. |
 | `already installed` | This release is already running. |
 | `older than the running system (...)` | This is an older release. See "Going back" below. |
 | `needs at least X.Y.Z (running ...)` | The release is too old to update from this file. First install release X.Y.Z, or use DFU. |

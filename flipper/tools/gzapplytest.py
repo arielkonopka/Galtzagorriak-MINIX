@@ -98,8 +98,15 @@ def main():
 			     "grep -c 'mount -r .1 .2' /etc/rc")
 		check(v is not None and v.split() == [b"0", b"1"],
 		      "an old /etc/rc and /etc/apps are set up (%r)" % v)
-		r.send("gzupdate apply -y -n -e %d /lib/gzu/apply.upd; echo @@$?@@"
-		       % (ep - 1))
+		# Two at once (#715): the second one must stay out.
+		r.send("gzupdate apply -y -n -e %d /lib/gzu/apply.upd &" % (ep - 1))
+		check(r.wait(rb"gzupdate: staging", 120) is not None,
+		      "apply starts staging")
+		v = r.output("gzupdate apply -y -n -e %d /lib/gzu/apply.upd; "
+			     "echo rc=$?" % (ep - 1), 120)
+		check(v is not None and b"another update is being installed" in v
+		      and b"rc=3" in v, "a second apply stays out (%r)" % v)
+		r.send("wait; echo @@$?@@")
 		m = r.wait(rb"@@(\d+)@@", 300)
 		out = r.out[-2000:].decode("latin-1")
 		check(m is not None and m.group(1) == b"0"
