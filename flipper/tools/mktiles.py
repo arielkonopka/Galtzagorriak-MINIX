@@ -319,6 +319,10 @@ BAT = ("   #        #   ", "   ##      ##   ", "   ##########   ", "   #########
        "   #  ####  #   ", "   ##########   ", "    ###  ###    ", "  ############  ",
        " ############## ", " ############## ", " ############## ", " ############## ",
        " #### #### #### ", " ###  #  #  ### ", " ##  ##  ##  ## ", " ############## ")
+BARBARA = ("   #        #   ", "   ##      ##   ", "   ##########   ", "  ############  ",
+           "  ##  ####  ##  ", "  ############  ", " #### #  # #### ", " ##  ######  ## ",
+           " # ########## # ", "  ####    ####  ", "   ####  ####  #", "   ########## ##",
+           " ############## ", " #            # ", " # #  #  #  # # ", " ############## ")
 
 
 def art(rows):
@@ -339,7 +343,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
          brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk,
          art(GIEWONT), art(SKARBNIK), art(TWARDOWSKI), art(LUCE), art(BOTTLE),
-         art(BAT)]
+         art(BAT), art(BARBARA)]
 
 
 def pack(rows):

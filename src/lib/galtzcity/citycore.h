@@ -17,8 +17,8 @@
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
 #define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
-					 * 19: a bottle, 20: Bat John */
-#define CC_UNIQUE	20		/* the last of them */
+					 * 19: a bottle, 20: Bat John, 21: Bat Barbara */
+#define CC_UNIQUE	21		/* the last of them */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -78,6 +78,9 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
+#define CCK_JOHN	0x01		/* met Bat John */
+#define CCK_POKED	0x02		/* and poked him */
+#define CCK_BARBARA	0x04		/* met his wife */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 
@@ -103,8 +106,9 @@ typedef struct {
 	uint8_t bottles;		/* 0 to CC_BOTTLES */
 	uint8_t ally;			/* 1: Luce Brie deals with the next person */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
-	uint8_t spare;			/* new fields go here, and 0 means nothing new:
-					 * games saved by older versions must go on */
+	uint8_t known;			/* CCK_: what the guests tell each other.
+					 * New fields must keep the size and take 0 for
+					 * an answer: games saved by older versions go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x31535A47UL	/* "GZS1" */

@@ -159,7 +159,7 @@ static void old_save(void)
 	CHECK(s.place == 1034 && s.from == 1104 && s.steps == 2254 && s.hp == 17 && s.mp == 5);
 	CHECK(s.quest == CCQ_APPLE && s.guliks == 6 && s.wins == 9 && s.ward == 1);
 	CHECK(cc_owns(&s, 4) && cc_owns(&s, 12) && cc_owns(&s, 41));
-	CHECK(!s.bottles && !s.ally && !s.tipsy && !s.venom);	/* what 1.0 did not know */
+	CHECK(!s.bottles && !s.ally && !s.tipsy && !s.venom && !s.known);	/* what 1.0 did not know */
 	CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 2254);
 	close(fd);
 	unlink("test_old");
@@ -241,9 +241,10 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 
 static void pieces(int wfd, int bfd, int real, int pins)
 {
+	uint8_t own[2];
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
-		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN };
+		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -355,7 +356,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9);	/* each guest and siren once, five bottles */
+	CHECK(n == 28 + 5 * 8 + 9 + 10);	/* each guest and siren once, five bottles */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -411,12 +412,28 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = 0; i < 700; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_ENTER, 0);
 	CHECK(s.bottles == CC_BOTTLES);
 	/* Bat John does nothing, whatever is done to him */
-	cc_new(&s, &w, 9); was = s;
+	cc_new(&s, &w, 9);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_POKE);
+	was = s; was.known = CCK_JOHN | CCK_POKED | CCK_BARBARA;
 	for (i = 0; i < 6; i++) {
 		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
 		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
 		here(&f, &e, AT(GIEWONT), PE_THING, 0); CHECK(e.say == 0);
+		/* and he remembers Loti: his memory is on the card */
+		CHECK(pread(f.own, own, 2, (long) (AT(BATJOHN) * PINS + 2) * PIECE_OWN) == 2 && own[0] == 1 && own[1] == i + 1);
 	}
+	for (; i < 600; i++) {
+		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
+	}
+	/* his wife has heard of it */
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA_KNOWS && s.bottles == 1);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && s.bottles == 1);
+	s.steps += 23; here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA_TAB && s.bottles == 2);
+	s.steps += 23; s.bottles = CC_BOTTLES; here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && s.bottles == CC_BOTTLES);
+	was.steps = s.steps; was.bottles = s.bottles;
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_POKED);
 	CHECK(!memcmp(&was, &s, sizeof s));
 	/* Loti drinks too: magic, magic, sleep */
 	cc_new(&s, &w, 9); s.bottles = 5; s.hp = 1; s.mp = 0; s.steps = 7; s.favour = CCF_UNSEEN; s.favour_left = 9;

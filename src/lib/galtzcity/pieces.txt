@@ -58,3 +58,4 @@ Twardowski             TWARDOWSKI 1     e      0
 Luce Brie              LUCE       1     e      0
 Bottle                 BOTTLE     1     e      0
 Bat John               BATJOHN    1     ex     0
+Bat Barbara            BARBARA    1     ex     0

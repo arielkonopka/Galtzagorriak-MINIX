@@ -384,6 +384,7 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 | Twardowski, the sorcerer from the Moon | on a roof by Stanislawa Moniuszki | his mirror swaps life and magic |
 | Luce Brie, a master from the other side of the disc | Plac Grzybowski | see below |
 | Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walk into him to poke him |
+| Bat Barbara, his wife | her bar, the Bat Pit in Tamka | asks about her John; whoever met him gets a bottle of amarena on John's tab, one in 23 steps |
 
 **Luce Brie** wants *amarena*, a cheap cherry wine. Give him a bottle (he takes it by himself) and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next

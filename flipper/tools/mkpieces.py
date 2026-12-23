@@ -25,7 +25,8 @@ TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
 CATS = (0, 1, 5)
 SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           16: "Skarbnik", 17: "Twardowski", 18: "Luce Brie",
-          19: "Bottle", 20: "Bat John"}                   # by the place's poi
+          19: "Bottle", 20: "Bat John",
+          21: "Bat Barbara"}                              # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],
