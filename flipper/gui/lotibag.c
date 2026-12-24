@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
- * (scene of loti.h).  OK puts a skill or a piece of clothing on or off.
+ * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
+ * the last row is the wine, and OK drinks a bottle.
  */
 #include <stdio.h>
 #include <string.h>
@@ -42,6 +43,13 @@ static void toggle(int n)
 	loti_popup("No room", text);
 }
 
+static void drink(void)
+{
+	static const unsigned char say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
+
+	loti_drunk("Amarena", cc_drink(&L.s), say);
+}
+
 /* "Gold: 900 m NW": magic feels it. */
 static void pull(char *to)
 {
@@ -70,7 +78,7 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 1];
-	int sel = 0, top = 0, count = 0, i, k, n;
+	int sel = 0, top = 0, things = 0, count, i, k, n;
 
 	loti_start(LF_PIECES);
 	discord(tm->tm_year + 1900, tm->tm_yday, &d);
@@ -79,29 +87,49 @@ int main(void)
 	date[-2] = 0;
 	sprintf(title, "Loti's things, %s", all);
 	pull(gold);
-	while (thing(count)) count++;
+	while (thing(things)) things++;
 	for (;;) {
+		count = things + (L.s.bottles != 0);
+		if (sel >= count) sel = count ? count - 1 : 0;
 		gui_clear();
 		gui_title(title);
 		gui_text(1, 8, date, 0);
 		gui_text(1, 14, gold, 0);
+		if (L.s.quest & (CCQ_GUM | CCQ_DIPLOMA) && !(L.s.quest & CCQ_FOX))
+			gui_text(GUI_W - 29, 14, L.s.quest & CCQ_GUM ? "    gum" : "diploma", 0);
+		if (L.s.coins) {
+			sprintf(line, "%d$", L.s.coins);
+			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
+		}
 		if (sel < top) top = sel;
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
-		for (i = 0; i < ROWS && (n = thing(top + i)) != 0; i++) {
-			if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
-			sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
-				n > CC_SKILLS ? "clothes" : "");
+		for (i = 0; i < ROWS && top + i < count; i++) {
+			if (top + i == things) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
+			else {
+				n = thing(top + i);
+				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
+				sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
+					n > CC_SKILLS ? "clothes" : "");
+			}
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		gui_text(1, 58, count ? "OK on/off   * in use   Back" : "Back", 0);
+		gui_text(1, 58, count == 0 ? "Back" : sel == things ? "OK drink   Back" :
+			"OK on/off   * in use   Back", 0);
+		if (count && sel == things) {
+			sprintf(line, "Magic %d/%d", L.s.mp, L.s.mpmax);
+			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 58, line, 0);
+		}
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_BACK) loti_scene(CCS_WALK);
 		if (count == 0) continue;
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
-		if (k == KEY_OK) toggle(thing(sel));
+		if (k == KEY_OK) {
+			if (sel == things) drink();
+			else toggle(thing(sel));
+		}
 	}
 }
