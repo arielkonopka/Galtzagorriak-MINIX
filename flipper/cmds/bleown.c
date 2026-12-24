@@ -95,10 +95,9 @@ static void load_keys(void)
 		if (read(k, c, (size_t) n) != n || write(m, c, (size_t) n) != n)
 			break;
 	}
-	if (o == NVMLEN && write(m, (char *) &mark, 4) == 4) {
-		keys_ok = 1;
-		say("bonds loaded");
-	} else
+	if (o == NVMLEN && write(m, (char *) &mark, 4) == 4)
+		keys_ok = 1;			/* quiet: at every start (#702) */
+	else
 		say("bonds not loaded");
 	close(k);
 	close(m);

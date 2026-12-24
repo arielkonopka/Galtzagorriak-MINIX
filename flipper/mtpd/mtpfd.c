@@ -62,6 +62,17 @@ static int rd_all(void *buf, unsigned n)
 	return 1;
 }
 
+/* A write failed because the host has gone (the kernel's EIO, #593): read
+ * up to the hangup, so that the next mtpd does not find it, and nothing
+ * after it: tr_read() fails from now on. */
+static void to_hangup(void)
+{
+	char junk[32];
+
+	while (tr_read(junk, sizeof(junk)) > 0) ;
+	in_fd = -1;
+}
+
 static int wr_all(const void *buf, unsigned n)
 {
 	const char *p = buf;
@@ -70,7 +81,10 @@ static int wr_all(const void *buf, unsigned n)
 	while (n > 0) {
 		r = write(out_fd, p, n);
 		if (r < 0 && errno == EINTR) continue;
-		if (r <= 0) return TR_ERR;
+		if (r <= 0) {
+			if (r < 0 && errno == EIO && in_fd >= 0) to_hangup();
+			return TR_ERR;
+		}
 		p += r;
 		n -= r;
 	}
