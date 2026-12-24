@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * espaziontziui - Espaziontzia ("the spaceship"): repair your ship's drive within
- * two hours, or it blows up.  Isometric wireframe rooms.
+ * a week, or it blows up.  Isometric wireframe rooms.
  *
  * The story: after a failure the ship's AI restarted and put its safety
  * protocols on (bulkheads sealed, power cut, locks).  You are a robot with
@@ -16,7 +16,7 @@
  *	OK	search or use what you face; facing nothing, wait a turn
  *	Back	the menu: resume, map, new ship, leave
  *
- * The two hours are real ones and run on while the game is closed: the game
+ * The week is a real one and runs on while the game is closed: the game
  * is kept in /home/flipper/.espaziontzia on the card, written when something
  * happens (a find, a door, a room, leaving), never while you just walk.
  * About 0.3 KB of state and the frame buffer, only while it runs.
@@ -31,7 +31,8 @@
 #include "espaziontzicore.h"
 
 #define SAVE	"/home/flipper/.espaziontzia"
-#define MAGIC	0x3152584DUL		/* "MXR1" */
+#define MAGIC	0x3252584DUL		/* "MXR2": lost and spare in minutes */
+#define MAGIC1	0x3152584DUL		/* "MXR1": in seconds, a 2 h clock */
 
 #define OX	38			/* the far corner of the floor */
 #define OY	20
@@ -96,8 +97,8 @@ static time_t seconds(void)
 /* The seconds to the bang; once the drive runs, what was left then. */
 static long left(void)
 {
-	if (game.s.flags & MXS_DONE) return game.s.spare;
-	return (long) (deadline - seconds()) - game.s.lost;
+	if (game.s.flags & MXS_DONE) return game.s.spare * 60L;
+	return (long) (deadline - seconds()) - game.s.lost * 60L;
 }
 
 struct record {
@@ -128,11 +129,18 @@ static int load(void)
 	if (fd < 0) return 0;
 	n = read(fd, (char *) &r, sizeof r);
 	close(fd);
-	if (n != sizeof r || r.magic != MAGIC || !mx_load(&game, &r.s) ||
+	if (n != sizeof r || (r.magic != MAGIC && r.magic != MAGIC1) || !mx_load(&game, &r.s) ||
 	    (game.s.flags & MXS_FREE)) return 0;
 	deadline = r.deadline;
+	if (r.magic == MAGIC1) {
+		/* a ship from the two-hour game gets the week too */
+		deadline += MX_SECONDS - 7200;
+		game.s.lost = (uint16_t)(game.s.lost / 60);
+		game.s.spare = (uint16_t)((game.s.spare + 59) / 60);
+	}
 	/* a clock set back must not give extra time */
-	if (left() > MX_SECONDS) deadline = seconds() + MX_SECONDS - game.s.lost;
+	if (left() > MX_SECONDS)
+		deadline = seconds() + MX_SECONDS + game.s.lost * 60L;
 	return 1;
 }
 
@@ -310,7 +318,7 @@ static void drone(int tx, int ty)
 
 static void title(const char *name)
 {
-	char b[10], *p = b;
+	char b[14], *p = b;
 	long t = left();
 
 	gui_fill(0, 0, GUI_W - 1, 6, 1);
@@ -320,6 +328,10 @@ static void title(const char *name)
 		return;
 	}
 	if (t < 0) t = 0;
+	if (t >= 86400L) {
+		p = num(p, t / 86400L, 1); p = cat(p, "d ");
+		t %= 86400L;
+	}
 	p = num(p, t / 3600, 1); *p++ = ':';
 	p = num(p, t / 60 % 60, 2); *p++ = ':';
 	p = num(p, t % 60, 2); *p = 0;
@@ -440,7 +452,7 @@ static void intro(void)
 	note("SHIP AI: restart complete.", "Failure detected.",
 	     "Safety protocols: ON.", "Bulkheads sealed.");
 	note("You are the ship's robot.", "You think for yourself, and",
-	     "you know what is at stake:", "the drive blows in 2 hours.");
+	     "you know what is at stake:", "the drive blows in a week.");
 	note("First, repair the drive.", "It needs a coil, a fuel cell",
 	     "and a chip.", "Go.");
 }
@@ -510,7 +522,7 @@ static int tuning(void)
 			long t = left();
 
 			if (mx_tune(&game, at).ev == MXE_DONE) {
-				game.s.spare = (uint16_t)(t > 0 ? t : 1);
+				game.s.spare = (uint16_t)(t > 60 ? t / 60 : 1);
 				return 1;
 			}
 		}
@@ -651,7 +663,7 @@ static const char *tell(MxResult r)
 	case MXE_NOTHING: return "Nothing there.";
 	case MXE_NEEDFUSE: return "The fuse holder is empty.";
 	case MXE_POWER: return "Power restored. A door hums.";
-	case MXE_WRONG: return "SAFETY: lockout. 2 min lost.";
+	case MXE_WRONG: return "SAFETY: lockout. 3 h lost.";
 	case MXE_NOTYET: return "SHIP AI: repair the drive first.";
 	case MXE_PROOF: return "SHIP AI: prove it. Find a log.";
 	case MXE_NOPE: return "SHIP AI: not convincing.";
@@ -692,8 +704,8 @@ static void the_end(int won)
 	unlink(SAVE);
 	if (won) {
 		p = cat(b, "Drive fixed with ");
-		p = num(p, t / 60, 1);
-		p = cat(p, " min.");
+		p = num(p, t / 3600, 1);
+		p = cat(p, " h.");
 		*p = 0;
 		note("KONPONDUTA!", "SHIP AI: protocols off.",
 		     "We fly on. Well done, robot.", b);
@@ -794,7 +806,7 @@ static int play(void)
 			msg = 0;
 			note("A drone got you.", "The ship builds a new robot",
 			     "in your cabin. It takes",
-			     "five minutes.");
+			     "seven hours.");
 			continue;
 		}
 		if (tell(r)) {

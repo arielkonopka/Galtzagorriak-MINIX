@@ -635,33 +635,24 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 					usbd_rqc_callback *callback)
 {
 	(void) callback;
-	/* K5 (security review 2026-11-16): the host halts the console's IN
-	 * endpoint or clears the halt.  A packet in flight is gone then and
-	 * no completion event comes: tx_busy stayed set, and output stopped
-	 * until the cable was pulled.  Nothing is in flight any more; when
-	 * the halt is cleared (done here, as the library would) the ring
-	 * goes on.  A halted endpoint refuses the packet (see tx_kick). */
-	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE))
-	    == (USB_REQ_ENDPOINT | USB_REQ_STANDARD) && req->wIndex == TXD_EP
-	    && (req->bRequest == USB_STD_SET_FEATURE
-		|| req->bRequest == USB_STD_CLEAR_FEATURE)) {
-		tx_busy = last_full = 0;
-		if (req->bRequest == USB_STD_SET_FEATURE) return usbd_fail;
-		dev->driver->ep_setstall(TXD_EP, 0);
-		tx_kick();
-		return usbd_ack;
-	}
-	/* The same for MTP's IN endpoints (#593): libmtp clears their halts
-	 * after an error. */
+	/* K5 (security review 2026-11-16): the host halts an IN endpoint or
+	 * clears the halt.  A packet in flight is gone then and no completion
+	 * event comes: tx_busy stayed set, and the console's output stopped
+	 * until the cable was pulled; MTP's the same (#593; libmtp clears the
+	 * halts after an error).  Nothing is in flight any more; when the halt
+	 * is cleared (done here, as the library would) the output goes on.  A
+	 * halted endpoint refuses the packet (see tx_kick). */
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE))
 	    == (USB_REQ_ENDPOINT | USB_REQ_STANDARD)
-	    && (req->wIndex == MTP_IN_EP || req->wIndex == MTP_INT_EP)
 	    && (req->bRequest == USB_STD_SET_FEATURE
 		|| req->bRequest == USB_STD_CLEAR_FEATURE)) {
-		if (req->wIndex == MTP_IN_EP) mtp_txb = 0;
-		else mtp_evb = 0;
+		if (req->wIndex == TXD_EP) tx_busy = last_full = 0;
+		else if (req->wIndex == MTP_IN_EP) mtp_txb = 0;
+		else if (req->wIndex == MTP_INT_EP) mtp_evb = 0;
+		else return usbd_fail;
 		if (req->bRequest == USB_STD_SET_FEATURE) return usbd_fail;
 		dev->driver->ep_setstall(req->wIndex, 0);
+		tx_kick();		/* each only if it has something */
 		mtp_txgo();
 		line_event();
 		return usbd_ack;

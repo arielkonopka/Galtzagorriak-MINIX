@@ -4140,6 +4140,38 @@ int hal_gpio_read(unsigned pin)
 	return gpio_get(hdr[pin].port, hdr[pin].pin);
 }
 
+/* /dev/spi's bits (hal.h): MOSI PA7, MISO PA6, SCK PB3, bit-banged with
+ * BSRR writes.  The pins are SPI1's alternative ones, but the peripheral is
+ * the radios' (an interrupt, hal_subghz_tx_end, switches it on and off), so
+ * using it here would need a lock around every transfer.  v is the shift
+ * register of both directions.  The half period waits on the cycle counter;
+ * the loop itself limits the clock to about 2 MHz. */
+static void spi_half(uint32_t cycles)
+{
+	uint32_t t0 = DWT->CYCCNT;
+
+	while (DWT->CYCCNT - t0 < cycles) ;
+}
+
+void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned khz)
+{
+	uint32_t half = SystemCoreClock / (2000u * khz);
+	unsigned v, b;
+
+	while (n-- > 0) {
+		v = tx != NULL ? *tx++ : 0;
+		for (b = 0; b < 8; b++) {
+			gpio_set(GPIOB, 3, 0);
+			gpio_set(GPIOA, 7, v & 0x80);
+			spi_half(half);
+			gpio_set(GPIOB, 3, 1);
+			v = v << 1 | gpio_get(GPIOA, 6);
+			spi_half(half);
+		}
+		if (rx != NULL) *rx++ = (uint8_t) v;
+	}
+}
+
 /* ADC on the header pins (R6.4, part 1: one-shot).  ADC1 channels of the
  * eight pins (0: none, PB3/PB2), and VREFINT (channel 0) to know VDDA:
  * its factory value was taken at 3.6 V (VREFINT_CAL, ST's LL header).

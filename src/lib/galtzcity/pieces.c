@@ -1,0 +1,165 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * pieces - the code of the pieces, compiled once for each line of pieces.txt
+ * (PIECE and LEVEL come from there).  One function, no data, no calls but
+ * e->roll: it runs from wherever it was loaded.
+ */
+#include "piece.h"
+#include "says.h"
+
+#ifndef PIECE_NAMES
+#define PIECE_NAMES
+enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
+	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
+	GUST, RADIO, SIREN, KLOBUK };
+#endif
+
+#ifndef PIECE_FN
+#define PIECE_FN piece
+#endif
+
+#define UP(v, most, n)	((v) = (uint8_t) ((v) + (n) > (most) ? (most) : (v) + (n)))
+#define DOWN(v, n)	((v) = (uint8_t) ((v) > (n) ? (v) - (n) : 0))
+
+int PIECE_FN(PieceEnv *e)
+{
+	CcState *s = e->s;
+	CcTurn *t = e->t;
+	uint8_t *own = e->own;
+	int n;
+
+	(void) s; (void) t; (void) own; (void) n;
+	switch (PIECE) {
+	/*---- skills ----*/
+	case LOCKS:
+		return e->thing <= PT_SAFE && e->arg <= LEVEL;
+	case ELECTRO:
+		if (e->event == PE_THING) return e->thing == PT_CAMERA && e->arg <= LEVEL;
+		if (!(e->being & CCB_MACHINE) || e->roll(s, 20) < 14 - 4 * LEVEL) return 0;
+		t->stun = 1;
+		return 1;
+	case DISMANTLE:			/* slower than a key, but anything */
+		if (e->event == PE_THING)
+			return e->thing <= PT_SAFE && e->roll(s, 20) >= 8 + 4 * (e->arg - LEVEL);
+		if (e->being & CCB_MACHINE) t->dmg += 2 * LEVEL;
+		return 0;
+	case MELEE:
+		t->hit += LEVEL; t->dmg += LEVEL;
+		return 0;
+	case REGEN:
+		t->heal += LEVEL;
+		return 0;
+	case SHIELD:
+		t->armor += LEVEL;
+		return 0;
+	case TELEKIN:			/* far things, and a push */
+		if (e->event == PE_THING) return e->thing == PT_FAR && e->arg <= LEVEL;
+		if (e->roll(s, 20) < 13 - 3 * LEVEL) return 0;
+		t->stun = 1;
+		return 1;
+	case HIDE:			/* for LEVEL + 1 turns */
+		t->hidden = LEVEL + 1;
+		return 1;
+	/*---- clothes ----*/
+	case CAP:			/* warm ears: a little life each turn */
+		if (e->roll(s, 2) == 1) t->heal++;
+		return 0;
+	case BOOTS:			/* sure feet */
+		t->hit++;
+		return 0;
+	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings ----*/
+	case SLEEPY:			/* wakes up one time in four */
+		if (!(e->being & CCB_TEMPER)) return 0;
+		UP(own[1], 255, 1);
+		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = SAY_CAT_WOKEN; }
+		else { e->what |= PW_PASS; e->say = SAY_CAT_SLEEPS; }
+		return 0;
+	case PROUD:			/* once beaten, it respects Loti */
+		if (!(e->being & CCB_TEMPER)) return 0;
+		if (e->event == PE_AFTER) { if (e->arg == CCR_WON) own[0] = 1; return 0; }
+		UP(own[1], 255, 1);
+		if (own[0]) { e->what |= PW_PASS; e->say = SAY_CAT_NODS; }
+		else { e->what |= PW_FIGHT; e->say = SAY_CAT_PROUD; }
+		return 0;
+	case PLAYFUL:			/* takes some magic, leaves some warmth */
+		if (!(e->being & CCB_TEMPER)) return 0;
+		UP(own[1], 255, 1);
+		DOWN(s->mp, 2);
+		UP(s->hp, s->hpmax, 2);
+		e->what |= PW_PASS;
+		e->say = own[1] > 2 ? SAY_CAT_FRIEND : SAY_CAT_PLAYS;
+		return 0;
+	case HUNTER:			/* learns from every fight */
+		if (!(e->being & CCB_TEMPER)) return 0;
+		if (e->event == PE_MEET) {
+			UP(own[1], 255, 1);
+			e->what |= PW_FIGHT;
+			e->say = own[0] ? SAY_CAT_KNOWS : SAY_CAT_HUNTS;
+		} else if (e->event == PE_AFTER) UP(own[0], 3, 1);
+		else t->armor -= own[0];
+		return 0;
+	/*---- places ----*/
+	case TRAM:			/* look both ways */
+		n = e->roll(s, 20);
+		if (n > 3) return 0;
+		if (s->hp > 3) DOWN(s->hp, 3);
+		e->say = SAY_TRAM;
+		return 0;
+	case VENT:			/* warm again after 40 steps */
+	case VENDING:			/* one can in it, for good */
+		n = own[0] | own[1] << 8;	/* the steps when it was used */
+		if (PIECE == VENDING ? own[2] :
+		    own[2] && (uint16_t) (s->steps - n) < 40) return 0;
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
+		if (PIECE == VENT) { UP(s->hp, s->hpmax, 5); e->say = SAY_VENT; }
+		else { UP(s->mp, s->mpmax, 6); e->say = SAY_VENDING; }
+		return 0;
+	case CAMERA:			/* being watched is tiring */
+		if (s->favour == CCF_UNSEEN) return 0;
+		DOWN(s->mp, 1);
+		if (own[0] == 0) { own[0] = 1; e->say = SAY_CAMERA; }
+		return 0;
+	case GUST:			/* on the roofs */
+		if (e->roll(s, 20) > 3) return 0;
+		if (s->hp > 2) DOWN(s->hp, 2);
+		e->what |= PW_FALL;
+		e->say = SAY_GUST;
+		return 0;
+	case SIREN:			/* two sisters; fate says which one is kind */
+		if (!((s->fate ^ LEVEL) & 1)) {
+			if (own[0]) { e->say = SAY_SIREN_AGAIN; return 0; }
+			if (!s->venom && !s->immortal) s->venom = 1;
+			e->say = s->venom ? SAY_SIREN_BITES : SAY_SIREN_FAILS;
+		} else if (own[0] == 0) {
+			s->immortal = CC_IMMORTAL;
+			s->venom = 0;
+			e->say = SAY_SIREN_GIVES;
+		} else if (s->venom) {
+			s->venom = 0;
+			e->say = SAY_SIREN_HEALS;
+		} else e->say = SAY_SIREN_AGAIN;
+		own[0] = 1;
+		return 0;
+	case KLOBUK:			/* warm it once, and it steals for Loti */
+		n = own[0] | own[1] << 8;	/* the steps when it last gave */
+		if (own[3] != 'K') {		/* own[2]: times it gave */
+			if (s->mp < 3) { e->say = SAY_KLOBUK_COLD; return 0; }
+			s->mp -= 3;
+			own[2] = 0; own[3] = 'K';
+			e->say = SAY_KLOBUK_WET;
+		} else {
+			if ((uint16_t) (s->steps - n) < 23) { e->say = SAY_KLOBUK_BUSY; return 0; }
+			UP(s->hp, s->hpmax, 5);
+			s->mp = s->mpmax;
+			if (own[2]++ % 5 == 0) { e->what |= PW_GIFT; e->say = SAY_KLOBUK_GIFT; }
+			else e->say = SAY_KLOBUK_GIVES;
+		}
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8);
+		return 0;
+	case RADIO:			/* a new transmission each time, then static */
+		if (own[0] >= SAY_RADIOS) return 0;
+		e->say = (uint8_t) (SAY_RADIO + (own[0] + s->place) % SAY_RADIOS);
+		own[0]++;
+		return 0;
+	}
+	return 0;
+}

@@ -1,0 +1,14 @@
+warsaw.world: the centre of Warsaw as places for Galtzagorriak, made by
+flipper/tools/mkworld.py from OpenStreetMap data of 2026-12-23
+(bounding box 52.215,20.980,52.250,21.035).
+
+Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+The world file is a derived database under the Open Database License 1.0
+(ODbL), not under the licence of the rest of this repository.
+The metro tunnels between stations, sewers, roofs and the vault are invented.
+
+The Overpass query:
+[out:json][timeout:120][bbox:52.215,20.980,52.250,21.035];
+(way[highway][name];way[railway~"^(subway|rail)$"];node[railway=station];
+ node[railway=subway_entrance];way[leisure=park][name];nwr[name="Złote Tarasy"];);
+out body geom;

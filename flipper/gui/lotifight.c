@@ -1,0 +1,162 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * lotifight - Galtzagorriak: a fight, with dice (scene of loti.h).
+ */
+#include <stdio.h>
+#include <string.h>
+#include "loti.h"
+
+#define ROWS	5
+enum { M_SKILL = CCA_FLEE + 1 };
+
+static uint32_t room[PIECE_MOST / 4];
+static Piece piece;
+static CcBeing b;
+static CcTurn t;
+static PieceEnv e;
+static char said[2][GUI_COLS + 1];
+static int sel, hidden, used;		/* used: a skill, this turn */
+
+static void draw(void)
+{
+	static const char *const verb[ROWS] = { "Strike", "Spark", "Trick", "Flee", "Skill" };
+	char line[GUI_COLS + 1];
+	int i, w;
+
+	gui_clear();
+	gui_title(b.name);
+	loti_sprite(SPRITE_BEINGS + L.s.being, 88, 8, 2, 0);
+	if (!(b.flags & CCB_NOFIGHT)) {
+		w = 32 * L.s.foe_hp / (b.hp ? b.hp : 1);
+		gui_frame(87, 41, 121, 44);
+		gui_hline(88, 88 + w, 42, 1); gui_hline(88, 88 + w, 43, 1);
+	}
+	for (i = 0; i < ROWS; i++) {
+		if (i == M_SKILL) sprintf(line, "%-7s%s", verb[i], used ? "-" : ">");
+		else {
+			sprintf(line, "%-7s%2d%%", verb[i], cc_chance(0, cc_need(&b, &t, i)));
+			if (i == CCA_SPARK) sprintf(line + strlen(line), "  -%d magic", CC_SPARK_MP);
+			if (i <= CCA_SPARK && b.flags & CCB_NOFIGHT)
+				sprintf(line, "%-7s no use", verb[i]);
+		}
+		if (i == sel) gui_fill(0, 8 + 7 * i, 84, 14 + 7 * i, 1);
+		gui_text(2, 8 + 7 * i, line, i == sel);
+	}
+	gui_text(1, 44, said[0], 0);
+	gui_text(1, 50, said[1], 0);
+	loti_status();
+	gui_flush();
+}
+
+/* A new turn: what the place, the skills and the clothes make of it. */
+static void turn(void)
+{
+	memset(&t, 0, sizeof t);
+	if (hidden > 0) t.hidden = (uint8_t) hidden--;
+	used = 0;
+	e.event = PE_TURN;
+	piece_place(&L.f, &piece, &e, L.s.place);
+	piece_loti(&L.f, &piece, &e);
+}
+
+static void skill(void)
+{
+	int list[CC_USED], n = 0, i, k, at = 0;
+	char line[GUI_COLS + 1];
+
+	for (i = 0; i < CC_USED; i++)
+		if (L.s.worn[i] && piece_head(L.f.reg, L.s.worn[i], &piece) &&
+		    piece.h.events >> PE_USE & 1) list[n++] = L.s.worn[i];
+	if (n == 0 || used) {
+		loti_popup("Skill", used ? "One in a turn." : "You wear none that is|used in a fight.");
+		return;
+	}
+	do {
+		gui_fill(0, 7, GUI_W - 1, 55, 0);
+		for (i = 0; i < n; i++) {
+			piece_head(L.f.reg, list[i], &piece);
+			sprintf(line, "%-20s-%d magic", piece.h.name, piece.h.cost);
+			if (i == at) gui_fill(0, 9 + 8 * i, GUI_W - 1, 16 + 8 * i, 1);
+			gui_text(2, 10 + 8 * i, line, i == at);
+		}
+		gui_flush();
+		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		if (k == KEY_UP) at = (at + n - 1) % n;
+		if (k == KEY_DOWN) at = (at + 1) % n;
+		if (k == KEY_BACK) return;
+	} while (k != KEY_OK);
+	i = piece_use(&L.f, &piece, &e, list[at]);
+	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
+	used = 1;
+	if (t.hidden) hidden = t.hidden - 1;
+	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun ? "It stands still." : "You are hard to see.");
+	said[1][0] = 0;
+}
+
+static void over(int end, int fled)
+{
+	char text[LOTI_TEXT];
+
+	e.event = PE_AFTER; e.arg = (uint8_t) end;
+	piece_place(&L.f, &piece, &e, L.s.place);
+	if (end == CCR_WON) {
+		/* a cat with a temper stays: it may think better of Loti now */
+		if (!(b.flags & CCB_TEMPER)) cc_mark(L.graph, L.s.place, CCG_CLEAR);
+		strcpy(text, "It gives up and walks away.");
+		if (++L.s.wins % 5 == 0 && L.s.hpmax < 40) {
+			L.s.hpmax++;
+			strcat(text, "|The fifth win: you are|tougher now.");
+		}
+		loti_popup("You won", text);
+	} else if (end == CCR_AWAY && fled) {
+		loti_popup("You got away", "Back to where you came from.");
+		L.s.place = L.s.from;
+		L.s.hx = CC_CENTRE;
+	} else if (end == CCR_AWAY)
+		loti_popup("It ran away", "With some of your magic.");
+	else {
+		cc_home(&L.s, &L.w);
+		L.s.tale = CCT_DOWN;
+		loti_scene(CCS_TALE);
+	}
+	loti_scene(CCS_WALK);
+}
+
+static void play(int action)
+{
+	CcBlow r = cc_fight(&L.s, &b, &t, action);
+
+	if (r.end == CCR_NOMAGIC) { loti_popup("Spark", "Too little magic."); return; }
+	sprintf(said[0], "You: %d of %d%s", r.d20, r.need, r.eris ? ", hail Eris!" : "");
+	if (r.dealt) sprintf(said[0] + strlen(said[0]), ", hit for %d", r.dealt);
+	else if (!r.eris) strcat(said[0], r.d20 >= r.need && r.d20 != 1 ? ", done" : ", missed");
+	if (r.foe_d20 == 0) strcpy(said[1], "It does nothing.");
+	else if (r.stolen) sprintf(said[1], "It: %d of %d, stole %d magic", r.foe_d20, r.foe_need, r.stolen);
+	else if (r.taken) sprintf(said[1], "It: %d of %d, hurt you for %d", r.foe_d20, r.foe_need, r.taken);
+	else sprintf(said[1], "It: %d of %d, no harm", r.foe_d20, r.foe_need);
+	draw();
+	if (r.end != CCR_ON) over(r.end, action == CCA_FLEE);
+	turn();
+}
+
+int main(void)
+{
+	int k;
+
+	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
+	if (!cc_being(L.beings, L.s.being, &b) || L.s.foe_hp == 0) loti_scene(CCS_WALK);
+	piece.code = (uint8_t *) room;
+	piece.room = sizeof room;
+	e.s = &L.s; e.t = &t; e.roll = cc_roll; e.being = b.flags;
+	if (b.flags & CCB_NOFIGHT) sel = CCA_FLEE;
+	turn();
+	for (;;) {
+		draw();
+		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		if (k == KEY_BACK) loti_quit();		/* goes on here next time */
+		if (k == KEY_UP) sel = (sel + ROWS - 1) % ROWS;
+		if (k == KEY_DOWN) sel = (sel + 1) % ROWS;
+		if (k != KEY_OK) continue;
+		if (sel == M_SKILL) skill();
+		else play(sel);
+	}
+}

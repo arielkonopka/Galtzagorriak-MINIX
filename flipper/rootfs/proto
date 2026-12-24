@@ -18,6 +18,8 @@ d--755 0 0
       vibro c--660 0 10 6 4
       speaker c--660 0 10 6 5
       gpio c--660 0 10 6 6
+      spi c--660 0 10 6 24
+      spiprog c--660 0 16 6 25
       ir c--660 0 13 6 7
       power c--644 0 0 6 8
       ibutton c--660 0 10 6 9

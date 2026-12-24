@@ -19,6 +19,8 @@ them is also in the [manual's device chapter](../../manual/devices.md).
 | `/dev/vibro` | 660 `gui` | | `0` off, `1` on, `N` buzz N ms (2–999) |
 | `/dev/speaker` | 660 `gui` | | notes, 4 bytes each; a note of 0xFFFF Hz sets the volume; returns when played |
 | `/dev/gpio` | 660 `gui` | one byte `0`/`1` per pin (16 bytes: and which watched pins changed) | pairs of bytes: pin, operation (also: watch for edges) |
+| `/dev/spi` | 660 `gui` | a transaction on the SPI flash chip (after a write) | the opcode, address and dummy bytes (read opcodes only) |
+| `/dev/spiprog` | 660 `spiprog` | (no read) | one erase, program or write-enable transaction |
 | `/dev/adc` | 444 | one text line, millivolts | |
 | `/dev/adcs` | 660 `gui` | 16-bit samples of one pin at a set rate | text: pin and rate |
 | `/dev/ir` | 660 `gui` | one received frame of durations | a frame to send |
@@ -225,6 +227,80 @@ The shell command `gpio` takes header pin numbers or port names: `gpio 2 1`, `gp
 3.3 V; never feed a pin more than that.
 
 Pulse capture is **(planned)** (spec R4b.7). The 5 V supply on pin 1 is a setting of `/dev/power`: `echo otg on > /dev/power` as root (see the manual's [Power and battery](../../manual/power.md)); stock's warning applies, 5 V on pin 1 may damage what is connected.
+
+## 3.7a SPI flash chips: `/dev/spi` and `/dev/spiprog`
+
+For reading and programming 25xx SPI flash chips (such as PC BIOS chips) on the header. Two
+devices, so that reading a chip can never change it: `/dev/spi` reads, `/dev/spiprog` erases and
+programs. `<minix/spi.h>` is the interface.
+
+| Header pin | 2 | 3 | 4 | 5 | 9 | 8 |
+|---|---|---|---|---|---|---|
+| Signal | MOSI | MISO | CS | SCK | 3.3 V | GND |
+| Port | PA7 | PA6 | PA4 | PB3 | | |
+
+The chip's WP and HOLD go to 3.3 V. **3.3 V chips only:** a 1.8 V chip needs an adapter. A chip
+still on a board shares its pins with whatever else is there.
+
+- `open()` takes the pins. `EBUSY` while another process holds them or `/dev/gpio` watches one.
+  `close()` or exit puts all four back to analog and releases chip select. While they are held,
+  `/dev/gpio` refuses pins 0–3 and the Flipper does not enter Stop2.
+- `ioctl(fd, SPIIOCCONF, &c)` sets the clock and the mode (0 or 3). The default is 1 MHz, mode 0.
+  The kernel clocks the pins itself; a clock above 2 MHz is cut to 2 MHz.
+- `write(fd, op, n)` keeps an opcode with its address and dummy bytes. Nothing is sent yet.
+- `read(fd, buf, n)` is one transaction: CS low, the kept bytes, `n` bytes into `buf`, CS high.
+  The opcode stays, so the status can be polled with one `write` and many `read`s.
+
+| Opcode | Meaning | Bytes written |
+|---|---|---|
+| `9F` | JEDEC id | 1 |
+| `5A` | SFDP | 5 (address 3, dummy 1) |
+| `05` `35` `15` | status registers 1, 2, 3 | 1 |
+| `03` | read | 4 (address 3) |
+| `0B` | fast read | 5 (address 3, dummy 1) |
+| `13` | read, four-byte address | 5 |
+| `0C` | fast read, four-byte address | 6 |
+
+Any other opcode is `EPERM`, a wrong length `EINVAL`. The kernel's device task serves every
+device, so one transaction may take at most 10 ms: a `read` returns at most 1024 bytes, fewer at
+a slow clock, and the count says how many came. To dump a chip, read in pieces, each with its own
+`write` and the next address.
+
+```c
+unsigned char op[4] = { 0x03, 0, 0, 0 }, buf[1024];   /* read from 0 */
+int fd = open("/dev/spi", O_RDWR), n;
+
+write(fd, op, 4);
+n = read(fd, buf, sizeof buf);    /* n bytes; then advance the address */
+```
+
+Why the kernel does not use SPI1: the four pins are SPI1's alternative pins, but SPI1 also drives
+the CC1101 and the ST25R3916, one of them from an interrupt. Sharing it would need a lock around
+every radio transfer. Clocking the pins by hand needs none, and reading never returns `EBUSY`
+because of the radios. The cost is speed: at 1 MHz an 8 MB chip takes over a minute.
+
+**Programming: `/dev/spiprog`** (660, group `spiprog`, which only root is in; a tool that may
+program is set-gid `spiprog`). `write(fd, buf, n)`, 1 to 261 bytes, is one whole transaction sent
+at once.
+
+| Opcode | Meaning | Bytes written |
+|---|---|---|
+| `06` `04` | write enable, write disable | 1 |
+| `02` `12` | page program (`12`: four-byte address) | header 4 or 5, then 1 to 256 data bytes |
+| `20` `21` | erase 4 KB (`21`: four-byte address) | 4, 5 |
+| `D8` `DC` | erase 64 KB (`DC`: four-byte address) | 4, 5 |
+
+Any other opcode is `EPERM`. There is no chip erase (`C7`, `60`) and no write of the status
+registers (`01`, `31`, `11`), which can lock some chips for good; a protected chip is to be
+reported, not unlocked. A page program that would run past the end of its 256-byte page is
+`EINVAL` (a chip would wrap and overwrite the page's start). A transaction that cannot be sent in
+10 ms at the clock is `EINVAL` (a whole page needs about 250 kHz). Both devices share one owner
+and one clock setting; the pins are released when both are closed or the process exits. A program
+sends `06`, then the program or erase, then polls the status with `05` on `/dev/spi` until bit 0
+is 0.
+
+In QEMU a fake 32 MB chip (id `EF 40 19`) sits on the bus, with `lo` at `0x100` and `hi` at
+`0x01000100`.
 
 ## 3.8 Voltages: `/dev/adc` and `/dev/adcs`
 

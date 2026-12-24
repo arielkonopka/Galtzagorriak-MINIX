@@ -1,0 +1,224 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * loti - what the scenes of Galtzagorriak share (loti.h).
+ */
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include <unistd.h>
+#include "loti.h"
+#include "says.h"
+
+Loti L;
+static int state;
+
+static int data(const char *name)
+{
+	int fd = open(name, O_RDONLY);
+
+	if (fd < 0) {
+		gui_clear();
+		gui_title("Galtzagorriak");
+		gui_center(24, "A file is missing:", 0);
+		gui_center(32, name, 0);
+		gui_center(48, "Install the package again.", 0);
+		gui_flush();
+		gui_key();
+		gui_close();
+		exit(1);
+	}
+	return fd;
+}
+
+static int own(const char *name)
+{
+	return open(name, O_RDWR | O_CREAT, 0644);	/* -1: it forgets */
+}
+
+int loti_start(int files)
+{
+	int old;
+
+	if (gui_open() < 0) exit(1);
+	mkdir("/home/flipper/.loti", 0755);
+	L.world = data(loti_data("world"));
+	L.says = data(loti_data("says"));
+	if (files & LF_BEINGS) L.beings = data(loti_data("beings"));
+	if (files & LF_ART) {
+		L.tiles = data(loti_data("tiles"));
+		L.sprites = data(loti_data("sprites"));
+	}
+	if (files & LF_PIECES) {
+		L.f.reg = data(loti_data("registry"));
+		L.f.pins = data(loti_data("pins"));
+		L.f.own = own(loti_home("pins"));
+	}
+	if (files & LF_GRAPH) L.graph = own(loti_home("graph"));
+	if (files & LF_RATS) {
+		L.rats = data(loti_data("rats"));
+		L.ratmem = own(loti_home("rats"));
+	}
+	state = own(loti_home("state"));
+	if (!cc_world(L.world, &L.w)) data(loti_data("world (damaged)"));
+	old = cc_load(state, &L.s) && L.s.place < L.w.places;
+	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	loti_place();
+	return old;
+}
+
+void loti_place(void)
+{
+	if (cc_place(L.world, &L.w, L.s.place, &L.p)) return;
+	L.s.place = L.w.home;		/* a damaged record: home again */
+	cc_place(L.world, &L.w, L.s.place, &L.p);
+}
+
+void loti_scene(int scene)
+{
+	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
+		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
+		"/usr/bin/lotitale" };
+	int fd;
+
+	L.s.scene = (uint8_t) scene;
+	if (!cc_save(state, &L.s)) loti_popup("Not saved", "The card is full or|cannot be written.");
+	gui_close();
+	for (fd = 3; fd < 20; fd++) close(fd);
+	execl(prog[scene], prog[scene], (char *) 0);
+	/* no memory for it: the state is safe, the scene comes next time */
+	if (gui_open() == 0) {
+		loti_popup("Not enough memory", "Close another program|and come back.");
+		gui_close();
+	}
+	exit(1);
+}
+
+void loti_quit(void)
+{
+	cc_save(state, &L.s);
+	gui_close();
+	exit(0);
+}
+
+int loti_key(int clicks, int rep)
+{
+	L.in.rep = (unsigned char) rep;
+	L.in.rep_ms = 90;
+	return gui_input(&L.in, clicks, -1) & ~KEY_LONG;
+}
+
+void loti_say(int n, char *to)
+{
+	int k = 0;
+
+	if (n > 0 && lseek(L.says, (off_t) ((long) n * SAY_SIZE), SEEK_SET) >= 0)
+		k = read(L.says, to, SAY_SIZE);
+	to[k > 0 ? k : 0] = 0;
+}
+
+void loti_lines(int y, const char *t)
+{
+	char line[GUI_COLS + 1];
+	int n;
+
+	while (*t) {
+		for (n = 0; *t && *t != '|'; t++) if (n < GUI_COLS) line[n++] = *t;
+		line[n] = 0;
+		if (*t) t++;
+		gui_text(4, y, line, 0);
+		y += 7;
+	}
+}
+
+void loti_popup(const char *title, const char *text)
+{
+	int n = 1, k, y;
+	const char *c;
+
+	for (c = text; *c; c++) n += *c == '|';
+	y = GUI_H - 3 - 7 * (n + (title != 0));
+	gui_fill(0, y - 2, GUI_W - 1, GUI_H - 1, 0);
+	gui_frame(0, y - 1, GUI_W - 1, GUI_H - 1);
+	if (title) {
+		gui_fill(0, y - 1, GUI_W - 1, y + 6, 1);
+		gui_text(4, y, title, 1);
+		y += 8;
+	} else y++;
+	loti_lines(y, text);
+	gui_flush();
+	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+}
+
+void loti_status(void)
+{
+	char t[40];
+
+	sprintf(t, "Life %d/%d  Magic %d/%d", L.s.hp, L.s.hpmax, L.s.mp, L.s.mpmax);
+	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
+	gui_text(1, 57, t, 0);
+	if (L.s.venom || L.s.immortal) {
+		if (L.s.venom) strcpy(t, "venom");
+		else sprintf(t, "safe %d", L.s.immortal);
+		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, L.s.venom != 0);
+	} else if (L.s.favour) {
+		sprintf(t, "%s %d", L.s.favour == CCF_UNSEEN ? "eye" : "zap", L.s.favour_left);
+		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, 0);
+	}
+}
+
+/* Only the heads are read: no buffer for code. */
+int loti_fresh(int lo, int hi)
+{
+	Piece piece;
+	int n, k = 0, got = 0;
+
+	for (n = lo; n <= hi; n++)
+		if (!cc_owns(&L.s, n) && piece_head(L.f.reg, n, &piece) &&
+		    cc_roll(&L.s, ++k) == 1) got = n;
+	return got;
+}
+
+void loti_given(int n)
+{
+	Piece piece;
+	char text[64];
+
+	if (!piece_head(L.f.reg, n, &piece)) return;
+	sprintf(text, "%s|OK in the street opens|your things.", piece.h.name);
+	loti_popup("A gift", text);
+}
+
+static int pic(int fd, int n, unsigned char *b, int size)
+{
+	return lseek(fd, (off_t) ((long) n * size), SEEK_SET) >= 0 &&
+	       read(fd, (char *) b, size) == size;
+}
+
+void loti_tile(int n, int x, int y)
+{
+	unsigned char b[32], half[2][16];
+	int i;
+
+	if (!pic(L.tiles, n, b, 32)) return;
+	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
+	gui_bits8(x, y, half[0], 16, 0);
+	gui_bits8(x + 8, y, half[1], 16, 0);
+}
+
+void loti_sprite(int n, int x, int y, int k, int flip)
+{
+	unsigned char b[64];
+	int i, j, at, bit;
+
+	if (!pic(L.sprites, n, b, 64)) return;
+	for (j = 0; j < 16 * k; j++)
+		for (i = 0; i < 16 * k; i++) {
+			at = flip ? 15 - i / k : i / k;
+			bit = 0x80 >> (at & 7);
+			at = j / k * 2 + (at >> 3);
+			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
+		}
+}
