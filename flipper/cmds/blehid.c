@@ -640,7 +640,7 @@ static int send(int kind, const unsigned char *r)
 
 /* The bonds from the SD card into SRAM2, before the stack starts (the
  * kernel refuses the write after that, or when SRAM2 has no room). */
-static void load_keys(void)
+static void load_keys(int quiet)
 {
 	int k, m;
 	long mark = MAGIC;
@@ -655,7 +655,7 @@ static void load_keys(void)
 	if (lseek(m, (off_t) NVM, SEEK_SET) != (off_t) -1
 	    && write(m, nvm, NVMLEN) == NVMLEN
 	    && write(m, (char *) &mark, 4) == 4) {
-		say("bonds loaded from ", KEYS);
+		if (!quiet) say("bonds loaded from ", KEYS);
 		keys_ok = 1;
 	} else
 		say("bonds not loaded (the stack runs already: restart)",
@@ -840,7 +840,7 @@ int main(int argc, char **argv)
 		}
 	}
 	if (argc == 2 && strcmp(argv[1], "-L") == 0) {
-		load_keys();
+		load_keys(0);
 		return 0;
 	}
 	for (; i < argc && argv[i][0] == '-'; i++) {
@@ -870,7 +870,7 @@ int main(int argc, char **argv)
 	}
 	if (!setonly && own_fifo() < 0) return 1;
 	conf_interval();
-	load_keys();
+	load_keys(setonly);	/* "ble boot" runs at every start (#702) */
 	if (bleio_open(&io, BLEIO_PERIPH) < 0) {
 		say("cannot open /dev/ble", (const char *) 0);
 		cardlog("blehid", "cannot open /dev/ble");

@@ -434,7 +434,8 @@ int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
  * MTP interface (hal/flipper/usb.c), which makes the frames itself.
  * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
  * interrupt on/off (QEMU; also clears a pending one); hal_line_write():
- * as many of the n bytes as can go now (QEMU: all); hal_line_room(): a
+ * as many of the n bytes as can go now (QEMU: all), -1 when the host has
+ * gone and the hangup is still unread (Flipper); hal_line_room(): a
  * hal_line_write() takes bytes (the Flipper's packet buffer is free);
  * hal_line_open(): a new opener, forget a half written frame;
  * line_event() (the kernel's, interrupt level): bytes have arrived, or
