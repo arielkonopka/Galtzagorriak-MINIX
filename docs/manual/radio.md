@@ -143,7 +143,8 @@ types is open**: Teklatua, Slides or Bad USB. Opening one starts `blehid` (the l
 it, unless the jiggler started there runs on (then the keyboard stays until it stops). While no
 such app is open nothing advertises, and other apps (the S&B remote, `ble scan`, `ble beep`)
 have the stack to themselves. To pair, open Teklatua and pair the Flipper from the computer or
-phone (no PIN: it pairs like most remotes and keyboards). Teklatua's **Via** row chooses USB or
+phone (no PIN: it pairs like most remotes and keyboards); a new one is asked about on the
+Flipper's screen, see "A new host" below. Teklatua's **Via** row chooses USB or
 Bluetooth ([USB gadgets](usb-gadgets.md)); for the other apps a connected Bluetooth host that
 listens wins over the cable. `blehid` from a shell runs it by hand; `blehid -k` or `ble down`
 stops it. The stack is set up once at boot (`blehid -S`, from `ble boot`) and the keyboard
@@ -154,6 +155,20 @@ lists them (by address) and forgets one or all (`blehid -f N` or `blehid -f all`
 At boot `ble boot` puts them in place before anything starts the stack (`blehid -L`); a stack
 started some other way first (`ble up`, or an app while Bluetooth was off) does not have them,
 and `blehid` then leaves the card's copy as it is and says so: restart the Flipper.
+
+**A new host: OK first.** The Bluetooth stack accepts a pairing by itself, so any device nearby
+could become a host of the keyboard. That is why the Flipper asks: when a computer or phone has
+paired for the first time, **A new device has paired** and its address come up over whatever is on
+the screen. **OK** allows it, from then on without a question. **Back**, or 25 seconds without an
+answer, removes the pairing and ends the connection. Until your OK the host gets nothing you type.
+The computer or phone itself says "connected" already before you answer; that is normal. Phones
+often show another address than the one you find in their settings. After a refusal the next new
+hosts are refused without a question for a minute, then for two, four, up to an hour, so that a
+device that keeps trying does not keep your screen (closing and opening Teklatua starts afresh).
+The hosts that were paired before this version are allowed already. The question also comes when a
+paired host has lost its side and pairs again, and for a host that wants the keyboard without
+pairing. Allowed hosts are the lines of `/etc/flipper/bt.list`; one without an answer yet has
+`new` at its end and is asked about when it connects.
 
 `ble up` makes the Flipper visible to phones and computers (by hand: Bluetooth on does not
 advertise until an app types). The name is the argument, else

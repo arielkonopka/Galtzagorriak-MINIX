@@ -36,6 +36,11 @@
  * one a line, after the start and every change (Settings > Bluetooth >
  * Paired shows it).
  *
+ * A new host is asked about on the Flipper's screen (updask -b, #733; the
+ * rule is hostask.h) and gets no report before the OK; Back or 25 s without
+ * an answer removes its bond and ends the link.  bt.list keeps the answer:
+ * a bond that has none yet has " new" after its line.
+ *
  * While a host listens, the kernel sends the HID files' reports
  * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
  * over BLE instead of USB: blehid tells it with a private 6-byte write to
@@ -62,12 +67,14 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <string.h>
 #include <time.h>
 #include <stdio.h>
 #include <unistd.h>
 #include "cardlog.h"
 #include "leash.h"
+#include "hostask.h"
 #include "bleio.h"
 
 static struct bleio io;			/* /dev/ble, through bleown when it runs */
@@ -108,10 +115,22 @@ static int kfd = -1;				/* the FIFO "blehid -k" writes */
 static unsigned char leashon;
 static struct leash lsh;
 static short alertpid;				/* the alert that rings, or 0 */
+/* the question about a new host */
+static struct hostask ha;
+static unsigned char bonds[HA_MAX][7], nbonds;
+static unsigned short okbonds;		/* bit i: bonds[i] is allowed */
+static unsigned char lastyes[7];	/* allowed now, if bt.list cannot say it */
+static char haveyes;
+static short askpid;			/* updask -b, or 0 */
+static unsigned char asktry, noes;	/* starts of updask; refusals in a row */
+static time_t asknext, noask;		/* when to look (or start) again; no
+					 * question before this: refused */
+static time_t linkt;			/* the link's start */
 
 #define FIFO	"/tmp/blehid"
 #define KEYS	"/etc/flipper/bt.keys"
 #define LIST	"/etc/flipper/bt.list"
+#define KBD	"/etc/flipper/kbd"	/* blekbd's keyboard: its bond is not a host's */
 #define GATTF	"/tmp/blehid.gatt"	/* the handles of this boot's setup */
 #define NVM	0x2003A800L		/* the kernel's BLE_NVM (board.c) */
 #define NVMLEN	(507 * 4)
@@ -206,7 +225,8 @@ static void tell(void)
 	p[0] = 0xF0;
 	p[1] = (unsigned char) svc; p[2] = (unsigned char) (svc >> 8);
 	p[3] = (unsigned char) rep[0]; p[4] = (unsigned char) (rep[0] >> 8);
-	p[5] = (unsigned char) (conn == 0xFFFF || leashon == 2 ? 0 : notif);
+	p[5] = (unsigned char) (conn == 0xFFFF || leashon == 2 || !ha.trust
+				? 0 : notif);
 	(void) bleio_write(&io, p, 6);
 }
 
@@ -529,7 +549,6 @@ static int advertise(void)
 
 static void handle_event(unsigned char *pk, int r)
 {
-	unsigned char p[2];
 	unsigned h;
 	int i;
 
@@ -537,6 +556,13 @@ static void handle_event(unsigned char *pk, int r)
 		if (pk[4] == 0) {
 			conn = (unsigned short) (pk[5] | pk[6] << 8);
 			lsh_connect(&lsh);
+			{
+				static const unsigned char none[7];
+
+				ha_connect(&ha, r >= 15 ? pk + 8 : none);
+			}
+			linkt = time((time_t *) 0);
+			asknext = 0;
 			hex("connected, handle ", conn);
 			cardlog("blehid", "a host connected");
 		}
@@ -555,6 +581,9 @@ static void handle_event(unsigned char *pk, int r)
 			ring("Phone out of range");
 		conn = 0xFFFF;
 		notif = 0;
+		ha_down(&ha);
+		if (askpid > 0 && ha.why != HA_BOND)	/* no answer needed */
+			(void) kill((pid_t) askpid, SIGTERM);
 		if (ready) {	/* not while setting up: an earlier user's
 				 * link ending, before GAP is ready */
 			tell();
@@ -564,6 +593,7 @@ static void handle_event(unsigned char *pk, int r)
 		hex("encryption ", pk[6]);
 		if (pk[3] == 0 && pk[6] != 0) {
 			lsh_encrypted(&lsh);
+			ha.enc = 1;
 			ccc_due = 1;	/* a bonded host's CCCDs: read soon */
 		}
 	} else if (pk[1] == 0xFF && r >= 5) {
@@ -583,9 +613,9 @@ static void handle_event(unsigned char *pk, int r)
 			cardlog("blehid", pk[7] == 0 ? "paired" : "pairing failed");
 			save_due = 1;
 		} else if (h == 0x0405) {		/* bond lost: rebond */
-			p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
-			(void) cmd(0xFC95, p, 2, (unsigned char *) 0, 0);
-			say("bond lost: pairing again", (const char *) 0);
+			say("a paired host wants to pair again", (const char *) 0);
+			if (ha_again(&ha)) asktry = 0;	/* 0xFC95 after the OK */
+			tell();
 		}
 	}
 }
@@ -634,7 +664,7 @@ static void read_cccd(void)
 /* An input report as a notification: kind 0 keyboard, 1 mouse, 2 media */
 static int send(int kind, const unsigned char *r)
 {
-	if (conn == 0xFFFF || !(notif & (1 << kind))) return -1;
+	if (conn == 0xFFFF || !ha.trust || !(notif & (1 << kind))) return -1;
 	return update(svc, rep[kind], r, rlen[kind]);
 }
 
@@ -705,21 +735,75 @@ static void save_keys(void)
 		(void) unlink(KEYS ".new");
 }
 
-/* The bonded hosts (ACI_GAP_GET_BONDED_DEVICES) to LIST: "AA:BB:CC:DD:EE:FF
- * public|random" a line; bonds[] keeps them for -f. */
-static unsigned char bonds[8][7], nbonds;
-
-static void list_bonds(void)
+/* The stack's bonds (ACI_GAP_GET_BONDED_DEVICES) into bonds[]; their
+ * number, -1: no answer. */
+static int get_bonds(void)
 {
-	unsigned char r[1 + 8 * 7];
-	char line[32], *q;
-	int k, i, j, n;
+	unsigned char r[1 + HA_MAX * 7];
 
 	memset(r, 0, sizeof r);
-	if (cmd(0xFCA3, (unsigned char *) 0, 0, r, (int) sizeof r) != 0) return;
-	n = r[0] > 8 ? 8 : r[0];
-	nbonds = (unsigned char) n;
+	if (cmd(0xFCA3, (unsigned char *) 0, 0, r, (int) sizeof r) != 0) return -1;
+	nbonds = r[0] > HA_MAX ? HA_MAX : r[0];
+	memcpy(bonds, r + 1, sizeof bonds);
+	return nbonds;
+}
+
+/* Bond i as a line of LIST: "AA:BB:CC:DD:EE:FF public|random" */
+static void bond_line(int i, char *q)
+{
+	int j;
+
+	for (j = 6; j >= 1; j--) {	/* the address, as hosts show it */
+		*q++ = "0123456789ABCDEF"[bonds[i][j] >> 4];
+		*q++ = "0123456789ABCDEF"[bonds[i][j] & 15];
+		*q++ = j > 1 ? ':' : ' ';
+	}
+	strcpy(q, bonds[i][0] ? "random" : "public");
+}
+
+/* Which bonds are allowed: their line is in LIST and does not say " new";
+ * blekbd's keyboard ("T AABBCCDDEEFF ..."), paired with a passkey. */
+static void allowed(void)
+{
+	char t[HA_MAX * 30 + 1], kb[15], line[28], *q;
+	int f, i, j, n = 0;
+
+	if ((f = open(LIST, O_RDONLY)) >= 0) {
+		n = (int) read(f, t, sizeof t - 1);
+		close(f);
+	}
+	t[n > 0 ? n : 0] = 0;
+	kb[0] = 0;
+	if ((f = open(KBD, O_RDONLY)) >= 0) {
+		if (read(f, kb, 14) != 14) kb[0] = 0;
+		close(f);
+	}
+	okbonds = 0;
+	for (i = 0; i < nbonds; i++) {
+		bond_line(i, line);
+		q = strstr(t, line);
+		if ((q != (char *) 0 && q[strlen(line)] == '\n')
+		    || (haveyes && ha_same(bonds[i], lastyes))) {
+			okbonds |= (unsigned short) (1 << i);
+			continue;
+		}
+		if (kb[0] != (bonds[i][0] ? '1' : '0')) continue;
+		for (j = 0; j < 12; j++)
+			if ((kb[2 + j] | 0x20) != (line[j / 2 * 3 + j % 2] | 0x20))
+				break;
+		if (j == 12) okbonds |= (unsigned short) (1 << i);
+	}
+}
+
+/* The bonds to LIST, one a line; bonds[] keeps them for -f. */
+static void list_bonds(void)
+{
+	char line[34];
+	int k, i, n;
+
+	if ((n = get_bonds()) < 0) return;
 	if (n > 0) keys_ok = 1;		/* the stack has bonds: from the card */
+	allowed();
 	if (!keys_ok) {
 		say("the stack started without the card's bonds: they are kept"
 		    " (restart to use them)", (const char *) 0);
@@ -728,14 +812,8 @@ static void list_bonds(void)
 	if ((k = open(LIST ".new", O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0)
 		return;
 	for (i = 0; i < n; i++) {
-		memcpy(bonds[i], r + 1 + 7 * i, 7);
-		q = line;
-		for (j = 6; j >= 1; j--) {	/* the address, as hosts show it */
-			*q++ = "0123456789ABCDEF"[bonds[i][j] >> 4];
-			*q++ = "0123456789ABCDEF"[bonds[i][j] & 15];
-			*q++ = j > 1 ? ':' : ' ';
-		}
-		strcpy(q, bonds[i][0] ? "random\n" : "public\n");
+		bond_line(i, line);
+		strcat(line, okbonds >> i & 1 ? "\n" : " new\n");
 		(void) write(k, line, strlen(line));
 	}
 	if (close(k) == 0) (void) rename(LIST ".new", LIST);
@@ -745,6 +823,7 @@ static void list_bonds(void)
  * card's copy and the list. */
 static void forget(int n)
 {
+	haveyes = 0;			/* paired again, it is asked about again */
 	if (n < 0)
 		(void) cmd(0xFC94, (unsigned char *) 0, 0, (unsigned char *) 0, 0);
 	else if (n < nbonds)
@@ -752,6 +831,100 @@ static void forget(int n)
 	nap(200);
 	save_keys();
 	list_bonds();
+}
+
+/* ---- the question about a new host (#733) ---- */
+
+/* The answer (or none: no).  After a no, further ones are refused without
+ * a question for a minute, then two, four... up to an hour: a device that
+ * keeps trying must not keep the screen. */
+static void answered(int yes)
+{
+	unsigned char p[3];
+	int a = ha_answer(&ha, yes);
+
+	cardlog("blehid", yes ? "host: OK on the screen" : "host: refused");
+	if (yes) {
+		noes = 0;
+		noask = 0;
+	} else if (a != 0) {
+		noask = time((time_t *) 0) + (60L << (noes > 5 ? 5 : noes));
+		if (noes < 6) noes++;
+	}
+	p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
+	p[2] = 0x13;				/* remote user terminated */
+	if (a & HA_ALLOW) {
+		ha_copy(lastyes, ha.addr);
+		haveyes = 1;
+		list_bonds();
+	}
+	if (a & HA_REBOND) (void) cmd(0xFC95, p, 2, (unsigned char *) 0, 0);
+	if (a & HA_END) (void) cmd(0xFC93, p, 3, (unsigned char *) 0, 0);
+	if (a & HA_FORGET) {
+		if (haveyes && ha_same(lastyes, ha.addr)) haveyes = 0;
+		(void) cmd(0xFCAA, ha.addr, 7, (unsigned char *) 0, 0);
+		save_due = 1;
+	}
+	tell();
+}
+
+/* updask -b ADDRESS WHY: exits 10 for OK, 1 for Back or no answer; anything
+ * else: it could not show (an alert has the screen, no memory). */
+static void show_ask(void)
+{
+	char a[18], w[2], *q = a;
+	int j;
+	pid_t p;
+
+	for (j = 6; j >= 1; j--) {
+		*q++ = "0123456789ABCDEF"[ha.addr[j] >> 4];
+		*q++ = "0123456789ABCDEF"[ha.addr[j] & 15];
+		*q++ = j > 1 ? ':' : 0;
+	}
+	w[0] = (char) ('0' + ha.why); w[1] = 0;
+	if ((p = vfork()) == 0) {
+		execl("/bin/updask", "updask", "-b", a, w, (char *) 0);
+		_exit(127);
+	}
+	askpid = (short) (p > 0 ? p : 0);
+	asktry++;
+	asknext = time((time_t *) 0) + 3;
+}
+
+/* From the main loop: judge the link, start the question, take its answer. */
+static void ask_step(void)
+{
+	time_t now = time((time_t *) 0);
+	int st, n, r;
+
+	if (askpid > 0) {
+		if (waitpid((pid_t) askpid, &st, WNOHANG) == 0) return;
+		askpid = 0;
+		if (WIFEXITED(st) && WEXITSTATUS(st) == 10) answered(1);
+		else if (asktry >= 5 || !WIFEXITED(st) || WEXITSTATUS(st) == 1)
+			answered(0);
+		return;
+	}
+	if (now < asknext) return;
+	if (ha.why != 0) {
+		if (now < noask) answered(0);
+		else show_ask();
+		return;
+	}
+	if (conn == 0xFFFF || ha.trust || !(ha.enc || notif) || ccc_due) return;
+	asknext = now + 2;
+	n = get_bonds();
+	allowed();
+	r = ha_judge(&ha, bonds, n, okbonds,
+		     cmd(0xFCA4, ha.peer, 7, (unsigned char *) 0, 0) == 0,
+		     notif != 0, (long) (now - linkt));
+	if (r == HA_TRUST) {
+		say("the host is allowed", (const char *) 0);
+		tell();
+	} else if (r == HA_ASK) {
+		asktry = 0;
+		asknext = 0;
+	}
 }
 
 /* Our FIFO: a stale one (nobody reads it: ENXIO) is made again; a live
@@ -780,6 +953,9 @@ static void quit(void)
 {
 	unsigned char p[3];
 
+	if (askpid > 0) (void) kill((pid_t) askpid, SIGTERM);
+	if (ha.why == HA_BOND)		/* not answered: not kept */
+		(void) cmd(0xFCAA, ha.addr, 7, (unsigned char *) 0, 0);
 	if (conn != 0xFFFF) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = 0x13;			/* remote user terminated */
@@ -927,6 +1103,7 @@ int main(int argc, char **argv)
 			ccc_due = 0;
 			read_cccd();
 		}
+		ask_step();
 		if (save_due && ++save_due > 12) {	/* ~3 s after pairing */
 			save_due = 0;
 			list_bonds();		/* first: it may set keys_ok */
