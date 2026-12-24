@@ -208,6 +208,18 @@ GZ_RELEASE = $(shell sed -n 's/.*define GZ_RELEASE[^"]*"\(.*\)".*/\1/p' \
 KOBJ	:= $(KSRC:%=$(MB)/kernel/%.o) \
 	   $(filter-out %/main.o %/string.o,$(HAL_SRC:%.c=$(BUILD)/%.o))
 # (string routines come from libc.a: memops.S, ansi/memcmp.c, strlen.c)
+# The system image must end before libc.bin (156 KB, --sys-max): the kernel,
+# the HAL, MM and FS are compiled without the second scheduling pass, which
+# only reorders instructions and picks longer encodings (about 600 B here).
+SYSOPT	:= -fno-schedule-insns2
+$(KOBJ): MCFLAGS += $(SYSOPT)
+$(KOBJ): CFLAGS += $(SYSOPT)
+$(MB)/mm/%.o: MCFLAGS += $(SYSOPT)
+$(MB)/fs/%.o: MCFLAGS += $(SYSOPT)
+# The device task also without the loop optimizers (about 250 B): its loops
+# are timed by counters and timers, not by how fast they run.
+$(MB)/kernel/arm/flipdev.c.o: MCFLAGS += -fno-tree-loop-optimize \
+	-fno-move-loop-invariants
 
 $(MB)/kernel/%.o: $(KDIR)/%
 	@mkdir -p $(dir $@)
@@ -2082,7 +2094,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.06
+BASE_VER := 8.08
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

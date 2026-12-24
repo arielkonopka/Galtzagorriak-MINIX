@@ -194,12 +194,11 @@ nothing.
 A line longer than 256 bytes is an error (it is not cut and typed in part), and so are numbers out
 of range: `badusb -n` reports them.
 
-## On the Flipper **(planned, T28b)**
+## On the Flipper
 
-Until the USB part lands, the files exist on the card (new cards, and `pkg install` of base on
-older ones) but the bus always reads "not attached" and writes fail with `EAGAIN`. Then the USB
-port becomes a composite device (console + one HID interface for keyboard, mouse and media keys),
-and a computer sees a keyboard named after the Flipper.
+The USB port is a composite device: the console and one HID interface for keyboard, mouse and media
+keys on the same cable, so a computer also sees a keyboard named after the Flipper. While no
+computer has set the interface up, the files read "not attached" and writes fail with `EAGAIN`.
 
 ## The USB canary: what does this port try to do? (coming)
 
