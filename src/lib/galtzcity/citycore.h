@@ -22,9 +22,11 @@
 #define CC_CASTLE	22
 #define CC_PALACE	23
 #define CC_ANATOL	25		/* to 27: Mr Anatol and his horse, who walk from
-					 * one of the three to the next: cc_here */
+					 * one of the three to the next: cc_poi */
 #define CC_BREAD	28		/* a bag of stale bread */
-#define CC_UNIQUE	28		/* the last of them */
+#define CC_BISON	29		/* four of them in a pit; 30: Mr Hilary */
+#define CC_UNIQUE	30		/* the last of them */
+#define CC_BISON_OUT	31		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -91,12 +93,17 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
 #define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
+#define CCK_BISON	0x10		/* has seen the four in the mud */
+#define CCK_BEER	0x20		/* one beer to go; two bits, so three at most */
+#define CC_BEERS(s)	((s)->known >> 5 & 3)
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 #define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
 #define CCQ_GUM		0x08		/* has the glowing gum */
 #define CCQ_FOX		0x10		/* the fox has it, and has spoken */
 #define CCQ_BREAD	0x20		/* carries a stale loaf */
+#define CCQ_WINCH	0x40		/* and Mr Hilary's winch */
+#define CCQ_BISON	0x80		/* four bison are out of the mud */
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -156,11 +163,11 @@ int cc_marks(int fd, unsigned place);		/* past the end: 0 */
 /*---- dice, walking, meeting, fighting ------------------------------------*/
 int cc_roll(CcState *s, int sides);		/* 1..sides */
 
-/* Is the one of this poi at home?  Only Mr Anatol wanders: he stays CC_STAY
- * steps at each of his three places. */
+/* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
+ * each of his three places (0: he is elsewhere), and the bison get out. */
 #define CC_STAY		23
 #define CC_ROUND(steps)	((steps) / CC_STAY % 3)
-int cc_here(const CcState *s, const CcPlace *p);
+int cc_poi(const CcState *s, const CcPlace *p);
 
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
@@ -185,6 +192,7 @@ enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
 /* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
 int cc_beer(CcState *s);
+int cc_takeaway(CcState *s);		/* one he carries */
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

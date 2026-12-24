@@ -392,7 +392,7 @@ passer-by out of the way. Without it he may attack. Five places in the city have
 example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps. Loti carries up to
 five.
 
-He can also drink it himself: it is the last row of his things. A bottle fills his **magic**, and so
+He can also drink it himself: it is in a row below his skills and clothes. A bottle fills his **magic**, and so
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
@@ -402,12 +402,19 @@ there are three bars with a tap at the end of each, and guests walk along them t
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
-**Back** ends a shift early. His things show the coins (`5$`).
+**Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same; Loti
+carries up to three, and OK on it in his things drinks it.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
-time, and it lies at the end of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
+time, and it is in a row of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
 of five parables; none comes twice before all five are told.
+
+**Four bison** are stuck in a pit of mud in the Saxon Garden (`Ogrod Saski`, by Aleksandra Fredry). It
+takes a **winch** to get them out, and **Mr Hilary** under the `Barbakan` has one. He always asks for a
+beer and takes every beer he is given, with or without a reason: walk into him with a beer to go
+*after* you have seen the bison, and he remembers the winch. Then walk into the pit. The saved bison
+give Loti a rest: all his life back, once in 23 steps.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

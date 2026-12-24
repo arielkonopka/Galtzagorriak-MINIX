@@ -134,3 +134,17 @@ PARABLE4C    Stamp us, Lady, in triplicate,|and lose the third. Amen.
 PARABLE5A    Fresh bread asked the stale:|Why art thou hard? It said:|I have listened.
 PARABLE5B    And a horse ate them both,|and knew not which was wise,|and was wiser than either.
 PARABLE5C    Take, crumble, and tell no|one what it meant, for it|meant a horse. Amen.
+# Four bison in the Saxon Garden, and Mr Hilary, who has a winch and no beer.
+BISON        A pit of mud, and four bison|in it, up to the chin. They|look at you politely.
+BISON_WAIT   You pull one by the horn. It|thanks you. To move a bison|takes a winch.
+BISON_FREE   The winch sings. Out come|four bison. Where is the|fifth, they ask. It is you.
+BISON_REST   Four bison let you lean on|them. All your life is back.
+BISON_NOD    Four bison chew, and nod to|the fifth.
+HILARY       Under the Barbican sits Mr|Hilary. "You would not have a|beer on you?"
+HILARY_DRY   "No beer? Then all has been|said that can be said."
+HILARY_ASKED You ask for a winch. "I had|one. A beer would help me|remember where."
+HILARY_DRINKS One gulp and it is gone.|"Much obliged. You would not|have another?"
+HILARY_WINCH He drinks. "The winch? I sit|on it. Four bison? And I|thought I dreamt them."
+BEER_TAKEN   Bat Barbara puts a lid on it.|"To go, dear. Do not run."
+BEER_HANDS   Three beers are all that an|imp can carry.
+WINCH_HOLD   A hand winch, for one bison|at a time.

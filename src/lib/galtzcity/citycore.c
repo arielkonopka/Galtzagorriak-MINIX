@@ -245,10 +245,20 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
-int cc_here(const CcState *s, const CcPlace *p)
+int cc_takeaway(CcState *s)
 {
-	return p->poi < CC_ANATOL || p->poi >= CC_BREAD ||
-	       p->poi - CC_ANATOL == (int) CC_ROUND(s->steps);
+	if (CC_BEERS(s) == 0) return CCD_NONE;
+	s->known -= CCK_BEER;
+	s->hp = s->hpmax;
+	return sip(s);
+}
+
+int cc_poi(const CcState *s, const CcPlace *p)
+{
+	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
+	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
+	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
+	return p->poi;
 }
 
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)

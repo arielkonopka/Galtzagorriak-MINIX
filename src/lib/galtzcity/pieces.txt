@@ -66,3 +66,5 @@ Anatol I               ANATOL     1     ex     0
 Anatol II              ANATOL     2     ex     0
 Anatol III             ANATOL     3     ex     0
 Stale bread            BREAD      1     e      0
+Bison                  BISON      1     ex     0
+Hilary                 HILARY     1     ex     0

@@ -247,7 +247,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
-		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3 };
+		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
+		BISON, HILARY };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -359,8 +360,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17);	/* each guest and
-				 * siren once, five bottles, five loaves */
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19);
+				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -463,7 +464,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			p.poi = (uint8_t) (CC_ANATOL + k);
 			here(&f, &e, AT(ANATOL + k), PE_THING, 0);
 			CHECK((e.say == SAY_ANATOL_ASKS) == (i / CC_STAY == k) && !e.what);
-			CHECK(cc_here(&s, &p) == (i / CC_STAY == k));
+			CHECK(cc_poi(&s, &p) == (i / CC_STAY == k ? p.poi : 0));
 			here(&f, &e, AT(ANATOL + k), PE_ENTER, 0);
 			CHECK(e.say == (i % CC_STAY == 0 && i / CC_STAY == k ? SAY_ANATOL : 0));
 		}
@@ -481,6 +482,36 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(!e.say && !s.quest);	/* not yet */
 	}
 	CHECK(SAY_PARABLE5C - SAY_PARABLE1A == 3 * CC_PARABLES - 1);
+	/* Mr Hilary takes every beer; for one of them, once the bison were seen, a winch */
+	cc_new(&s, &w, 9); s.known = CCK_ALLY | 2 * CCK_BEER; s.quest = CCQ_APPLE;
+	here(&f, &e, AT(HILARY), PE_ENTER, 0); CHECK(e.say == SAY_HILARY);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && CC_BEERS(&s) == 1);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.known == CCK_ALLY);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRY && s.quest == CCQ_APPLE);
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(e.say == SAY_BISON);
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.known == (CCK_ALLY | CCK_BISON));
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_WAIT);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_ASKED && s.quest == CCQ_APPLE);
+	s.known += 3 * CCK_BEER;
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_WINCH && s.quest == (CCQ_APPLE | CCQ_WINCH));
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && CC_BEERS(&s) == 1);
+	s.hp = 1; s.mp = 0;
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.hp == 1);
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_FREE && s.quest == (CCQ_APPLE | CCQ_BISON));
+	CHECK(s.hp == s.hpmax && s.mp == s.mpmax);
+	s.hp = 1; s.steps += 22;
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_NOD && s.hp == 1);
+	s.steps++;
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(e.say == SAY_BISON_REST && s.hp == s.hpmax);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && !(s.quest & CCQ_WINCH));
+	{
+		CcPlace p;
+
+		p.poi = CC_BISON; CHECK(cc_poi(&s, &p) == CC_BISON_OUT);
+		s.quest = 0; CHECK(cc_poi(&s, &p) == CC_BISON);
+	}
+	s.known = CCK_JOHN | CCK_BEER; s.hp = 1;		/* or he drinks it himself */
+	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && s.known == CCK_JOHN && cc_takeaway(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
 	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
 	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);
@@ -726,7 +757,7 @@ static void views(int wfd)
 		}
 	}
 	CHECK(bad == 0);
-	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0);
+	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i == V_BISON_OUT);	/* not at first */
 }
 
 /* Somebody works at the bar: looks every wait ticks, and serves the thirsty

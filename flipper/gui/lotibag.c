@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
  * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * below them are the wine, which OK drinks, and a stale loaf.
+ * below them is what he carries: OK drinks the wine and the beer.
  */
 #include <stdio.h>
 #include <string.h>
@@ -50,12 +50,34 @@ static void drink(void)
 	loti_drunk("Amarena", cc_drink(&L.s), say);
 }
 
-static void bite(void)
+static void beer(void)
+{
+	static const unsigned char say[] = { 0, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
+
+	loti_drunk("Beer", cc_takeaway(&L.s), say);
+}
+
+static void tell(const char *title, int n)
 {
 	char text[LOTI_TEXT];
 
-	loti_say(SAY_BREAD_BITE, text);
-	loti_popup("Stale bread", text);
+	loti_say(n, text);
+	loti_popup(title, text);
+}
+
+/* The rows below his things: what he carries, in this order. */
+enum { WINE, BEER, LOAF, WINCH, CARRIED };
+static int carried[CARRIED];		/* which are there */
+
+static int carries(void)
+{
+	int n = 0;
+
+	if (L.s.bottles) carried[n++] = WINE;
+	if (CC_BEERS(&L.s)) carried[n++] = BEER;
+	if (L.s.quest & CCQ_BREAD) carried[n++] = LOAF;
+	if (L.s.quest & CCQ_WINCH) carried[n++] = WINCH;
+	return n;
 }
 
 /* "Gold: 900 m NW": magic feels it. */
@@ -86,7 +108,7 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 1];
-	int sel = 0, top = 0, things = 0, count, wine, loaf, i, k, n;
+	int sel = 0, top = 0, things = 0, count, at, i, k, n;
 
 	loti_start(LF_PIECES);
 	discord(tm->tm_year + 1900, tm->tm_yday, &d);
@@ -97,9 +119,7 @@ int main(void)
 	pull(gold);
 	while (thing(things)) things++;
 	for (;;) {
-		count = things;			/* rows; -1: not there */
-		wine = L.s.bottles ? count++ : -1;
-		loaf = L.s.quest & CCQ_BREAD ? count++ : -1;
+		count = things + carries();
 		if (sel >= count) sel = count ? count - 1 : 0;
 		gui_clear();
 		gui_title(title);
@@ -115,8 +135,10 @@ int main(void)
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
-			if (top + i == wine) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
-			else if (top + i == loaf) strcpy(line, "  Stale bread");
+			at = top + i >= things ? carried[top + i - things] : -1;
+			if (at == WINE) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
+			else if (at == BEER) sprintf(line, "  Beer %-15ddrink", CC_BEERS(&L.s));
+			else if (at >= 0) strcpy(line, at == LOAF ? "  Stale bread" : "  Winch");
 			else {
 				n = thing(top + i);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
@@ -126,11 +148,13 @@ int main(void)
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		gui_text(1, 58, count == 0 ? "Back" : sel == wine ? "OK drink   Back" :
-			sel == loaf ? "OK bite   Back" :
+		at = count && sel >= things ? carried[sel - things] : -1;
+		gui_text(1, 58, count == 0 ? "Back" : at == WINE || at == BEER ? "OK drink   Back" :
+			at == LOAF ? "OK bite   Back" : at == WINCH ? "OK look   Back" :
 			"OK on/off   * in use   Back", 0);
-		if (count && sel == wine) {
-			sprintf(line, "Magic %d/%d", L.s.mp, L.s.mpmax);
+		if (at == WINE || at == BEER) {
+			if (at == WINE) sprintf(line, "Magic %d/%d", L.s.mp, L.s.mpmax);
+			else sprintf(line, "Life %d/%d", L.s.hp, L.s.hpmax);
 			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 58, line, 0);
 		}
 		gui_flush();
@@ -140,8 +164,10 @@ int main(void)
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
 		if (k == KEY_OK) {
-			if (sel == wine) drink();
-			else if (sel == loaf) bite();
+			if (at == WINE) drink();
+			else if (at == BEER) beer();
+			else if (at == LOAF) tell("Stale bread", SAY_BREAD_BITE);
+			else if (at == WINCH) tell("Winch", SAY_WINCH_HOLD);
 			else toggle(thing(sel));
 		}
 	}

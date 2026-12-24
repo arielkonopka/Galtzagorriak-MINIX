@@ -12,7 +12,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
-	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD };
+	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
+	BISON, HILARY };
 #endif
 
 #ifndef PIECE_FN
@@ -263,6 +264,36 @@ int PIECE_FN(PieceEnv *e)
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'B';
 		s->quest |= CCQ_BREAD;
 		e->say = SAY_BREAD;
+		return 0;
+	case BISON:			/* four in the mud; own[0], [1]: when they last */
+		n = own[0] | own[1] << 8;	/* let Loti rest, own[3]: seen */
+		if (!(s->quest & CCQ_BISON)) {
+			s->known |= CCK_BISON;
+			if (e->event == PE_ENTER) {
+				if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_BISON; }
+				return 0;
+			}
+			if (!(s->quest & CCQ_WINCH)) { e->say = SAY_BISON_WAIT; return 0; }
+			s->quest = (uint8_t) ((s->quest & ~CCQ_WINCH) | CCQ_BISON);
+			s->mp = s->mpmax;
+			e->say = SAY_BISON_FREE;
+		} else {
+			if ((uint16_t) (s->steps - n) < 23) {
+				if (e->event == PE_THING) e->say = SAY_BISON_NOD;
+				return 0;
+			}
+			e->say = SAY_BISON_REST;
+		}
+		s->hp = s->hpmax;
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8);
+		return 0;
+	case HILARY:			/* he takes any beer, for nothing or for a winch */
+		if (e->event == PE_ENTER) { e->say = SAY_HILARY; return 0; }
+		n = s->known & CCK_BISON && !(s->quest & (CCQ_WINCH | CCQ_BISON));
+		if (CC_BEERS(s) == 0) { e->say = n ? SAY_HILARY_ASKED : SAY_HILARY_DRY; return 0; }
+		s->known -= CCK_BEER;
+		if (n) s->quest |= CCQ_WINCH;
+		e->say = n ? SAY_HILARY_WINCH : SAY_HILARY_DRINKS;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;
