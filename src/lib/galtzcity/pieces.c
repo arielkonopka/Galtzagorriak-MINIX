@@ -10,7 +10,9 @@
 #define PIECE_NAMES
 enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
-	GUST, RADIO, SIREN, KLOBUK };
+	GUST, RADIO, SIREN, KLOBUK,
+	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
+	BARBARA, KNIGHT, DANCE, FOX };
 #endif
 
 #ifndef PIECE_FN
@@ -154,6 +156,92 @@ int PIECE_FN(PieceEnv *e)
 			else e->say = SAY_KLOBUK_GIVES;
 		}
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8);
+		return 0;
+	case GIEWONT:			/* advice, all of it for another universe */
+		if (own[0] == 0) e->say = SAY_GIEWONT;
+		else e->say = (uint8_t) (SAY_ADVICE + (own[0] - 1) % SAY_ADVICES);
+		own[0] = own[0] == SAY_ADVICES ? 1 : own[0] + 1;
+		return 0;
+	case SKARBNIK:			/* shares his bread, once in 23 steps */
+		n = own[0] | own[1] << 8;
+		if (own[2] && (uint16_t) (s->steps - n) < 23) { e->say = SAY_SKARBNIK_DARK; return 0; }
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
+		s->hp = s->hpmax;
+		e->say = SAY_SKARBNIK;
+		return 0;
+	case TWARDOWSKI:		/* his mirror: life and magic change places */
+		n = s->hp;
+		s->hp = (uint8_t) (1 + s->mp * (s->hpmax - 1) / s->mpmax);
+		s->mp = (uint8_t) (n * s->mpmax / s->hpmax);
+		e->say = own[0] ? SAY_TWARDOWSKI2 : SAY_TWARDOWSKI;
+		own[0] = 1;
+		return 0;
+	case LUCE:			/* nobody can tell what he does, but for amarena... */
+		if (s->bottles == 0) {
+			if (e->roll(s, 2) == 1) { e->what |= PW_FIGHT; e->being = CC_LUCE; e->say = SAY_LUCE_THIRST; }
+			else e->say = SAY_LUCE_WAIT;
+			return 0;
+		}
+		s->bottles--;
+		s->known |= CCK_ALLY;
+		n = s->wins - own[0];		/* a lesson, and the next after 5 wins */
+		if (own[1] < 3 && (own[1] == 0 || n < 0 || n >= 5)) {
+			e->say = own[1] ? SAY_LUCE_MORE : SAY_LUCE;
+			e->what |= PW_GIFT;
+			e->arg = 10;		/* Hand to hand I */
+			own[0] = s->wins;
+			own[1]++;
+		} else e->say = SAY_LUCE_DRINKS;
+		return 0;
+	case BOTTLE:			/* somebody leaves a new one after 100 steps */
+		n = own[0] | own[1] << 8;
+		if (s->bottles >= CC_BOTTLES || (own[2] && (uint16_t) (s->steps - n) < 100)) return 0;
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
+		s->bottles++;
+		e->say = SAY_BOTTLE;
+		return 0;
+	case BATJOHN:			/* does nothing, and looks like much more; but he
+					 * remembers: own[0] met, own[1] times poked */
+		if (e->event == PE_ENTER) {
+			s->known |= CCK_JOHN;
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_BAT; }
+			return 0;
+		}
+		s->known |= CCK_POKED;
+		e->say = own[1] & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE;
+		own[1] += own[1] < 254 ? 1 : -1;	/* "very often" */
+		return 0;
+	case BARBARA:			/* his wife, in her bar; own[0]: she has asked, */
+		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
+		if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_BAR; return 0; }
+		if (!(s->known & CCK_JOHN)) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
+		} else if (own[1] == 0) {
+			own[1] = 1;
+			if (s->bottles < CC_BOTTLES) s->bottles++;
+			e->say = SAY_BARBARA_KNOWS;
+		}
+		return 0;
+	case KNIGHT:			/* a chess knight, and he is mad */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_KNIGHT; }
+		} else if (s->quest & CCQ_DIPLOMA) e->say = SAY_KNIGHT_BOWS;
+		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
+		return 0;
+	case DANCE:			/* only with a diploma */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_DANCE; }
+		} else if (!(s->quest & CCQ_DIPLOMA)) e->say = SAY_DANCE_DOOR;
+		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
+		return 0;
+	case FOX:			/* gum for wisdom */
+		if (e->event == PE_ENTER) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_FOX; }
+		} else if (s->quest & CCQ_FOX) e->say = SAY_FOX_AFTER;
+		else if (s->quest & CCQ_GUM) {
+			s->quest = (uint8_t) ((s->quest & ~CCQ_GUM) | CCQ_FOX);
+			e->say = SAY_FOX_WISDOM;
+		} else e->say = SAY_FOX_WAITS;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

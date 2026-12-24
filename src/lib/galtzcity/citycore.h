@@ -16,6 +16,12 @@
 #define CC_NONE		0xFFFF		/* no way out here */
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
+#define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
+					 * 19: a bottle, 20: Bat John, 21: Bat Barbara,
+					 * 24: the fox */
+#define CC_CASTLE	22
+#define CC_PALACE	23
+#define CC_UNIQUE	24		/* the last of them */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -31,7 +37,7 @@ typedef struct {
 typedef struct {
 	uint16_t x, y;			/* metres from the north-west corner */
 	uint16_t name;
-	uint8_t kind, poi;		/* poi: CC_SIREN to CC_KLOBUK, or what a
+	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
 	uint16_t spare;
@@ -51,7 +57,8 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 					 * its place is never CCG_CLEAR */
 
 /* The friends' numbers in the file. */
-enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG };
+enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
+	CC_LUCE };			/* only by his piece: he has no weight */
 
 typedef struct {
 	char name[14];
@@ -71,11 +78,19 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_BAG		64
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
-enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_SCENES };	/* the
+enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
+	CCS_ROOM, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
+#define CCK_JOHN	0x01		/* met Bat John */
+#define CCK_POKED	0x02		/* and poked him */
+#define CCK_BARBARA	0x04		/* met his wife */
+#define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
+#define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
+#define CCQ_GUM		0x08		/* has the glowing gum */
+#define CCQ_FOX		0x10		/* the fox has it, and has spoken */
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -96,7 +111,12 @@ typedef struct {
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t spare[4];
+	uint8_t bottles;		/* 0 to CC_BOTTLES */
+	uint8_t coins;			/* gold ones, for work at the Bat Pit */
+	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
+	uint8_t known;			/* CCK_: what the guests tell each other.
+					 * New fields must keep the size and take 0 for
+					 * an answer: games saved by older versions go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x31535A47UL	/* "GZS1" */
@@ -139,7 +159,19 @@ int cc_go(CcState *s, const CcPlace *p, int dir);
  * the other siren can cure it in time.  Returns 1 when it kills. */
 #define CC_VENOM	30
 #define CC_IMMORTAL	30
+#define CC_BOTTLES	5
 int cc_venom(CcState *s);
+
+/* Loti drinks a bottle himself: all his magic is back.  The third one before
+ * the first two wear off puts him to sleep for CC_NAP steps: some life comes
+ * back, half the magic goes, favours run out, and so does the rest of the wine.
+ * Venom does not sleep. */
+#define CC_SIP		15
+#define CC_NAP		23
+enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
+int cc_drink(CcState *s);
+/* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
+int cc_beer(CcState *s);
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

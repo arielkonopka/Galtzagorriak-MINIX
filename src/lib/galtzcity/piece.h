@@ -41,8 +41,11 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 /* What a piece asks of the scene. */
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */
 #define PW_FALL		0x02		/* down to the level below */
-#define PW_FIGHT	0x04		/* it wants a fight */
-#define PW_GIFT		0x08		/* Loti gets a skill he does not have */
+#define PW_FIGHT	0x04		/* it wants a fight; on PE_ENTER the piece
+					 * puts the being's number in being */
+#define PW_GIFT		0x08		/* Loti gets a skill he does not have: the
+					 * next level from arg on, or any (arg 0) */
+#define PW_SCENE	0x10		/* go inside: arg is the scene, CCS_ */
 
 typedef struct {
 	uint8_t event, thing, arg;
