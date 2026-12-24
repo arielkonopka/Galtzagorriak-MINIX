@@ -245,6 +245,12 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_here(const CcState *s, const CcPlace *p)
+{
+	return p->poi < CC_ANATOL || p->poi >= CC_BREAD ||
+	       p->poi - CC_ANATOL == (int) CC_ROUND(s->steps);
+}
+
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;

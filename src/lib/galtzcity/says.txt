@@ -113,3 +113,24 @@ FOX          A fox with starlight in its|fur sits where five corners|meet. It sn
 FOX_WAITS    The fox chews the air, and|waits. It has all of time.
 FOX_WISDOM   The fox chews, and glows.|"Side quests are the road,|not the destination."
 FOX_AFTER    The fox blows a bubble. In it|is a very small Warsaw.
+# Mr Anatol by Mariensztat, his horse, and five parables of three pages each; the
+# PARABLE lines must stand together.
+ANATOL       An old man and a horse. "Good|day! Is there a bit of stale|bread for the horse?"
+ANATOL_ASKS  "Stale bread, for the horse?|It cannot be too old for him.|He is a philosopher."
+BREAD        A bag of stale bread hangs|here, as is the custom. You|take a loaf like a brick.
+BREAD_BITE   Too hard for an imp's teeth.|A horse would be glad of it.
+PARABLE1A    And a man bore a ladder down|to the sea, that he might|climb out of the water.
+PARABLE1B    And the sea said: Which end|is up? And he knew it not,|and was greatly comforted.
+PARABLE1C    Blessed are the rungs that|hold nothing, for they shall|not creak. Amen.
+PARABLE2A    Five sisters had umbrellas,|and it rained not. And they|wept, and so were made wet.
+PARABLE2B    Then came a prophet, saying:|Open them indoors. And lo,|there was weather.
+PARABLE2C    So is every roof kept humble.|Go in peace, and mind the|step. Amen.
+PARABLE3A    A shepherd of socks lost one.|And he left the ninety-nine,|and sought it.
+PARABLE3B    And when he came again, the|ninety-nine had wed. Rejoice,|they said, and bring soup.
+PARABLE3C    For the paired one sleepeth,|but the odd one walketh.|Thanks be to the heel. Amen.
+PARABLE4A    And the clerk said: Take thou|a number. And it was five,|and so was every number.
+PARABLE4B    And the last were first, for|the queue was round, as it|was in the beginning.
+PARABLE4C    Stamp us, Lady, in triplicate,|and lose the third. Amen.
+PARABLE5A    Fresh bread asked the stale:|Why art thou hard? It said:|I have listened.
+PARABLE5B    And a horse ate them both,|and knew not which was wise,|and was wiser than either.
+PARABLE5C    Take, crumble, and tell no|one what it meant, for it|meant a horse. Amen.

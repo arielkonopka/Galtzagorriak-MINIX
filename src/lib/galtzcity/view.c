@@ -61,7 +61,9 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
-	if (p->poi >= CC_SIREN) 
+	if (p->poi >= CC_BREAD) v[0][5] = V_BREAD;
+	else if (p->poi >= CC_ANATOL) { v[0][5] = V_ANATOL; v[0][6] = V_HORSE; }
+	else if (p->poi >= CC_SIREN)
 		v[0][5] = (uint8_t) (p->poi < CC_KLOBUK ? V_SIREN : V_KLOBUK + p->poi - CC_KLOBUK);
 }
 

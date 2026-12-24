@@ -332,7 +332,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.2.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.3.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -403,6 +403,11 @@ there are three bars with a tap at the end of each, and guests walk along them t
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`).
+
+**Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
+23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
+time, and it lies at the end of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
+of five parables; none comes twice before all five are told.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

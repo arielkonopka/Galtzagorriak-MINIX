@@ -336,6 +336,19 @@ FOX = ("  #      #      ", "  ##    ##      ", "  ########    # ", "  ########  
        "     ##     ####", "    #####   ### ", "   ######## ### ", "   ###########  ",
        "   ##########   ", "   ##  #####    ", "   ##  #####    ", "   ## ########  ")
 
+ANATOL = ("                ", "     ######     ", "    ########    ", "   ##########   ",
+          "    #      #    ", "    # #  # #    ", "    #      #    ", "    # #### #    ",
+          "     #    #     ", "    ########    ", "   ## #### ##   ", "   ##  ##  #### ",
+          "   ##  ##    ###", "    ########    ", "    ###  ###    ", " ############## ")
+HORSE = ("    # #         ", "   #####        ", "  ## ####       ", " ########       ",
+         "##### ####      ", "###   #####     ", "      ######### ", "      ##########",
+         "      ##########", "      ######## #", "      ######## #", "      ## # ##   ",
+         "      ## # ##   ", "      #  #  #   ", "      ## ## ##  ", " ############## ")
+BREAD = (" #            # ", " #            # ", "################", " #    ##      # ",
+         " #   #  #     # ", " #  ######    # ", "################", " # ##    ##   # ",
+         " # #  ##  #   # ", " # # # ## #   # ", " # # ## # #   # ", " # #  ##  #   # ",
+         "################", " #  ######    # ", " #            # ", " ############## ")
+
 
 def art(rows):
     return lambda x, y: 0 if rows[y][x] == "#" else 1
@@ -355,7 +368,8 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
          brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk,
          art(GIEWONT), art(SKARBNIK), art(TWARDOWSKI), art(LUCE), art(BOTTLE),
-         art(BAT), art(BARBARA), art(CASTLE), art(PALACE), art(FOX)]
+         art(BAT), art(BARBARA), art(CASTLE), art(PALACE), art(FOX),
+         art(ANATOL), art(HORSE), art(BREAD)]
 
 
 def pack(rows):

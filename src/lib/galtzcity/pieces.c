@@ -12,7 +12,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	CAP, BOOTS, SLEEPY, PROUD, PLAYFUL, HUNTER, TRAM, VENT, CAMERA, VENDING,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
-	BARBARA, KNIGHT, DANCE, FOX };
+	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD };
 #endif
 
 #ifndef PIECE_FN
@@ -242,6 +242,27 @@ int PIECE_FN(PieceEnv *e)
 			s->quest = (uint8_t) ((s->quest & ~CCQ_GUM) | CCQ_FOX);
 			e->say = SAY_FOX_WISDOM;
 		} else e->say = SAY_FOX_WAITS;
+		return 0;
+	case ANATOL:			/* and his horse; for bread, a parable */
+		if (CC_ROUND(s->steps) != LEVEL - 1) return 0;	/* he is elsewhere */
+		if (e->event == PE_ENTER) {
+			if (own[0] != 'A') { own[0] = 'A'; e->say = SAY_ANATOL; }
+			return 0;
+		}
+		if (!(s->quest & CCQ_BREAD)) { e->say = SAY_ANATOL_ASKS; return 0; }
+		s->quest &= (uint8_t) ~CCQ_BREAD;
+		n = (s->fate >> 1 & 7) % CC_PARABLES;	/* all five before one again */
+		s->fate = (uint8_t) ((s->fate & ~0x0E) | (n + 1) % CC_PARABLES << 1);
+		s->tale = (uint8_t) (CCT_PARABLE + n);
+		e->what |= PW_SCENE;
+		e->arg = CCS_TALE;
+		return 0;
+	case BREAD:			/* people hang it out; a new bag after 50 steps */
+		n = own[0] | own[1] << 8;
+		if (s->quest & CCQ_BREAD || (own[3] == 'B' && (uint16_t) (s->steps - n) < 50)) return 0;
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'B';
+		s->quest |= CCQ_BREAD;
+		e->say = SAY_BREAD;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

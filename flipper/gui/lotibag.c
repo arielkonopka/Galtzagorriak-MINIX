@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
  * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * the last row is the wine, and OK drinks a bottle.
+ * below them are the wine, which OK drinks, and a stale loaf.
  */
 #include <stdio.h>
 #include <string.h>
@@ -50,6 +50,14 @@ static void drink(void)
 	loti_drunk("Amarena", cc_drink(&L.s), say);
 }
 
+static void bite(void)
+{
+	char text[LOTI_TEXT];
+
+	loti_say(SAY_BREAD_BITE, text);
+	loti_popup("Stale bread", text);
+}
+
 /* "Gold: 900 m NW": magic feels it. */
 static void pull(char *to)
 {
@@ -78,7 +86,7 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 1];
-	int sel = 0, top = 0, things = 0, count, i, k, n;
+	int sel = 0, top = 0, things = 0, count, wine, loaf, i, k, n;
 
 	loti_start(LF_PIECES);
 	discord(tm->tm_year + 1900, tm->tm_yday, &d);
@@ -89,7 +97,9 @@ int main(void)
 	pull(gold);
 	while (thing(things)) things++;
 	for (;;) {
-		count = things + (L.s.bottles != 0);
+		count = things;			/* rows; -1: not there */
+		wine = L.s.bottles ? count++ : -1;
+		loaf = L.s.quest & CCQ_BREAD ? count++ : -1;
 		if (sel >= count) sel = count ? count - 1 : 0;
 		gui_clear();
 		gui_title(title);
@@ -105,7 +115,8 @@ int main(void)
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
-			if (top + i == things) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
+			if (top + i == wine) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
+			else if (top + i == loaf) strcpy(line, "  Stale bread");
 			else {
 				n = thing(top + i);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
@@ -115,9 +126,10 @@ int main(void)
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		gui_text(1, 58, count == 0 ? "Back" : sel == things ? "OK drink   Back" :
+		gui_text(1, 58, count == 0 ? "Back" : sel == wine ? "OK drink   Back" :
+			sel == loaf ? "OK bite   Back" :
 			"OK on/off   * in use   Back", 0);
-		if (count && sel == things) {
+		if (count && sel == wine) {
 			sprintf(line, "Magic %d/%d", L.s.mp, L.s.mpmax);
 			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 58, line, 0);
 		}
@@ -128,7 +140,8 @@ int main(void)
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
 		if (k == KEY_OK) {
-			if (sel == things) drink();
+			if (sel == wine) drink();
+			else if (sel == loaf) bite();
 			else toggle(thing(sel));
 		}
 	}

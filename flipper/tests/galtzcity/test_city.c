@@ -247,7 +247,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
-		KNIGHT, DANCE, FOX };
+		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -359,7 +359,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13);	/* each guest and siren once, five bottles */
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17);	/* each guest and
+				 * siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -453,6 +454,33 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WISDOM);
 	CHECK(s.quest == (CCQ_APPLE | CCQ_DIPLOMA | CCQ_FOX));
 	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_AFTER);
+	/* Mr Anatol is at one place at a time; five loaves, five parables */
+	cc_new(&s, &w, 9); s.fate = 0xF1; s.steps = 0;
+	for (i = n = 0; i < 3 * CC_STAY; i++, s.steps++)
+		for (k = 0; k < 3; k++) {
+			CcPlace p;
+
+			p.poi = (uint8_t) (CC_ANATOL + k);
+			here(&f, &e, AT(ANATOL + k), PE_THING, 0);
+			CHECK((e.say == SAY_ANATOL_ASKS) == (i / CC_STAY == k) && !e.what);
+			CHECK(cc_here(&s, &p) == (i / CC_STAY == k));
+			here(&f, &e, AT(ANATOL + k), PE_ENTER, 0);
+			CHECK(e.say == (i % CC_STAY == 0 && i / CC_STAY == k ? SAY_ANATOL : 0));
+		}
+	s.steps = 0;
+	for (i = n = 0; i < 2 * CC_PARABLES; i++) {
+		s.steps += 50 - s.steps % 50;
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(e.say == SAY_BREAD && s.quest == CCQ_BREAD);
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(ANATOL + (int) CC_ROUND(s.steps)), PE_THING, 0);
+		CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_TALE && !s.quest);
+		k = s.tale - CCT_PARABLE;
+		CHECK(k >= 0 && k < CC_PARABLES && (n >> k & 1) == i / CC_PARABLES);
+		n ^= 1 << k;
+		CHECK((s.fate & 0xF1) == 0xF1);		/* the sirens keep theirs */
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(!e.say && !s.quest);	/* not yet */
+	}
+	CHECK(SAY_PARABLE5C - SAY_PARABLE1A == 3 * CC_PARABLES - 1);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
 	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
 	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);

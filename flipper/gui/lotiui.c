@@ -88,6 +88,7 @@ static void look(void)
 	int below = 0;
 
 	loti_place();
+	if (!cc_here(&L.s, &L.p)) L.p.poi = 0;
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
@@ -164,14 +165,15 @@ static void arrive(int dir)
 	draw(-1);
 }
 
-/* Loti walks into the one who lives here (view_make puts them at 5, 0). */
+/* Loti walks into the one who lives here (view_make puts them at 5, 0, and a
+ * horse at 6, 0). */
 static void poke(int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);
 	int y = hy + (dir == CC_S) - (dir == CC_N);
 	PieceEnv e;
 
-	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > 11) return;
+	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] == V_HORSE ? 13 : 11)) return;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	piece_place(&L.f, &piece, &e, L.s.place);

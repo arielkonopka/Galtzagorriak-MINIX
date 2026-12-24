@@ -21,7 +21,10 @@
 					 * 24: the fox */
 #define CC_CASTLE	22
 #define CC_PALACE	23
-#define CC_UNIQUE	24		/* the last of them */
+#define CC_ANATOL	25		/* to 27: Mr Anatol and his horse, who walk from
+					 * one of the three to the next: cc_here */
+#define CC_BREAD	28		/* a bag of stale bread */
+#define CC_UNIQUE	28		/* the last of them */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -81,7 +84,9 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
-enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
+enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
+	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
+#define CC_PARABLES	5
 #define CCK_JOHN	0x01		/* met Bat John */
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
@@ -91,6 +96,7 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE te
 #define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
 #define CCQ_GUM		0x08		/* has the glowing gum */
 #define CCQ_FOX		0x10		/* the fox has it, and has spoken */
+#define CCQ_BREAD	0x20		/* carries a stale loaf */
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -107,7 +113,8 @@ typedef struct {
 	uint8_t wins;			/* every fifth makes Loti tougher */
 	uint8_t tale;			/* CCT_ */
 	uint8_t hx, hy;			/* where he stands in the place (view.h) */
-	uint8_t fate;			/* bit 0: which of the two sirens is kind */
+	uint8_t fate;			/* bit 0: which of the two sirens is kind;
+					 * bits 1-3: the parable that comes next */
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
@@ -148,6 +155,12 @@ int cc_marks(int fd, unsigned place);		/* past the end: 0 */
 
 /*---- dice, walking, meeting, fighting ------------------------------------*/
 int cc_roll(CcState *s, int sides);		/* 1..sides */
+
+/* Is the one of this poi at home?  Only Mr Anatol wanders: he stays CC_STAY
+ * steps at each of his three places. */
+#define CC_STAY		23
+#define CC_ROUND(steps)	((steps) / CC_STAY % 3)
+int cc_here(const CcState *s, const CcPlace *p);
 
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
