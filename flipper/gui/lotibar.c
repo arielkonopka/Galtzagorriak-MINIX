@@ -119,11 +119,10 @@ static void shift(void)
 /* A beer to carry: for Loti, or for whoever asks. */
 static void to_go(void)
 {
-	if (L.s.coins && CC_BEERS(&L.s) < 3) {
+	if (L.s.coins && CC_PUT(&L.s, CCI_BEER)) {
 		L.s.coins--;
-		L.s.known += CCK_BEER;
 		say("Beer to go", SAY_BEER_TAKEN);
-	} else say("Beer to go", L.s.coins ? SAY_BEER_HANDS : SAY_BEER_NONE);
+	} else say("Beer to go", L.s.coins ? SAY_PACK_FULL : SAY_BEER_NONE);
 }
 
 int main(void)
@@ -140,7 +139,7 @@ int main(void)
 	for (;;) {
 		gui_clear();
 		gui_title("Bat Pit, Tamka");
-		sprintf(t, "Gold coins %-9dBeers %d", L.s.coins, CC_BEERS(&L.s));
+		sprintf(t, "Gold coins %-9dBeers %d", L.s.coins, L.s.pack[CCI_BEER]);
 		gui_text(4, 9, t, 0);
 		for (i = 0; i < ITEMS; i++) {
 			if (i == sel) gui_fill(0, 16 + 8 * i, GUI_W - 1, 23 + 8 * i, 1);

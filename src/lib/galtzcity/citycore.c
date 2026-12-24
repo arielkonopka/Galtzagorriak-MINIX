@@ -59,14 +59,31 @@ int cc_being(int fd, unsigned n, CcBeing *b)
 
 /*---- state ---------------------------------------------------------------*/
 
-static uint32_t sum(const CcState *s)
+static uint32_t sum(const void *s, unsigned n)
 {
 	const uint8_t *p = (const uint8_t *) s;
 	uint32_t h = 2166136261UL;
-	unsigned i;
 
-	for (i = 0; i < sizeof *s - sizeof s->sum; i++) h = (h ^ p[i]) * 16777619UL;
+	while (n--) h = (h ^ *p++) * 16777619UL;
 	return h;
+}
+
+#define SUMMED	(sizeof(CcState) - 4)
+#define COPY(i)	(2L * (CC_OLD + 4) + (long) (i) * (long) sizeof(CcState))
+
+/* A copy as 1.0 to 1.2 wrote it, made into a new one. */
+static int old(int fd, int i, CcState *t)
+{
+	uint32_t s;
+
+	memset(t, 0, sizeof *t);
+	if (!at(fd, (long) i * (CC_OLD + 4), t, CC_OLD) ||
+	    read(fd, (char *) &s, sizeof s) != (int) sizeof s ||
+	    t->magic != CC_MAGIC1 || s != sum(t, CC_OLD)) return 0;
+	t->magic = CC_MAGIC;
+	t->packed = t->pack[CCI_WINE] = t->bottles;
+	t->bottles = 0;
+	return 1;
 }
 
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
@@ -87,9 +104,10 @@ int cc_load(int fd, CcState *s)
 	CcState t;
 	int i, ok = 0;
 
-	for (i = 0; i < 2; i++) {
-		if (!at(fd, (long) i * (long) sizeof t, &t, sizeof t) ||
-		    t.magic != CC_MAGIC || t.sum != sum(&t) || t.seed == 0) continue;
+	for (i = 0; i < 4; i++) {
+		if (i < 2 ? !at(fd, COPY(i), &t, sizeof t) || t.magic != CC_MAGIC ||
+		    t.sum != sum(&t, SUMMED) : !old(fd, i - 2, &t)) continue;
+		if (t.seed == 0) continue;
 		if (!ok || t.turn > s->turn) *s = t;
 		ok = 1;
 	}
@@ -99,8 +117,8 @@ int cc_load(int fd, CcState *s)
 int cc_save(int fd, CcState *s)
 {
 	s->turn++;			/* odd and even turns: the two copies */
-	s->sum = sum(s);
-	return lseek(fd, (off_t) ((s->turn & 1) * sizeof *s), SEEK_SET) >= 0 &&
+	s->sum = sum(s, SUMMED);
+	return lseek(fd, (off_t) COPY(s->turn & 1), SEEK_SET) >= 0 &&
 	       write(fd, (char *) s, sizeof *s) == (int) sizeof *s;
 }
 
@@ -217,7 +235,9 @@ static int sip(CcState *s)
 	if (s->tipsy <= 2 * CC_SIP) return CCD_TIPSY;
 	s->mp /= 2;
 	s->steps += CC_NAP;
-	s->tipsy = s->immortal = s->bottles = 0;
+	s->tipsy = s->immortal = 0;
+	s->packed = (uint8_t) (s->packed - s->pack[CCI_WINE]);
+	s->pack[CCI_WINE] = 0;
 	s->favour = CCF_NONE;
 	s->favour_left = 0;
 	if (s->venom) {
@@ -231,8 +251,7 @@ static int sip(CcState *s)
 
 int cc_drink(CcState *s)
 {
-	if (s->bottles == 0) return CCD_NONE;
-	s->bottles--;
+	if (!CC_TAKE(s, CCI_WINE)) return CCD_NONE;
 	s->mp = s->mpmax;
 	return sip(s);
 }
@@ -247,8 +266,7 @@ int cc_beer(CcState *s)
 
 int cc_takeaway(CcState *s)
 {
-	if (CC_BEERS(s) == 0) return CCD_NONE;
-	s->known -= CCK_BEER;
+	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
 	s->hp = s->hpmax;
 	return sip(s);
 }

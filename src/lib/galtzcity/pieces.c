@@ -178,12 +178,11 @@ int PIECE_FN(PieceEnv *e)
 		own[0] = 1;
 		return 0;
 	case LUCE:			/* nobody can tell what he does, but for amarena... */
-		if (s->bottles == 0) {
+		if (!CC_TAKE(s, CCI_WINE)) {
 			if (e->roll(s, 2) == 1) { e->what |= PW_FIGHT; e->being = CC_LUCE; e->say = SAY_LUCE_THIRST; }
 			else e->say = SAY_LUCE_WAIT;
 			return 0;
 		}
-		s->bottles--;
 		s->known |= CCK_ALLY;
 		n = s->wins - own[0];		/* a lesson, and the next after 5 wins */
 		if (own[1] < 3 && (own[1] == 0 || n < 0 || n >= 5)) {
@@ -196,9 +195,9 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case BOTTLE:			/* somebody leaves a new one after 100 steps */
 		n = own[0] | own[1] << 8;
-		if (s->bottles >= CC_BOTTLES || (own[2] && (uint16_t) (s->steps - n) < 100)) return 0;
+		if (own[2] && (uint16_t) (s->steps - n) < 100) return 0;
+		if (!CC_PUT(s, CCI_WINE)) { e->say = SAY_PACK_FULL; return 0; }
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
-		s->bottles++;
 		e->say = SAY_BOTTLE;
 		return 0;
 	case BATJOHN:			/* does nothing, and looks like much more; but he
@@ -218,9 +217,8 @@ int PIECE_FN(PieceEnv *e)
 		if (!(s->known & CCK_JOHN)) {
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
 		} else if (own[1] == 0) {
-			own[1] = 1;
-			if (s->bottles < CC_BOTTLES) s->bottles++;
-			e->say = SAY_BARBARA_KNOWS;
+			e->say = SAY_PACK_FULL;		/* she waits until there is room */
+			if (CC_PUT(s, CCI_WINE)) { own[1] = 1; e->say = SAY_BARBARA_KNOWS; }
 		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
@@ -250,8 +248,7 @@ int PIECE_FN(PieceEnv *e)
 			if (own[0] != 'A') { own[0] = 'A'; e->say = SAY_ANATOL; }
 			return 0;
 		}
-		if (!(s->quest & CCQ_BREAD)) { e->say = SAY_ANATOL_ASKS; return 0; }
-		s->quest &= (uint8_t) ~CCQ_BREAD;
+		if (!CC_TAKE(s, CCI_BREAD)) { e->say = SAY_ANATOL_ASKS; return 0; }
 		n = (s->fate >> 1 & 7) % CC_PARABLES;	/* all five before one again */
 		s->fate = (uint8_t) ((s->fate & ~0x0E) | (n + 1) % CC_PARABLES << 1);
 		s->tale = (uint8_t) (CCT_PARABLE + n);
@@ -260,9 +257,9 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case BREAD:			/* people hang it out; a new bag after 50 steps */
 		n = own[0] | own[1] << 8;
-		if (s->quest & CCQ_BREAD || (own[3] == 'B' && (uint16_t) (s->steps - n) < 50)) return 0;
+		if (own[3] == 'B' && (uint16_t) (s->steps - n) < 50) return 0;
+		if (!CC_PUT(s, CCI_BREAD)) { e->say = SAY_PACK_FULL; return 0; }
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'B';
-		s->quest |= CCQ_BREAD;
 		e->say = SAY_BREAD;
 		return 0;
 	case BISON:			/* four in the mud; own[0], [1]: when they last */
@@ -273,8 +270,8 @@ int PIECE_FN(PieceEnv *e)
 				if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_BISON; }
 				return 0;
 			}
-			if (!(s->quest & CCQ_WINCH)) { e->say = SAY_BISON_WAIT; return 0; }
-			s->quest = (uint8_t) ((s->quest & ~CCQ_WINCH) | CCQ_BISON);
+			if (!CC_TAKE(s, CCI_WINCH)) { e->say = SAY_BISON_WAIT; return 0; }
+			s->quest |= CCQ_BISON;
 			s->mp = s->mpmax;
 			e->say = SAY_BISON_FREE;
 		} else {
@@ -289,10 +286,9 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case HILARY:			/* he takes any beer, for nothing or for a winch */
 		if (e->event == PE_ENTER) { e->say = SAY_HILARY; return 0; }
-		n = s->known & CCK_BISON && !(s->quest & (CCQ_WINCH | CCQ_BISON));
-		if (CC_BEERS(s) == 0) { e->say = n ? SAY_HILARY_ASKED : SAY_HILARY_DRY; return 0; }
-		s->known -= CCK_BEER;
-		if (n) s->quest |= CCQ_WINCH;
+		n = s->known & CCK_BISON && !(s->quest & CCQ_BISON) && !s->pack[CCI_WINCH];
+		if (!CC_TAKE(s, CCI_BEER)) { e->say = n ? SAY_HILARY_ASKED : SAY_HILARY_DRY; return 0; }
+		if (n) (void) CC_PUT(s, CCI_WINCH);	/* where the beer was */
 		e->say = n ? SAY_HILARY_WINCH : SAY_HILARY_DRINKS;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */

@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
  * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * below them is what he carries: OK drinks the wine and the beer.
+ * below them is what he carries, ten things at most: OK drinks the wine and
+ * the beer, Left leaves one thing behind.
  */
 #include <stdio.h>
 #include <string.h>
@@ -65,19 +66,31 @@ static void tell(const char *title, int n)
 	loti_popup(title, text);
 }
 
-/* The rows below his things: what he carries, in this order. */
-enum { WINE, BEER, LOAF, WINCH, CARRIED };
-static int carried[CARRIED];		/* which are there */
+/* The rows below his things: the kinds he carries (CCI_), then what he won on
+ * a side quest, which takes no room. */
+enum { DIPLOMA = CCI_KINDS, GUM, ROWS_MORE };
+static const char *const what[ROWS_MORE] = { "Amarena", "Beer", "Stale bread", "Winch",
+	"Diploma", "Glowing gum" };
+static int row[ROWS_MORE];
 
 static int carries(void)
 {
-	int n = 0;
+	int i, n = 0;
 
-	if (L.s.bottles) carried[n++] = WINE;
-	if (CC_BEERS(&L.s)) carried[n++] = BEER;
-	if (L.s.quest & CCQ_BREAD) carried[n++] = LOAF;
-	if (L.s.quest & CCQ_WINCH) carried[n++] = WINCH;
+	for (i = 0; i < CCI_KINDS; i++) if (L.s.pack[i]) row[n++] = i;
+	if (L.s.quest & CCQ_DIPLOMA) row[n++] = DIPLOMA;
+	if (L.s.quest & CCQ_GUM) row[n++] = GUM;
 	return n;
+}
+
+static void use(int k)
+{
+	static const unsigned char say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
+		SAY_DIPLOMA_HOLD, SAY_GUM_HOLD };
+
+	if (k == CCI_WINE) drink();
+	else if (k == CCI_BEER) beer();
+	else tell(what[k], say[k]);
 }
 
 /* "Gold: 900 m NW": magic feels it. */
@@ -125,8 +138,10 @@ int main(void)
 		gui_title(title);
 		gui_text(1, 8, date, 0);
 		gui_text(1, 14, gold, 0);
-		if (L.s.quest & (CCQ_GUM | CCQ_DIPLOMA) && !(L.s.quest & CCQ_FOX))
-			gui_text(GUI_W - 29, 14, L.s.quest & CCQ_GUM ? "    gum" : "diploma", 0);
+		if (L.s.packed) {
+			sprintf(line, "%d/%d", L.s.packed, CC_PACK);
+			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 14, line, 0);
+		}
 		if (L.s.coins) {
 			sprintf(line, "%d$", L.s.coins);
 			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
@@ -135,10 +150,13 @@ int main(void)
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
-			at = top + i >= things ? carried[top + i - things] : -1;
-			if (at == WINE) sprintf(line, "  Amarena %-12ddrink", L.s.bottles);
-			else if (at == BEER) sprintf(line, "  Beer %-15ddrink", CC_BEERS(&L.s));
-			else if (at >= 0) strcpy(line, at == LOAF ? "  Stale bread" : "  Winch");
+			at = top + i >= things ? row[top + i - things] : -1;
+			if (at >= CCI_KINDS) sprintf(line, "  %s", what[at]);
+			else if (at >= 0) {
+				n = sprintf(line, "  %-12s%2d", what[at], L.s.pack[at]);
+				if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
+				if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
+			}
 			else {
 				n = thing(top + i);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
@@ -148,26 +166,19 @@ int main(void)
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		at = count && sel >= things ? carried[sel - things] : -1;
-		gui_text(1, 58, count == 0 ? "Back" : at == WINE || at == BEER ? "OK drink   Back" :
-			at == LOAF ? "OK bite   Back" : at == WINCH ? "OK look   Back" :
-			"OK on/off   * in use   Back", 0);
-		if (at == WINE || at == BEER) {
-			if (at == WINE) sprintf(line, "Magic %d/%d", L.s.mp, L.s.mpmax);
-			else sprintf(line, "Life %d/%d", L.s.hp, L.s.hpmax);
-			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 58, line, 0);
-		}
+		at = count && sel >= things ? row[sel - things] : -1;
+		gui_text(1, 58, count == 0 ? "Back" : at == CCI_WINE || at == CCI_BEER ?
+			"OK drink   < leave one   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back", 0);
 		gui_flush();
-		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
 		if (k == KEY_BACK) loti_scene(CCS_WALK);
 		if (count == 0) continue;
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
+		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS) (void) CC_TAKE(&L.s, at);
 		if (k == KEY_OK) {
-			if (at == WINE) drink();
-			else if (at == BEER) beer();
-			else if (at == LOAF) tell("Stale bread", SAY_BREAD_BITE);
-			else if (at == WINCH) tell("Winch", SAY_WINCH_HOLD);
+			if (at >= 0) use(at);
 			else toggle(thing(sel));
 		}
 	}

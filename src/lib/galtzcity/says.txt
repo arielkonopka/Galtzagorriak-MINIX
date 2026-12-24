@@ -146,5 +146,7 @@ HILARY_ASKED You ask for a winch. "I had|one. A beer would help me|remember wher
 HILARY_DRINKS One gulp and it is gone.|"Much obliged. You would not|have another?"
 HILARY_WINCH He drinks. "The winch? I sit|on it. Four bison? And I|thought I dreamt them."
 BEER_TAKEN   Bat Barbara puts a lid on it.|"To go, dear. Do not run."
-BEER_HANDS   Three beers are all that an|imp can carry.
+PACK_FULL    Ten things are all that an|imp can carry. This has to|stay here.
+DIPLOMA_HOLD Ballroom dancing, passed. It|is signed by a hoof.
+GUM_HOLD     It glows through the pocket.|Not for you, it says.
 WINCH_HOLD   A hand winch, for one bison|at a time.

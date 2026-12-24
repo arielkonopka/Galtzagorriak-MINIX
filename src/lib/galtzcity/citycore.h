@@ -77,6 +77,8 @@ typedef struct {
 int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 
 /*---- the state: one file, two copies written in turn --------------------*/
+/* The first 128 bytes of the file are the two copies of the games of 1.0 to
+ * 1.2: read when they are the newest, and never written again. */
 /* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
@@ -94,16 +96,20 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCK_BARBARA	0x04		/* met his wife */
 #define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
 #define CCK_BISON	0x10		/* has seen the four in the mud */
-#define CCK_BEER	0x20		/* one beer to go; two bits, so three at most */
-#define CC_BEERS(s)	((s)->known >> 5 & 3)
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 #define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
 #define CCQ_GUM		0x08		/* has the glowing gum */
 #define CCQ_FOX		0x10		/* the fox has it, and has spoken */
-#define CCQ_BREAD	0x20		/* carries a stale loaf */
-#define CCQ_WINCH	0x40		/* and Mr Hilary's winch */
-#define CCQ_BISON	0x80		/* four bison are out of the mud */
+#define CCQ_BISON	0x20		/* four bison are out of the mud */
+
+/* What Loti carries and does not use by himself: CC_PACK things in all. */
+#define CC_PACK		10
+enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_KINDS };	/* add at the end */
+/* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
+ * Macros, for the pieces have no calls. */
+#define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
+#define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -125,15 +131,20 @@ typedef struct {
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t bottles;		/* 0 to CC_BOTTLES */
+	uint8_t bottles;		/* only in games of 1.2: the wine, now in pack */
 	uint8_t coins;			/* gold ones, for work at the Bat Pit */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
-	uint8_t known;			/* CCK_: what the guests tell each other.
-					 * New fields must keep the size and take 0 for
-					 * an answer: games saved by older versions go on */
+	uint8_t known;			/* CCK_: what the guests tell each other */
+	/* So far as games of 1.0 to 1.2 have it, CC_OLD bytes and their sum. */
+	uint8_t packed;			/* things in pack, all together */
+	uint8_t pack[16];		/* how many of each CCI_ */
+	uint8_t more[47];		/* 0: for what comes next.  New fields must take 0
+					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
-#define CC_MAGIC	0x31535A47UL	/* "GZS1" */
+#define CC_MAGIC	0x32535A47UL	/* "GZS2" */
+#define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
+#define CC_OLD		60
 
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
@@ -179,7 +190,6 @@ int cc_go(CcState *s, const CcPlace *p, int dir);
  * the other siren can cure it in time.  Returns 1 when it kills. */
 #define CC_VENOM	30
 #define CC_IMMORTAL	30
-#define CC_BOTTLES	5
 int cc_venom(CcState *s);
 
 /* Loti drinks a bottle himself: all his magic is back.  The third one before
