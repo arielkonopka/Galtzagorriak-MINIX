@@ -25,8 +25,9 @@
 					 * one of the three to the next: cc_poi */
 #define CC_BREAD	28		/* a bag of stale bread */
 #define CC_BISON	29		/* four of them in a pit; 30: Mr Hilary */
-#define CC_UNIQUE	30		/* the last of them */
-#define CC_BISON_OUT	31		/* not in the file: cc_poi once they are saved */
+#define CC_MATTI	31		/* Bat Mateusz; 32: the Cantore Valutor */
+#define CC_UNIQUE	32		/* the last of them */
+#define CC_BISON_OUT	33		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -96,6 +97,9 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCK_BARBARA	0x04		/* met his wife */
 #define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
 #define CCK_BISON	0x10		/* has seen the four in the mud */
+#define CCK_CAMERA	0x20		/* Bat-Matti has asked for the bat camera */
+#define CCK_PHOTO	0x40		/* and got it: the family has its picture */
+#define CCK_VALENTINE	0x80		/* Loti has one, for the 7th of March */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 #define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
@@ -105,7 +109,8 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 
 /* What Loti carries and does not use by himself: CC_PACK things in all. */
 #define CC_PACK		10
-enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_KINDS };	/* add at the end */
+enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
+	CCI_KINDS };	/* add at the end */
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
 #define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
@@ -138,7 +143,7 @@ typedef struct {
 	/* So far as games of 1.0 to 1.2 have it, CC_OLD bytes and their sum. */
 	uint8_t packed;			/* things in pack, all together */
 	uint8_t pack[16];		/* how many of each CCI_ */
-	uint8_t spare;
+	uint8_t dollars;		/* Canadian ones, from the Cantore Valutor */
 	uint16_t pebbles;		/* found so far: no limit, and no room in pack */
 	uint8_t more[44];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */

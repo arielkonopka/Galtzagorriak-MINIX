@@ -45,6 +45,7 @@ void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 /* Up to three lines, parted by '|', from y down; a title may stand above. */
 void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
+int loti_ask(const char *text);		/* Left 1, Right 2, Back 0 */
 void loti_status(void);			/* the bottom line: life, magic */
 /* What a drink did (CCD_): say has a line for each up to CCD_ASLEEP. */
 void loti_drunk(const char *what, int how, const unsigned char *say);

@@ -182,6 +182,13 @@ static void poke(int dir)
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	piece_place(&L.f, &piece, &e, L.s.place);
+	if (e.what & PW_ASK) {
+		loti_say(e.say, text);
+		x = loti_ask(text);
+		e.what = e.say = 0;
+		e.arg = (uint8_t) x;
+		if (x) piece_place(&L.f, &piece, &e, L.s.place);
+	}
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
 	if (e.what & PW_SCENE) scene(e.arg);

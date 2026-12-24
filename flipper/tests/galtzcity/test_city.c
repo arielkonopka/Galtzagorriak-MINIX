@@ -265,7 +265,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY };
+		BISON, HILARY, MATTI, VALUTOR };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -377,7 +377,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19);
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -549,6 +549,34 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		p.poi = CC_BISON; CHECK(cc_poi(&s, &p) == CC_BISON_OUT);
 		s.quest = 0; CHECK(cc_poi(&s, &p) == CC_BISON);
 	}
+	/* the bat camera: nobody has it before Bat-Matti asks; then the valentine */
+	cc_new(&s, &w, 9);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.packed);
+	here(&f, &e, AT(MATTI), PE_ENTER, 0); CHECK(e.say == SAY_MATTI && s.known & CCK_CAMERA);
+	here(&f, &e, AT(MATTI), PE_ENTER, 0); CHECK(!e.say);
+	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_WAITS);
+	while (CC_PUT(&s, CCI_BEER)) ;
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_CAMERA]);
+	CHECK(CC_TAKE(&s, CCI_BEER));
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
+	CHECK(CC_TAKE(&s, CCI_CAMERA));		/* left somewhere: he has it again */
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA);
+	e.arg = 0; here(&f, &e, AT(VALUTOR), PE_THING, 0); CHECK(e.say == SAY_VALUTOR_RATE && !e.what);
+	here(&f, &e, AT(MATTI), PE_THING, 0);
+	CHECK(e.say == SAY_MATTI_PHOTO && s.known & CCK_VALENTINE && !s.pack[CCI_CAMERA] && s.packed == CC_PACK - 1);
+	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_AFTER);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.pack[CCI_CAMERA]);
+	here(&f, &e, AT(VALUTOR), PE_ENTER, 0); CHECK(e.say == SAY_VALUTOR);
+	for (i = 1; i < 3; i++) {
+		s.known |= CCK_VALENTINE; e.arg = 0;
+		here(&f, &e, AT(VALUTOR), PE_THING, 0);
+		CHECK(e.what == PW_ASK && e.say == SAY_VALUTOR_ASKS && s.known & CCK_VALENTINE);
+		e.arg = (uint8_t) i;
+		here(&f, &e, AT(VALUTOR), PE_THING, 0);
+		CHECK(!e.what && !(s.known & CCK_VALENTINE) && s.pebbles == 2 && s.dollars == (i == 2 ? 3 : 0));
+	}
+	e.arg = 0;
 	cc_new(&s, &w, 9); CHECK(CC_PUT(&s, CCI_BEER)); s.hp = 1;		/* or he drinks it himself */
 	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && cc_takeaway(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;

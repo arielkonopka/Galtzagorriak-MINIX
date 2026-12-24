@@ -30,7 +30,7 @@ POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "theatre", "church", "library", "other", "siren I", "siren II", "Klobuk", "Giewont", "Skarbnik", "Twardowski",
        "Luce Brie", "bottle", "Bat John",
        "Bat Barbara", "mad knight", "dance", "fox", "Anatol I", "Anatol II", "Anatol III",
-       "stale bread", "bison", "Hilary"]
+       "stale bread", "bison", "Hilary", "Bat Mateusz", "Cantore Valutor"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -59,13 +59,15 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (28, STREET, 52.2300, 21.0200), (28, STREET, 52.2405, 21.0010),
           (28, STREET, 52.2330, 21.0085),
           # four bison in a pit of mud, and Mr Hilary, who has the winch
-          (29, PARK, 52.2405, 21.0104), (30, STREET, 52.25092, 21.00934)]
+          (29, PARK, 52.2405, 21.0104), (30, STREET, 52.25092, 21.00934),
+          # Bat Mateusz, and the exchange that takes his valentine
+          (31, STREET, 52.2335, 21.0195), (32, STREET, 52.2312, 21.0110)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
-      29: "Aleksandra Fredry"}
+      29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
-         29: "Ogrod Saski", 30: "Barbakan"}
+         29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor"}
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,

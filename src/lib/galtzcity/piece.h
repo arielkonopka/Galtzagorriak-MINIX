@@ -46,6 +46,8 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 #define PW_GIFT		0x08		/* Loti gets a skill he does not have: the
 					 * next level from arg on, or any (arg 0) */
 #define PW_SCENE	0x10		/* go inside: arg is the scene, CCS_ */
+#define PW_ASK		0x20		/* say is a question for Left or Right: PE_THING
+					 * comes once more, with 1 or 2 in arg */
 
 typedef struct {
 	uint8_t event, thing, arg;

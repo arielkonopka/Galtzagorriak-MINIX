@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY };
+	BISON, HILARY, MATTI, VALUTOR };
 #endif
 
 #ifndef PIECE_FN
@@ -207,6 +207,10 @@ int PIECE_FN(PieceEnv *e)
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_BAT; }
 			return 0;
 		}
+		if ((s->known & (CCK_CAMERA | CCK_PHOTO)) == CCK_CAMERA && !s->pack[CCI_CAMERA]) {
+			e->say = CC_PUT(s, CCI_CAMERA) ? SAY_BAT_CAMERA : SAY_PACK_FULL;
+			return 0;		/* Loti knows what to ask for */
+		}
 		s->known |= CCK_POKED;
 		e->say = own[1] & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE;
 		own[1] += own[1] < 254 ? 1 : -1;	/* "very often" */
@@ -290,6 +294,32 @@ int PIECE_FN(PieceEnv *e)
 		if (!CC_TAKE(s, CCI_BEER)) { e->say = n ? SAY_HILARY_ASKED : SAY_HILARY_DRY; return 0; }
 		if (n) (void) CC_PUT(s, CCI_WINCH);	/* where the beer was */
 		e->say = n ? SAY_HILARY_WINCH : SAY_HILARY_DRINKS;
+		return 0;
+	case MATTI:			/* their Bat Mateusz wants to take a picture */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MATTI; }
+			s->known |= CCK_CAMERA;
+		} else if (s->known & CCK_PHOTO) e->say = SAY_MATTI_AFTER;
+		else if (CC_TAKE(s, CCI_CAMERA)) {
+			s->known |= CCK_PHOTO | CCK_VALENTINE;
+			e->say = SAY_MATTI_PHOTO;
+		} else e->say = SAY_MATTI_WAITS;
+		return 0;
+	case VALUTOR:			/* two pebbles or three dollars for a valentine */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'V') { own[3] = 'V'; e->say = SAY_VALUTOR; }
+		} else if (!(s->known & CCK_VALENTINE)) e->say = SAY_VALUTOR_RATE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_VALUTOR_ASKS; }
+		else {
+			s->known &= (uint8_t) ~CCK_VALENTINE;
+			if (e->arg == 1) {
+				s->pebbles = (uint16_t) (s->pebbles < 0xFFFE ? s->pebbles + 2 : 0xFFFF);
+				e->say = SAY_VALUTOR_STONES;
+			} else {
+				UP(s->dollars, 255, 3);
+				e->say = SAY_VALUTOR_CASH;
+			}
+		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

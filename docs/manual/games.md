@@ -421,6 +421,13 @@ beer and takes every beer he is given, with or without a reason: walk into him w
 *after* you have seen the bison, and he remembers the winch. Then walk into the pit. The saved bison
 give Loti a rest: all his life back, once in 23 steps.
 
+**The bat family photo.** Bat Mateusz, **Bat-Matti** to his friends, stands in `Foksal` and wants to
+take a picture of the bat family, for which he needs the **bat camera**. Bat John has it, but Loti can
+only ask for it once Bat-Matti has told him that there is such a thing. Walk into Bat John for the
+camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March. The **Cantore
+Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three Canadian dollars
+(**Right**); **Back** keeps it.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

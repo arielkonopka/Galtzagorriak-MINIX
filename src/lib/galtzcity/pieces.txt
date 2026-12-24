@@ -68,3 +68,5 @@ Anatol III             ANATOL     3     ex     0
 Stale bread            BREAD      1     e      0
 Bison                  BISON      1     ex     0
 Hilary                 HILARY     1     ex     0
+Bat Mateusz            MATTI      1     ex     0
+Cantore Valutor        VALUTOR    1     ex     0

@@ -159,3 +159,18 @@ PEBBLE4      Still warm from the sun.|Straight into the pocket.
 PEBBLE5      It looks like a tiny bison.|Or a potato. Lovely.
 PEBBLE6      That makes five again! Loti|does a little dance.
 PEBBLE_HOLD  He counts them, and starts|over, for the joy of it.
+
+# The bat family photo, and what it is worth at the exchange.
+MATTI        "Bat Mateusz, Bat-Matti to|friends. Got the bat camera?|For a bat family bat photo."
+MATTI_WAITS  "No bat camera, no bat photo.|Somebody in the family must|have it."
+MATTI_PHOTO  Flash! "Here, a valentine.|It is for the 7th of March,|so do not be late."
+MATTI_AFTER  "Look, the bat family bat|photo! John is the dark one.|So is all the rest."
+BAT_CAMERA   You ask for the bat camera.|Bat John does nothing, and|now you have it. "Ave Ozzy!"
+VALUTOR      Cantore Valutor. "We change|what nobody else will."
+VALUTOR_RATE "Today: valentines for the 7th|of March. We buy. No other|paper, please."
+VALUTOR_ASKS "A valentine! I can give:|< two pebbles|> three Canadian dollars"
+VALUTOR_STONES He weighs two pebbles, twice.|"Finest grey. A pleasure."
+VALUTOR_CASH Three Canadian dollars. They|smell of maple. "Do not ask|where they are good."
+CAMERA_HOLD  It sees best in the dark.
+VALENTINE_HOLD "Be my bat." Good on the 7th|of March only.
+DOLLARS_HOLD A bird swims on one side. No|shop in Warsaw has seen such|money.
