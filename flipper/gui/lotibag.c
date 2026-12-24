@@ -66,11 +66,11 @@ static void tell(const char *title, int n)
 	loti_popup(title, text);
 }
 
-/* The rows below his things: the kinds he carries (CCI_), then what he won on
- * a side quest, which takes no room. */
-enum { DIPLOMA = CCI_KINDS, GUM, ROWS_MORE };
+/* The rows below his things: the kinds he carries (CCI_), then what
+ * takes no room: pebbles, and what he won on a side quest. */
+enum { PEBBLES = CCI_KINDS, DIPLOMA, GUM, ROWS_MORE };
 static const char *const what[ROWS_MORE] = { "Amarena", "Beer", "Stale bread", "Winch",
-	"Diploma", "Glowing gum" };
+	"Pebbles", "Diploma", "Glowing gum" };
 static int row[ROWS_MORE];
 
 static int carries(void)
@@ -78,6 +78,7 @@ static int carries(void)
 	int i, n = 0;
 
 	for (i = 0; i < CCI_KINDS; i++) if (L.s.pack[i]) row[n++] = i;
+	if (L.s.pebbles) row[n++] = PEBBLES;
 	if (L.s.quest & CCQ_DIPLOMA) row[n++] = DIPLOMA;
 	if (L.s.quest & CCQ_GUM) row[n++] = GUM;
 	return n;
@@ -86,7 +87,7 @@ static int carries(void)
 static void use(int k)
 {
 	static const unsigned char say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
-		SAY_DIPLOMA_HOLD, SAY_GUM_HOLD };
+		SAY_PEBBLE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD };
 
 	if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
@@ -151,7 +152,8 @@ int main(void)
 		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
 			at = top + i >= things ? row[top + i - things] : -1;
-			if (at >= CCI_KINDS) sprintf(line, "  %s", what[at]);
+			if (at == PEBBLES) sprintf(line, "  %-9s%5u", what[at], L.s.pebbles);
+			else if (at >= CCI_KINDS) sprintf(line, "  %s", what[at]);
 			else if (at >= 0) {
 				n = sprintf(line, "  %-12s%2d", what[at], L.s.pack[at]);
 				if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);

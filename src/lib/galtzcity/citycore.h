@@ -138,7 +138,9 @@ typedef struct {
 	/* So far as games of 1.0 to 1.2 have it, CC_OLD bytes and their sum. */
 	uint8_t packed;			/* things in pack, all together */
 	uint8_t pack[16];		/* how many of each CCI_ */
-	uint8_t more[47];		/* 0: for what comes next.  New fields must take 0
+	uint8_t spare;
+	uint16_t pebbles;		/* found so far: no limit, and no room in pack */
+	uint8_t more[44];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -173,6 +175,11 @@ int cc_marks(int fd, unsigned place);		/* past the end: 0 */
 
 /*---- dice, walking, meeting, fighting ------------------------------------*/
 int cc_roll(CcState *s, int sides);		/* 1..sides */
+/* Is there a pebble where Loti has just come to?  0: no, else he has it (and
+ * one magic back, he is so glad): 1 to CC_PEBBLES, which sort, or one more
+ * for every fifth. */
+#define CC_PEBBLES	5
+int cc_pebble(CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
  * each of his three places (0: he is elsewhere), and the bison get out. */

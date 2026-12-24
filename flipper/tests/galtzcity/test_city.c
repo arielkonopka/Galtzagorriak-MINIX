@@ -433,6 +433,24 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie") && !cc_being(bfd, CC_LUCE + 1, &b));
 	for (i = 0; i < 1100; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_ENTER, 0);
 	CHECK(s.pack[CCI_WINE] == CC_PACK && s.packed == CC_PACK && e.say == SAY_PACK_FULL);
+	/* pebbles: some, not many, more in a park, never in the way of the ten things */
+	cc_new(&s, &w, 9);
+	for (n = 0; n < 2; n++) {
+		CcPlace q;
+		int got, last = s.pebbles;
+
+		memset(&q, 0, sizeof q); q.kind = n ? CC_PARK : CC_STREET;
+		for (i = 0; i < 4600; i++) {
+			s.mp = 3;
+			got = cc_pebble(&s, &q);
+			CHECK(got >= 0 && got <= CC_PEBBLES + 1 && s.mp == 3 + (got != 0));
+			CHECK((got == CC_PEBBLES + 1) == (got && s.pebbles % 5 == 0));
+		}
+		CHECK(n ? s.pebbles - last > 380 && s.pebbles - last < 540 : s.pebbles > 140 && s.pebbles < 260);
+		q.kind = CC_VAULT;
+		for (i = 0; i < 100; i++) CHECK(!cc_pebble(&s, &q));
+	}
+	CHECK(s.packed == 0 && SAY_PEBBLE6 == SAY_PEBBLE1 + CC_PEBBLES);
 	/* Bat John does nothing, whatever is done to him */
 	cc_new(&s, &w, 9);
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);

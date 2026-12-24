@@ -279,6 +279,14 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	return p->poi;
 }
 
+int cc_pebble(CcState *s, const CcPlace *p)
+{
+	if (p->kind == CC_VAULT || cc_roll(s, p->kind == CC_PARK ? 10 : 23) != 5) return 0;
+	if (s->pebbles < 0xFFFF) s->pebbles++;
+	if (s->mp < s->mpmax) s->mp++;
+	return s->pebbles % 5 == 0 ? CC_PEBBLES + 1 : cc_roll(s, CC_PEBBLES);
+}
+
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;

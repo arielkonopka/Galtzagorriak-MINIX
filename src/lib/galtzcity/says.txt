@@ -150,3 +150,12 @@ PACK_FULL    Ten things are all that an|imp can carry. This has to|stay here.
 DIPLOMA_HOLD Ballroom dancing, passed. It|is signed by a hoof.
 GUM_HOLD     It glows through the pocket.|Not for you, it says.
 WINCH_HOLD   A hand winch, for one bison|at a time.
+
+# Pebbles: the PEBBLE lines must stand together, the sixth is for every fifth.
+PEBBLE1      Round, grey and perfect.|Loti hugs it.
+PEBBLE2      A flat one! It would skip|five times on the Vistula.
+PEBBLE3      It has a white stripe. No|other pebble has this one.
+PEBBLE4      Still warm from the sun.|Straight into the pocket.
+PEBBLE5      It looks like a tiny bison.|Or a potato. Lovely.
+PEBBLE6      That makes five again! Loti|does a little dance.
+PEBBLE_HOLD  He counts them, and starts|over, for the joy of it.

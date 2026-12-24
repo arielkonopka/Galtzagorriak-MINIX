@@ -160,6 +160,11 @@ static void arrive(int dir)
 		L.s.tale = CCT_END;
 		scene(CCS_TALE);
 	}
+	if (e.say == 0 && (n = cc_pebble(&L.s, &L.p)) != 0) {
+		draw(-1);
+		loti_say(SAY_PEBBLE1 + n - 1, text);
+		loti_popup("A pebble!", text);
+	}
 	if (L.s.place != L.w.home && L.s.place != L.w.forge)
 		meet(cc_meet(&L.s, L.beings, &L.p, marks));
 	draw(-1);

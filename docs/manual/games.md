@@ -349,6 +349,9 @@ Below them is what he **carries**: bottles, beers, bread, tools, **ten things in
 (`7/10` at the top right). OK drinks or looks, **Left** leaves one behind for good. When all ten
 places are taken, whatever he finds stays where it is until he has room.
 
+**Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
+a park, and is so glad that a point of magic comes back. They are a row in his things.
+
 **Fights** go by turns with a 20-sided die, and each choice shows its chance.
 
 | Choice | Does |
