@@ -70,3 +70,6 @@ Bison                  BISON      1     ex     0
 Hilary                 HILARY     1     ex     0
 Bat Mateusz            MATTI      1     ex     0
 Cantore Valutor        VALUTOR    1     ex     0
+Sebastian I            SEBASTIAN  1     ex     0
+Sebastian II           SEBASTIAN  2     ex     0
+Sebastian III          SEBASTIAN  3     ex     0

@@ -276,6 +276,8 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
+	if (p->poi >= CC_SEBASTIAN && p->poi <= CC_UNIQUE &&
+	    p->poi - CC_SEBASTIAN != (int) CC_ROUND(s->steps)) return 0;
 	return p->poi;
 }
 

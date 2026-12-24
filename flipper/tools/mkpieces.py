@@ -28,7 +28,8 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           19: "Bottle", 20: "Bat John",
           21: "Bat Barbara", 22: "Mad knight", 23: "Dance", 24: "Fox",
           25: "Anatol I", 26: "Anatol II", 27: "Anatol III", 28: "Stale bread",
-          29: "Bison", 30: "Hilary", 31: "Bat Mateusz", 32: "Cantore Valutor"}    # by the place's poi
+          29: "Bison", 30: "Hilary", 31: "Bat Mateusz", 32: "Cantore Valutor",
+          33: "Sebastian I", 34: "Sebastian II", 35: "Sebastian III"}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],

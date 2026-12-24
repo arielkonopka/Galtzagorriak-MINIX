@@ -174,3 +174,10 @@ VALUTOR_CASH Three Canadian dollars. They|smell of maple. "Do not ask|where they
 CAMERA_HOLD  It sees best in the dark.
 VALENTINE_HOLD "Be my bat." Good on the 7th|of March only.
 DOLLARS_HOLD A bird swims on one side. No|shop in Warsaw has seen such|money.
+
+# Sebastian, who wears a tracksuit and worries about the problems of others.
+SEBA_ASKS    "Oi. You got a problem?"|< give him a Canadian dollar|> say you have none
+SEBA_BROKE   "Oi. You got a problem?" says|Sebastian. No dollar, so he|beats Loti up.
+SEBA_NO      "I can smell maple, liar."|He beats Loti up.
+SEBA_PAID    He takes the dollar. "No more|questions." And he never asks|anybody again.
+SEBA_CALM    He looks at the bird on his|dollar. Your problems are|your own now.

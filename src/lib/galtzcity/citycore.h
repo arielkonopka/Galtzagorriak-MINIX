@@ -25,9 +25,11 @@
 					 * one of the three to the next: cc_poi */
 #define CC_BREAD	28		/* a bag of stale bread */
 #define CC_BISON	29		/* four of them in a pit; 30: Mr Hilary */
-#define CC_MATTI	31		/* Bat Mateusz; 32: the Cantore Valutor */
-#define CC_UNIQUE	32		/* the last of them */
-#define CC_BISON_OUT	33		/* not in the file: cc_poi once they are saved */
+#define CC_MATTI	31		/* Bat Mateusz; 32: the Cantore Valutor,
+					 * 33 to 35: Sebastian, who prowls along Zelazna */
+#define CC_SEBASTIAN	33
+#define CC_UNIQUE	35		/* the last of them */
+#define CC_BISON_OUT	36		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -145,7 +147,8 @@ typedef struct {
 	uint8_t pack[16];		/* how many of each CCI_ */
 	uint8_t dollars;		/* Canadian ones, from the Cantore Valutor */
 	uint16_t pebbles;		/* found so far: no limit, and no room in pack */
-	uint8_t more[44];		/* 0: for what comes next.  New fields must take 0
+	uint8_t calm;			/* Sebastian has his dollar */
+	uint8_t more[43];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;

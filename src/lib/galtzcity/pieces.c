@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN };
 #endif
 
 #ifndef PIECE_FN
@@ -319,6 +319,25 @@ int PIECE_FN(PieceEnv *e)
 				UP(s->dollars, 255, 3);
 				e->say = SAY_VALUTOR_CASH;
 			}
+		}
+		return 0;
+	case SEBASTIAN:			/* a dollar, and he has no more questions, ever;
+					 * no dollar, and he beats Loti up, always */
+		if (CC_ROUND(s->steps) != LEVEL - 1) return 0;	/* he is elsewhere */
+		if (s->calm) {
+			if (e->event == PE_THING) e->say = SAY_SEBA_CALM;
+			return 0;
+		}
+		if (s->dollars && e->arg == 0) {
+			e->what |= PW_ASK;
+			e->say = SAY_SEBA_ASKS;
+		} else if (s->dollars && e->arg == 1) {
+			s->dollars--;
+			s->calm = 1;
+			e->say = SAY_SEBA_PAID;
+		} else {
+			if (!s->immortal) s->hp = (uint8_t) ((s->hp + 1) / 2);
+			e->say = s->dollars ? SAY_SEBA_NO : SAY_SEBA_BROKE;
 		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */

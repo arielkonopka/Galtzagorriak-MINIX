@@ -428,6 +428,10 @@ camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March.
 Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three Canadian dollars
 (**Right**); **Back** keeps it.
 
+**Sebastian** prowls along `Zelazna` in his tracksuit, 23 steps in one place, and asks whether Loti has a problem. Without a
+Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
+One dollar (**Left**) and he never asks anybody again; **Back** walks away from the question.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

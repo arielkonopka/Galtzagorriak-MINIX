@@ -112,6 +112,27 @@ static int gift(int lo)
 	return loti_fresh(1, CC_SKILLS);
 }
 
+/* The pieces of this place hear of e, and Loti answers when one asks. */
+static void happen(PieceEnv *e)
+{
+	piece_place(&L.f, &piece, e, L.s.place);
+	if (!(e->what & PW_ASK)) return;
+	loti_say(e->say, text);
+	e->arg = (uint8_t) loti_ask(text);
+	e->what = e->say = 0;
+	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
+}
+
+static void attack(int n)
+{
+	CcBeing b;
+
+	if (!cc_being(L.beings, (unsigned) n, &b)) return;
+	L.s.being = (uint8_t) n;
+	L.s.foe_hp = b.hp;
+	scene(CCS_FIGHT);
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
@@ -130,17 +151,9 @@ static void arrive(int dir)
 			if (cc_venom(&L.s)) home(CCT_VENOM);
 			draw(-1);
 		}
-		piece_place(&L.f, &piece, &e, L.s.place);
+		happen(&e);
 		if (e.say) say(e.say, -1);
-		if (e.what & PW_FIGHT) {	/* the place itself attacks */
-			CcBeing b;
-
-			if (cc_being(L.beings, e.being, &b)) {
-				L.s.being = e.being;
-				L.s.foe_hp = b.hp;
-				scene(CCS_FIGHT);
-			}
-		}
+		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
 		if (e.what & PW_GIFT && (n = gift(e.arg)) != 0) {
 			cc_give(&L.s, n);
 			loti_given(n);
@@ -181,16 +194,10 @@ static void poke(int dir)
 	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN ? 13 : 11)) return;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
-	piece_place(&L.f, &piece, &e, L.s.place);
-	if (e.what & PW_ASK) {
-		loti_say(e.say, text);
-		x = loti_ask(text);
-		e.what = e.say = 0;
-		e.arg = (uint8_t) x;
-		if (x) piece_place(&L.f, &piece, &e, L.s.place);
-	}
+	happen(&e);
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
+	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);
 }
 

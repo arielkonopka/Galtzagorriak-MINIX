@@ -265,7 +265,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -377,7 +377,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21);
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -576,7 +576,31 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(VALUTOR), PE_THING, 0);
 		CHECK(!e.what && !(s.known & CCK_VALENTINE) && s.pebbles == 2 && s.dollars == (i == 2 ? 3 : 0));
 	}
-	e.arg = 0;
+	/* Sebastian: a beating every time, until he has a Canadian dollar; Loti lives */
+	e.arg = 0; s.dollars = 0; s.hp = 16; s.steps = 0;
+	for (i = 0; i < 8; i++) {
+		here(&f, &e, AT(SEBASTIAN), i ? PE_ENTER : PE_THING, 0);
+		CHECK(!e.what && e.say == SAY_SEBA_BROKE && s.hp == (i < 4 ? 8 >> i : 1));
+	}
+	s.dollars = 3; s.hp = 9;
+	here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(e.what == PW_ASK && e.say == SAY_SEBA_ASKS && s.dollars == 3);
+	e.arg = 2; here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && e.say == SAY_SEBA_NO && s.dollars == 3 && s.hp == 5);
+	e.arg = 1; here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && e.say == SAY_SEBA_PAID && s.dollars == 2 && s.hp == 5);
+	e.arg = 0; s.dollars = 0;
+	here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && !e.say);
+	here(&f, &e, AT(SEBASTIAN), PE_THING, 0); CHECK(!e.what && e.say == SAY_SEBA_CALM);
+	s.calm = 0;				/* he is in one of three places at a time */
+	for (s.steps = 0; s.steps < 200; s.steps++) {
+		CcPlace p;
+
+		for (i = n = 0; i < 3; i++) {
+			p.poi = (uint8_t) (CC_SEBASTIAN + i); s.hp = 9;
+			here(&f, &e, AT(SEBASTIAN + i), PE_ENTER, 0);
+			CHECK((cc_poi(&s, &p) == p.poi) == (e.say == SAY_SEBA_BROKE) && s.hp == (e.say ? 5 : 9));
+			n += e.say != 0;
+		}
+		CHECK(n == 1);
+	}
 	cc_new(&s, &w, 9); CHECK(CC_PUT(&s, CCI_BEER)); s.hp = 1;		/* or he drinks it himself */
 	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && cc_takeaway(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
