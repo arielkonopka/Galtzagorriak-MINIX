@@ -154,7 +154,8 @@ typedef struct {
 	uint8_t tram;			/* it has broken down */
 	uint8_t janusz;			/* Loti may go in: he has paid */
 	uint8_t tips;			/* of Mirek Zacier's, heard so far */
-	uint8_t more[40];		/* 0: for what comes next.  New fields must take 0
+	uint8_t kebab;			/* Mirek has eaten one on Loti */
+	uint8_t more[39];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -225,6 +226,10 @@ int cc_drink(CcState *s);
 int cc_beer(CcState *s);
 /* After the 2nd tip, and every fifth from there, Mirek has to go. */
 #define CC_TOILET(tips)	((tips) % 5 == 2)
+
+/* A coin for Mirek's way there; 0: no coin, 2: his first kebab, which gives
+ * Loti two points of magic more for good; 1: one of the later ones. */
+int cc_kebab(CcState *s);
 
 /* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
 int cc_cocoa(CcState *s);

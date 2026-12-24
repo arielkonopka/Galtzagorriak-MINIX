@@ -45,14 +45,16 @@ static void draw(int sel, int mirek)
 /* A coin for the toilet next door; he always comes back with a kebab. */
 static void toilet(int sel)
 {
+	int k;
+
 	loti_say(SAY_TOILET, text);
 	if (loti_ask(text) != 1) { draw(sel, 1); say("Mirek Zacier", SAY_TOILET_NO); return; }
-	if (L.s.coins == 0) { draw(sel, 1); say("Mirek Zacier", SAY_TOILET_NONE); return; }
-	L.s.coins--;
+	if ((k = cc_kebab(&L.s)) == 0) { draw(sel, 1); say("Mirek Zacier", SAY_TOILET_NONE); return; }
 	draw(sel, 0);
 	say("Bar Janusz", SAY_TOILET_GONE);
 	draw(sel, 1);
 	say("Mirek Zacier", SAY_KEBAB);
+	if (k == 2) { draw(sel, 1); say("Magic +2, for good", SAY_KEBAB_MAGIC); }
 }
 
 static void tip(int fd, int sel)

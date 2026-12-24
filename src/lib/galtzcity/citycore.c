@@ -264,6 +264,17 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_kebab(CcState *s)
+{
+	if (s->coins == 0) return 0;
+	s->coins--;
+	if (s->kebab) return 1;
+	s->kebab = 1;
+	s->mpmax += 2;
+	s->mp += 2;
+	return 2;
+}
+
 int cc_cocoa(CcState *s)
 {
 	if (s->coins == 0) return 0;

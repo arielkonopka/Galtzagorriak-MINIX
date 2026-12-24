@@ -438,7 +438,8 @@ dollar only once. The **Bar Janusz** in Nowolipie wants a dollar the first time;
 regular. A mug of **cocoa** there is one gold coin and gives back all his life and magic, with a clear
 head. At the bar sits **Mirek Zacier** with a hundred tips on cooking cocoa; he goes on where he
 stopped. The bar has no toilet, so now and then he asks for a gold coin for the one at the kebab place
-next door. He comes back with a kebab in thin bread, and they are always out of mutton. The three dollars of the Cantore Valutor are enough for Sebastian, the tram and the bar.
+next door. He comes back with a kebab in thin bread, and they are always out of mutton. The first
+kebab gives Loti two points of magic more for good, over his old limit. The three dollars of the Cantore Valutor are enough for Sebastian, the tram and the bar.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

@@ -633,6 +633,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	e.arg = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(e.what == PW_SCENE && !e.say);
 	e.arg = 0; s.janusz = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(!e.what && e.say == SAY_JANUSZ_BROKE);
 	CHECK(SAY_COCOAS == 100 && !cc_cocoa(&s));
+	i = s.mpmax; s.mp = 1; s.coins = 0;
+	CHECK(!cc_kebab(&s) && s.mpmax == i && !s.kebab);
+	s.coins = 2;
+	CHECK(cc_kebab(&s) == 2 && s.mpmax == i + 2 && s.mp == 3 && s.coins == 1);
+	CHECK(cc_kebab(&s) == 1 && s.mpmax == i + 2 && s.mp == 3 && !s.coins);
 	s.coins = 1; s.hp = 1; s.mp = 0; s.tipsy = CC_SIP;
 	CHECK(cc_cocoa(&s) && s.hp == s.hpmax && s.mp == s.mpmax && !s.tipsy && !s.coins);
 	e.arg = 0;

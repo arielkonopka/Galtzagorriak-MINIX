@@ -202,3 +202,4 @@ TOILET_NO    "Then I will sit very still|and talk about dry things."
 TOILET_NONE  "No coin? You had me running|already."
 TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
 KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.
+KEBAB_MAGIC  He eats it all. Loti has room|for two more points of magic|now.
