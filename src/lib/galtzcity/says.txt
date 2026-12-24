@@ -181,3 +181,24 @@ SEBA_BROKE   "Oi. You got a problem?" says|Sebastian. No dollar, so he|beats Lot
 SEBA_NO      "I can smell maple, liar."|He beats Loti up.
 SEBA_PAID    He takes the dollar. "No more|questions." And he never asks|anybody again.
 SEBA_CALM    He looks at the bird on his|dollar. Your problems are|your own now.
+
+# A tram ride, and the Bar Janusz (Mirek Zacier's tips are in cocoa.txt).
+STOP         A tram, and it is about to|leave. "Tickets! One Canadian|dollar, no change."
+STOP_ASKS    "One dollar, please."|< ride|> walk
+STOP_BROKE   "Canadian dollars only. It is|a very special tram."
+STOP_WALK    "Walk, then. Everybody does,|in the end."
+STOP_RIDE    "Hold tight!" The bell rings,|and it really moves.
+BROKEN       BANG. The tram breaks down.|"End of the line. We do not|give dollars back."
+BROKEN_KICK  The driver kicks a wheel.|"Any minute now," he tells it.
+JANUSZ       Bar Janusz. It smells of|cocoa and of better days.
+JANUSZ_ASKS  "Entrance: one dollar. One of|the Canadian ones."|< pay        > stay out
+JANUSZ_BROKE "No Canadian dollar, no|cocoa. We have standards."
+JANUSZ_PAID  "Now you are a regular. Next|time just walk in."
+COCOA        Thick, hot and very brown.|Life and magic are back, and|the head is clear.
+COCOA_NONE   "A mug is one gold coin. Bat|Barbara pays in those."
+MIREK        "Sit down. I know a hundred|tips on cooking cocoa. This|will take a while."
+TOILET       "No toilet here. Next door, at|the kebab, it costs a coin."|< give one   > no
+TOILET_NO    "Then I will sit very still|and talk about dry things."
+TOILET_NONE  "No coin? You had me running|already."
+TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
+KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.

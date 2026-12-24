@@ -432,6 +432,14 @@ Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
 One dollar (**Left**) and he never asks anybody again; **Back** walks away from the question.
 
+**Two more things for a Canadian dollar.** A **tram** waits in `Aleje Jerozolimskie`, west of Rondo de
+Gaulle'a: one dollar for a ride, and it breaks down at the next stop. It stays there, so it takes a
+dollar only once. The **Bar Janusz** in Nowolipie wants a dollar the first time; then Loti is a
+regular. A mug of **cocoa** there is one gold coin and gives back all his life and magic, with a clear
+head. At the bar sits **Mirek Zacier** with a hundred tips on cooking cocoa; he goes on where he
+stopped. The bar has no toilet, so now and then he asks for a gold coin for the one at the kebab place
+next door. He comes back with a kebab in thin bread, and they are always out of mutton. The three dollars of the Cantore Valutor are enough for Sebastian, the tram and the bar.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

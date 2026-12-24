@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ };
 #endif
 
 #ifndef PIECE_FN
@@ -339,6 +339,41 @@ int PIECE_FN(PieceEnv *e)
 			if (!s->immortal) s->hp = (uint8_t) ((s->hp + 1) / 2);
 			e->say = s->dollars ? SAY_SEBA_NO : SAY_SEBA_BROKE;
 		}
+		return 0;
+	case STOP:			/* one ride for a dollar, and then no more trams */
+		if (s->tram) return 0;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_STOP; }
+		} else if (s->dollars == 0) e->say = SAY_STOP_BROKE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_STOP_ASKS; }
+		else if (e->arg == 1) {
+			s->dollars--;
+			s->tram = 1;
+			e->say = SAY_STOP_RIDE;
+			e->what |= PW_RIDE;
+			e->arg = CC_E;
+		} else e->say = SAY_STOP_WALK;
+		return 0;
+	case BROKEN:			/* as far as it went */
+		if (!s->tram) return 0;
+		if (e->event == PE_THING) e->say = SAY_BROKEN_KICK;
+		else if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_BROKEN; }
+		return 0;
+	case JANUSZ:			/* the first time costs a dollar */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'J') { own[3] = 'J'; e->say = SAY_JANUSZ; }
+			return 0;
+		}
+		if (!s->janusz) {
+			if (s->dollars == 0) { e->say = SAY_JANUSZ_BROKE; return 0; }
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_JANUSZ_ASKS; return 0; }
+			if (e->arg == 2) return 0;
+			s->dollars--;
+			s->janusz = 1;
+			e->say = SAY_JANUSZ_PAID;
+		}
+		e->what |= PW_SCENE;
+		e->arg = CCS_JANUSZ;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

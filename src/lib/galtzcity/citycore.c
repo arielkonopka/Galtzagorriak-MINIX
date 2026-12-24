@@ -264,6 +264,16 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_cocoa(CcState *s)
+{
+	if (s->coins == 0) return 0;
+	s->coins--;
+	s->hp = s->hpmax;
+	s->mp = s->mpmax;
+	s->tipsy = 0;
+	return 1;
+}
+
 int cc_takeaway(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
@@ -276,8 +286,9 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
-	if (p->poi >= CC_SEBASTIAN && p->poi <= CC_UNIQUE &&
+	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
 	    p->poi - CC_SEBASTIAN != (int) CC_ROUND(s->steps)) return 0;
+	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
 	return p->poi;
 }
 

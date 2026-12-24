@@ -265,7 +265,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -377,7 +377,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24);
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -601,6 +601,41 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		}
 		CHECK(n == 1);
 	}
+	/* the tram takes one dollar, once, and gets as far as the next place */
+	for (i = 0; i < w.places; i++) if (pl[i].poi == CC_STOP)
+		CHECK(pl[i].out[CC_E] != CC_NONE && pl[pl[i].out[CC_E]].poi == CC_BROKEN);
+	cc_new(&s, &w, 9);
+	{
+		CcPlace p, q;
+
+		p.poi = CC_STOP; q.poi = CC_BROKEN;
+		CHECK(cc_poi(&s, &p) == CC_STOP && !cc_poi(&s, &q));
+		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(STOP), PE_ENTER, 0); CHECK(e.say == SAY_STOP);
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(e.say == SAY_STOP_BROKE && !e.what);
+		s.dollars = 2;
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(e.what == PW_ASK);
+		e.arg = 2; here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.what && s.dollars == 2 && !s.tram);
+		e.arg = 1; here(&f, &e, AT(STOP), PE_THING, 0);
+		CHECK(e.what == PW_RIDE && e.arg == CC_E && s.dollars == 1 && s.tram);
+		CHECK(!cc_poi(&s, &p) && cc_poi(&s, &q) == CC_BROKEN);
+		e.arg = 0;
+		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(e.say == SAY_BROKEN);
+		here(&f, &e, AT(BROKEN), PE_THING, 0); CHECK(e.say == SAY_BROKEN_KICK);
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.say && s.dollars == 1);
+	}
+	/* the Bar Janusz: the last one, and then he is a regular */
+	here(&f, &e, AT(JANUSZ), PE_ENTER, 0); CHECK(e.say == SAY_JANUSZ);
+	here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(e.what == PW_ASK && !s.janusz);
+	e.arg = 2; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(!e.what && s.dollars == 1);
+	e.arg = 1; here(&f, &e, AT(JANUSZ), PE_THING, 0);
+	CHECK(e.what == PW_SCENE && e.arg == CCS_JANUSZ && !s.dollars && s.janusz);
+	e.arg = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(e.what == PW_SCENE && !e.say);
+	e.arg = 0; s.janusz = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(!e.what && e.say == SAY_JANUSZ_BROKE);
+	CHECK(SAY_COCOAS == 100 && !cc_cocoa(&s));
+	s.coins = 1; s.hp = 1; s.mp = 0; s.tipsy = CC_SIP;
+	CHECK(cc_cocoa(&s) && s.hp == s.hpmax && s.mp == s.mpmax && !s.tipsy && !s.coins);
+	e.arg = 0;
 	cc_new(&s, &w, 9); CHECK(CC_PUT(&s, CCI_BEER)); s.hp = 1;		/* or he drinks it himself */
 	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && cc_takeaway(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;

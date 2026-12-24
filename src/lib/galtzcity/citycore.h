@@ -28,8 +28,11 @@
 #define CC_MATTI	31		/* Bat Mateusz; 32: the Cantore Valutor,
 					 * 33 to 35: Sebastian, who prowls along Zelazna */
 #define CC_SEBASTIAN	33
-#define CC_UNIQUE	35		/* the last of them */
-#define CC_BISON_OUT	36		/* not in the file: cc_poi once they are saved */
+#define CC_STOP		36		/* the tram, until somebody pays for a ride */
+#define CC_BROKEN	37		/* and where it breaks down, one place east */
+#define CC_JANUSZ	38		/* the Bar Janusz */
+#define CC_UNIQUE	38		/* the last of them */
+#define CC_BISON_OUT	39		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -89,7 +92,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -148,7 +151,10 @@ typedef struct {
 	uint8_t dollars;		/* Canadian ones, from the Cantore Valutor */
 	uint16_t pebbles;		/* found so far: no limit, and no room in pack */
 	uint8_t calm;			/* Sebastian has his dollar */
-	uint8_t more[43];		/* 0: for what comes next.  New fields must take 0
+	uint8_t tram;			/* it has broken down */
+	uint8_t janusz;			/* Loti may go in: he has paid */
+	uint8_t tips;			/* of Mirek Zacier's, heard so far */
+	uint8_t more[40];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -217,6 +223,11 @@ enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
 /* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
 int cc_beer(CcState *s);
+/* After the 2nd tip, and every fifth from there, Mirek has to go. */
+#define CC_TOILET(tips)	((tips) % 5 == 2)
+
+/* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
+int cc_cocoa(CcState *s);
 int cc_takeaway(CcState *s);		/* one he carries */
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 

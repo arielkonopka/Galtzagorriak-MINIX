@@ -81,7 +81,7 @@ void loti_scene(int scene)
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
-		"/usr/bin/lotiroom" };
+		"/usr/bin/lotiroom", "/usr/bin/lotijanusz" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;

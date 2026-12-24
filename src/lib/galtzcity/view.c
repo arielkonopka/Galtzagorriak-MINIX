@@ -63,6 +63,8 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
 	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
+	else if (p->poi == CC_JANUSZ) x = V_JANUSZ;
+	else if (p->poi >= CC_STOP) x = V_TRAM;
 	else if (p->poi >= CC_SEBASTIAN) x = V_SEBASTIAN;
 	else if (p->poi >= CC_BREAD) x = V_BREAD + p->poi - CC_BREAD;
 	else if (p->poi >= CC_ANATOL) x = V_ANATOL;
@@ -71,6 +73,7 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	else return;
 	v[0][5] = (uint8_t) x;
 	if (x == V_ANATOL) v[0][6] = V_HORSE;
+	if (x == V_TRAM) v[0][6] = V_TRAM2;
 	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
 
