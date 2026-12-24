@@ -17,6 +17,10 @@
  * of the file (another size or time) is.  A file that is refused (bad
  * signature, older, another board) is shown once, with the reason.
  *
+ * updask -b ADDRESS WHY asks another question the same way: may this
+ * Bluetooth host have the keyboard (blehid, #733; WHY is hostask.h's)?  It
+ * exits 10 for OK, 1 for Back or 25 s without an answer, 2 if it cannot show.
+ *
  * Started by /etc/rc at boot and by devd when the PC lets go of MTP, as
  * root; it takes the screen as alert does (FGIOCPREEMPT) and gives it back.
  * No file: it exits at once, silent.  RAM: the frame buffer and a few
@@ -310,6 +314,66 @@ static void install(void)
 	}
 }
 
+/* The screen from whoever has it, its picture into `under` (*saved: 1 when
+ * there is one); the descriptor, -1: an alert shows. */
+static int take(unsigned char *under, int *saved)
+{
+	int fg;
+
+	*saved = 0;
+	if ((fg = open("/dev/lcd", O_RDWR)) < 0) return -1;
+	if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
+		close(fg);
+		return -1;
+	}
+	*saved = read(fg, (char *) under, 1024) == 1024;
+	return fg;
+}
+
+static void give(int fg, unsigned char *under, int saved)
+{
+	if (saved) {
+		lseek(fg, 0L, SEEK_SET);
+		(void) write(fg, (char *) under, 1024);
+	}
+	(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
+	close(fg);
+}
+
+/* updask -b.  A key of the first second is not an answer: it was meant for
+ * the app that had the screen. */
+#define HOST_S	25
+
+static int ask_host(const char *addr, int why)
+{
+	unsigned char under[1024];
+	struct gui_in in;
+	time_t t0;
+	int fg, saved, k = 0;
+
+	if ((fg = take(under, &saved)) < 0) return 2;
+	if (gui_open() != 0) {
+		give(fg, under, saved);
+		return 2;
+	}
+	strcpy(line[0], why == '2' ? "A paired device pairs again:"
+		: why == '3' ? "A device without pairing:" : "A new device has paired:");
+	strncpy(line[1], addr, LW);
+	strcpy(line[2], "");
+	strcpy(line[3], "May it be typed to from here?");
+	nline = 4;
+	show("Bluetooth", "OK:allow  Back:refuse", 0);
+	(void) poll((struct pollfd *) 0, 0, 1000);
+	memset(&in, 0, sizeof in);
+	while (gui_input(&in, KEY_BACK | KEY_OK, 50) != 0) ;
+	t0 = time((time_t *) 0);
+	do k = gui_input(&in, KEY_BACK | KEY_OK, 1000) & ~KEY_LONG;
+	while (k != KEY_OK && k != KEY_BACK && time((time_t *) 0) - t0 < HOST_S);
+	gui_close();
+	give(fg, under, saved);
+	return k == KEY_OK ? 10 : 1;
+}
+
 /* updask: at start and when MTP ends it asks over whatever is on the
  * screen; updask -f is the "Update" row of Settings > System: the
  * foreground app, asks now whatever "later" said, and says when there is
@@ -322,6 +386,8 @@ int main(int argc, char **argv)
 	unsigned char under[1024];
 	int saved = 0;
 
+	if (argc == 4 && strcmp(argv[1], "-b") == 0)
+		return ask_host(argv[2], argv[3][0]);
 	if (geteuid() != 0) return 0;
 	if (!find() || mykey() < 0) {
 		if (force) say3("System update", "No update file.",
@@ -350,13 +416,8 @@ int main(int argc, char **argv)
 		}
 	}
 	if (!force) {
-		if ((fg = open("/dev/lcd", O_RDWR)) < 0) return 1;
-		if (ioctl(fg, FGIOCPREEMPT, (void *) 0) < 0) {
-			close(fg);
+		if ((fg = take(under, &saved)) < 0)
 			return 1;	/* an alert shows: the next boot asks */
-		}
-		if (read(fg, (char *) under, sizeof under) == sizeof under)
-			saved = 1;
 	}
 	if (gui_open() == 0) {
 		if (r == 1) {
@@ -376,13 +437,6 @@ int main(int argc, char **argv)
 		}
 		gui_close();
 	}
-	if (fg >= 0) {
-		if (saved) {
-			lseek(fg, 0L, SEEK_SET);
-			(void) write(fg, (char *) under, sizeof under);
-		}
-		(void) ioctl(fg, FGIOCRELEASE, (void *) 0);
-		close(fg);
-	}
+	if (fg >= 0) give(fg, under, saved);
 	return 0;
 }
