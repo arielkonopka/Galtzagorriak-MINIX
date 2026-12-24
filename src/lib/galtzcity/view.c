@@ -61,8 +61,21 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
-	if (p->poi >= CC_SIREN) 
-		v[0][5] = (uint8_t) (p->poi < CC_KLOBUK ? V_SIREN : V_KLOBUK + p->poi - CC_KLOBUK);
+	/* who or what stands at 5, 0 */
+	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
+	else if (p->poi >= CC_HIPSTER) x = V_HIPSTER + p->poi - CC_HIPSTER;
+	else if (p->poi == CC_JANUSZ) x = V_JANUSZ;
+	else if (p->poi >= CC_STOP) x = V_TRAM;
+	else if (p->poi >= CC_SEBASTIAN) x = V_SEBASTIAN;
+	else if (p->poi >= CC_BREAD) x = V_BREAD + p->poi - CC_BREAD;
+	else if (p->poi >= CC_ANATOL) x = V_ANATOL;
+	else if (p->poi >= CC_KLOBUK) x = V_KLOBUK + p->poi - CC_KLOBUK;
+	else if (p->poi >= CC_SIREN) x = V_SIREN;
+	else return;
+	v[0][5] = (uint8_t) x;
+	if (x == V_ANATOL) v[0][6] = V_HORSE;
+	if (x == V_TRAM) v[0][6] = V_TRAM2;
+	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
 
 int view_free(View v, int hx, int hy)

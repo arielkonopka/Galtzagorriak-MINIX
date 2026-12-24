@@ -113,3 +113,119 @@ FOX          A fox with starlight in its|fur sits where five corners|meet. It sn
 FOX_WAITS    The fox chews the air, and|waits. It has all of time.
 FOX_WISDOM   The fox chews, and glows.|"Side quests are the road,|not the destination."
 FOX_AFTER    The fox blows a bubble. In it|is a very small Warsaw.
+# Mr Anatol by Mariensztat, his horse, and five parables of three pages each; the
+# PARABLE lines must stand together.
+ANATOL       An old man and a horse. "Good|day! Is there a bit of stale|bread for the horse?"
+ANATOL_ASKS  "Stale bread, for the horse?|It cannot be too old for him.|He is a philosopher."
+BREAD        A bag of stale bread hangs|here, as is the custom. You|take a loaf like a brick.
+BREAD_BITE   Too hard for an imp's teeth.|A horse would be glad of it.
+PARABLE1A    And a man bore a ladder down|to the sea, that he might|climb out of the water.
+PARABLE1B    And the sea said: Which end|is up? And he knew it not,|and was greatly comforted.
+PARABLE1C    Blessed are the rungs that|hold nothing, for they shall|not creak. Amen.
+PARABLE2A    Five sisters had umbrellas,|and it rained not. And they|wept, and so were made wet.
+PARABLE2B    Then came a prophet, saying:|Open them indoors. And lo,|there was weather.
+PARABLE2C    So is every roof kept humble.|Go in peace, and mind the|step. Amen.
+PARABLE3A    A shepherd of socks lost one.|And he left the ninety-nine,|and sought it.
+PARABLE3B    And when he came again, the|ninety-nine had wed. Rejoice,|they said, and bring soup.
+PARABLE3C    For the paired one sleepeth,|but the odd one walketh.|Thanks be to the heel. Amen.
+PARABLE4A    And the clerk said: Take thou|a number. And it was five,|and so was every number.
+PARABLE4B    And the last were first, for|the queue was round, as it|was in the beginning.
+PARABLE4C    Stamp us, Lady, in triplicate,|and lose the third. Amen.
+PARABLE5A    Fresh bread asked the stale:|Why art thou hard? It said:|I have listened.
+PARABLE5B    And a horse ate them both,|and knew not which was wise,|and was wiser than either.
+PARABLE5C    Take, crumble, and tell no|one what it meant, for it|meant a horse. Amen.
+# Four bison in the Saxon Garden, and Mr Hilary, who has a winch and no beer.
+BISON        A pit of mud, and four bison|in it, up to the chin. They|look at you politely.
+BISON_WAIT   You pull one by the horn. It|thanks you. To move a bison|takes a winch.
+BISON_FREE   The winch sings. Out come|four bison. Where is the|fifth, they ask. It is you.
+BISON_REST   Four bison let you lean on|them. All your life is back.
+BISON_NOD    Four bison chew, and nod to|the fifth.
+HILARY       Under the Barbican sits Mr|Hilary. "You would not have a|beer on you?"
+HILARY_DRY   "No beer? Then all has been|said that can be said."
+HILARY_ASKED You ask for a winch. "I had|one. A beer would help me|remember where."
+HILARY_DRINKS One gulp and it is gone.|"Much obliged. You would not|have another?"
+HILARY_WINCH He drinks. "The winch? I sit|on it. Four bison? And I|thought I dreamt them."
+BEER_TAKEN   Bat Barbara puts a lid on it.|"To go, dear. Do not run."
+PACK_FULL    Ten things are all that an|imp can carry. This has to|stay here.
+DIPLOMA_HOLD Ballroom dancing, passed. It|is signed by a hoof.
+GUM_HOLD     It glows through the pocket.|Not for you, it says.
+WINCH_HOLD   A hand winch, for one bison|at a time.
+
+# Pebbles: the PEBBLE lines must stand together, the sixth is for every fifth.
+PEBBLE1      Round, grey and perfect.|Loti hugs it.
+PEBBLE2      A flat one! It would skip|five times on the Vistula.
+PEBBLE3      It has a white stripe. No|other pebble has this one.
+PEBBLE4      Still warm from the sun.|Straight into the pocket.
+PEBBLE5      It looks like a tiny bison.|Or a potato. Lovely.
+PEBBLE6      That makes five again! Loti|does a little dance.
+PEBBLE_HOLD  He counts them, and starts|over, for the joy of it.
+
+# The bat family photo, and what it is worth at the exchange.
+MATTI        "Bat Mateusz, Bat-Matti to|friends. Got the bat camera?|For a bat family bat photo."
+MATTI_WAITS  "No bat camera, no bat photo.|Somebody in the family must|have it."
+MATTI_PHOTO  Flash! "Here, a valentine.|It is for the 7th of March,|so do not be late."
+MATTI_AFTER  "Look, the bat family bat|photo! John is the dark one.|So is all the rest."
+BAT_CAMERA   You ask for the bat camera.|Bat John does nothing, and|now you have it. "Ave Ozzy!"
+VALUTOR      Cantore Valutor. "We change|what nobody else will."
+VALUTOR_RATE "Today: valentines for the 7th|of March. We buy. No other|paper, please."
+VALUTOR_ASKS "A valentine! I can give:|< two pebbles|> three Canadian dollars"
+VALUTOR_STONES He weighs two pebbles, twice.|"Finest grey. A pleasure."
+VALUTOR_CASH Three Canadian dollars. They|smell of maple. "Do not ask|where they are good."
+CAMERA_HOLD  It sees best in the dark.
+VALENTINE_HOLD "Be my bat." Good on the 7th|of March only.
+DOLLARS_HOLD A bird swims on one side. No|shop in Warsaw has seen such|money.
+
+# Sebastian, who wears a tracksuit and worries about the problems of others.
+SEBA_ASKS    "Oi. You got a problem?"|< give him a Canadian dollar|> say you have none
+SEBA_BROKE   "Oi. You got a problem?" says|Sebastian. No dollar, so he|beats Loti up.
+SEBA_NO      "I can smell maple, liar."|He beats Loti up.
+SEBA_PAID    He takes the dollar. "No more|questions." And he never asks|anybody again.
+SEBA_CALM    He looks at the bird on his|dollar. Your problems are|your own now.
+
+# A tram ride, and the Bar Janusz (Mirek Zacier's tips are in cocoa.txt).
+STOP         A tram, and it is about to|leave. "Tickets! One Canadian|dollar, no change."
+STOP_ASKS    "One dollar, please."|< ride|> walk
+STOP_BROKE   "Canadian dollars only. It is|a very special tram."
+STOP_WALK    "Walk, then. Everybody does,|in the end."
+STOP_RIDE    "Hold tight!" The bell rings,|and it really moves.
+BROKEN       BANG. The tram breaks down.|"End of the line. We do not|give dollars back."
+BROKEN_KICK  The driver kicks a wheel.|"Any minute now," he tells it.
+JANUSZ       Bar Janusz. It smells of|cocoa and of better days.
+JANUSZ_ASKS  "Entrance: one dollar. One of|the Canadian ones."|< pay        > stay out
+JANUSZ_BROKE "No Canadian dollar, no|cocoa. We have standards."
+JANUSZ_PAID  "Now you are a regular. Next|time just walk in."
+COCOA        Thick, hot and very brown.|Life and magic are back, and|the head is clear.
+COCOA_NONE   "A mug is one gold coin. Bat|Barbara pays in those."
+MIREK        "Sit down. I know a hundred|tips on cooking cocoa. This|will take a while."
+TOILET       "No toilet here. Next door, at|the kebab, it costs a coin."|< give one   > no
+TOILET_NO    "Then I will sit very still|and talk about dry things."
+TOILET_NONE  "No coin? You had me running|already."
+TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
+KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.
+KEBAB_MAGIC  He eats it all. Loti has room|for two more points of magic|now.
+
+# The last hipster and the way home.  HIP_CLIPS, PART_CLIPS, TAKE_CLIP and
+# HOLD_CLIP each start their lines in the order of CCI_CLIP.
+HIPSTER      "I am the last hipster. My|universe left without me. I|liked it before it left."
+HIP_LIST     "Two paper clips, 1 mm copper|wire, a bulb of a bike lamp,|a reactor up to 1 MW."
+HIP_CLIPS    "I still need paper clips.|Two, and not the coloured|ones. Those are mainstream."
+HIP_WIRE     "And a ball of copper wire,|one millimetre. Not two. Two|is what everybody has."
+HIP_BULB     "And the bulb of a bike lamp.|The warm kind."
+HIP_REACTOR  "Only the reactor now. The|President has one. I can|wait. Nobody waits any more."
+HIP_GONE     It hums, it glows. "I was here|before it was cool." And then|he was not here.
+PART_CLIPS   A desk stands before the town|hall. Even its paper clips are|waiting for a stamp.
+PART_WIRE    Students of the Polytechnic|have wound a ball of copper|wire. They forgot what for.
+PART_BULB    A bicycle rests by the river.|It has one wheel and a very|good lamp.
+TAKE_CLIP    A paper clip. Nobody asks for|a form.
+TAKE_WIRE    A ball of copper wire. One|millimetre, he measured.
+TAKE_BULB    The bulb comes out with a|squeak. Sorry, bicycle.
+TAKE_REACTOR One megawatt, and still warm.|It fits in the bag if you do|not think about it.
+PART_NONE    There is no more here that|anybody needs.
+HOLD_CLIP    It holds things together. More|than Loti can say.
+HOLD_WIRE    Red, round and springy. Not|for eating.
+HOLD_BULB    Tiny. It dreams of a road at|night.
+HOLD_REACTOR It purrs like a cat, but it|is much more polite.
+QUIET        No dance in the palace now.|Behind a window something|hums, and glows a little.
+GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
+GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
+GUARD_WHERE  "The championship? It is not|even held in Warsaw."

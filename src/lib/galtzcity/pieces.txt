@@ -62,3 +62,21 @@ Bat Barbara            BARBARA    1     ex     0
 Mad knight             KNIGHT     1     ex     0
 Dance                  DANCE      1     ex     0
 Fox                    FOX        1     ex     0
+Anatol I               ANATOL     1     ex     0
+Anatol II              ANATOL     2     ex     0
+Anatol III             ANATOL     3     ex     0
+Stale bread            BREAD      1     e      0
+Bison                  BISON      1     ex     0
+Hilary                 HILARY     1     ex     0
+Bat Mateusz            MATTI      1     ex     0
+Cantore Valutor        VALUTOR    1     ex     0
+Sebastian I            SEBASTIAN  1     ex     0
+Sebastian II           SEBASTIAN  2     ex     0
+Sebastian III          SEBASTIAN  3     ex     0
+Tram stop              STOP       1     ex     0
+Broken tram            BROKEN     1     ex     0
+Bar Janusz             JANUSZ     1     ex     0
+The last hipster       HIPSTER    1     ex     0
+Paper clips            PART       1     ex     0
+Copper wire            PART       2     ex     0
+Bike lamp bulb         PART       3     ex     0

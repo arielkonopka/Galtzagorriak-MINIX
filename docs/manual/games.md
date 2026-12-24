@@ -332,7 +332,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.2.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.3.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -345,6 +345,12 @@ friends give more. When life runs out nothing is lost: a rat pulls Loti home by 
 
 **Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
 and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
+Below them is what he **carries**: bottles, beers, bread, tools, **ten things in all**, in any mix
+(`7/10` at the top right). OK drinks or looks, **Left** leaves one behind for good. When all ten
+places are taken, whatever he finds stays where it is until he has room.
+
+**Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
+a park, and is so glad that a point of magic comes back. They are a row in his things.
 
 **Fights** go by turns with a 20-sided die, and each choice shows its chance.
 
@@ -389,10 +395,9 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 **Luce Brie** wants *amarena*, a cheap cherry wine. Give him a bottle (he takes it by himself) and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
 passer-by out of the way. Without it he may attack. Five places in the city have a **bottle**, for
-example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps. Loti carries up to
-five.
+example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps.
 
-He can also drink it himself: it is the last row of his things. A bottle fills his **magic**, and so
+He can also drink it himself: it is in a row below his skills and clothes. A bottle fills his **magic**, and so
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
@@ -402,7 +407,48 @@ there are three bars with a tap at the end of each, and guests walk along them t
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
-**Back** ends a shift early. His things show the coins (`5$`).
+**Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same and
+goes with the things he carries; OK on it there drinks it.
+
+**Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
+23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
+time, and it is in a row of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
+of five parables; none comes twice before all five are told.
+
+**Four bison** are stuck in a pit of mud in the Saxon Garden (`Ogrod Saski`, by Aleksandra Fredry). It
+takes a **winch** to get them out, and **Mr Hilary** under the `Barbakan` has one. He always asks for a
+beer and takes every beer he is given, with or without a reason: walk into him with a beer to go
+*after* you have seen the bison, and he remembers the winch. Then walk into the pit. The saved bison
+give Loti a rest: all his life back, once in 23 steps.
+
+**The bat family photo.** Bat Mateusz, **Bat-Matti** to his friends, stands in `Foksal` and wants to
+take a picture of the bat family, for which he needs the **bat camera**. Bat John has it, but Loti can
+only ask for it once Bat-Matti has told him that there is such a thing. Walk into Bat John for the
+camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March. The **Cantore
+Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three Canadian dollars
+(**Right**); **Back** keeps it.
+
+**Sebastian** prowls along `Zelazna` in his tracksuit, 23 steps in one place, and asks whether Loti has a problem. Without a
+Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
+One dollar (**Left**) and he never asks anybody again; **Back** walks away from the question.
+
+**Two more things for a Canadian dollar.** A **tram** waits in `Aleje Jerozolimskie`, west of Rondo de
+Gaulle'a: one dollar for a ride, and it breaks down at the next stop. It stays there, so it takes a
+dollar only once. The **Bar Janusz** in Nowolipie wants a dollar the first time; then Loti is a
+regular. A mug of **cocoa** there is one gold coin and gives back all his life and magic, with a clear
+head. At the bar sits **Mirek Zacier** with a hundred tips on cooking cocoa; he goes on where he
+stopped. The bar has no toilet, so now and then he asks for a gold coin for the one at the kebab place
+next door. He comes back with a kebab in thin bread, and they are always out of mutton. The first
+kebab gives Loti two points of magic more for good, over his old limit. The three dollars of the Cantore Valutor are enough for Sebastian, the tram and the bar.
+
+**The last hipster** stands on `Plac Zbawiciela` and wants to go home, to the universe of the
+hipsters. He needs two paper clips, a ball of copper wire one millimetre thick, the bulb of a
+bicycle lamp and a small nuclear reactor (up to 1 MW), and takes them in any order. Look at Plac
+Bankowy, Plac Politechniki and the riverside; a part that Loti leaves somewhere can be fetched again.
+The reactor is in the Presidential Palace, and only between the dances. The guards then let in nobody
+without the **Order of the Potato**. The rector of the University gives it for winning a ping-pong
+championship, which is not even held in Warsaw, so in this version nobody can get it. The hipster
+does not mind waiting.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

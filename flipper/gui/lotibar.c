@@ -116,10 +116,20 @@ static void shift(void)
 	loti_popup("Your pay", t);
 }
 
+/* A beer to carry: for Loti, or for whoever asks. */
+static void to_go(void)
+{
+	if (L.s.coins && CC_PUT(&L.s, CCI_BEER)) {
+		L.s.coins--;
+		say("Beer to go", SAY_BEER_TAKEN);
+	} else say("Beer to go", L.s.coins ? SAY_PACK_FULL : SAY_BEER_NONE);
+}
+
 int main(void)
 {
-	static const char *const item[] = { "Beer for 1 gold coin", "Work: pour beer", "Talk to Barbara",
-		"Back to the street" };
+	enum { ITEMS = 5 };
+	static const char *const item[ITEMS] = { "Beer for 1 gold coin", "Beer to go, 1 gold coin",
+		"Work: pour beer", "Talk to Barbara", "Back to the street" };
 	static const unsigned char beer[] = { SAY_BEER_NONE, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
 	char t[GUI_COLS + 1];
 	int sel = 0, i, k;
@@ -129,21 +139,22 @@ int main(void)
 	for (;;) {
 		gui_clear();
 		gui_title("Bat Pit, Tamka");
-		sprintf(t, "Gold coins %d", L.s.coins);
-		gui_text(4, 10, t, 0);
-		for (i = 0; i < 4; i++) {
-			if (i == sel) gui_fill(0, 19 + 8 * i, GUI_W - 1, 26 + 8 * i, 1);
-			gui_text(4, 20 + 8 * i, item[i], i == sel);
+		sprintf(t, "Gold coins %-9dBeers %d", L.s.coins, L.s.pack[CCI_BEER]);
+		gui_text(4, 9, t, 0);
+		for (i = 0; i < ITEMS; i++) {
+			if (i == sel) gui_fill(0, 16 + 8 * i, GUI_W - 1, 23 + 8 * i, 1);
+			gui_text(4, 17 + 8 * i, item[i], i == sel);
 		}
 		loti_status();
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
-		if (k == KEY_UP) sel = (sel + 3) % 4;
-		if (k == KEY_DOWN) sel = (sel + 1) % 4;
-		if (k == KEY_BACK || (k == KEY_OK && sel == 3)) loti_scene(CCS_WALK);
+		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
+		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;
+		if (k == KEY_BACK || (k == KEY_OK && sel == ITEMS - 1)) loti_scene(CCS_WALK);
 		if (k != KEY_OK) continue;
 		if (sel == 0) loti_drunk("Beer", cc_beer(&L.s), beer);
-		if (sel == 1) shift();
-		if (sel == 2) say("Bat Barbara", L.s.known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE);
+		if (sel == 1) to_go();
+		if (sel == 2) shift();
+		if (sel == 3) say("Bat Barbara", L.s.known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE);
 	}
 }

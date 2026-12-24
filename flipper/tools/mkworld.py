@@ -29,7 +29,10 @@ DX, DY = (0, 1, 0, -1), (-1, 0, 1, 0)
 POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "theatre", "church", "library", "other", "siren I", "siren II", "Klobuk", "Giewont", "Skarbnik", "Twardowski",
        "Luce Brie", "bottle", "Bat John",
-       "Bat Barbara", "mad knight", "dance", "fox"]
+       "Bat Barbara", "mad knight", "dance", "fox", "Anatol I", "Anatol II", "Anatol III",
+       "stale bread", "bison", "Hilary", "Bat Mateusz", "Cantore Valutor",
+       "Sebastian I", "Sebastian II", "Sebastian III", "tram", "broken tram", "Bar Janusz",
+       "hipster", "paper clips", "copper wire", "bicycle lamp"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -49,10 +52,41 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (20, SEWER, 52.2318, 21.0045), (21, STREET, 52.2378, 21.0235),
           # a side quest: the Royal Castle, the palace, and a fox on the square of five corners
           (22, STREET, 52.2479, 21.0150), (23, STREET, 52.2431, 21.0162),
-          (24, STREET, 52.2324, 21.0152)]
-ON = {21: "Tamka", 23: "Krakowskie Przedmiescie"}        # the street it must be in
+          (24, STREET, 52.2324, 21.0152),
+          # Mr Anatol and his horse walk between three places by Mariensztat; five bags of
+          # stale bread hang here and there
+          (25, STREET, 52.2462, 21.0170), (26, STREET, 52.2452, 21.0180),
+          (27, STREET, 52.2466, 21.0171),
+          (28, STREET, 52.2440, 21.0110), (28, STREET, 52.2365, 21.0240),
+          (28, STREET, 52.2300, 21.0200), (28, STREET, 52.2405, 21.0010),
+          (28, STREET, 52.2330, 21.0085),
+          # four bison in a pit of mud, and Mr Hilary, who has the winch
+          (29, PARK, 52.2405, 21.0104), (30, STREET, 52.25092, 21.00934),
+          # Bat Mateusz, and the exchange that takes his valentine
+          (31, STREET, 52.2335, 21.0195), (32, STREET, 52.2312, 21.0110),
+          # and Sebastian, who prowls along Zelazna and asks whether there is a problem
+          (33, STREET, 52.2331, 20.9920),
+          (34, STREET, 52.2310, 20.9933),
+          (35, STREET, 52.2283, 20.9950),
+          # the tram, where it breaks down (the next place east), and a bar in Nowolipie
+          (36, STREET, 52.2313, 21.0180),
+          (37, STREET, 52.2313, 21.0185),
+          (38, STREET, 52.2447, 20.9967),
+          # the last hipster and what he needs: clips, wire, bulb (the reactor is in the palace)
+          (39, STREET, 52.2196, 21.0184),
+          (40, STREET, 52.2435, 21.0021),
+          (41, STREET, 52.2203, 21.0124),
+          (42, PARK, 52.2390, 21.0316)]
+ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
+      25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
+      29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
+      33: "Zelazna", 34: "Zelazna", 35: "Zelazna",
+      36: "Aleje Jerozolimskie", 37: "Aleje Jerozolimskie", 38: "Nowolipie",
+      39: "Plac Zbawiciela", 40: "Plac Bankowy", 41: "Plac Politechniki",
+      42: "Wybrzeze"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
-         22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow"}
+         22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
+         29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz"}
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,

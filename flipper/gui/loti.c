@@ -81,7 +81,7 @@ void loti_scene(int scene)
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
-		"/usr/bin/lotiroom" };
+		"/usr/bin/lotiroom", "/usr/bin/lotijanusz" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -134,9 +134,9 @@ void loti_lines(int y, const char *t)
 	}
 }
 
-void loti_popup(const char *title, const char *text)
+static void box(const char *title, const char *text)
 {
-	int n = 1, k, y;
+	int n = 1, y;
 	const char *c;
 
 	for (c = text; *c; c++) n += *c == '|';
@@ -150,7 +150,27 @@ void loti_popup(const char *title, const char *text)
 	} else y++;
 	loti_lines(y, text);
 	gui_flush();
+}
+
+void loti_popup(const char *title, const char *text)
+{
+	int k;
+
+	box(title, text);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+}
+
+int loti_ask(const char *text)
+{
+	int k;
+
+	box((char *) 0, text);
+	for (;;) {
+		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK, 0);
+		if (k == KEY_LEFT) return 1;
+		if (k == KEY_RIGHT) return 2;
+		if (k == KEY_BACK) return 0;
+	}
 }
 
 void loti_status(void)

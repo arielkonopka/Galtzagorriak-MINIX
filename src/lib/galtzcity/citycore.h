@@ -21,7 +21,20 @@
 					 * 24: the fox */
 #define CC_CASTLE	22
 #define CC_PALACE	23
-#define CC_UNIQUE	24		/* the last of them */
+#define CC_ANATOL	25		/* to 27: Mr Anatol and his horse, who walk from
+					 * one of the three to the next: cc_poi */
+#define CC_BREAD	28		/* a bag of stale bread */
+#define CC_BISON	29		/* four of them in a pit; 30: Mr Hilary */
+#define CC_MATTI	31		/* Bat Mateusz; 32: the Cantore Valutor,
+					 * 33 to 35: Sebastian, who prowls along Zelazna */
+#define CC_SEBASTIAN	33
+#define CC_STOP		36		/* the tram, until somebody pays for a ride */
+#define CC_BROKEN	37		/* and where it breaks down, one place east */
+#define CC_JANUSZ	38		/* the Bar Janusz */
+#define CC_HIPSTER	39		/* the last one, until he goes home */
+#define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
+#define CC_UNIQUE	42		/* the last of them */
+#define CC_BISON_OUT	43		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -72,6 +85,8 @@ typedef struct {
 int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 
 /*---- the state: one file, two copies written in turn --------------------*/
+/* The first 128 bytes of the file are the two copies of the games of 1.0 to
+ * 1.2: read when they are the newest, and never written again. */
 /* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
@@ -79,18 +94,39 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
-enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM };	/* what CCS_TALE tells */
+enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
+	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
+#define CC_PARABLES	5
 #define CCK_JOHN	0x01		/* met Bat John */
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
 #define CCK_ALLY	0x08		/* Luce Brie deals with the next person */
+#define CCK_BISON	0x10		/* has seen the four in the mud */
+#define CCK_CAMERA	0x20		/* Bat-Matti has asked for the bat camera */
+#define CCK_PHOTO	0x40		/* and got it: the family has its picture */
+#define CCK_VALENTINE	0x80		/* Loti has one, for the 7th of March */
 #define CCQ_APPLE	0x01		/* carries the golden apple */
 #define CCQ_DONE	0x02		/* the worm has moved in */
 #define CCQ_DIPLOMA	0x04		/* the side quest: past the knight */
 #define CCQ_GUM		0x08		/* has the glowing gum */
 #define CCQ_FOX		0x10		/* the fox has it, and has spoken */
+#define CCQ_BISON	0x20		/* four bison are out of the mud */
+
+/* A part (0 to 3) that the hipster has got: how many. */
+#define CCH_GONE	32
+#define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
+
+/* What Loti carries and does not use by himself: CC_PACK things in all. */
+#define CC_PACK		10
+enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
+	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
+	CCI_KINDS };	/* add at the end */
+/* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
+ * Macros, for the pieces have no calls. */
+#define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
+#define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -107,19 +143,36 @@ typedef struct {
 	uint8_t wins;			/* every fifth makes Loti tougher */
 	uint8_t tale;			/* CCT_ */
 	uint8_t hx, hy;			/* where he stands in the place (view.h) */
-	uint8_t fate;			/* bit 0: which of the two sirens is kind */
+	uint8_t fate;			/* bit 0: which of the two sirens is kind;
+					 * bits 1-3: the parable that comes next */
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t bottles;		/* 0 to CC_BOTTLES */
+	uint8_t bottles;		/* only in games of 1.2: the wine, now in pack */
 	uint8_t coins;			/* gold ones, for work at the Bat Pit */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
-	uint8_t known;			/* CCK_: what the guests tell each other.
-					 * New fields must keep the size and take 0 for
-					 * an answer: games saved by older versions go on */
+	uint8_t known;			/* CCK_: what the guests tell each other */
+	/* So far as games of 1.0 to 1.2 have it, CC_OLD bytes and their sum. */
+	uint8_t packed;			/* things in pack, all together */
+	uint8_t pack[16];		/* how many of each CCI_ */
+	uint8_t dollars;		/* Canadian ones, from the Cantore Valutor */
+	uint16_t pebbles;		/* found so far: no limit, and no room in pack */
+	uint8_t calm;			/* Sebastian has his dollar */
+	uint8_t tram;			/* it has broken down */
+	uint8_t janusz;			/* Loti may go in: he has paid */
+	uint8_t tips;			/* of Mirek Zacier's, heard so far */
+	uint8_t kebab;			/* Mirek has eaten one on Loti */
+	uint8_t hipster;		/* parts he has: clips * 1, wire 4,
+					 * bulb 8, reactor 16; 32: gone */
+	uint8_t potato;			/* the Order of the Potato: nothing in
+					 * this version gives it (0) */
+	uint8_t more[37];		/* 0: for what comes next.  New fields must take 0
+					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
-#define CC_MAGIC	0x31535A47UL	/* "GZS1" */
+#define CC_MAGIC	0x32535A47UL	/* "GZS2" */
+#define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
+#define CC_OLD		60
 
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
@@ -148,6 +201,18 @@ int cc_marks(int fd, unsigned place);		/* past the end: 0 */
 
 /*---- dice, walking, meeting, fighting ------------------------------------*/
 int cc_roll(CcState *s, int sides);		/* 1..sides */
+/* Is there a pebble where Loti has just come to?  0: no, else he has it (and
+ * one magic back, he is so glad): 1 to CC_PEBBLES, which sort, or one more
+ * for every fifth. */
+#define CC_PEBBLES	5
+int cc_pebble(CcState *s, const CcPlace *p);
+
+/* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
+ * each of his three places (0: he is elsewhere), and the bison get out. */
+#define CC_STAY		23
+#define CC_ROUND(steps)	((steps) / CC_STAY % 3)
+#define CC_DANCE(steps)	((steps) / CC_STAY % 5 != 4)	/* the palace dances */
+int cc_poi(const CcState *s, const CcPlace *p);
 
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
@@ -159,7 +224,6 @@ int cc_go(CcState *s, const CcPlace *p, int dir);
  * the other siren can cure it in time.  Returns 1 when it kills. */
 #define CC_VENOM	30
 #define CC_IMMORTAL	30
-#define CC_BOTTLES	5
 int cc_venom(CcState *s);
 
 /* Loti drinks a bottle himself: all his magic is back.  The third one before
@@ -172,6 +236,16 @@ enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
 /* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
 int cc_beer(CcState *s);
+/* After the 2nd tip, and every fifth from there, Mirek has to go. */
+#define CC_TOILET(tips)	((tips) % 5 == 2)
+
+/* A coin for Mirek's way there; 0: no coin, 2: his first kebab, which gives
+ * Loti two points of magic more for good; 1: one of the later ones. */
+int cc_kebab(CcState *s);
+
+/* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
+int cc_cocoa(CcState *s);
+int cc_takeaway(CcState *s);		/* one he carries */
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.
