@@ -70,7 +70,8 @@ static void tell(const char *title, int n)
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, ROWS_MORE };
 static const char *const what[ROWS_MORE] = { "Amarena", "Beer", "Stale bread", "Winch",
-	"Bat camera", "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum" };
+	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
+	"Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum" };
 static int row[ROWS_MORE];
 
 static int carries(void)
@@ -89,7 +90,8 @@ static int carries(void)
 static void use(int k)
 {
 	static const unsigned char say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
-		SAY_CAMERA_HOLD, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD, SAY_VALENTINE_HOLD,
+		SAY_CAMERA_HOLD, SAY_HOLD_CLIP, SAY_HOLD_WIRE, SAY_HOLD_BULB,
+		SAY_HOLD_REACTOR, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD, SAY_VALENTINE_HOLD,
 		SAY_DIPLOMA_HOLD, SAY_GUM_HOLD };
 
 	if (k == CCI_WINE) drink();

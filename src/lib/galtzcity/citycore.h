@@ -31,8 +31,10 @@
 #define CC_STOP		36		/* the tram, until somebody pays for a ride */
 #define CC_BROKEN	37		/* and where it breaks down, one place east */
 #define CC_JANUSZ	38		/* the Bar Janusz */
-#define CC_UNIQUE	38		/* the last of them */
-#define CC_BISON_OUT	39		/* not in the file: cc_poi once they are saved */
+#define CC_HIPSTER	39		/* the last one, until he goes home */
+#define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
+#define CC_UNIQUE	42		/* the last of them */
+#define CC_BISON_OUT	43		/* not in the file: cc_poi once they are saved */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -112,9 +114,14 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCQ_FOX		0x10		/* the fox has it, and has spoken */
 #define CCQ_BISON	0x20		/* four bison are out of the mud */
 
+/* A part (0 to 3) that the hipster has got: how many. */
+#define CCH_GONE	32
+#define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
+
 /* What Loti carries and does not use by himself: CC_PACK things in all. */
 #define CC_PACK		10
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
+	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
 	CCI_KINDS };	/* add at the end */
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
@@ -155,7 +162,11 @@ typedef struct {
 	uint8_t janusz;			/* Loti may go in: he has paid */
 	uint8_t tips;			/* of Mirek Zacier's, heard so far */
 	uint8_t kebab;			/* Mirek has eaten one on Loti */
-	uint8_t more[39];		/* 0: for what comes next.  New fields must take 0
+	uint8_t hipster;		/* parts he has: clips * 1, wire 4,
+					 * bulb 8, reactor 16; 32: gone */
+	uint8_t potato;			/* the Order of the Potato: nothing in
+					 * this version gives it (0) */
+	uint8_t more[37];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -200,6 +211,7 @@ int cc_pebble(CcState *s, const CcPlace *p);
  * each of his three places (0: he is elsewhere), and the bison get out. */
 #define CC_STAY		23
 #define CC_ROUND(steps)	((steps) / CC_STAY % 3)
+#define CC_DANCE(steps)	((steps) / CC_STAY % 5 != 4)	/* the palace dances */
 int cc_poi(const CcState *s, const CcPlace *p);
 
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every

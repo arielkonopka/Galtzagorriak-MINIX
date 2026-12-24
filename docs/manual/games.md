@@ -441,6 +441,15 @@ stopped. The bar has no toilet, so now and then he asks for a gold coin for the 
 next door. He comes back with a kebab in thin bread, and they are always out of mutton. The first
 kebab gives Loti two points of magic more for good, over his old limit. The three dollars of the Cantore Valutor are enough for Sebastian, the tram and the bar.
 
+**The last hipster** stands on `Plac Zbawiciela` and wants to go home, to the universe of the
+hipsters. He needs two paper clips, a ball of copper wire one millimetre thick, the bulb of a
+bicycle lamp and a small nuclear reactor (up to 1 MW), and takes them in any order. Look at Plac
+Bankowy, Plac Politechniki and the riverside; a part that Loti leaves somewhere can be fetched again.
+The reactor is in the Presidential Palace, and only between the dances. The guards then let in nobody
+without the **Order of the Potato**. The rector of the University gives it for winning a ping-pong
+championship, which is not even held in Warsaw, so in this version nobody can get it. The hipster
+does not mind waiting.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

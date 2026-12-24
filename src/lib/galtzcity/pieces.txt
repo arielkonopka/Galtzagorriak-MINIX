@@ -76,3 +76,7 @@ Sebastian III          SEBASTIAN  3     ex     0
 Tram stop              STOP       1     ex     0
 Broken tram            BROKEN     1     ex     0
 Bar Janusz             JANUSZ     1     ex     0
+The last hipster       HIPSTER    1     ex     0
+Paper clips            PART       1     ex     0
+Copper wire            PART       2     ex     0
+Bike lamp bulb         PART       3     ex     0

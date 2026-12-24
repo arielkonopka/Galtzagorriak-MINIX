@@ -265,7 +265,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -377,7 +377,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27);
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
+		28 + 29 + 30 + 31);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -623,6 +624,45 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(e.say == SAY_BROKEN);
 		here(&f, &e, AT(BROKEN), PE_THING, 0); CHECK(e.say == SAY_BROKEN_KICK);
 		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.say && s.dollars == 1);
+	}
+	/* the last hipster: any order, no part twice, and he is gone for good */
+	{
+		CcState was = s;
+		CcPlace p;
+		int k;
+
+		cc_new(&s, &w, 9); p.poi = CC_HIPSTER; e.arg = 0;
+		here(&f, &e, AT(HIPSTER), PE_ENTER, 0); CHECK(e.say == SAY_HIPSTER);
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.say == SAY_HIP_LIST);
+		for (k = 2; k >= 0; k--) {
+			here(&f, &e, AT(PART) + k, PE_ENTER, 0); CHECK(e.say == SAY_PART_CLIPS + k && !s.packed);
+			here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == SAY_TAKE_CLIP + k && s.pack[CCI_CLIP + k] == 1);
+			here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == (k ? SAY_PART_NONE : SAY_TAKE_CLIP));
+			if (k == 0) { CHECK(CC_TAKE(&s, CCI_CLIP)); }	/* he leaves one */
+			here(&f, &e, AT(HIPSTER), PE_THING, 0);
+			CHECK(e.say == SAY_HIP_CLIPS && !s.packed && cc_poi(&s, &p) == CC_HIPSTER);
+		}
+		CHECK(CCH_HAS(s.hipster, 0) == 1);
+		here(&f, &e, AT(PART), PE_THING, 0); CHECK(e.say == SAY_TAKE_CLIP);
+		here(&f, &e, AT(PART), PE_THING, 0); CHECK(e.say == SAY_PART_NONE);
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.say == SAY_HIP_REACTOR && !s.packed);
+		/* the reactor: no dance, and the guards want what nobody can get */
+		CHECK(CC_DANCE(0) && CC_DANCE(91) && !CC_DANCE(92) && !CC_DANCE(114) && CC_DANCE(115));
+		s.steps = 92; s.quest = CCQ_DIPLOMA;
+		here(&f, &e, AT(DANCE), PE_ENTER, 0); CHECK(e.say == SAY_QUIET);
+		for (k = 0; k < 4; k++) {
+			here(&f, &e, AT(DANCE), PE_THING, 0);
+			CHECK(e.say == SAY_GUARD_ORDER + k % 3 && !e.what && !s.packed);
+		}
+		s.potato = 1;		/* a later version may give it */
+		here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_TAKE_REACTOR && s.pack[CCI_REACTOR] == 1);
+		here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_PART_NONE);
+		s.steps = 0; s.hp = 1; s.mp = 0;
+		here(&f, &e, AT(HIPSTER), PE_THING, 0);
+		CHECK(e.say == SAY_HIP_GONE && s.hp == s.hpmax && s.mp == s.mpmax && !s.packed && !cc_poi(&s, &p));
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(!e.say);
+		for (k = 0; k < 3; k++) { here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == SAY_PART_NONE); }
+		s = was;
 	}
 	/* the Bar Janusz: the last one, and then he is a regular */
 	here(&f, &e, AT(JANUSZ), PE_ENTER, 0); CHECK(e.say == SAY_JANUSZ);

@@ -203,3 +203,29 @@ TOILET_NONE  "No coin? You had me running|already."
 TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
 KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.
 KEBAB_MAGIC  He eats it all. Loti has room|for two more points of magic|now.
+
+# The last hipster and the way home.  HIP_CLIPS, PART_CLIPS, TAKE_CLIP and
+# HOLD_CLIP each start their lines in the order of CCI_CLIP.
+HIPSTER      "I am the last hipster. My|universe left without me. I|liked it before it left."
+HIP_LIST     "Two paper clips, 1 mm copper|wire, a bulb of a bike lamp,|a reactor up to 1 MW."
+HIP_CLIPS    "I still need paper clips.|Two, and not the coloured|ones. Those are mainstream."
+HIP_WIRE     "And a ball of copper wire,|one millimetre. Not two. Two|is what everybody has."
+HIP_BULB     "And the bulb of a bike lamp.|The warm kind."
+HIP_REACTOR  "Only the reactor now. The|President has one. I can|wait. Nobody waits any more."
+HIP_GONE     It hums, it glows. "I was here|before it was cool." And then|he was not here.
+PART_CLIPS   A desk stands before the town|hall. Even its paper clips are|waiting for a stamp.
+PART_WIRE    Students of the Polytechnic|have wound a ball of copper|wire. They forgot what for.
+PART_BULB    A bicycle rests by the river.|It has one wheel and a very|good lamp.
+TAKE_CLIP    A paper clip. Nobody asks for|a form.
+TAKE_WIRE    A ball of copper wire. One|millimetre, he measured.
+TAKE_BULB    The bulb comes out with a|squeak. Sorry, bicycle.
+TAKE_REACTOR One megawatt, and still warm.|It fits in the bag if you do|not think about it.
+PART_NONE    There is no more here that|anybody needs.
+HOLD_CLIP    It holds things together. More|than Loti can say.
+HOLD_WIRE    Red, round and springy. Not|for eating.
+HOLD_BULB    Tiny. It dreams of a road at|night.
+HOLD_REACTOR It purrs like a cat, but it|is much more polite.
+QUIET        No dance in the palace now.|Behind a window something|hums, and glows a little.
+GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
+GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
+GUARD_WHERE  "The championship? It is not|even held in Warsaw."

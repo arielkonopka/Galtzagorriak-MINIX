@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART };
 #endif
 
 #ifndef PIECE_FN
@@ -231,7 +231,18 @@ int PIECE_FN(PieceEnv *e)
 		} else if (s->quest & CCQ_DIPLOMA) e->say = SAY_KNIGHT_BOWS;
 		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
 		return 0;
-	case DANCE:			/* only with a diploma */
+	case DANCE:			/* only with a diploma, or between the dances
+					 * only with the Order of the Potato */
+		if (!CC_DANCE(s->steps)) {
+			if (e->event == PE_ENTER) {
+				if (own[1] != 'Q') { own[1] = 'Q'; e->say = SAY_QUIET; }
+			} else if (!s->potato) {
+				e->say = (uint8_t) (SAY_GUARD_ORDER + own[2] % 3);
+				own[2] = (uint8_t) ((own[2] + 1) % 3);
+			} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_PART_NONE;
+			else e->say = CC_PUT(s, CCI_REACTOR) ? SAY_TAKE_REACTOR : SAY_PACK_FULL;
+			return 0;
+		}
 		if (e->event == PE_ENTER) {
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_DANCE; }
 		} else if (!(s->quest & CCQ_DIPLOMA)) e->say = SAY_DANCE_DOOR;
@@ -374,6 +385,35 @@ int PIECE_FN(PieceEnv *e)
 		}
 		e->what |= PW_SCENE;
 		e->arg = CCS_JANUSZ;
+		return 0;
+	case HIPSTER:			/* he takes the parts as they come */
+		if (s->hipster & CCH_GONE) return 0;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HIPSTER; }
+			return 0;
+		}
+		while (CCH_HAS(s->hipster, 0) < 2 && CC_TAKE(s, CCI_CLIP)) s->hipster++;
+		for (n = 1; n < 4; n++)
+			if (!CCH_HAS(s->hipster, n) && CC_TAKE(s, CCI_CLIP + n))
+				s->hipster |= (uint8_t) (2 << n);
+		if (s->hipster == 0) { e->say = SAY_HIP_LIST; return 0; }
+		for (n = 0; n < 4; n++)
+			if (CCH_HAS(s->hipster, n) < (n ? 1 : 2)) {
+				e->say = (uint8_t) (SAY_HIP_CLIPS + n);
+				return 0;
+			}
+		s->hipster |= CCH_GONE;
+		s->hp = s->hpmax;
+		s->mp = s->mpmax;
+		e->say = SAY_HIP_GONE;
+		return 0;
+	case PART:			/* another one if Loti left the first somewhere */
+		n = LEVEL - 1;
+		if (s->pack[CCI_CLIP + n] + CCH_HAS(s->hipster, n) >= (n ? 1 : 2)) {
+			if (e->event == PE_THING) e->say = SAY_PART_NONE;
+		} else if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint8_t) (SAY_PART_CLIPS + n); }
+		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint8_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;
