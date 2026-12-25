@@ -242,3 +242,18 @@ COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
 COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
 COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
 COMB_REST    His lips still tickle. Later.
+
+# Bald Zbyszek, his magic torch, and what it cuts.
+ZBY          "Zbyszek. Bald. I dream of a|magic comb: one stroke, and|hair grows."
+ZBY_WAITS    "Only someone with no hair at|all would give such a comb|away."
+ZBY_ASKS     "That comb! For my torch?"|< give him the comb|> keep it, and its tunes
+ZBY_SWAP     Hair! Down to his belt! "My|acetylene torch. Also magic.|It cuts steel."
+ZBY_NO       He looks at the comb and|sighs. His head shines.
+ZBY_AFTER    "Now I dream of a magic|barber," says Zbyszek from|inside his hair.
+GRATE        A steel grate in the wall.|Something glints behind it.
+GRATE_SHUT   Solid steel. It has no lock|and no manners.
+GRATE_COINS  Fsssh! The bars fall. Five|gold coins lie behind them.
+GRATE_DOLLAR Fsssh! Behind the bars: one|Canadian dollar. How did it|get here?
+GRATE_STONES Fsssh! Behind the bars: 23|pebbles! Somebody had saved|them up.
+GRATE_GIFT   Fsssh! The bars fall. An old|imp's chest stands behind|them.
+TORCH_HOLD   It never runs out and never|burns a friend. Steel is|another matter.

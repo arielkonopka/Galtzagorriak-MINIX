@@ -35,8 +35,12 @@
 #define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
 #define CC_FRANCIS	43		/* the turtle with a comb */
 #define CC_DANDELION	44		/* 3 parks where they grow */
-#define CC_UNIQUE	46		/* the last of them */
-#define CC_BISON_OUT	47		/* not in the file: cc_poi once they are saved */
+#define CC_ZBYSZEK	47		/* he has no hair, and a torch */
+#define CC_GRATE	48		/* 5 in the sewers, until they are cut */
+#define CC_GRATES	5
+#define CC_UNIQUE	52		/* the last of them */
+#define CC_BISON_OUT	53		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	54		/* nor this: Zbyszek with the comb */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -120,6 +124,9 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCH_GONE	32
 #define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
 
+#define CC_GIVEN	3		/* in comb */
+#define CC_TORCH	0x80		/* in torch */
+
 /* What Loti carries and does not use by himself: CC_PACK things in all. */
 #define CC_PACK		10
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
@@ -169,9 +176,12 @@ typedef struct {
 					 * bulb 8, reactor 16; 32: gone */
 	uint8_t potato;			/* the Order of the Potato: nothing in
 					 * this version gives it (0) */
-	uint8_t comb;			/* 1: Loti has it, 2: and has played it */
+	uint8_t comb;			/* 1: Loti has it, 2: and has played it,
+					 * CC_GIVEN: it is Zbyszek's now */
 	uint8_t tune[2];		/* steps when he last did, low byte first */
-	uint8_t more[34];		/* 0: for what comes next.  New fields must take 0
+	uint8_t torch;			/* CC_TORCH: Loti has it; bit k: grate
+					 * k (0 to 4) is cut */
+	uint8_t more[33];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;

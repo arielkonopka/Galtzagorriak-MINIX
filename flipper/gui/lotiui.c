@@ -112,6 +112,17 @@ static int gift(int lo)
 	return loti_fresh(1, CC_SKILLS);
 }
 
+/* Loti gets what the pieces promised him. */
+static void given(const PieceEnv *e)
+{
+	int n;
+
+	if (!(e->what & PW_GIFT) || (n = gift(e->arg)) == 0) return;
+	cc_give(&L.s, n);
+	loti_given(n);
+	draw(-1);
+}
+
 /* The pieces of this place hear of e, and Loti answers when one asks. */
 static void happen(PieceEnv *e)
 {
@@ -154,11 +165,7 @@ static void arrive(int dir)
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
-		if (e.what & PW_GIFT && (n = gift(e.arg)) != 0) {
-			cc_give(&L.s, n);
-			loti_given(n);
-			draw(-1);
-		}
+		given(&e);
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
@@ -197,6 +204,7 @@ static void poke(int dir)
 	happen(&e);
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
+	given(&e);
 	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);
 	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);

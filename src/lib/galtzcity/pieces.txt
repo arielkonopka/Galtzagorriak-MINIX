@@ -84,3 +84,9 @@ Francis the turtle     FRANCIS    1     ex     0
 Dandelions I           DANDELION  1     ex     0
 Dandelions II          DANDELION  2     ex     0
 Dandelions III         DANDELION  3     ex     0
+Bald Zbyszek           ZBYSZEK    1     ex     0
+Steel grate I          GRATE      1     ex     0
+Steel grate II         GRATE      2     ex     0
+Steel grate III        GRATE      3     ex     0
+Steel grate IV         GRATE      4     ex     0
+Steel grate V          GRATE      5     ex     0

@@ -36,7 +36,8 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           39: "The last hipster", 40: "Paper clips", 41: "Copper wire",
           42: "Bike lamp bulb",
           43: "Francis the turtle", 44: "Dandelions I", 45: "Dandelions II",
-          46: "Dandelions III"}    # by the place's poi
+          46: "Dandelions III",
+          47: "Bald Zbyszek", 48: "Steel grate I", 49: "Steel grate II", 50: "Steel grate III", 51: "Steel grate IV", 52: "Steel grate V"}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],

@@ -313,6 +313,9 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
 	    p->poi - CC_SEBASTIAN != (int) CC_ROUND(s->steps)) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
+	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
+	if (p->poi >= CC_GRATE && p->poi < CC_GRATE + CC_GRATES &&
+	    s->torch >> (p->poi - CC_GRATE) & 1) return 0;
 	if (p->poi == CC_HIPSTER && s->hipster & CCH_GONE) return 0;
 	return p->poi;
 }
