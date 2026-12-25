@@ -33,8 +33,14 @@
 #define CC_JANUSZ	38		/* the Bar Janusz */
 #define CC_HIPSTER	39		/* the last one, until he goes home */
 #define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
-#define CC_UNIQUE	42		/* the last of them */
-#define CC_BISON_OUT	43		/* not in the file: cc_poi once they are saved */
+#define CC_FRANCIS	43		/* the turtle with a comb */
+#define CC_DANDELION	44		/* 3 parks where they grow */
+#define CC_ZBYSZEK	47		/* he has no hair, and a torch */
+#define CC_GRATE	48		/* 5 in the sewers, until they are cut */
+#define CC_GRATES	5
+#define CC_UNIQUE	52		/* the last of them */
+#define CC_BISON_OUT	53		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	54		/* nor this: Zbyszek with the comb */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -118,10 +124,14 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCH_GONE	32
 #define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
 
+#define CC_GIVEN	3		/* in comb */
+#define CC_TORCH	0x80		/* in torch */
+
 /* What Loti carries and does not use by himself: CC_PACK things in all. */
 #define CC_PACK		10
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
+	CCI_DANDELION,
 	CCI_KINDS };	/* add at the end */
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
@@ -166,7 +176,12 @@ typedef struct {
 					 * bulb 8, reactor 16; 32: gone */
 	uint8_t potato;			/* the Order of the Potato: nothing in
 					 * this version gives it (0) */
-	uint8_t more[37];		/* 0: for what comes next.  New fields must take 0
+	uint8_t comb;			/* 1: Loti has it, 2: and has played it,
+					 * CC_GIVEN: it is Zbyszek's now */
+	uint8_t tune[2];		/* steps when he last did, low byte first */
+	uint8_t torch;			/* CC_TORCH: Loti has it; bit k: grate
+					 * k (0 to 4) is cut */
+	uint8_t more[33];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -236,6 +251,11 @@ enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
 /* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
 int cc_beer(CcState *s);
+/* A tune on comb and paper gives all of life back, once in CC_STAY steps.
+ * CCC_PAPER: Loti has none; CCC_REST: his lips still tickle. */
+enum { CCC_PAPER, CCC_REST, CCC_PLAYED };
+int cc_comb(CcState *s);
+
 /* After the 2nd tip, and every fifth from there, Mirek has to go. */
 #define CC_TOILET(tips)	((tips) % 5 == 2)
 

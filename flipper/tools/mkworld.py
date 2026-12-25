@@ -32,7 +32,9 @@ POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "Bat Barbara", "mad knight", "dance", "fox", "Anatol I", "Anatol II", "Anatol III",
        "stale bread", "bison", "Hilary", "Bat Mateusz", "Cantore Valutor",
        "Sebastian I", "Sebastian II", "Sebastian III", "tram", "broken tram", "Bar Janusz",
-       "hipster", "paper clips", "copper wire", "bicycle lamp"]
+       "hipster", "paper clips", "copper wire", "bicycle lamp",
+       "Franciszek", "dandelions I", "dandelions II", "dandelions III",
+       "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -76,14 +78,26 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (39, STREET, 52.2196, 21.0184),
           (40, STREET, 52.2435, 21.0021),
           (41, STREET, 52.2203, 21.0124),
-          (42, PARK, 52.2390, 21.0316)]
+          (42, PARK, 52.2390, 21.0316),
+          # Franciszek the turtle on the Castle Square, and dandelions in three parks
+          (43, STREET, 52.2482, 21.0140),
+          (44, PARK, 52.2339, 21.0269),
+          (45, PARK, 52.2424, 21.0111),
+          (46, PARK, 52.2184, 21.0288),
+          # bald Zbyszek, and five grates in the sewers
+          (47, STREET, 52.22981, 21.02248),
+          (48, SEWER, 52.23673, 21.03071),
+          (49, SEWER, 52.24191, 21.02492),
+          (50, SEWER, 52.23953, 21.01716),
+          (51, SEWER, 52.22870, 21.01251),
+          (52, SEWER, 52.24780, 20.99650)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
       33: "Zelazna", 34: "Zelazna", 35: "Zelazna",
       36: "Aleje Jerozolimskie", 37: "Aleje Jerozolimskie", 38: "Nowolipie",
       39: "Plac Zbawiciela", 40: "Plac Bankowy", 41: "Plac Politechniki",
-      42: "Wybrzeze"}
+      42: "Wybrzeze", 43: "Plac Zamkowy", 47: "Plac Trzech Krzyzy"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
          29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz"}

@@ -332,7 +332,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.3.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.4.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -449,6 +449,18 @@ The reactor is in the Presidential Palace, and only between the dances. The guar
 without the **Order of the Potato**. The rector of the University gives it for winning a ping-pong
 championship, which is not even held in Warsaw, so in this version nobody can get it. The hipster
 does not mind waiting.
+
+**Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
+dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
+combs Loti's hair and **OK** plays a tune on the comb. That needs paper: the diploma of the ballroom
+dancing course, or the valentine. The tune gives back all the life he has lost, once in 23 steps.
+The comb takes no room in the bag.
+
+**Bald Zbyszek** on `Plac Trzech Krzyzy` dreams of a magic comb that makes hair grow. The turtle's is
+the one: walk into him with it and press **Left** to give it away (**Right** keeps it, for the tunes
+end with it, and the turtle has no other). Zbyszek gives Loti a magic **acetylene torch**, which cuts
+steel and never runs out. Five **steel grates** close niches in the sewers. Walk into one with the
+torch: it falls for good, and behind each lies something else.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

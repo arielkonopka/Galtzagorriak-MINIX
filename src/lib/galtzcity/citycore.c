@@ -264,6 +264,19 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_comb(CcState *s)
+{
+	unsigned last = s->tune[0] | s->tune[1] << 8;
+
+	if (!(s->quest & CCQ_DIPLOMA) && !(s->known & CCK_VALENTINE)) return CCC_PAPER;
+	if (s->comb == 2 && (uint16_t) (s->steps - last) < CC_STAY) return CCC_REST;
+	s->comb = 2;
+	s->tune[0] = (uint8_t) s->steps;
+	s->tune[1] = (uint8_t) (s->steps >> 8);
+	s->hp = s->hpmax;
+	return CCC_PLAYED;
+}
+
 int cc_kebab(CcState *s)
 {
 	if (s->coins == 0) return 0;
@@ -300,6 +313,9 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
 	    p->poi - CC_SEBASTIAN != (int) CC_ROUND(s->steps)) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
+	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
+	if (p->poi >= CC_GRATE && p->poi < CC_GRATE + CC_GRATES &&
+	    s->torch >> (p->poi - CC_GRATE) & 1) return 0;
 	if (p->poi == CC_HIPSTER && s->hipster & CCH_GONE) return 0;
 	return p->poi;
 }

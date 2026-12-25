@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE };
 #endif
 
 #ifndef PIECE_FN
@@ -414,6 +414,50 @@ int PIECE_FN(PieceEnv *e)
 		} else if (e->event == PE_ENTER) {
 			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint8_t) (SAY_PART_CLIPS + n); }
 		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint8_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
+		return 0;
+	case FRANCIS:			/* flowers for a comb */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FRANCIS; }
+		} else if (s->comb) e->say = SAY_FRANCIS_AFTER;
+		else if (!CC_TAKE(s, CCI_DANDELION)) e->say = SAY_FRANCIS_ASKS;
+		else { s->comb = 1; e->say = SAY_FRANCIS_SWAP; }
+		return 0;
+	case DANDELION:			/* new ones after 50 steps */
+		n = own[0] | own[1] << 8;
+		if (e->event == PE_ENTER) return 0;
+		if (own[3] == 'D' && (uint16_t) (s->steps - n) < 50) { e->say = SAY_DANDELION_NONE; return 0; }
+		if (!CC_PUT(s, CCI_DANDELION)) { e->say = SAY_PACK_FULL; return 0; }
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'D';
+		e->say = SAY_DANDELION;
+		return 0;
+	case ZBYSZEK:			/* the comb for a torch: the tunes are gone */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_ZBY; }
+		} else if (s->comb == CC_GIVEN) e->say = SAY_ZBY_AFTER;
+		else if (!s->comb) e->say = SAY_ZBY_WAITS;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ZBY_ASKS; }
+		else if (e->arg == 1) {
+			s->comb = CC_GIVEN;
+			s->torch |= CC_TORCH;
+			e->say = SAY_ZBY_SWAP;
+		} else e->say = SAY_ZBY_NO;
+		return 0;
+	case GRATE:			/* steel; behind each lies something else */
+		n = LEVEL - 1;
+		if (s->torch >> n & 1) return 0;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_GRATE; }
+			return 0;
+		}
+		if (!(s->torch & CC_TORCH)) { e->say = SAY_GRATE_SHUT; return 0; }
+		s->torch |= (uint8_t) (1 << n);
+		e->say = SAY_GRATE_GIFT;
+		if (n == 0) { UP(s->coins, 255, 5); e->say = SAY_GRATE_COINS; }
+		else if (n == 2) { UP(s->dollars, 255, 1); e->say = SAY_GRATE_DOLLAR; }
+		else if (n == 3) {
+			s->pebbles = (uint16_t) (s->pebbles < 0xFFFF - 23 ? s->pebbles + 23 : 0xFFFF);
+			e->say = SAY_GRATE_STONES;
+		} else e->what |= PW_GIFT;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;
