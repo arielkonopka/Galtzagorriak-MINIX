@@ -229,3 +229,16 @@ QUIET        No dance in the palace now.|Behind a window something|hums, and glo
 GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
 GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
 GUARD_WHERE  "The championship? It is not|even held in Warsaw."
+
+# Franciszek the turtle, his comb and the tunes on it.
+FRANCIS      A turtle combs his shell. "I|am Franciszek. This comb and|I do not suit each other."
+FRANCIS_ASKS "No hair, you see. Bring me|dandelion flowers from a park|and the comb is yours."
+FRANCIS_SWAP He eats the flowers slowly,|one by one. "The comb. With|paper it even sings."
+FRANCIS_AFTER "Do not hurry. I came to this|square for a minute, in 1644."
+DANDELION    A bunch of dandelion flowers.|His nose is yellow now.
+DANDELION_NONE Only leaves here now. They|grow back.
+DANDELION_HOLD Yellow and a little bitter. A|turtle would know what to do.
+COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
+COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
+COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
+COMB_REST    His lips still tickle. Later.

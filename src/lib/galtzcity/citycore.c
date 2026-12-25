@@ -264,6 +264,19 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_comb(CcState *s)
+{
+	unsigned last = s->tune[0] | s->tune[1] << 8;
+
+	if (!(s->quest & CCQ_DIPLOMA) && !(s->known & CCK_VALENTINE)) return CCC_PAPER;
+	if (s->comb == 2 && (uint16_t) (s->steps - last) < CC_STAY) return CCC_REST;
+	s->comb = 2;
+	s->tune[0] = (uint8_t) s->steps;
+	s->tune[1] = (uint8_t) (s->steps >> 8);
+	s->hp = s->hpmax;
+	return CCC_PLAYED;
+}
+
 int cc_kebab(CcState *s)
 {
 	if (s->coins == 0) return 0;

@@ -68,10 +68,11 @@ static void tell(const char *title, int n)
 
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
-enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, ROWS_MORE };
+enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, ROWS_MORE };
 static const char *const what[ROWS_MORE] = { "Amarena", "Beer", "Stale bread", "Winch",
 	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
-	"Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum" };
+	"Dandelions", "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
+	"Comb" };
 static int row[ROWS_MORE];
 
 static int carries(void)
@@ -84,6 +85,7 @@ static int carries(void)
 	if (L.s.known & CCK_VALENTINE) row[n++] = VALENTINE;
 	if (L.s.quest & CCQ_DIPLOMA) row[n++] = DIPLOMA;
 	if (L.s.quest & CCQ_GUM) row[n++] = GUM;
+	if (L.s.comb) row[n++] = COMB;
 	return n;
 }
 
@@ -91,11 +93,13 @@ static void use(int k)
 {
 	static const unsigned char say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
 		SAY_CAMERA_HOLD, SAY_HOLD_CLIP, SAY_HOLD_WIRE, SAY_HOLD_BULB,
-		SAY_HOLD_REACTOR, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD, SAY_VALENTINE_HOLD,
-		SAY_DIPLOMA_HOLD, SAY_GUM_HOLD };
+		SAY_HOLD_REACTOR, SAY_DANDELION_HOLD, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD,
+		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0 };
+	static const unsigned char tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
 	if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
+	else if (k == COMB) tell(what[k], tune[cc_comb(&L.s)]);
 	else tell(what[k], say[k]);
 }
 
@@ -160,6 +164,7 @@ int main(void)
 			if (at == PEBBLES || at == DOLLARS)
 				sprintf(line, "  %-10s%4u", what[at], at == PEBBLES ?
 					(unsigned) L.s.pebbles : (unsigned) L.s.dollars);
+			else if (at == COMB) sprintf(line, "  %-14s   life %d/%d", what[at], L.s.hp, L.s.hpmax);
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", what[at]);
 			else if (at >= 0) {
 				n = sprintf(line, "  %-12s%2d", what[at], L.s.pack[at]);
@@ -177,7 +182,8 @@ int main(void)
 		}
 		at = count && sel >= things ? row[sel - things] : -1;
 		gui_text(1, 58, count == 0 ? "Back" : at == CCI_WINE || at == CCI_BEER ?
-			"OK drink   < leave one   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			"OK drink   < leave one   Back" : at == COMB ?
+			"OK play   < comb hair   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back", 0);
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
@@ -186,6 +192,7 @@ int main(void)
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
 		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS) (void) CC_TAKE(&L.s, at);
+		if (k == KEY_LEFT && at == COMB) tell(what[COMB], SAY_COMB_HAIR);
 		if (k == KEY_OK) {
 			if (at >= 0) use(at);
 			else toggle(thing(sel));

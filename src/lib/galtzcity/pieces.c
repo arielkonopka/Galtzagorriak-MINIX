@@ -13,7 +13,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION };
 #endif
 
 #ifndef PIECE_FN
@@ -414,6 +414,21 @@ int PIECE_FN(PieceEnv *e)
 		} else if (e->event == PE_ENTER) {
 			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint8_t) (SAY_PART_CLIPS + n); }
 		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint8_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
+		return 0;
+	case FRANCIS:			/* flowers for a comb */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FRANCIS; }
+		} else if (s->comb) e->say = SAY_FRANCIS_AFTER;
+		else if (!CC_TAKE(s, CCI_DANDELION)) e->say = SAY_FRANCIS_ASKS;
+		else { s->comb = 1; e->say = SAY_FRANCIS_SWAP; }
+		return 0;
+	case DANDELION:			/* new ones after 50 steps */
+		n = own[0] | own[1] << 8;
+		if (e->event == PE_ENTER) return 0;
+		if (own[3] == 'D' && (uint16_t) (s->steps - n) < 50) { e->say = SAY_DANDELION_NONE; return 0; }
+		if (!CC_PUT(s, CCI_DANDELION)) { e->say = SAY_PACK_FULL; return 0; }
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'D';
+		e->say = SAY_DANDELION;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

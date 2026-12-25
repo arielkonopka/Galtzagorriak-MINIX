@@ -265,7 +265,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -378,7 +378,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		n += pl[i].poi - CC_SIREN + 1;
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
-		28 + 29 + 30 + 31);
+		28 + 29 + 30 + 31 +
+		32 + 33 + 34 + 35);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -624,6 +625,28 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(e.say == SAY_BROKEN);
 		here(&f, &e, AT(BROKEN), PE_THING, 0); CHECK(e.say == SAY_BROKEN_KICK);
 		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.say && s.dollars == 1);
+	}
+	/* Franciszek: flowers for a comb, and a tune needs paper and a rest */
+	{
+		CcState was = s;
+
+		cc_new(&s, &w, 9); e.arg = 0;
+		here(&f, &e, AT(FRANCIS), PE_ENTER, 0); CHECK(e.say == SAY_FRANCIS);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
+		here(&f, &e, AT(DANDELION), PE_ENTER, 0); CHECK(!e.say && !s.packed);
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION && s.pack[CCI_DANDELION] == 1);
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION_NONE && s.packed == 1);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_SWAP && s.comb == 1 && !s.packed);
+		s.steps += 50;
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_AFTER && s.packed == 1);
+		s.hp = 3; CHECK(cc_comb(&s) == CCC_PAPER && s.hp == 3 && s.comb == 1);
+		s.quest |= CCQ_DIPLOMA; CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s.hp = 3; s.steps += CC_STAY - 1; CHECK(cc_comb(&s) == CCC_REST && s.hp == 3);
+		s.steps++; CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s.quest = 0; s.known = CCK_VALENTINE; s.steps += 70000L; s.hp = 3;
+		CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s = was;
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

@@ -80,3 +80,7 @@ The last hipster       HIPSTER    1     ex     0
 Paper clips            PART       1     ex     0
 Copper wire            PART       2     ex     0
 Bike lamp bulb         PART       3     ex     0
+Francis the turtle     FRANCIS    1     ex     0
+Dandelions I           DANDELION  1     ex     0
+Dandelions II          DANDELION  2     ex     0
+Dandelions III         DANDELION  3     ex     0
