@@ -257,3 +257,10 @@ GRATE_DOLLAR Fsssh! Behind the bars: one|Canadian dollar. How did it|get here?
 GRATE_STONES Fsssh! Behind the bars: 23|pebbles! Somebody had saved|them up.
 GRATE_GIFT   Fsssh! The bars fall. An old|imp's chest stands behind|them.
 TORCH_HOLD   It never runs out and never|burns a friend. Steel is|another matter.
+
+# Tolek Banan, five in a row.
+TOLEK        "My name is Tolek Banan. I|think I am from a different|story."
+TOLEK_GANG   "In my story there was a gang|of kids. Here it is mostly|cockroaches."
+TOLEK_RED    "And nobody there was so|small and so red. No offence."
+TOLEK_PAGE   "I only turned the page. Now|I am in Andersa Street."
+TOLEK_WHO    "Tolek Banan. Yes, that one.|No, you have not seen me|here."

@@ -34,7 +34,7 @@ POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "Sebastian I", "Sebastian II", "Sebastian III", "tram", "broken tram", "Bar Janusz",
        "hipster", "paper clips", "copper wire", "bicycle lamp",
        "Franciszek", "dandelions I", "dandelions II", "dandelions III",
-       "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V"]
+       "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V", "Tolek Banan"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -90,14 +90,17 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (49, SEWER, 52.24191, 21.02492),
           (50, SEWER, 52.23953, 21.01716),
           (51, SEWER, 52.22870, 21.01251),
-          (52, SEWER, 52.24780, 20.99650)]
+          (52, SEWER, 52.24780, 20.99650),
+          # Tolek Banan, from another story
+          (53, STREET, 52.24602, 20.99998)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
       33: "Zelazna", 34: "Zelazna", 35: "Zelazna",
       36: "Aleje Jerozolimskie", 37: "Aleje Jerozolimskie", 38: "Nowolipie",
       39: "Plac Zbawiciela", 40: "Plac Bankowy", 41: "Plac Politechniki",
-      42: "Wybrzeze", 43: "Plac Zamkowy", 47: "Plac Trzech Krzyzy"}
+      42: "Wybrzeze", 43: "Plac Zamkowy", 47: "Plac Trzech Krzyzy",
+      53: "Generala Wladyslawa Andersa"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
          29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz"}

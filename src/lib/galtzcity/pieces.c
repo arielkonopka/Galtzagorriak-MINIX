@@ -13,7 +13,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GUST, RADIO, SIREN, KLOBUK,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
-	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE };
+	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
+	TOLEK };
 #endif
 
 #ifndef PIECE_FN
@@ -458,6 +459,13 @@ int PIECE_FN(PieceEnv *e)
 			s->pebbles = (uint16_t) (s->pebbles < 0xFFFF - 23 ? s->pebbles + 23 : 0xFFFF);
 			e->say = SAY_GRATE_STONES;
 		} else e->what |= PW_GIFT;
+		return 0;
+	case TOLEK:			/* says so, and by now believes it */
+		if (own[3] != 'T') { own[0] = 0; own[3] = 'T'; e->say = SAY_TOLEK; }
+		else if (e->event == PE_THING) {
+			own[0] = (uint8_t) ((own[0] + 1) % 5);
+			e->say = (uint8_t) (SAY_TOLEK + own[0]);
+		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

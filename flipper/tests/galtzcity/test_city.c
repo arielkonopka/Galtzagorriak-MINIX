@@ -265,7 +265,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
+		TOLEK = GRATE + 5 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -379,7 +380,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
-		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41);
+		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -681,6 +682,18 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		}
 		CHECK(s.coins == 5 && s.dollars == 1 && s.pebbles == 23 && s.torch == (CC_TORCH | 31));
 		s = was;
+	}
+	/* Tolek Banan: his name first, then five sayings in a ring */
+	{
+		int k;
+
+		e.arg = 0;
+		here(&f, &e, AT(TOLEK), PE_ENTER, 0); CHECK(e.say == SAY_TOLEK);
+		here(&f, &e, AT(TOLEK), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 1; k <= 10; k++) {
+			here(&f, &e, AT(TOLEK), PE_THING, 0);
+			CHECK(e.say == SAY_TOLEK + k % 5 && !e.what);
+		}
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

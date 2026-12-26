@@ -38,9 +38,10 @@
 #define CC_ZBYSZEK	47		/* he has no hair, and a torch */
 #define CC_GRATE	48		/* 5 in the sewers, until they are cut */
 #define CC_GRATES	5
-#define CC_UNIQUE	52		/* the last of them */
-#define CC_BISON_OUT	53		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	54		/* nor this: Zbyszek with the comb */
+#define CC_TOLEK	53		/* from another story */
+#define CC_UNIQUE	53		/* the last of them */
+#define CC_BISON_OUT	54		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	55		/* nor this: Zbyszek with the comb */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
