@@ -14,7 +14,7 @@ B	:= build
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
 	   spectest pmstattest tztest
 
-all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-dht run-ir \
+all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
@@ -95,6 +95,37 @@ run-ibkey:
 # /dev/spi and /dev/spiprog: the opcode lists (src/kernel/arm/spiop.c).
 run-spiop:
 	$(MAKE) -C $(MROOT)/flipper/tests/spiop test
+# libdht (issue #358): the AM2301/DHT21/DHT22 frame decoder (make dhttest).
+run-dht:
+	$(MAKE) -C $(MROOT)/flipper/tests/dht test
+# libmodem (spec section P, ACP.1, ACP.2): data modems between two
+# Flippers; the lossy-channel, line-code, legal and fuzz tests (make modemtest).
+run-modem:
+	$(MAKE) -C $(MROOT)/flipper/tests/modem test
+# libhid (spec R11.3.2): layouts, all printable ASCII round trip in US and
+# DE, UTF-8, the report builders (make hidtest).
+run-hid:
+	$(MAKE) -C $(MROOT)/flipper/tests/hid test
+# libsubghz (Phase 9, issue #302): the Unleashed Sub-GHz protocols; every
+# RAW capture of the Unleashed unit tests, encoder round trips, a fuzz
+# (make subghztest).
+run-subghz:
+	$(MAKE) -C $(MROOT)/flipper/tests/subghz test
+# `subghz rx -o OUT` (issue #424 item 3, Seed capturer): the save_packet()
+# glue in flipper/cmds/subghz.c, against a real vectors/ capture.
+run-subghzsave:
+	$(MAKE) -C $(MROOT)/flipper/tests/subghzsave test
+# `subghz ocode` (issue #424 item 4, Nice O-Code): cmd_ocode()'s glue in
+# flipper/cmds/subghz.c, against vectors/nice_flor_s_raw.sub.
+run-subghzocode:
+	$(MAKE) -C $(MROOT)/flipper/tests/subghzocode test
+# libir (Phase 7, issue #389): the stock infrared codecs against the stock
+# .irtest vectors, .ir files round trip (make irtest).
+run-ir:
+	$(MAKE) -C $(MROOT)/flipper/tests/infrared test
+
+run-hostask:
+	$(MAKE) -C $(MROOT)/flipper/tests/hostask test
 # libdht (issue #358): the AM2301/DHT21/DHT22 frame decoder (make dhttest).
 run-dht:
 	$(MAKE) -C $(MROOT)/flipper/tests/dht test
