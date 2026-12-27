@@ -49,6 +49,7 @@ int view_door(const CcPlace *p, int hx, int hy);
  * row, or 0.  Off the ways through, so that he can walk around it to all he
  * could reach before, and up to it.  r: any number. */
 int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
+int view_ground(const CcPlace *p);	/* the tile under it there */
 #define V_WAITS		0xFF		/* in a View: not to be walked on */
 /* Would a step the way dir from hx, hy touch the cell? */
 int view_touch(int cell, int hx, int hy, int dir);

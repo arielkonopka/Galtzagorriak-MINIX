@@ -240,9 +240,13 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event == PE_ENTER) {
 			if (!(s->known & CCK_JOHN) && own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
 		} else if (s->known & CCK_JOHN && own[1] == 0 && CC_PUT(s, CCI_WINE)) {
-			own[1] = 1;		/* until there is room she waits with it */
+			own[1] = 1;
 			e->say = SAY_BARBARA_KNOWS;
-		} else { e->what |= PW_SCENE; e->arg = CCS_BAR; }
+		} else {			/* until there is room she waits with it */
+			if (s->known & CCK_JOHN && own[1] == 0) e->say = SAY_PACK_FULL;
+			e->what |= PW_SCENE;
+			e->arg = CCS_BAR;
+		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
 		if (own[3] != 'N') {	/* a proud cat: only it counted in own[1] */

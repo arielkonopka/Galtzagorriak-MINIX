@@ -157,15 +157,19 @@ static unsigned reach(const CcPlace *p, View v, int hx, int hy, int cell)
 	return got;
 }
 
+int view_ground(const CcPlace *p) { return look[p->kind][0]; }
+
 int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
 {
 	unsigned all = reach(p, v, hx, hy, 0), got;
 	int i, c, x, y, t;
 
-	for (i = 0; i < VIEW_W * 2; i++) {
+	/* on free ground, or else in the place of a tree or a wall */
+	for (i = 0; i < VIEW_W * 4; i++) {
 		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));
 		x = c % VIEW_W; y = c / VIEW_W * 2;	/* the upper or the lower row */
-		if (x == 3 || x == 4 || (t = v[y][x]) >= V_SOLID) continue;
+		if (x == 3 || x == 4 || ((t = v[y][x]) >= V_SOLID) != (i >= VIEW_W * 2)) continue;
+		if (y == 0 && p->poi >= CC_SIREN && (x == 5 || x == 6)) continue;
 		v[y][x] = V_WAITS;
 		got = view_free(v, hx, hy) ? reach(p, v, hx, hy, 1 + x + VIEW_W * y) : 0;
 		v[y][x] = (uint8_t) t;

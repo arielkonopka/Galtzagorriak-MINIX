@@ -265,7 +265,7 @@ int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
 /* The scratched mirror, there and back: Absurd is Formality in this place. */
 void cc_mirror(CcState *s);
 /* Is the golden apple an old core in the eyes of others, at p? */
-#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && (p)->kind == CC_TUNNEL && \
+#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && ((p)->kind == CC_TUNNEL || (p)->kind == CC_STATION) && \
 	((s)->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE)
 /* Furmanek's stamp on a thing Loti carries: it cannot be used until another is
  * stamped, or it once more.  The first time makes him more curious.  0: he has none. */

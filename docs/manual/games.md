@@ -379,7 +379,7 @@ fight; walk around him to be left alone. A being that waits on the screen is gon
 
 **Friends** are rats, cockroaches and, rarely, a turtle or a cyborg. Every rat has a name, knows
 other rats and remembers you. Every cockroach is Gulik and helps for some steps: `eye` on the
-bottom line means that the living do not see you, `zap` that machines keep away.
+bottom line means that the living do not see you, `zap` that machines let you pass.
 
 **The two sirens** of Warsaw are sisters. One stands by the river where Tamka ends, the other in the
 Old Town market. Neither moves: walk into one, and she kisses Loti. One is kind: for thirty turns nothing can end Loti (`safe 30` on the bottom line).
@@ -413,7 +413,7 @@ He can also drink it himself: it is in a row below his skills and clothes. A bot
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
-**The Bat Pit.** Walk into Bat Barbara to go in (the first time after Loti has met her John, she gives him the bottle). A **beer** costs one gold coin and fills Loti's
+**The Bat Pit.** Walk into Bat Barbara to go in (once Loti has met her John and has room for it, she first gives him a bottle). A **beer** costs one gold coin and fills Loti's
 **life**; it counts with amarena, so the third drink in a row is sleep. Gold coins come from **work**:
 there are three bars with a tap at the end of each, and guests walk along them towards the taps.
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.
@@ -547,7 +547,7 @@ his Joy for all of his magic (Romek has more).
 The ghost does not like Joy: he takes a bail first, one skill in use back into the bag, and gives the key when asked
 again. Each bail is a **spark**, and at the forge a spark makes room for one more point of magic, five in a game. Furmanek
 also takes the orangeade cap, for nothing. It puts the mirror under a mock audit: in the place after the one where it
-was turned, if that is a tunnel, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
+was turned, if that is a tunnel or a station, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
 
 The other two scales go from 0 to 5 as well. **Absurd** makes others forget why they stopped Loti, one time in ten for each point. It comes from
 odd swaps, and from a look at the golden apple with the passport in the bag. **Formality** makes falls softer by a point

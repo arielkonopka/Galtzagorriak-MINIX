@@ -23,7 +23,7 @@ static int hx, hy, left, step;
 #define BLINKS	10		/* an even number of */
 #define BLINK_MS	400
 static int blinks;
-static int under;			/* the ground where a being waits (L.s.stands) */
+static int under;			/* the tile where a being waits (L.s.stands) */
 static CcTrade trade[CC_TRADES];	/* of the one who lives here */
 static int trades;
 
@@ -72,7 +72,8 @@ static void draw(int being)
 	gui_title(name);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++)
-			loti_tile(view[y][x] == V_WAITS ? under : view[y][x], 16 * x, 7 + 16 * y);
+			loti_tile(view[y][x] != V_WAITS ? view[y][x] :
+				  under < V_SOLID ? under : view_ground(&L.p), 16 * x, 7 + 16 * y);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
 		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
@@ -115,7 +116,7 @@ static void meet(int n)
 	}
 	if (CC_IS_CORE(&L.s, &L.p)) { say(SAY_MIRROR_CORE, n); return; }
 	/* what makes no sense is hard to fight */
-	if (L.s.absurd && cc_roll(&L.s, 10) <= L.s.absurd) {
+	if (b.flags & CCB_COMES && L.s.absurd && cc_roll(&L.s, 10) <= L.s.absurd) {
 		say(SAY_ABSURD_PASS, n);
 		return;
 	}
@@ -143,7 +144,8 @@ static void meet(int n)
 	piece_place(&L.f, &piece, &e, L.s.place);
 	draw(n);
 	if (e.say) loti_say(e.say, text);
-	loti_popup(who, e.say ? text : "It is in your way.");
+	loti_popup(who, e.say ? text : b.flags & CCB_COMES ? "It is in your way." :
+		"You walked right into it.");
 	if (!(e.what & PW_PASS)) scene(CCS_FIGHT);
 }
 
@@ -154,7 +156,7 @@ static void waits(void)
 
 	if (!L.s.stands) return;
 	t = &view[(L.s.stands - 1) / VIEW_W % VIEW_H][(L.s.stands - 1) % VIEW_W];
-	if (L.s.stands > VIEW_W * VIEW_H || *t >= V_SOLID) { L.s.stands = 0; return; }
+	if (L.s.stands > VIEW_W * VIEW_H) { L.s.stands = 0; return; }
 	under = *t;
 	*t = V_WAITS;
 }

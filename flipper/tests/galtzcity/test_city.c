@@ -478,7 +478,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	/* his wife has heard of it */
 	while (CC_PUT(&s, CCI_BEER)) ;
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && s.packed == CC_PACK);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && e.what == PW_SCENE && s.packed == CC_PACK);
 	while (CC_TAKE(&s, CCI_BEER)) ;
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(!e.say && !s.packed);
 	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_KNOWS && !e.what && s.pack[CCI_WINE] == 1);
@@ -1212,7 +1212,7 @@ static void views(int wfd)
 	CHECK(bad == 0);
 	for (i = 0; i < CC_VAULT; i++) {
 		if (getenv("SPOTS")) printf("kind %u: a spot in %d of %d\n", i, spots[i], asked[i]);
-		CHECK(spots[i] * 2 > asked[i]);
+		CHECK(spots[i] * 100 >= asked[i] * 99);
 	}
 	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i >= V_BISON_OUT);	/* not at first */
 }
