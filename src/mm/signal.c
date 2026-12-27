@@ -392,11 +392,11 @@ int signo;			/* signal to send to process (1 to _NSIG) */
 
   slot = (int) (rmp - mproc);
   if (!(rmp->mp_flags & IN_USE)) {
-	printf("MM: signal %d sent to dead process %d\n", signo, slot);
+	printf("MM: signal %d to dead %d\n", signo, slot);
 	panic("", NO_NUM);
   }
   if (rmp->mp_flags & HANGING) {
-	printf("MM: signal %d sent to HANGING process %d\n", signo, slot);
+	printf("MM: signal %d to hanging %d\n", signo, slot);
 	panic("", NO_NUM);
   }
 #if (CHIP == ARM_CM)
