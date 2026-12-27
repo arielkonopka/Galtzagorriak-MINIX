@@ -886,6 +886,7 @@ static int pkgs(const char *file, const char *list)
 		say(why);
 		return 1;
 	}
+	(void) mkdir(USRDIR, 0755);	/* a rewritten card has none yet */
 	for (i = 0; i < info.nsect; i++) {
 		if (!list && info.sect[i].type == GZU_ROOT
 		    && base_postinst(fd, &info.sect[i]) < 0) {
