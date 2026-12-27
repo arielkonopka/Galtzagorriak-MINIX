@@ -30,7 +30,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BULB, V_FRANCIS, V_DANDELION, V_ZBYSZEK, V_GRATE, V_TOLEK, V_STEELMAN, V_MOLE, V_SPADE, V_ROMEK,
 	V_FURMAN, V_CLERK, V_GUIDE, V_CHAIRMAN, V_ANGEL, V_MASDA, V_CABINET, V_READING, V_MILKBAR, V_MUSEUM,
 	V_KORY, V_MIRON, V_ZOFIA, V_GHOST,
-	V_BISON_OUT, V_HAIRY, V_RAIL_N, V_RAIL_S, V_BARRIER, V_TILES };
+	V_BISON_OUT, V_HAIRY, V_RAIL_N, V_RAIL_S, V_BARRIER, V_BOOTH, V_BOARD,
+	V_BEYOND = V_BOARD + 3, V_TILES };
 
 typedef uint8_t View[VIEW_H][VIEW_W];
 
@@ -50,6 +51,9 @@ int view_door(const CcPlace *p, int hx, int hy);
  * could reach before, and up to it.  r: any number. */
 int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
 int view_ground(const CcPlace *p);	/* the tile under it there */
+/* The guard's booth and the barrier of a CC_BORDER, as cells. */
+#define VIEW_BOOTH	(1 + 4)
+#define VIEW_BARRIER	(1 + 5 + VIEW_W)
 #define V_WAITS		0xFF		/* in a View: not to be walked on */
 /* Would a step the way dir from hx, hy touch the cell? */
 int view_touch(int cell, int hx, int hy, int dir);

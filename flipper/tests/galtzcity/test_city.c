@@ -1224,22 +1224,24 @@ static void bridge(int wfd)
 	CcWorld w;
 	View v;
 	char name[CC_NAME];
-	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0;
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE;
 	int x, y, d;
 
 	cc_world(wfd, &w);
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_QUAY && (!p->look || p->kind == CC_STREET));
+		CHECK(p->look <= CC_BORDER && (!p->look || p->kind == CC_STREET));
 		view_make(p, i, 0, v);
-		if (p->look == CC_BRIDGE) {
+		if (CC_ON_BRIDGE(p)) {
 			over++;
 			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
 			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
-			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++) CHECK(view_free(v, x, y) == (y == 1 || y == 2));
+			if (p->look == CC_BORDER) border = i;
+			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++)
+				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || border != i)));
 			CHECK(view_free(v, 14, 2) == (p->out[CC_E] != CC_NONE));
-			CHECK(p->out[CC_E] == CC_NONE || pl[p->out[CC_E]].look == CC_BRIDGE);
+			CHECK(p->out[CC_E] == CC_NONE || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
 			quay++;
 			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
@@ -1260,9 +1262,13 @@ static void bridge(int wfd)
 		n++;
 		if (pl[k].out[CC_V] != CC_NONE && pl[pl[k].out[CC_V]].look == CC_QUAY) { stairs = n; i = k; }
 		if (n > 1) for (d = CC_N; d <= CC_S; d += 2) CHECK(pl[k].out[d] == CC_NONE);
-		if (n >= stairs + 1 && stairs) CHECK(pl[k].look == CC_BRIDGE);
+		if (n >= stairs + 1 && stairs) CHECK(CC_ON_BRIDGE(&pl[k]));
+		if (pl[k].out[CC_E] == CC_NONE) CHECK(k == border);	/* and there the guard sits */
 	}
 	CHECK(n == 7 && stairs == 4);
+	view_make(&pl[border], border, 0, v);
+	CHECK(v[0][4] == V_BOOTH && v[1][5] == V_BARRIER && v[0][5] == V_BOARD && v[0][7] == V_BOARD + 2);
+	CHECK(view_touch(VIEW_BARRIER, 8, 2, CC_E) && view_touch(VIEW_BOOTH, 8, 1, CC_N));
 	k = pl[i].out[CC_V];
 	view_make(&pl[i], i, CC_STREET, v); CHECK(v[1][VIEW_DOOR] == V_STAIRS);
 	CHECK(pl[k].out[CC_W] != CC_NONE && pl[k].out[CC_N] != CC_NONE);

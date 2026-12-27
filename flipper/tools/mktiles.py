@@ -264,6 +264,56 @@ def barrier(x, y):                  # the road goes no further
     return 1 if x in (3, 12) and 9 < y < 14 or y == 15 else 0
 
 
+BOOTH = ("################",
+         "#..............#",
+         "################",
+         ".#............#.",
+         ".#.##########.#.",
+         ".#.#..####..#.#.",
+         ".#.#.######.#.#.",
+         ".#.#.#.##.#.#.#.",
+         ".#.#.#....#.#.#.",
+         ".#.#..####..#.#.",
+         ".#.##########.#.",
+         ".#............#.",
+         ".#.##.##.##.#.#.",
+         ".#............#.",
+         ".##############.",
+         "################")
+
+
+def booth(x, y):                    # border control: a cap looks out
+    return 0 if BOOTH[y][x] == "#" else 1
+
+
+LETTERS = {"W": "#...# #...# #.#.# ##.## #...#", "M": "#...# ##.## #.#.# #...# #...#",
+           "E": "### #.. ##. #.. ###", "L": "#.. #.. #.. #.. ###", "C": "### #.. #.. #.. ###",
+           "O": "### #.# #.# #.# ###", "T": "### .#. .#. .#. .#.", "P": "### #.# ### #.. #..",
+           "R": "##. #.# ##. #.# #.#", "A": ".#. #.# ### #.# #.#", "G": "### #.. #.# #.# ###",
+           " ": ". . . . ."}
+
+
+def board(part):                    # three tiles wide
+    rows = [[0] * 48 for _ in range(16)]
+    for text, y in ("WELCOME", 3), ("TO PRAGA", 9):
+        cells = [LETTERS[c].split() for c in text]
+        x = (48 - sum(len(c[0]) + 1 for c in cells) + 1) // 2
+        for c in cells:
+            for j, r in enumerate(c):
+                for i, b in enumerate(r):
+                    rows[y + j][x + i] = b == "#"
+            x += len(c[0]) + 1
+
+    def light(x, y):
+        x += 16 * part
+        return 0 if edge(x, y, 0, 0, 47, 15) or rows[y][x] else 1
+    return light
+
+
+def beyond(x, y):                   # the road under the board, and its legs
+    return 1 if y in (0, 15) or x in (7, 8) and y < 7 else 0
+
+
 def chimney(x, y):
     if edge(x, y, 3, 4, 12, 15) or box(x, y, 2, 3, 13, 4):
         return 0
@@ -544,7 +594,8 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(FURMAN), art(CLERK), art(GUIDE), art(CHAIRMAN), art(ANGEL),
          art(MASDA), art(CABINET), art(READING), art(MILKBAR), art(MUSEUM),
          art(KORY), art(MIRON), art(ZOFIA), art(GHOST),
-         art(BISON_OUT), art(HAIRY), rail_n, rail_s, barrier]
+         art(BISON_OUT), art(HAIRY), rail_n, rail_s, barrier,
+         booth, board(0), board(1), board(2), beyond]
 
 
 def pack(rows):

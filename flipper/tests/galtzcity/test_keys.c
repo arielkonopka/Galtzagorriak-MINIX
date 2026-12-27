@@ -273,14 +273,14 @@ static int marked(const Run *r, View v, int d)
 {
 	int j, w, x, y, n = 0, on = 0, same = 0, most = 0, pass;
 
-	for (pass = 0; pass < 2; pass++) for (j = 0; j < 7; j++)
+	for (pass = 0; pass < 2; pass++) for (j = 0; j < 6; j++)
 		for (w = -j; w <= j; w++) {
 			x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
 			y = d == CC_N ? 7 + j : d == CC_S ? 54 - j : 31 + w;
 			if (pass == 0) { most += ground(v, x, y) ? 1 : -1; continue; }
 			n++;
 			same += dark(r, x, y) == ground(v, x, y);
-			on += dark(r, x, y) == ((j == 0 || j == 6 || w == j || w == -j) == (most > 0));
+			on += dark(r, x, y) == ((j == 0 || j == 5 || w == j || w == -j) == (most > 0));
 		}
 	return on == n ? 1 : same == n ? 0 : -1;
 }
@@ -411,6 +411,41 @@ static void waiting(void)
 	r = play(&s); CHECK(r->end == QUITS && r->s.joy == CC_JOY);
 }
 
+/*---- the end of the bridge -----------------------------------------------*/
+static void border(void)
+{
+	CcPlace p;
+	CcState s;
+	const Run *r;
+	Run no, moss;
+	char path[200];
+	int fd, i, k;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	for (i = 0; i < world.places; i++) if (cc_place(fd, &world, (unsigned) i, &p) && p.look == CC_BORDER) break;
+	close(fd);
+	CHECK(i < world.places);
+	for (k = 0; k < 2; k++) {
+		state(&s, i, 8, 2, CCS_WALK);
+		s.pack[CCI_PASSPORT] = (uint8_t) k;
+		tap(100, KEY_RIGHT);			/* into the barrier: the guard speaks */
+		*(k ? &moss : &no) = *play(&s);
+		tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
+		r = play(&s); CHECK(r->end == WAITS);
+		tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+		CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+	}
+	CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
+	state(&s, i, 8, 1, CCS_WALK);			/* the same at his booth */
+	tap(100, KEY_UP); tap(200, KEY_BACK); r = play(&s); CHECK(r->end == WAITS);
+	/* a game saved where the barrier did not stand yet: in front of it now */
+	state(&s, i, 12, 2, CCS_WALK);
+	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && r->s.hx == 7 && r->s.hy == 2);
+}
+
 /*---- the halls and the bar -----------------------------------------------*/
 static void halls(void)
 {
@@ -505,7 +540,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); ways_out(); waiting(); halls(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); border(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

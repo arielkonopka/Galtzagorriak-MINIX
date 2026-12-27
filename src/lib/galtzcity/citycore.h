@@ -83,10 +83,12 @@ typedef struct {
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
-	uint16_t look;			/* CC_BRIDGE, CC_QUAY or 0: as its kind */
+	uint16_t look;			/* CC_BRIDGE to CC_BORDER, or 0: as its kind */
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
+#define CC_BORDER	3		/* the end of a bridge: control, no way on */
+#define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
 int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p);

@@ -54,10 +54,15 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	}
 	if (p->out[CC_W] == CC_NONE) v[1][0] = k[3];
 	if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = k[3];
-	for (x = 0; p->look == CC_BRIDGE && x < VIEW_W; x++) {
+	for (x = 0; CC_ON_BRIDGE(p) && x < VIEW_W; x++) {
 		v[0][x] = V_RAIL_N; v[1][x] = V_ROAD; v[2][x] = V_RAIL_S;
 	}
 	if (p->look == CC_BRIDGE && p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_BARRIER;
+	if (p->look == CC_BORDER) {	/* nobody gets behind the barrier */
+		for (x = 5; x < VIEW_W; x++) { v[0][x] = (uint8_t) (V_BOARD + x - 5); v[1][x] = V_BEYOND; }
+		v[(VIEW_BOOTH - 1) / VIEW_W][(VIEW_BOOTH - 1) % VIEW_W] = V_BOOTH;
+		v[(VIEW_BARRIER - 1) / VIEW_W][(VIEW_BARRIER - 1) % VIEW_W] = V_BARRIER;
+	}
 	for (y = 0; p->look == CC_QUAY && y < VIEW_H; y++) v[y][VIEW_W - 1] = V_WATER;
 	if (p->out[CC_V] != CC_NONE) {
 		t = V_LADDER;			/* up again */
@@ -169,7 +174,7 @@ int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
 	unsigned all = reach(p, v, hx, hy, 0), got;
 	int i, c, x, y, t;
 
-	if (p->look == CC_BRIDGE) return 0;	/* there is only the road */
+	if (CC_ON_BRIDGE(p)) return 0;	/* there is only the road */
 	/* on free ground, or else in the place of a tree or a wall */
 	for (i = 0; i < VIEW_W * 4; i++) {
 		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));

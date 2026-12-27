@@ -53,12 +53,12 @@ static void ways(int on)
 			if (!loti_bits(view[1][d == CC_W ? 0 : VIEW_W - 1], b[d == CC_E])) continue;
 		}
 		for (dark = pass = 0; pass < 2; pass++)
-			for (j = 0; j < 7; j++) for (w = -j; w <= j; w++) {
+			for (j = 0; j < 6; j++) for (w = -j; w <= j; w++) {
 				x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
 				y = d == CC_N ? j : d == CC_S ? 16 * VIEW_H - 1 - j : 24 + w;
 				ink = b[x >> 4 & 1][y % 16 * 2 + (x >> 3 & 1)] >> (7 - (x & 7)) & 1;
 				if (pass == 0) { dark += ink ? 1 : -1; continue; }
-				if (on) ink = (dark > 0) ^ (j > 0 && j < 6 && w > -j && w < j);
+				if (on) ink = (dark > 0) ^ (j > 0 && j < 5 && w > -j && w < j);
 				gui_pixel(x, 7 + y, ink);
 			}
 	}
@@ -372,6 +372,18 @@ static void poke(int dir)
 	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);
 }
 
+/* The guard at the end of the bridge: 1 when Loti walks into his booth or his
+ * barrier.  No paper opens it. */
+static int guard(int dir)
+{
+	if (L.p.look != CC_BORDER || !(view_touch(VIEW_BOOTH, hx, hy, dir) ||
+	    view_touch(VIEW_BARRIER, hx, hy, dir))) return 0;
+	draw(-1);
+	loti_say(L.s.pack[CCI_PASSPORT] ? SAY_BORDER_MOSS : SAY_BORDER, text);
+	loti_popup("Border control", text);
+	return 1;
+}
+
 static void leave(int dir)
 {
 	cc_mark(L.graph, L.s.place, 1U << dir);
@@ -427,7 +439,7 @@ int main(void)
 		if (k == 2) { leave(dir); continue; }
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir)) poke(dir);
+			if (!bump(dir) && !guard(dir)) poke(dir);
 		}
 		draw(-1);
 	}

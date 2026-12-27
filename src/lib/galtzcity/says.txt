@@ -26,6 +26,8 @@ RADIO9       ...tram 23 is on time.|Nobody knows whose time.
 RADIO10      ...the Law of Fives is never|wrong. Count again.
 # The prologue: who Loti is, then five days, shown under the names of the
 # Discordian week.
+BORDER       "Passport? No passport,|no Praga."|The barrier stays down.
+BORDER_MOSS  "A stamp of moss. Lovely.|Not one of ours."|The barrier stays down.
 EXCHANGE1    Loti is in Warsaw on the|international exchange|of gnomes.
 EXCHANGE2    He works in the inter-gnome|workshop of the Gnome|International: the forge.
 DAY1         The forge cast a worm|of pure gold.

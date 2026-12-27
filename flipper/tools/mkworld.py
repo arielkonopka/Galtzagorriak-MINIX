@@ -158,7 +158,7 @@ def ascii_(s):
 # down to the boulevards (the places of the second road), and then only along, over the
 # water.  Places keep their numbers and kinds, for saved games and pins know them.
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY = 1, 2                 # CcPlace.look
+BRIDGE, QUAY, BORDER = 1, 2, 3         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 MEND = {
     1985: (MOST, None, None, {E: 2106, S: 2025}, None, 0),
@@ -167,7 +167,7 @@ MEND = {
     2104: (MOST, 3790, 1590, {N: None, E: 2116, S: None, W: 2088, V: 2063}, None, 0),
     2116: (MOST, None, None, {N: None, E: 2128, S: None, W: 2104}, None, BRIDGE),
     2128: (MOST, None, None, {N: None, E: 2135, S: None, W: 2116}, None, BRIDGE),
-    2135: (MOST, None, None, {S: None, W: 2128}, None, BRIDGE),
+    2135: (MOST, None, None, {S: None, W: 2128}, None, BORDER),
     2025: ("Wybrzeze Kosciuszkowskie", None, None, {N: 1985, E: 2063, W: None}, None, 0),
     2063: (MOST, 3760, 1640, {N: 2105, S: None, W: 2025, V: 2104}, BULWARY, QUAY),
     2105: (MOST, 3735, 1545, {N: 2117, E: None, S: 2063, W: None}, BULWARY, QUAY),
@@ -192,13 +192,10 @@ def mend(data):
     row = [list(struct.unpack_from("<3H2B6H", data, 16 + 20 * i)) for i in range(places)]
     at = 16 + 20 * places
     names = [n.decode() for n in data[at + 2 * count:].split(b"\0")[:count]]
-    if BULWARY in names:
-        return data
-    for i, (name, *_) in MEND.items():
-        if i >= places or names[row[i][2]] != name:
+    for i, (name, _, _, _, new, _) in MEND.items():
+        if i >= places or names[row[i][2]] not in (name, new or name):
             sys.exit("mkworld: place %d is not in %s: MEND is for other data" % (i, name))
-    names = sorted(names + [BULWARY])
-    old = [n for n in names if n != BULWARY]
+    old, names = names, sorted(set(names) | {BULWARY})
     for r in row:
         r[2] = names.index(old[r[2]])
     for i, (_, x, y, ways, name, look) in MEND.items():
