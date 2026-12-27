@@ -170,3 +170,57 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: gh release upload "$TAG" ../upd/* --clobber
+
+  # The two Android apps, attached to the same release: Zarata (Android/) and
+  # Galtzagorriak (phone/).  With APK_KEYSTORE (the keystore, base64) and
+  # APK_KEYSTORE_PASSWORD in the environment `release`, each release is signed
+  # with the same key and installs over the one before (phone/README.md).
+  release-apps:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Signing key
+        env:
+          APK_KEYSTORE: ${{ secrets.APK_KEYSTORE }}
+          APK_KEYSTORE_PASSWORD: ${{ secrets.APK_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$APK_KEYSTORE" ] || [ -z "$APK_KEYSTORE_PASSWORD" ]; then
+            echo "::warning::APK_KEYSTORE is not set in the environment 'release':" \
+                 "the apps are signed with a throwaway key and cannot update" \
+                 "an installed one (see phone/README.md)"
+            exit 0
+          fi
+          umask 077
+          for d in Android/signing phone/signing; do
+            mkdir -p "$d"
+            printf '%s' "$APK_KEYSTORE" | base64 -d > "$d/release.jks"
+            printf '%s' "$APK_KEYSTORE_PASSWORD" > "$d/password"
+          done
+      - name: Build both apps
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          Android/build.sh
+          ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}" phone/build.sh
+          mkdir apk
+          cp Android/build/zarata.apk "apk/zarata-$TAG.apk"
+          cp phone/build/galtzagorriak.apk "apk/galtzagorriak-$TAG.apk"
+          cd apk && sha256sum *.apk > SHA256SUMS-apk
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: gh release upload "$TAG" apk/* --clobber
