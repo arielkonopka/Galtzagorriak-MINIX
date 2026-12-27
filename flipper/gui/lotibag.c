@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
  * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * below them is what he carries, ten things at most: OK drinks the wine and
+ * above them is the map (lotimap.c), below them what he carries, ten things at most: OK drinks the wine and
  * the beer, Left leaves one thing behind.
  */
 #include <stdio.h>
@@ -147,8 +147,8 @@ int main(void)
 	pull(gold);
 	while (thing(things)) things++;
 	for (;;) {
-		count = things + carries();
-		if (sel >= count) sel = count ? count - 1 : 0;
+		count = 1 + things + carries();
+		if (sel >= count) sel = count - 1;
 		gui_clear();
 		gui_title(title);
 		gui_text(1, 8, date, 0);
@@ -163,10 +163,11 @@ int main(void)
 		}
 		if (sel < top) top = sel;
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
-		if (count == 0) gui_center(32, "Nothing yet. Ask a rat.", 0);
+		if (count == 1) gui_center(36, "Nothing else yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
-			at = top + i >= things ? row[top + i - things] : -1;
-			if (at == PEBBLES || at == DOLLARS)
+			at = top + i > things ? row[top + i - 1 - things] : -1;
+			if (top + i == 0) strcpy(line, "  Map of Warsaw");
+			else if (at == PEBBLES || at == DOLLARS)
 				sprintf(line, "  %-10s%4u", what[at], at == PEBBLES ?
 					(unsigned) L.s.pebbles : (unsigned) L.s.dollars);
 			else if (at == COMB) sprintf(line, "  %-14s   life %d/%d", what[at], L.s.hp, L.s.hpmax);
@@ -177,7 +178,7 @@ int main(void)
 				if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
 			}
 			else {
-				n = thing(top + i);
+				n = thing(top + i - 1);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
 				sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
 					n > CC_SKILLS ? "clothes" : "");
@@ -185,22 +186,22 @@ int main(void)
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		at = count && sel >= things ? row[sel - things] : -1;
-		gui_text(1, 58, count == 0 ? "Back" : at == CCI_WINE || at == CCI_BEER ?
+		at = sel > things ? row[sel - 1 - things] : -1;
+		gui_text(1, 58, sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back", 0);
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
 		if (k == KEY_BACK) loti_scene(CCS_WALK);
-		if (count == 0) continue;
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
 		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS) (void) CC_TAKE(&L.s, at);
 		if (k == KEY_LEFT && at == COMB) tell(what[COMB], SAY_COMB_HAIR);
 		if (k == KEY_OK) {
+			if (sel == 0) loti_scene(CCS_MAP);
 			if (at >= 0) use(at);
-			else toggle(thing(sel));
+			else toggle(thing(sel - 1));
 		}
 	}
 }

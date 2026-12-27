@@ -292,3 +292,8 @@ ROMEK_SOLO   Now comes the solo. It is|short, like the ukulele, and|very happy.
 ROMEK_AGAIN  "You liked it? Then it would|be a crime not to sing it one|more time!"
 ROMEK_JOY    You sing along to the end.|Now you have the Joy: all|magic costs half.
 JOY_HOLD     The Joy of Merry Romek. Magic|costs you half, and the odd|point is rounded up.
+
+# The map, shown with the way to the apple once a game.
+MAP_HOME     Before dawn.|Loti is at home|by the Vistula.
+MAP_APPLE    The gold calls|from under the|Zlote Tarasy.
+MAP_FORGE    The forge waits|for it in the|west. Run!

@@ -47,6 +47,7 @@
 #define CC_UNIQUE	59		/* the last of them */
 #define CC_BISON_OUT	60		/* not in the file: cc_poi once they are saved */
 #define CC_HAIRY	61		/* nor this: Zbyszek with the comb */
+#define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -106,7 +107,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -189,7 +190,8 @@ typedef struct {
 					 * k (0 to 4) is cut */
 	uint8_t trumpet;		/* the mole's: Loti has it */
 	uint8_t joy;			/* points of Joy, Merry Romek's gift: CC_COST */
-	uint8_t more[31];		/* 0: for what comes next.  New fields must take 0
+	uint8_t mapped;			/* the way to the apple was shown on the map */
+	uint8_t more[30];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;

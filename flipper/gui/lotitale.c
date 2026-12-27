@@ -69,6 +69,7 @@ int main(void)
 		if (L.s.tale < CCT_PARABLE + CC_PARABLES) parable(L.s.tale - CCT_PARABLE);
 		break;
 	}
-	loti_scene(CCS_WALK);
+	/* the prologue ends with the way he has to go, once a game */
+	loti_scene(L.s.tale == CCT_START ? CCS_MAP : CCS_WALK);
 	return 0;
 }

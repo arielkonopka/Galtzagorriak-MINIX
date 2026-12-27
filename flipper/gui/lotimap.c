@@ -1,0 +1,220 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * lotimap - Galtzagorriak: the map of Warsaw, 64 x 64 on the left (scene of
+ * loti.h).  Once a game it tells where Loti lives, where the apple is and
+ * where the forge; later the places he has been to are drawn in full over
+ * the dotted streets.
+ */
+#include <sys/types.h>
+#include <fcntl.h>
+#include <stdio.h>
+#include <string.h>
+#include <unistd.h>
+#include "loti.h"
+#include "says.h"
+
+#define SIZE	64
+#define SIDE	67			/* where the text begins */
+
+/* Signs of 5 x 5, a white border around them. */
+static const unsigned char house[5] = { 0x20, 0x70, 0xF8, 0x50, 0x70 };
+static const unsigned char apple[5] = { 0x10, 0x20, 0x70, 0x70, 0x20 };
+static const unsigned char anvil[5] = { 0xF8, 0x78, 0x20, 0x20, 0x70 };
+static const unsigned char here[5] = { 0x20, 0x70, 0xF8, 0x70, 0x20 };
+
+static CcPlace home, vault, forge;
+static int base;			/* the picture of the city */
+
+static int mx(const CcPlace *p) { return p->x / CC_MAP; }
+static int my(const CcPlace *p) { return p->y / CC_MAP; }
+
+static void city(void)
+{
+	unsigned char row[8];
+	int x, y;
+
+	gui_clear();
+	if (base >= 0 && lseek(base, (off_t) 9, SEEK_SET) == 9)
+		for (y = 0; y < SIZE && read(base, (char *) row, 8) == 8; y++)
+			for (x = 0; x < 8; x++) gui_bits8(8 * x, y, row + x, 1, 0);
+}
+
+static void sign(int x, int y, const unsigned char *b)
+{
+	int i, j;
+
+	gui_fill(x - 1, y - 1, x + 5, y + 5, 0);
+	for (j = 0; j < 5; j++)
+		for (i = 0; i < 5; i++) if (b[j] & 0x80 >> i) gui_pixel(x + i, y + j, 1);
+}
+
+static void mark(const CcPlace *p, const unsigned char *b)
+{
+	int x = mx(p) - 2, y = my(p) - 2;
+
+	/* whole, with its border, at the edges too */
+	if (x < 1) x = 1;
+	if (x > SIZE - 6) x = SIZE - 6;
+	if (y < 1) y = 1;
+	if (y > SIZE - 6) y = SIZE - 6;
+	sign(x, y, b);
+}
+
+/* Text beside the map, 15 letters to a line. */
+static int beside(int y, const char *t)
+{
+	char line[16];
+	int n;
+
+	while (*t) {
+		for (n = 0; *t && *t != '|'; t++) if (n < 15) line[n++] = *t;
+		line[n] = 0;
+		if (*t) t++;
+		gui_text(SIDE, y, line, 0);
+		y += 7;
+	}
+	return y;
+}
+
+/* A dotted line, a dot at a time; 1: OK or Back, the rest at once. */
+static int way(const CcPlace *a, const CcPlace *b, int fast)
+{
+	int dx = mx(b) - mx(a), dy = my(b) - my(a), n, i, x, y;
+
+	n = dx < 0 ? -dx : dx;
+	if (n < (dy < 0 ? -dy : dy)) n = dy < 0 ? -dy : dy;
+	for (i = 4; i < n - 3; i += 3) {
+		x = mx(a) + dx * i / n; y = my(a) + dy * i / n;
+		gui_fill(x - 1, y - 1, x + 2, y + 2, 0);
+		gui_fill(x, y, x + 1, y + 1, 1);
+		if (fast) continue;
+		gui_flush();
+		if (gui_input(&L.in, KEY_OK | KEY_BACK, 90) & (KEY_OK | KEY_BACK)) fast = 1;
+	}
+	return fast;
+}
+
+static int page(int say, const char *hint)
+{
+	char text[LOTI_TEXT];
+	int k;
+
+	gui_fill(SIZE, 0, GUI_W - 1, GUI_H - 1, 0);
+	loti_say(say, text);
+	beside(9, text);
+	gui_text(SIDE, 57, hint, 0);
+	gui_flush();
+	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+	return k == KEY_BACK;
+}
+
+/* From his bed to the apple, and with it to the forge.  Back skips it. */
+static void intro(void)
+{
+	city();
+	mark(&home, house);
+	if (page(SAY_MAP_HOME, "OK")) return;
+	gui_fill(SIZE, 0, GUI_W - 1, GUI_H - 1, 0);
+	way(&home, &vault, 0);
+	mark(&vault, apple);
+	if (page(SAY_MAP_APPLE, "OK")) return;
+	gui_fill(SIZE, 0, GUI_W - 1, GUI_H - 1, 0);
+	way(&vault, &forge, 0);
+	mark(&forge, anvil);
+	page(SAY_MAP_FORGE, "OK go");
+}
+
+static void line(const CcPlace *a, const CcPlace *b)
+{
+	int dx = mx(b) - mx(a), dy = my(b) - my(a), n, i, x, y;
+
+	n = dx < 0 ? -dx : dx;
+	if (n < (dy < 0 ? -dy : dy)) n = dy < 0 ? -dy : dy;
+	for (i = 0; i <= n; i++) {
+		x = mx(a) + (n ? dx * i / n : 0); y = my(a) + (n ? dy * i / n : 0);
+		if (x < SIZE && y < SIZE) gui_pixel(x, y, 1);
+	}
+}
+
+/* The places he has seen and the ways he took, in full; how many places. */
+static unsigned seen(void)
+{
+	uint16_t m[64];
+	CcPlace p, q;
+	unsigned at = 0, count = 0;
+	int n, i, d;
+
+	for (;;) {
+		if (lseek(L.graph, (off_t) (2L * at), SEEK_SET) < 0) break;
+		n = read(L.graph, (char *) m, sizeof m) / 2;
+		if (n <= 0) break;
+		for (i = 0; i < n && at < L.w.places; i++, at++) {
+			if (!(m[i] & CCG_SEEN) || !cc_place(L.world, &L.w, at, &p)) continue;
+			count++;
+			line(&p, &p);
+			for (d = CC_N; d <= CC_W; d++)
+				if (m[i] >> d & 1 && p.out[d] != CC_NONE &&
+				    cc_place(L.world, &L.w, p.out[d], &q)) line(&p, &q);
+		}
+		if (at >= L.w.places) break;
+	}
+	return count;
+}
+
+static void legend(int y, const unsigned char *b, const char *text)
+{
+	sign(SIDE + 1, y, b);
+	gui_text(SIDE + 9, y, text, 0);
+}
+
+int main(void)
+{
+	int first, on = 1, k;
+	char name[CC_NAME], text[24];
+	unsigned count;
+
+	loti_start(LF_GRAPH);
+	first = !L.s.mapped;
+	base = open(loti_data("map.pbm"), O_RDONLY);
+	cc_place(L.world, &L.w, L.w.home, &home);
+	cc_place(L.world, &L.w, L.w.vault, &vault);
+	cc_place(L.world, &L.w, L.w.forge, &forge);
+	if (first) {
+		intro();
+		L.s.mapped = 1;
+		if (L.s.steps == 0) loti_scene(CCS_WALK);
+	}
+	city();
+	count = seen();
+	if (!(cc_marks(L.graph, L.s.place) & CCG_SEEN)) count++;	/* here, now */
+	mark(&home, house);
+	if (!(L.s.quest & (CCQ_APPLE | CCQ_DONE))) mark(&vault, apple);
+	mark(&forge, anvil);
+	gui_vline(SIZE, 0, GUI_H - 1, 1);
+	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
+	/* 23 letters in two lines, parted at the last space that fits */
+	for (k = strlen(name) > 15 ? 15 : 0; k > 0 && name[k] != ' '; k--) ;
+	if (k > 0) name[k] = '|';
+	beside(1, name);
+	legend(17, here, "Loti");
+	legend(25, house, "home");
+	legend(33, apple, L.s.quest & CCQ_DONE ? "in the forge" :
+		L.s.quest & CCQ_APPLE ? "Loti has it" : "the apple");
+	legend(41, anvil, "the forge");
+	sprintf(text, "%u of %u", count, (unsigned) L.w.places);
+	gui_text(SIDE, 49, text, 0);
+	gui_text(SIDE, 57, "places   Back", 0);
+	for (;;) {				/* he blinks */
+		if (on) mark(&L.p, here);
+		else {
+			k = mx(&L.p); if (k > SIZE - 4) k = SIZE - 4; if (k < 3) k = 3;
+			on = my(&L.p); if (on > SIZE - 4) on = SIZE - 4; if (on < 3) on = 3;
+			gui_fill(k - 1, on - 1, k + 1, on + 1, 0);
+			gui_pixel(k, on, 1);
+			on = 0;
+		}
+		gui_flush();
+		k = gui_input(&L.in, KEY_OK | KEY_BACK, 500) & ~KEY_LONG;
+		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
+		on = !on;
+	}
+}

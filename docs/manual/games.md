@@ -489,6 +489,10 @@ costs 4 points of life and starts the crossing again; the door is the gap on the
 Prezydencki`), where one of the five mannequins is worth walking into. What she gives you is for the
 **fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
 
+**The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
+calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the
+street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full.
+
 The **title screen** comes first: `Continue` goes on where Loti was left, `New game` begins again after
 a question. The game keeps its files in `/home/flipper/.loti`; a new game puts the old ones away there
 as `*.old`, in place of any put away before. To return to that game, rename all of them back. It runs

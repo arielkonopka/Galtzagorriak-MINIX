@@ -1823,14 +1823,14 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Igui -MMD -MP -c $< -o $@
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
-# Galtzagorriak, the city game (src/lib/galtzcity): nine scenes, each a small
+# Galtzagorriak, the city game (src/lib/galtzcity): ten scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
 # own package (loti_1.4.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz
+	lotijanusz lotimap
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1841,6 +1841,7 @@ CHMEM_lotitale := 4096
 CHMEM_lotibar := 4096
 CHMEM_lotiroom := 4096
 CHMEM_lotijanusz := 4096
+CHMEM_lotimap := 4096
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h
 $(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt $(LOTI_DIR)/cocoa.txt tools/mkpieces.py
 	@mkdir -p $(dir $@)
@@ -1861,11 +1862,11 @@ OBJS_lotitale += $(LOTI_GEN)/discord.o
 OBJS_lotibar += $(LOTI_GEN)/barcore.o
 OBJS_lotiroom += $(LOTI_GEN)/roomcore.o
 # The files of the city, made on the PC.
-LOTI_DATA := world beings rats tiles sprites says cocoa pins registry apple.pbm title.pbm
+LOTI_DATA := world beings rats tiles sprites says cocoa pins registry apple.pbm title.pbm map.pbm
 $(LOTI_GEN)/world: $(LOTI_DIR)/warsaw.world
 	@mkdir -p $(dir $@)
 	cp $< $@
-$(LOTI_GEN)/apple.pbm: $(LOTI_DIR)/apple.pbm
+$(LOTI_GEN)/apple.pbm $(LOTI_GEN)/map.pbm: $(LOTI_GEN)/%.pbm: $(LOTI_DIR)/%.pbm
 	@mkdir -p $(dir $@)
 	cp $< $@
 $(LOTI_GEN)/title.pbm: tools/mktitle.py
