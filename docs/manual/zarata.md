@@ -224,8 +224,9 @@ nothing new in the Bluetooth side. Four are served, while one of Zarata's menus 
   drift of the clock. `S` and seconds sets the clock, after "The phone asks to set the Flipper's
   clock" (the seconds the asking took are added); `Z` and a status answers (0 set, 13 refused,
   1 not set). The app runs as nobody and cannot set the clock: it hands the allowed request to
-  `blezarata`, which is root's, as a record on their FIFO. That FIFO is writable by any local
-  user, so while Phone link is on a local program could set the clock the same way.
+  `blezarata`, which is root's, as a record on their FIFO. The FIFOs belong to the user who
+  started the bridge (the app's) with mode 0600, so other local users can neither write such a
+  record nor read what a phone sends.
 
 The files and the clock are served from the menus, from the live view and beside a running shell
 or reader's command; a shell or a command is started from a menu only. A phone that is also bonded as the Flipper's keyboard keeps the radio
