@@ -297,3 +297,121 @@ JOY_HOLD     The Joy of Merry Romek. Magic|costs you half, and the odd|point is 
 MAP_HOME     Before dawn.|Loti is at home|by the Vistula.
 MAP_APPLE    The gold calls|from under the|Zlote Tarasy.
 MAP_FORGE    The forge waits|for it in the|west. Run!
+
+# Swaps (trades.txt): the round of the papers, and where else they lead.
+FURMAN       "Docent Furmanek, of dust.|Dust, sir, is what remains of|every meeting."
+FURMAN_ASKS  "For stale bread or a beer I|part with a jar of truly|substantive dust."
+FURMAN_BREAD "Bread! A primary source."|Loti gets a jar of|substantive dust.
+FURMAN_BEER  "For research only." Loti|gets a jar of substantive|dust.
+CLERK        "Hochwonder, administration.|Without a form you are not|here."
+CLERK_ASKS   "No form, no matter. No|matter, no form. Next!"
+CLERK_NAIL   "And where do I nail it?" You|need one empty place among|your five skills.
+CLERK_KEY    Stamp! "Here is the key." It|has no teeth. "It was|budgeted without."
+CLERK_JAR    He weighs the dust for an|hour. "Substantive. Proceed."|You feel absurd.
+CLERK_NOISE  "Noise? Confiscated. File|this form if you object."
+GUIDE        "On the left, the left side!|The coach leaves an hour ago!"
+GUIDE_ASKS   "I lost the key to the coach.|Any key will do. It has no|lock."
+GUIDE_KEY    "The key! Take my megaphone.|It is cracked, but so is the|tour."
+GUIDE_PASS   "A group visa! The Canadians|will be so happy." One dollar|for you.
+GUIDE_BEER   "It is for the driver." The|driver tips two gold coins.
+CHAIRMAN     "Chairman Rysiek, of the club.|I am never here. You did not|see me."
+CHAIR_ASKS   "I need to be heard, or to be|allocated. Then we may talk|about a passport."
+CHAIR_HORN   "HELLO? I am not here! Super."|You get a passport with a|stamp of moss.
+CHAIR_FORM   "Allocated! To whom? To me."|You get a passport with a|stamp of moss.
+CHAIR_WINE   "To the club!" He signs an|empty form. You may fill in|the rest.
+MASDA        "I am Masda Gebbler, and this|street is badly seasoned!"
+MASDA_ASKS   "No soul in it! Bring me|something substantive, or at|least flowers."
+MASDA_JAR    "Now THAT is seasoning!" You|get a golden pierog, with|kutia and cheese.
+MASDA_SALAD  "A salad, at last." Plates|fly. One of them has bread on|it.
+CABINET      A cabinet for files stands in|the street. It hums.
+CABINET_SHUT It is locked. The keyhole is|perfectly smooth.
+CABINET_OPEN Click! Under F for Fur: a|coat. Under C for Canada: a|dollar.
+READING      The reading room. The silence|here is very old.
+READING_ASKS "Shh. We take papers, and we|take away noise."
+READING_FORM They file the form and lend|you a manual. You read it at|once.
+READING_SHH  "SHH!" The megaphone goes, and|a book on manners comes. It|helps.
+READING_PASS "This moss is overdue." In|its place you find a key|without teeth.
+MILKBAR      The milk bar "Under the|Spoon". The spoon is on a|chain.
+MILK_ASKS    "Vouchers, keys or your own|bread. Money we do not|understand."
+MILK_KEY     "The key to the toilet! Since|1987!" The queue pays you two|gold coins.
+MILK_FORM    "A voucher. Soup is off."|They fill a jar with what is|left of it.
+MILK_BREAD   They put soup under your|bread. All of your life is|back.
+MUSEUM       The Pinball Museum. It rings|and blinks behind the glass.
+MUSEUM_KEY   The key without teeth fits an|old coin box. Three gold|coins!
+MUSEUM_HORN  You shout TILT! Forty machines|answer. You feel absurd.
+MUSEUM_DUST  They dust the machines with|it. It suits them. One gold|coin.
+ANGEL        "Caretaker Angel. Sign the|attendance list. No: let|OTHERS sign it."
+ANGEL_WAITS  "Three signatures! The dust|man, the clerk, the guide or|the chairman."
+ANGEL_STAMP  "Three! I am moved." You get|the caretaker's stamp. It|opens and shuts.
+ANGEL_AFTER  "I see everything. You walked|on the grass on Tuesday."
+HOLD_JAR     Furmanek's dust. Shake it on a|thing, and that becomes a|form.
+DUST_WHICH   Which thing shall become a|form? Choose it, then OK.|Back: none.
+DUST_DONE    Puff! It is now a form for the|allocation of itself.
+DUST_NO      The dust slides off. Somebody|still needs this thing.
+HOLD_FORM    A form. Clerks, chairmen,|libraries and milk bars read|it differently.
+HOLD_KEY     A key without teeth. It must|open something that is not|locked.
+HOLD_MEGA    Cracked. On a roof it wakes|one of your skills for|nothing.
+HOLD_PASS    The stamp is moss, and it|grows. A roof would be the|place for it.
+ZEAL_GET     You wave the passport at the|sky. The sky lets you in:|Straw Zeal!
+ZEAL_HOLD    On a roof it takes you in|through a skylight. For 2|magic. It burns out.
+ZEAL_JUMP    Whoosh, through the skylight!|Two scenes from now it will|cost a skill.
+ZEAL_OUT     The straw has burnt out. One|of your skills goes back into|the bag.
+LIST_HOLD    The attendance list. Three|signatures, says the|caretaker.
+STAMP_HOLD   The caretaker's stamp. Use it|in a metro station.
+STAMP_ASKS   Closed to walkers! A service|corridor. < leave your Joy for|magic   > no
+STAMP_SHUT   Closed to walkers! Nobody will|bother you in this station.
+STAMP_JOY    You hang your Joy on a hook.|All your magic is back. Ask|Romek for more.
+PIEROG_EATEN Kutia! Cheese! Gold! Your|life is twice as long now,|for good.
+APPLE_LOOK   To the most beautiful, it|says. It does not say of|what.
+APPLE_MOSS   Apple and moss stamp look at|each other. You feel absurd.
+ABSURD_HOLD  The more of it, the more often|others lose the thread and|let you pass.
+FORMAL_HOLD  You fall softer, by the book.|From 3 on Joy is out of|order. Romek helps.
+ABSURD_PASS  It wants to stop you, forgets|why, and walks off.
+ECHO         "ON THE LEFT!" The megaphone|wakes a skill. It was not|needed.
+
+# The Pinball Museum in Kolejowa.
+PIN_RULES    Left and Right are the|flippers, Up nudges. Three|balls for a gold coin.
+PIN_BROKE    A game costs one gold coin.|The Bat Pit pays for work.
+PIN_ERIS     All five letters: E R I S !|The machine says: hail.
+
+# The round of the joyful: Kory in Piekna, Miron in Poznanska, Zofia over
+# Marszalkowska, Furmanek's stamp and the caretaker's ghost under Zlote Tarasy.
+KORY         "I am Kory. I sang here once.|The gate is still ringing."
+KORY_ASKS    "You are out of tune. Find|the one with a ukulele and|come back with Joy."
+KORY_HORN    "Give me that megaphone and I|teach you silence."|< yes   > no
+KORY_GIVES   "After the encore comes the|best part. Listen. Now carry|it over the roofs."
+KORY_AFTER   She is silent, and it is the|loudest silence in Piekna.
+MIRON        "Miron. I collect what|creaks. This gate creaks|beautifully."
+MIRON_ASKS   "You creak sadly. Two songs|of Romek's first, then we|talk rubbish."
+MIRON_GIVES  "A cap! Of orangeade! Hear|it: tsk." It clinks when a|skill leaves your five.
+MIRON_AFTER  "Tsk," says Miron to the cap.|The cap does not deny it.
+ZOFIA        "Zofia. I write down faces|that people make. Hold|yours, please."
+ZOFIA_ASKS   "Go to Piekna or Poznanska|and tell me what face they|make there."
+ZOFIA_GIVES  "So that is the face! Take my|mirror. The scratch shows|the opposite."
+ZOFIA_AFTER  "You again, but the other way|round." She writes it down.
+REVIEW       "For further consideration!"|Furmanek gives you the stamp.|He has two.
+AUDIT_ASKS   He eyes the orangeade cap.|Give it away for nothing?|< yes   > no
+AUDIT        He files the cap. "A mock|audit of your mirror. It may|vouch for an apple."
+GHOST        A caretaker you can see|through. "No draft without a|key. No key without papers."
+GHOST_ASKS   "Papers! A stamp, a mirror,|anything that reflects on|you."
+GHOST_BAIL   "Joy? In MY tunnel? A bail|for the draft." A skill goes|to your bag. Ask again.
+GHOST_KEY    "The key to the meters. Turn|it at a station and the|draft takes you."
+GHOST_AGAIN  "Still so joyful? Bail!" A|skill goes to your bag, a|spark to the forge.
+GHOST_AFTER  "The meters turn. So do we|all."
+CAP_CLINK    Clink! The next one in your|way will go and look what|that was.
+CAP_LURED    Clink! It goes to look what|that was.
+CAP_HOLD     Orangeade, 1974. It clinks|when a skill leaves your|five.
+MIRROR_TURN  Absurd is Formality and|Formality is Absurd, until|you leave this place.
+MIRROR_BACK  And everything is as it was,|only scratched.
+MIRROR_CORE  A core? It turns up its nose|at the golden apple and goes.
+CORE_LOOK    An old core, says the audit.|Until the next place.
+REVIEW_WHICH What goes under review?|Choose it.
+REVIEW_DONE  Stamp! It cannot be used now.|You wonder about it.
+REVIEW_FREE  Stamp! Considered. It can be|used again.
+REVIEW_NO    The stamp will not hold on|that.
+FROZEN       It is under review. Stamp it|once more, or stamp another|thing.
+METERS_HOLD  It hums. Turn it at a|station, in the metro tunnel|or above the stairs.
+METERS_TIRED The draft wants 2 points of|magic.
+CURIOUS_HOLD The more of it, the more|pebbles you notice.
+SPARKS_HOLD  For the forge. Each makes|room for one more point of|magic there.
+SPARKS       Your sparks jump into the|fire. There is room for more|magic in you now.

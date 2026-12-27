@@ -44,9 +44,26 @@
 					 * has his spade */
 #define CC_SPADE	58		/* where he forgot it */
 #define CC_ROMEK	59		/* he sings */
-#define CC_UNIQUE	59		/* the last of them */
-#define CC_BISON_OUT	60		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	61		/* nor this: Zbyszek with the comb */
+/* The guests and places of trades.txt: what Loti brings decides where it goes on. */
+#define CC_FURMAN	60		/* dust for bread */
+#define CC_CLERK	61
+#define CC_GUIDE	62
+#define CC_CHAIRMAN	63
+#define CC_ANGEL	64		/* the caretaker and his attendance list */
+#define CC_MASDA	65		/* a famous chef */
+#define CC_CABINET	66
+#define CC_READING	67
+#define CC_MILKBAR	68
+#define CC_MUSEUM	69		/* the Pinball Museum */
+/* The round of the joyful: from Romek's Joy over Kory or Miron, then Zofia or
+ * Furmanek, to what is left of a caretaker (CCO_). */
+#define CC_KORY		70		/* she sang */
+#define CC_MIRON	71		/* a poet of small rubbish */
+#define CC_ZOFIA	72		/* she writes down other people's faces */
+#define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
+#define CC_UNIQUE	73		/* the last of them */
+#define CC_BISON_OUT	74		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -104,10 +121,12 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
 #define CC_BAG		64
+#define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
+#define CC_SILENCE	25		/* Kory's: PE_FLY */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -139,7 +158,8 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
 	CCI_DANDELION, CCI_SPADE,
-	CCI_KINDS };	/* add at the end */
+	CCI_JAR, CCI_FORM, CCI_KEY, CCI_MEGAPHONE, CCI_PASSPORT,	/* trades.txt */
+	CCI_KINDS };	/* add at the end; pack has room for 16, so it is full */
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
 #define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
@@ -191,7 +211,21 @@ typedef struct {
 	uint8_t trumpet;		/* the mole's: Loti has it */
 	uint8_t joy;			/* points of Joy, Merry Romek's gift: CC_COST */
 	uint8_t mapped;			/* the way to the apple was shown on the map */
-	uint8_t more[30];		/* 0: for what comes next.  New fields must take 0
+	uint8_t list;			/* the caretaker's: CCL_, and bit k: signed by
+					 * guest k of trades.txt */
+	uint8_t absurd;			/* 0 to CC_SCALE: others let Loti pass */
+	uint8_t formal;			/* 0 to CC_SCALE: softer falls, and no Joy */
+	uint8_t gaze;			/* when the apple last saw the passport */
+	uint8_t straw;			/* CCZ_, and steps until it burns out */
+	uint8_t pierog;			/* 1: Loti has the golden one, 2: ate it */
+	uint8_t best[2];		/* at pinball, in tens, low byte first */
+	uint8_t round;			/* CCO_ */
+	uint8_t capped;			/* low byte of steps when the cap last clinked */
+	uint8_t stamped[2];		/* bit k: thing k has been under review */
+	uint8_t frozen;			/* the thing that is now, + 1 */
+	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
+	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
+	uint8_t more[15];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -202,6 +236,45 @@ typedef struct {
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
 int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
+
+#define CCL_HAS		0x80
+#define CCL_STAMP	0x40
+#define CCL_SIGNS(l)	(((l) & 1) + ((l) >> 1 & 1) + ((l) >> 2 & 1) + ((l) >> 3 & 1))
+#define CCL_ENOUGH	3
+#define CCZ_HAS		0x80		/* Straw Zeal: in through a skylight */
+#define CCZ_OUT		0x40		/* it has just burnt out: tell him */
+#define CCZ_STEPS	0x0F
+#define CC_SCALE	5
+#define CCO_CAP		0x01		/* a cap of orangeade: when a skill leaves the five,
+					 * it clinks */
+#define CCO_CLINK	0x02		/* and the next one in the way goes after the sound */
+#define CCO_MIRROR	0x04		/* a scratched one: swaps Absurd and Formality */
+#define CCO_TURNED	0x08		/* here and now, until he leaves the place */
+#define CCO_CORE	0x10		/* the place after that: the apple looks like a core */
+#define CCO_AUDIT	0x20		/* which takes a mock audit: Furmanek has a cap */
+#define CCO_REVIEW	0x40		/* the stamp "for further consideration" */
+#define CCO_METERS	0x80		/* the key to the meters: the draft in the tunnels */
+#define CC_STIFF	3		/* formal from here on: Joy is out of order */
+
+/* A skill in use goes back into the bag: the cap may clink, once in CC_STAY steps. */
+#define CC_CLINK(s)	((s)->round & CCO_CAP && !((s)->round & CCO_CLINK) && \
+	(uint8_t) ((s)->steps - (s)->capped) >= CC_STAY ? ((s)->round |= CCO_CLINK, 1) : 0)
+/* The scratched mirror, there and back: Absurd is Formality in this place. */
+void cc_mirror(CcState *s);
+/* Is the golden apple an old core in the eyes of others, at p? */
+#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && (p)->kind == CC_TUNNEL && \
+	((s)->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE)
+/* Furmanek's stamp on a thing Loti carries: it cannot be used until another is
+ * stamped, or it once more.  The first time makes him more curious.  0: he has none. */
+int cc_review(CcState *s, int thing);
+#define CC_FROZEN(s, i)	((s)->frozen == (i) + 1)
+/* Where the draft blows from p the way dir (0 to 3): the next station, or CC_NONE. */
+unsigned cc_draft(int fd, const CcWorld *w, const CcPlace *p, int dir);
+/* And there he goes, for CC_BLOW magic; 0: too little. */
+#define CC_BLOW		2
+int cc_blow(CcState *s, unsigned to);
+/* At the forge: a point of magic more for good for each new spark.  How many. */
+int cc_sparks(CcState *s);
 
 #define CC_CENTRE	0xFF		/* hx: in the middle, he was brought here */
 
@@ -267,12 +340,47 @@ int cc_beer(CcState *s);
 /* What n points of magic cost Loti: n through his points of Joy, rounded
  * up, so nothing is ever free.  Everything he pays for goes through this. */
 #define CC_JOY		2		/* for Romek's song, heard twice */
-#define CC_COST(s, n)	((s)->joy > 1 ? ((n) + (s)->joy - 1) / (s)->joy : (n))
+#define CC_COST(s, n)	((s)->joy > 1 && (s)->formal < CC_STIFF ? ((n) + (s)->joy - 1) / (s)->joy : (n))
 /* The magic trumpet makes a person throw a gold coin and go in peace, for
  * CC_TOOT magic.  1: it would play now; cc_trumpet plays it. */
 #define CC_TOOT		3
 #define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_COST(s, CC_TOOT))
 int cc_trumpet(CcState *s);
+
+/*---- swaps: the trades file (trades.txt, flipper/tools/mktrades.py) ------*/
+/* A guest's rows: his own first (take is CCI_NONE; say: hello, no: what he
+ * wants), then one for each thing he takes. */
+#define CCI_NONE	0xFF
+typedef struct {
+	uint8_t who, take, give;	/* CC_FURMAN.., CCI_, CCI_ or CCI_NONE */
+	uint8_t flags;			/* CCX_ */
+	uint8_t sort, many;		/* a reward besides: CCW_COINS.. */
+	uint8_t sign, spare;		/* who signs the list, or 0xFF */
+	uint16_t say, no;
+	uint8_t more[4];
+} CcTrade;
+#define CCX_SLOT	1		/* only with an empty place for a skill */
+#define CCX_FORMAL	2
+#define CCX_ONCE	4
+#define CCX_CLOTHES	8
+enum { CCW_NOTHING, CCW_COINS, CCW_DOLLARS, CCW_PEBBLES, CCW_ABSURD, CCW_LIFE,
+	CCW_SKILL, CCW_PIEROG };
+#define CC_TRADES	6		/* rows of one guest at most */
+int cc_trades(int fd, unsigned who, CcTrade *t);	/* how many rows; 0: none */
+/* The substantive dust makes a form of an everyday thing: 0 for the others. */
+int cc_dust(CcState *s, int thing);
+/* The golden pierog: twice the life, for good; 0: there is none to eat. */
+int cc_pierog(CcState *s);
+/* With the passport he looks at the apple: 1 and more absurd, once in CC_STAY steps. */
+int cc_gaze(CcState *s);
+/* On a roof: the passport becomes Straw Zeal, 0: no passport. */
+int cc_zeal(CcState *s);
+/* From roof p through a skylight, to the street under it.  Two steps later a
+ * skill in use goes back into the bag.  0: too little magic, or nowhere to land. */
+#define CC_JUMP		2
+int cc_jump(CcState *s, int fd, const CcWorld *w, const CcPlace *p);
+/* n points of a fall, less one for each point of Formality; never the last life. */
+#define CC_FALL(s, n)	((s)->formal >= (n) ? 0 : (n) - (s)->formal)
 
 /* A tune on comb and paper gives all of life back, once in CC_STAY steps.
  * CCC_PAPER: Loti has none; CCC_REST: his lips still tickle. */
@@ -294,6 +402,7 @@ void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.
  * CC_PASSED is added when a favour let it pass by without a fight. */
 #define CC_PASSED	0x100
+#define CC_LURED	0x200		/* besides: it went after a clink */
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks);
 
 /* What a turn is made of; gifts change it before it is played. */

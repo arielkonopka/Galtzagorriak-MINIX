@@ -64,6 +64,7 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
+	else if (p->poi >= CC_FURMAN) x = V_FURMAN + p->poi - CC_FURMAN;
 	else if (p->poi == CC_ROMEK) x = V_ROMEK;
 	else if (p->poi == CC_SPADE) x = V_SPADE;
 	else if (p->poi >= CC_MOLE) x = V_MOLE;

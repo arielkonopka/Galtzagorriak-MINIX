@@ -103,7 +103,7 @@ static void over(int end, int fled)
 		/* a cat with a temper stays: it may think better of Loti now */
 		if (!(b.flags & CCB_TEMPER)) cc_mark(L.graph, L.s.place, CCG_CLEAR);
 		strcpy(text, "It gives up and walks away.");
-		if (++L.s.wins % 5 == 0 && L.s.hpmax < 40) {
+		if (++L.s.wins % 5 == 0 && L.s.hpmax < (L.s.pierog == 2 ? 80 : 40)) {
 			L.s.hpmax++;
 			strcat(text, "|The fifth win: you are|tougher now.");
 		}
