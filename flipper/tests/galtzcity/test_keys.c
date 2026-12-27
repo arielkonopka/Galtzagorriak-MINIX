@@ -238,6 +238,10 @@ static void begins(void)
 		tap(i == 0 ? 100 : 400L * 60, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
 	}
+	/* an alert takes the release of a held arrow: Back still leaves the map */
+	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
+	event(100, KEY_LEFT, 1); event(400, 0, 0); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
 	state(&s, 799, 8, 2, CCS_WALK);
 	event(-9, KEY_RIGHT, 1); event(29, KEY_RIGHT, 0); tap(100, KEY_BACK);
 	r = play(&s); CHECK(r->end == QUITS && r->s.hx > 8);

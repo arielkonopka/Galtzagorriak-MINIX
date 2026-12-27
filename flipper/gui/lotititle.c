@@ -25,6 +25,8 @@ int main(void)
 	char name[CC_NAME], line[CC_NAME + 16];
 
 	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
+	k = GUI_COLS - 7 - sprintf(line, "%u", (unsigned) L.s.steps);
+	if (k < CC_NAME) name[k] = 0;		/* as much as fits on the line */
 	sprintf(line, "%s, step %u", name, (unsigned) L.s.steps);
 	for (;;) {
 		loti_paint(loti_data("title.pbm"));

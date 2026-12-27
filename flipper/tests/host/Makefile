@@ -124,36 +124,9 @@ run-subghzocode:
 run-ir:
 	$(MAKE) -C $(MROOT)/flipper/tests/infrared test
 
+# The question about a new Bluetooth host (#733): who is asked, light, keys.
 run-hostask:
 	$(MAKE) -C $(MROOT)/flipper/tests/hostask test
-# libdht (issue #358): the AM2301/DHT21/DHT22 frame decoder (make dhttest).
-run-dht:
-	$(MAKE) -C $(MROOT)/flipper/tests/dht test
-# libmodem (spec section P, ACP.1, ACP.2): data modems between two
-# Flippers; the lossy-channel, line-code, legal and fuzz tests (make modemtest).
-run-modem:
-	$(MAKE) -C $(MROOT)/flipper/tests/modem test
-# libhid (spec R11.3.2): layouts, all printable ASCII round trip in US and
-# DE, UTF-8, the report builders (make hidtest).
-run-hid:
-	$(MAKE) -C $(MROOT)/flipper/tests/hid test
-# libsubghz (Phase 9, issue #302): the Unleashed Sub-GHz protocols; every
-# RAW capture of the Unleashed unit tests, encoder round trips, a fuzz
-# (make subghztest).
-run-subghz:
-	$(MAKE) -C $(MROOT)/flipper/tests/subghz test
-# `subghz rx -o OUT` (issue #424 item 3, Seed capturer): the save_packet()
-# glue in flipper/cmds/subghz.c, against a real vectors/ capture.
-run-subghzsave:
-	$(MAKE) -C $(MROOT)/flipper/tests/subghzsave test
-# `subghz ocode` (issue #424 item 4, Nice O-Code): cmd_ocode()'s glue in
-# flipper/cmds/subghz.c, against vectors/nice_flor_s_raw.sub.
-run-subghzocode:
-	$(MAKE) -C $(MROOT)/flipper/tests/subghzocode test
-# libir (Phase 7, issue #389): the stock infrared codecs against the stock
-# .irtest vectors, .ir files round trip (make irtest).
-run-ir:
-	$(MAKE) -C $(MROOT)/flipper/tests/infrared test
 
 # mtpd (spec R10.4, T29a): tools/mtphost.py against the PC build on a
 # pipe, then a short libFuzzer run of the container parser (AC10.4.6;

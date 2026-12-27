@@ -218,6 +218,8 @@ int main(void)
 		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK, 0);
 		else k = gui_input(&L.in, KEY_OK | KEY_BACK, 500) & ~KEY_LONG;
 		blinks = k ? 0 : blinks + 1;
+		/* an alert may have taken the release of a held key */
+		if (k == 0) L.in.down = L.in.spoilt = 0;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
 		on = !on;
 	}
