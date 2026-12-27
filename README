@@ -5,8 +5,9 @@ Zero, named after the galtzagorriak, the small, helpful spirits of Basque
 mythology.  This tree is MINIX 2.0.0 ported to run bare-metal on the Flipper Zero
 (STM32WB55, ARM Cortex-M4, 64 MHz, 256 KB SRAM of which 192 KB (SRAM1) is
 the system's main RAM and about 20 KB of SRAM2 is usable, the rest of SRAM2
-being reserved for the radio core; no MMU), replacing the Flipper firmware.  The root file system lives on the microSD card.  A QEMU
-target (mps2-an386, also a Cortex-M4) runs the same system for testing.
+being reserved for the radio core; no MMU), replacing the Flipper firmware.
+The root file system lives on the microSD card.  A QEMU target (mps2-an386,
+also a Cortex-M4) runs the same system for testing.
 
 A machine's tribute to a machine: this project quietly honours AmigaOS.
 It was not the best system of its time, nor the worst, nor even the fastest,
@@ -32,64 +33,97 @@ WHAT WORKS (in QEMU and on a real Flipper Zero)
     cp/mv/rm, ed, grep, sed, sort, tar, df, mkfs, ...).
   - Console on the Flipper's USB port (appears as /dev/ttyACM0 on the PC)
     and on the serial pins 13 TX / 14 RX (115200 8N1); QEMU: the terminal.
-  - LCD boot messages, backlight, RGB LED, buttons.
+  - A launcher on the LCD with settings, a lock screen, notifications, alarms
+    and reminders, a file manager and a console.
+  - The Flipper's hardware: Sub-GHz (receive, and transmit in the bands of
+    your country), NFC, 125 kHz RFID, iButton, infrared, Bluetooth LE, GPIO,
+    vibration, speaker, and USB as a serial port, files (MTP) or a keyboard.
+  - An encrypted /home, a rescue partition, signed updates from one file.
+  - Games, among them Galtzagorriak: a gnome in the real streets of Warsaw.
+
+The manual, docs/manual/README.md, has a chapter for each of these.
+CHANGELOG.md says what is new and what has not been tested on a device yet.
 
 Packages: "pkg install file.tar", "pkg remove name", "pkg list", "pkg
-info name", "pkg files name".  Packages are made on the PC with
-flipper/tools/mkpkg.py (see flipper/minix.mk, target pkgs).  To install
-them from the PC: log in as root on the USB console, close the terminal,
-then run  flipper/tools/flsend file.tar ...  (it types "pkg get" and sends
-the files with a CRC check).
-
-Planned: LCD terminal with an on-screen keyboard, and
-the Flipper hardware (GPIO, LED/vibro/speaker, infrared, Sub-GHz radio,
-NFC/RFID, iButton, Bluetooth LE) with a menu interface like the stock
-firmware.  See flipper/PORTING.md for the milestones.
-
-
-BUILDING
-
-Needs arm-none-eabi-gcc, python3, and qemu-system-arm or dfu-util.
-
-  cd flipper
-  make minix disk          # QEMU: kernel image + disk image
-  make minix-run           # boot it in QEMU; log in as root (no password)
-
-  make BOARD=flipper minix disk
-                           # Flipper: build/flipper/minix/minix.bin (flash)
-                           #          build/flipper/minix/fs.img   (SD card)
-
-  make INIT=m2 minix minix-run
-                           # instead of the real init: self-test, exits QEMU
+info name", "pkg files name".  The official ones are on the card in /lib/pkg.
+To send one from the PC: log in as root on the USB console, close the
+terminal, then run  flipper/tools/flsend file.tar ...  (it types "pkg get"
+and sends the files with a CRC check).  Packages are made on the PC with
+flipper/tools/mkpkg.py (see flipper/minix.mk, target pkgs).
 
 
 INSTALLING ON THE FLIPPER
 
-The full guide (backup, first boot, updates, recovery, back to stock) is
-docs/manual/install.md.  In short:
+MINIX replaces the Flipper's firmware, and the microSD card is ERASED.  Copy
+your files off the card first, or take another card (4 GB or more).  You can go
+back to the stock firmware at any time (below).  The full guide, with backup,
+updates and recovery, is docs/manual/install.md.  In short, on Linux:
 
-1. SD card: write the card image to the WHOLE card (this erases it):
+1. Download card.img, minix-base.bin and SHA256SUMS of the newest release:
 
-     make BOARD=flipper minix card
-     sudo dd if=build/flipper/minix/card.img of=/dev/sdX bs=1M conv=fsync
+     https://github.com/arielkonopka/Galtzagorriak-MINIX/releases
 
-   It holds a partition table and the 32 MB root file system.  On the first
-   boot /etc/setup adds /usr (2 GB), a 64 MB swap area and /home (the rest,
-   up to 4 GB) and reboots once; this takes a minute or two.
+   and check them:  sha256sum -c --ignore-missing SHA256SUMS
+   The two must be from the same release.
 
-2. Flash: hold LEFT + BACK until the Flipper resets, release BACK and keep
-   LEFT held to enter DFU mode, then
+2. SD card: write the image to the WHOLE card.  Look for its name with lsblk,
+   and check it twice: dd overwrites whatever you name.
 
-     make BOARD=flipper minix-flash
+     sudo dd if=card.img of=/dev/sdX bs=1M conv=fsync
 
-   Every MINIX image enters DFU the same way.  If an image is broken, use
-   the hardware combination LEFT + BACK + OK, then release BACK and LEFT.
-   The stock firmware can always be restored with qFlipper's "Repair".
+   Put the card into the Flipper.
 
-3. Connect the Flipper by USB and open the serial port, e.g.
+3. Flash: connect the Flipper by USB, hold LEFT + BACK until it resets, release
+   BACK and keep LEFT held.  It is in DFU mode now.  Then
+
+     dfu-util -a 0 -s 0x08000000:leave -D minix-base.bin
+
+   "Error during download get_status" at the end is harmless when "File
+   downloaded successfully" stands above it.
+
+4. The first start takes a minute or two.  It makes the other partitions,
+   restarts once by itself, and shows on the Flipper's screen, ONCE, a random
+   password for root and then the passphrase of the key backup of /home.
+   Write both down: they are stored nowhere.
+
+5. The launcher appears: Up and Down choose, OK starts, Back leaves.  For a
+   shell, open the serial port on the PC and log in as root:
+
      screen /dev/ttyACM0
-   Log in as root (no password).  Your user needs access to the port
-   (group dialout).
+
+   Your user needs access to the port (group dialout).
+
+Updating: from 0.1.5 on, copy Galtzagorriak-X.Y.Z.update of a newer release
+onto the Flipper over USB and press OK when it asks.  0.1.4 and older cannot do
+that and need the steps above; install.md says how to keep /home.
+
+If an image does not start: LEFT + BACK, as in step 3, or the hardware
+combination LEFT + BACK + OK, then release BACK and LEFT and keep OK held.
+
+Back to the stock firmware: DFU mode as in step 3, then "Repair" in qFlipper.
+Format the card afterwards (Settings > Storage in the stock firmware).
+
+
+BUILDING
+
+Needs arm-none-eabi-gcc (releases are made with 13.2.1), python3 with Pillow,
+and qemu-system-arm or dfu-util.
+
+  cd flipper
+  make minix disk          # QEMU: kernel image + disk image
+  make minix-run           # boot it in QEMU
+
+  make BOARD=flipper minix card base-flash base pkgs
+                           # Flipper, in build/flipper/minix/:
+                           #   minix-base.bin  the firmware to flash
+                           #   card.img        the SD card
+                           #   pkgs/           the packages
+
+  make INIT=m2 minix minix-run
+                           # instead of the real init: self-test, exits QEMU
+
+Flash and card must be from the same build: the programs on the card use the
+shared libraries in flash.
 
 
 LAYOUT

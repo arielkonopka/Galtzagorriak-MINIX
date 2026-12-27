@@ -93,26 +93,32 @@
  * (2026-11-14, bytes used in brackets), about twice that, more for the
  * tasks whose drivers will grow.  An interrupt adds a 32-byte frame to
  * the interrupted task's stack; handlers run on the kernel stack.
+ *
+ * A mark misses an interrupt at the deepest point, so a size must hold the
+ * deepest path in the code + 36 (the frame, 4 to align it).  MEMORY: a read
+ * of /dev/random, 240 + 36 (256 was too small: a panic now and then).  SYS:
+ * a flash write that waits for CPU2, 480 + 36, or that prints its failure
+ * on USB, 608 + 36.
  */
 #undef	TTY_STACK
 #define	TTY_STACK	640			/* (352) */
 #undef	WINCH_STACK
 #define	WINCH_STACK	(1024 * ENABLE_WINI)	/* (640) SD card over SPI */
 #undef	SYN_ALRM_STACK
-#define	SYN_ALRM_STACK	256			/* (100) */
+#define	SYN_ALRM_STACK	192			/* (100) */
 #undef	IDLE_STACK
 #define	IDLE_STACK	128			/* (36) */
 #undef	MEM_STACK
-#define	MEM_STACK	256			/* (120) */
+#define	MEM_STACK	384			/* (252) */
 #undef	CLOCK_STACK
 #define	CLOCK_STACK	256			/* (108) */
 #undef	SYS_STACK
-#define	SYS_STACK	SMALL_STACK		/* (364) */
+#define	SYS_STACK	704			/* (480) */
 /* No printer or floppy hardware; the task numbers must still exist. */
 #undef	PRINTER_STACK
 #define	PRINTER_STACK	768	/* (176) flipdev: SPI, I2C calls */
 #undef	FLOP_STACK
-#define	FLOP_STACK	256			/* (84) nodev */
+#define	FLOP_STACK	128			/* (84) nodev */
 #define printer_task	flipdev_task	/* LCD, buttons, LED: arm/flipdev.c */
 _PROTOTYPE( void flipdev_task, (void) );
 #define floppy_task	nodev_task

@@ -52,7 +52,7 @@ pkg        14080
 m2test     15360
 # #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
 # #627: progress lines in stage(): 16384 -> 16640.
-gzupdate  19456
+gzupdate  19968
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own
@@ -133,4 +133,5 @@ gzupdate  19456
 # 2026-12-24 (#733): the question about a new Bluetooth host (blehid +2.1 KB, updask +0.6 KB): local gcc 13 total 912368; 910336 -> 913408.
 # 2026-12-27 (#733, review: the light, the buzz, two keys and SIGTERM in updask -b, whose private address in blehid): updask +1.4 KB, blehid +0.4 KB; local gcc 14 total 913760, CI about 0.4 KB more: 913408 -> 914432.
 # 2026-12-27: with Galtzagorriak 1.4.1 (each scene +40 B); CI is about 0.4 KB over the local 914420: 914432 -> 915456.
-total      915456
+# 2026-12-27: gzupdate 19456 -> 19968: it keeps what finish says of the packages for NOTES (+0.4 KB); local gcc 14 total 914996: 915456 -> 915968.
+total      915968

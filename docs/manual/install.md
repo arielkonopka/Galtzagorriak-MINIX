@@ -4,9 +4,10 @@ This chapter of the manual explains how to put Galtzagorriak MINIX on a Flipper 
 works **today** (main branch, version 0.1.x), how to update it, and how to go back to the stock
 firmware. Steps marked **(planned)** do not exist yet; they are listed so you know what is coming.
 
-Galtzagorriak MINIX **replaces** the Flipper firmware. It does not run next to it. The stock
-apps (Sub-GHz, NFC, RFID, iButton, Bluetooth, the mobile app link) are not available while MINIX
-is installed. You can always return to the stock firmware (section 8).
+Galtzagorriak MINIX **replaces** the Flipper firmware. It does not run next to it. MINIX has its own
+apps for Sub-GHz, NFC, RFID, iButton, infrared and Bluetooth; the stock firmware's apps (`.fap`
+files) and the official mobile app do not work with it. You can always return to the stock
+firmware (section 8).
 
 ## 1. What you need
 
@@ -569,7 +570,7 @@ update file to `/home/flipper` and run, as root,
 from the list when its package is installed; the next card rewrite tries the rest again. To forget
 them, delete the file.
 
-**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
+**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`; a package of the file that could not be installed: `X was not installed: use pkg install`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
 
 **A new app on an updated card.** An update does not fill `/lib/pkg`: it still holds the packages of
 the card image you wrote, and `pkg` refuses those when the libraries have changed. So the
@@ -687,23 +688,25 @@ What works on the Flipper (details in [Hardware devices](devices.md) and the oth
 - Screen, backlight with fade-out, RGB status LED, buttons, vibration, speaker.
 - The launcher desktop with settings, reminders and an alarm clock, timers and alerts ([Timers and alerts](timers.md)).
 - 125 kHz RFID: read, write T5577 cards and emulate, all 25 LF protocols (`rfid`).
-- iButton (Dallas): read, write RW1990 blanks and emulate (`ikey`). Cyfral and Metakom: in QEMU only for now (device part pending).
+- iButton: read, write and emulate, with the stock protocols (`ikey`).
+- NFC: read, write, edit and emulate cards ([NFC](nfc.md)).
 - Infrared send and receive with the stock protocols (`ir`).
-- Sub-GHz: receiving and tuning only so far (`/dev/subghz`, `/dev/subghzraw`).
+- Sub-GHz: receive, record and transmit, in the bands of your country only ([Sub-GHz](subghz.md)).
+- Bluetooth LE: the Flipper as a keyboard and mouse, a Bluetooth keyboard for the Flipper, tags,
+  a scanner, and a link to the Android companion ([Zarata](zarata.md)).
 - USB: the serial console, and the Flipper as a keyboard, mouse or media keys
   ([USB gadgets](usb-gadgets.md), Bad USB).
 - GPIO header (`gpio`), the hardware self test ([The self test](selftest.md)).
 - Power: deep sleep when idle (with no USB cable), real power-off with `halt` (hold **Back** or
   plug in USB to start again), battery readings in the *Power* app ([Power and battery](power.md)).
 
-Not yet:
+Not yet, or not sure:
 
-- Sub-GHz sending, NFC, Bluetooth, U2F and the other stock apps. They come in the later phases of
-  the spec (`docs/spec/galtzagorriak-spec.md`).
+- Many functions have not been tried on a real device: issue #109 on GitHub has the list, and
+  `CHANGELOG.md` says so for each.
 - A new time zone reaches programs started after the change; open shells keep the old one until
   the next login (section 6).
 - The on-screen keyboard exists only where a screen asks for text (for example the `/home` passphrase); for general typing use the USB console.
-- `/home` ends at 4 GB of the card (see section 6).
 - **(planned)** Connecting the official Flipper mobile app over Bluetooth (time sync, device
   info, files; spec R15.7). The Zarata phone link and the [Android companion app](android.md) are
   a different, working phone connection.

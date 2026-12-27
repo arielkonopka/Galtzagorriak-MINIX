@@ -6,6 +6,44 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+## 0.1.5 (2026-12-27): a city game, updates from a file, several Bluetooth programs at once
+
+**A patch release.** Many device checks (#109) are still open, so only the patch number goes up
+(spec J.1). It is for people who like to test: please report what breaks.
+
+**Install from scratch (DFU and a new card image).** 0.1.4 cannot install an `.update` file: trying
+it breaks its swap and Rescue table. The manual (`install.md`, *From 0.1.4 to 0.1.5*) has the steps
+and says how an encrypted `/home` is kept. From 0.1.5 on, a new release goes in with one signed file
+and an OK on the Flipper. The epoch goes from 4 to 51; the numbers between were test builds.
+
+What is new since 0.1.4, in short (the full list follows):
+- **Galtzagorriak, the city game:** Loti, a gnome on an international exchange, looks for a golden
+  apple in the real streets of Warsaw (map data (c) OpenStreetMap contributors), with metro, sewers,
+  roofs, three bridges, many guests and a pinball table. A package: `loti`.
+- **More games:** Xake (chess), Espaziontzia (repair a spaceship), Muinoa (howitzers), Biltegia
+  (crates), Meatzari (digging), Hegan (a cave flyer), and more pictures in Kaosa.
+- **Updates:** a file in `/home/flipper` asks on the screen, shows its progress, brings your app
+  packages along and goes back by itself when the new system does not start. A rewritten card gets
+  your settings and packages back from `/home`.
+- **Bluetooth:** several programs at once, a Bluetooth keyboard for the Flipper (`blekbd`), a log of
+  advertisements (`blelog`), and a new host is let in only by an OK on the screen.
+- **Zarata:** radio noise as a delay portrait, with a phone link to the Android companion
+  (`Android/`); what the phone may do is chosen on the Flipper.
+- **NFC, RFID, Sub-GHz:** edit a saved NFC card, be an NTAG (`nfc emulate`), every RFID protocol in
+  the app, 27 Sub-GHz protocols, a jam canary.
+- **Header pins:** thermometers (DS18B20, AM2301) and 25xx SPI flash chips.
+- **Screen and files:** clock skins, a lock screen with name days and holidays, a file manager in
+  Archive, folder pickers, a country that applies at once.
+- **Alarms:** more tunes, chords, vibration in rhythm, Jingle Bells at Christmas.
+- **Safety:** a random root password on a new card, bounded copies in `login` and `su`, private
+  FIFOs for the phone link, bugs fixed in old MINIX code.
+
+**Not tested on a real device:** the way from a card of 0.1.4 to 0.1.5 (only in QEMU), SPI
+flash chips (`/dev/spi`, `/dev/spiprog`), and the rows still open in #109.
+
+- (the user, 2026-12-27) **README: how to install a release.** It told to flash the bare system image and to log in without a password, and named the radios as plans. It has the steps with the files of a release now (card image, `minix-base.bin`, the password shown at the first start), the update file, the way back to the stock firmware, and what works today; the manual's list of what works is up to date, too.
+- (release preparation 2026-12-27) **A rare kernel panic is gone: "stack overrun by task -4".** A read of `/dev/random` (the first start, a new password or key) left the MEMORY task 16 bytes of its 256-byte stack, and an interrupt at that moment needs up to 36. It showed in the power-cut test, at a first start; 0.1.4 has it, too. Reading `/dev/random` without a pause brought it within a second in QEMU. The stack has 384 bytes now, and that of SYS 704 (a flash write needed up to 516 of its 512); the FLOPPY and SYN_AL tasks gave 192 of them. `powercut.py` shows the console when QEMU ends by itself.
+- (release preparation 2026-12-27) **What an update says of your packages reaches NOTES.** `gzupdate finish` sent "X needs installing again: not in this update" to the desktop before the desktop ran, so it was on the console only. It keeps the lines now, and `gzupdate commit` sends them when the launcher is up. A package of the update file that could not be installed is told there, too.
 - (the user's request 2026-12-27) **Galtzagorriak: a real bridge, and what Loti does in Warsaw.** Most Swietokrzyski was two roads side by side with a crossing at its landing. It is one line now: a street, stairs down to the boulevards, then three places over the river with railings and water, where Loti can only walk along. The second road became the boulevards (`Bulwary Wislane`), which lead north along the river; the bridge Slasko-Dabrowski looks like one, too, and Most Poniatowskiego is new, from the end of Aleje Jerozolimskie. At the end of each of the three stands border control, and a billboard behind it says "Welcome to Praga". Saved games go on. The prologue tells that Loti is on the international exchange of gnomes and works in the inter-gnome workshop of the Gnome International
 - (the user's request 2026-12-27) **Galtzagorriak: only cats and people come up to Loti.** Rats, cockroaches, the turtle, the cyborg, other animals and machines now stand somewhere in the place, out of the way, until Loti walks into them, and they are still there after a look into his things. Whoever gives something waits, too: the sirens, the Klobuk, Skarbnik, Twardowski, Giewont, Luce Brie, Bat Barbara, the saved bison, the caretaker, a bottle and a bag of bread. Merry Romek is the exception: he sings his whole song at the first meeting, and once more when Loti walks into him
 - (the user's request 2026-12-27) **Galtzagorriak shows the ways out.** In the sewers much of the edge looked open and was not. A small triangle now stands at each edge that leads to another place; it blinks for four seconds when Loti arrives or walks against something, then stays, so nothing keeps the processor awake
