@@ -40,6 +40,10 @@ jobs:
       - name: Build the Flipper images
         run: make BOARD=flipper -j"$(nproc)" minix card base-flash base pkgs
 
+      # else the build id of a release says "-dirty" (tools/gzbuild.py)
+      - name: The build leaves the source tree unchanged
+        run: git diff --exit-code --stat
+
       - name: Security tests on the PC (tests/host, docs/security)
         run: make -C tests/host
 
