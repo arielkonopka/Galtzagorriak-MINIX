@@ -80,7 +80,8 @@ void loti_scene(int scene)
 {
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
-		"/usr/bin/lotitale" };
+		"/usr/bin/lotitale", "/usr/bin/lotibar",
+		"/usr/bin/lotiroom", "/usr/bin/lotijanusz" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -133,9 +134,9 @@ void loti_lines(int y, const char *t)
 	}
 }
 
-void loti_popup(const char *title, const char *text)
+static void box(const char *title, const char *text)
 {
-	int n = 1, k, y;
+	int n = 1, y;
 	const char *c;
 
 	for (c = text; *c; c++) n += *c == '|';
@@ -149,7 +150,27 @@ void loti_popup(const char *title, const char *text)
 	} else y++;
 	loti_lines(y, text);
 	gui_flush();
+}
+
+void loti_popup(const char *title, const char *text)
+{
+	int k;
+
+	box(title, text);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+}
+
+int loti_ask(const char *text)
+{
+	int k;
+
+	box((char *) 0, text);
+	for (;;) {
+		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK, 0);
+		if (k == KEY_LEFT) return 1;
+		if (k == KEY_RIGHT) return 2;
+		if (k == KEY_BACK) return 0;
+	}
 }
 
 void loti_status(void)
@@ -169,6 +190,41 @@ void loti_status(void)
 	}
 }
 
+void loti_drunk(const char *what, int how, const unsigned char *say)
+{
+	char text[LOTI_TEXT];
+
+	if (how == CCD_DEAD) {
+		cc_home(&L.s, &L.w);
+		L.s.tale = CCT_VENOM;
+		loti_scene(CCS_TALE);
+	}
+	loti_say(say[how], text);
+	loti_popup(what, text);
+}
+
+/* Only the heads are read: no buffer for code. */
+int loti_fresh(int lo, int hi)
+{
+	Piece piece;
+	int n, k = 0, got = 0;
+
+	for (n = lo; n <= hi; n++)
+		if (!cc_owns(&L.s, n) && piece_head(L.f.reg, n, &piece) &&
+		    cc_roll(&L.s, ++k) == 1) got = n;
+	return got;
+}
+
+void loti_given(int n)
+{
+	Piece piece;
+	char text[64];
+
+	if (!piece_head(L.f.reg, n, &piece)) return;
+	sprintf(text, "%s|OK in the street opens|your things.", piece.h.name);
+	loti_popup("A gift", text);
+}
+
 static int pic(int fd, int n, unsigned char *b, int size)
 {
 	return lseek(fd, (off_t) ((long) n * size), SEEK_SET) >= 0 &&
@@ -184,6 +240,23 @@ void loti_tile(int n, int x, int y)
 	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
 	gui_bits8(x, y, half[0], 16, 0);
 	gui_bits8(x + 8, y, half[1], 16, 0);
+}
+
+int loti_picture(int n, unsigned char *b)
+{
+	return pic(L.sprites, n, b, 64);
+}
+
+void loti_figure(const unsigned char *b, int x, int y)
+{
+	int i, j, at, bit;
+
+	for (j = 0; j < 16; j++)
+		for (i = x < 0 ? -x : 0; i < 16; i++) {
+			at = 2 * j + (i >> 3);
+			bit = 0x80 >> (i & 7);
+			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
+		}
 }
 
 void loti_sprite(int n, int x, int y, int k, int flip)

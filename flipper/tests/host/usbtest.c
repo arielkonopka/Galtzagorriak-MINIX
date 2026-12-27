@@ -503,6 +503,100 @@ static void mtp_test(void)
 	event(usbd_evt_wkup, 0);
 }
 
+/* #593: what an mtpd that has not heard of the gone host yet still writes
+ * never reaches the next host's session. */
+static void bus_reset(void)
+{
+	int i;
+
+	for (i = 0; i < NEP; i++) {
+		ep[i].size = 0;
+		ep[i].out_len = -1;
+		ep[i].in_busy = ep[i].stalled = 0;
+	}
+	event(usbd_evt_reset, 0);
+}
+
+static void set_config(void)
+{
+	setup((const uint8_t *) "\x00\x09\x01\x00\x00\x00\x00\x00");
+	ep[0].in_busy = 0;
+}
+
+static void session(void)		/* a host that has said something */
+{
+	uint8_t b[80];
+
+	bus_reset();
+	set_config();
+	(void) line_read(b, sizeof b);
+	hal_line_open();
+	host_packet((const uint8_t *) "kaixo", 5);
+	CHECK(line_read(b, sizeof b) == 7, "a session: mtpd has read a packet");
+	pk_n = 0;
+}
+
+static void gone_test(void)
+{
+	uint8_t f[66], b[80];
+	int n;
+
+	memset(f, 0x5A, sizeof f);
+	f[0] = 64; f[1] = 0;
+
+	/* a reset: not configured until SET_CONFIGURATION */
+	session();
+	CHECK(hal_hid_state() & HAL_HID_CONFIGURED, "configured");
+	bus_reset();
+	CHECK(!(hal_hid_state() & HAL_HID_CONFIGURED), "a reset ends the configuration");
+
+	/* mtpd in the middle of an object when the host goes and comes back */
+	session();
+	CHECK(hal_line_write(f, 66) == 66 && pk_n == 1, "object data goes out");
+	CHECK(hal_line_write(f, 66) == 66 && hal_line_write(f, 66) < 66,
+	      "the writer waits");
+	bus_reset();
+	set_config();
+	pk_n = 0;
+	CHECK(hal_line_room(), "gone host: the waiting writer is woken");
+	CHECK(hal_line_write(f, 30) < 0, "gone host: the write fails");
+	CHECK(pk_n == 0, "gone host: no old bytes to the new host");
+	host_packet((const uint8_t *) "agur", 4);	/* the new host speaks */
+	n = line_read(b, 2);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 0, "then the hangup frame");
+	n = line_read(b, sizeof b);
+	CHECK(n == 6 && b[0] == 4 && !memcmp(b + 2, "agur", 4),
+	      "the new host's packet is kept");
+	f[0] = 12; f[1] = 0x40;
+	CHECK(hal_line_write(f, 14) == 14 && pk_n == 1 && pk[0].len == 12,
+	      "the new session answers");
+
+	/* the host clears a halt with a packet in flight: it is lost, and
+	 * the endpoint goes on */
+	session();
+	CHECK(hal_line_write(f, 14) == 14 && ep[4].in_busy, "a packet in flight");
+	setup((const uint8_t *) "\x02\x03\x00\x00\x84\x00\x00\x00");
+	ep[0].in_busy = 0;
+	setup((const uint8_t *) "\x02\x01\x00\x00\x84\x00\x00\x00");
+	ep[0].in_busy = 0;
+	pk_n = 0;
+	CHECK(hal_line_write(f, 14) == 14 && pk_n == 1, "MTP goes on after a halt");
+
+	/* suspend and resume without a reset, a packet unread and one in the
+	 * endpoint: the endpoint takes packets again */
+	session();
+	host_packet((const uint8_t *) "bat", 3);
+	host_packet((const uint8_t *) "bi", 2);
+	CHECK(ep[4].out_len == 2, "the second packet waits");
+	event(usbd_evt_susp, 0);
+	event(usbd_evt_wkup, 0);
+	CHECK(ep[4].out_len < 0, "a resumed bus: the endpoint is free again");
+	n = line_read(b, sizeof b);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 0, "only the hangup is left");
+	bus_reset();
+	set_config();
+}
+
 int main(int argc, char **argv)
 {
 	long steps = argc > 1 ? atol(argv[1]) : 2000000;
@@ -531,6 +625,7 @@ int main(int argc, char **argv)
 	halt_test();
 	files_off_test();
 	mtp_test();
+	gone_test();
 	if (fails) {
 		printf("%d failure(s) in the MTP test\n", fails);
 		return 1;

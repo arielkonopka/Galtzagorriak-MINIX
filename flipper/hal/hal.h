@@ -283,6 +283,13 @@ unsigned hal_gpio_edge_pins(void);
 int hal_gpio_edge_irq(void);
 int hal_gpio_edge(unsigned pin, int on);
 unsigned hal_gpio_edge_ack(void);
+/* SPI bits on the header (/dev/spi, <minix/spi.h>): pins 0 MOSI, 1 MISO,
+ * 2 CS, 3 SCK as set up with hal_gpio (the caller does CS).  n bytes, MSB
+ * first, out of tx (NULL: zeros) and into rx (NULL: dropped) at khz: for
+ * each bit SCK low, data, SCK high, sample, which is mode 0 and mode 3
+ * alike; SCK is left high.  Interrupts stay on: one only stretches a half
+ * period. */
+void hal_spi_xfer(const uint8_t *tx, uint8_t *rx, unsigned n, unsigned khz);
 /* R6.4: mV on each header pin left analog ("off") with an ADC input, -1
  * for the others, HAL_ADC_OVER above the reference; returns the reference
  * (VREF+, ~2500 mV) in mV, or -1 (no ADC). */
@@ -427,7 +434,8 @@ int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
  * MTP interface (hal/flipper/usb.c), which makes the frames itself.
  * hal_line_getc(): a received byte or -1; hal_line_rx_irq(): the receive
  * interrupt on/off (QEMU; also clears a pending one); hal_line_write():
- * as many of the n bytes as can go now (QEMU: all); hal_line_room(): a
+ * as many of the n bytes as can go now (QEMU: all), -1 when the host has
+ * gone and the hangup is still unread (Flipper); hal_line_room(): a
  * hal_line_write() takes bytes (the Flipper's packet buffer is free);
  * hal_line_open(): a new opener, forget a half written frame;
  * line_event() (the kernel's, interrupt level): bytes have arrived, or

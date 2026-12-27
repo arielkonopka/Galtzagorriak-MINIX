@@ -2,7 +2,8 @@
 """mkpieces - the registry of the game Galtzagorriak's logic (piece.h and
 pieces.txt in src/lib/galtzcity).
 
-  mkpieces.py says source-dir says.h says        the lines pieces can say
+  mkpieces.py says source-dir says.h says        the lines pieces can say, and
+                                                 cocoa beside them (cocoa.txt)
   mkpieces.py native source-dir native.c         every piece for host tests
   mkpieces.py pins source-dir world pins         what is pinned to the places
   mkpieces.py build CROSS source-dir gen-dir registry   compile them all
@@ -18,12 +19,22 @@ import struct
 import subprocess
 import sys
 import tempfile
+import textwrap
 
 MOST, HEAD, EVENTS, SAY = 4176, 32, "emtaux", 86
 # pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
 TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
 CATS = (0, 1, 5)
-SIRENS = {12: "Siren I", 13: "Siren II"}          # by the place's poi
+SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
+          16: "Skarbnik", 17: "Twardowski", 18: "Luce Brie",
+          19: "Bottle", 20: "Bat John",
+          21: "Bat Barbara", 22: "Mad knight", 23: "Dance", 24: "Fox",
+          25: "Anatol I", 26: "Anatol II", 27: "Anatol III", 28: "Stale bread",
+          29: "Bison", 30: "Hilary", 31: "Bat Mateusz", 32: "Cantore Valutor",
+          33: "Sebastian I", 34: "Sebastian II", 35: "Sebastian III",
+          36: "Tram stop", 37: "Broken tram", 38: "Bar Janusz",
+          39: "The last hipster", 40: "Paper clips", 41: "Copper wire",
+          42: "Bike lamp bulb"}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],
@@ -48,7 +59,7 @@ def registry(src):
 
 
 def says(src, header, out):
-    names, data, radio = [], b"\0" * SAY, 0
+    names, data, radio, advice = [], b"\0" * SAY, 0, 0
     for no, line in enumerate(open(os.path.join(src, "says.txt")), 1):
         if line.startswith("#") or not line.strip():
             continue
@@ -57,13 +68,25 @@ def says(src, header, out):
             sys.exit("says.txt:%d: too long" % no)
         names.append(name)
         radio += name.startswith("RADIO")
+        advice += name.startswith("ADVICE")
         data += struct.pack("%ds" % SAY, text.encode("ascii"))
+    cocoa = b""
+    for no, line in enumerate(open(os.path.join(src, "cocoa.txt")), 1):
+        if line.startswith("#"):
+            continue
+        rows = textwrap.wrap(line.strip(), 30)
+        if len(rows) > 3 or len("|".join(rows)) > 84:
+            sys.exit("cocoa.txt:%d: too long" % no)
+        cocoa += struct.pack("%ds" % SAY, "|".join(rows).encode("ascii"))
     with open(header, "w") as f:
         f.write("/* made by flipper/tools/mkpieces.py from says.txt */\n")
-        f.write("#define SAY_SIZE %d\n#define SAY_RADIOS %d\n" % (SAY, radio))
+        f.write("#define SAY_SIZE %d\n#define SAY_RADIOS %d\n"
+                "#define SAY_ADVICES %d\n#define SAY_COCOAS %d\n" %
+                (SAY, radio, advice, len(cocoa) // SAY))
         for i, n in enumerate(names, 1):
             f.write("#define SAY_%s %d\n" % (n, i))
     open(out, "wb").write(data)
+    open(os.path.join(os.path.dirname(out), "cocoa"), "wb").write(cocoa)
 
 
 def native(src, out):
@@ -93,6 +116,8 @@ def pins(src, world, out):
         siren = SIRENS.get(data[16 + 20 * i + 7])
         if siren:                # nothing else speaks there
             got = [number[siren]]
+            if siren[:5] != "Siren" and kind in CATS:   # the dice of later places stay the same
+                rnd.random()
         elif kind in CATS:
             k = rnd.random() * 100
             for p, c in TEMPERS:

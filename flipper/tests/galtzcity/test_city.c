@@ -6,8 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include "barcore.h"
 #include "discord.h"
 #include "piece.h"
+#include "roomcore.h"
 #include "says.h"
 #include "view.h"
 #include "rats.h"
@@ -103,7 +105,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
-	CHECK(sizeof(CcState) == 64);
+	CHECK(sizeof(CcState) == 128);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
 	cc_new(&s, &w, 42);
@@ -112,9 +114,9 @@ static void state(int wfd)
 		CHECK(cc_save(fd, &s));
 		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i);
 	}
-	CHECK(lseek(fd, 0, SEEK_END) == 128);
+	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (long) sizeof s);
 	/* power cut in the middle of the newest copy: the one before is used */
-	CHECK(lseek(fd, (s.turn & 1) * 64 + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
+	CHECK(lseek(fd, 2 * (CC_OLD + 4) + (s.turn & 1) * (long) sizeof s + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
 	CHECK(cc_load(fd, &t) && t.steps == 3);
 	/* gifts */
 	for (i = 1; i <= 7; i++) cc_give(&s, i);
@@ -135,6 +137,51 @@ static void state(int wfd)
 	CHECK(cc_mark(fd, 2000, CCG_SEEN) && cc_mark(fd, 2000, 1 << CC_E));
 	CHECK(cc_marks(fd, 2000) == (CCG_SEEN | 1 << CC_E) && cc_marks(fd, 1999) == 0);
 	close(fd);
+}
+
+/* The file of a game saved by package 1.0: every later version goes on with it. */
+static const uint8_t saved[] = {
+	0x47, 0x5A, 0x53, 0x31, 0x02, 0x00, 0x00, 0x00, 0xEA, 0x07, 0x00, 0x00, 0xCE, 0x08, 0x00, 0x00,
+	0x0A, 0x04, 0x50, 0x04, 0x11, 0x14, 0x05, 0x0C, 0x04, 0x00, 0x01, 0x00, 0x04, 0x0C, 0x00, 0x00,
+	0x00, 0x29, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00,
+	0x09, 0x00, 0xFF, 0x00, 0xE5, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x96, 0x94, 0x32, 0x06,
+	0x47, 0x5A, 0x53, 0x31, 0x01, 0x00, 0x00, 0x00, 0xEA, 0x07, 0x00, 0x00, 0xCD, 0x08, 0x00, 0x00,
+	0x0A, 0x04, 0x50, 0x04, 0x11, 0x14, 0x05, 0x0C, 0x04, 0x00, 0x01, 0x00, 0x04, 0x0C, 0x00, 0x00,
+	0x00, 0x29, 0x00, 0x00, 0x08, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x06, 0x00,
+	0x09, 0x00, 0xFF, 0x00, 0xE5, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0xE2, 0x35, 0xC9, 0xCA
+};
+
+static void wine(CcState *s, int n)
+{
+	while (CC_TAKE(s, CCI_WINE)) ;
+	while (n--) CHECK(CC_PUT(s, CCI_WINE));
+}
+
+static void old_save(void)
+{
+	CcState s;
+	int fd = open("test_old", O_RDWR | O_CREAT | O_TRUNC, 0600);
+
+	CHECK(fd >= 0 && write(fd, saved, sizeof saved) == (int) sizeof saved);
+	CHECK(sizeof saved == 2 * (CC_OLD + 4) && cc_load(fd, &s));
+	CHECK(s.place == 1034 && s.from == 1104 && s.steps == 2254 && s.hp == 17 && s.mp == 5);
+	CHECK(s.quest == CCQ_APPLE && s.guliks == 6 && s.wins == 9 && s.ward == 1);
+	CHECK(cc_owns(&s, 4) && cc_owns(&s, 12) && cc_owns(&s, 41));
+	CHECK(!s.packed && !s.pack[CCI_WINE] && !s.coins && !s.tipsy && !s.venom && !s.known);	/* what 1.0 did not know */
+	CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 2254);
+	{	/* the old copies stay, and one that 1.2 wrote later wins, wine and all */
+		static uint8_t was[sizeof saved];
+		uint32_t h = 2166136261UL;
+
+		CHECK(pread(fd, was, sizeof was, 0) == (int) sizeof was && !memcmp(was, saved, sizeof was));
+		s.turn += 9; s.bottles = 4; s.steps = 3000; s.magic = CC_MAGIC1;
+		for (unsigned i = 0; i < CC_OLD; i++) h = (h ^ ((uint8_t *) &s)[i]) * 16777619UL;
+		CHECK(pwrite(fd, &s, CC_OLD, 0) == CC_OLD && pwrite(fd, &h, 4, CC_OLD) == 4);
+		CHECK(cc_load(fd, &s) && s.steps == 3000 && s.packed == 4 && s.pack[CCI_WINE] == 4 && !s.bottles);
+		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
+	}
+	close(fd);
+	unlink("test_old");
 }
 
 static void fights(int wfd, int bfd)
@@ -178,7 +225,7 @@ static void fights(int wfd, int bfd)
 		}
 		printf("\n");
 	}
-	CHECK(n == 12);
+	CHECK(n == 13);
 	CHECK(cc_being(bfd, CC_RAT, &b) && strcmp(b.name, "rat") == 0);
 	CHECK(cc_being(bfd, CC_CYBORG, &b) && strcmp(b.name, "cyborg") == 0);
 	CHECK((seen & 0x3F) == 0x3F);	/* somebody lives in every kind */
@@ -213,8 +260,12 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 
 static void pieces(int wfd, int bfd, int real, int pins)
 {
+	uint8_t own[2];
 	enum { SLEEPY = 65, PROUD, PLAYFUL, HUNTER, TRAM = 81, VENT, CAMERA, VENDING,
-		GUST, RADIO, SIREN };
+		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
+		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
+		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -326,7 +377,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
-	CHECK(n == 3);
+	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
+		28 + 29 + 30 + 31);
+				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(s.venom == 1 && e.say == SAY_SIREN_BITES);
@@ -335,6 +388,317 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(SIREN), PE_ENTER, 0); CHECK(!s.venom && e.say == SAY_SIREN_AGAIN);
 	s.venom = 1; here(&f, &e, AT(SIREN + 1), PE_ENTER, 0);
 	CHECK(!s.venom && e.say == SAY_SIREN_HEALS);
+	/* the Klobuk: warmed for 3 magic, then it brings things in its own time */
+	cc_new(&s, &w, 9); s.mp = 2;
+	here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_COLD);
+	s.mp = 5; here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_WET);
+	here(&f, &e, AT(KLOBUK), PE_ENTER, 0); CHECK(s.mp == 2 && e.say == SAY_KLOBUK_BUSY);
+	for (i = 0; i < 11; i++) {
+		s.steps += 23; s.hp = 3; s.mp = 0;
+		e.what = 0;
+		here(&f, &e, AT(KLOBUK), PE_ENTER, 0);
+		CHECK(s.mp == s.mpmax && s.hp == 8 && !(e.what & PW_GIFT) == (i % 5 != 0));
+	}
+	/* the guests: advice in a circle, bread now and then, a mirror */
+	cc_new(&s, &w, 9);
+	for (i = 0; i < 300; i++) {
+		was = s;
+		here(&f, &e, AT(GIEWONT), PE_ENTER, 0);
+		CHECK(e.say == (i ? SAY_ADVICE + (i - 1) % SAY_ADVICES : SAY_GIEWONT));
+		CHECK(!memcmp(&was, &s, sizeof s));	/* only words */
+	}
+	s.hp = 3; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == s.hpmax);
+	s.hp = 3; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == 3 && e.say == SAY_SKARBNIK_DARK);
+	s.steps += 23; here(&f, &e, AT(SKARBNIK), PE_ENTER, 0); CHECK(s.hp == s.hpmax);
+	for (i = 1; i <= s.hpmax; i++) for (n = 0; n <= s.mpmax; n++) {
+		s.hp = (uint8_t) i; s.mp = (uint8_t) n;
+		here(&f, &e, AT(TWARDOWSKI), PE_ENTER, 0);
+		CHECK(s.hp >= 1 && s.hp <= s.hpmax && s.mp <= s.mpmax);
+		if (i == s.hpmax && n == 0) CHECK(s.hp == 1 && s.mp == s.mpmax);
+	}
+	/* Luce Brie: wine buys a favour and three lessons, five wins apart; no wine is a risk */
+	cc_new(&s, &w, 9);
+	for (i = n = 0; i < 40; i++, s.wins++) {
+		e.arg = 0; wine(&s, 2); s.known = 0;
+		here(&f, &e, AT(LUCE), PE_ENTER, 0);
+		CHECK(s.pack[CCI_WINE] == 1 && s.known == CCK_ALLY && !(e.what & PW_FIGHT));
+		if (e.what & PW_GIFT) { CHECK(i == 5 * n && e.arg == 10); n++; }
+	}
+	CHECK(n == 3 && e.say == SAY_LUCE_DRINKS);
+	wine(&s, 0); s.known = 0;
+	for (i = n = 0; i < 400; i++) {
+		here(&f, &e, AT(LUCE), PE_ENTER, 0);
+		if (e.what & PW_FIGHT) { CHECK(e.being == CC_LUCE); n++; }
+	}
+	CHECK(n > 150 && n < 250 && !s.known);
+	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie") && !cc_being(bfd, CC_LUCE + 1, &b));
+	for (i = 0; i < 1100; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_ENTER, 0);
+	CHECK(s.pack[CCI_WINE] == CC_PACK && s.packed == CC_PACK && e.say == SAY_PACK_FULL);
+	/* pebbles: some, not many, more in a park, never in the way of the ten things */
+	cc_new(&s, &w, 9);
+	for (n = 0; n < 2; n++) {
+		CcPlace q;
+		int got, last = s.pebbles;
+
+		memset(&q, 0, sizeof q); q.kind = n ? CC_PARK : CC_STREET;
+		for (i = 0; i < 4600; i++) {
+			s.mp = 3;
+			got = cc_pebble(&s, &q);
+			CHECK(got >= 0 && got <= CC_PEBBLES + 1 && s.mp == 3 + (got != 0));
+			CHECK((got == CC_PEBBLES + 1) == (got && s.pebbles % 5 == 0));
+		}
+		CHECK(n ? s.pebbles - last > 380 && s.pebbles - last < 540 : s.pebbles > 140 && s.pebbles < 260);
+		q.kind = CC_VAULT;
+		for (i = 0; i < 100; i++) CHECK(!cc_pebble(&s, &q));
+	}
+	CHECK(s.packed == 0 && SAY_PEBBLE6 == SAY_PEBBLE1 + CC_PEBBLES);
+	/* Bat John does nothing, whatever is done to him */
+	cc_new(&s, &w, 9);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_SCENE && e.arg == CCS_BAR);
+	was = s; was.known = CCK_JOHN | CCK_POKED | CCK_BARBARA;
+	for (i = 0; i < 6; i++) {
+		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
+		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
+		here(&f, &e, AT(GIEWONT), PE_THING, 0); CHECK(e.say == 0);
+		/* and he remembers Loti: his memory is on the card */
+		CHECK(pread(f.own, own, 2, (long) (AT(BATJOHN) * PINS + 2) * PIECE_OWN) == 2 && own[0] == 1 && own[1] == i + 1);
+	}
+	for (; i < 600; i++) {
+		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
+	}
+	/* his wife has heard of it */
+	while (CC_PUT(&s, CCI_BEER)) ;
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_PACK_FULL && s.packed == CC_PACK);
+	while (CC_TAKE(&s, CCI_BEER)) ;
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA_KNOWS && s.pack[CCI_WINE] == 1);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && s.pack[CCI_WINE] == 1);
+	was.steps = s.steps; was.packed = s.packed; memcpy(was.pack, s.pack, sizeof was.pack);
+		CHECK(!memcmp(&was, &s, sizeof s));
+	/* Loti drinks too: magic, magic, sleep */
+	/* the side quest: diploma, gum, fox, and nothing out of turn */
+	cc_new(&s, &w, 9);
+	for (i = 0; i < 2; i++) {
+		here(&f, &e, AT(KNIGHT), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_KNIGHT));
+		here(&f, &e, AT(DANCE), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_DANCE));
+		here(&f, &e, AT(FOX), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_FOX));
+	}
+	here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_DANCE_DOOR && !e.what);
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WAITS && !s.quest);
+	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
+	s.quest = CCQ_APPLE | CCQ_DIPLOMA;
+	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(e.say == SAY_KNIGHT_BOWS && !e.what);
+	here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
+	s.quest |= CCQ_GUM;
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WISDOM);
+	CHECK(s.quest == (CCQ_APPLE | CCQ_DIPLOMA | CCQ_FOX));
+	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_AFTER);
+	/* Mr Anatol is at one place at a time; five loaves, five parables */
+	cc_new(&s, &w, 9); s.fate = 0xF1; s.steps = 0;
+	for (i = n = 0; i < 3 * CC_STAY; i++, s.steps++)
+		for (k = 0; k < 3; k++) {
+			CcPlace p;
+
+			p.poi = (uint8_t) (CC_ANATOL + k);
+			here(&f, &e, AT(ANATOL + k), PE_THING, 0);
+			CHECK((e.say == SAY_ANATOL_ASKS) == (i / CC_STAY == k) && !e.what);
+			CHECK(cc_poi(&s, &p) == (i / CC_STAY == k ? p.poi : 0));
+			here(&f, &e, AT(ANATOL + k), PE_ENTER, 0);
+			CHECK(e.say == (i % CC_STAY == 0 && i / CC_STAY == k ? SAY_ANATOL : 0));
+		}
+	s.steps = 0;
+	for (i = n = 0; i < 2 * CC_PARABLES; i++) {
+		s.steps += 50 - s.steps % 50;
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(e.say == SAY_BREAD && s.pack[CCI_BREAD] == 1);
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(!e.say && s.packed == 1);
+		here(&f, &e, AT(ANATOL + (int) CC_ROUND(s.steps)), PE_THING, 0);
+		CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_TALE && !s.packed);
+		k = s.tale - CCT_PARABLE;
+		CHECK(k >= 0 && k < CC_PARABLES && (n >> k & 1) == i / CC_PARABLES);
+		n ^= 1 << k;
+		CHECK((s.fate & 0xF1) == 0xF1);		/* the sirens keep theirs */
+		here(&f, &e, AT(BREAD), PE_ENTER, 0); CHECK(!e.say && !s.packed);	/* not yet */
+	}
+	CHECK(SAY_PARABLE5C - SAY_PARABLE1A == 3 * CC_PARABLES - 1);
+	/* Mr Hilary takes every beer; for one of them, once the bison were seen, a winch */
+	cc_new(&s, &w, 9); s.known = CCK_ALLY; s.quest = CCQ_APPLE;
+	for (i = 0; i < 2; i++) CHECK(CC_PUT(&s, CCI_BEER));
+	here(&f, &e, AT(HILARY), PE_ENTER, 0); CHECK(e.say == SAY_HILARY);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.pack[CCI_BEER] == 1);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.known == CCK_ALLY);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRY && s.quest == CCQ_APPLE);
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(e.say == SAY_BISON);
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.known == (CCK_ALLY | CCK_BISON));
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_WAIT);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_ASKED && s.quest == CCQ_APPLE);
+	while (CC_PUT(&s, CCI_BEER)) ;	/* a full pack: the winch comes where the beer was */
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_WINCH && s.pack[CCI_WINCH] == 1 && s.packed == CC_PACK);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.pack[CCI_WINCH] == 1 && s.packed == CC_PACK - 1);
+	s.hp = 1; s.mp = 0;
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.hp == 1);
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_FREE && s.quest == (CCQ_APPLE | CCQ_BISON));
+	CHECK(s.hp == s.hpmax && s.mp == s.mpmax);
+	s.hp = 1; s.steps += 22;
+	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_NOD && s.hp == 1);
+	s.steps++;
+	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(e.say == SAY_BISON_REST && s.hp == s.hpmax);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && !s.pack[CCI_WINCH]);
+	{
+		CcPlace p;
+
+		p.poi = CC_BISON; CHECK(cc_poi(&s, &p) == CC_BISON_OUT);
+		s.quest = 0; CHECK(cc_poi(&s, &p) == CC_BISON);
+	}
+	/* the bat camera: nobody has it before Bat-Matti asks; then the valentine */
+	cc_new(&s, &w, 9);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.packed);
+	here(&f, &e, AT(MATTI), PE_ENTER, 0); CHECK(e.say == SAY_MATTI && s.known & CCK_CAMERA);
+	here(&f, &e, AT(MATTI), PE_ENTER, 0); CHECK(!e.say);
+	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_WAITS);
+	while (CC_PUT(&s, CCI_BEER)) ;
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_CAMERA]);
+	CHECK(CC_TAKE(&s, CCI_BEER));
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
+	CHECK(CC_TAKE(&s, CCI_CAMERA));		/* left somewhere: he has it again */
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA);
+	e.arg = 0; here(&f, &e, AT(VALUTOR), PE_THING, 0); CHECK(e.say == SAY_VALUTOR_RATE && !e.what);
+	here(&f, &e, AT(MATTI), PE_THING, 0);
+	CHECK(e.say == SAY_MATTI_PHOTO && s.known & CCK_VALENTINE && !s.pack[CCI_CAMERA] && s.packed == CC_PACK - 1);
+	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_AFTER);
+	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.pack[CCI_CAMERA]);
+	here(&f, &e, AT(VALUTOR), PE_ENTER, 0); CHECK(e.say == SAY_VALUTOR);
+	for (i = 1; i < 3; i++) {
+		s.known |= CCK_VALENTINE; e.arg = 0;
+		here(&f, &e, AT(VALUTOR), PE_THING, 0);
+		CHECK(e.what == PW_ASK && e.say == SAY_VALUTOR_ASKS && s.known & CCK_VALENTINE);
+		e.arg = (uint8_t) i;
+		here(&f, &e, AT(VALUTOR), PE_THING, 0);
+		CHECK(!e.what && !(s.known & CCK_VALENTINE) && s.pebbles == 2 && s.dollars == (i == 2 ? 3 : 0));
+	}
+	/* Sebastian: a beating every time, until he has a Canadian dollar; Loti lives */
+	e.arg = 0; s.dollars = 0; s.hp = 16; s.steps = 0;
+	for (i = 0; i < 8; i++) {
+		here(&f, &e, AT(SEBASTIAN), i ? PE_ENTER : PE_THING, 0);
+		CHECK(!e.what && e.say == SAY_SEBA_BROKE && s.hp == (i < 4 ? 8 >> i : 1));
+	}
+	s.dollars = 3; s.hp = 9;
+	here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(e.what == PW_ASK && e.say == SAY_SEBA_ASKS && s.dollars == 3);
+	e.arg = 2; here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && e.say == SAY_SEBA_NO && s.dollars == 3 && s.hp == 5);
+	e.arg = 1; here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && e.say == SAY_SEBA_PAID && s.dollars == 2 && s.hp == 5);
+	e.arg = 0; s.dollars = 0;
+	here(&f, &e, AT(SEBASTIAN), PE_ENTER, 0); CHECK(!e.what && !e.say);
+	here(&f, &e, AT(SEBASTIAN), PE_THING, 0); CHECK(!e.what && e.say == SAY_SEBA_CALM);
+	s.calm = 0;				/* he is in one of three places at a time */
+	for (s.steps = 0; s.steps < 200; s.steps++) {
+		CcPlace p;
+
+		for (i = n = 0; i < 3; i++) {
+			p.poi = (uint8_t) (CC_SEBASTIAN + i); s.hp = 9;
+			here(&f, &e, AT(SEBASTIAN + i), PE_ENTER, 0);
+			CHECK((cc_poi(&s, &p) == p.poi) == (e.say == SAY_SEBA_BROKE) && s.hp == (e.say ? 5 : 9));
+			n += e.say != 0;
+		}
+		CHECK(n == 1);
+	}
+	/* the tram takes one dollar, once, and gets as far as the next place */
+	for (i = 0; i < w.places; i++) if (pl[i].poi == CC_STOP)
+		CHECK(pl[i].out[CC_E] != CC_NONE && pl[pl[i].out[CC_E]].poi == CC_BROKEN);
+	cc_new(&s, &w, 9);
+	{
+		CcPlace p, q;
+
+		p.poi = CC_STOP; q.poi = CC_BROKEN;
+		CHECK(cc_poi(&s, &p) == CC_STOP && !cc_poi(&s, &q));
+		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(STOP), PE_ENTER, 0); CHECK(e.say == SAY_STOP);
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(e.say == SAY_STOP_BROKE && !e.what);
+		s.dollars = 2;
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(e.what == PW_ASK);
+		e.arg = 2; here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.what && s.dollars == 2 && !s.tram);
+		e.arg = 1; here(&f, &e, AT(STOP), PE_THING, 0);
+		CHECK(e.what == PW_RIDE && e.arg == CC_E && s.dollars == 1 && s.tram);
+		CHECK(!cc_poi(&s, &p) && cc_poi(&s, &q) == CC_BROKEN);
+		e.arg = 0;
+		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(e.say == SAY_BROKEN);
+		here(&f, &e, AT(BROKEN), PE_THING, 0); CHECK(e.say == SAY_BROKEN_KICK);
+		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.say && s.dollars == 1);
+	}
+	/* the last hipster: any order, no part twice, and he is gone for good */
+	{
+		CcState was = s;
+		CcPlace p;
+		int k;
+
+		cc_new(&s, &w, 9); p.poi = CC_HIPSTER; e.arg = 0;
+		here(&f, &e, AT(HIPSTER), PE_ENTER, 0); CHECK(e.say == SAY_HIPSTER);
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.say == SAY_HIP_LIST);
+		for (k = 2; k >= 0; k--) {
+			here(&f, &e, AT(PART) + k, PE_ENTER, 0); CHECK(e.say == SAY_PART_CLIPS + k && !s.packed);
+			here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == SAY_TAKE_CLIP + k && s.pack[CCI_CLIP + k] == 1);
+			here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == (k ? SAY_PART_NONE : SAY_TAKE_CLIP));
+			if (k == 0) { CHECK(CC_TAKE(&s, CCI_CLIP)); }	/* he leaves one */
+			here(&f, &e, AT(HIPSTER), PE_THING, 0);
+			CHECK(e.say == SAY_HIP_CLIPS && !s.packed && cc_poi(&s, &p) == CC_HIPSTER);
+		}
+		CHECK(CCH_HAS(s.hipster, 0) == 1);
+		here(&f, &e, AT(PART), PE_THING, 0); CHECK(e.say == SAY_TAKE_CLIP);
+		here(&f, &e, AT(PART), PE_THING, 0); CHECK(e.say == SAY_PART_NONE);
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.say == SAY_HIP_REACTOR && !s.packed);
+		/* the reactor: no dance, and the guards want what nobody can get */
+		CHECK(CC_DANCE(0) && CC_DANCE(91) && !CC_DANCE(92) && !CC_DANCE(114) && CC_DANCE(115));
+		s.steps = 92; s.quest = CCQ_DIPLOMA;
+		here(&f, &e, AT(DANCE), PE_ENTER, 0); CHECK(e.say == SAY_QUIET);
+		for (k = 0; k < 4; k++) {
+			here(&f, &e, AT(DANCE), PE_THING, 0);
+			CHECK(e.say == SAY_GUARD_ORDER + k % 3 && !e.what && !s.packed);
+		}
+		s.potato = 1;		/* a later version may give it */
+		here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_TAKE_REACTOR && s.pack[CCI_REACTOR] == 1);
+		here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(e.say == SAY_PART_NONE);
+		s.steps = 0; s.hp = 1; s.mp = 0;
+		here(&f, &e, AT(HIPSTER), PE_THING, 0);
+		CHECK(e.say == SAY_HIP_GONE && s.hp == s.hpmax && s.mp == s.mpmax && !s.packed && !cc_poi(&s, &p));
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(!e.say);
+		for (k = 0; k < 3; k++) { here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == SAY_PART_NONE); }
+		s = was;
+	}
+	/* the Bar Janusz: the last one, and then he is a regular */
+	here(&f, &e, AT(JANUSZ), PE_ENTER, 0); CHECK(e.say == SAY_JANUSZ);
+	here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(e.what == PW_ASK && !s.janusz);
+	e.arg = 2; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(!e.what && s.dollars == 1);
+	e.arg = 1; here(&f, &e, AT(JANUSZ), PE_THING, 0);
+	CHECK(e.what == PW_SCENE && e.arg == CCS_JANUSZ && !s.dollars && s.janusz);
+	e.arg = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(e.what == PW_SCENE && !e.say);
+	e.arg = 0; s.janusz = 0; here(&f, &e, AT(JANUSZ), PE_THING, 0); CHECK(!e.what && e.say == SAY_JANUSZ_BROKE);
+	CHECK(SAY_COCOAS == 100 && !cc_cocoa(&s));
+	i = s.mpmax; s.mp = 1; s.coins = 0;
+	CHECK(!cc_kebab(&s) && s.mpmax == i && !s.kebab);
+	s.coins = 2;
+	CHECK(cc_kebab(&s) == 2 && s.mpmax == i + 2 && s.mp == 3 && s.coins == 1);
+	CHECK(cc_kebab(&s) == 1 && s.mpmax == i + 2 && s.mp == 3 && !s.coins);
+	s.coins = 1; s.hp = 1; s.mp = 0; s.tipsy = CC_SIP;
+	CHECK(cc_cocoa(&s) && s.hp == s.hpmax && s.mp == s.mpmax && !s.tipsy && !s.coins);
+	e.arg = 0;
+	cc_new(&s, &w, 9); CHECK(CC_PUT(&s, CCI_BEER)); s.hp = 1;		/* or he drinks it himself */
+	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && cc_takeaway(&s) == CCD_NONE);
+	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
+	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
+	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);
+	CHECK(cc_beer(&s) == CCD_NONE);
+	cc_new(&s, &w, 9); wine(&s, 5); s.hp = 1; s.mp = 0; s.steps = 7; s.favour = CCF_UNSEEN; s.favour_left = 9;
+	CHECK(cc_drink(&s) == CCD_FINE && s.mp == s.mpmax && s.pack[CCI_WINE] == 4);
+	s.mp = 0;
+	CHECK(cc_drink(&s) == CCD_TIPSY && s.mp == s.mpmax && s.steps == 7 && s.favour);
+	CHECK(cc_drink(&s) == CCD_ASLEEP && s.mp == s.mpmax / 2 && s.steps == 7 + CC_NAP && s.hp == 5);
+	CHECK(!s.pack[CCI_WINE] && !s.tipsy && !s.favour && cc_drink(&s) == CCD_NONE);
+	wine(&s, 1); s.tipsy = CC_SIP; s.hp = s.hpmax;	/* one a while ago is no harm */
+	CHECK(cc_drink(&s) == CCD_TIPSY && s.hp == s.hpmax);
+	for (n = 0; n < 2; n++) {	/* venom goes on in his sleep */
+		cc_new(&s, &w, 9); wine(&s, 1); s.tipsy = 2 * CC_SIP; s.venom = 1; s.hp = 5; s.ward = (uint8_t) n;
+		CHECK(cc_drink(&s) == (n ? CCD_ASLEEP : CCD_DEAD) && s.hp == n);
+	}
 	/* venom kills without a rat's charm; with one it wears off */
 	for (n = 0; n < 2; n++) {
 		cc_new(&s, &w, 9); s.venom = 1;
@@ -564,7 +928,123 @@ static void views(int wfd)
 		}
 	}
 	CHECK(bad == 0);
-	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0);
+	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i == V_BISON_OUT);	/* not at first */
+}
+
+/* Somebody works at the bar: looks every wait ticks, and serves the thirsty
+ * guest who is nearest to a tap and has no mug on its way. */
+static int shift(uint32_t seed, int wait, Bar *b)
+{
+	int t, r, i, need, best, at, k;
+
+	bar_new(b, seed);
+	for (t = 0; t < 6000 && !bar_tick(b); t++) {
+		if (t % wait || b->pour) continue;
+		for (r = 0, best = -1, at = -1; r < BAR_ROWS; r++) {
+			for (i = need = 0, k = -1; i < BAR_SEATS; i++) if (b->g[r][i].is == BG_THIRSTY) {
+				need++;
+				if (b->g[r][i].x > k) k = b->g[r][i].x;
+			}
+			for (i = 0; i < BAR_MUGS; i++) need -= b->mug[r][i] != 0;
+			if (need > 0 && k > at) { at = k; best = r; }
+		}
+		if (best < 0) continue;
+		if (best == b->row) CHECK(bar_pour(b) && !bar_pour(b));
+		else bar_move(b, best > b->row ? 1 : -1);
+	}
+	CHECK(b->end && b->served <= b->came && b->came <= BAR_SHIFT);
+	return b->end;
+}
+
+static void beer(void)
+{
+	static const int wait[] = { 1, 5, 10, 16, 24 };
+	Bar b;
+	int i, k, n, pay, len;
+
+	for (k = 0; k < 5; k++) {
+		for (i = n = pay = 0; i < 500; i++) {
+			n += shift((uint32_t) i * 7919 + 1, wait[k], &b) == BAR_DONE;
+			pay += bar_pay(&b);
+			CHECK(b.end != BAR_DONE || (b.served == BAR_SHIFT && bar_pay(&b) == 5));
+		}
+		printf("bar: a look every %d ms: %d%% whole shifts, %d.%d coins\n",
+		       wait[k] * BAR_MS, n / 5, pay / 500, pay / 50 % 10);
+		if (k < 2) CHECK(n == 500);	/* it can always be done */
+	}
+	CHECK(n < 250);				/* and not asleep */
+	/* a mug for nobody breaks; doing nothing leaves them thirsty */
+	bar_new(&b, 5); CHECK(bar_pour(&b));
+	bar_move(&b, 1); CHECK(b.row == 1);	/* not while he pours */
+	for (i = 0; i < 9 && !bar_tick(&b); i++) ;
+	bar_new(&b, 5); b.next = 200; bar_pour(&b);
+	for (len = 0; !bar_tick(&b); len++) ;
+	CHECK(b.end == BAR_BROKEN && b.end_row == 1 && bar_pay(&b) == 0 && len < 60);
+	bar_new(&b, 5);
+	for (len = 0; !bar_tick(&b); len++) ;
+	CHECK(b.end == BAR_THIRST && len > 150);
+	bar_new(&b, 5); bar_move(&b, 1); CHECK(b.row == 2); bar_move(&b, 1); CHECK(b.row == 0);
+	bar_move(&b, -1); CHECK(b.row == 2);
+}
+
+/* Somebody crosses the hall.  how 0: straight to the door; 1: never onto a
+ * frame if there is another way.  Returns the blows, or -1: never got there. */
+static int cross(uint32_t seed, int how, int *turns)
+{
+	static const int dx[] = { 0, 1, 0, -1, 0 }, dy[] = { -1, 0, 1, 0, 0 };
+	Room r;
+	int t, k, x, y, v, best, most, res, hits = 0;
+
+	room_knight(&r, seed);
+	for (t = 1; t < 2000; t++) {
+		CHECK(r.kx < ROOM_W && r.ky < ROOM_H && r.x < ROOM_W && r.y < ROOM_H);
+		for (k = 0, best = 4, most = -1000; k < 5; k++) {
+			x = r.x + dx[k]; y = r.y + dy[k];
+			if (x == ROOM_W && y == r.door) { best = k; break; }
+			if (x < 0 || x >= ROOM_W || y < 0 || y >= ROOM_H) continue;
+			v = 2 * x - (x > 5 ? 3 * (y > r.door ? y - r.door : r.door - y) : 0);
+			if (how && (room_leaps(&r, x, y) || (x == r.kx && y == r.ky))) v -= 100;
+			if (v > most) { most = v; best = k; }
+		}
+		res = room_flee(&r, best == 4 ? ROOM_WAIT : best);
+		if (res == RM_OUT) { *turns += t; return hits; }
+		if (res == RM_HIT) { hits++; room_again(&r); }
+	}
+	return -1;
+}
+
+static void halls(void)
+{
+	Room r;
+	uint32_t walk = 1;
+	int how, i, k, n, hits, turns, whole, met, res;
+
+	for (how = 0; how < 2; how++) {
+		for (i = hits = turns = whole = 0; i < 1000; i++) {
+			n = cross((uint32_t) i * 7919 + 1, how, &turns);
+			CHECK(n >= 0 || !how);
+			hits += n < 0 ? 99 : n; whole += n == 0;
+		}
+		printf("knight: %s: %d%% unhurt, %d.%02d blows, %d turns\n", how ? "with care" : "straight on",
+		       whole / 10, hits / 1000, hits % 1000 / 10, turns / 1000);
+		CHECK(how ? whole > 750 : whole < 500);
+	}
+	/* the dance: from the door every mannequin can be reached, one is a woman */
+	for (i = 0; i < 300; i++) {
+		room_dance(&r, (uint32_t) i * 31 + 1);
+		for (k = 0; k < ROOM_WHO; k++) for (n = 0; n < k; n++)
+			CHECK(r.wx[k] != r.wx[n] || r.wy[k] != r.wy[n]);
+		for (n = met = 0; n < 4000 && met != 7; n++) {
+			walk = walk * 1103515245 + 12345;
+			k = (int) (walk >> 20 & 3);
+			res = room_walk(&r, k == CC_W && r.x == 0 ? ROOM_WAIT : k);
+			CHECK(res != RM_OUT);
+			met |= (res == RM_WOMAN) | (res == RM_DUMMY) << 1 | (res == RM_DANCER) << 2;
+			for (k = 0; k < ROOM_WHO; k++) CHECK(r.wx[k] != r.x || r.wy[k] != r.y);
+		}
+		CHECK(met == 7);
+	}
+	room_dance(&r, 3); CHECK(room_walk(&r, CC_W) == RM_OUT);
 }
 
 int main(int argc, char **argv)
@@ -576,7 +1056,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); world(w); views(w); state(w); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

@@ -14,3 +14,4 @@ usb:*:12:
 ir:*:13:root,nobody
 nfc:*:14:root,nobody
 ble:*:15:root
+spiprog:*:16:root

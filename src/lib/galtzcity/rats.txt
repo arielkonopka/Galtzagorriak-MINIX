@@ -43,6 +43,7 @@ rat Lore: Ziri Usoa Mendi
   [2] It grew where you sat.|I am not angry any more.
   [3 gift=13] Chew this slowly. It grows|back what was bitten.
   [sent] Ziri says you are gentle|with small things.
+  [2] A wet hen sits in the Saxon|Garden. Warm it. It pays.
   [again] Listen. It is growing.
 
 rat Usoa: Beltz Lore Tximi

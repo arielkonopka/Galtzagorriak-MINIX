@@ -202,6 +202,22 @@ a size means the count is still an estimate from the card's last mount), **RAM**
 largest hole, as `free`) and **FLASH** (installed programs and their space, the room left for
 `pkg flash`, the pages installs have erased, where CPU2's flash starts). Back leaves.
 
+## System: Console, Lights, Charging
+
+Three small apps in the **System** folder (the others there are Power, [Power and battery](power.md),
+and About, above).
+
+- **Console** shows the system console, the text of the USB terminal, live on the Flipper's screen
+  (31 columns, 10 lines). While it is open the console counts as that size, so full-screen programs
+  such as `mined` fit; the old size comes back when you leave. Without a computer you need a
+  [Bluetooth keyboard](radio.md) to type: on this page its keys go to the shell. **Back** leaves.
+- **Lights** tries the status LED and the screen's backlight. **Left** and **Right** choose the LED:
+  off, red, green, blue, white or gold. **Up** and **Down** make the backlight brighter or darker, in
+  steps of 32 out of 255. **Back** leaves: the LED goes off, the backlight stays as you set it.
+- **Charging** shows the charging picture: the battery on the Flipper's own screen fills to the
+  charge, its last column blinks while it charges, and the percentage is in the top left corner.
+  **Back** leaves. The colour of the LED while charging is set in Settings > Power, not here.
+
 ## The launcher's own settings
 
 ![The settings page](img/launcher-settings.png)

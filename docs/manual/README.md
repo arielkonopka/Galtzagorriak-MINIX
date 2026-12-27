@@ -17,7 +17,7 @@ that brings them.
 9. [Reminders and the alarm clock](remind-alarm.md): the `remind` and `alarm` apps, the desk clock.
 10. [The launcher](launcher.md): the app list, icons, the settings page, `/etc/apps`, window apps, the desktop (HOME, status line, modules, `guimod`).
 11. [Data modems](modem.md): files between two Flippers over RFID (Sub-GHz, NFC and BLE planned), `gmodem`.
-12. [USB gadgets](usb-gadgets.md): the Flipper as a USB keyboard, mouse and media keys (`/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, layouts); Bad USB and Teklatua planned.
+12. [USB gadgets](usb-gadgets.md): the Flipper as a USB keyboard, mouse and media keys (`/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, layouts), Bad USB and Teklatua, the on-screen remote.
 13. [Sub-GHz remotes](subghz.md): `subghz` (receive and decode the Unleashed protocols, send),
     the radio region, rolling codes and your own key file.
 14a. [Rescue and an encrypted /home](encrypted-home.md): the card's partitions, the key and its backup, the /home locked screen, `dckey`.

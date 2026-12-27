@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * five scenes (loti.h) and the one the launcher starts: it reads the state
+ * eight scenes (loti.h) and the one the launcher starts: it reads the state
  * and, when another scene was left open, becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
@@ -64,6 +64,15 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
+	/* a person in the way, and somebody who owes Loti a favour */
+	if (L.s.known & CCK_ALLY && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
+		draw(n);
+		loti_popup(who, "It is in your way.");
+		L.s.known &= (uint8_t) ~CCK_ALLY;
+		cc_mark(L.graph, L.s.place, CCG_CLEAR);
+		say(SAY_LUCE_HELPS, CC_LUCE);
+		return;
+	}
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.being = b.flags; e.event = PE_MEET;
 	piece_place(&L.f, &piece, &e, L.s.place);
@@ -79,6 +88,7 @@ static void look(void)
 	int below = 0;
 
 	loti_place();
+	L.p.poi = (uint8_t) cc_poi(&L.s, &L.p);
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
@@ -93,11 +103,41 @@ static void home(int tale)
 	loti_scene(CCS_TALE);
 }
 
+/* What a place gives: the next of three levels from lo on, or anything. */
+static int gift(int lo)
+{
+	int n;
+
+	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
+	return loti_fresh(1, CC_SKILLS);
+}
+
+/* The pieces of this place hear of e, and Loti answers when one asks. */
+static void happen(PieceEnv *e)
+{
+	piece_place(&L.f, &piece, e, L.s.place);
+	if (!(e->what & PW_ASK)) return;
+	loti_say(e->say, text);
+	e->arg = (uint8_t) loti_ask(text);
+	e->what = e->say = 0;
+	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
+}
+
+static void attack(int n)
+{
+	CcBeing b;
+
+	if (!cc_being(L.beings, (unsigned) n, &b)) return;
+	L.s.being = (uint8_t) n;
+	L.s.foe_hp = b.hp;
+	scene(CCS_FIGHT);
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
 	PieceEnv e;
-	int marks, falls = 0;
+	int marks, n, falls = 0;
 
 	for (;;) {
 		look();
@@ -111,8 +151,14 @@ static void arrive(int dir)
 			if (cc_venom(&L.s)) home(CCT_VENOM);
 			draw(-1);
 		}
-		piece_place(&L.f, &piece, &e, L.s.place);
+		happen(&e);
 		if (e.say) say(e.say, -1);
+		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
+		if (e.what & PW_GIFT && (n = gift(e.arg)) != 0) {
+			cc_give(&L.s, n);
+			loti_given(n);
+			draw(-1);
+		}
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
@@ -127,9 +173,33 @@ static void arrive(int dir)
 		L.s.tale = CCT_END;
 		scene(CCS_TALE);
 	}
+	if (e.say == 0 && (n = cc_pebble(&L.s, &L.p)) != 0) {
+		draw(-1);
+		loti_say(SAY_PEBBLE1 + n - 1, text);
+		loti_popup("A pebble!", text);
+	}
 	if (L.s.place != L.w.home && L.s.place != L.w.forge)
 		meet(cc_meet(&L.s, L.beings, &L.p, marks));
 	draw(-1);
+}
+
+/* Loti walks into the one who lives here (view_make puts them at 5, 0, and
+ * those who need more room at 6, 0 too). */
+static void poke(int dir)
+{
+	int x = hx + (dir == CC_E) - (dir == CC_W);
+	int y = hy + (dir == CC_S) - (dir == CC_N);
+	PieceEnv e;
+
+	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN ? 13 : 11)) return;
+	memset(&e, 0, sizeof e);
+	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
+	happen(&e);
+	look();				/* it may have changed */
+	if (e.say) say(e.say, -1);
+	if (e.what & PW_FIGHT) attack(e.being);
+	if (e.what & PW_SCENE) scene(e.arg);
+	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);
 }
 
 static void leave(int dir)
@@ -167,7 +237,9 @@ int main(void)
 		if (dir == CC_W) left = 1;
 		if (dir == CC_E) left = 0;
 		step ^= 1;
-		if (view_step(&L.p, view, &hx, &hy, dir) == 2) leave(dir);
-		else draw(-1);
+		k = view_step(&L.p, view, &hx, &hy, dir);
+		if (k == 2) { leave(dir); continue; }
+		if (k == 0) poke(dir);
+		draw(-1);
 	}
 }

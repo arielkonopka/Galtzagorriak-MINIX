@@ -147,7 +147,7 @@ PRIVATE int line_put()
 {
 /* Give the writer's bytes to the HAL, a chunk at a time, from where it
  * stopped.  The count when all are gone; SUSPEND when the HAL's buffer is
- * full (line_check goes on). */
+ * full (line_check goes on); EIO when the host has gone. */
   u8_t buf[LINE_CHUNK];
   phys_bytes user;
   int k, r;
@@ -159,6 +159,7 @@ PRIVATE int line_put()
 		return(EFAULT);
 	phys_copy(user, vir2phys(buf), (phys_bytes) k);
 	r = hal_line_write(buf, k);
+	if (r < 0) return(EIO);		/* the host has gone (#593) */
 	ln_wdone += r;
 	if (r < k) return(SUSPEND);
   }

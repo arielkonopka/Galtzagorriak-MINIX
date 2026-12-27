@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotitale - Galtzagorriak: what is told between the walks: the prologue,
- * by the Discordian week, the golden apple, the end (scene of loti.h).
+ * by the Discordian week, the golden apple, the end, Mr Anatol's parables
+ * (scene of loti.h).
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -9,6 +10,7 @@
 #include "discord.h"
 #include "loti.h"
 #include "says.h"
+#include "view.h"
 
 static void page(const char *title, int say, int sprite)
 {
@@ -36,6 +38,25 @@ static void apple(void)
 	while (!(loti_key(KEY_OK | KEY_BACK, 0) & (KEY_OK | KEY_BACK))) ;
 }
 
+/* Three pages of holy nonsense, read out over a horse. */
+static void parable(int n)
+{
+	static const char *const book[CC_PARABLES] = { "Of the Ladder, 5:1",
+		"Of the Umbrellas, 5:2", "Of the Odd Sock, 5:3", "Of the Queue, 5:4",
+		"Of the Stale Bread, 5:5" };
+	char text[LOTI_TEXT];
+	int i;
+
+	for (i = 0; i < 3; i++) {
+		gui_clear();
+		gui_title(book[n]);
+		loti_tile(V_ANATOL, 48, 15);
+		loti_tile(V_HORSE, 64, 15);
+		loti_say(SAY_PARABLE1A + 3 * n + i, text);
+		loti_popup((char *) 0, text);
+	}
+}
+
 int main(void)
 {
 	int i;
@@ -55,6 +76,9 @@ int main(void)
 	case CCT_DOWN:
 	case CCT_VENOM:
 		page("Solec", L.s.tale == CCT_DOWN ? SAY_DOWN : SAY_VENOM, SPRITE_BEINGS + CC_RAT);
+		break;
+	default:
+		if (L.s.tale < CCT_PARABLE + CC_PARABLES) parable(L.s.tale - CCT_PARABLE);
 		break;
 	}
 	loti_scene(CCS_WALK);
