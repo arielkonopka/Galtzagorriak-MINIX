@@ -211,7 +211,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case BOTTLE:			/* somebody leaves a new one after 100 steps */
 		n = own[0] | own[1] << 8;
-		if (own[2] && (uint16_t) (s->steps - n) < 100) return 0;
+		if (own[2] && (uint16_t) (s->steps - n) < 100) { e->say = SAY_BOTTLE_NONE; return 0; }
 		if (!CC_PUT(s, CCI_WINE)) { e->say = SAY_PACK_FULL; return 0; }
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
 		e->say = SAY_BOTTLE;
@@ -237,12 +237,15 @@ int PIECE_FN(PieceEnv *e)
 			own[3] = 'W';
 		}
 		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
-		if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_BAR; return 0; }
-		if (!(s->known & CCK_JOHN)) {
-			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
-		} else if (own[1] == 0) {
-			e->say = SAY_PACK_FULL;		/* she waits until there is room */
-			if (CC_PUT(s, CCI_WINE)) { own[1] = 1; e->say = SAY_BARBARA_KNOWS; }
+		if (e->event == PE_ENTER) {
+			if (!(s->known & CCK_JOHN) && own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
+		} else if (s->known & CCK_JOHN && own[1] == 0 && CC_PUT(s, CCI_WINE)) {
+			own[1] = 1;
+			e->say = SAY_BARBARA_KNOWS;
+		} else {			/* until there is room she waits with it */
+			if (s->known & CCK_JOHN && own[1] == 0) e->say = SAY_PACK_FULL;
+			e->what |= PW_SCENE;
+			e->arg = CCS_BAR;
 		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
@@ -296,7 +299,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case BREAD:			/* people hang it out; a new bag after 50 steps */
 		n = own[0] | own[1] << 8;
-		if (own[3] == 'B' && (uint16_t) (s->steps - n) < 50) return 0;
+		if (own[3] == 'B' && (uint16_t) (s->steps - n) < 50) { e->say = SAY_BREAD_NONE; return 0; }
 		if (!CC_PUT(s, CCI_BREAD)) { e->say = SAY_PACK_FULL; return 0; }
 		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'B';
 		e->say = SAY_BREAD;
@@ -314,10 +317,8 @@ int PIECE_FN(PieceEnv *e)
 			s->mp = s->mpmax;
 			e->say = SAY_BISON_FREE;
 		} else {
-			if ((uint16_t) (s->steps - n) < 23) {
-				if (e->event == PE_THING) e->say = SAY_BISON_NOD;
-				return 0;
-			}
+			if (e->event == PE_ENTER) return 0;
+			if ((uint16_t) (s->steps - n) < 23) { e->say = SAY_BISON_NOD; return 0; }
 			e->say = SAY_BISON_REST;
 		}
 		s->hp = s->hpmax;
@@ -510,18 +511,20 @@ int PIECE_FN(PieceEnv *e)
 			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPADE; }
 		} else e->say = CC_PUT(s, CCI_SPADE) ? SAY_TAKE_SPADE : SAY_PACK_FULL;
 		return 0;
-	case ROMEK:			/* he plays the ukulele, and then one more time */
-		/* own[1]: times Loti heard it to the end; twice is a joy */
-		if (own[3] != 'R') { own[0] = own[1] = 0; own[3] = 'R'; e->say = SAY_ROMEK; }
-		else if (e->event == PE_THING) {
-			own[0] = (uint8_t) ((own[0] + 1) % 5);
-			e->say = (uint16_t) (SAY_ROMEK + own[0]);
-			if (own[0] == 4) DOWN(s->formal, 1);
-			if (own[0] == 4 && !s->joy && ++own[1] >= 2) {
-				s->joy = CC_JOY;
-				own[1] = 0;	/* he may lose it: twice again */
-				e->say = SAY_ROMEK_JOY;
-			}
+	case ROMEK:			/* the one guest who does not wait to be asked: he sings
+					 * his song at once, and one more time for who comes to him */
+		/* own[0]: the last verse he sang, own[1]: times Loti heard it to
+		 * the end; twice is a joy */
+		if (own[3] != 'R') { own[1] = 0; own[3] = 'R'; own[0] = 4; }
+		else if (e->event != PE_THING) return 0;
+		own[0] = (uint8_t) ((own[0] + 1) % 5);
+		e->say = (uint16_t) (SAY_ROMEK + own[0]);
+		if (own[0] != 4) { e->what |= PW_MORE; return 0; }
+		DOWN(s->formal, 1);
+		if (!s->joy && ++own[1] >= 2) {
+			s->joy = CC_JOY;
+			own[1] = 0;		/* he may lose it: twice again */
+			e->say = SAY_ROMEK_JOY;
 		}
 		return 0;
 	case TRADER:			/* the rows of trades.txt; LEVEL 2: a place to go into */
@@ -578,7 +581,6 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case ANGEL:			/* a list for others to sign, and then his stamp */
 		if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
-		else if (e->event == PE_ENTER) return 0;
 		else if (s->list & CCL_STAMP) e->say = SAY_ANGEL_AFTER;
 		else if (CCL_SIGNS(s->list) < CCL_ENOUGH) e->say = SAY_ANGEL_WAITS;
 		else { s->list |= CCL_STAMP; e->say = SAY_ANGEL_STAMP; }

@@ -326,10 +326,18 @@ presses OK repairs 3000 generated ships).
 
 ## Galtzagorriak
 
-Loti, a small imp in a red cap, has overslept. Somewhere in the city lies a golden apple, and the
-forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
+Loti, a small imp in a red cap, is in Warsaw on the international exchange of gnomes and works in
+the forge, the inter-gnome workshop of the Gnome International. Today he has overslept. Somewhere in
+the city lies a golden apple, and the forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
 you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
 with sewers and roofs that no map shows.
+
+**Most Swietokrzyski** is one way from Zajecza to the river. Over the water Loti can only walk along the
+bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
+south to the siren or north along the river. **Most Slasko-Dabrowski** goes on from Aleja Solidarnosci, and **Most
+Poniatowskiego** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
+the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport; no
+passport opens it.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
@@ -342,7 +350,7 @@ It is a package of its own, about 255 KB on the card:
 
 | Button | Does |
 |---|---|
-| Arrows | walk; over the edge of the screen Loti comes to the next place |
+| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
 
@@ -373,23 +381,27 @@ a park, and is so glad that a point of magic comes back. They are a row in his t
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
 
+**Who comes, and who waits.** Only cats and people come up to Loti. Everybody else stays where he is: animals, machines,
+the friends below, and all who have something for him. Walk into one to talk, to take what he gives, or to start a
+fight; walk around him to be left alone. A being that waits on the screen is gone when Loti leaves the place.
+
 **Friends** are rats, cockroaches and, rarely, a turtle or a cyborg. Every rat has a name, knows
 other rats and remembers you. Every cockroach is Gulik and helps for some steps: `eye` on the
-bottom line means that the living do not see you, `zap` that machines keep away.
+bottom line means that the living do not see you, `zap` that machines let you pass.
 
 **The two sirens** of Warsaw are sisters. One stands by the river where Tamka ends, the other in the
-Old Town market. One is kind: for thirty turns nothing can end Loti (`safe 30` on the bottom line).
+Old Town market. Neither moves: walk into one, and she kisses Loti. One is kind: for thirty turns nothing can end Loti (`safe 30` on the bottom line).
 The other's kiss is **venom**: he loses a point of life every second step and gets none back by
 walking. Which is which changes from game to game. Before you go, meet a **rat**: it gives Loti a tooth
 on a string, and while he wears it venom hurts but does not kill, and wears off after thirty steps,
 together with the tooth. If you are already poisoned, find a **Gulik**, who cures it, or the kind sister.
 
 **The Klobuk** (Polish *Kłobuk*) comes from the tales of Warmia: a spirit that looks like a wet black
-hen and steals for whoever takes it in. It sits in the Saxon Garden (`Ogrod Saski`). Warm it with 3
-points of magic, then come back after 23 steps or more: it fills Loti's magic and gives 5 points of
+hen and steals for whoever takes it in. It sits in the Saxon Garden (`Ogrod Saski`). Walk into it to warm it with 3
+points of magic, then come back after 23 steps or more and walk into it again: it fills Loti's magic and gives 5 points of
 life, and the first time, and every fifth time after that, it brings a skill he does not have.
 
-**Guests from far away** each have one place of their own:
+**Guests from far away** each have one place of their own. Walk into them:
 
 | Who | Where | Does |
 |---|---|---|
@@ -397,10 +409,10 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 | Skarbnik, the ghost of the mines | in the metro tunnel by Swietokrzyska | shares his bread: full life, once in 23 steps |
 | Twardowski, the sorcerer from the Moon | on a roof by Stanislawa Moniuszki | his mirror swaps life and magic |
 | Luce Brie, a master from the other side of the disc | Plac Grzybowski | see below |
-| Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walk into him to poke him |
+| Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walking into him pokes him |
 | Bat Barbara, his wife | her bar, the Bat Pit in Tamka | see below; whoever met her John gets a bottle of amarena on his tab |
 
-**Luce Brie** wants *amarena*, a cheap cherry wine. Give him a bottle (he takes it by himself) and he teaches Loti to fight
+**Luce Brie** wants *amarena*, a cheap cherry wine. Walk into him with a bottle and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
 passer-by out of the way. Without it he may attack. Five places in the city have a **bottle**, for
 example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps.
@@ -409,7 +421,7 @@ He can also drink it himself: it is in a row below his skills and clothes. A bot
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
-**The Bat Pit.** Walk into Bat Barbara to go in. A **beer** costs one gold coin and fills Loti's
+**The Bat Pit.** Walk into Bat Barbara to go in (once Loti has met her John and has room for it, she first gives him a bottle). A **beer** costs one gold coin and fills Loti's
 **life**; it counts with amarena, so the third drink in a row is sleep. Gold coins come from **work**:
 there are three bars with a tap at the end of each, and guests walk along them towards the taps.
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.
@@ -427,7 +439,7 @@ of five parables; none comes twice before all five are told.
 takes a **winch** to get them out, and **Mr Hilary** under the `Barbakan` has one. He always asks for a
 beer and takes every beer he is given, with or without a reason: walk into him with a beer to go
 *after* you have seen the bison, and he remembers the winch. Then walk into the pit. The saved bison
-give Loti a rest: all his life back, once in 23 steps.
+let Loti lean on them: walk into them for all his life back, once in 23 steps.
 
 **The bat family photo.** Bat Mateusz, **Bat-Matti** to his friends, stands in `Foksal` and wants to
 take a picture of the bat family, for which he needs the **bat camera**. Bat John has it, but Loti can
@@ -485,8 +497,8 @@ trumpet for 3 points of magic: the passer-by throws a gold coin and goes in peac
 be. With less magic than that nobody asks.
 
 **Merry Romek** stands in `Nowowiejska`, at the corner with Marszalkowska, plays the
-ukulele and sings about his little house with power and gas. Walk into him and he sings
-on, and then one more time. Hear the whole song twice and Loti has the **Joy**: everything he does with
+ukulele and sings about his little house with power and gas. He is the one guest who does not wait: the first time he
+sings his whole song at once. Walk into him and he sings it one more time. Hear the whole song twice and Loti has the **Joy**: everything he does with
 magic costs half, rounded up (3 becomes 2). It shows among Loti's things.
 
 **Swaps.** Nine guests and places take things from Loti and give others back, and the same thing leads
@@ -515,7 +527,7 @@ so no swap spoils the game. These work in his bag:
 - **Megaphone:** cracked. When Loti climbs onto a roof with it, it wastes the magic of one skill.
 - **Golden pierog**, with kutia and cheese, from Masda Gebbler: it doubles Loti's life for good, once in a game.
 
-**Caretaker Angel** in `Marszalkowska` hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
+Walk into **Caretaker Angel** in `Marszalkowska` and he hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
 chairman sign it when they swap something; with three signatures it is worth the **caretaker's stamp**.
 Used in a metro station, the stamp keeps walkers out of it and opens a service corridor, where Loti may leave
 his Joy for all of his magic (Romek has more).
@@ -543,7 +555,7 @@ his Joy for all of his magic (Romek has more).
 The ghost does not like Joy: he takes a bail first, one skill in use back into the bag, and gives the key when asked
 again. Each bail is a **spark**, and at the forge a spark makes room for one more point of magic, five in a game. Furmanek
 also takes the orangeade cap, for nothing. It puts the mirror under a mock audit: in the place after the one where it
-was turned, if that is a tunnel, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
+was turned, if that is a tunnel or a station, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
 
 The other two scales go from 0 to 5 as well. **Absurd** makes others forget why they stopped Loti, one time in ten for each point. It comes from
 odd swaps, and from a look at the golden apple with the passport in the bag. **Formality** makes falls softer by a point

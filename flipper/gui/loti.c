@@ -152,19 +152,31 @@ void loti_quit(void)
 	exit(0);
 }
 
-int loti_key(int clicks, int rep)
+int loti_rest(int clicks, int rep, int ms)
 {
+	struct tms t;
+	long end;
 	int k;
 
 	if (fresh) loti_settle();
 	L.in.rep = (unsigned char) rep;
 	L.in.rep_ms = 90;
-	/* 0: an alert came or went; it may have hidden the last frame, and it
-	 * took the release of a key that was held */
-	while ((k = gui_input(&L.in, clicks, -1) & ~KEY_LONG) == 0) {
+	end = (long) times(&t) + ((long) ms * CLK_TCK + 999) / 1000;
+	k = gui_input(&L.in, clicks, ms) & ~KEY_LONG;
+	/* 0 before its time: an alert came or went; it may have hidden the last
+	 * frame, and it took the release of a key that was held */
+	if (k == 0 && (ms < 0 || (long) times(&t) < end)) {
 		L.in.down = L.in.spoilt = 0;
 		gui_flush();
 	}
+	return k;
+}
+
+int loti_key(int clicks, int rep)
+{
+	int k;
+
+	while ((k = loti_rest(clicks, rep, -1)) == 0) ;
 	return k;
 }
 
@@ -302,12 +314,17 @@ static int pic(int fd, int n, unsigned char *b, int size)
 	       read(fd, (char *) b, size) == size;
 }
 
+int loti_bits(int n, unsigned char *b)
+{
+	return pic(L.tiles, n, b, 32);
+}
+
 void loti_tile(int n, int x, int y)
 {
 	unsigned char b[32], half[2][16];
 	int i;
 
-	if (!pic(L.tiles, n, b, 32)) return;
+	if (!loti_bits(n, b)) return;
 	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
 	gui_bits8(x, y, half[0], 16, 0);
 	gui_bits8(x + 8, y, half[1], 16, 0);

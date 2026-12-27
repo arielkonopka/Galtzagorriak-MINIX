@@ -11,6 +11,7 @@
 #include "gui.h"
 #include "loti.h"
 #include "piece.h"
+#include "view.h"
 
 static int total, fails;
 #define CHECK(c) do { total++; if (!(c)) { fails++; \
@@ -252,6 +253,216 @@ static void begins(void)
 	r = play(&s); CHECK(r->end == QUITS && r->s.place == 799 && r->s.hx < 8);
 }
 
+/*---- the ways out of a place ---------------------------------------------*/
+static int dark(const Run *r, int x, int y) { return r->lcd[y / 8 * GUI_W + x] >> (y % 8) & 1; }
+
+/* The ground at x, y of the picture, from the tiles. */
+static int ground(View v, int x, int y)
+{
+	unsigned char b[32];
+	int fd = open("tiles", O_RDONLY);
+
+	CHECK(fd >= 0 && lseek(fd, 32L * v[(y - 7) / 16][x / 16], SEEK_SET) >= 0 && read(fd, b, 32) == 32);
+	close(fd);
+	return b[(y - 7) % 16 * 2 + x / 8 % 2] >> (7 - x % 8) & 1;
+}
+
+/* At the edge d of the screen: 1 a triangle of the other colour than most of the
+ * ground, with a rim; 0 the ground; else -1. */
+static int marked(const Run *r, View v, int d)
+{
+	int j, w, x, y, n = 0, on = 0, same = 0, most = 0, pass;
+
+	for (pass = 0; pass < 2; pass++) for (j = 0; j < 6; j++)
+		for (w = -j; w <= j; w++) {
+			x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
+			y = d == CC_N ? 7 + j : d == CC_S ? 54 - j : 31 + w;
+			if (pass == 0) { most += ground(v, x, y) ? 1 : -1; continue; }
+			n++;
+			same += dark(r, x, y) == ground(v, x, y);
+			on += dark(r, x, y) == ((j == 0 || j == 5 || w == j || w == -j) == (most > 0));
+		}
+	return on == n ? 1 : same == n ? 0 : -1;
+}
+
+static void ways_out(void)
+{
+	CcPlace p, q;
+	CcState s;
+	Run plain;
+	View v;
+	const Run *r;
+	char path[200];
+	int fd, i, d, seen[CC_KINDS], bad = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	memset(seen, 0, sizeof seen);
+	for (i = 0; i < world.places; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || seen[p.kind]++ >= 12) continue;
+		state(&s, i, 4, 2, CCS_WALK);
+		r = play(&s);
+		if (r->end != WAITS) { bad++; continue; }
+		q.kind = 0;
+		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
+		view_make(&p, (unsigned) i, q.kind, v);
+		for (d = CC_N; d <= CC_W; d++) bad += marked(r, v, d) != (p.out[d] != CC_NONE);
+	}
+	close(fd);
+	CHECK(bad == 0);
+	/* they blink for four seconds and then rest full; no key is lost to it */
+	state(&s, 799, 4, 2, CCS_WALK);
+	plain = *play(&s);
+	for (i = 0; i < 300; i += 7) {
+		event(30 + i, KEY_LEFT, 1); event(36 + i, KEY_LEFT, 0);
+		tap(50 + i, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.hx == 3);
+		alert(30 + i);
+		r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+	}
+	/* stopped in the middle of a blink by a step to the side and back */
+	for (i = 0; i < 300; i += 7) {
+		tap(30 + i, KEY_LEFT); tap(40 + i, KEY_RIGHT); tap(50 + i, KEY_LEFT); tap(60 + i, KEY_RIGHT);
+		r = play(&s); CHECK(r->end == WAITS && !memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
+	}
+	event(30, KEY_OK, 1); event(60, KEY_OK, 0);	/* a click over a blink */
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+}
+
+/*---- who waits, and who does not ----------------------------------------*/
+static void waiting(void)
+{
+	static const uint8_t who[] = { CC_RAT, CC_GULIK, CC_TURTLE, CC_CYBORG, 1 };
+	CcPlace p, q;
+	CcState s;
+	const Run *r;
+	View v;
+	char path[200];
+	int fd, i, k, hx, hy, dir, cell, found = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	for (i = 0; i < world.places && found < 40; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.poi || i == world.home || i == world.forge) continue;
+		q.kind = 0;
+		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
+		view_make(&p, (unsigned) i, q.kind, v);
+		if ((cell = view_spot(&p, v, 8, 2, (unsigned) i)) == 0) continue;
+		v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
+		/* a place next to it from which one step touches it */
+		for (k = 0; k < 15 * 5 * 4; k++) {
+			hx = k / 4 % 15; hy = k / 60; dir = k % 4;
+			if (view_free(v, hx, hy) && view_touch(cell, hx, hy, dir)) break;
+		}
+		if (k == 15 * 5 * 4) { CHECK(0); continue; }
+		found++;
+		state(&s, i, hx, hy, CCS_WALK);
+		s.being = who[found % 5]; s.stands = (uint8_t) cell;
+		/* it waits: also after the bag was open, and the game shut */
+		r = play(&s); CHECK(r->end == WAITS && r->s.stands == cell);
+		tap(100, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.stands == cell && r->s.being == s.being);
+		if (!view_door(&p, hx, hy)) {
+			tap(100, KEY_OK);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG && r->s.stands == cell);
+		}
+		/* he walks into it: a friend talks, another one wants a fight */
+		tap(100, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+		tap(300, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && !r->s.stands && r->s.place == i);
+		CHECK(r->s.scene == (s.being == 1 ? CCS_FIGHT : CCS_TALK) && r->s.being == s.being);
+	}
+	CHECK(found == 40);
+	/* Merry Romek sings all of his song to who comes, and again when asked */
+	for (i = 0; i < world.places; i++)
+		if (cc_place(fd, &world, (unsigned) i, &p) && p.poi == CC_ROMEK) break;
+	CHECK(i < world.places);
+	for (dir = 0; dir < 4 && p.out[dir] == CC_NONE; dir++) ;
+	CHECK(dir < 4 && cc_place(fd, &world, p.out[dir], &q));
+	close(fd);
+	/* from the next place, over the edge */
+	hx = dir == CC_E ? 0 : dir == CC_W ? 14 : 7;
+	hy = dir == CC_N ? 4 : dir == CC_S ? 0 : 2;
+	k = dir ^ 2;				/* the way back */
+	k = k == CC_N ? KEY_UP : k == CC_E ? KEY_RIGHT : k == CC_S ? KEY_DOWN : KEY_LEFT;
+	snprintf(path, sizeof path, "%s/pins", home);
+	for (cell = found = 0; cell < 40 && !found; cell++) {	/* a dice on which nobody else comes */
+		for (dir = 4; dir <= 6; dir++) {	/* so many of his five verses are closed */
+			unlink(path);			/* he has not seen Loti yet */
+			state(&s, p.out[(k == KEY_UP ? CC_S : k == KEY_RIGHT ? CC_W : k == KEY_DOWN ? CC_N : CC_E)], hx, hy, CCS_WALK);
+			s.seed = (uint32_t) (cell + 1) * 7919;
+			tap(100, k);
+			for (fd = 0; fd < dir; fd++) tap(300 + 60 * fd, KEY_OK);
+			r = play(&s);
+			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) break;
+			CHECK(r->s.place == i && !r->s.joy);
+			CHECK(dir < 6 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_BAG);
+			if (dir == 6) found = 1;
+		}
+	}
+	CHECK(found);
+	/* he does not start again by himself; walked into, he does: Joy */
+	state(&s, i, 8, 0, CCS_WALK);
+	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && !r->s.joy);
+	tap(100, KEY_RIGHT); for (fd = 0; fd < 4; fd++) tap(300 + 60 * fd, KEY_OK);
+	tap(900, KEY_RIGHT);			/* the last verse is still there */
+	tap(960, KEY_OK); tap(1020, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.joy == CC_JOY);
+}
+
+/*---- the end of the bridge -----------------------------------------------*/
+static void border(void)
+{
+	CcPlace p;
+	CcState s;
+	const Run *r;
+	Run no, moss, bare;
+	char path[200];
+	int fd, i, k, x, y, ends, met, over;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	for (i = ends = 0; i < world.places; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.look != CC_BORDER) continue;
+		ends++;
+		for (k = 0; k < 2; k++) {
+			state(&s, i, 8, 2, CCS_WALK);
+			s.pack[CCI_PASSPORT] = (uint8_t) k;
+			tap(100, KEY_RIGHT);		/* into the barrier: the guard speaks */
+			*(k ? &moss : &no) = *play(&s);
+			tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
+			r = play(&s); CHECK(r->end == WAITS);
+			tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+		}
+		CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
+		state(&s, i, 8, 1, CCS_WALK);		/* the same at his booth */
+		tap(100, KEY_UP); tap(200, KEY_BACK); r = play(&s); CHECK(r->end == WAITS);
+		/* a game saved where the barrier did not stand yet: in front of it now */
+		state(&s, i, 12, 2, CCS_WALK);
+		tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && r->s.hx == 7 && r->s.hy == 2);
+	}
+	close(fd);
+	CHECK(ends == 3);
+	/* who comes up to him there does not stand in the barrier */
+	state(&s, 2153, 0, 2, CCS_WALK);
+	bare = *play(&s);
+	for (k = 1, met = over = 0; k < 400 && met < 5; k++) {
+		state(&s, 2152, 14, 2, CCS_WALK);
+		s.seed = (uint32_t) k * 7919;
+		tap(100, KEY_RIGHT);
+		r = play(&s);
+		if (r->end != WAITS || r->s.place != 2153) continue;
+		if (!memcmp(r->lcd + 7 * GUI_W, bare.lcd + 7 * GUI_W, GUI_W)) continue;	/* no popup */
+		met++;
+		for (y = 24; y < 39; y++) for (x = 80; x < 96; x++) over += dark(r, x, y) != dark(&bare, x, y);
+	}
+	CHECK(met == 5 && over == 0);
+}
+
 /*---- the halls and the bar -----------------------------------------------*/
 static void halls(void)
 {
@@ -319,6 +530,14 @@ static void things(void)
 		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1);
 		r = play(&s); CHECK(r->end == WAITS);
 	}
+	/* the prologue: two pages about the exchange, five days, then the map */
+	for (i = 6; i <= 7; i++) {
+		int k;
+
+		state(&s, world.home, 8, 2, CCS_TALE); s.tale = CCT_START;
+		for (k = 0; k < i; k++) tap(100 + 60 * k, KEY_OK);
+		r = play(&s); CHECK(i < 7 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+	}
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
@@ -338,7 +557,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); halls(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); border(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

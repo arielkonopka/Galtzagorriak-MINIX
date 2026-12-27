@@ -45,6 +45,8 @@ void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */
 void loti_quit(void);			/* save and end */
 int loti_key(int clicks, int rep);	/* the next key, never 0 */
+/* The same, but 0 after ms or when an alert came or went. */
+int loti_rest(int clicks, int rep, int ms);
 int loti_wait(int ms);		/* a key as it goes down, or 0 after ms (at least 1) */
 void loti_settle(void);		/* drop the keys of the picture before (loti_key does it) */
 
@@ -59,6 +61,7 @@ void loti_status(void);			/* the bottom line: life, magic */
 void loti_drunk(const char *what, int how, const unsigned short *say);
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
+int loti_bits(int n, unsigned char *b);	/* a tile: 16 rows of 2 bytes */
 void loti_tile(int n, int x, int y);
 int loti_picture(int n, unsigned char *b);	/* 64 bytes: ink, then cover */
 void loti_figure(const unsigned char *b, int x, int y);	/* one of those */

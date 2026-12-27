@@ -50,15 +50,16 @@ Camera                 CAMERA     1     e      0
 Vending machine        VENDING    1     e      0
 Gust of wind           GUST       1     e      0
 Radio                  RADIO      1     e      0
-Siren I                SIREN      1     e      0
-Siren II               SIREN      2     e      0
-Klobuk                 KLOBUK     1     e      0
-# guests from far away
-Giewont                GIEWONT    1     e      0
-Skarbnik               SKARBNIK   1     e      0
-Twardowski             TWARDOWSKI 1     e      0
-Luce Brie              LUCE       1     e      0
-Bottle                 BOTTLE     1     e      0
+Siren I                SIREN      1     x      0
+Siren II               SIREN      2     x      0
+Klobuk                 KLOBUK     1     x      0
+# guests: whoever gives something waits until Loti walks into him (x); on e he
+# may say a word.  Only Merry Romek starts by himself, and Sebastian.
+Giewont                GIEWONT    1     x      0
+Skarbnik               SKARBNIK   1     x      0
+Twardowski             TWARDOWSKI 1     x      0
+Luce Brie              LUCE       1     x      0
+Bottle                 BOTTLE     1     x      0
 Bat John               BATJOHN    1     ex     0
 Bat Barbara            BARBARA    1     ex     0
 Mad knight             KNIGHT     1     ex     0
@@ -67,7 +68,7 @@ Fox                    FOX        1     ex     0
 Anatol I               ANATOL     1     ex     0
 Anatol II              ANATOL     2     ex     0
 Anatol III             ANATOL     3     ex     0
-Stale bread            BREAD      1     e      0
+Stale bread            BREAD      1     x      0
 Bison                  BISON      1     ex     0
 Hilary                 HILARY     1     ex     0
 Bat Mateusz            MATTI      1     ex     0
@@ -100,7 +101,7 @@ The mole III           MOLE       3     ex     0
 The mole's spade       SPADE      1     ex     0
 Merry Romek            ROMEK      1     ex     0
 Trader                 TRADER     1     ex     0
-Caretaker              ANGEL      1     ex     0
+Caretaker              ANGEL      1     x      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0

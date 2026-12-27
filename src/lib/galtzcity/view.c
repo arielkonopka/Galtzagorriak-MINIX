@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * view - what a place of the city looks like (view.h).
  */
+#include <string.h>
 #include "view.h"
 
 /* For each kind of place: two grounds, the middle row, a wall, and what
@@ -30,7 +31,7 @@ static unsigned next(uint32_t *r)
 
 void view_make(const CcPlace *p, unsigned n, int below, View v)
 {
-	const uint8_t *k = look[p->kind];
+	const uint8_t *k = look[p->look == CC_QUAY ? CC_PARK : p->kind];
 	uint32_t r = ((uint32_t) n + 1) * 2654435761UL;
 	int x, y, t;
 
@@ -48,11 +49,21 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	for (x = 3; x < 5; x++) {
 		if (p->out[CC_N] == CC_NONE) v[0][x] = k[3];
 		if (p->out[CC_S] == CC_NONE) v[2][x] = k[3];
-		if (p->kind == CC_STREET &&
+		if (p->kind == CC_STREET && p->look != CC_QUAY &&
 		    (p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE)) v[1][x] = V_ZEBRA;
 	}
 	if (p->out[CC_W] == CC_NONE) v[1][0] = k[3];
 	if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = k[3];
+	for (x = 0; CC_ON_BRIDGE(p) && x < VIEW_W; x++) {
+		v[0][x] = V_RAIL_N; v[1][x] = V_ROAD; v[2][x] = V_RAIL_S;
+	}
+	if (p->look == CC_BRIDGE && p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_BARRIER;
+	if (p->look == CC_BORDER) {	/* nobody gets behind the barrier */
+		for (x = 5; x < VIEW_W; x++) { v[0][x] = (uint8_t) (V_BOARD + x - 5); v[1][x] = V_BEYOND; }
+		v[(VIEW_BOOTH - 1) / VIEW_W][(VIEW_BOOTH - 1) % VIEW_W] = V_BOOTH;
+		v[(VIEW_BARRIER - 1) / VIEW_W][(VIEW_BARRIER - 1) % VIEW_W] = V_BARRIER;
+	}
+	for (y = 0; p->look == CC_QUAY && y < VIEW_H; y++) v[y][VIEW_W - 1] = V_WATER;
 	if (p->out[CC_V] != CC_NONE) {
 		t = V_LADDER;			/* up again */
 		if (p->kind <= CC_STATION)
@@ -119,4 +130,62 @@ int view_door(const CcPlace *p, int hx, int hy)
 {
 	return p->out[CC_V] != CC_NONE && (hy + 1) / 2 == 1 &&
 	       hx >= 2 * VIEW_DOOR - 1 && hx <= 2 * VIEW_DOOR + 1;
+}
+
+int view_touch(int cell, int hx, int hy, int dir)
+{
+	int x = hx + (dir == CC_E) - (dir == CC_W);
+	int y = hy + (dir == CC_S) - (dir == CC_N);
+
+	return cell && (y + 1) / 2 == (cell - 1) / VIEW_W &&
+	       (x / 2 == (cell - 1) % VIEW_W || (x + 1) / 2 == (cell - 1) % VIEW_W);
+}
+
+/* What Loti can get at: a bit for each way out, 32 for the one who lives here,
+ * 64 for the cell. */
+static unsigned reach(const CcPlace *p, View v, int hx, int hy, int cell)
+{
+	uint16_t on[2 * VIEW_H - 1];
+	unsigned got = 0;
+	int more = 1, x, y, a, b, d, e;
+
+	memset(on, 0, sizeof on);
+	on[hy] = (uint16_t) (1 << hx);
+	while (more)
+		for (more = y = 0; y < 2 * VIEW_H - 1; y++) for (x = 0; x < 2 * VIEW_W - 1; x++) {
+			if (!(on[y] >> x & 1)) continue;
+			if (view_door(p, x, y)) got |= 1 << CC_V;
+			for (d = 0; d < CC_V; d++) {
+				a = x; b = y;
+				e = view_step(p, v, &a, &b, d);
+				if (e == 2) got |= 1 << d;
+				if (e == 1 && !(on[b] >> a & 1)) { on[b] |= (uint16_t) (1 << a); more = 1; }
+				if (e == 0 && view_touch(cell, x, y, d)) got |= 64;
+				if (e == 0 && (view_touch(6, x, y, d) || view_touch(7, x, y, d))) got |= 32;
+			}
+		}
+	return got;
+}
+
+int view_ground(const CcPlace *p) { return look[p->look == CC_QUAY ? CC_PARK : p->kind][0]; }
+
+int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
+{
+	unsigned all = reach(p, v, hx, hy, 0), got;
+	int i, c, x, y, t;
+
+	if (CC_ON_BRIDGE(p)) return 0;	/* there is only the road */
+	/* on free ground, or else in the place of a tree or a wall */
+	for (i = 0; i < VIEW_W * 4; i++) {
+		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));
+		x = c % VIEW_W; y = c / VIEW_W * 2;	/* the upper or the lower row */
+		if (x == 3 || x == 4 || ((t = v[y][x]) >= V_SOLID) != (i >= VIEW_W * 2)) continue;
+		if (y == 0 && p->poi >= CC_SIREN && (x == 5 || x == 6)) continue;
+		if (p->look == CC_QUAY && x == VIEW_W - 1) continue;	/* the river */
+		v[y][x] = V_WAITS;
+		got = view_free(v, hx, hy) ? reach(p, v, hx, hy, 1 + x + VIEW_W * y) : 0;
+		v[y][x] = (uint8_t) t;
+		if (got == (all | 64)) return 1 + x + VIEW_W * y;
+	}
+	return 0;
 }
