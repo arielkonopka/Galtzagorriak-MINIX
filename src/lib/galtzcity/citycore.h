@@ -85,8 +85,12 @@ typedef struct {
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
-	uint16_t spare;
+	uint16_t look;			/* CC_BRIDGE to CC_BORDER, or 0: as its kind */
 } CcPlace;
+#define CC_BRIDGE	1		/* over the river: only along */
+#define CC_QUAY		2		/* a path, and the river to the east */
+#define CC_BORDER	3		/* the end of a bridge: control, no way on */
+#define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
 int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p);
@@ -100,6 +104,8 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_BLIND	0x10		/* no favour keeps it off: a car */
 #define CCB_TEMPER	0x20		/* has the temper pinned to its place, so
 					 * its place is never CCG_CLEAR */
+#define CCB_COMES	0x40		/* a cat or a person: comes up to Loti.  The
+					 * others wait until he walks into them */
 
 /* The friends' numbers in the file. */
 enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
@@ -231,8 +237,9 @@ typedef struct {
 	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
 	uint8_t reactor;		/* CCE_: which one he carries */
-	uint8_t more[14];		/* 0: for what comes next.  New fields must take 0
+	uint8_t more[13];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
+	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x32535A47UL	/* "GZS2" */
@@ -268,7 +275,7 @@ int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
 /* The scratched mirror, there and back: Absurd is Formality in this place. */
 void cc_mirror(CcState *s);
 /* Is the golden apple an old core in the eyes of others, at p? */
-#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && (p)->kind == CC_TUNNEL && \
+#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && ((p)->kind == CC_TUNNEL || (p)->kind == CC_STATION) && \
 	((s)->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE)
 /* Furmanek's stamp on a thing Loti carries: it cannot be used until another is
  * stamped, or it once more.  The first time makes him more curious.  0: he has none. */
@@ -408,10 +415,13 @@ int cc_takeaway(CcState *s);		/* one he carries */
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.
- * CC_PASSED is added when a favour let it pass by without a fight. */
-#define CC_PASSED	0x100
+ * CC_WAITS is added when it does not come up to Loti. */
+#define CC_PASSED	0x100		/* a favour lets it pass by without a fight */
 #define CC_LURED	0x200		/* besides: it went after a clink */
+#define CC_WAITS	0x400
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks);
+/* Loti and b come face to face: 0, or CC_PASSED and CC_LURED. */
+int cc_pass(CcState *s, const CcBeing *b);
 
 /* What a turn is made of; gifts change it before it is played. */
 typedef struct {

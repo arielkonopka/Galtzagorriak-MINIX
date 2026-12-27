@@ -4,9 +4,10 @@ This chapter of the manual explains how to put Galtzagorriak MINIX on a Flipper 
 works **today** (main branch, version 0.1.x), how to update it, and how to go back to the stock
 firmware. Steps marked **(planned)** do not exist yet; they are listed so you know what is coming.
 
-Galtzagorriak MINIX **replaces** the Flipper firmware. It does not run next to it. The stock
-apps (Sub-GHz, NFC, RFID, iButton, Bluetooth, the mobile app link) are not available while MINIX
-is installed. You can always return to the stock firmware (section 8).
+Galtzagorriak MINIX **replaces** the Flipper firmware. It does not run next to it. MINIX has its own
+apps for Sub-GHz, NFC, RFID, iButton, infrared and Bluetooth; the stock firmware's apps (`.fap`
+files) and the official mobile app do not work with it. You can always return to the stock
+firmware (section 8).
 
 ## 1. What you need
 
@@ -377,9 +378,60 @@ image, switching between downloaded and self-built images, an ABI change), copy 
 
 Rewriting the card (section 4) always works. An encrypted `/home` whose key this Flipper still
 holds is kept, and so is Rescue with the key backup: the first start says `setup: /home has its
-key: kept, with Rescue`, makes `/usr` again and asks for root's password; install your packages
-and copy back the settings outside `/home` (`/etc/flipper`, `/etc/ble.conf`, `/etc/TZ`,
-`/var/timers`). A plain `/home` is erased. To keep your files without rewriting the card:
+key: kept, with Rescue` and makes `/usr` again. Most settings, the timers, root's password and your
+packages come back from the copy in `/home` (*A copy of your settings in /home*, below; 0.1.4 and
+older made no such copy). `/etc/ble.conf`, `/etc/TZ` and your own changes to `/etc/apps` are not in
+it: copy them to `/home` first. A plain `/home` is erased. To keep your files without rewriting the card:
+
+(**From 0.1.4 to 0.1.5: DFU and a new card image, not the update file.** 0.1.4 cannot install any
+`.update` file: it writes the file over the table of the swap and Rescue partitions and then starts
+the old system again. If you tried it, the steps here repair the card. An encrypted `/home` is kept:
+
+1. Log in as root. `dckey state /dev/hd4` must say `open`. With `plain`, `/home` will be
+   erased. In both cases copy your files to the computer first (*Backing up your files*, above).
+2. Copy `/rescue/home.gzkey` to the computer and have its passphrase at hand. (After a tried update
+   `/rescue` is empty: the file is still on the card and is back after step 4.)
+3. Save the settings into `/home` (`tar` says `Cannot open` for one your card does not have and
+   goes on), and write down what `pkg list` shows:
+
+       cd /
+       tar cf /home/root/settings.tar etc/flipper etc/notify.conf etc/launcher.conf etc/rc.conf etc/hostname.file etc/ble.conf etc/TZ var/timers
+       pkg list
+       halt
+
+4. Write the new `card.img` (section 4) and flash the new `minix-base.bin` (section 5), both from
+   0.1.5. The image covers only the start of the card; `/etc/setup` then makes the same partitions
+   again, erases `/usr` and swap, and leaves `/home` and Rescue alone. It must say
+   `setup: /home has its key: kept, with Rescue`.
+5. The console asks for a new password for root. Log in, put the settings back and install your
+   packages again; the new card has them in `/lib/pkg`:
+
+       cd /
+       tar xf /home/root/settings.tar
+       ls /lib/pkg
+       pkg install /lib/pkg/timed_2.6.tar
+       reboot
+
+The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
+key backup with its passphrase opens it. From 0.1.5 on the update file works.)
+
+(**Rescue of a card set up by 0.1.4** keeps its old size after this: a file system of 32 MB in a
+partition that is now 31 MB, because the last MB holds the copy of the old system (*Going back*,
+below). Nothing is wrong while Rescue is nearly empty, but files that need its last MB are damaged:
+do not fill it. `df` shows it: 32248 blocks for `/rescue`, 31241 after the repair. Setup does not
+repair it by itself, because Rescue may hold the only key backup. To do it by hand, with less than
+30 MB in Rescue: copy its files to the computer, close its folder there, and as root
+
+    cd /rescue && tar cf /usr/r.tar . && tar tf /usr/r.tar
+
+Only when this lists all your files (each start makes Rescue again from `/usr/.rescue.tar`, also from
+an incomplete one):
+
+    cd /
+    mv /usr/r.tar /usr/.rescue.tar
+    rescuearea
+
+This makes Rescue again and puts the files back.)
 
 (**From 0.1.1 to 0.1.2, and from 0.1.2 to 0.1.4,** the steps below do not work: each step
 changes the ABI, the shared C library and the place of the installed programs at once. Back up `/home` as above,
@@ -459,11 +511,10 @@ with a `.sha512` next to it. The file is signed with the project's release key (
 `flipper/keys/release.pub`); the Flipper refuses a file signed with any other key. It holds the whole system from one build: the firmware for the
 Flipper's flash, the base programs on the SD card, the official apps and the release notes.
 
-> **Not tried on a Flipper yet.** The step that writes the flash at the next start is `atea`, the
-> boot stage in the first 16 KB of flash (T33b). It passes its tests on the PC and in QEMU (a power
-> cut at every flash write), and the device test (issue #109) comes next. The first time, put it
-> there with DFU (see below): `minix-base.bin` now starts with `atea`. Until it has been tried,
-> keep the DFU way ready.
+> **Not on 0.1.4.** That release cannot install an update file, and trying it breaks its swap and
+> Rescue table. Go from 0.1.4 to 0.1.5 with DFU and a new card image (*From 0.1.4 to 0.1.5*, above).
+> The step that writes the flash at the next start is `atea`, the boot stage in the first 16 KB of
+> flash; it comes with `minix-base.bin`, so that DFU write puts the right one there.
 
 **The steps:**
 
@@ -511,9 +562,26 @@ packages into `/home/root/.keep` (mode 700; as safe as `/home`, which may be enc
 card is written again over a `/home` that kept its key, the first start puts the settings, timers
 and root's password back (`homekeep restore`) and installs your packages again from an `.update`
 file that is in `/home/flipper`, if there is one: copy the update file there before you rewrite the
-card. Without the file the packages stay out and `pkg install` brings them back.
+card (the one of the build you write). Packages that did not come back (no file, or not in it) stay
+out, the console says so, and their names stay in `/home/root/.keep/missing`. This is tried once, not
+at every start. Install them from the new card (`pkg install /lib/pkg/NAME_VERSION.tar`), or copy the
+update file to `/home/flipper` and run, as root,
+`gzupdate restore /home/flipper/FILE.update /home/root/.keep/missing`. At the next start a name goes
+from the list when its package is installed; the next card rewrite tries the rest again. To forget
+them, delete the file.
 
-**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
+**Your apps after an update.** At the first start of the new system `gzupdate` installs again every app package you have, from the update file, when its version differs **or** when the copy you have was built for other shared-library ids (libc, libfuri, libble, libgui) than the one in the file. So an update that changes the libc needs no card rewrite and your apps keep working; packages you never installed stay out. An installed package that is built for other library ids and is not in the update file cannot run: `gzupdate` says so on the console and in NOTES (`X needs installing again: not in this update`; a package of the file that could not be installed: `X was not installed: use pkg install`); install it again with `pkg install`. `make update` refuses a file whose app packages were built for another libc or libfuri.
+
+**A new app on an updated card.** An update does not fill `/lib/pkg`: it still holds the packages of
+the card image you wrote, and `pkg` refuses those when the libraries have changed. So the
+`pkg install /lib/pkg/...` lines of this manual are for a card written with the same version. On an
+updated card take a package you never had from the update file, which stays on the card, as root
+(for example `loti`; the name without the version, one a line):
+
+    echo loti >/tmp/new
+    gzupdate restore /usr/.gzupdate/cur.update /tmp/new
+
+Or download its `.tar` from the page of the release you run and send it with `flsend` (above).
 
 **Settings files an update does not replace.** `/etc/rc`, `/etc/profile` and the launcher's list `/etc/apps` are your card's own, so an update leaves them in place. At the first start of the new system `gzupdate` runs the base package's repair script, which adds only what is missing: a new app's line in the launcher, a corrected line in `/etc/rc`, a new `/dev` file. The console shows a `base: ...` line for each change; changes to `/etc/rc` work from the start after that. A standard app's line you deleted from `/etc/apps` comes back at the next update. If the script cannot start (`gzupdate: the next start finishes the update`), restart the Flipper: it tries again by itself. (Before base 8.04 an update file did not do this, so new apps were missing from the launcher: the next update adds them.)
 
@@ -601,7 +669,7 @@ Without a key `make update` stops and says how to make one.
 | MINIX hangs | The watchdog resets the Flipper after 2 s. Or hold Left + Back for a hardware reset. |
 | A new image does not boot | Left + Back, keep Left: DFU mode; flash a working `minix-base.bin`. If that does not work: Left + Back + OK, keep OK. |
 | `/usr` or `/home` not mounted, or the card is damaged | Rewrite the card (section 4). This erases your files on it. |
-| Forgotten root password | Rewrite the card (the password lives in `/etc/shadow` on the card). |
+| Forgotten root password | Rewrite the card (the password lives in `/etc/shadow` on the card). A kept encrypted `/home` brings the old password back with it (*A copy of your settings in /home*, above). |
 
 **Back to the stock firmware:**
 
@@ -620,23 +688,25 @@ What works on the Flipper (details in [Hardware devices](devices.md) and the oth
 - Screen, backlight with fade-out, RGB status LED, buttons, vibration, speaker.
 - The launcher desktop with settings, reminders and an alarm clock, timers and alerts ([Timers and alerts](timers.md)).
 - 125 kHz RFID: read, write T5577 cards and emulate, all 25 LF protocols (`rfid`).
-- iButton (Dallas): read, write RW1990 blanks and emulate (`ikey`). Cyfral and Metakom: in QEMU only for now (device part pending).
+- iButton: read, write and emulate, with the stock protocols (`ikey`).
+- NFC: read, write, edit and emulate cards ([NFC](nfc.md)).
 - Infrared send and receive with the stock protocols (`ir`).
-- Sub-GHz: receiving and tuning only so far (`/dev/subghz`, `/dev/subghzraw`).
+- Sub-GHz: receive, record and transmit, in the bands of your country only ([Sub-GHz](subghz.md)).
+- Bluetooth LE: the Flipper as a keyboard and mouse, a Bluetooth keyboard for the Flipper, tags,
+  a scanner, and a link to the Android companion ([Zarata](zarata.md)).
 - USB: the serial console, and the Flipper as a keyboard, mouse or media keys
   ([USB gadgets](usb-gadgets.md), Bad USB).
 - GPIO header (`gpio`), the hardware self test ([The self test](selftest.md)).
 - Power: deep sleep when idle (with no USB cable), real power-off with `halt` (hold **Back** or
   plug in USB to start again), battery readings in the *Power* app ([Power and battery](power.md)).
 
-Not yet:
+Not yet, or not sure:
 
-- Sub-GHz sending, NFC, Bluetooth, U2F and the other stock apps. They come in the later phases of
-  the spec (`docs/spec/galtzagorriak-spec.md`).
+- Many functions have not been tried on a real device: issue #109 on GitHub has the list, and
+  `CHANGELOG.md` says so for each.
 - A new time zone reaches programs started after the change; open shells keep the old one until
   the next login (section 6).
 - The on-screen keyboard exists only where a screen asks for text (for example the `/home` passphrase); for general typing use the USB console.
-- `/home` ends at 4 GB of the card (see section 6).
 - **(planned)** Connecting the official Flipper mobile app over Bluetooth (time sync, device
   info, files; spec R15.7). The Zarata phone link and the [Android companion app](android.md) are
   a different, working phone connection.

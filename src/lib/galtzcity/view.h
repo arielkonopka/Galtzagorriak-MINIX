@@ -30,7 +30,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BULB, V_FRANCIS, V_DANDELION, V_ZBYSZEK, V_GRATE, V_TOLEK, V_STEELMAN, V_MOLE, V_SPADE, V_ROMEK,
 	V_FURMAN, V_CLERK, V_GUIDE, V_CHAIRMAN, V_ANGEL, V_MASDA, V_CABINET, V_READING, V_MILKBAR, V_MUSEUM,
 	V_KORY, V_MIRON, V_ZOFIA, V_GHOST, V_THESIS, V_MAIN,
-	V_BISON_OUT, V_HAIRY,
+	V_BISON_OUT, V_HAIRY, V_RAIL_N, V_RAIL_S, V_BARRIER, V_BOOTH, V_BOARD,
+	V_BEYOND = V_BOARD + 3,
 	/* only inside the Main Building (hallcore.h) */
 	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF, V_TILES };
 
@@ -46,5 +47,17 @@ void view_enter(int dir, int *hx, int *hy);
 int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
 /* Is he at the door to another level? */
 int view_door(const CcPlace *p, int hx, int hy);
+
+/* Where a being can wait for Loti, who stands at hx, hy: 1 + column + VIEW_W *
+ * row, or 0.  Off the ways through, so that he can walk around it to all he
+ * could reach before, and up to it.  r: any number. */
+int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
+int view_ground(const CcPlace *p);	/* the tile under it there */
+/* The guard's booth and the barrier of a CC_BORDER, as cells. */
+#define VIEW_BOOTH	(1 + 4)
+#define VIEW_BARRIER	(1 + 5 + VIEW_W)
+#define V_WAITS		0xFF		/* in a View: not to be walked on */
+/* Would a step the way dir from hx, hy touch the cell? */
+int view_touch(int cell, int hx, int hy, int dir);
 
 #endif

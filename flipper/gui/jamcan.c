@@ -1,14 +1,15 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * jamcan - the Sub-GHz jamming canary (Galtzagorriak MINIX, spec M.2 row
  * `subghz`, R9.2.1): it listens on one band and warns when the band stays
- * loud for 3 seconds without the gaps a real transmitter has.  Receive
- * only: it never transmits (M.0).
+ * occupied, even if the jammer pauses now and then.  Receive only: it
+ * never transmits (M.0).
  *
- * The rule is apps/canary/jamdet.c (pure C, host-tested): the RSSI at or
- * above the threshold (default -60 dBm) for 3 s with no gap over 0.2 s is
- * an alarm; 2 s below the threshold clears it.  A short burst, such as a
- * neighbour's doorbell, never raises it, and a gap in the samples longer
- * than the hold (the Flipper slept) restarts the count.
+ * The rule is apps/canary/jamdet.c (pure C, host-tested): the band is
+ * loud (default: -60 dBm or stronger) for at least half of the last 6 s,
+ * or has had no quiet gap of 0.1 s or longer for 6 s, is an alarm; 2 s
+ * below the threshold clears it.  A short burst, such as a neighbour's
+ * doorbell, never raises it, and a gap in the samples longer than the
+ * window (the Flipper slept) restarts the count.
  *
  *	band list	Up/Down choose, OK listen, Back leave
  *	listening	Left/Right move the threshold (-90 .. -40 dBm, steps of
@@ -49,6 +50,7 @@ static const struct band {
 static int sg = -1;
 static struct jd_rule rule = JD_DEFAULT;
 static struct jd_state st;
+static unsigned long loud_since;	/* when the band went loud (0: quiet) */
 
 static unsigned long now_ms(void)
 {
@@ -108,8 +110,8 @@ static int choose(int sel)
 			gui_text(6, y, bands[i].name, i == sel);
 			if (i == sel) gui_text(1, y, ">", 1);
 		}
-		gui_text(1, 32, "Warns when a band stays loud", 0);
-		gui_text(1, 39, "for 3 s. Listens, never sends.", 0);
+		gui_text(1, 32, "Warns when the band is", 0);
+		gui_text(1, 39, "occupied. Listens only.", 0);
 		hints("^/v Pick  OK Listen  Back Quit");
 		gui_flush();
 		k = gui_key();
@@ -150,8 +152,8 @@ static void draw(int b, int pk, int alarms, unsigned long t)
 	if (st.alarm) {
 		gui_fill(0, 30, GUI_W - 1, 44, 1);
 		gui_center(34, "JAMMING!", 1);
-	} else if (st.high && st.up != 0) {
-		unsigned long run = t - st.up;
+	} else if (loud_since != 0) {
+		unsigned long run = t - loud_since;
 
 		p = s;
 		*p++ = 'L'; *p++ = 'o'; *p++ = 'u'; *p++ = 'd'; *p++ = ' ';
@@ -198,6 +200,7 @@ static int watch(int b)
 	unsigned long t, last = 0;
 
 	jd_reset(&st);
+	loud_since = 0;
 	draw(b, pk, alarms, now_ms());
 	for (;;) {
 		while ((k = gui_key_nowait()) != 0) {
@@ -207,7 +210,7 @@ static int watch(int b)
 			}
 			if (k == KEY_LEFT && rule.hi > THR_MIN) rule.hi -= 5;
 			if (k == KEY_RIGHT && rule.hi < THR_MAX) rule.hi += 5;
-			if (k == KEY_LEFT || k == KEY_RIGHT) jd_reset(&st);
+			if (k == KEY_LEFT || k == KEY_RIGHT) { jd_reset(&st); loud_since = 0; }
 			draw(b, pk, alarms, now_ms());
 		}
 		if (!sample(bands[b].hz, &pk)) {
@@ -215,6 +218,8 @@ static int watch(int b)
 			return -1;
 		}
 		t = now_ms();
+		if (pk >= rule.hi) { if (!loud_since) loud_since = t ? t : 1; }
+		else loud_since = 0;
 		r = jd_sample(&rule, &st, t, pk);
 		if (r == JD_ALARM) alarms++;
 		if (st.alarm || was) warn(st.alarm, t, &last);

@@ -1512,7 +1512,7 @@ so in the PR and ask the user.** Do not widen a canary's role beyond its row in 
 | `ble` | BLE peripheral bait + observer | who connects, which GATT services and characteristics they discover, read and write; pairing requests and their capabilities; advertising floods; trackers that follow you | 15; observer parts need the full stack (R16.1.0) | **16.5** |
 | `nfc` | 13.56 MHz field detector + tag bait | a reader field appeared (pocket alarm); what the reader asks: anticollision, RATS, SELECT of which AIDs (payment, transit, access) | 13 | **14.2** |
 | `rfid` | 125 kHz field detector | an LF reader field, its frequency and polling rhythm | 8 | **9.2** |
-| `subghz` | CC1101 receive only | bursts per band (frequency, RSSI, length, decoded protocol if known), new repeating transmitters, **jamming alarm** (continuous high RSSI) | 8 | **9.2** |
+| `subghz` | CC1101 receive only | bursts per band (frequency, RSSI, length, decoded protocol if known), new repeating transmitters, **jamming alarm** (sustained high RSSI: loud time in a window, or no clean gap) | 8 | **9.2** |
 | `ir` | IR receiver | remote codes sent around you, decoded protocol | 6 | **9.2** |
 | `wifi` (optional) | ESP32 devboard, passive scan (as `camfind`) | deauthentication floods, probe requests, evil-twin SSIDs (same name, new BSSID) | 9.1 firmware | 9.2 (optional) |
 | `beacon` (user request 2026-11-17, M7) | BLE observer, part of the `ble` canary's scan | positioning beacons around you (iBeacon, Eddystone, AltBeacon): how many, which deployment, where the signal is strongest; "this place runs beacons" | 16.3 scan (full stack, R16.1.0) | **16.5** (R16.5.7) |

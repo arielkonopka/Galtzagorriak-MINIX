@@ -88,7 +88,7 @@ static int way(const CcPlace *a, const CcPlace *b, int fast)
 		gui_fill(x, y, x + 1, y + 1, 1);
 		if (fast) continue;
 		gui_flush();
-		if (gui_input(&L.in, KEY_OK | KEY_BACK, 90) & (KEY_OK | KEY_BACK)) fast = 1;
+		if (loti_wait(90) & (KEY_OK | KEY_BACK)) fast = 1;
 	}
 	return fast;
 }
@@ -168,7 +168,7 @@ static void legend(int y, const unsigned char *b, const char *text)
 
 int main(void)
 {
-	int first, on = 1, k;
+	int first, on = 1, k, blinks = 0;
 	char name[CC_NAME], text[24];
 	unsigned count;
 
@@ -203,7 +203,9 @@ int main(void)
 	sprintf(text, "%u of %u", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);
 	gui_text(SIDE, 57, "places   Back", 0);
-	for (;;) {				/* he blinks */
+	gui_flush();
+	loti_settle();
+	for (;;) {				/* he blinks, for 5 minutes */
 		if (on) mark(&L.p, here);
 		else {
 			k = mx(&L.p); if (k > SIZE - 4) k = SIZE - 4; if (k < 3) k = 3;
@@ -213,7 +215,9 @@ int main(void)
 			on = 0;
 		}
 		gui_flush();
-		k = gui_input(&L.in, KEY_OK | KEY_BACK, 500) & ~KEY_LONG;
+		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK, 0);
+		else k = loti_wait(500);
+		blinks = k ? 0 : blinks + 1;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
 		on = !on;
 	}

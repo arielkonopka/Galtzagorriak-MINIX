@@ -312,7 +312,11 @@ def one(n, mode, expect):
 	t0 = time.time()
 	r = Run(n, mode)
 	try:
-		res = checks(r, n, mode, expect)
+		try:
+			res = checks(r, n, mode, expect)
+		except BrokenPipeError:	# QEMU ended by itself: a panic halts it
+			r.wait(rb"(?!)", 2)	# the rest of the console
+			res = (n, mode, "QEMU ended (a panic?)", "")
 		# CI: how long each run takes (the job's 20 min limit was hit
 		# with 48 runs of ~1 min each); flush: stdout is a pipe there.
 		sys.stdout.write("time cut %d mode %d: %d s\n"

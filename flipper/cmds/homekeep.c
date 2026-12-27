@@ -14,6 +14,10 @@
  *				installed from an .update file in /home/flipper
  *				(gzupdate restore), when there is one.
  *
+ * missing: the kept packages that the restore did not bring back (no .update
+ * file, or not in it).  They are tried once per card rewrite, not at every
+ * start, and a name goes when its package is installed again.
+ *
  * /home/root is root's own (mode 700) and /home may be encrypted: the copy
  * is as safe as /home.  Nothing is written when /home is not mounted.
  * RAM: a few paths; tar, cmp, cp and gzupdate run as their own processes.
@@ -22,6 +26,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <dirent.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,6 +36,8 @@
 #define KEEP	"/home/root/.keep"
 #define STATE	KEEP "/state.tar"
 #define PKGS	KEEP "/packages"
+#define MISS	KEEP "/missing"
+#define FLAG	"/etc/.restore"
 #define TMPT	"/tmp/keep.tar"
 #define TMPP	"/tmp/keep.pkg"
 
@@ -73,14 +80,60 @@ static int list_pkgs(void)
 	return fclose(f);
 }
 
-/* Copies from to to unless they are the same. */
-static void update(const char *from, const char *to)
+/* Copies from to to unless they are the same; 0, or not when it failed. */
+static int update(const char *from, const char *to)
 {
 	char *cmp[] = { "/bin/cmp", "-s", (char *) from, (char *) to, NULL };
 	char *cp[] = { "/bin/cp", (char *) from, (char *) to, NULL };
+	int r;
 
-	if (run(cmp) != 0) (void) run(cp);
+	if ((r = run(cmp)) != 0) r = run(cp);
 	unlink(from);
+	return r;
+}
+
+/* The names of the list from that are not installed go to f; how many, or
+ * -1.  base is not an app package: the card image has it. */
+static int lacking(const char *from, FILE *f)
+{
+	FILE *in;
+	char l[48], ctl[80];
+	int n = 0;
+
+	if (!(in = fopen(from, "r"))) return errno == ENOENT ? 0 : -1;
+	while (fgets(l, sizeof l, in)) {
+		l[strcspn(l, "\n")] = 0;
+		sprintf(ctl, "/usr/var/pkg/info/%s.control", l);
+		if (l[0] == 0 || strcmp(l, "base") == 0
+		    || access(ctl, F_OK) == 0)
+			continue;
+		fprintf(f, "%s\n", l);
+		n++;
+	}
+	fclose(in);
+	return n;
+}
+
+/* Takes the installed packages out of MISS; with all (a new card) the names
+ * in PKGS move there first, because the next save writes PKGS again.  How
+ * many are left, or -1. */
+static int missing(int all)
+{
+	FILE *f;
+	int n, m = 0;
+
+	if (!all && access(MISS, F_OK) != 0) return 0;
+	if (!(f = fopen(TMPP, "w"))) return -1;
+	n = lacking(MISS, f);
+	if (all) m = lacking(PKGS, f);
+	if (fclose(f) != 0 || n < 0 || m < 0) { unlink(TMPP); return -1; }
+	if ((n += m) == 0) {
+		unlink(TMPP);
+		unlink(MISS);
+	} else if (update(TMPP, MISS) != 0) return -1;
+	chmod(MISS, 0600);
+	if (all) { sync(); unlink(PKGS); }	/* once: no name twice */
+	return n;
 }
 
 static int save(void)
@@ -103,7 +156,9 @@ static int save(void)
 	argv[n] = NULL;
 	if (run(argv) != 0) { unlink(TMPT); return 1; }
 	update(TMPT, STATE);
-	if (list_pkgs() == 0) update(TMPP, PKGS);
+	/* not while a restore still has to read it */
+	if (access(FLAG, F_OK) != 0 && list_pkgs() == 0) update(TMPP, PKGS);
+	(void) missing(0);
 	chmod(STATE, 0600);
 	chmod(PKGS, 0600);
 	return 0;
@@ -115,8 +170,8 @@ static int restore(void)
 	DIR *d;
 	struct dirent *e;
 	char upd[64];
-	char *gz[] = { "/bin/gzupdate", "restore", upd, PKGS, NULL };
-	int n;
+	char *gz[] = { "/bin/gzupdate", "restore", upd, MISS, NULL };
+	int n, left;
 
 	if (access("/home/root", W_OK) != 0) return 3;	/* /home is not open (yet) */
 	if (access(STATE, R_OK) != 0) return 0;	/* nothing kept */
@@ -126,7 +181,10 @@ static int restore(void)
 		return 1;
 	}
 	upd[0] = 0;
-	if (access(PKGS, R_OK) == 0 && (d = opendir("/home/flipper"))) {
+	/* /home is full: the whole list then, as it is.  Not again at the next
+	 * start: tar would undo the user's changes at every one. */
+	if ((left = missing(1)) < 0) left = rename(PKGS, MISS) == 0;
+	if (left > 0 && (d = opendir("/home/flipper"))) {
 		while ((e = readdir(d)) != NULL) {
 			n = (int) strlen(e->d_name);
 			if (n > 7 && n < 40
@@ -135,8 +193,14 @@ static int restore(void)
 		}
 		closedir(d);
 	}
-	if (upd[0] && run(gz) != 0)
-		fprintf(stderr, "homekeep: not every package came back\n");
+	if (upd[0]) {
+		(void) run(gz);
+		left = missing(0);
+	}
+	if (left != 0)
+		fprintf(stderr, "homekeep: not every package came back, see "
+			MISS "\n");
+	sync();			/* before rc removes the flag */
 	printf("homekeep: settings, timers and root's password are back\n");
 	return 0;
 }

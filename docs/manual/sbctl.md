@@ -9,6 +9,9 @@ nothing is written to the card.
 
     pkg install /lib/pkg/sbctl_1.1.tar     # adds S&B remote to Tools/
 
+(Not in `/lib/pkg`? See *A new app on an updated card* in
+[Installing](install.md#updating-with-the-update-file).)
+
 It needs Bluetooth on (Settings > Bluetooth, or `ble up`) and the full BLE stack on CPU2. The app
 runs as the user `sbctl` in group `ble`, the only group besides root that may open `/dev/ble`.
 

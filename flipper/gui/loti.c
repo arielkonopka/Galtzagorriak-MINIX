@@ -2,6 +2,7 @@
  * loti - what the scenes of Galtzagorriak share (loti.h).
  */
 #include <sys/types.h>
+#include <sys/times.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -18,6 +19,7 @@ const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "
 	"Dandelions", "Mole's spade", "Jar of dust", "Form", "Toothless key",
 	"Megaphone", "Mossy passport" };
 static int state;
+static int fresh;			/* a new picture: no key was for it yet */
 
 static int data(const char *name)
 {
@@ -42,12 +44,24 @@ static int own(const char *name)
 	return open(name, O_RDWR | O_CREAT, 0644);	/* -1: it forgets */
 }
 
+/* Keys pressed before the new picture was there are not meant for it: those
+ * that wait are dropped, and one still down is no click when it goes up. */
+void loti_settle(void)
+{
+	fresh = 0;
+	L.in.rep = 0;
+	while (gui_input(&L.in, 0, 1)) ;
+	memset(L.in.t, 0, sizeof L.in.t);
+}
+
 int loti_start(int files)
 {
 	int old;
 
 	if (gui_open() < 0) exit(1);
 	mkdir("/home/flipper/.loti", 0755);
+	/* while a scene runs, the save is not for others: the phone waits */
+	if ((old = open(loti_home("lock"), O_WRONLY | O_CREAT, 0644)) >= 0) close(old);
 	L.world = data(loti_data("world"));
 	L.says = data(loti_data("says"));
 	if (files & LF_BEINGS) L.beings = data(loti_data("beings"));
@@ -70,6 +84,7 @@ int loti_start(int files)
 	old = cc_load(state, &L.s) && L.s.place < L.w.places;
 	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	loti_place();
+	fresh = 1;
 	return old;
 }
 
@@ -136,15 +151,50 @@ void loti_scene(int scene)
 void loti_quit(void)
 {
 	cc_save(state, &L.s);
+	(void) unlink(loti_home("lock"));
 	gui_close();
 	exit(0);
 }
 
-int loti_key(int clicks, int rep)
+int loti_rest(int clicks, int rep, int ms)
 {
+	struct tms t;
+	long end;
+	int k;
+
+	if (fresh) loti_settle();
 	L.in.rep = (unsigned char) rep;
 	L.in.rep_ms = 90;
-	return gui_input(&L.in, clicks, -1) & ~KEY_LONG;
+	end = (long) times(&t) + ((long) ms * CLK_TCK + 999) / 1000;
+	k = gui_input(&L.in, clicks, ms) & ~KEY_LONG;
+	/* 0 before its time: an alert came or went; it may have hidden the last
+	 * frame, and it took the release of a key that was held */
+	if (k == 0 && (ms < 0 || (long) times(&t) < end)) {
+		L.in.down = L.in.spoilt = 0;
+		gui_flush();
+	}
+	return k;
+}
+
+int loti_key(int clicks, int rep)
+{
+	int k;
+
+	while ((k = loti_rest(clicks, rep, -1)) == 0) ;
+	return k;
+}
+
+/* An alert takes the release of a key that was held.  Keys count here as they
+ * go down, so one that seems to be held cannot keep the others from working;
+ * and back before the time without a key means that an alert has gone. */
+int loti_wait(int ms)
+{
+	struct tms t;
+	long end = (long) times(&t) + ((long) ms * CLK_TCK + 999) / 1000;
+	int k = gui_input(&L.in, 0, ms) & ~KEY_LONG;
+
+	if (k == 0 && (long) times(&t) < end) L.in.down = L.in.spoilt = 0;
+	return k;
 }
 
 void loti_say(int n, char *to)
@@ -186,6 +236,7 @@ static void box(const char *title, const char *text)
 	} else y++;
 	loti_lines(y, text);
 	gui_flush();
+	fresh = 1;
 }
 
 void loti_popup(const char *title, const char *text)
@@ -201,7 +252,6 @@ int loti_ask(const char *text)
 	int k, up = strchr(text, '^') ? KEY_UP : 0;
 
 	box((char *) 0, text);
-	L.in.spoilt |= L.in.down;	/* the key that brought him here is no answer */
 	for (;;) {
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
 		if (up && k == KEY_UP) return 3;
@@ -269,12 +319,17 @@ static int pic(int fd, int n, unsigned char *b, int size)
 	       read(fd, (char *) b, size) == size;
 }
 
+int loti_bits(int n, unsigned char *b)
+{
+	return pic(L.tiles, n, b, 32);
+}
+
 void loti_tile(int n, int x, int y)
 {
 	unsigned char b[32], half[2][16];
 	int i;
 
-	if (!pic(L.tiles, n, b, 32)) return;
+	if (!loti_bits(n, b)) return;
 	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
 	gui_bits8(x, y, half[0], 16, 0);
 	gui_bits8(x + 8, y, half[1], 16, 0);

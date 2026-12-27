@@ -24,7 +24,13 @@ RADIO7       ...today's number is five.|Tomorrow's too. Over.
 RADIO8       ...found: one hot dog bun.|Owner, repent. Hail Eris.
 RADIO9       ...tram 23 is on time.|Nobody knows whose time.
 RADIO10      ...the Law of Fives is never|wrong. Count again.
-# The prologue: five days, shown under the names of the Discordian week.
+# The guard at the end of a bridge, and what he says of the mossy passport.
+BORDER       "Passport? No passport,|no Praga."|The barrier stays down.
+BORDER_MOSS  "A stamp of moss. Lovely.|Not one of ours."|The barrier stays down.
+# The prologue: who Loti is, then five days, shown under the names of the
+# Discordian week.
+EXCHANGE1    Loti is in Warsaw on the|international exchange|of gnomes.
+EXCHANGE2    He works in the inter-gnome|workshop of the Gnome|International: the forge.
 DAY1         The forge cast a worm|of pure gold.
 DAY2         The worm asked for a house.|Worms never ask.
 DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
@@ -81,6 +87,7 @@ LUCE_WAIT    A master from the other side|of the disc looks at your|hands: "No a
 LUCE_THIRST  "I fell through the whole disc|and you bring NO AMARENA?"|Luce Brie attacks!
 LUCE_HELPS   Luce Brie drops off a roof.|"Mind the edge," he says. The|way is free.
 BOTTLE       Amarena, almost full.|Somebody thirsty would do|a lot for it.
+BOTTLE_NONE  Empty. Somebody will leave a|new one here.
 DRINK        Cherries, sugar and a spark.|All your magic is back.
 DRINK_MORE   The street sways a little.|Magic full. One more and you|will fall asleep.
 DRINK_NAP    You wake up 23 steps later.|Half your magic is gone, and|all the amarena.
@@ -118,6 +125,7 @@ FOX_AFTER    The fox blows a bubble. In it|is a very small Warsaw.
 ANATOL       An old man and a horse. "Good|day! Is there a bit of stale|bread for the horse?"
 ANATOL_ASKS  "Stale bread, for the horse?|It cannot be too old for him.|He is a philosopher."
 BREAD        A bag of stale bread hangs|here, as is the custom. You|take a loaf like a brick.
+BREAD_NONE   Only crumbs in the bag. They|hang out a new one when|there is bread to spare.
 BREAD_BITE   Too hard for an imp's teeth.|A horse would be glad of it.
 PARABLE1A    And a man bore a ladder down|to the sea, that he might|climb out of the water.
 PARABLE1B    And the sea said: Which end|is up? And he knew it not,|and was greatly comforted.

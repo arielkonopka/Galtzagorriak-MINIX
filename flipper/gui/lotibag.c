@@ -122,6 +122,7 @@ static void stamp(void)
 
 	if (L.p.kind != CC_STATION) { tell(WHAT(STAMP), SAY_STAMP_HOLD); return; }
 	cc_mark(L.graph, L.s.place, CCG_CLEAR);
+	L.s.stands = 0;
 	if (L.s.joy) {
 		loti_say(SAY_STAMP_ASKS, text);
 		if (loti_ask(text) == 1) {
@@ -277,7 +278,7 @@ int main(void)
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", WHAT(at));
 			else if (at >= 0) {
 				n = sprintf(line, "  %-12s%2d", WHAT(at), L.s.pack[at]);
-				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   under review");
+				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   in review");
 				else if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
 				else if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
 			}

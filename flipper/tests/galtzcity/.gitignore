@@ -1,4 +1,5 @@
 test_city
+test_sync
 native.c
 says.h
 says
@@ -7,4 +8,8 @@ rats
 registry
 pins
 cocoa
+test_keys
+keys.o
+tiles
+sprites
 trades

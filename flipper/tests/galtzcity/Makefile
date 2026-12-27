@@ -12,8 +12,10 @@ MKPIECES = python3 -I $(TOOLS)/mkpieces.py
 PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(TOOLS)/mkpieces.py
 FILES	= beings rats registry pins trades
 
-test: test_city $(FILES)
+test: test_city test_keys test_sync $(FILES) sprites
+	./test_sync
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
+	./test_keys $(CC_DIR)
 
 beings: $(CC_DIR)/beings.txt $(TOOLS)/mkbeings.py
 	python3 -I $(TOOLS)/mkbeings.py $(CC_DIR)/beings.txt $@
@@ -42,7 +44,28 @@ SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats
 test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/pincore.h
 	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
 
+test_sync: test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/sync.h $(CC_DIR)/citycore.c $(CC_DIR)/citycore.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -o $@ test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/citycore.c
+
+# The game's own programs with fake buttons (fakedev.h).
+tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
+	python3 -I $(TOOLS)/mktiles.py $(CC_DIR)/sprites.txt $@ sprites
+sprites: tiles ;
+
+GUI	= ../../gui
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin hall=hall
+KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
+KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
+test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
+	rm -rf keys.o && mkdir keys.o
+	for s in $(SCENES); do $(CC) $(KFLAGS) -include fakedev.h -Dmain=main_$${s#*=} \
+		-c $(GUI)/loti$${s%=*}.c -o keys.o/$${s#*=}.o || exit 1; done
+	$(CC) $(KFLAGS) -include fakedev.h -c $(GUI)/loti.c -o keys.o/loti.o
+	$(CC) $(KFLAGS) -include fakedev.h -I../../../flipper/hal/common -c $(GUI)/gui.c -o keys.o/gui.o
+	$(CC) $(KFLAGS) -o $@ $(KSRC) keys.o/*.o
+
 clean:
-	-rm -f test_city native.c says.h says cocoa $(FILES)
+	-rm -rf keys.o
+	-rm -f test_city test_keys test_sync native.c says.h says cocoa tiles sprites $(FILES)
 
 .PHONY: test clean

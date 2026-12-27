@@ -89,7 +89,7 @@ static void shift(void)
 	next = now() + CLK_TCK * BAR_MS / 1000;
 	while (!bar.end) {
 		ms = (int) ((next - now()) * 1000 / CLK_TCK);
-		k = gui_input(&L.in, KEY_BACK, ms > 0 ? ms : 0) & ~KEY_LONG;
+		k = loti_wait(ms > 0 ? ms : 1);
 		if (k == KEY_BACK) break;
 		if (k == KEY_UP || k == KEY_DOWN) { bar_move(&bar, k == KEY_UP ? -1 : 1); step ^= 1; }
 		if (k == KEY_OK) bar_pour(&bar);
@@ -99,6 +99,7 @@ static void shift(void)
 		if (now() - next > CLK_TCK / 2) next = now();	/* it was held up: do not race */
 		draw(step);
 	}
+	L.in.down = L.in.spoilt = 0;
 	if (bar.end == BAR_BROKEN || bar.end == BAR_THIRST) {	/* show where */
 		gui_led(255, 0, 0);
 		k = ROW_Y(bar.end_row);
