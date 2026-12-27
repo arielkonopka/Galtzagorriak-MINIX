@@ -52,8 +52,8 @@ CURED        I am Gulik. We eat poison.|There. The venom is gone.
 WARD         A tooth on a string. While|you wear it, venom will|hurt but not kill.
 VENOM        The venom was faster. A rat|found you just in time.
 # The Klobuk of the Warmian tales: a wet hen that steals for whoever warms it.
-KLOBUK_COLD  A black hen, soaked through.|You have no 3 magic to|warm it.
-KLOBUK_WET   A black hen, soaked through.|You warm it with 3 magic.|It is a Klobuk. It is yours.
+KLOBUK_COLD  A black hen, soaked through.|You have too little magic|to warm it.
+KLOBUK_WET   A black hen, soaked through.|You warm it with magic.|It is a Klobuk. It is yours.
 KLOBUK_BUSY  The Klobuk preens itself.|It goes out again later.
 KLOBUK_GIVES The Klobuk is back with a sack|of sparks. Do not ask|whose they were.
 KLOBUK_GIFT  The Klobuk drags in something|big. Somebody will miss it.
@@ -282,7 +282,7 @@ TAKE_SPADE   Loti takes the spade. There is|good earth from Prague on it.
 HOLD_SPADE   A mole's spade. The handle is|worn smooth by tiny paws.
 TRUMPET_ASKS Somebody is in your way.|< play the magic trumpet|> let it be
 TRUMPET_TUNE Toot-toot! He smiles, throws a|gold coin and goes in peace.
-TRUMPET_HOLD For people in the way. A tune|takes 3 points of magic.
+TRUMPET_HOLD For people in the way. A tune|takes 3 magic, or 2 with Joy.
 
 # Merry Romek and his song.
 ROMEK        "I'm Merry Romek, come and see|the little house that's home|to me!"
@@ -290,3 +290,5 @@ ROMEK_HOUSE  "It has the power, it has the|gas, and I sing to all who|pass!"
 ROMEK_UKE    Plink, plonk! His ukulele has|four strings. The fifth one is|a secret.
 ROMEK_SOLO   Now comes the solo. It is|short, like the ukulele, and|very happy.
 ROMEK_AGAIN  "You liked it? Then it would|be a crime not to sing it one|more time!"
+ROMEK_JOY    You sing along to the end.|Now you have the Joy: all|magic costs half.
+JOY_HOLD     The Joy of Merry Romek. Magic|costs you half, and the odd|point is rounded up.

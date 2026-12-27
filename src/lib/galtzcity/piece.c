@@ -111,8 +111,8 @@ int piece_use(const PieceFiles *f, Piece *g, PieceEnv *e, int n)
 	uint8_t none[PIECE_OWN];
 
 	if (!piece_load(f->reg, n, g) || !(g->h.events >> PE_USE & 1)) return -1;
-	if (e->s->mp < g->h.cost) return -2;
-	e->s->mp = (uint8_t) (e->s->mp - g->h.cost);
+	if (e->s->mp < CC_COST(e->s, g->h.cost)) return -2;
+	e->s->mp = (uint8_t) (e->s->mp - CC_COST(e->s, g->h.cost));
 	memset(none, 0, sizeof none);
 	e->own = none;
 	e->event = PE_USE;

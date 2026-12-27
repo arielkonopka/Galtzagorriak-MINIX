@@ -3,10 +3,6 @@
  * by the Discordian week, the golden apple, the end, Mr Anatol's parables
  * (scene of loti.h).
  */
-#include <sys/types.h>
-#include <fcntl.h>
-#include <string.h>
-#include <unistd.h>
 #include "discord.h"
 #include "loti.h"
 #include "says.h"
@@ -23,17 +19,9 @@ static void page(const char *title, int say, int sprite)
 	loti_popup((char *) 0, text);
 }
 
-/* The big picture: a raw PBM of 128 x 64. */
 static void apple(void)
 {
-	unsigned char row[16];
-	int fd = open(loti_data("apple.pbm"), O_RDONLY), x, y;
-
-	gui_clear();
-	if (fd >= 0 && lseek(fd, (off_t) 10, SEEK_SET) == 10)
-		for (y = 0; y < GUI_H && read(fd, (char *) row, 16) == 16; y++)
-			for (x = 0; x < 16; x++) gui_bits8(8 * x, y, row + x, 1, 0);
-	if (fd >= 0) close(fd);
+	loti_paint(loti_data("apple.pbm"));
 	gui_flush();
 	while (!(loti_key(KEY_OK | KEY_BACK, 0) & (KEY_OK | KEY_BACK))) ;
 }

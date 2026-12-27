@@ -758,9 +758,20 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(SAY_ROMEK_AGAIN > 255);
 		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(e.say == SAY_ROMEK);
 		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(!e.say);
-		for (k = 1; k <= 7; k++) {
-			here(&f, &e, AT(ROMEK), PE_THING, 0); CHECK(e.say == SAY_ROMEK + k % 5);
+		for (k = 1; k <= 23; k++) {	/* the second time to the end: Joy, once */
+			CHECK(s.joy == (k > 9 ? CC_JOY : 0));
+			here(&f, &e, AT(ROMEK), PE_THING, 0);
+			CHECK(e.say == (k == 9 ? SAY_ROMEK_JOY : SAY_ROMEK + k % 5));
 		}
+		/* the price: rounded up, never free, and paid everywhere */
+		CHECK(CC_COST(&s, 0) == 0 && CC_COST(&s, 1) == 1 && CC_COST(&s, 3) == 2 && CC_COST(&s, 4) == 2);
+		s.trumpet = 1; s.mp = 2; k = s.coins;
+		CHECK(cc_trumpet(&s) && s.mp == 0 && s.coins == k + 1);
+		s.mp = 1; CHECK(!cc_trumpet(&s) && s.mp == 1);
+		s.joy = 1; CHECK(CC_COST(&s, 3) == 3);
+		s.joy = 5; CHECK(CC_COST(&s, 3) == 1);
+		s.joy = 0; CHECK(CC_COST(&s, 3) == 3);
+		s.trumpet = 0; s.coins = (uint8_t) k;
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

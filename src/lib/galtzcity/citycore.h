@@ -188,7 +188,8 @@ typedef struct {
 	uint8_t torch;			/* CC_TORCH: Loti has it; bit k: grate
 					 * k (0 to 4) is cut */
 	uint8_t trumpet;		/* the mole's: Loti has it */
-	uint8_t more[32];		/* 0: for what comes next.  New fields must take 0
+	uint8_t joy;			/* points of Joy, Merry Romek's gift: CC_COST */
+	uint8_t more[31];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -261,10 +262,14 @@ int cc_beer(CcState *s);
 /* A person in the way: neither a machine nor an animal. */
 #define CC_PERSON(flags) \
 	(((flags) & (CCB_NOFIGHT | CCB_MACHINE | CCB_BLIND)) == CCB_NOFIGHT)
+/* What n points of magic cost Loti: n through his points of Joy, rounded
+ * up, so nothing is ever free.  Everything he pays for goes through this. */
+#define CC_JOY		2		/* for Romek's song, heard twice */
+#define CC_COST(s, n)	((s)->joy > 1 ? ((n) + (s)->joy - 1) / (s)->joy : (n))
 /* The magic trumpet makes a person throw a gold coin and go in peace, for
  * CC_TOOT magic.  1: it would play now; cc_trumpet plays it. */
 #define CC_TOOT		3
-#define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_TOOT)
+#define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_COST(s, CC_TOOT))
 int cc_trumpet(CcState *s);
 
 /* A tune on comb and paper gives all of life back, once in CC_STAY steps.

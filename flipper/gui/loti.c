@@ -69,6 +69,36 @@ int loti_start(int files)
 	return old;
 }
 
+void loti_new(void)
+{
+	static const char *const name[] = { loti_home("graph"), loti_home("pins"),
+		loti_home("rats"), loti_home("state") };
+	char to[40];
+	int i;
+
+	if (state >= 0) close(state);
+	for (i = 0; i < 4; i++) {
+		sprintf(to, "%s.old", name[i]);
+		if (rename(name[i], to) < 0) unlink(name[i]);
+	}
+	state = own(name[3]);
+	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	loti_place();
+}
+
+void loti_paint(const char *name)
+{
+	unsigned char row[16];
+	int fd = open(name, O_RDONLY), x, y;
+
+	gui_clear();
+	if (fd < 0) return;
+	if (lseek(fd, (off_t) 10, SEEK_SET) == 10)
+		for (y = 0; y < GUI_H && read(fd, (char *) row, 16) == 16; y++)
+			for (x = 0; x < 16; x++) gui_bits8(8 * x, y, row + x, 1, 0);
+	close(fd);
+}
+
 void loti_place(void)
 {
 	if (cc_place(L.world, &L.w, L.s.place, &L.p)) return;
@@ -78,7 +108,7 @@ void loti_place(void)
 
 void loti_scene(int scene)
 {
-	static const char *const prog[CCS_SCENES] = { "/usr/bin/loti",
+	static const char *const prog[CCS_SCENES] = { "/usr/bin/lotiwalk",
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
 		"/usr/bin/lotiroom", "/usr/bin/lotijanusz" };

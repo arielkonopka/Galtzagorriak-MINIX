@@ -1,9 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
  *
- * The game is eight small programs, one in memory at a time: a scene plays,
+ * The game is nine small programs, one in memory at a time: a scene plays,
  * writes the state to the card and becomes the next one (exec).  They talk
- * through files only.
+ * through files only.  /usr/bin/loti, which the launcher starts, is the title
+ * screen (lotititle.c); the walk is /usr/bin/lotiwalk (lotiui.c).
  */
 #ifndef LOTI_H
 #define LOTI_H
@@ -35,6 +36,10 @@ extern Loti L;
 /* The screen, the buttons, the files and the state.  Returns 1 for a saved
  * game, 0 for a new one; does not return when a file is missing. */
 int loti_start(int files);
+/* A new game.  The old one's files stay beside the new ones as *.old, in place
+ * of what was put away there before. */
+void loti_new(void);
+void loti_paint(const char *name);	/* a raw PBM of 128 x 64 */
 void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */
 void loti_quit(void);			/* save and end */

@@ -146,8 +146,8 @@ int PIECE_FN(PieceEnv *e)
 	case KLOBUK:			/* warm it once, and it steals for Loti */
 		n = own[0] | own[1] << 8;	/* the steps when it last gave */
 		if (own[3] != 'K') {		/* own[2]: times it gave */
-			if (s->mp < 3) { e->say = SAY_KLOBUK_COLD; return 0; }
-			s->mp -= 3;
+			if (s->mp < CC_COST(s, 3)) { e->say = SAY_KLOBUK_COLD; return 0; }
+			s->mp = (uint8_t) (s->mp - CC_COST(s, 3));
 			own[2] = 0; own[3] = 'K';
 			e->say = SAY_KLOBUK_WET;
 		} else {
@@ -488,10 +488,15 @@ int PIECE_FN(PieceEnv *e)
 		} else e->say = CC_PUT(s, CCI_SPADE) ? SAY_TAKE_SPADE : SAY_PACK_FULL;
 		return 0;
 	case ROMEK:			/* he plays the ukulele, and then one more time */
-		if (own[3] != 'R') { own[0] = 0; own[3] = 'R'; e->say = SAY_ROMEK; }
+		/* own[1]: times Loti heard it to the end; twice is a joy */
+		if (own[3] != 'R') { own[0] = own[1] = 0; own[3] = 'R'; e->say = SAY_ROMEK; }
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) ((own[0] + 1) % 5);
 			e->say = (uint16_t) (SAY_ROMEK + own[0]);
+			if (own[0] == 4 && !s->joy && ++own[1] >= 2) {
+				s->joy = CC_JOY;
+				e->say = SAY_ROMEK_JOY;
+			}
 		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */

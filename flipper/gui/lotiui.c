@@ -231,7 +231,6 @@ int main(void)
 	int k, dir;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
-	if (L.s.scene != CCS_WALK && L.s.scene < CCS_SCENES) loti_scene(L.s.scene);
 	piece.code = (uint8_t *) room;
 	piece.room = sizeof room;
 	look();

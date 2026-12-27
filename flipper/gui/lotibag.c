@@ -68,11 +68,12 @@ static void tell(const char *title, int n)
 
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
-enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, ROWS_MORE };
+enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, JOY, ROWS_MORE };
 static const char *const what[ROWS_MORE] = { "Amarena", "Beer", "Stale bread", "Winch",
 	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
 	"Dandelions", "Mole's spade", "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
-	"Comb", "Magic torch", "Magic trumpet" };
+	"Comb", "Magic torch", "Magic trumpet",
+	"Joy" };
 static int row[ROWS_MORE];
 
 static int carries(void)
@@ -88,6 +89,7 @@ static int carries(void)
 	if (L.s.comb && L.s.comb != CC_GIVEN) row[n++] = COMB;
 	if (L.s.torch & CC_TORCH) row[n++] = TORCH;
 	if (L.s.trumpet) row[n++] = TRUMPET;
+	if (L.s.joy) row[n++] = JOY;
 	return n;
 }
 
@@ -97,7 +99,7 @@ static void use(int k)
 		SAY_CAMERA_HOLD, SAY_HOLD_CLIP, SAY_HOLD_WIRE, SAY_HOLD_BULB,
 		SAY_HOLD_REACTOR, SAY_DANDELION_HOLD, SAY_HOLD_SPADE, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD,
 		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0, SAY_TORCH_HOLD,
-		SAY_TRUMPET_HOLD };
+		SAY_TRUMPET_HOLD, SAY_JOY_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
 	if (k == CCI_WINE) drink();

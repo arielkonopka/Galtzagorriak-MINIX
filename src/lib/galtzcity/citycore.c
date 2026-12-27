@@ -267,7 +267,7 @@ int cc_beer(CcState *s)
 int cc_trumpet(CcState *s)
 {
 	if (!CC_CAN_TOOT(s)) return 0;
-	s->mp -= CC_TOOT;
+	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_TOOT));
 	if (s->coins < 255) s->coins++;
 	return 1;
 }
@@ -391,8 +391,8 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 
 	memset(&r, 0, sizeof r);
 	if (action == CCA_SPARK) {
-		if (s->mp < CC_SPARK_MP) { r.end = CCR_NOMAGIC; return r; }
-		s->mp = (uint8_t) (s->mp - CC_SPARK_MP);
+		if (s->mp < CC_COST(s, CC_SPARK_MP)) { r.end = CCR_NOMAGIC; return r; }
+		s->mp = (uint8_t) (s->mp - CC_COST(s, CC_SPARK_MP));
 	}
 	r.need = (uint8_t) cc_need(b, t, action);
 	r.d20 = (uint8_t) cc_roll(s, 20);

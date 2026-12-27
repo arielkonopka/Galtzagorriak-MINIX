@@ -477,7 +477,9 @@ trumpet for 3 points of magic: the passer-by throws a gold coin and goes in peac
 be. With less magic than that nobody asks.
 
 **Merry Romek** stands in `Nowowiejska`, at the corner with Marszalkowska, plays the
-ukulele and sings about his little house with power and gas. Walk into him and he sings on, and then one more time.
+ukulele and sings about his little house with power and gas. Walk into him and he sings
+on, and then one more time. Hear the whole song twice and Loti has the **Joy**: everything he does with
+magic costs half, rounded up (3 becomes 2). It shows among Loti's things.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
@@ -487,7 +489,9 @@ costs 4 points of life and starts the crossing again; the door is the gap on the
 Prezydencki`), where one of the five mannequins is worth walking into. What she gives you is for the
 **fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
 
-The game keeps its files in `/home/flipper/.loti`; remove that directory to start again. It runs
+The **title screen** comes first: `Continue` goes on where Loti was left, `New game` begins again after
+a question. The game keeps its files in `/home/flipper/.loti`; a new game puts the old ones away there
+as `*.old`, in place of any put away before. To return to that game, rename all of them back. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
 
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
