@@ -342,7 +342,7 @@ It is a package of its own, about 255 KB on the card:
 
 | Button | Does |
 |---|---|
-| Arrows | walk; over the edge of the screen Loti comes to the next place |
+| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
 

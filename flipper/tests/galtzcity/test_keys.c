@@ -252,6 +252,58 @@ static void begins(void)
 	r = play(&s); CHECK(r->end == QUITS && r->s.place == 799 && r->s.hx < 8);
 }
 
+/*---- the ways out of a place ---------------------------------------------*/
+static int dark(const Run *r, int x, int y) { return r->lcd[y / 8 * GUI_W + x] >> (y % 8) & 1; }
+
+/* Is there a full triangle at the edge d of the screen? */
+static int marked(const Run *r, int d)
+{
+	int j, w, x, y;
+
+	for (j = 0; j < 6; j++)
+		for (w = -j; w <= j; w++) {
+			x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
+			y = d == CC_N ? 7 + j : d == CC_S ? 54 - j : 31 + w;
+			if (dark(r, x, y) != (j > 0 && j < 5 && w > -j && w < j)) return 0;
+		}
+	return 1;
+}
+
+static void ways_out(void)
+{
+	CcPlace p;
+	CcState s;
+	Run plain;
+	const Run *r;
+	char path[200];
+	int fd, i, d, seen[CC_KINDS], bad = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	memset(seen, 0, sizeof seen);
+	for (i = 0; i < world.places; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || seen[p.kind]++ >= 12) continue;
+		state(&s, i, 4, 2, CCS_WALK);
+		r = play(&s);
+		if (r->end != WAITS) { bad++; continue; }
+		for (d = CC_N; d <= CC_W; d++) bad += marked(r, d) != (p.out[d] != CC_NONE);
+	}
+	close(fd);
+	CHECK(bad == 0);
+	/* they blink for four seconds and then rest full; no key is lost to it */
+	state(&s, 799, 4, 2, CCS_WALK);
+	plain = *play(&s);
+	for (i = 0; i < 300; i += 7) {
+		event(30 + i, KEY_LEFT, 1); event(36 + i, KEY_LEFT, 0);
+		tap(50 + i, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.hx == 3);
+		alert(30 + i);
+		r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+	}
+	event(30, KEY_OK, 1); event(60, KEY_OK, 0);	/* a click over a blink */
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+}
+
 /*---- the halls and the bar -----------------------------------------------*/
 static void halls(void)
 {
@@ -338,7 +390,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); halls(); bar(); things();
+	questions(); begins(); ways_out(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

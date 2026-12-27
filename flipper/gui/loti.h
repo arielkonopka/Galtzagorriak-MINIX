@@ -45,6 +45,8 @@ void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */
 void loti_quit(void);			/* save and end */
 int loti_key(int clicks, int rep);	/* the next key, never 0 */
+/* The same, but 0 after ms or when an alert came or went. */
+int loti_rest(int clicks, int rep, int ms);
 int loti_wait(int ms);		/* a key as it goes down, or 0 after ms (at least 1) */
 void loti_settle(void);		/* drop the keys of the picture before (loti_key does it) */
 

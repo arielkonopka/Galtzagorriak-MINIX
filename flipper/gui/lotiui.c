@@ -20,6 +20,9 @@ static Piece piece;
 static View view;
 static char name[CC_NAME], text[LOTI_TEXT], who[20];
 static int hx, hy, left, step;
+#define BLINKS	10		/* an even number of */
+#define BLINK_MS	400
+static int blinks;
 static CcTrade trade[CC_TRADES];	/* of the one who lives here */
 static int trades;
 
@@ -28,6 +31,28 @@ static void scene(int n)
 {
 	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 	loti_scene(n);
+}
+
+/* A small triangle at each edge that leads out of the place: much ground at the
+ * edges looks open and is not.  Loti covers the one he stands at. */
+static void ways(int full)
+{
+	int d, i, j, w;
+
+	for (d = CC_N; d <= CC_W; d++) {
+		if (L.p.out[d] == CC_NONE) continue;
+		if (d == CC_N || d == CC_S) {
+			if (hy == (d == CC_N ? 0 : 2 * VIEW_H - 2) && hx >= 6 && hx <= 8) continue;
+		} else if (hx == (d == CC_W ? 0 : 2 * VIEW_W - 2) && hy >= 1 && hy <= 3) continue;
+		for (i = 0; i < 3; i++)		/* a light rim, dark, and light inside */
+			for (j = i; j < 6 - i && (i < 2 || !full); j++) {
+				w = j - i;
+				if (d == CC_N) gui_hline(64 - w, 64 + w, 7 + j, i & 1);
+				if (d == CC_S) gui_hline(64 - w, 64 + w, 54 - j, i & 1);
+				if (d == CC_W) gui_vline(j, 31 - w, 31 + w, i & 1);
+				if (d == CC_E) gui_vline(GUI_W - 1 - j, 31 - w, 31 + w, i & 1);
+			}
+	}
 }
 
 static void draw(int being)
@@ -40,6 +65,7 @@ static void draw(int being)
 		for (x = 0; x < VIEW_W; x++) loti_tile(view[y][x], 16 * x, 7 + 16 * y);
 	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, hx < 7 ? 80 : 32, 24, 1, hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
+	ways(1);
 	loti_status();
 	gui_flush();
 }
@@ -110,6 +136,7 @@ static void look(void)
 	CcPlace q;
 	int below = 0;
 
+	blinks = BLINKS;
 	loti_place();
 	L.p.poi = (uint8_t) cc_poi(&L.s, &L.p);
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
@@ -284,6 +311,21 @@ static void leave(int dir)
 	if (cc_go(&L.s, &L.p, dir)) arrive(dir);
 }
 
+/* The next key.  The ways out blink for a while first; after that nothing
+ * wakes the processor until a key does. */
+static int key(void)
+{
+	int k;
+
+	while (blinks) {
+		k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, BLINK_MS);
+		if (k) return k;
+		ways(!(--blinks & 1));
+		gui_flush();
+	}
+	return loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
+}
+
 int main(void)
 {
 	int k, dir;
@@ -298,7 +340,7 @@ int main(void)
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {
-		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
+		k = key();
 		if (k == KEY_BACK) {
 			L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 			loti_quit();
@@ -316,7 +358,10 @@ int main(void)
 		step ^= 1;
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
-		if (k == 0) poke(dir);
+		if (k == 0) {
+			blinks = BLINKS;	/* no way here: look where they are */
+			poke(dir);
+		}
 		draw(-1);
 	}
 }
