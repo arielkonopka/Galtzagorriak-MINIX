@@ -538,12 +538,32 @@ static void quit(void)
 	(void) unlink(KFIFO);
 }
 
-/* A FIFO of ours that others may use: mode as given whatever the umask */
-static int fifo(const char *name, int mode)
+/* The three FIFOs, for the one who started us and nobody else (a review
+ * the user passed on, 2026-12-27): they were root's with modes 0622 and
+ * 0644, so any local program could write a clock record for stime(), read
+ * a phone's shell and files, or stop the bridge.  Made by a child that has
+ * given up root (the real user and group, umask 077): theirs, mode 0600,
+ * and root does no chmod or chown on a name in /tmp, which everybody can
+ * replace.  Root (this program after the child) opens them all the same. */
+static int fifos(void)
 {
-	(void) unlink(name);
-	return mkfifo(name, (mode_t) mode) < 0 || chmod(name, (mode_t) mode) < 0
-		? -1 : 0;
+	static const char *const name[3] = { KFIFO, LINK_UP, LINK_DN };
+	pid_t p;
+	int i, st = -1;
+
+	if ((p = fork()) < 0) return -1;
+	if (p == 0) {
+		if (setgid(getgid()) < 0 || setuid(getuid()) < 0) _exit(1);
+		(void) umask(077);
+		for (i = 0; i < 3; i++) {
+			(void) unlink(name[i]);
+			if (mkfifo(name[i], (mode_t) 0600) < 0) _exit(1);
+		}
+		_exit(0);
+	}
+	while (waitpid(p, &st, 0) < 0)
+		if (errno != EINTR) return -1;
+	return WIFEXITED(st) && WEXITSTATUS(st) == 0 ? 0 : -1;
 }
 
 static int bluetooth_on(void)		/* start=yes in /etc/ble.conf */
@@ -611,8 +631,7 @@ int main(int argc, char **argv)
 	uuid_le(ZG_SHELL_OUT_UUID, uuid[5]);
 	uuid_le(ZG_SHELL_IN_UUID, uuid[6]);
 	/* the FIFOs before the fork: the app finds them when -d returns */
-	if (fifo(KFIFO, 0622) < 0 || fifo(LINK_UP, 0622) < 0
-	    || fifo(LINK_DN, 0644) < 0
+	if (fifos() < 0
 	    || (kfd = open(KFIFO, O_RDONLY | O_NONBLOCK)) < 0
 	    || open(KFIFO, O_WRONLY | O_NONBLOCK) < 0	/* kept open */
 	    || (upfd = open(LINK_UP, O_RDONLY | O_NONBLOCK)) < 0

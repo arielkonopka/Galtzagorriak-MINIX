@@ -197,7 +197,8 @@ def main():
 	r = powercut.Run(0, 0)
 	keep = r.dir
 	img = os.path.join(keep, "build/qemu/minix/disk.img")
-	part = tempfile.mktemp(prefix="v3home")
+	fd, part = tempfile.mkstemp(prefix="v3home")	# (not mktemp: a name
+	os.close(fd)				# nobody else can take)
 	try:
 		if not r.login():
 			check(False, "first boot and login")
