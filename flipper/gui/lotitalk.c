@@ -74,7 +74,7 @@ int main(void)
 	case CC_CYBORG:
 		loti_say(L.s.being == CC_TURTLE ? SAY_TURTLE : SAY_CYBORG, text);
 		tell(L.s.being == CC_TURTLE ? "Turtle" : "Cyborg", text);
-		n = L.s.being == CC_TURTLE ? loti_fresh(CC_SKILLS + 1, CC_BAG) : loti_fresh(1, CC_SKILLS);
+		n = L.s.being == CC_TURTLE ? loti_fresh(CC_SKILLS + 1, CC_BAG) : loti_fresh(1, CC_GIFTS);
 		if (n) { cc_give(&L.s, n); loti_given(n); }
 		rest(L.s.hpmax, L.s.mpmax);
 		break;

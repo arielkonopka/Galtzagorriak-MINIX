@@ -2,7 +2,7 @@
 # compiles pieces.c once for each line here; "= n" sets the next
 # number.  Saved games and the pins hold numbers: add, never renumber.
 #
-# events: e enter, m meet, t turn, a after a fight, u use, x a thing
+# events: e enter, m meet, t turn, a after a fight, u use, x a thing, f up on a roof
 #
 # name                 code       level events cost
 Lock picking I         LOCKS      1     x      0
@@ -29,6 +29,8 @@ Telekinesis III        TELEKIN    3     ux     3
 Unseen I               HIDE       1     u      4
 Unseen II              HIDE       2     u      4
 Unseen III             HIDE       3     u      4
+# from here on a skill has one giver (CC_GIFTS)
+Encore's silence       SILENCE    1     f      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -97,3 +99,11 @@ The mole II            MOLE       2     ex     0
 The mole III           MOLE       3     ex     0
 The mole's spade       SPADE      1     ex     0
 Merry Romek            ROMEK      1     ex     0
+Trader                 TRADER     1     ex     0
+Caretaker              ANGEL      1     ex     0
+Pinball Museum         TRADER     2     ex     0
+Under review           REVIEW     1     x      0
+Kory                   KORY       1     ex     0
+Miron                  MIRON      1     ex     0
+Zofia                  ZOFIA      1     ex     0
+Caretaker's ghost      GHOST      1     ex     0

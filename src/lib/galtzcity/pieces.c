@@ -14,7 +14,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
-	TOLEK, STEELMAN, MOLE, SPADE, ROMEK };
+	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST };
 #endif
 
 #ifndef PIECE_FN
@@ -62,6 +63,9 @@ int PIECE_FN(PieceEnv *e)
 		return 1;
 	case HIDE:			/* for LEVEL + 1 turns */
 		t->hidden = LEVEL + 1;
+		return 1;
+	case SILENCE:			/* after the encore: nobody hears him up there */
+		e->what |= PW_PASS;
 		return 1;
 	/*---- clothes ----*/
 	case CAP:			/* warm ears: a little life each turn */
@@ -124,7 +128,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case GUST:			/* on the roofs */
 		if (e->roll(s, 20) > 3) return 0;
-		if (s->hp > 2) DOWN(s->hp, 2);
+		if (s->hp > 2) DOWN(s->hp, CC_FALL(s, 2));
 		e->what |= PW_FALL;
 		e->say = SAY_GUST;
 		return 0;
@@ -512,11 +516,151 @@ int PIECE_FN(PieceEnv *e)
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) ((own[0] + 1) % 5);
 			e->say = (uint16_t) (SAY_ROMEK + own[0]);
+			if (own[0] == 4) DOWN(s->formal, 1);
 			if (own[0] == 4 && !s->joy && ++own[1] >= 2) {
 				s->joy = CC_JOY;
+				own[1] = 0;	/* he may lose it: twice again */
 				e->say = SAY_ROMEK_JOY;
 			}
 		}
+		return 0;
+	case TRADER:			/* the rows of trades.txt; LEVEL 2: a place to go into */
+		/* own[0]: rows that are done for good, own[1]: the last row Loti
+		 * said no to, so that the next thing he has is asked for */
+		if (own[3] != 'X') { own[0] = own[1] = 0; own[3] = 'X'; if (e->trades) e->say = e->trade->say; }
+		if (e->event != PE_THING || e->trades < 2) return 0;
+		e->say = 0;
+		if (e->arg == 0) {
+			int k = own[1];
+
+			for (n = 1; n < e->trades; n++) {
+				if (++k >= e->trades) k = 1;
+				if (s->pack[e->trade[k].take] && !(own[0] >> k & 1)) break;
+			}
+			if (n < e->trades) {
+				e->thing = (uint8_t) k;
+				e->what |= PW_ASK;
+			} else if (LEVEL == 2) { e->what |= PW_SCENE; e->arg = CCS_PIN; }
+			else e->say = e->trade->no;
+			return 0;
+		}
+		{
+			const CcTrade *r = e->trade + e->thing;
+
+			if (e->arg == 2) {
+				own[1] = e->thing;
+				if (LEVEL == 2) { e->what |= PW_SCENE; e->arg = CCS_PIN; }
+				return 0;
+			}
+			if (e->thing == 0) return 0;	/* the question of another piece */
+			if (r->flags & CCX_SLOT) {
+				for (n = 0; n < CC_USED && s->worn[n]; n++) ;
+				if (n == CC_USED) { e->say = SAY_CLERK_NAIL; return 0; }
+			}
+			if (!CC_TAKE(s, r->take)) return 0;
+			if (r->give != CCI_NONE) (void) CC_PUT(s, r->give);
+			own[1] = 0;
+			if (r->flags & CCX_ONCE) own[0] |= (uint8_t) (1 << e->thing);
+			if (r->flags & CCX_FORMAL) UP(s->formal, CC_SCALE, 1);
+			if (r->sign != 0xFF && s->list & CCL_HAS) s->list |= (uint8_t) (1 << r->sign);
+			e->arg = 0;
+			if (r->sort == CCW_COINS) UP(s->coins, 255, r->many);
+			else if (r->sort == CCW_DOLLARS) UP(s->dollars, 255, r->many);
+			else if (r->sort == CCW_PEBBLES)
+				s->pebbles = (uint16_t) (s->pebbles < 0xFFFF - 23 ? s->pebbles + r->many : 0xFFFF);
+			else if (r->sort == CCW_ABSURD) UP(s->absurd, CC_SCALE, r->many);
+			else if (r->sort == CCW_LIFE) s->hp = s->hpmax;
+			else if (r->sort == CCW_SKILL) e->what |= PW_GIFT;
+			else if (r->sort == CCW_PIEROG) { if (!s->pierog) s->pierog = 1; }
+			if (r->flags & CCX_CLOTHES) { e->what |= PW_GIFT; e->arg = CC_SKILLS + 1; }
+			e->say = r->say;
+		}
+		return 0;
+	case ANGEL:			/* a list for others to sign, and then his stamp */
+		if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
+		else if (e->event == PE_ENTER) return 0;
+		else if (s->list & CCL_STAMP) e->say = SAY_ANGEL_AFTER;
+		else if (CCL_SIGNS(s->list) < CCL_ENOUGH) e->say = SAY_ANGEL_WAITS;
+		else { s->list |= CCL_STAMP; e->say = SAY_ANGEL_STAMP; }
+		return 0;
+	case REVIEW:			/* Furmanek once more, when he has no swap for Loti:
+					 * a stamp, and a mock audit for a cap */
+		if (e->event != PE_THING || e->what || e->trades == 0) return 0;
+		n = s->round & CCO_CAP || s->bag[(CC_SILENCE - 1) / 8] >> (CC_SILENCE - 1) % 8 & 1;
+		if (e->arg == 1 && e->thing == 0) {
+			if (!(s->round & CCO_CAP)) return 0;
+			s->round = (uint8_t) ((s->round & ~(CCO_CAP | CCO_CLINK)) | CCO_AUDIT);
+			e->say = SAY_AUDIT;
+		} else if (e->arg == 0 ? e->say != e->trade->no : e->thing == 0) return 0;
+		else if (n && !(s->round & CCO_REVIEW)) { s->round |= CCO_REVIEW; e->say = SAY_REVIEW; }
+		else if (e->arg == 0 && s->round & CCO_CAP && !(s->round & CCO_AUDIT)) {
+			e->thing = 0;
+			e->what |= PW_ASK;
+			e->say = SAY_AUDIT_ASKS;
+		}
+		return 0;
+	case KORY:			/* a silence for the joyful, or for a megaphone */
+		n = s->bag[(CC_SILENCE - 1) / 8] >> (CC_SILENCE - 1) % 8 & 1;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') { own[3] = 'K'; e->say = SAY_KORY; }
+			return 0;
+		}
+		if (n) { e->say = SAY_KORY_AFTER; return 0; }
+		if (!s->joy) {
+			if (!s->pack[CCI_MEGAPHONE]) { e->say = SAY_KORY_ASKS; return 0; }
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_KORY_HORN; return 0; }
+			if (e->arg == 2 || !CC_TAKE(s, CCI_MEGAPHONE)) return 0;
+		}
+		e->arg = CC_SILENCE;
+		e->what |= PW_GIFT;
+		e->say = SAY_KORY_GIVES;
+		return 0;
+	case MIRON:			/* a cap for the joyful, and another when it is gone */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MIRON; }
+		} else if (s->round & CCO_CAP) e->say = SAY_MIRON_AFTER;
+		else if (!s->joy) e->say = SAY_MIRON_ASKS;
+		else {
+			s->round |= CCO_CAP;
+			s->capped = (uint8_t) (s->steps - CC_STAY);
+			e->say = SAY_MIRON_GIVES;
+		}
+		return 0;
+	case ZOFIA:			/* a mirror for news of either of them */
+		n = s->round & CCO_CAP || s->bag[(CC_SILENCE - 1) / 8] >> (CC_SILENCE - 1) % 8 & 1;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_ZOFIA; }
+		} else if (s->round & CCO_MIRROR) e->say = SAY_ZOFIA_AFTER;
+		else if (!n) e->say = SAY_ZOFIA_ASKS;
+		else { s->round |= CCO_MIRROR; e->say = SAY_ZOFIA_GIVES; }
+		return 0;
+	case GHOST:			/* the key to the meters; who comes with Joy leaves a
+					 * skill in use first, and the forge gets a spark */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[2] = 0; own[3] = 'G'; e->say = SAY_GHOST; }
+			return 0;
+		}
+		if (!(s->round & (CCO_MIRROR | CCO_REVIEW | CCO_METERS)) && !(s->list & CCL_STAMP)) {
+			e->say = SAY_GHOST_ASKS;
+			return 0;
+		}
+		n = own[0] | own[1] << 8;
+		if (s->joy && (s->sparks & 15) < 5 && (!own[2] || (uint16_t) (s->steps - n) >= CC_STAY)) {
+			int k, all = 0;
+
+			for (k = 0; k < CC_USED; k++) all += s->worn[k] != 0;
+			if (all) {
+				all = e->roll(s, all);
+				for (k = 0; k < CC_USED; k++) if (s->worn[k] && --all == 0) s->worn[k] = 0;
+				(void) CC_CLINK(s);
+				s->sparks++;
+				own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
+				e->say = s->round & CCO_METERS ? SAY_GHOST_AGAIN : SAY_GHOST_BAIL;
+				return 0;
+			}
+		}
+		if (s->round & CCO_METERS) e->say = SAY_GHOST_AFTER;
+		else { s->round |= CCO_METERS; e->say = SAY_GHOST_KEY; }
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

@@ -21,9 +21,9 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
-	main_map(void);
+	main_map(void), main_pin(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
-	main_bag, main_tale, main_bar, main_room, main_janusz, main_map };
+	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
