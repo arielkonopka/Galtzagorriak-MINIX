@@ -23,7 +23,8 @@ char *argv[];
   static char shell2[] = "/usr/bin/sh";
   int nr, login_shell = 0;
   register struct passwd *pwd;
-  static char USER[20], LOGNAME[25], HOME[100], SHELL[100];
+  static char USER[5 + 30], LOGNAME[8 + 30], HOME[100], SHELL[100];	/* (zeroed:
+				 * a value cut by strncpy still ends) */
 
   if (argc > 1 && strcmp(argv[1], "-") == 0) {
 	login_shell = 1;		/* Read .profile */
@@ -69,17 +70,20 @@ char *argv[];
 	strncpy(arg0+1, argv[0], sizeof(arg0)-2);
 	arg0[sizeof(arg0)-1] = 0;
 	argv[0] = arg0;
+	/* Bounded (a review the user passed on, 2026-12-27): a name over
+	 * 14 or 16 characters, or a long shell or directory of the password
+	 * file, ran past these.  What does not fit is cut. */
 	strcpy(USER, "USER=");
-	strcpy(USER + 5, name);
+	strncpy(USER + 5, name, sizeof(USER) - 6);
 	putenv(USER);
 	strcpy(LOGNAME, "LOGNAME=");
-	strcpy(LOGNAME + 8, name);
+	strncpy(LOGNAME + 8, name, sizeof(LOGNAME) - 9);
 	putenv(LOGNAME);
 	strcpy(SHELL, "SHELL=");
-	strcpy(SHELL + 6, shell);
+	strncpy(SHELL + 6, shell, sizeof(SHELL) - 7);
 	putenv(SHELL);
 	strcpy(HOME, "HOME=");
-	strcpy(HOME + 5, pwd->pw_dir);
+	strncpy(HOME + 5, pwd->pw_dir, sizeof(HOME) - 6);
 	putenv(HOME);
 	(void) chdir(pwd->pw_dir);
   }

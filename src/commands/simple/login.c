@@ -86,8 +86,8 @@ char PATH_MOTD[] = "/etc/motd";			/* message of the day */
 
 int time_out;
 char *hostname;
-char user[32];
-char logname[35];
+char user[5 + 30];		/* "USER=" and name[30] */
+char logname[8 + 30];
 char home[128];
 char shell[128];
 char term[128];
@@ -100,6 +100,7 @@ _PROTOTYPE(void show_file, (char *nam));
 _PROTOTYPE(void Time_out, (int dummy));
 _PROTOTYPE(void usage, (void));
 _PROTOTYPE(void add2env, (char **env, char *entry, int replace));
+_PROTOTYPE(void setvar, (char *buf, size_t size, char *var, char *val));
 
 void wtmp(user, uid)
 char *user;			/* user name */
@@ -174,6 +175,20 @@ int uid;			/* user id */
   }
 }
 
+
+void setvar(buf, size, var, val)
+char *buf;
+size_t size;
+char *var;			/* "NAME=" */
+char *val;
+{
+/* "NAME=value" in buf, the value cut to what fits. */
+  size_t n = strlen(var);
+
+  strcpy(buf, var);
+  strncpy(buf + n, val, size - n - 1);
+  buf[size - 1] = 0;
+}
 
 void show_file(nam)
 char *nam;
@@ -413,21 +428,20 @@ char *argv[];
 	for (i= 0; i<envsiz; i++)
 		env[i]= environ[i];
 
-	strcpy(user, "USER=");
-	strcat(user, name);
+	/* Bounded (a review the user passed on, 2026-12-27): a name of 29
+	 * characters ran 3 bytes past user[] and logname[], and a long
+	 * directory, shell or terminal type of the password and ttytab
+	 * files past theirs.  What does not fit is cut. */
+	setvar(user, sizeof(user), "USER=", name);
 	add2env(env, user, 1);
-	strcpy(logname, "LOGNAME=");
-	strcat(logname, name);
+	setvar(logname, sizeof(logname), "LOGNAME=", name);
 	add2env(env, logname, 1);
-	strcpy(home, "HOME=");
-	strcat(home, pwd->pw_dir);
+	setvar(home, sizeof(home), "HOME=", pwd->pw_dir);
 	add2env(env, home, 1);
-	strcpy(shell, "SHELL=");
-	strcat(shell, sh);
+	setvar(shell, sizeof(shell), "SHELL=", sh);
 	add2env(env, shell, 1);
 	if ((ttyp = getttynam(tty_name + 5)) != NULL) {
-		strcpy(term, "TERM=");
-		strcat(term, ttyp->ty_type);
+		setvar(term, sizeof(term), "TERM=", ttyp->ty_type);
 		add2env(env, term, 0);
 	}
 
