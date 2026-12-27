@@ -1,0 +1,35 @@
+# The phone version of Galtzagorriak (phone/): its engine is played on the host,
+# then the app is built.  The APK is kept with the run, to try on a phone.  It
+# is signed with a key made for that run, so each one installs only afresh.
+name: phone
+
+on:
+  pull_request:
+    paths: ['phone/**', 'src/lib/galtzcity/**', 'flipper/gui/loti*', 'flipper/gui/gui.[ch]',
+            'flipper/tools/mk*.py', '.github/workflows/phone.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Play the engine
+        run: make -C phone test
+      - name: Build the app
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "platforms;android-35" "build-tools;35.0.0" > /dev/null
+          ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-$ANDROID_NDK_LATEST_HOME}" phone/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: galtzagorriak-apk
+          path: phone/build/galtzagorriak.apk
+          if-no-files-found: error

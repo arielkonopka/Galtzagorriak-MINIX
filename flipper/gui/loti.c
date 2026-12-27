@@ -331,6 +331,9 @@ void loti_tile(int n, int x, int y)
 	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
 	gui_bits8(x, y, half[0], 16, 0);
 	gui_bits8(x + 8, y, half[1], 16, 0);
+#ifdef LOTI_TILE_HOOK		/* the phone paints it in colour */
+	LOTI_TILE_HOOK(n, x, y);
+#endif
 }
 
 int loti_picture(int n, unsigned char *b)
@@ -363,4 +366,7 @@ void loti_sprite(int n, int x, int y, int k, int flip)
 			at = j / k * 2 + (at >> 3);
 			if (b[32 + at] & bit) gui_pixel(x + i, y + j, (b[at] & bit) != 0);
 		}
+#ifdef LOTI_SPRITE_HOOK
+	LOTI_SPRITE_HOOK(n, x, y, k, flip);
+#endif
 }
