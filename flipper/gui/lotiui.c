@@ -23,6 +23,7 @@ static int hx, hy, left, step;
 #define BLINKS	10		/* an even number of */
 #define BLINK_MS	400
 static int blinks;
+static int under;			/* the ground where a being waits (L.s.stands) */
 static CcTrade trade[CC_TRADES];	/* of the one who lives here */
 static int trades;
 
@@ -70,7 +71,12 @@ static void draw(int being)
 	gui_clear();
 	gui_title(name);
 	for (y = 0; y < VIEW_H; y++)
-		for (x = 0; x < VIEW_W; x++) loti_tile(view[y][x], 16 * x, 7 + 16 * y);
+		for (x = 0; x < VIEW_W; x++)
+			loti_tile(view[y][x] == V_WAITS ? under : view[y][x], 16 * x, 7 + 16 * y);
+	if (L.s.stands) {
+		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
+		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
+	}
 	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, hx < 7 ? 80 : 32, 24, 1, hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	ways(1);
@@ -87,6 +93,8 @@ static void say(int n, int being)
 	draw(being);
 }
 
+/* Loti and somebody face to face: a cat or a person who came up to him, or one
+ * he walked into. */
 static void meet(int n)
 {
 	CcBeing b;
@@ -102,8 +110,7 @@ static void meet(int n)
 		return;
 	}
 	if (b.flags & CCB_FRIEND) {
-		draw(n);
-		loti_popup(who, "It waves at you.");
+		L.s.being = (uint8_t) n;
 		scene(CCS_TALK);
 	}
 	if (CC_IS_CORE(&L.s, &L.p)) { say(SAY_MIRROR_CORE, n); return; }
@@ -140,6 +147,18 @@ static void meet(int n)
 	if (!(e.what & PW_PASS)) scene(CCS_FIGHT);
 }
 
+/* The being at L.s.stands takes its place. */
+static void waits(void)
+{
+	uint8_t *t;
+
+	if (!L.s.stands) return;
+	t = &view[(L.s.stands - 1) / VIEW_W % VIEW_H][(L.s.stands - 1) % VIEW_W];
+	if (L.s.stands > VIEW_W * VIEW_H || *t >= V_SOLID) { L.s.stands = 0; return; }
+	under = *t;
+	*t = V_WAITS;
+}
+
 static void look(void)
 {
 	CcPlace q;
@@ -151,6 +170,7 @@ static void look(void)
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
+	waits();
 	cc_name(L.world, &L.w, L.p.name, name);
 	trades = 0;
 	if (L.p.poi >= CC_FURMAN && L.p.poi <= CC_UNIQUE) {
@@ -203,12 +223,28 @@ static void happen(PieceEnv *e)
 	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
 }
 
+/* One who has more to say than fits goes on (Merry Romek). */
+static void more(PieceEnv *e)
+{
+	int n;
+
+	/* five verses: on a card that forgets he would begin for ever */
+	for (n = 0; e->what & PW_MORE && n < 4; n++) {
+		e->event = PE_THING;
+		e->what = e->arg = 0;
+		e->say = 0;
+		piece_place(&L.f, &piece, e, L.s.place);
+		if (e->say) say(e->say, -1);
+	}
+}
+
 static void attack(int n)
 {
 	CcBeing b;
 
 	if (!cc_being(L.beings, (unsigned) n, &b)) return;
 	L.s.being = (uint8_t) n;
+	L.s.stands = 0;
 	L.s.foe_hp = b.hp;
 	scene(CCS_FIGHT);
 }
@@ -267,6 +303,7 @@ static void arrive(int dir)
 		    !CC_FROZEN(&L.s, CCI_MEGAPHONE)) echo();
 		happen(&e);
 		if (e.say) say(e.say, -1);
+		more(&e);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
 		given(&e);
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
@@ -289,9 +326,27 @@ static void arrive(int dir)
 		loti_say(SAY_PEBBLE1 + n - 1, text);
 		loti_popup("A pebble!", text);
 	}
-	if (L.s.place != L.w.home && L.s.place != L.w.forge && !quiet)
-		meet(cc_meet(&L.s, L.beings, &L.p, marks));
+	if (L.s.place != L.w.home && L.s.place != L.w.forge && !quiet) {
+		n = cc_meet(&L.s, L.beings, &L.p, marks);
+		if (n >= 0 && n & CC_WAITS) {
+			L.s.stands = (uint8_t) view_spot(&L.p, view, hx, hy, (unsigned) cc_roll(&L.s, 2 * VIEW_W));
+			waits();
+		} else meet(n);
+	}
 	draw(-1);
+}
+
+/* Loti walks into the being that waits here: 1, and it is gone after that. */
+static int bump(int dir)
+{
+	CcBeing b;
+
+	if (!view_touch(L.s.stands, hx, hy, dir) || !cc_being(L.beings, L.s.being, &b)) return 0;
+	view[(L.s.stands - 1) / VIEW_W][(L.s.stands - 1) % VIEW_W] = (uint8_t) under;
+	L.s.stands = 0;
+	L.s.foe_hp = b.hp;
+	meet(L.s.being | cc_pass(&L.s, &b));
+	return 1;
 }
 
 /* Loti walks into the one who lives here (view_make puts them at 5, 0, and
@@ -308,6 +363,7 @@ static void poke(int dir)
 	happen(&e);
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
+	more(&e);
 	given(&e);
 	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);
@@ -369,7 +425,7 @@ int main(void)
 		if (k == 2) { leave(dir); continue; }
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			poke(dir);
+			if (!bump(dir)) poke(dir);
 		}
 		draw(-1);
 	}

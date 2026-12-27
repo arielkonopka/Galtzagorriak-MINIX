@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * view - what a place of the city looks like (view.h).
  */
+#include <string.h>
 #include "view.h"
 
 /* For each kind of place: two grounds, the middle row, a wall, and what
@@ -119,4 +120,56 @@ int view_door(const CcPlace *p, int hx, int hy)
 {
 	return p->out[CC_V] != CC_NONE && (hy + 1) / 2 == 1 &&
 	       hx >= 2 * VIEW_DOOR - 1 && hx <= 2 * VIEW_DOOR + 1;
+}
+
+int view_touch(int cell, int hx, int hy, int dir)
+{
+	int x = hx + (dir == CC_E) - (dir == CC_W);
+	int y = hy + (dir == CC_S) - (dir == CC_N);
+
+	return cell && (y + 1) / 2 == (cell - 1) / VIEW_W &&
+	       (x / 2 == (cell - 1) % VIEW_W || (x + 1) / 2 == (cell - 1) % VIEW_W);
+}
+
+/* What Loti can get at: a bit for each way out, 32 for the one who lives here,
+ * 64 for the cell. */
+static unsigned reach(const CcPlace *p, View v, int hx, int hy, int cell)
+{
+	uint16_t on[2 * VIEW_H - 1];
+	unsigned got = 0;
+	int more = 1, x, y, a, b, d, e;
+
+	memset(on, 0, sizeof on);
+	on[hy] = (uint16_t) (1 << hx);
+	while (more)
+		for (more = y = 0; y < 2 * VIEW_H - 1; y++) for (x = 0; x < 2 * VIEW_W - 1; x++) {
+			if (!(on[y] >> x & 1)) continue;
+			if (view_door(p, x, y)) got |= 1 << CC_V;
+			for (d = 0; d < CC_V; d++) {
+				a = x; b = y;
+				e = view_step(p, v, &a, &b, d);
+				if (e == 2) got |= 1 << d;
+				if (e == 1 && !(on[b] >> a & 1)) { on[b] |= (uint16_t) (1 << a); more = 1; }
+				if (e == 0 && view_touch(cell, x, y, d)) got |= 64;
+				if (e == 0 && (view_touch(6, x, y, d) || view_touch(7, x, y, d))) got |= 32;
+			}
+		}
+	return got;
+}
+
+int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
+{
+	unsigned all = reach(p, v, hx, hy, 0), got;
+	int i, c, x, y, t;
+
+	for (i = 0; i < VIEW_W * 2; i++) {
+		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));
+		x = c % VIEW_W; y = c / VIEW_W * 2;	/* the upper or the lower row */
+		if (x == 3 || x == 4 || (t = v[y][x]) >= V_SOLID) continue;
+		v[y][x] = V_WAITS;
+		got = view_free(v, hx, hy) ? reach(p, v, hx, hy, 1 + x + VIEW_W * y) : 0;
+		v[y][x] = (uint8_t) t;
+		if (got == (all | 64)) return 1 + x + VIEW_W * y;
+	}
+	return 0;
 }

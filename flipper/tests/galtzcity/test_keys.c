@@ -329,6 +329,88 @@ static void ways_out(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
 }
 
+/*---- who waits, and who does not ----------------------------------------*/
+static void waiting(void)
+{
+	static const uint8_t who[] = { CC_RAT, CC_GULIK, CC_TURTLE, CC_CYBORG, 1 };
+	CcPlace p, q;
+	CcState s;
+	const Run *r;
+	View v;
+	char path[200];
+	int fd, i, k, hx, hy, dir, cell, found = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	for (i = 0; i < world.places && found < 40; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.poi || i == world.home || i == world.forge) continue;
+		q.kind = 0;
+		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
+		view_make(&p, (unsigned) i, q.kind, v);
+		if ((cell = view_spot(&p, v, 8, 2, (unsigned) i)) == 0) continue;
+		v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
+		/* a place next to it from which one step touches it */
+		for (k = 0; k < 15 * 5 * 4; k++) {
+			hx = k / 4 % 15; hy = k / 60; dir = k % 4;
+			if (view_free(v, hx, hy) && view_touch(cell, hx, hy, dir)) break;
+		}
+		if (k == 15 * 5 * 4) { CHECK(0); continue; }
+		found++;
+		state(&s, i, hx, hy, CCS_WALK);
+		s.being = who[found % 5]; s.stands = (uint8_t) cell;
+		/* it waits: also after the bag was open, and the game shut */
+		r = play(&s); CHECK(r->end == WAITS && r->s.stands == cell);
+		tap(100, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.stands == cell && r->s.being == s.being);
+		if (!view_door(&p, hx, hy)) {
+			tap(100, KEY_OK);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG && r->s.stands == cell);
+		}
+		/* he walks into it: a friend talks, another one wants a fight */
+		tap(100, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+		tap(300, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && !r->s.stands && r->s.place == i);
+		CHECK(r->s.scene == (s.being == 1 ? CCS_FIGHT : CCS_TALK) && r->s.being == s.being);
+	}
+	CHECK(found == 40);
+	/* Merry Romek sings all of his song to who comes, and again when asked */
+	for (i = 0; i < world.places; i++)
+		if (cc_place(fd, &world, (unsigned) i, &p) && p.poi == CC_ROMEK) break;
+	CHECK(i < world.places);
+	for (dir = 0; dir < 4 && p.out[dir] == CC_NONE; dir++) ;
+	CHECK(dir < 4 && cc_place(fd, &world, p.out[dir], &q));
+	close(fd);
+	/* from the next place, over the edge */
+	hx = dir == CC_E ? 0 : dir == CC_W ? 14 : 7;
+	hy = dir == CC_N ? 4 : dir == CC_S ? 0 : 2;
+	k = dir ^ 2;				/* the way back */
+	k = k == CC_N ? KEY_UP : k == CC_E ? KEY_RIGHT : k == CC_S ? KEY_DOWN : KEY_LEFT;
+	snprintf(path, sizeof path, "%s/pins", home);
+	for (cell = found = 0; cell < 40 && !found; cell++) {	/* a dice on which nobody else comes */
+		for (dir = 4; dir <= 6; dir++) {	/* so many of his five verses are closed */
+			unlink(path);			/* he has not seen Loti yet */
+			state(&s, p.out[(k == KEY_UP ? CC_S : k == KEY_RIGHT ? CC_W : k == KEY_DOWN ? CC_N : CC_E)], hx, hy, CCS_WALK);
+			s.seed = (uint32_t) (cell + 1) * 7919;
+			tap(100, k);
+			for (fd = 0; fd < dir; fd++) tap(300 + 60 * fd, KEY_OK);
+			r = play(&s);
+			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) break;
+			CHECK(r->s.place == i && !r->s.joy);
+			CHECK(dir < 6 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_BAG);
+			if (dir == 6) found = 1;
+		}
+	}
+	CHECK(found);
+	/* he does not start again by himself; walked into, he does: Joy */
+	state(&s, i, 8, 0, CCS_WALK);
+	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && !r->s.joy);
+	tap(100, KEY_RIGHT); for (fd = 0; fd < 4; fd++) tap(300 + 60 * fd, KEY_OK);
+	tap(900, KEY_RIGHT);			/* the last verse is still there */
+	tap(960, KEY_OK); tap(1020, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.joy == CC_JOY);
+}
+
 /*---- the halls and the bar -----------------------------------------------*/
 static void halls(void)
 {
@@ -415,7 +497,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); ways_out(); halls(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

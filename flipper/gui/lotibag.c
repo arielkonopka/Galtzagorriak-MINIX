@@ -122,6 +122,7 @@ static void stamp(void)
 
 	if (L.p.kind != CC_STATION) { tell(WHAT(STAMP), SAY_STAMP_HOLD); return; }
 	cc_mark(L.graph, L.s.place, CCG_CLEAR);
+	L.s.stands = 0;
 	if (L.s.joy) {
 		loti_say(SAY_STAMP_ASKS, text);
 		if (loti_ask(text) == 1) {

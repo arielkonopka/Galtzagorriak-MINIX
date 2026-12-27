@@ -207,6 +207,7 @@ void cc_mirror(CcState *s)
  * audited one keeps an eye on the apple in the next. */
 static void moved(CcState *s)
 {
+	s->stands = 0;			/* whoever waited there stays behind */
 	s->round &= (uint8_t) ~CCO_CORE;
 	if (!(s->round & CCO_TURNED)) return;
 	cc_mirror(s);
@@ -508,6 +509,16 @@ int cc_pebble(CcState *s, const CcPlace *p)
 	return s->pebbles % 5 == 0 ? CC_PEBBLES + 1 : cc_roll(s, CC_PEBBLES);
 }
 
+int cc_pass(CcState *s, const CcBeing *b)
+{
+	if (b->flags & (CCB_FRIEND | CCB_BLIND)) return 0;
+	if (s->favour == (b->flags & CCB_MACHINE ? CCF_SPARKS : CCF_UNSEEN)) return CC_PASSED;
+	if (!(s->round & CCO_CLINK)) return 0;
+	s->round &= (uint8_t) ~CCO_CLINK;
+	s->capped = (uint8_t) s->steps;
+	return CC_PASSED | CC_LURED;
+}
+
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;
@@ -524,15 +535,7 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 		if (b.where >> p->kind & 1 && (pick -= b.weight) <= 0) {
 			s->being = (uint8_t) n;
 			s->foe_hp = b.hp;
-			if (!(b.flags & (CCB_FRIEND | CCB_BLIND)) &&
-			    s->favour == (b.flags & CCB_MACHINE ? CCF_SPARKS : CCF_UNSEEN))
-				return n | CC_PASSED;
-			if (!(b.flags & (CCB_FRIEND | CCB_BLIND)) && s->round & CCO_CLINK) {
-				s->round &= (uint8_t) ~CCO_CLINK;
-				s->capped = (uint8_t) s->steps;
-				return n | CC_PASSED | CC_LURED;
-			}
-			return n;
+			return b.flags & CCB_COMES ? n | cc_pass(s, &b) : n | CC_WAITS;
 		}
 	return -1;
 }

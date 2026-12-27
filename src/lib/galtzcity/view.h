@@ -45,4 +45,12 @@ int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
 /* Is he at the door to another level? */
 int view_door(const CcPlace *p, int hx, int hy);
 
+/* Where a being can wait for Loti, who stands at hx, hy: 1 + column + VIEW_W *
+ * row, or 0.  Off the ways through, so that he can walk around it to all he
+ * could reach before, and up to it.  r: any number. */
+int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
+#define V_WAITS		0xFF		/* in a View: not to be walked on */
+/* Would a step the way dir from hx, hy touch the cell? */
+int view_touch(int cell, int hx, int hy, int dir);
+
 #endif
