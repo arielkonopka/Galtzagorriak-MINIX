@@ -326,10 +326,15 @@ presses OK repairs 3000 generated ships).
 
 ## Galtzagorriak
 
-Loti, a small imp in a red cap, has overslept. Somewhere in the city lies a golden apple, and the
-forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
+Loti, a small imp in a red cap, is in Warsaw on the international exchange of gnomes and works in
+the forge, the inter-gnome workshop of the Gnome International. Today he has overslept. Somewhere in
+the city lies a golden apple, and the forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
 you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
 with sewers and roofs that no map shows.
+
+**Most Swietokrzyski** is one way from Zajecza to the river. Over the water Loti can only walk along the
+bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
+south to the siren or north along the river.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 

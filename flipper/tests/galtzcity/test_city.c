@@ -1217,6 +1217,59 @@ static void views(int wfd)
 	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i >= V_BISON_OUT);	/* not at first */
 }
 
+/* The bridge: from the street straight on, stairs down before the water, and over
+ * it only along; the boulevards at the foot of the stairs lead on both ways. */
+static void bridge(int wfd)
+{
+	CcWorld w;
+	View v;
+	char name[CC_NAME];
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0;
+	int x, y, d;
+
+	cc_world(wfd, &w);
+	for (i = 0; i < w.places; i++) {
+		const CcPlace *p = &pl[i];
+		cc_name(wfd, &w, p->name, name);
+		CHECK(p->look <= CC_QUAY && (!p->look || p->kind == CC_STREET));
+		view_make(p, i, 0, v);
+		if (p->look == CC_BRIDGE) {
+			over++;
+			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
+			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
+			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++) CHECK(view_free(v, x, y) == (y == 1 || y == 2));
+			CHECK(view_free(v, 14, 2) == (p->out[CC_E] != CC_NONE));
+			CHECK(p->out[CC_E] == CC_NONE || pl[p->out[CC_E]].look == CC_BRIDGE);
+		} else if (p->look == CC_QUAY) {
+			quay++;
+			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
+			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
+		} else CHECK(strcmp(name, "Bulwary Wislane"));
+	}
+	CHECK(over == 7 && quay == 5);
+	/* from Zajecza east to the end */
+	for (i = 0; i < w.places; i++) {
+		cc_name(wfd, &w, pl[i].name, name);
+		if (!strcmp(name, "Zajecza") && pl[i].out[CC_E] != CC_NONE) {
+			cc_name(wfd, &w, pl[pl[i].out[CC_E]].name, name);
+			if (!strcmp(name, "Most Swietokrzyski")) break;
+		}
+	}
+	CHECK(i < w.places);
+	for (k = pl[i].out[CC_E]; k != CC_NONE; k = pl[k].out[CC_E]) {
+		n++;
+		if (pl[k].out[CC_V] != CC_NONE && pl[pl[k].out[CC_V]].look == CC_QUAY) { stairs = n; i = k; }
+		if (n > 1) for (d = CC_N; d <= CC_S; d += 2) CHECK(pl[k].out[d] == CC_NONE);
+		if (n >= stairs + 1 && stairs) CHECK(pl[k].look == CC_BRIDGE);
+	}
+	CHECK(n == 7 && stairs == 4);
+	k = pl[i].out[CC_V];
+	view_make(&pl[i], i, CC_STREET, v); CHECK(v[1][VIEW_DOOR] == V_STAIRS);
+	CHECK(pl[k].out[CC_W] != CC_NONE && pl[k].out[CC_N] != CC_NONE);
+	while (pl[k].out[CC_N] != CC_NONE) k = pl[k].out[CC_N];
+	CHECK(pl[k].look == CC_QUAY && pl[k].out[CC_W] != CC_NONE && !pl[pl[k].out[CC_W]].look);
+}
+
 /* Somebody works at the bar: looks every wait ticks, and serves the thirsty
  * guest who is nearest to a tap and has no mug on its way. */
 static int shift(uint32_t seed, int wait, Bar *b)
@@ -1642,10 +1695,10 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

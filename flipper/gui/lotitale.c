@@ -52,6 +52,8 @@ int main(void)
 	loti_start(LF_ART);
 	switch (L.s.tale) {
 	case CCT_START:
+		page("The Gnome Exchange", SAY_EXCHANGE1, 0);
+		page("Gnome International", SAY_EXCHANGE2, 1);
 		for (i = 0; i < 5; i++) page(discord_week(i), SAY_DAY1 + i, i < 4 ? SPRITE_BEINGS + 9 : 0);
 		break;
 	case CCT_APPLE:

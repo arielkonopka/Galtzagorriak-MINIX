@@ -3,6 +3,7 @@
 Galtzagorriak (src/lib/galtzcity/citycore.h has the format).
 
   mkworld.py centre.json [poi.json] world
+  mkworld.py mend world         only the last step, on a world that is there
 
 centre.json is an Overpass answer (out body geom) with the named streets,
 the stations and the parks of a city centre; poi.json (out tags center) has
@@ -150,6 +151,75 @@ def ascii_(s):
     s = s.replace("ł", "l").replace("Ł", "L").replace("–", "-")
     s = unicodedata.normalize("NFKD", s)
     return "".join(c for c in s if 32 <= ord(c) < 127)
+
+
+# What the map data gets wrong for a game: Most Swietokrzyski is two roads there, side by
+# side, and its landing a crossing.  Here it is one line from Zajecza on: a street, stairs
+# down to the boulevards (the places of the second road), and then only along, over the
+# water.  Places keep their numbers and kinds, for saved games and pins know them.
+# number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
+BRIDGE, QUAY = 1, 2                 # CcPlace.look
+MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
+MEND = {
+    1985: (MOST, None, None, {E: 2106, S: 2025}, None, 0),
+    2106: (MOST, None, None, {W: 1985, V: None}, None, 0),
+    2088: (MOST, None, None, {N: None, E: 2104, S: None}, None, 0),
+    2104: (MOST, 3790, 1590, {N: None, E: 2116, S: None, W: 2088, V: 2063}, None, 0),
+    2116: (MOST, None, None, {N: None, E: 2128, S: None, W: 2104}, None, BRIDGE),
+    2128: (MOST, None, None, {N: None, E: 2135, S: None, W: 2116}, None, BRIDGE),
+    2135: (MOST, None, None, {S: None, W: 2128}, None, BRIDGE),
+    2025: ("Wybrzeze Kosciuszkowskie", None, None, {N: 1985, E: 2063, W: None}, None, 0),
+    2063: (MOST, 3760, 1640, {N: 2105, S: None, W: 2025, V: 2104}, BULWARY, QUAY),
+    2105: (MOST, 3735, 1545, {N: 2117, E: None, S: 2063, W: None}, BULWARY, QUAY),
+    2117: (MOST, 3660, 1460, {N: 2129, E: None, S: 2105, W: None}, BULWARY, QUAY),
+    2129: (MOST, 3565, 1385, {N: 2136, E: None, S: 2117, W: None, V: None}, BULWARY, QUAY),
+    2136: (MOST, 3470, 1310, {S: 2129, W: 2042}, BULWARY, QUAY),
+    2042: ("Wybrzeze Kosciuszkowskie", None, None, {E: 2136}, None, 0),
+    # the roofs that began on the bridge: over the houses between two streets
+    2118: ("Roofs", 3300, 1551, {V: 1973}, None, 0), 1973: ("Radna", None, None, {V: 2118}, None, 0),
+    2130: ("Roofs", 3397, 1545, {}, None, 0),
+    2137: ("Roofs", 3495, 1539, {V: 1974}, None, 0), 1974: ("Leszczynska", None, None, {V: 2137}, None, 0),
+    2121: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
+    2133: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
+    2140: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
+    2143: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE)}
+
+
+def mend(data):
+    """The world with MEND done; one that has it already comes back as it was."""
+    head = list(struct.unpack_from("<4s6H", data))
+    places, count = head[1:3]
+    row = [list(struct.unpack_from("<3H2B6H", data, 16 + 20 * i)) for i in range(places)]
+    at = 16 + 20 * places
+    names = [n.decode() for n in data[at + 2 * count:].split(b"\0")[:count]]
+    if BULWARY in names:
+        return data
+    for i, (name, *_) in MEND.items():
+        if i >= places or names[row[i][2]] != name:
+            sys.exit("mkworld: place %d is not in %s: MEND is for other data" % (i, name))
+    names = sorted(names + [BULWARY])
+    old = [n for n in names if n != BULWARY]
+    for r in row:
+        r[2] = names.index(old[r[2]])
+    for i, (_, x, y, ways, name, look) in MEND.items():
+        r = row[i]
+        r[0], r[1] = x or r[0], y or r[1]
+        for d, q in ways.items():
+            r[5 + d] = NONE if q is None else q
+        r[2] = names.index(name) if name else r[2]
+        r[10] = look
+    for i, r in enumerate(row):
+        for d in range(5):
+            q = r[5 + d]
+            assert q == NONE or row[q][5 + (V if d == V else d ^ 2)] == i, (i, d, q)
+    blob = b"".join(n.encode() + b"\0" for n in names)
+    off, k = [], 0
+    for n in names:
+        off.append(k)
+        k += len(n) + 1
+    head[2], head[6] = len(names), len(blob)
+    return (struct.pack("<4s6H", *head) + b"".join(struct.pack("<3H2B6H", *r) for r in row) +
+            struct.pack("<%dH" % len(off), *off) + blob)
 
 
 class Place:
@@ -403,7 +473,7 @@ def main(argv):
                                 p.kind, p.poi,
                                 *[NONE if q is None else index[id(q)] for q in p.out], 0)
                     for p in place)
-    data = head + body + struct.pack("<%dH" % len(off), *off) + blob
+    data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %
@@ -413,6 +483,12 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "mend":
+        with open(sys.argv[2], "rb") as f:
+            new = mend(f.read())
+        with open(sys.argv[2], "wb") as f:
+            f.write(new)
+        sys.exit(0)
     if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     main(sys.argv)

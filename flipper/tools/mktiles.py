@@ -246,6 +246,24 @@ def water(x, y):
     return 0 if y in (0, 15) else 1 if (x + (y // 4) * 6) % 13 < 5 and y % 4 == 2 else 0.12
 
 
+def rail_n(x, y):                   # the far side of a bridge
+    if y < 9:
+        return water(x, y + 1)
+    return 1 if y in (9, 14) or x % 4 == 1 and y < 14 else 0
+
+
+def rail_s(x, y):                   # and the near one
+    if y > 7:
+        return water(x, y - 7)
+    return 1 if y in (1, 6) or x % 4 == 1 and 1 < y < 6 else 0
+
+
+def barrier(x, y):                  # the road goes no further
+    if box(x, y, 1, 4, 14, 9):
+        return 1 if edge(x, y, 1, 4, 14, 9) or (x + y) % 6 < 3 else 0
+    return 1 if x in (3, 12) and 9 < y < 14 or y == 15 else 0
+
+
 def chimney(x, y):
     if edge(x, y, 3, 4, 12, 15) or box(x, y, 2, 3, 13, 4):
         return 0
@@ -526,7 +544,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(FURMAN), art(CLERK), art(GUIDE), art(CHAIRMAN), art(ANGEL),
          art(MASDA), art(CABINET), art(READING), art(MILKBAR), art(MUSEUM),
          art(KORY), art(MIRON), art(ZOFIA), art(GHOST),
-         art(BISON_OUT), art(HAIRY)]
+         art(BISON_OUT), art(HAIRY), rail_n, rail_s, barrier]
 
 
 def pack(rows):

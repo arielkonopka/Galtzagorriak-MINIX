@@ -478,6 +478,14 @@ static void things(void)
 		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1);
 		r = play(&s); CHECK(r->end == WAITS);
 	}
+	/* the prologue: two pages about the exchange, five days, then the map */
+	for (i = 6; i <= 7; i++) {
+		int k;
+
+		state(&s, world.home, 8, 2, CCS_TALE); s.tale = CCT_START;
+		for (k = 0; k < i; k++) tap(100 + 60 * k, KEY_OK);
+		r = play(&s); CHECK(i < 7 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+	}
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);

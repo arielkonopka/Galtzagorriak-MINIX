@@ -522,17 +522,17 @@ int cc_pass(CcState *s, const CcBeing *b)
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;
-	int n, all = 0, pick;
+	int n, all = 0, pick, kind = p->look == CC_QUAY ? CC_PARK : p->kind;	/* no cars there */
 
 	if (marks & CCG_CLEAR) return -1;
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
 	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> p->kind & 1) all += b.weight;
+		if (b.where >> kind & 1) all += b.weight;
 	if (all == 0) return -1;
 	pick = cc_roll(s, all);
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> p->kind & 1 && (pick -= b.weight) <= 0) {
+		if (b.where >> kind & 1 && (pick -= b.weight) <= 0) {
 			s->being = (uint8_t) n;
 			s->foe_hp = b.hp;
 			return b.flags & CCB_COMES ? n | cc_pass(s, &b) : n | CC_WAITS;
