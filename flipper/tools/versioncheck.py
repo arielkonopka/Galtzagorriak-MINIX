@@ -6,7 +6,15 @@ GZ_RELEASE needs a higher GZ_EPOCH, the same GZ_RELEASE the same GZ_EPOCH (a
 tag without GZ_EPOCH, before T33a, counts as epoch 0).  Without git or tags
 (a tarball, a shallow clone) the epoch rule is skipped and says so.
 
-Usage: versioncheck.py include/minix/gzversion.h CHANGELOG.md"""
+--from-min X.Y.Z (UPDATE_FROM_MIN, the oldest release that may install the
+update file): from release 0.1.5 on it must be 0.1.5 or newer.  The 0.1.4
+system cannot install any update file, it writes over the table of its swap
+container.  --from-old allows it for a private build; --only-from checks
+nothing else (make update).
+
+Usage: versioncheck.py [--from-min X.Y.Z [--from-old] [--only-from]]
+           include/minix/gzversion.h CHANGELOG.md"""
+import argparse
 import os
 import re
 import subprocess
@@ -21,14 +29,42 @@ def fields(h):
     return v
 
 
-hpath = sys.argv[1]
+FROM_FIRST = "0.1.5"	# the first release whose gzupdate can install a file
+
+
+def nums_of(x):
+    return tuple(int(n) for n in re.findall(r"\d+", x)[:3])
+
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--from-min")
+ap.add_argument("--from-old", action="store_true")
+ap.add_argument("--only-from", action="store_true")
+ap.add_argument("header")
+ap.add_argument("changelog")
+a = ap.parse_args()
+hpath = a.header
 h = open(hpath).read()
 v = fields(h)
 nums = f"{v['MAJOR']}.{v['MINOR']}.{v['PATCH']}"
 rel = v["RELEASE"].strip('"')
-m = re.search(r"^## (\d+\.\d+\.\d+)", open(sys.argv[2]).read(), re.M)
-log = m.group(1) if m else None
 bad = []
+if (a.from_min is not None and nums_of(rel) >= nums_of(FROM_FIRST)
+        > nums_of(a.from_min)):
+    why = (f"UPDATE_FROM_MIN {a.from_min} is older than {FROM_FIRST}: the 0.1.4"
+           " system cannot install an update file and loses its swap/Rescue"
+           " table")
+    if a.from_old:
+        print(f"versioncheck: {why}; allowed by UPDATE_FROM_OLD=1, do not"
+              " publish this file")
+    else:
+        bad.append(f"{why} (minix.mk; private build: UPDATE_FROM_OLD=1)")
+if a.only_from:
+    for b in bad:
+        print("versioncheck:", b)
+    sys.exit(1 if bad else 0)
+m = re.search(r"^## (\d+\.\d+\.\d+)", open(a.changelog).read(), re.M)
+log = m.group(1) if m else None
 if nums != rel:
     bad.append(f"GZ_MAJOR.MINOR.PATCH is {nums}, GZ_RELEASE is {rel}")
 if log != rel:

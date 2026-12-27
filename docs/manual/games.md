@@ -337,6 +337,9 @@ It is a package of its own, about 140 KB on the card:
 
     pkg install /lib/pkg/loti_1.3.tar      # or send it with flipper/tools/flsend
 
+(Not in `/lib/pkg`? See *A new app on an updated card* in
+[Installing](install.md#updating-with-the-update-file).)
+
 | Button | Does |
 |---|---|
 | Arrows | walk; over the edge of the screen Loti comes to the next place |

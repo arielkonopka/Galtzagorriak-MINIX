@@ -10,7 +10,7 @@ done today, or use the desk clock.
 ```
 pkg install /lib/pkg/timed_2.6.tar     # needed by both
 pkg install /lib/pkg/remind_1.4.tar
-pkg install /lib/pkg/alarm_2.0.tar
+pkg install /lib/pkg/alarm_2.3.tar
 ```
 
 Each package adds its own user (`remind`, uid 21; `alarm`, uid 22; both in group `timers`), a line
