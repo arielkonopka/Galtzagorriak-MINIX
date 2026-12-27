@@ -15,7 +15,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
-	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS };
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN };
 #endif
 
 #ifndef PIECE_FN
@@ -673,6 +673,20 @@ int PIECE_FN(PieceEnv *e)
 		} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_THESIS_AFTER;
 		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
 		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
+		return 0;
+	case ALIEN:			/* examines everybody; a poor answer stops him */
+		n = own[0] | own[1] << 8;
+		if (own[3] == 'X' && (uint16_t) (s->steps - n) < 32) {
+			if (e->event == PE_THING) e->say = SAY_ALIEN_OFF;
+		} else if (e->event == PE_ENTER) {
+			if (own[3] != 'P') e->say = SAY_ALIEN;
+		} else if (own[3] == 'P') e->say = SAY_ALIEN_AFTER;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ALIEN_ASKS; }
+		else if (e->arg == 1) {
+			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'X';
+			e->say = SAY_ALIEN_STOPS;
+		} else if (e->arg == 2) { own[3] = 'P'; e->say = SAY_ALIEN_PASS; }
+		else e->say = SAY_ALIEN_MOON;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

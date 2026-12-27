@@ -121,7 +121,9 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (72, ROOF, 52.22705, 21.01268),
           (73, TUNNEL, 52.23203, 21.00142),
           # a reactor in a fuse cabinet at the electrical faculty
-          (74, STREET, 52.22328, 21.00685)]
+          (74, STREET, 52.22328, 21.00685),
+          # the grey alien in the cellar of the Politechnika's Main Building
+          (75, STREET, 52.22060, 21.01112)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
@@ -136,7 +138,8 @@ ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must b
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
          29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz",
-         67: "Reading room", 68: "Milk bar", 69: "Pinball Museum"}
+         67: "Reading room", 68: "Milk bar", 69: "Pinball Museum",
+         75: "Gmach Glowny"}
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,

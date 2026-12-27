@@ -62,9 +62,10 @@
 #define CC_ZOFIA	72		/* she writes down other people's faces */
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
 #define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
-#define CC_UNIQUE	74		/* the last of them */
-#define CC_BISON_OUT	75		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	76		/* nor this: Zbyszek with the comb */
+#define CC_ALIEN	75		/* a grey one in the cellar of the Main Building */
+#define CC_UNIQUE	75		/* the last of them */
+#define CC_BISON_OUT	76		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	77		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,

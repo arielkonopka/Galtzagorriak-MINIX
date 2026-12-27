@@ -461,6 +461,11 @@ There are three reactors, and any of them will do:
   Joy. With 1 of 2 left, magic costs the full price; Romek's song, twice, brings it back. Encore's silence keeps
   it quiet, and so does the review stamp.
 
+**The grey examiner** has big eyes and sits in the cellar of the Politechnika's Main Building
+(`Gmach Glowny`). He asks what the power of a CMOS chip depends on. Answer with **Left**, **Up** or **Right**. An
+answer that leaves out the needless details stops him working for 32 steps, then he asks again. For the right one he wants
+to sign Loti's index, the book of a student's marks, which a Galtzagorriak does not have.
+
 **Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
 combs Loti's hair and **OK** plays a tune on the comb. That needs paper: the diploma of the ballroom

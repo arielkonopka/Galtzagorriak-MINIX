@@ -197,11 +197,12 @@ void loti_popup(const char *title, const char *text)
 
 int loti_ask(const char *text)
 {
-	int k;
+	int k, up = strchr(text, '^') ? KEY_UP : 0;
 
 	box((char *) 0, text);
 	for (;;) {
-		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK, 0);
+		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
+		if (up && k == KEY_UP) return 3;
 		if (k == KEY_LEFT) return 1;
 		if (k == KEY_RIGHT) return 2;
 		if (k == KEY_BACK) return 0;

@@ -108,3 +108,4 @@ Miron                  MIRON      1     ex     0
 Zofia                  ZOFIA      1     ex     0
 Caretaker's ghost      GHOST      1     ex     0
 Thesis of 1974         THESIS     1     ex     0
+Grey examiner          ALIEN      1     ex     0

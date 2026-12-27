@@ -431,3 +431,13 @@ THESIS       The electrical faculty. By a|fuse cabinet a laborant is|asleep, sin
 THESIS_TAKE  A reactor in a sardine can,|somebody's thesis of 1974.|"Three plus," he mumbles.
 THESIS_AFTER "No fuses today," says the|laborant, and sleeps on.
 HUM          Over the houses the thesis|hums, a bit flat. A point of|Joy is gone.
+
+# The grey alien in the cellar of the Politechnika's Main Building.  '^' in a
+# question: Up is an answer too, and here the harmless one, as Loti walks up to him.
+ALIEN        In the cellar sits a grey one.|"What does the power of a CMOS|chip depend on?"
+ALIEN_ASKS   < in short: volts and amps|^ the phase of the moon|> load, clock, volts squared
+ALIEN_STOPS  "Needless details aside..."|The big eyes go dark. He has|stopped working.
+ALIEN_OFF    The grey one does not work.|Something in him still looks|for the needless details.
+ALIEN_MOON   "We measured that for five|hundred years. No." He looks|at you and waits.
+ALIEN_PASS   "Right! I sign your index."|"Gladly, but I am no student.|I am a Galtzagorriak."
+ALIEN_AFTER  "C, V squared, f. And it leaks|a little. Come back when you|have an index."
