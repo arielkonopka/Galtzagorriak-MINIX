@@ -12,7 +12,8 @@ MKPIECES = python3 -I $(TOOLS)/mkpieces.py
 PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(TOOLS)/mkpieces.py
 FILES	= beings rats registry pins trades
 
-test: test_city test_keys $(FILES) sprites
+test: test_city test_keys test_sync $(FILES) sprites
+	./test_sync
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
 	./test_keys $(CC_DIR)
 
@@ -43,6 +44,9 @@ SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats
 test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h $(CC_DIR)/pincore.h
 	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
 
+test_sync: test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/sync.h $(CC_DIR)/citycore.c $(CC_DIR)/citycore.h
+	$(CC) $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -o $@ test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/citycore.c
+
 # The game's own programs with fake buttons (fakedev.h).
 tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 	python3 -I $(TOOLS)/mktiles.py $(CC_DIR)/sprites.txt $@ sprites
@@ -62,6 +66,6 @@ test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/
 
 clean:
 	-rm -rf keys.o
-	-rm -f test_city test_keys native.c says.h says cocoa tiles sprites $(FILES)
+	-rm -f test_city test_keys test_sync native.c says.h says cocoa tiles sprites $(FILES)
 
 .PHONY: test clean

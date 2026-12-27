@@ -1855,6 +1855,7 @@ $(LOTI_GEN)/%.o: $(LOTI_DIR)/%.c $(LOTI_HDRS)
 	@$(CC) $(UCFLAGS) -I$(LOTI_DIR) -MMD -MP -c $< -o $@
 $(foreach p,$(LOTIPROGS),$(eval OBJS_$(p) = $(MB)/cmd/loti/$(p).o $(MB)/cmd/loti/loti.o \
 	$(LOTI_GEN)/citycore.o $(GUI_LINK)))
+OBJS_lotititle += $(LOTI_GEN)/sync.o
 OBJS_lotiui += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o
 OBJS_lotifight += $(LOTI_GEN)/piece.o
 OBJS_lotitalk += $(LOTI_GEN)/piece.o $(LOTI_GEN)/rats.o

@@ -60,6 +60,8 @@ int loti_start(int files)
 
 	if (gui_open() < 0) exit(1);
 	mkdir("/home/flipper/.loti", 0755);
+	/* while a scene runs, the save is not for others: the phone waits */
+	if ((old = open(loti_home("lock"), O_WRONLY | O_CREAT, 0644)) >= 0) close(old);
 	L.world = data(loti_data("world"));
 	L.says = data(loti_data("says"));
 	if (files & LF_BEINGS) L.beings = data(loti_data("beings"));
@@ -148,6 +150,7 @@ void loti_scene(int scene)
 void loti_quit(void)
 {
 	cc_save(state, &L.s);
+	(void) unlink(loti_home("lock"));
 	gui_close();
 	exit(0);
 }
