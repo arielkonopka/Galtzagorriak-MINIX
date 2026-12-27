@@ -29,5 +29,6 @@ enum {
     SGTAB_FREEZER = 24,
     SGTAB_DICKERT_MAHS = 25,
     SGTAB_CAME = 26,
-    SGTAB_COUNT = 27,
+    SGTAB_IDO = 27,
+    SGTAB_COUNT = 28,
 };

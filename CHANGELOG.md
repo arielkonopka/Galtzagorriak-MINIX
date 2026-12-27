@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Sub-GHz: the iDo 117/111 protocol is now a table protocol (sgtab) like the 27 simple ones; its C file stays in `reference/` for the host tests.
+
 ## 0.1.5 (2026-12-27): a city game, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up
