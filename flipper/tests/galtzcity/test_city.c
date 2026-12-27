@@ -1224,7 +1224,7 @@ static void bridge(int wfd)
 	CcWorld w;
 	View v;
 	char name[CC_NAME];
-	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE;
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0;
 	int x, y, d;
 
 	cc_world(wfd, &w);
@@ -1237,9 +1237,10 @@ static void bridge(int wfd)
 			over++;
 			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
 			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
-			if (p->look == CC_BORDER) border = i;
+			CHECK((p->look == CC_BORDER) == (p->out[CC_E] == CC_NONE));
+			ends += p->look == CC_BORDER;
 			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++)
-				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || border != i)));
+				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || p->look != CC_BORDER)));
 			CHECK(view_free(v, 14, 2) == (p->out[CC_E] != CC_NONE));
 			CHECK(p->out[CC_E] == CC_NONE || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
@@ -1248,7 +1249,7 @@ static void bridge(int wfd)
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
-	CHECK(over == 7 && quay == 5);
+	CHECK(over == 10 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */
 	for (i = 0; i < w.places; i++) {
 		cc_name(wfd, &w, pl[i].name, name);
@@ -1263,9 +1264,10 @@ static void bridge(int wfd)
 		if (pl[k].out[CC_V] != CC_NONE && pl[pl[k].out[CC_V]].look == CC_QUAY) { stairs = n; i = k; }
 		if (n > 1) for (d = CC_N; d <= CC_S; d += 2) CHECK(pl[k].out[d] == CC_NONE);
 		if (n >= stairs + 1 && stairs) CHECK(CC_ON_BRIDGE(&pl[k]));
-		if (pl[k].out[CC_E] == CC_NONE) CHECK(k == border);	/* and there the guard sits */
+		if (pl[k].out[CC_E] == CC_NONE) border = k;
 	}
 	CHECK(n == 7 && stairs == 4);
+	CHECK(border != CC_NONE && pl[border].look == CC_BORDER);	/* and there the guard sits */
 	view_make(&pl[border], border, 0, v);
 	CHECK(v[0][4] == V_BOOTH && v[1][5] == V_BARRIER && v[0][5] == V_BOARD && v[0][7] == V_BOARD + 2);
 	CHECK(view_touch(VIEW_BARRIER, 8, 2, CC_E) && view_touch(VIEW_BOOTH, 8, 1, CC_N));

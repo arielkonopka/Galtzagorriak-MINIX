@@ -78,7 +78,9 @@ static void draw(int being)
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
 		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
 	}
-	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, hx < 7 ? 80 : 32, 24, 1, hx >= 7);
+	/* before the barrier, not in it */
+	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
+	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, x, 24, 1, hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	ways(1);
 	blinks += blinks & 1;		/* the last blink leaves them on */

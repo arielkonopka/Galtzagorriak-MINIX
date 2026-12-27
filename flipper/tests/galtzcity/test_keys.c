@@ -417,33 +417,50 @@ static void border(void)
 	CcPlace p;
 	CcState s;
 	const Run *r;
-	Run no, moss;
+	Run no, moss, bare;
 	char path[200];
-	int fd, i, k;
+	int fd, i, k, x, y, ends, met, over;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	fd = open(path, O_RDONLY);
-	for (i = 0; i < world.places; i++) if (cc_place(fd, &world, (unsigned) i, &p) && p.look == CC_BORDER) break;
-	close(fd);
-	CHECK(i < world.places);
-	for (k = 0; k < 2; k++) {
-		state(&s, i, 8, 2, CCS_WALK);
-		s.pack[CCI_PASSPORT] = (uint8_t) k;
-		tap(100, KEY_RIGHT);			/* into the barrier: the guard speaks */
-		*(k ? &moss : &no) = *play(&s);
-		tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
-		r = play(&s); CHECK(r->end == WAITS);
-		tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
-		r = play(&s);
-		CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
-		CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+	for (i = ends = 0; i < world.places; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.look != CC_BORDER) continue;
+		ends++;
+		for (k = 0; k < 2; k++) {
+			state(&s, i, 8, 2, CCS_WALK);
+			s.pack[CCI_PASSPORT] = (uint8_t) k;
+			tap(100, KEY_RIGHT);		/* into the barrier: the guard speaks */
+			*(k ? &moss : &no) = *play(&s);
+			tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
+			r = play(&s); CHECK(r->end == WAITS);
+			tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+		}
+		CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
+		state(&s, i, 8, 1, CCS_WALK);		/* the same at his booth */
+		tap(100, KEY_UP); tap(200, KEY_BACK); r = play(&s); CHECK(r->end == WAITS);
+		/* a game saved where the barrier did not stand yet: in front of it now */
+		state(&s, i, 12, 2, CCS_WALK);
+		tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && r->s.hx == 7 && r->s.hy == 2);
 	}
-	CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
-	state(&s, i, 8, 1, CCS_WALK);			/* the same at his booth */
-	tap(100, KEY_UP); tap(200, KEY_BACK); r = play(&s); CHECK(r->end == WAITS);
-	/* a game saved where the barrier did not stand yet: in front of it now */
-	state(&s, i, 12, 2, CCS_WALK);
-	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == QUITS && r->s.hx == 7 && r->s.hy == 2);
+	close(fd);
+	CHECK(ends == 3);
+	/* who comes up to him there does not stand in the barrier */
+	state(&s, 2153, 0, 2, CCS_WALK);
+	bare = *play(&s);
+	for (k = 1, met = over = 0; k < 400 && met < 5; k++) {
+		state(&s, 2152, 14, 2, CCS_WALK);
+		s.seed = (uint32_t) k * 7919;
+		tap(100, KEY_RIGHT);
+		r = play(&s);
+		if (r->end != WAITS || r->s.place != 2153) continue;
+		if (!memcmp(r->lcd + 7 * GUI_W, bare.lcd + 7 * GUI_W, GUI_W)) continue;	/* no popup */
+		met++;
+		for (y = 24; y < 39; y++) for (x = 80; x < 96; x++) over += dark(r, x, y) != dark(&bare, x, y);
+	}
+	CHECK(met == 5 && over == 0);
 }
 
 /*---- the halls and the bar -----------------------------------------------*/

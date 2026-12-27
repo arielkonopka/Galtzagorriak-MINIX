@@ -157,9 +157,12 @@ def ascii_(s):
 # side, and its landing a crossing.  Here it is one line from Zajecza on: a street, stairs
 # down to the boulevards (the places of the second road), and then only along, over the
 # water.  Places keep their numbers and kinds, for saved games and pins know them.
+# The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
+# At the far end of every bridge is border control.
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
 BRIDGE, QUAY, BORDER = 1, 2, 3         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
+PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
     1985: (MOST, None, None, {E: 2106, S: 2025}, None, 0),
     2106: (MOST, None, None, {W: 1985, V: None}, None, 0),
@@ -182,7 +185,12 @@ MEND = {
     2121: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
     2133: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
     2140: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE),
-    2143: ("Most Slasko-Dabrowski", None, None, {}, None, BRIDGE)}
+    2143: ("Most Slasko-Dabrowski", None, None, {}, None, BORDER),
+    1515: ("Aleje Jerozolimskie", None, None, {E: 2151}, None, 0),
+    # new ones, after all the others
+    2151: (PONIATOWSKI, 4180, 2228, {W: 1515, E: 2152}, None, BRIDGE),
+    2152: (PONIATOWSKI, 4289, 2192, {W: 2151, E: 2153}, None, BRIDGE),
+    2153: (PONIATOWSKI, 4399, 2156, {W: 2152}, None, BORDER)}
 
 
 def mend(data):
@@ -192,12 +200,14 @@ def mend(data):
     row = [list(struct.unpack_from("<3H2B6H", data, 16 + 20 * i)) for i in range(places)]
     at = 16 + 20 * places
     names = [n.decode() for n in data[at + 2 * count:].split(b"\0")[:count]]
-    for i, (name, _, _, _, new, _) in MEND.items():
-        if i >= places or names[row[i][2]] not in (name, new or name):
-            sys.exit("mkworld: place %d is not in %s: MEND is for other data" % (i, name))
-    old, names = names, sorted(set(names) | {BULWARY})
+    old, names = names, sorted(set(names) | {BULWARY, PONIATOWSKI})
     for r in row:
         r[2] = names.index(old[r[2]])
+    for i, (name, _, _, _, new, _) in MEND.items():
+        if i == len(row) and name == PONIATOWSKI:
+            row.append([0, 0, names.index(name), STREET, 0] + [NONE] * 5 + [0])
+        if i >= len(row) or names[row[i][2]] not in (name, new or name):
+            sys.exit("mkworld: place %d is not in %s: MEND is for other data" % (i, name))
     for i, (_, x, y, ways, name, look) in MEND.items():
         r = row[i]
         r[0], r[1] = x or r[0], y or r[1]
@@ -214,7 +224,7 @@ def mend(data):
     for n in names:
         off.append(k)
         k += len(n) + 1
-    head[2], head[6] = len(names), len(blob)
+    head[1], head[2], head[6] = len(row), len(names), len(blob)
     return (struct.pack("<4s6H", *head) + b"".join(struct.pack("<3H2B6H", *r) for r in row) +
             struct.pack("<%dH" % len(off), *off) + blob)
 

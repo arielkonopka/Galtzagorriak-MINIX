@@ -334,7 +334,8 @@ with sewers and roofs that no map shows.
 
 **Most Swietokrzyski** is one way from Zajecza to the river. Over the water Loti can only walk along the
 bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
-south to the siren or north along the river. At the end of the bridge is border control, with a billboard behind
+south to the siren or north along the river. **Most Slasko-Dabrowski** goes on from Aleja Solidarnosci, and **Most
+Poniatowskiego** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
 the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport; no
 passport opens it.
 

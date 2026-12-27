@@ -6,7 +6,7 @@ Map data (c) OpenStreetMap contributors, https://www.openstreetmap.org/copyright
 map.pbm, made by flipper/tools/mkmap.py from the same data, has the same source.
 The world file is a derived database under the Open Database License 1.0
 (ODbL), not under the licence of the rest of this repository.
-The bridge Most Swietokrzyski and the boulevards by it are arranged by hand
+The bridges, and the boulevards by Most Swietokrzyski, are arranged by hand
 (MEND in mkworld.py; "mkworld.py mend warsaw.world" does only that step).
 The metro tunnels between stations, sewers, roofs and the vault are invented.
 
