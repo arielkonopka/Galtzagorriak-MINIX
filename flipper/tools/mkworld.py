@@ -102,7 +102,24 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (57, PARK, 52.22248, 21.02702),
           (58, TUNNEL, 52.23639, 21.00726),
           # Merry Romek where Nowowiejska meets Marszalkowska
-          (59, STREET, 52.21981, 21.01779)]
+          (59, STREET, 52.21981, 21.01779),
+          # the round of the papers (trades.txt): Furmanek, the clerk, the guide, the chairman, the
+          # caretaker, the chef, a cabinet, the reading room, the milk bar and the Pinball Museum
+          (60, STREET, 52.23296, 21.01788),
+          (61, STREET, 52.24349, 21.00695),
+          (62, STREET, 52.24082, 21.01645),
+          (63, STREET, 52.22520, 21.02175),
+          (64, STREET, 52.22893, 21.01270),
+          (65, STREET, 52.23091, 21.01648),
+          (66, STREET, 52.24308, 21.00975),
+          (67, STREET, 52.22280, 21.00886),
+          (68, STREET, 52.23645, 21.01835),
+          (69, STREET, 52.22614, 20.98329),
+          # the round of the joyful: Kory, Miron, Zofia on a ledge, the caretaker's ghost
+          (70, STREET, 52.22373, 21.01613),
+          (71, STREET, 52.22577, 21.01101),
+          (72, ROOF, 52.22705, 21.01268),
+          (73, TUNNEL, 52.23203, 21.00142)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
@@ -110,10 +127,14 @@ ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must b
       36: "Aleje Jerozolimskie", 37: "Aleje Jerozolimskie", 38: "Nowolipie",
       39: "Plac Zbawiciela", 40: "Plac Bankowy", 41: "Plac Politechniki",
       42: "Wybrzeze", 43: "Plac Zamkowy", 47: "Plac Trzech Krzyzy",
-      53: "Generala Wladyslawa Andersa", 54: "Ogrodowa", 59: "Nowowiejska"}
+      53: "Generala Wladyslawa Andersa", 54: "Ogrodowa", 59: "Nowowiejska",
+      60: "Chmielna", 61: "Senatorska", 62: "Krakowskie Przedmiescie", 63: "Mokotowska",
+      64: "Marszalkowska", 65: "Krucza", 66: "Wierzbowa", 67: "Koszykowa", 68: "Nowy Swiat",
+      69: "Kolejowa", 70: "Piekna", 71: "Poznanska"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
-         29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz"}
+         29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz",
+         67: "Reading room", 68: "Milk bar", 69: "Pinball Museum"}
 POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,

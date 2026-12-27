@@ -13,6 +13,10 @@
 #include "says.h"
 
 Loti L;
+const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "Winch",
+	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
+	"Dandelions", "Mole's spade", "Jar of dust", "Form", "Toothless key",
+	"Megaphone", "Mossy passport" };
 static int state;
 
 static int data(const char *name)
@@ -112,7 +116,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
 		"/usr/bin/lotiroom", "/usr/bin/lotijanusz",
-		"/usr/bin/lotimap" };
+		"/usr/bin/lotimap", "/usr/bin/lotipin" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;

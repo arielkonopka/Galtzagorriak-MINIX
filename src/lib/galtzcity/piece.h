@@ -23,7 +23,7 @@
 
 #include "citycore.h"
 
-#define PIECE_MAGIC	0x32505A47UL	/* "GZP2": changes with PieceEnv */
+#define PIECE_MAGIC	0x33505A47UL	/* "GZP3": changes with PieceEnv */
 #define PIECE_MOST	4176		/* bytes of code in one piece: 4 KB + 2% */
 #define PIECE_OWN	4		/* bytes a pin remembers */
 
@@ -33,7 +33,10 @@ enum { PE_ENTER,	/* Loti comes to the place */
 	PE_TURN,	/* every turn of a fight */
 	PE_AFTER,	/* the fight is over: arg is CCR_ */
 	PE_USE,		/* a skill is chosen and paid for (cost) */
-	PE_THING };	/* in front of a thing: returns 1 if it gives way */
+	PE_THING,	/* in front of a thing: returns 1 if it gives way */
+	PE_FLY };	/* Loti is up on the roofs: PW_PASS keeps it quiet there */
+
+/* A trader asks with PW_ASK and has the row's number in thing. */
 
 /* What can stand in the way, for PE_THING; the thing's level is in arg. */
 enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
@@ -54,12 +57,13 @@ typedef struct {
 	uint8_t event, thing, arg;
 	uint8_t being;			/* the being's CCB_ flags */
 	uint8_t what;			/* PW_, or-ed together */
-	uint8_t spare;
+	uint8_t trades;			/* rows in trade; 0: nobody swaps here */
 	uint16_t say;			/* a line of the says file, 0: none */
 	CcState *s;
 	CcTurn *t;			/* in a fight */
 	uint8_t *own;			/* PIECE_OWN bytes of this pin */
 	int (*roll)(CcState *s, int sides);
+	const CcTrade *trade;		/* the rows of the one who lives here */
 } PieceEnv;
 
 /* The registry: heads of 32 bytes, then the code.  Head 0 is the file's own,
