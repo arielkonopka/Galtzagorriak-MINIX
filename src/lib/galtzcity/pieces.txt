@@ -91,3 +91,4 @@ Steel grate III        GRATE      3     ex     0
 Steel grate IV         GRATE      4     ex     0
 Steel grate V          GRATE      5     ex     0
 Tolek Banan            TOLEK      1     ex     0
+Man of steel           STEELMAN   1     ex     0

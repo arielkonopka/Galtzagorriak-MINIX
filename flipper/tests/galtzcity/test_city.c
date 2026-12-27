@@ -266,7 +266,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5 };
+		TOLEK = GRATE + 5, STEELMAN };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -380,7 +380,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
-		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42);
+		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -694,6 +694,22 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			here(&f, &e, AT(TOLEK), PE_THING, 0);
 			CHECK(e.say == SAY_TOLEK + k % 5 && !e.what);
 		}
+	}
+	/* the man of steel: four things to notice, five with the torch */
+	{
+		uint8_t was = s.torch;
+		int k;
+
+		s.torch = 0; e.arg = 0;
+		here(&f, &e, AT(STEELMAN), PE_ENTER, 0); CHECK(e.say == SAY_STEEL);
+		here(&f, &e, AT(STEELMAN), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 0; k < 8; k++) {
+			here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_KNOCK + k % 4);
+		}
+		s.torch = CC_TORCH;
+		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_TORCH && s.torch == CC_TORCH);
+		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_KNOCK);
+		s.torch = was;
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

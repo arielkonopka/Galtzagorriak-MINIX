@@ -465,6 +465,9 @@ torch: it falls for good, and behind each lies something else.
 **Tolek Banan** stands in Andersa Street (`Generala Wladyslawa And` on the screen). He says that this is his name and that he is
 probably from a different story. He wants nothing and gives nothing.
 
+In `Ogrodowa`, about number 18, stands a **man of steel**, a sculpture made of triangles. Walk into
+him to have a closer look. The torch does not cut art.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

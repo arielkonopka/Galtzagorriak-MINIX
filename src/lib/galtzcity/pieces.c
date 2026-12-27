@@ -14,7 +14,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
-	TOLEK };
+	TOLEK, STEELMAN };
 #endif
 
 #ifndef PIECE_FN
@@ -465,6 +465,13 @@ int PIECE_FN(PieceEnv *e)
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) ((own[0] + 1) % 5);
 			e->say = (uint8_t) (SAY_TOLEK + own[0]);
+		}
+		return 0;
+	case STEELMAN:			/* art; the torch knows it from a grate */
+		if (own[3] != 'S') { own[0] = 0; own[3] = 'S'; e->say = SAY_STEEL; }
+		else if (e->event == PE_THING) {
+			own[0] = (uint8_t) (own[0] % (s->torch & CC_TORCH ? 5 : 4) + 1);
+			e->say = (uint8_t) (SAY_STEEL + own[0]);
 		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
