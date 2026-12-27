@@ -314,12 +314,17 @@ static int pic(int fd, int n, unsigned char *b, int size)
 	       read(fd, (char *) b, size) == size;
 }
 
+int loti_bits(int n, unsigned char *b)
+{
+	return pic(L.tiles, n, b, 32);
+}
+
 void loti_tile(int n, int x, int y)
 {
 	unsigned char b[32], half[2][16];
 	int i;
 
-	if (!pic(L.tiles, n, b, 32)) return;
+	if (!loti_bits(n, b)) return;
 	for (i = 0; i < 32; i++) half[i & 1][i >> 1] = b[i];
 	gui_bits8(x, y, half[0], 16, 0);
 	gui_bits8(x + 8, y, half[1], 16, 0);

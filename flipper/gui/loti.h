@@ -61,6 +61,7 @@ void loti_status(void);			/* the bottom line: life, magic */
 void loti_drunk(const char *what, int how, const unsigned short *say);
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
+int loti_bits(int n, unsigned char *b);	/* a tile: 16 rows of 2 bytes */
 void loti_tile(int n, int x, int y);
 int loti_picture(int n, unsigned char *b);	/* 64 bytes: ink, then cover */
 void loti_figure(const unsigned char *b, int x, int y);	/* one of those */

@@ -11,6 +11,7 @@
 #include "gui.h"
 #include "loti.h"
 #include "piece.h"
+#include "view.h"
 
 static int total, fails;
 #define CHECK(c) do { total++; if (!(c)) { fails++; \
@@ -255,25 +256,41 @@ static void begins(void)
 /*---- the ways out of a place ---------------------------------------------*/
 static int dark(const Run *r, int x, int y) { return r->lcd[y / 8 * GUI_W + x] >> (y % 8) & 1; }
 
-/* Is there a full triangle at the edge d of the screen? */
-static int marked(const Run *r, int d)
+/* The ground at x, y of the picture, from the tiles. */
+static int ground(View v, int x, int y)
 {
-	int j, w, x, y;
+	unsigned char b[32];
+	int fd = open("tiles", O_RDONLY);
 
-	for (j = 0; j < 6; j++)
+	CHECK(fd >= 0 && lseek(fd, 32L * v[(y - 7) / 16][x / 16], SEEK_SET) >= 0 && read(fd, b, 32) == 32);
+	close(fd);
+	return b[(y - 7) % 16 * 2 + x / 8 % 2] >> (7 - x % 8) & 1;
+}
+
+/* At the edge d of the screen: 1 a triangle of the other colour than most of the
+ * ground, with a rim; 0 the ground; else -1. */
+static int marked(const Run *r, View v, int d)
+{
+	int j, w, x, y, n = 0, on = 0, same = 0, most = 0, pass;
+
+	for (pass = 0; pass < 2; pass++) for (j = 0; j < 7; j++)
 		for (w = -j; w <= j; w++) {
 			x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
 			y = d == CC_N ? 7 + j : d == CC_S ? 54 - j : 31 + w;
-			if (dark(r, x, y) != (j > 0 && j < 5 && w > -j && w < j)) return 0;
+			if (pass == 0) { most += ground(v, x, y) ? 1 : -1; continue; }
+			n++;
+			same += dark(r, x, y) == ground(v, x, y);
+			on += dark(r, x, y) == ((j == 0 || j == 6 || w == j || w == -j) == (most > 0));
 		}
-	return 1;
+	return on == n ? 1 : same == n ? 0 : -1;
 }
 
 static void ways_out(void)
 {
-	CcPlace p;
+	CcPlace p, q;
 	CcState s;
 	Run plain;
+	View v;
 	const Run *r;
 	char path[200];
 	int fd, i, d, seen[CC_KINDS], bad = 0;
@@ -286,7 +303,10 @@ static void ways_out(void)
 		state(&s, i, 4, 2, CCS_WALK);
 		r = play(&s);
 		if (r->end != WAITS) { bad++; continue; }
-		for (d = CC_N; d <= CC_W; d++) bad += marked(r, d) != (p.out[d] != CC_NONE);
+		q.kind = 0;
+		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
+		view_make(&p, (unsigned) i, q.kind, v);
+		for (d = CC_N; d <= CC_W; d++) bad += marked(r, v, d) != (p.out[d] != CC_NONE);
 	}
 	close(fd);
 	CHECK(bad == 0);
@@ -299,6 +319,11 @@ static void ways_out(void)
 		r = play(&s); CHECK(r->end == QUITS && r->s.hx == 3);
 		alert(30 + i);
 		r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+	}
+	/* stopped in the middle of a blink by a step to the side and back */
+	for (i = 0; i < 300; i += 7) {
+		tap(30 + i, KEY_LEFT); tap(40 + i, KEY_RIGHT); tap(50 + i, KEY_LEFT); tap(60 + i, KEY_RIGHT);
+		r = play(&s); CHECK(r->end == WAITS && !memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
 	}
 	event(30, KEY_OK, 1); event(60, KEY_OK, 0);	/* a click over a blink */
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);

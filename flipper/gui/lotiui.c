@@ -34,23 +34,31 @@ static void scene(int n)
 }
 
 /* A small triangle at each edge that leads out of the place: much ground at the
- * edges looks open and is not.  Loti covers the one he stands at. */
-static void ways(int full)
+ * edges looks open and is not.  It is dark on light ground and light on dark,
+ * with a rim; on 0 puts the ground back.  Loti covers the one he stands at. */
+static void ways(int on)
 {
-	int d, i, j, w;
+	unsigned char b[2][32];
+	int d, j, w, x, y, ty, pass, ink, dark;
 
 	for (d = CC_N; d <= CC_W; d++) {
 		if (L.p.out[d] == CC_NONE) continue;
-		if (d == CC_N || d == CC_S) {
-			if (hy == (d == CC_N ? 0 : 2 * VIEW_H - 2) && hx >= 6 && hx <= 8) continue;
-		} else if (hx == (d == CC_W ? 0 : 2 * VIEW_W - 2) && hy >= 1 && hy <= 3) continue;
-		for (i = 0; i < 3; i++)		/* a light rim, dark, and light inside */
-			for (j = i; j < 6 - i && (i < 2 || !full); j++) {
-				w = j - i;
-				if (d == CC_N) gui_hline(64 - w, 64 + w, 7 + j, i & 1);
-				if (d == CC_S) gui_hline(64 - w, 64 + w, 54 - j, i & 1);
-				if (d == CC_W) gui_vline(j, 31 - w, 31 + w, i & 1);
-				if (d == CC_E) gui_vline(GUI_W - 1 - j, 31 - w, 31 + w, i & 1);
+		ty = d == CC_N ? 0 : d == CC_S ? VIEW_H - 1 : 1;
+		if (ty != 1) {			/* in the middle of two tiles */
+			if (hy == 2 * ty && hx >= 6 && hx <= 8) continue;
+			if (!loti_bits(view[ty][3], b[1]) || !loti_bits(view[ty][4], b[0])) continue;
+		} else {
+			if (hx == (d == CC_W ? 0 : 2 * VIEW_W - 2) && hy >= 1 && hy <= 3) continue;
+			if (!loti_bits(view[1][d == CC_W ? 0 : VIEW_W - 1], b[d == CC_E])) continue;
+		}
+		for (dark = pass = 0; pass < 2; pass++)
+			for (j = 0; j < 7; j++) for (w = -j; w <= j; w++) {
+				x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
+				y = d == CC_N ? j : d == CC_S ? 16 * VIEW_H - 1 - j : 24 + w;
+				ink = b[x >> 4 & 1][y % 16 * 2 + (x >> 3 & 1)] >> (7 - (x & 7)) & 1;
+				if (pass == 0) { dark += ink ? 1 : -1; continue; }
+				if (on) ink = (dark > 0) ^ (j > 0 && j < 6 && w > -j && w < j);
+				gui_pixel(x, 7 + y, ink);
 			}
 	}
 }
@@ -66,6 +74,7 @@ static void draw(int being)
 	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, hx < 7 ? 80 : 32, 24, 1, hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	ways(1);
+	blinks += blinks & 1;		/* the last blink leaves them on */
 	loti_status();
 	gui_flush();
 }
