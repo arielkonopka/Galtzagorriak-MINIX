@@ -476,6 +476,9 @@ he leaves a **magic trumpet** and is gone. When a passer-by is in Loti's way, **
 trumpet for 3 points of magic: the passer-by throws a gold coin and goes in peace. **Right** lets it
 be. With less magic than that nobody asks.
 
+**Merry Romek** stands in `Nowowiejska`, at the corner with Marszalkowska, plays the
+ukulele and sings about his little house with power and gas. Walk into him and he sings on, and then one more time.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

@@ -35,7 +35,7 @@ POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "hipster", "paper clips", "copper wire", "bicycle lamp",
        "Franciszek", "dandelions I", "dandelions II", "dandelions III",
        "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V", "Tolek Banan", "man of steel",
-       "the mole I", "the mole II", "the mole III", "the mole's spade"]
+       "the mole I", "the mole II", "the mole III", "the mole's spade", "Merry Romek"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -100,7 +100,9 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (55, PARK, 52.23271, 21.02743),
           (56, PARK, 52.24001, 21.00531),
           (57, PARK, 52.22248, 21.02702),
-          (58, TUNNEL, 52.23639, 21.00726)]
+          (58, TUNNEL, 52.23639, 21.00726),
+          # Merry Romek where Nowowiejska meets Marszalkowska
+          (59, STREET, 52.21981, 21.01779)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",
@@ -108,7 +110,7 @@ ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must b
       36: "Aleje Jerozolimskie", 37: "Aleje Jerozolimskie", 38: "Nowolipie",
       39: "Plac Zbawiciela", 40: "Plac Bankowy", 41: "Plac Politechniki",
       42: "Wybrzeze", 43: "Plac Zamkowy", 47: "Plac Trzech Krzyzy",
-      53: "Generala Wladyslawa Andersa", 54: "Ogrodowa"}
+      53: "Generala Wladyslawa Andersa", 54: "Ogrodowa", 59: "Nowowiejska"}
 ROOMS = {20: "Bat Hole", 21: "Bat Pit, Tamka",      # they named their places themselves
          22: "Zamek Krolewski", 23: "Palac Prezydencki", 24: "Plac Pieciu Rogow",
          29: "Ogrod Saski", 30: "Barbakan", 32: "Cantore Valutor", 38: "Bar Janusz"}

@@ -130,7 +130,7 @@ int main(void)
 	enum { ITEMS = 5 };
 	static const char *const item[ITEMS] = { "Beer for 1 gold coin", "Beer to go, 1 gold coin",
 		"Work: pour beer", "Talk to Barbara", "Back to the street" };
-	static const unsigned char beer[] = { SAY_BEER_NONE, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
+	static const unsigned short beer[] = { SAY_BEER_NONE, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
 	char t[GUI_COLS + 1];
 	int sel = 0, i, k;
 

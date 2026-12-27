@@ -43,9 +43,10 @@
 #define CC_MOLE		55		/* to 57: a mole in one of 3 parks, until he
 					 * has his spade */
 #define CC_SPADE	58		/* where he forgot it */
-#define CC_UNIQUE	58		/* the last of them */
-#define CC_BISON_OUT	59		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	60		/* nor this: Zbyszek with the comb */
+#define CC_ROMEK	59		/* he sings */
+#define CC_UNIQUE	59		/* the last of them */
+#define CC_BISON_OUT	60		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	61		/* nor this: Zbyszek with the comb */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };

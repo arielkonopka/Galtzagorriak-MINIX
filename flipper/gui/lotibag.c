@@ -46,14 +46,14 @@ static void toggle(int n)
 
 static void drink(void)
 {
-	static const unsigned char say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
+	static const unsigned short say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
 
 	loti_drunk("Amarena", cc_drink(&L.s), say);
 }
 
 static void beer(void)
 {
-	static const unsigned char say[] = { 0, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
+	static const unsigned short say[] = { 0, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
 
 	loti_drunk("Beer", cc_takeaway(&L.s), say);
 }
@@ -93,12 +93,12 @@ static int carries(void)
 
 static void use(int k)
 {
-	static const unsigned char say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
+	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
 		SAY_CAMERA_HOLD, SAY_HOLD_CLIP, SAY_HOLD_WIRE, SAY_HOLD_BULB,
 		SAY_HOLD_REACTOR, SAY_DANDELION_HOLD, SAY_HOLD_SPADE, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD,
 		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0, SAY_TORCH_HOLD,
 		SAY_TRUMPET_HOLD };
-	static const unsigned char tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
+	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
 	if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();

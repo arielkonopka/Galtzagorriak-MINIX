@@ -54,8 +54,8 @@ typedef struct {
 	uint8_t event, thing, arg;
 	uint8_t being;			/* the being's CCB_ flags */
 	uint8_t what;			/* PW_, or-ed together */
-	uint8_t say;			/* a line of the says file, 0: none */
-	uint8_t spare[2];
+	uint8_t spare;
+	uint16_t say;			/* a line of the says file, 0: none */
 	CcState *s;
 	CcTurn *t;			/* in a fight */
 	uint8_t *own;			/* PIECE_OWN bytes of this pin */

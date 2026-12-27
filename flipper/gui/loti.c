@@ -190,7 +190,7 @@ void loti_status(void)
 	}
 }
 
-void loti_drunk(const char *what, int how, const unsigned char *say)
+void loti_drunk(const char *what, int how, const unsigned short *say)
 {
 	char text[LOTI_TEXT];
 

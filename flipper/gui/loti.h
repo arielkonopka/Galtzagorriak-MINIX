@@ -48,7 +48,7 @@ void loti_popup(const char *title, const char *text);	/* until OK or Back */
 int loti_ask(const char *text);		/* Left 1, Right 2, Back 0 */
 void loti_status(void);			/* the bottom line: life, magic */
 /* What a drink did (CCD_): say has a line for each up to CCD_ASLEEP. */
-void loti_drunk(const char *what, int how, const unsigned char *say);
+void loti_drunk(const char *what, int how, const unsigned short *say);
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
 void loti_tile(int n, int x, int y);

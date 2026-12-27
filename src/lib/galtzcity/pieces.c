@@ -14,7 +14,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
-	TOLEK, STEELMAN, MOLE, SPADE };
+	TOLEK, STEELMAN, MOLE, SPADE, ROMEK };
 #endif
 
 #ifndef PIECE_FN
@@ -161,7 +161,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case GIEWONT:			/* advice, all of it for another universe */
 		if (own[0] == 0) e->say = SAY_GIEWONT;
-		else e->say = (uint8_t) (SAY_ADVICE + (own[0] - 1) % SAY_ADVICES);
+		else e->say = (uint16_t) (SAY_ADVICE + (own[0] - 1) % SAY_ADVICES);
 		own[0] = own[0] == SAY_ADVICES ? 1 : own[0] + 1;
 		return 0;
 	case SKARBNIK:			/* shares his bread, once in 23 steps */
@@ -238,7 +238,7 @@ int PIECE_FN(PieceEnv *e)
 			if (e->event == PE_ENTER) {
 				if (own[1] != 'Q') { own[1] = 'Q'; e->say = SAY_QUIET; }
 			} else if (!s->potato) {
-				e->say = (uint8_t) (SAY_GUARD_ORDER + own[2] % 3);
+				e->say = (uint16_t) (SAY_GUARD_ORDER + own[2] % 3);
 				own[2] = (uint8_t) ((own[2] + 1) % 3);
 			} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_PART_NONE;
 			else e->say = CC_PUT(s, CCI_REACTOR) ? SAY_TAKE_REACTOR : SAY_PACK_FULL;
@@ -400,7 +400,7 @@ int PIECE_FN(PieceEnv *e)
 		if (s->hipster == 0) { e->say = SAY_HIP_LIST; return 0; }
 		for (n = 0; n < 4; n++)
 			if (CCH_HAS(s->hipster, n) < (n ? 1 : 2)) {
-				e->say = (uint8_t) (SAY_HIP_CLIPS + n);
+				e->say = (uint16_t) (SAY_HIP_CLIPS + n);
 				return 0;
 			}
 		s->hipster |= CCH_GONE;
@@ -413,8 +413,8 @@ int PIECE_FN(PieceEnv *e)
 		if (s->pack[CCI_CLIP + n] + CCH_HAS(s->hipster, n) >= (n ? 1 : 2)) {
 			if (e->event == PE_THING) e->say = SAY_PART_NONE;
 		} else if (e->event == PE_ENTER) {
-			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint8_t) (SAY_PART_CLIPS + n); }
-		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint8_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
+			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint16_t) (SAY_PART_CLIPS + n); }
+		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint16_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
 		return 0;
 	case FRANCIS:			/* flowers for a comb */
 		if (e->event == PE_ENTER) {
@@ -464,14 +464,14 @@ int PIECE_FN(PieceEnv *e)
 		if (own[3] != 'T') { own[0] = 0; own[3] = 'T'; e->say = SAY_TOLEK; }
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) ((own[0] + 1) % 5);
-			e->say = (uint8_t) (SAY_TOLEK + own[0]);
+			e->say = (uint16_t) (SAY_TOLEK + own[0]);
 		}
 		return 0;
 	case STEELMAN:			/* art; the torch knows it from a grate */
 		if (own[3] != 'S') { own[0] = 0; own[3] = 'S'; e->say = SAY_STEEL; }
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) (own[0] % (s->torch & CC_TORCH ? 5 : 4) + 1);
-			e->say = (uint8_t) (SAY_STEEL + own[0]);
+			e->say = (uint16_t) (SAY_STEEL + own[0]);
 		}
 		return 0;
 	case MOLE:			/* a trumpet for his spade, and he digs off */
@@ -487,9 +487,16 @@ int PIECE_FN(PieceEnv *e)
 			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPADE; }
 		} else e->say = CC_PUT(s, CCI_SPADE) ? SAY_TAKE_SPADE : SAY_PACK_FULL;
 		return 0;
+	case ROMEK:			/* he plays the ukulele, and then one more time */
+		if (own[3] != 'R') { own[0] = 0; own[3] = 'R'; e->say = SAY_ROMEK; }
+		else if (e->event == PE_THING) {
+			own[0] = (uint8_t) ((own[0] + 1) % 5);
+			e->say = (uint16_t) (SAY_ROMEK + own[0]);
+		}
+		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;
-		e->say = (uint8_t) (SAY_RADIO + (own[0] + s->place) % SAY_RADIOS);
+		e->say = (uint16_t) (SAY_RADIO + (own[0] + s->place) % SAY_RADIOS);
 		own[0]++;
 		return 0;
 	}

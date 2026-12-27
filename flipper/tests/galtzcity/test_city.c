@@ -266,7 +266,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3 };
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -381,7 +381,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
-		44 + 45 + 46 + 47);
+		44 + 45 + 46 + 47 + 48);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -749,6 +749,18 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			if (CC_PERSON(b.flags)) { people++; CHECK(strcmp(b.name, "passer-by") == 0); }
 		CHECK(people == 1);
 		s = was;
+	}
+	/* Merry Romek: his song goes round, with numbers over 255 */
+	{
+		int k;
+
+		e.arg = 0;
+		CHECK(SAY_ROMEK_AGAIN > 255);
+		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(e.say == SAY_ROMEK);
+		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 1; k <= 7; k++) {
+			here(&f, &e, AT(ROMEK), PE_THING, 0); CHECK(e.say == SAY_ROMEK + k % 5);
+		}
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

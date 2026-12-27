@@ -96,3 +96,4 @@ The mole I             MOLE       1     ex     0
 The mole II            MOLE       2     ex     0
 The mole III           MOLE       3     ex     0
 The mole's spade       SPADE      1     ex     0
+Merry Romek            ROMEK      1     ex     0
