@@ -110,8 +110,8 @@ static int choose(int sel)
 			gui_text(6, y, bands[i].name, i == sel);
 			if (i == sel) gui_text(1, y, ">", 1);
 		}
-		gui_text(1, 32, "Warns when a band stays loud", 0);
-		gui_text(1, 39, "for 3 s. Listens, never sends.", 0);
+		gui_text(1, 32, "Warns when the band is", 0);
+		gui_text(1, 39, "occupied. Listens only.", 0);
 		hints("^/v Pick  OK Listen  Back Quit");
 		gui_flush();
 		k = gui_key();
