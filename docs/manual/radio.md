@@ -491,7 +491,7 @@ Commands: `ping`, `version`, `info`, `power`, `time`, `settime`, `ls`,
 
 The *canary* apps listen and warn, they never transmit (one exception: **Beep** of the tag canary, below, which connects to a finder only when you press it). The rules:
 
-- **Jamming** (`subghz` canary): if the chosen band stays loud (default: -60 dBm or stronger) for 3 seconds without a gap longer than 0.2 s, the Flipper says so, and says when the band is quiet again for 2 seconds. A short burst, such as the doorbell of your neighbour in Bilbo, does not raise it. If the Flipper sleeps between samples the count starts again, so a sleeping gadget never cries wolf.
+- **Jamming** (`subghz` canary): if the chosen band is loud (default: -60 dBm or stronger) for at least half of the last 6 seconds, or has had no quiet gap of 0.1 s or longer for 6 seconds, the Flipper says so, and says when the band is quiet again for 2 seconds. A short burst, such as the doorbell of your neighbour in Bilbo, does not raise it, and neither does a jammer that pauses now and then: its loud time adds up. If the Flipper sleeps between samples the count starts again, so a sleeping gadget never cries wolf.
 - **Follower** (`ble` canary, the **Tag canary** app below): a device that your scans meet again and again, at least 6 times a minute or more apart, for 15 minutes or longer, is flagged once, for example a tracker that travelled with you from the bus to the *etxea*. Someone who only walked past is not flagged.
 
 ### Jam canary: is this band being jammed?
@@ -501,14 +501,17 @@ stays loud. Pick the band (433.92 MHz EU, 868.35 MHz EU or 315.00 MHz US) with *
 press **OK**. It listens only, it never sends.
 
 - The screen shows the level (a bar from -110 to -30 dBm, the limit marked by a line), `Quiet`,
-  `Loud 1.4 s` while the band is above the limit, and `JAMMING!` once it has been loud for 3
-  seconds without a gap longer than 0.2 s. Then the LED is red and the Flipper buzzes once a
-  second, until the band has been quiet for 2 seconds. `Alarms:` counts them since you started.
+  `Loud 1.4 s` while the band is above the limit, and `JAMMING!` once the band has been loud for
+  at least half of the last 6 seconds, or has had no quiet gap of 0.1 s or longer for 6 seconds.
+  Then the LED is red and the Flipper buzzes once a second, until the band has been quiet for
+  2 seconds. `Alarms:` counts them since you started.
 - **Left/Right** move the limit between -90 and -40 dBm in steps of 5 (default -60). In a place
   with a strong transmitter nearby, raise it; for a far, weak jammer, lower it. Changing it
   restarts the count.
 - A neighbour's doorbell or a car key is a burst of a fraction of a second, so it never raises
-  the alarm. A real jammer is one steady carrier.
+  the alarm. A real jammer stays on the band, even if it pauses now and then: its loud time
+  adds up, and a jammer that keys faster than a real transmission never leaves a long enough
+  quiet gap.
 - Back stops listening and returns to the list; the radio goes to sleep when you leave. Nothing
   is saved. Listening for hours keeps the radio on, so it uses battery; the pocket mode with the
   screen off is not there yet.

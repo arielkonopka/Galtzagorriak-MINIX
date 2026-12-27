@@ -19,12 +19,14 @@ static void t_jam(void)
 	CHECK(n == 0, "quiet band");
 	/* a legitimate 1 s burst */
 	for (t = 10000; t < 11000; t += 50) n += jd_sample(&r, &s, t, -40);
-	for (; t < 14000; t += 50) n += jd_sample(&r, &s, t, -90);
+	for (; t < 20000; t += 50) n += jd_sample(&r, &s, t, -90);
 	CHECK(n == 0, "short burst, no alarm");
-	for (ev = 0; ev == 0 && t < 30000; t += 50)
+	/* a continuous carrier: rule A alarms after need ms of loud time */
+	jd_reset(&s);
+	for (ev = 0, t = 0; ev == 0 && t < 20000; t += 50)
 		ev = jd_sample(&r, &s, t, -40);
-	CHECK(ev == JD_ALARM && t - 50 - 14000 >= 3000 &&
-	      t - 50 - 14000 < 3100, "carrier for 3 s: alarm");
+	CHECK(ev == JD_ALARM && t - 50 >= 2950 && t - 50 <= 3100,
+	      "carrier: alarm after ~3 s");
 	CHECK(jd_sample(&r, &s, t, -40) == JD_NONE, "alarm only once");
 	/* a 100 ms dip keeps the alarm and does not clear it */
 	for (n = 0; n < 2; n++, t += 50) jd_sample(&r, &s, t, -90);
@@ -33,11 +35,29 @@ static void t_jam(void)
 	for (ev = 0; ev == 0 && t < 60000; t += 50)
 		ev = jd_sample(&r, &s, t, -90);
 	CHECK(ev == JD_CLEAR && !s.alarm, "quiet for 2 s clears");
-	/* 150 ms gaps in the carrier (a pulsed jammer) still count */
+	/* a duty-cycled jammer (2900 ms loud / 300 ms quiet) alarms (rule A):
+	 * pausing the carrier no longer hides it */
+	jd_reset(&s);
+	for (ev = 0, t = 0; ev == 0 && t < 20000; t += 50)
+		ev = jd_sample(&r, &s, t, (t % 3200) < 2900 ? -40 : -90);
+	CHECK(ev == JD_ALARM, "duty-cycled jammer: alarm");
+	/* a pulsed carrier with 150 ms gaps (85% duty) alarms as well */
 	jd_reset(&s);
 	for (ev = 0, t = 0; ev == 0 && t < 20000; t += 50)
 		ev = jd_sample(&r, &s, t, (t % 1000) < 150 ? -90 : -40);
 	CHECK(ev == JD_ALARM, "pulsed carrier with short gaps");
+	/* a fast-keyed jammer (gaps under gap ms) alarms after a whole
+	 * window without a clean gap (rule B) */
+	jd_reset(&s);
+	for (ev = 0, t = 0; ev == 0 && t < 20000; t += 20)
+		ev = jd_sample(&r, &s, t, (t % 14) < 3 ? -40 : -90);
+	CHECK(ev == JD_ALARM && t >= 6000 && t < 7000,
+	      "fast-keyed jammer: alarm after a window");
+	/* a weak jammer with clean gaps stays silent: the band is usable */
+	jd_reset(&s);
+	for (ev = 0, t = 0; ev == 0 && t < 20000; t += 50)
+		ev = jd_sample(&r, &s, t, (t % 1000) < 300 ? -40 : -90);
+	CHECK(ev == 0, "low duty with clean gaps: no alarm");
 	/* a sleeping caller */
 	jd_reset(&s);
 	jd_sample(&r, &s, 100, -40);
