@@ -220,6 +220,8 @@ static void begins(void)
 			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
 			event(-9, key[i], 1); event(-3, key[i], 0);	/* while it was read */
 			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+			event(2, key[i], 1); event(3, key[i], 0);	/* while it was drawn */
+			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
 			if (n == CCS_WALK || n == CCS_SCENES) {
 				if (i < 4) continue;	/* a held arrow walks on */
 			}
@@ -232,6 +234,11 @@ static void begins(void)
 	state(&s, 799, 8, 2, CCS_WALK);
 	event(-9, KEY_RIGHT, 1); event(29, KEY_RIGHT, 0); tap(100, KEY_BACK);
 	r = play(&s); CHECK(r->end == QUITS && r->s.hx > 8);
+	/* an alert takes the release of a held arrow: Loti stops when it goes,
+	 * and the next key is a click again */
+	state(&s, 799, 2, 2, CCS_WALK);
+	event(10, KEY_RIGHT, 1); event(40, 0, 0); tap(100, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == 799 && r->s.hx < 8);
 }
 
 /*---- the halls and the bar -----------------------------------------------*/
