@@ -12,3 +12,14 @@ flipper/apps/canary/test_rf
 flipper/apps/canary/test_tag
 flipper/apps/canary/test_usb
 flipper/apps/wirefind/test_wf
+flipper/apps/hbscan/test_hbgatt
+flipper/tests/biltegia/test_biltegia
+flipper/tests/blelog/test_blelog
+flipper/tests/bleown/test_bleown
+flipper/tests/gmdir/test_gmdir
+flipper/tests/hegan/test_hegan
+flipper/tests/holiday/test_holiday
+flipper/tests/meatzari/test_meatzari
+flipper/tests/skin/test_skin
+flipper/tests/zarata/test_gatt
+flipper/tests/zarata/test_zarata

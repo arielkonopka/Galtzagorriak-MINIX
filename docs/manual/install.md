@@ -26,7 +26,7 @@ Windows, use WSL or a Linux machine: `flsend` (section 7) needs a POSIX serial p
 | Package (Debian/Ubuntu) | Needed for |
 |---|---|
 | `gcc-arm-none-eabi`, `make`, `git` | building the system (not needed if you download the images) |
-| `python3`, `python3-pil`, `xfonts-base` | the build tools; Pillow and the X11 6x10 font are needed when the build redraws the boot screen, which a fresh clone can trigger |
+| `python3`, `python3-pil`, `xfonts-base` | the build tools; Pillow draws the icons of the packages, and `make splash` (the boot screen, only after a change of its picture) needs it and the X11 6x10 font |
 | `dfu-util` | writing the firmware into the Flipper's flash |
 | a serial terminal (`screen`, `picocom`, `minicom`) | logging in over USB |
 | `qemu-system-arm` (optional) | trying the system on the PC without a Flipper |

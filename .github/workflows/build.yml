@@ -64,6 +64,11 @@ jobs:
       - name: Latency trace build compiles (R0.8e)
         run: make BOARD=flipper -j"$(nproc)" latcheck
 
+      # else "-dirty" gets into the build id (tools/gzbuild.py): ramcheck
+      # links the system again after the tests
+      - name: The build and the tests leave the source tree unchanged
+        run: git diff --exit-code --stat
+
       - name: Collect the images
         run: |
           mkdir -p ../out
