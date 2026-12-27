@@ -17,7 +17,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 **Install from scratch (DFU and a new card image).** 0.1.4 cannot install an `.update` file: trying
 it breaks its swap and Rescue table. The manual (`install.md`, *From 0.1.4 to 0.1.5*) has the steps
 and says how an encrypted `/home` is kept. From 0.1.5 on, a new release goes in with one signed file
-and an OK on the Flipper. The epoch goes from 4 to 51; the numbers between were test builds.
+and an OK on the Flipper. The epoch goes from 4 to 52; the numbers between were test builds.
 
 What is new since 0.1.4, in short (the full list follows):
 - **Galtzagorriak, the city game:** Loti, a gnome on an international exchange, looks for a golden
@@ -45,6 +45,7 @@ What is new since 0.1.4, in short (the full list follows):
 flash chips (`/dev/spi`, `/dev/spiprog`), and the rows still open in #109.
 
 - (the user, 2026-12-27) **README: how to install a release.** It told to flash the bare system image and to log in without a password, and named the radios as plans. It has the steps with the files of a release now (card image, `minix-base.bin`, the password shown at the first start), the update file, the way back to the stock firmware, and what works today; the manual's list of what works is up to date, too.
+- (the user, 2026-12-28) **Berry is gone.** The package `berry` needs 80 KB of flash or about 100 KB of RAM, more than is free next to the other packages: on the user's Flipper it did not start any more. The interpreter, its examples, its test and its package are out of the repository; `pkg remove berry` takes an old one off the card. Scripts are `sh` on the Flipper, or run from a PC.
 - (release preparation 2026-12-27) **A clean build id, and the same system from every computer.** Six compiled test programs were in git by accident. The tests on GitHub built them again, and the system linked after that said `-dirty` in its version. They are out of git, the boot picture is made only by `make splash`, and CI fails when a build or a test changes a file of the tree. The order in which the C library is linked no longer depends on the language of the computer.
 - (release preparation 2026-12-27) **A rare kernel panic is gone: "stack overrun by task -4".** A read of `/dev/random` (the first start, a new password or key) left the MEMORY task 16 bytes of its 256-byte stack, and an interrupt at that moment needs up to 36. It showed in the power-cut test, at a first start; 0.1.4 has it, too. Reading `/dev/random` without a pause brought it within a second in QEMU. The stack has 384 bytes now, and that of SYS 704 (a flash write needed up to 516 of its 512); the FLOPPY and SYN_AL tasks gave 192 of them. `powercut.py` shows the console when QEMU ends by itself.
 - (release preparation 2026-12-27) **What an update says of your packages reaches NOTES.** `gzupdate finish` sent "X needs installing again: not in this update" to the desktop before the desktop ran, so it was on the console only. It keeps the lines now, and `gzupdate commit` sends them when the launcher is up. A package of the update file that could not be installed is told there, too.

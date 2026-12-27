@@ -184,6 +184,8 @@ next-tasks; the rest wait. This keeps the backlog growing without moving the cri
 
 ## 6. Forecast: first GUI (7b) and Berry (7c)
 
+(7c, Berry, was dropped on 2026-12-28: it needs too much memory. The rows about it are history.)
+
 Method: remaining requirement items on each path × 0.7–1.0 PR per item × 1.15 for rework, divided
 by the throughput that goes to the path. Assumptions: the agent keeps ≈ 11 active hours a day;
 kernel and driver PRs are slower than so far, so H's roadmap throughput is taken as **8–12 PRs a

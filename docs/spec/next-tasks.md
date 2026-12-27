@@ -122,7 +122,7 @@ Pipes are inodes on `PIPE_DEV` with data in the block cache (`src/fs/pipe.c:57`)
 
 ## T10. Structured text `-t` and the desktop protocol (spec K): design rules now, code later
 - From now on, every new command or app that prints records supports `-t` (K.1); existing commands get it when touched. The shared helper goes into libc with the first user.
-- The desktop and module protocol (K.2–K.4) is implemented with Phase 5 (`libfuri`, launcher) and 7c (Berry `gui`, `pipe`, `tsv` modules); alarms stay on `timed` + `alert` (F.2).
+- The desktop and module protocol (K.2–K.4) is implemented with Phase 5 (`libfuri`, launcher); alarms stay on `timed` + `alert` (F.2).
 - No separate PR now; PRs in those phases name K.
 
 ## T11. Fewer run-time flash writes (spec R2b.11, R2b.12; user request 2026-11-15): after T1–T5
@@ -298,11 +298,11 @@ User request outside the milestone order (H-lane priority 4, "user requests"). T
 ## T20. Swappable memory blocks for apps (spec 12h, R12.34–R12.38; user request 2026-11-17): milestone M4
 Analysis: `reports/swappable-blocks-api-analysis.md` (project files). User rules: kernel 0 B, MM ≤ +39 B, no noticeable CPU on the foreground path, writes only for changed data, nothing at process exit. Needs plain swap (12a, `sw_on`, `sw_io`, `sw_step`) on main, which it is.
 
-### T20a (`lane:cloud`, QEMU): MM, libraries, Berry
+### T20a (`lane:cloud`, QEMU): MM, libraries
 - R12.34/R12.35 in `src/mm/swap.c` (or a new `src/mm/blk.c` sharing `sw_io`): 256 extents after the 16 slots, reservation table (2 B per slot) with `blk_open`/`blk_close`, first fit, grow in place, shrink, half-of-space limit for non-root, header through the last `mbuf` sector, validity check, boot stamp (+4 B, bumped on pid wrap in `forkexit.c`). `make ramcheck`: MM ≤ +39 B, kernel +0 B.
 - R12.36: `MEMINFO` request `MI_BLK` with the descriptor in the caller's memory; GET / PUT / partial PUT / `BLK_IFCHANGED` / INFO; buffer bounds checked against the caller's segments.
 - R12.37: `BLKWAIT` deferral of background callers into `sw_step()` (order: user-awaited swap-in, then blocks, then reserve), shared write budget `sw.wkb`; `NOSWAP` → `EPERM` in `plain`; `ENXIO` without a kill on card loss.
-- R12.38: `blk=` in `/etc/rc.conf` (default `off`) and `/etc/rc`; `<blk.h>` in libc; `libblk`; Berry module `blk` with `vbytes` (when the Berry VM is on main; otherwise a follow-up in the same task).
+- R12.38: `blk=` in `/etc/rc.conf` (default `off`) and `/etc/rc`; `<blk.h>` in libc; `libblk`.
 - R12.39 first (the layout needs it): `dv_base` in sectors in `drvlib.c`/`disk.c`, partition ioctls, `mkpart` placement past 4 GiB (each partition < 4 GiB), host `parttest` cases at 4/8/255 GiB, QEMU sparse 64 GB image. Kernel RAM +0 B (`make ramcheck`).
 - `mkpart` + `/etc/setup` (R12.34): on cards of 8 GB up to below 32 GB swap = 50 % of the space after `/usr`, placed at the end of the card, at most 4 GiB − 1 MiB each for swap and `/home` (`82:50%@end`, MBR entry still hd3), `/home` before it; smaller cards unchanged; new installs only. QEMU tests with sparse 8 GB and 64 GB images. `growfs` is a later task, not this one.
 - Cards ≥ 32 GB (R12.34): swap = `hd3` at the end with four 4 GiB swap subpartitions `hd3a`–`hd3d` (`mkpart` writes the subpartition table), MM uses `hd3a` for slots and spreads the block areas 4 per subpartition (+1 B). QEMU with a sparse 64 GB image; a missing `hd3c` only disables those 4 areas.
@@ -341,7 +341,7 @@ The user wants every app reached from the launcher to look like it: title bar wi
 ### T22b (`lane:cloud`, QEMU): `libfuri` modules, after #201 merges
 - Hint line drawn by Submenu, VariableItemList (`[value]`), Popup, DialogEx, TextInput from their own button labels; title bar state on the right; scroll mark in Submenu and VariableItemList. `GuiLayerWindow` height unchanged for custom views (stock `elements_button_*` stay).
 - Relink and check `furihello`, `remind`, `alarm` (frame dumps). Shared-library flash and per-app RAM before/after in the PR (no growth per app beyond strings).
-- Berry `gui` binding (R7c) and desktop `window` records (K.3) get the same parts when they are built; their tasks link to K.2.
+- Desktop `window` records (K.3) get the same parts when they are built; their tasks link to K.2.
 - **Done** in the T22b PR (#304): `pine.c` in `libfuri`; `remind` and `alarm` are libgm window apps since T23b and no longer link `libfuri`, so `furihello` (and `timed`/`alert`, which draw no modules) are the relinked programs.
 
 ## T23. The desktop: the launcher grows into the K.2 desktop (spec K.6, user request 2026-11-17): milestone M3
@@ -426,7 +426,7 @@ Designed and its tests written first (2026-11-18); the implementation waits unti
 
 ### T34b (`lane:local`, Flipper)
 - ACR.11 on the device: a 1 million record file built with `kutxa.py` and copied to `/home`; lookup p99, scan rate, commit time; `lat` L1 during a compaction and a `kutxa dump` in the background; numbers in PORTING.md and R.11.
-- Later, with Phase 7c: the Berry module (RR.9). With the second app that uses the library: `KUTXA=shared` (RR.10c).
+- With the second app that uses the library: `KUTXA=shared` (RR.10c).
 
 ## T28. USB gadgets as window apps (spec 11.3 with Phase 10 R10.1/R10.2; user pick 2026-11-18): milestone M3, after T25 and the open M3 fixes
 Order: T28a and T28b in parallel → T28c, T28d, T28e (parallel, cloud). Every PR updates `docs/manual/usb-gadgets.md` (new page, linked from the manual index) and follows K.2 for every screen.
