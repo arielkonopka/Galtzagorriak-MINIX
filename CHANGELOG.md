@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- nfc and infrared now run from the card instead of internal flash, freeing 60 KB of internal flash.
 - Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
   when both games have moved on, and keeps a lock file while the game runs.
 

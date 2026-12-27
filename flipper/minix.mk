@@ -374,12 +374,9 @@ BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
 # region, the other 16 KB are atea's since ABI 6, 2026-12-03), checked by
 # mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
-# nfc (the user's decision 2026-12-02): 36 KB of text; from RAM it left
-# 34 KB free, from here 68 KB.
-BASE_FLASH += nfc
-# infrared (the user's decision 2026-12-02, with the room of ABI 5): 24 KB
-# of text that took RAM while it ran.
-BASE_FLASH += infrared
+# nfc and infrared run from the card: the user's decision, they were in
+# flash before (2026-12-02) but the internal flash is tighter than the
+# card.  They stay in UPROGS, so the base package carries them.
 BASE_FLASH_KB := 400
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
