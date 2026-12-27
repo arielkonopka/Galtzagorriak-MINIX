@@ -18,8 +18,11 @@
  * signature, older, another board) is shown once, with the reason.
  *
  * updask -b ADDRESS WHY asks another question the same way: may this
- * Bluetooth host have the keyboard (blehid, #733; WHY is hostask.h's)?  It
- * exits 10 for OK, 1 for Back or 25 s without an answer, 2 if it cannot show.
+ * Bluetooth host have the keyboard (blehid, #733; WHY is hostask.h's)?
+ * Right, then OK allows it (askhost.h: it comes over the locked screen too).
+ * The light stays on meanwhile, with a short buzz if the settings let it;
+ * a question nobody answered leaves a notification.  It exits 10 for yes, 1
+ * for Back, SIGTERM or 25 s without an answer, 2 if it cannot show.
  *
  * Started by /etc/rc at boot and by devd when the PC lets go of MTP, as
  * root; it takes the screen as alert does (FGIOCPREEMPT) and gives it back.
@@ -33,6 +36,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -41,6 +45,7 @@
 #include <minix/fg.h>
 #include "gui.h"
 #include "cardlog.h"
+#include "askhost.h"
 
 #define DIR_	"/home/flipper"
 #define LATER	DIR_ "/.update-later"
@@ -206,14 +211,14 @@ static void say3(const char *title, const char *a, const char *b)
 	}
 }
 
-/* The notification on the launcher's NOTES page: a "later" is not lost. */
-static void notify_later(void)
+/* A notification on the launcher's NOTES page: a "later" is not lost. */
+static void notify(const char *name, const char *text)
 {
 	pid_t pid;
 
 	if ((pid = fork()) == 0) {
-		execl("/bin/guimod", "guimod", "notify", "update",
-		      "Update ready: Settings > System > Update", (char *) 0);
+		execl("/bin/guimod", "guimod", "notify", name, text,
+		      (char *) 0);
 		_exit(127);
 	}
 	if (pid > 0) (void) waitpid(pid, (int *) 0, 0);
@@ -340,20 +345,97 @@ static void give(int fg, unsigned char *under, int saved)
 	close(fg);
 }
 
-/* updask -b.  A key of the first second is not an answer: it was meant for
- * the app that had the screen. */
+/* ---- updask -b ---- */
+
 #define HOST_S	25
 
+static int h_fg, h_saved, h_bl = -1;	/* for host_end(), SIGTERM's too */
+static unsigned char *h_under;
+static unsigned char h_light[4];	/* level, timeout (2), forced mode */
+
+/* The backlight's settings, to light the screen with them (as alert.c). */
+static void light_open(void)
+{
+	unsigned char b[4];
+
+	if ((h_bl = open("/dev/backlight", O_RDWR)) < 0) return;
+	if (read(h_bl, (char *) b, 4) != 4) {
+		close(h_bl);
+		h_bl = -1;
+		return;
+	}
+	h_light[0] = b[2] ? b[2] : 255;		/* hal.h HAL_BL_* */
+	h_light[1] = b[0];
+	h_light[2] = b[1] & 0x3F;
+	h_light[3] = b[1] >> 6;
+}
+
+/* On, also when it is forced off (R6.10), its idle timeout from now; this
+ * wakes an LCD that sleeps as well. */
+static void light(void)
+{
+	unsigned char b[4];
+
+	if (h_bl < 0) return;
+	memcpy(b, h_light, 4);
+	if (b[3] == 1) b[3] = 0;
+	(void) write(h_bl, (char *) b, 4);
+}
+
+/* The picture, the screen and the light as they were. */
+static void host_end(void)
+{
+	(void) signal(SIGTERM, SIG_IGN);	/* once */
+	if (h_bl >= 0 && h_light[3] == 1)
+		(void) write(h_bl, (char *) h_light, 4);
+	give(h_fg, h_under, h_saved);
+}
+
+/* The host went (blehid), or Back was held (the kernel). */
+static void host_term(int sig)
+{
+	(void) sig;
+	host_end();
+	_exit(1);
+}
+
+/* The settings that can keep the vibration off: the notification policy
+ * (/etc/notify.conf, then the user's own), and Settings > Sound. */
+static int buzz_ok(void)
+{
+	static const char *const f[3] = { "/etc/notify.conf",
+		"/home/flipper/.config/notify", "/etc/flipper/sound.conf" };
+	char b[512];
+	time_t now = time((time_t *) 0);
+	struct tm *tm = localtime(&now);
+	int i, fd, n, st = 0, no = 0;
+
+	for (i = 0; i < 3; i++) {
+		if (i == 2) { no = st; st = 0; }
+		if ((fd = open(f[i], O_RDONLY)) < 0) continue;
+		n = read(fd, b, sizeof b - 1);
+		close(fd);
+		b[n > 0 ? n : 0] = 0;
+		st = ah_quiet(b, tm->tm_hour * 60 + tm->tm_min, st);
+	}
+	return (no | st) == 0;
+}
+
+/* A key of the first second is not an answer: it was meant for the app
+ * that had the screen. */
 static int ask_host(const char *addr, int why)
 {
 	unsigned char under[1024];
 	struct gui_in in;
 	time_t t0;
-	int fg, saved, k = 0;
+	int fd, k, step = 0, was, a = 0;
 
-	if ((fg = take(under, &saved)) < 0) return 2;
+	if ((h_fg = take(under, &h_saved)) < 0) return 2;
+	h_under = under;
+	light_open();
+	(void) signal(SIGTERM, host_term);
 	if (gui_open() != 0) {
-		give(fg, under, saved);
+		host_end();
 		return 2;
 	}
 	strcpy(line[0], why == '2' ? "A paired device pairs again:"
@@ -362,16 +444,28 @@ static int ask_host(const char *addr, int why)
 	strcpy(line[2], "");
 	strcpy(line[3], "May it be typed to from here?");
 	nline = 4;
-	show("Bluetooth", "OK:allow  Back:refuse", 0);
+	show("Bluetooth", AH_HINT0, 0);
+	light();
+	if (buzz_ok() && (fd = open("/dev/vibro", O_WRONLY)) >= 0) {
+		(void) write(fd, "200", 3);	/* ms */
+		close(fd);
+	}
 	(void) poll((struct pollfd *) 0, 0, 1000);
 	memset(&in, 0, sizeof in);
-	while (gui_input(&in, KEY_BACK | KEY_OK, 50) != 0) ;
+	while (gui_input(&in, AH_KEYS, 50) != 0) ;
 	t0 = time((time_t *) 0);
-	do k = gui_input(&in, KEY_BACK | KEY_OK, 1000) & ~KEY_LONG;
-	while (k != KEY_OK && k != KEY_BACK && time((time_t *) 0) - t0 < HOST_S);
+	do {
+		light();
+		k = gui_input(&in, AH_KEYS, 1000) & ~KEY_LONG;
+		was = step;
+		a = ah_key(&step, k);
+		if (a == 0 && step != was)
+			show("Bluetooth", step ? AH_HINT1 : AH_HINT0, 0);
+	} while (a == 0 && time((time_t *) 0) - t0 < HOST_S);
 	gui_close();
-	give(fg, under, saved);
-	return k == KEY_OK ? 10 : 1;
+	host_end();
+	if (a == 0) notify("Bluetooth", "New device refused: no answer");
+	return a > 0 ? 10 : 1;
 }
 
 /* updask: at start and when MTP ends it asks over whatever is on the
@@ -433,7 +527,7 @@ int main(int argc, char **argv)
 			restart_to_install();
 		} else if (!force) {
 			remember(1);	/* later: asked again after a day */
-			notify_later();
+			notify("update", "Update ready: Settings > System > Update");
 		}
 		gui_close();
 	}

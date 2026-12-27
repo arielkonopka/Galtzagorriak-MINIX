@@ -131,4 +131,5 @@ gzupdate  19456
 # 2026-12-23 (Espaziontzia, the isometric ship game): 896000 -> 910336 (estimate, CI to confirm): about 12 KB of text and rodata (local gcc 13).  A card program, XIP flash.
 # 2026-12-22 (#699, #701): gzupdate runs the base postinst, says why a program did not start: gzupdate 18944 -> 19456 (19024); total stays (+0.6 KB).
 # 2026-12-24 (#733): the question about a new Bluetooth host (blehid +2.1 KB, updask +0.6 KB): local gcc 13 total 912368; 910336 -> 913408.
-total      913408
+# 2026-12-27 (#733, review: the light, the buzz, two keys and SIGTERM in updask -b, whose private address in blehid): updask +1.4 KB, blehid +0.4 KB; local gcc 14 total 913760, CI about 0.4 KB more: 913408 -> 914432.
+total      914432

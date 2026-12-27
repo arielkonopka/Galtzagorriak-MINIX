@@ -159,15 +159,21 @@ and `blehid` then leaves the card's copy as it is and says so: restart the Flipp
 **A new host: OK first.** The Bluetooth stack accepts a pairing by itself, so any device nearby
 could become a host of the keyboard. That is why the Flipper asks: when a computer or phone has
 paired for the first time, **A new device has paired** and its address come up over whatever is on
-the screen. **OK** allows it, from then on without a question. **Back**, or 25 seconds without an
-answer, removes the pairing and ends the connection. Until your OK the host gets nothing you type.
+the screen, also when it is locked. **Right and then OK** allow it, from then on without a question;
+OK alone does nothing, so that one press in a pocket lets nobody in. **Back**, or 25 seconds without
+an answer, removes the pairing and ends the connection. Until your OK the host gets nothing you type.
+The screen lights up for the question and the Flipper buzzes once, except when vibration is off
+(**Settings > Sound > Vibro**, or `Vibro: no` in `/etc/notify.conf`) or in the do-not-disturb hours
+(`Dnd:` there). When nobody answered, a notification says so.
 The computer or phone itself says "connected" already before you answer; that is normal. Phones
 often show another address than the one you find in their settings. After a refusal the next new
 hosts are refused without a question for a minute, then for two, four, up to an hour, so that a
 device that keeps trying does not keep your screen (closing and opening Teklatua starts afresh).
 The hosts that were paired before this version are allowed already. The question also comes when a
 paired host has lost its side and pairs again, and for a host that wants the keyboard without
-pairing. Allowed hosts are the lines of `/etc/flipper/bt.list`; one without an answer yet has
+pairing. If the Flipper cannot tell which pairing belongs to a phone that hides its address, it asks
+about the connection only, and a refusal then ends it but removes no pairing (**Settings > Bluetooth
+> Paired** can). Allowed hosts are the lines of `/etc/flipper/bt.list`; one without an answer yet has
 `new` at its end and is asked about when it connects.
 
 `ble up` makes the Flipper visible to phones and computers (by hand: Bluetooth on does not
