@@ -256,6 +256,7 @@ int main(void)
 	CHECK(ah_quiet("Dnd: off\nVibro: yes\n", 500, AH_DND | AH_NOVIBRO) == 0,
 	      "a later file switches it back");
 	CHECK(ah_quiet("", 0, AH_DND) == AH_DND, "an empty file changes nothing");
+	CHECK(ah_quiet("Vibro:\tno\r\n", 0, 0) == AH_NOVIBRO, "a tab, as libapp takes it");
 
 	{
 		static const char *const f[] = { "/lcd", "/backlight",

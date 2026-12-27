@@ -38,7 +38,7 @@ static int ah_quiet(const char *t, int min, int st)
 	for (; t != 0; t = strchr(t, '\n')) {
 		if (*t == '\n') t++;
 		if (strncmp(t, "Vibro:", 6) == 0) {
-			for (t += 6; *t == ' '; t++) ;
+			for (t += 6; *t == ' ' || *t == '\t'; t++) ;
 			if (strncmp(t, "no", 2) == 0 || strncmp(t, "off", 3) == 0)
 				st |= AH_NOVIBRO;
 			else st &= ~AH_NOVIBRO;
