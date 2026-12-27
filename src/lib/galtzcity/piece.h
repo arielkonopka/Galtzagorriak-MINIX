@@ -33,7 +33,8 @@ enum { PE_ENTER,	/* Loti comes to the place */
 	PE_TURN,	/* every turn of a fight */
 	PE_AFTER,	/* the fight is over: arg is CCR_ */
 	PE_USE,		/* a skill is chosen and paid for (cost) */
-	PE_THING };	/* in front of a thing: returns 1 if it gives way */
+	PE_THING,	/* in front of a thing: returns 1 if it gives way */
+	PE_FLY };	/* Loti is up on the roofs: PW_PASS keeps it quiet there */
 
 /* A trader asks with PW_ASK and has the row's number in thing. */
 

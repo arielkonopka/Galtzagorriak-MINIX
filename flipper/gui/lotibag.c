@@ -31,19 +31,6 @@ static int slot(int n)
 	return -1;
 }
 
-static void toggle(int n)
-{
-	int i = slot(n), end;
-	char text[LOTI_TEXT];
-
-	if (i >= 0) { cc_wear(&L.s, i, 0); return; }
-	end = n > CC_SKILLS ? CC_WORN : CC_USED;
-	for (i = n > CC_SKILLS ? CC_USED : 0; i < end; i++)
-		if (L.s.worn[i] == 0) { cc_wear(&L.s, i, n); return; }
-	loti_say(SAY_FULL, text);
-	loti_popup("No room", text);
-}
-
 static void drink(void)
 {
 	static const unsigned short say[] = { 0, SAY_DRINK, SAY_DRINK_MORE, SAY_DRINK_NAP };
@@ -69,14 +56,16 @@ static void tell(const char *title, int n)
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, JOY,
-	APPLE, PIEROG, ZEAL, LIST, STAMP, ABSURD, FORMAL, ROWS_MORE };
+	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
+	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
-	"Caretaker's stamp", "Absurd", "Formality" };
+	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
+	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 static int row[ROWS_MORE];
-static int dusty;			/* choosing what becomes a form */
+static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
 
 static int carries(void)
 {
@@ -97,9 +86,33 @@ static int carries(void)
 	if (L.s.straw & CCZ_HAS) row[n++] = ZEAL;
 	if (L.s.list & CCL_STAMP) row[n++] = STAMP;
 	else if (L.s.list & CCL_HAS) row[n++] = LIST;
+	if (L.s.round & CCO_CAP) row[n++] = CAP;
+	if (L.s.round & CCO_MIRROR) row[n++] = MIRROR;
+	if (L.s.round & CCO_REVIEW) row[n++] = REVIEW;
+	if (L.s.round & CCO_METERS) row[n++] = METERS;
+	if ((L.s.sparks & 15) > L.s.sparks >> 4) row[n++] = SPARKS;
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
+	if (L.s.curious) row[n++] = CURIOUS;
 	return n;
+}
+
+static void toggle(int n)
+{
+	int i = slot(n), end;
+	char text[LOTI_TEXT];
+
+	if (i >= 0) {
+		end = L.s.round & CCO_CLINK;
+		cc_wear(&L.s, i, 0);
+		if (!end && L.s.round & CCO_CLINK) tell(WHAT(CAP), SAY_CAP_CLINK);
+		return;
+	}
+	end = n > CC_SKILLS ? CC_WORN : CC_USED;
+	for (i = n > CC_SKILLS ? CC_USED : 0; i < end; i++)
+		if (L.s.worn[i] == 0) { cc_wear(&L.s, i, n); return; }
+	loti_say(SAY_FULL, text);
+	loti_popup("No room", text);
 }
 
 /* The caretaker's stamp shuts a station to walkers and opens a corridor. */
@@ -121,6 +134,32 @@ static void stamp(void)
 	tell(WHAT(STAMP), SAY_STAMP_SHUT);
 }
 
+/* The key to the meters: each way the draft blows from here, until he likes one. */
+static void draft(void)
+{
+	char text[LOTI_TEXT + CC_NAME], name[CC_NAME];
+	CcPlace from = L.p, q;
+	unsigned to;
+	int d, k;
+
+	if (from.kind == CC_STREET && from.out[CC_V] != CC_NONE)
+		cc_place(L.world, &L.w, from.out[CC_V], &from);		/* down the stairs */
+	if (from.kind == CC_STATION || from.kind == CC_TUNNEL)
+		for (d = 0; d < 4; d++) {
+			if ((to = cc_draft(L.world, &L.w, &from, d)) == CC_NONE) continue;
+			if (!cc_place(L.world, &L.w, to, &q)) continue;
+			cc_name(L.world, &L.w, q.name, name);
+			sprintf(text, "The draft blows to|%s.|< fly   > another", name);
+			k = loti_ask(text);
+			if (k == 0) return;
+			if (k == 2) continue;
+			if (!cc_blow(&L.s, to)) { tell(WHAT(METERS), SAY_METERS_TIRED); return; }
+			cc_mark(L.graph, to, CCG_SEEN);
+			loti_scene(CCS_WALK);
+		}
+	tell(WHAT(METERS), SAY_METERS_HOLD);
+}
+
 static void use(int k)
 {
 	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
@@ -129,10 +168,12 @@ static void use(int k)
 		SAY_HOLD_KEY, SAY_HOLD_MEGA, SAY_HOLD_PASS, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD,
 		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0, SAY_TORCH_HOLD,
 		SAY_TRUMPET_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
-		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_ABSURD_HOLD, SAY_FORMAL_HOLD };
+		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
+		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
-	if (k == CCI_WINE) drink();
+	if (k < CCI_KINDS && CC_FROZEN(&L.s, k)) tell(WHAT(k), SAY_FROZEN);
+	else if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
 	else if (k == COMB) tell(WHAT(k), tune[cc_comb(&L.s)]);
 	else if (k == CCI_JAR) { dusty = 1; tell(WHAT(k), SAY_DUST_WHICH); }
@@ -142,6 +183,13 @@ static void use(int k)
 		loti_scene(CCS_WALK);
 	}
 	else if (k == STAMP) stamp();
+	else if (k == MIRROR) {
+		cc_mirror(&L.s);
+		tell(WHAT(k), L.s.round & CCO_TURNED ? SAY_MIRROR_TURN : SAY_MIRROR_BACK);
+	}
+	else if (k == REVIEW) { dusty = 2; tell(WHAT(k), SAY_REVIEW_WHICH); }
+	else if (k == METERS) draft();
+	else if (k == APPLE && CC_IS_CORE(&L.s, &L.p)) tell("Apple core", SAY_CORE_LOOK);
 	else if (k == APPLE && cc_gaze(&L.s)) tell(WHAT(k), SAY_APPLE_MOSS);
 	else {
 		if (k == PIEROG) cc_pierog(&L.s);
@@ -211,17 +259,25 @@ int main(void)
 			else if (at == PEBBLES || at == DOLLARS)
 				sprintf(line, "  %-10s%4u", WHAT(at), at == PEBBLES ?
 					(unsigned) L.s.pebbles : (unsigned) L.s.dollars);
-			else if (at == ABSURD || at == FORMAL)
+			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
-					L.s.absurd : L.s.formal, CC_SCALE);
+					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
+			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
+				(L.s.sparks & 15) - (L.s.sparks >> 4));
+			else if (at == CAP) sprintf(line, "  %s%s", WHAT(at),
+				L.s.round & CCO_CLINK ? "   clink!" : "");
+			else if (at == MIRROR) sprintf(line, "  %s%s", WHAT(at),
+				L.s.round & CCO_TURNED ? "   turned" : "");
+			else if (at == APPLE && CC_IS_CORE(&L.s, &L.p)) strcpy(line, "  Apple core");
 			else if (at == LIST) sprintf(line, "  %s %d/%d", WHAT(at),
 				CCL_SIGNS(L.s.list), CCL_ENOUGH);
 			else if (at == COMB) sprintf(line, "  %-14s   life %d/%d", WHAT(at), L.s.hp, L.s.hpmax);
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", WHAT(at));
 			else if (at >= 0) {
 				n = sprintf(line, "  %-12s%2d", WHAT(at), L.s.pack[at]);
-				if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
-				if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
+				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   under review");
+				else if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
+				else if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
 			}
 			else {
 				n = thing(top + i - 1);
@@ -233,16 +289,19 @@ int main(void)
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
 		at = sel > things ? row[sel - 1 - things] : -1;
-		gui_text(1, 58, dusty ? "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
+		gui_text(1, 58, dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == PIEROG ? "OK eat   Back" :
-			at == ZEAL || at == STAMP ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == ZEAL || at == STAMP || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back", 0);
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
 		if (dusty && (k == KEY_BACK || k == KEY_OK)) {
+			n = dusty;
 			dusty = 0;
-			if (k == KEY_OK) tell("Jar of dust", at >= 0 && at < CCI_KINDS && cc_dust(&L.s, at) ?
+			if (k == KEY_OK && n == 2) tell(WHAT(REVIEW), at < 0 || !cc_review(&L.s, at) ?
+				SAY_REVIEW_NO : L.s.frozen ? SAY_REVIEW_DONE : SAY_REVIEW_FREE);
+			else if (k == KEY_OK) tell("Jar of dust", at >= 0 && at < CCI_KINDS && cc_dust(&L.s, at) ?
 				SAY_DUST_DONE : SAY_DUST_NO);
 			continue;
 		}

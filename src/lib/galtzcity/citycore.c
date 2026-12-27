@@ -156,6 +156,7 @@ int cc_wear(CcState *s, int slot, int gift)
 	if (gift && (gift > CC_SKILLS) != (slot >= CC_USED)) return 0;
 	for (i = 0; gift && i < CC_WORN; i++)
 		if (s->worn[i] == gift && i != slot) return 0;
+	if (slot < CC_USED && s->worn[slot] && s->worn[slot] != gift) (void) CC_CLINK(s);
 	s->worn[slot] = (uint8_t) gift;
 	return 1;
 }
@@ -192,11 +193,32 @@ int cc_roll(CcState *s, int sides)
 
 static void burnt(CcState *s);
 
+void cc_mirror(CcState *s)
+{
+	uint8_t n = s->absurd;
+
+	if (!(s->round & CCO_MIRROR)) return;
+	s->absurd = s->formal;
+	s->formal = n;
+	s->round ^= CCO_TURNED;
+}
+
+/* Loti has left a place: what the mirror showed was for that one, and an
+ * audited one keeps an eye on the apple in the next. */
+static void moved(CcState *s)
+{
+	s->round &= (uint8_t) ~CCO_CORE;
+	if (!(s->round & CCO_TURNED)) return;
+	cc_mirror(s);
+	if (s->round & CCO_AUDIT) s->round |= CCO_CORE;
+}
+
 int cc_go(CcState *s, const CcPlace *p, int dir)
 {
 	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
 	s->from = s->place;
 	s->place = p->out[dir];
+	moved(s);
 	if (s->immortal) s->immortal--;
 	if (s->tipsy) s->tipsy--;
 	if (++s->steps % 5 == 0 && !s->venom) {
@@ -211,6 +233,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 void cc_home(CcState *s, const CcWorld *w)
 {
 	s->place = s->from = w->home;
+	moved(s);
 	s->hx = CC_CENTRE;
 	s->hp = (uint8_t) (s->hpmax / 2);
 	s->mp = (uint8_t) (s->mpmax / 2);
@@ -345,6 +368,7 @@ int cc_jump(CcState *s, int fd, const CcWorld *w, const CcPlace *p)
 	s->hp = (uint8_t) (s->hp > k ? s->hp - k : 1);
 	s->from = s->place;
 	s->place = (uint16_t) to;
+	moved(s);
 	s->hx = CC_CENTRE;
 	s->straw = (uint8_t) ((s->straw & ~CCZ_STEPS) | 2);
 	return 1;
@@ -360,7 +384,57 @@ static void burnt(CcState *s)
 	if (n == 0) return;
 	n = cc_roll(s, n);
 	for (i = 0; i < CC_USED; i++)
-		if (s->worn[i] && --n == 0) s->worn[i] = 0;
+		if (s->worn[i] && --n == 0) { s->worn[i] = 0; (void) CC_CLINK(s); }
+}
+
+int cc_review(CcState *s, int thing)
+{
+	uint8_t *seen;
+
+	if (!(s->round & CCO_REVIEW) || thing < 0 || thing >= CCI_KINDS || !s->pack[thing]) return 0;
+	if (CC_FROZEN(s, thing)) { s->frozen = 0; return 1; }
+	s->frozen = (uint8_t) (thing + 1);
+	seen = &s->stamped[thing / 8];
+	if (!(*seen >> thing % 8 & 1) && s->curious < CC_SCALE) s->curious++;
+	*seen |= (uint8_t) (1 << thing % 8);
+	return 1;
+}
+
+/* A line keeps its side of the places from one station to the next (mkworld.py). */
+unsigned cc_draft(int fd, const CcWorld *w, const CcPlace *p, int dir)
+{
+	CcPlace q = *p;
+	unsigned to = CC_NONE;
+	int i;
+
+	for (i = 0; i < 60; i++) {
+		if (q.out[dir] == CC_NONE || !cc_place(fd, w, to = q.out[dir], &q)) break;
+		if (q.kind == CC_STATION) return to;
+		if (q.kind != CC_TUNNEL) break;
+	}
+	return CC_NONE;
+}
+
+int cc_blow(CcState *s, unsigned to)
+{
+	if (s->mp < CC_COST(s, CC_BLOW)) return 0;
+	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_BLOW));
+	s->from = s->place;
+	s->place = (uint16_t) to;
+	moved(s);
+	s->hx = CC_CENTRE;
+	return 1;
+}
+
+int cc_sparks(CcState *s)
+{
+	int n = (s->sparks & 15) - (s->sparks >> 4);
+
+	if (n <= 0) return 0;
+	s->sparks = (uint8_t) ((s->sparks & 15) * 17);
+	s->mpmax = (uint8_t) (s->mpmax > 255 - n ? 255 : s->mpmax + n);
+	s->mp = s->mpmax;
+	return n;
 }
 
 int cc_comb(CcState *s)
@@ -424,7 +498,11 @@ int cc_poi(const CcState *s, const CcPlace *p)
 
 int cc_pebble(CcState *s, const CcPlace *p)
 {
-	if (p->kind == CC_VAULT || cc_roll(s, p->kind == CC_PARK ? 10 : 23) != 5) return 0;
+	int n;
+
+	if (p->kind == CC_VAULT) return 0;
+	n = cc_roll(s, p->kind == CC_PARK ? 10 : 23);
+	if (n < 5 || n > 5 + (s->curious + 1) / 2) return 0;
 	if (s->pebbles < 0xFFFF) s->pebbles++;
 	if (s->mp < s->mpmax) s->mp++;
 	return s->pebbles % 5 == 0 ? CC_PEBBLES + 1 : cc_roll(s, CC_PEBBLES);
@@ -449,6 +527,11 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 			if (!(b.flags & (CCB_FRIEND | CCB_BLIND)) &&
 			    s->favour == (b.flags & CCB_MACHINE ? CCF_SPARKS : CCF_UNSEEN))
 				return n | CC_PASSED;
+			if (!(b.flags & (CCB_FRIEND | CCB_BLIND)) && s->round & CCO_CLINK) {
+				s->round &= (uint8_t) ~CCO_CLINK;
+				s->capped = (uint8_t) s->steps;
+				return n | CC_PASSED | CC_LURED;
+			}
 			return n;
 		}
 	return -1;

@@ -333,7 +333,7 @@ with sewers and roofs that no map shows.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 245 KB on the card:
+It is a package of its own, about 255 KB on the card:
 
     pkg install /lib/pkg/loti_1.5.tar      # or send it with flipper/tools/flsend
 
@@ -515,7 +515,32 @@ chairman sign it when they swap something; with three signatures it is worth the
 Used in a metro station, the stamp keeps walkers out of it and opens a service corridor, where Loti may leave
 his Joy for all of his magic (Romek has more).
 
-Two scales go from 0 to 5. **Absurd** makes others forget why they stopped Loti, one time in ten for each point. It comes from
+**The round of the joyful** starts with Romek's Joy and forks twice:
+
+| Who | Where | Gives | For |
+|---|---|---|---|
+| Kory, who sang | `Piekna` | the skill **Encore's silence** | Joy, or a megaphone |
+| Miron, a poet of small rubbish | `Poznanska` | an **orangeade cap** | Joy |
+| Zofia, who writes down faces | the roof over `Marszalkowska`, up the pipe between Hoza and Wspolna | a **scratched mirror** | news of Kory or of Miron |
+| Furmanek | `Chmielna` | a **review stamp** | the same, when he has no swap for Loti |
+| the caretaker's ghost | the old service tunnel to Zlote Tarasy | the **key to the meters** | the mirror, the review stamp or the caretaker's stamp |
+
+- **Encore's silence** takes one of the five places. While it is in use nobody meets Loti on the roofs, and a megaphone
+  wakes nothing there.
+- **Orangeade cap:** when a skill leaves the five, it clinks, and the next one in Loti's way goes after the sound. It
+  needs 23 steps of rest after that.
+- **Scratched mirror:** OK swaps Absurd and Formality, until Loti leaves the place.
+- **Review stamp:** OK, then choose a thing and OK. It cannot be used until it, or another, is stamped, and a megaphone under review is
+  quiet. Each new kind of thing adds to **Curiosity** (0 to 5): the more, the more pebbles Loti finds.
+- **Key to the meters:** at a station, in the metro tunnel or above the stairs, OK turns it. The draft carries Loti to
+  the next station for 2 points of magic; **Right** names the other way.
+
+The ghost does not like Joy: he takes a bail first, one skill in use back into the bag, and gives the key when asked
+again. Each bail is a **spark**, and at the forge a spark makes room for one more point of magic, five in a game. Furmanek
+also takes the orangeade cap, for nothing. It puts the mirror under a mock audit: in the place after the one where it
+was turned, if that is a tunnel, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
+
+The other two scales go from 0 to 5 as well. **Absurd** makes others forget why they stopped Loti, one time in ten for each point. It comes from
 odd swaps, and from a look at the golden apple with the passport in the bag. **Formality** makes falls softer by a point
 each, but from 3 on the Joy does not work; a whole song of Romek's takes one away.
 

@@ -55,9 +55,15 @@
 #define CC_READING	67
 #define CC_MILKBAR	68
 #define CC_MUSEUM	69		/* the Pinball Museum */
-#define CC_UNIQUE	69		/* the last of them */
-#define CC_BISON_OUT	70		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	71		/* nor this: Zbyszek with the comb */
+/* The round of the joyful: from Romek's Joy over Kory or Miron, then Zofia or
+ * Furmanek, to what is left of a caretaker (CCO_). */
+#define CC_KORY		70		/* she sang */
+#define CC_MIRON	71		/* a poet of small rubbish */
+#define CC_ZOFIA	72		/* she writes down other people's faces */
+#define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
+#define CC_UNIQUE	73		/* the last of them */
+#define CC_BISON_OUT	74		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -115,6 +121,8 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
 #define CC_BAG		64
+#define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
+#define CC_SILENCE	25		/* Kory's: PE_FLY */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
@@ -211,7 +219,13 @@ typedef struct {
 	uint8_t straw;			/* CCZ_, and steps until it burns out */
 	uint8_t pierog;			/* 1: Loti has the golden one, 2: ate it */
 	uint8_t best[2];		/* at pinball, in tens, low byte first */
-	uint8_t more[22];		/* 0: for what comes next.  New fields must take 0
+	uint8_t round;			/* CCO_ */
+	uint8_t capped;			/* low byte of steps when the cap last clinked */
+	uint8_t stamped[2];		/* bit k: thing k has been under review */
+	uint8_t frozen;			/* the thing that is now, + 1 */
+	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
+	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
+	uint8_t more[15];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -231,7 +245,36 @@ int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
 #define CCZ_OUT		0x40		/* it has just burnt out: tell him */
 #define CCZ_STEPS	0x0F
 #define CC_SCALE	5
+#define CCO_CAP		0x01		/* a cap of orangeade: when a skill leaves the five,
+					 * it clinks */
+#define CCO_CLINK	0x02		/* and the next one in the way goes after the sound */
+#define CCO_MIRROR	0x04		/* a scratched one: swaps Absurd and Formality */
+#define CCO_TURNED	0x08		/* here and now, until he leaves the place */
+#define CCO_CORE	0x10		/* the place after that: the apple looks like a core */
+#define CCO_AUDIT	0x20		/* which takes a mock audit: Furmanek has a cap */
+#define CCO_REVIEW	0x40		/* the stamp "for further consideration" */
+#define CCO_METERS	0x80		/* the key to the meters: the draft in the tunnels */
 #define CC_STIFF	3		/* formal from here on: Joy is out of order */
+
+/* A skill in use goes back into the bag: the cap may clink, once in CC_STAY steps. */
+#define CC_CLINK(s)	((s)->round & CCO_CAP && !((s)->round & CCO_CLINK) && \
+	(uint8_t) ((s)->steps - (s)->capped) >= CC_STAY ? ((s)->round |= CCO_CLINK, 1) : 0)
+/* The scratched mirror, there and back: Absurd is Formality in this place. */
+void cc_mirror(CcState *s);
+/* Is the golden apple an old core in the eyes of others, at p? */
+#define CC_IS_CORE(s, p)	((s)->round & CCO_CORE && (p)->kind == CC_TUNNEL && \
+	((s)->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE)
+/* Furmanek's stamp on a thing Loti carries: it cannot be used until another is
+ * stamped, or it once more.  The first time makes him more curious.  0: he has none. */
+int cc_review(CcState *s, int thing);
+#define CC_FROZEN(s, i)	((s)->frozen == (i) + 1)
+/* Where the draft blows from p the way dir (0 to 3): the next station, or CC_NONE. */
+unsigned cc_draft(int fd, const CcWorld *w, const CcPlace *p, int dir);
+/* And there he goes, for CC_BLOW magic; 0: too little. */
+#define CC_BLOW		2
+int cc_blow(CcState *s, unsigned to);
+/* At the forge: a point of magic more for good for each new spark.  How many. */
+int cc_sparks(CcState *s);
 
 #define CC_CENTRE	0xFF		/* hx: in the middle, he was brought here */
 
@@ -359,6 +402,7 @@ void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.
  * CC_PASSED is added when a favour let it pass by without a fight. */
 #define CC_PASSED	0x100
+#define CC_LURED	0x200		/* besides: it went after a clink */
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks);
 
 /* What a turn is made of; gifts change it before it is played. */

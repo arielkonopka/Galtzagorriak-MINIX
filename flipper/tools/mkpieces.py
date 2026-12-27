@@ -21,7 +21,7 @@ import sys
 import tempfile
 import textwrap
 
-MOST, HEAD, EVENTS, SAY = 4176, 32, "emtaux", 86
+MOST, HEAD, EVENTS, SAY = 4176, 32, "emtauxf", 86
 # pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
 TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
 CATS = (0, 1, 5)
@@ -42,6 +42,7 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           53: "Tolek Banan", 54: "Man of steel",
           55: "The mole I", 56: "The mole II", 57: "The mole III", 58: "The mole's spade", 59: "Merry Romek",
           64: "Caretaker", 69: "Pinball Museum",
+          70: "Kory", 71: "Miron", 72: "Zofia", 73: "Caretaker's ghost",
           **dict.fromkeys((60, 61, 62, 63, 65, 66, 67, 68), "Trader")}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
@@ -123,7 +124,7 @@ def pins(src, world, out):
         got = [number[p] for p, c in PINNED.get(kind, []) if rnd.random() * 100 < c][:3]
         siren = SIRENS.get(data[16 + 20 * i + 7])
         if siren:                # nothing else speaks there
-            got = [number[siren]]
+            got = [number[siren]] + [number["Under review"]] * (data[16 + 20 * i + 7] == 60)
             if siren[:5] != "Siren" and kind in CATS:   # the dice of later places stay the same
                 rnd.random()
         elif kind in CATS:

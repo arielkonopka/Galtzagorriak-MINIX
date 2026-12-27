@@ -60,6 +60,7 @@ static void meet(int n)
 	if (n < 0 || !cc_being(L.beings, n & 0xFF, &b)) return;
 	strcat(strcpy(who, "A "), b.name);
 	if (n & CC_PASSED) {
+		if (n & CC_LURED) { say(SAY_CAP_LURED, n & 0xFF); return; }
 		draw(n & 0xFF);
 		loti_popup(who, L.s.favour == CCF_UNSEEN ? "It looks right through you." :
 			"Sparks! It turns away.");
@@ -70,6 +71,7 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
+	if (CC_IS_CORE(&L.s, &L.p)) { say(SAY_MIRROR_CORE, n); return; }
 	/* what makes no sense is hard to fight */
 	if (L.s.absurd && cc_roll(&L.s, 10) <= L.s.absurd) {
 		say(SAY_ABSURD_PASS, n);
@@ -136,7 +138,7 @@ static int gift(int lo)
 	int n;
 
 	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
-	return loti_fresh(1, CC_SKILLS);
+	return loti_fresh(1, CC_GIFTS);
 }
 
 /* Loti gets what the pieces promised him. */
@@ -191,11 +193,22 @@ static void echo(void)
 	say(SAY_ECHO, -1);
 }
 
+/* Does something he has on keep the roofs quiet? */
+static int hush(void)
+{
+	PieceEnv e;
+
+	memset(&e, 0, sizeof e);
+	e.s = &L.s; e.roll = cc_roll; e.event = PE_FLY;
+	piece_loti(&L.f, &piece, &e);
+	return e.what & PW_PASS;
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
 	PieceEnv e;
-	int marks, n, falls = 0;
+	int marks, n, falls = 0, quiet;
 
 	for (;;) {
 		look();
@@ -213,7 +226,9 @@ static void arrive(int dir)
 			L.s.straw &= (uint8_t) ~CCZ_OUT;
 			say(SAY_ZEAL_OUT, -1);
 		}
-		if (L.p.kind == CC_ROOF && dir == CC_V && L.s.pack[CCI_MEGAPHONE]) echo();
+		quiet = L.p.kind == CC_ROOF && hush();
+		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && L.s.pack[CCI_MEGAPHONE] &&
+		    !CC_FROZEN(&L.s, CCI_MEGAPHONE)) echo();
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
@@ -226,6 +241,7 @@ static void arrive(int dir)
 		L.s.tale = CCT_APPLE;
 		scene(CCS_TALE);
 	}
+	if (L.s.place == L.w.forge && cc_sparks(&L.s)) say(SAY_SPARKS, -1);
 	if (L.s.place == L.w.forge && !(L.s.quest & CCQ_DONE)) {
 		if (!(L.s.quest & CCQ_APPLE)) { say(SAY_FORGE, -1); return; }
 		L.s.quest |= CCQ_DONE;
@@ -237,7 +253,7 @@ static void arrive(int dir)
 		loti_say(SAY_PEBBLE1 + n - 1, text);
 		loti_popup("A pebble!", text);
 	}
-	if (L.s.place != L.w.home && L.s.place != L.w.forge)
+	if (L.s.place != L.w.home && L.s.place != L.w.forge && !quiet)
 		meet(cc_meet(&L.s, L.beings, &L.p, marks));
 	draw(-1);
 }

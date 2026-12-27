@@ -373,3 +373,45 @@ ECHO         "ON THE LEFT!" The megaphone|wakes a skill. It was not|needed.
 PIN_RULES    Left and Right are the|flippers, Up nudges. Three|balls for a gold coin.
 PIN_BROKE    A game costs one gold coin.|The Bat Pit pays for work.
 PIN_ERIS     All five letters: E R I S !|The machine says: hail.
+
+# The round of the joyful: Kory in Piekna, Miron in Poznanska, Zofia over
+# Marszalkowska, Furmanek's stamp and the caretaker's ghost under Zlote Tarasy.
+KORY         "I am Kory. I sang here once.|The gate is still ringing."
+KORY_ASKS    "You are out of tune. Find|the one with a ukulele and|come back with Joy."
+KORY_HORN    "Give me that megaphone and I|teach you silence."|< yes   > no
+KORY_GIVES   "After the encore comes the|best part. Listen. Now carry|it over the roofs."
+KORY_AFTER   She is silent, and it is the|loudest silence in Piekna.
+MIRON        "Miron. I collect what|creaks. This gate creaks|beautifully."
+MIRON_ASKS   "You creak sadly. Two songs|of Romek's first, then we|talk rubbish."
+MIRON_GIVES  "A cap! Of orangeade! Hear|it: tsk." It clinks when a|skill leaves your five.
+MIRON_AFTER  "Tsk," says Miron to the cap.|The cap does not deny it.
+ZOFIA        "Zofia. I write down faces|that people make. Hold|yours, please."
+ZOFIA_ASKS   "Go to Piekna or Poznanska|and tell me what face they|make there."
+ZOFIA_GIVES  "So that is the face! Take my|mirror. The scratch shows|the opposite."
+ZOFIA_AFTER  "You again, but the other way|round." She writes it down.
+REVIEW       "For further consideration!"|Furmanek gives you the stamp.|He has two.
+AUDIT_ASKS   He eyes the orangeade cap.|Give it away for nothing?|< yes   > no
+AUDIT        He files the cap. "A mock|audit of your mirror. It may|vouch for an apple."
+GHOST        A caretaker you can see|through. "No draft without a|key. No key without papers."
+GHOST_ASKS   "Papers! A stamp, a mirror,|anything that reflects on|you."
+GHOST_BAIL   "Joy? In MY tunnel? A bail|for the draft." A skill goes|to your bag. Ask again.
+GHOST_KEY    "The key to the meters. Turn|it at a station and the|draft takes you."
+GHOST_AGAIN  "Still so joyful? Bail!" A|skill goes to your bag, a|spark to the forge.
+GHOST_AFTER  "The meters turn. So do we|all."
+CAP_CLINK    Clink! The next one in your|way will go and look what|that was.
+CAP_LURED    Clink! It goes to look what|that was.
+CAP_HOLD     Orangeade, 1974. It clinks|when a skill leaves your|five.
+MIRROR_TURN  Absurd is Formality and|Formality is Absurd, until|you leave this place.
+MIRROR_BACK  And everything is as it was,|only scratched.
+MIRROR_CORE  A core? It turns up its nose|at the golden apple and goes.
+CORE_LOOK    An old core, says the audit.|Until the next place.
+REVIEW_WHICH What goes under review?|Choose it.
+REVIEW_DONE  Stamp! It cannot be used now.|You wonder about it.
+REVIEW_FREE  Stamp! Considered. It can be|used again.
+REVIEW_NO    The stamp will not hold on|that.
+FROZEN       It is under review. Stamp it|once more, or stamp another|thing.
+METERS_HOLD  It hums. Turn it at a|station, in the metro tunnel|or above the stairs.
+METERS_TIRED The draft wants 2 points of|magic.
+CURIOUS_HOLD The more of it, the more|pebbles you notice.
+SPARKS_HOLD  For the forge. Each makes|room for one more point of|magic there.
+SPARKS       Your sparks jump into the|fire. There is room for more|magic in you now.
