@@ -30,7 +30,8 @@
  * left only copies identical to the files in place); the old files in
  * /.gzupdate/<old>/ stay for one rollback.  Run again it finds nothing.
  * `commit` (RS.16): removes /usr/.gzupdate/trial, which apply wrote; the
- * trial counter itself is atea's (BKP11R, T33b).
+ * trial counter itself is atea's (BKP11R, T33b).  Then it sends what finish
+ * had to say of the packages to NOTES: no desktop runs before that.
  *
  * The checks are src/lib/gzsig's gzu_check, the code atea uses;
  * the trusted keys are the ones the build puts into atea's two slots
@@ -212,6 +213,8 @@ static gz_u32 stage_secs;		/* its size in sectors */
 #define USRDIR	"/usr/.gzupdate"
 #define CUR	USRDIR "/cur.update"	/* the running system's file */
 #define PREV	USRDIR "/prev.update"	/* the rollback copy (RS.16) */
+#define TELL	USRDIR "/tell"		/* finish's lines for NOTES */
+#define DESKTOP	"/var/run/gui"		/* gui/desktop.h DK_PATH */
 #define PKGTAR	USRDIR "/pkg.tar"	/* one package of the file, pkgs() */
 #define POSTINST USRDIR "/postinst"	/* the base package's, base_postinst() */
 #define LOCK	USRDIR "/lock"		/* held while an apply runs */
@@ -808,6 +811,49 @@ static int base_postinst(int fd, const struct gzu_sect *s)
 	return r < 0 ? -1 : 0;
 }
 
+/* A line for the user: on the console now, and kept for NOTES. */
+static void tell(const char *msg)
+{
+	int fd;
+
+	printf("gzupdate: %s\n", msg);
+	if ((fd = open(TELL, O_WRONLY | O_CREAT | O_APPEND, 0600)) < 0) return;
+	(void) write(fd, msg, strlen(msg));
+	(void) write(fd, "\n", 1);
+	close(fd);
+}
+
+/* The kept lines go to NOTES.  rc has just started the launcher: wait until
+ * it reads its FIFO.  Without one they stay for the next commit. */
+static void told(void)
+{
+	FILE *f;
+	char l[96];
+	pid_t pid;
+	int fd, i;
+
+	if (!(f = fopen(TELL, "r"))) return;
+	for (i = 0; (fd = open(DESKTOP, O_WRONLY | O_NONBLOCK)) < 0; i++) {
+		if (i == 20) {
+			fclose(f);
+			return;
+		}
+		sleep(1);
+	}
+	close(fd);
+	while (fgets(l, sizeof l, f)) {
+		l[strcspn(l, "\n")] = 0;
+		if ((pid = fork()) == 0) {
+			execl("/bin/guimod", "guimod", "notify", "update", l,
+			      (char *) 0);
+			_exit(127);
+		}
+		if (pid > 0) (void) waitpid(pid, NULL, 0);
+	}
+	fclose(f);
+	(void) unlink(TELL);
+}
+
 /* The installed packages built for other libc / libfuri ids than this
  * update's that the file does not hold: they cannot run (#644).  Said on
  * the console and as a NOTES entry, never silently broken. */
@@ -819,7 +865,6 @@ static void stale_pkgs(int fd)
 	char l[96], ctl[64], nm[32], vr[32], ids[48], msg[80], *c;
 	gz_u32 i;
 	int stale, held;
-	pid_t pid;
 
 	if (!(d = opendir("/usr/var/pkg/info"))) return;
 	while ((e = readdir(d)) != NULL) {
@@ -849,13 +894,7 @@ static void stale_pkgs(int fd)
 		if (held) continue;
 		sprintf(msg, "%.20s needs installing again: not in this update",
 			e->d_name);
-		printf("gzupdate: %s\n", msg);
-		if ((pid = fork()) == 0) {
-			execl("/bin/guimod", "guimod", "notify", "update", msg,
-			      (char *) 0);
-			_exit(127);
-		}
-		if (pid > 0) (void) waitpid(pid, NULL, 0);
+		tell(msg);
 	}
 	closedir(d);
 }
@@ -864,7 +903,7 @@ static void stale_pkgs(int fd)
  * it, installed or not, else the user's installed ones. */
 static int pkgs(const char *file, const char *list)
 {
-	char name[32], ver[32], ids[48], ctlpath[64];
+	char name[32], ver[32], ids[48], ctlpath[64];	/* and tell()'s line */
 	gz_u32 i;
 	struct gzu_running run;
 	const char *why;
@@ -887,6 +926,7 @@ static int pkgs(const char *file, const char *list)
 		return 1;
 	}
 	(void) mkdir(USRDIR, 0755);	/* a rewritten card has none yet */
+	if (!list) (void) unlink(TELL);		/* of an earlier update */
 	for (i = 0; i < info.nsect; i++) {
 		if (!list && info.sect[i].type == GZU_ROOT
 		    && base_postinst(fd, &info.sect[i]) < 0) {
@@ -924,6 +964,9 @@ static int pkgs(const char *file, const char *list)
 		if (spawn("/bin/pkg", "install", PKGTAR) != 0) {
 			say("a package failed to install");
 			bad = 1;
+			sprintf(ctlpath, "%.20s was not installed: use pkg install",
+				name);
+			if (!list) tell(ctlpath);
 		}
 		unlink(PKGTAR);
 	}
@@ -1041,6 +1084,7 @@ static int commit(void)
 	if (atea_state(RTC_ATEA_COMMIT) < 0)
 		return fail("cannot tell the boot stage", "/dev/rtc");
 	sync();
+	told();
 	return 0;
 }
 

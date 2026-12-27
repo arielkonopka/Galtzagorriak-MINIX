@@ -2105,7 +2105,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.13
+BASE_VER := 8.14
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -2138,11 +2138,11 @@ base: $(BASEPKG)
 UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
 UPDATE_LOAD	:= $(SYS_BASE)
-# The oldest release that may install the file.  Release 0.1.5 must set 0.1.5
-# here (versioncheck.py says why; mkupdate.py refuses a value newer than
-# GZ_RELEASE, so not before).  UPDATE_FROM_OLD=1: a private file for a
-# development build that still calls itself 0.1.4; never publish it.
-UPDATE_FROM_MIN	?= 0.1.2
+# The oldest release that may install the file: 0.1.5, for 0.1.4 breaks its
+# swap and Rescue table (versioncheck.py; mkupdate.py refuses a value newer
+# than GZ_RELEASE).  UPDATE_FROM_OLD=1: a private file for a development
+# build that still calls itself 0.1.4; never publish it.
+UPDATE_FROM_MIN	?= 0.1.5
 UPDATE_FROM_OLD	?=
 FROM_CHECK	= --from-min $(UPDATE_FROM_MIN) $(if $(filter 1,$(UPDATE_FROM_OLD)),--from-old)
 # test and demo packages are not part of a release (at most 16 sections), nor

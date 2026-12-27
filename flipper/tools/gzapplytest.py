@@ -27,7 +27,9 @@ throw-away key of tools/updatetest.py; minix.mk).  Then it checks:
   - finish ran the base package's postinst (#699, #708): an old line of
     /etc/rc is repaired and a missing app is back in /etc/apps; if it
     cannot run, the staged trees stay and the next finish tries again;
-  - finish removes old trees that commit left (#701).
+  - finish removes old trees that commit left (#701);
+  - finish tells of a package that cannot run, and commit passes that on to
+    the desktop.
 
 Needs `make BOARD=qemu minix base-flash base disk`.
 
@@ -98,6 +100,9 @@ def main():
 			     "grep -c 'mount -r .1 .2' /etc/rc")
 		check(v is not None and v.split() == [b"0", b"1"],
 		      "an old /etc/rc and /etc/apps are set up (%r)" % v)
+		# A package of old libraries that the update does not hold.
+		r.sh("(echo Package: oldapp; echo Version: 1.0; echo Libc: 1) "
+		     "> /usr/var/pkg/info/oldapp.control; sync")
 		# Two at once (#715): the second one must stay out.
 		r.send("gzupdate apply -y -n -e %d /lib/gzu/apply.upd &" % (ep - 1))
 		check(r.wait(rb"gzupdate: staging", 120) is not None,
@@ -218,6 +223,21 @@ def main():
 		check(v is not None and v.strip() == b"3", "the staged trees "
 		      "and the trial flag are gone after finish and commit "
 		      "(%r)" % v)
+		check(b"gzupdate: oldapp needs installing again" in r2.out,
+		      "finish tells of a package that cannot run")
+		v = r2.output("ls /usr/.gzupdate/tell 2>&1 | grep -c 'No such'")
+		check(v is not None and v.strip() == b"1", "commit gave "
+		      "it to the desktop that rc had started (%r)" % v)
+		# What it gives: a FIFO of our own in the desktop's place.
+		r2.sh("rm -f /usr/var/pkg/info/oldapp.control /var/run/gui; "
+		      "mknod /var/run/gui p; echo a line for NOTES "
+		      ">/usr/.gzupdate/tell; echo %d >/usr/.gzupdate/trial" % ep)
+		v = r2.output("cat </var/run/gui >/tmp/gui & "
+			      "sleep 15 >/var/run/gui & gzupdate commit; "
+			      "wait; cat /tmp/gui; rm /tmp/gui", 60)
+		check(v is not None and b"notify" in v and b"update" in v
+		      and b"a line for NOTES" in v,
+		      "commit sends the line as a notification (%r)" % v)
 		v = r2.output("grep '^Xake:' /etc/apps")
 		check(v is not None and v.startswith(b"Xake:nobody:"),
 		      "the base postinst added the launcher line (%r)" % v)
