@@ -179,7 +179,7 @@ PRIVATE void mm_init()
   /* Wait for FS to send a message telling the RAM disk size then go "on-line".
    */
   if (receive(FS_PROC_NR, &mess) != OK)
-	panic("MM can't obtain RAM disk size from FS", NO_NUM);
+	panic("MM: no RAM disk size from FS", NO_NUM);
 
   ram_clicks = mess.m1_i1;
 
@@ -194,7 +194,7 @@ PRIVATE void mm_init()
 
   /* Tell FS to continue. */
   if (send(FS_PROC_NR, &mess) != OK)
-	panic("MM can't sync up with FS", NO_NUM);
+	panic("MM: no sync with FS", NO_NUM);
 
   /* Tell the memory task where my process table is for the sake of ps(1). */
   if ((mem = open("/dev/mem", O_RDWR)) != -1) {
