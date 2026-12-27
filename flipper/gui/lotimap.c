@@ -88,7 +88,7 @@ static int way(const CcPlace *a, const CcPlace *b, int fast)
 		gui_fill(x, y, x + 1, y + 1, 1);
 		if (fast) continue;
 		gui_flush();
-		if (gui_input(&L.in, KEY_OK | KEY_BACK, 90) & (KEY_OK | KEY_BACK)) fast = 1;
+		if (loti_wait(90) & (KEY_OK | KEY_BACK)) fast = 1;
 	}
 	return fast;
 }
@@ -216,10 +216,8 @@ int main(void)
 		}
 		gui_flush();
 		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK, 0);
-		else k = gui_input(&L.in, KEY_OK | KEY_BACK, 500) & ~KEY_LONG;
+		else k = loti_wait(500);
 		blinks = k ? 0 : blinks + 1;
-		/* an alert may have taken the release of a held key */
-		if (k == 0) L.in.down = L.in.spoilt = 0;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
 		on = !on;
 	}

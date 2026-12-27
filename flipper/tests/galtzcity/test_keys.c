@@ -289,6 +289,39 @@ static void bar(void)
 		if (i == 0) plain = *r;
 	}
 	CHECK(!memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
+	/* an alert takes the release of a held key: Back still ends the shift,
+	 * and a game of pinball */
+	for (i = 0; i < 30; i++) {
+		frame_ticks = i % 5;		/* also slower than the game's tick */
+		state(&s, 1563, 8, 2, CCS_BAR);
+		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK); tap(200, KEY_OK);
+		event(260, KEY_UP, 1); event(275 + i / 5, 0, 0);
+		tap(290, KEY_BACK); tap(500, KEY_BACK); tap(700, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		state(&s, 799, 8, 2, CCS_PIN); s.coins = 1;
+		tap(100, KEY_OK); event(160, KEY_LEFT, 1); event(181 + i / 5, 0, 0);
+		tap(200, KEY_BACK); tap(400, KEY_BACK); tap(600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == 0);
+	}
+	frame_ticks = 3;
+}
+
+/*---- the bag and the forge -----------------------------------------------*/
+static void things(void)
+{
+	CcState s;
+	const Run *r;
+	int i;
+
+	/* the longest names under review fit their row (the sanitizer looks) */
+	for (i = 0; i < CCI_KINDS; i++) {
+		state(&s, 799, 8, 2, CCS_BAG);
+		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1);
+		r = play(&s); CHECK(r->end == WAITS);
+	}
+	/* a jump from the roof with the apple ends in the forge: the end is told */
+	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
 }
 
 int main(int argc, char **argv)
@@ -305,7 +338,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); halls(); bar();
+	questions(); begins(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

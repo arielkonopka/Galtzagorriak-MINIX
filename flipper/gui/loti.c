@@ -2,6 +2,7 @@
  * loti - what the scenes of Galtzagorriak share (loti.h).
  */
 #include <sys/types.h>
+#include <sys/times.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -164,6 +165,19 @@ int loti_key(int clicks, int rep)
 		L.in.down = L.in.spoilt = 0;
 		gui_flush();
 	}
+	return k;
+}
+
+/* An alert takes the release of a key that was held.  Keys count here as they
+ * go down, so one that seems to be held cannot keep the others from working;
+ * and back before the time without a key means that an alert has gone. */
+int loti_wait(int ms)
+{
+	struct tms t;
+	long end = (long) times(&t) + ((long) ms * CLK_TCK + 999) / 1000;
+	int k = gui_input(&L.in, 0, ms) & ~KEY_LONG;
+
+	if (k == 0 && (long) times(&t) < end) L.in.down = L.in.spoilt = 0;
 	return k;
 }
 

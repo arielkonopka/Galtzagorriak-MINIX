@@ -295,6 +295,8 @@ int main(void)
 	hx = L.s.hx; hy = L.s.hy;
 	if (!view_free(view, hx, hy)) view_enter(-1, &hx, &hy);
 	draw(-1);
+	/* a jump from the roof may end in the forge */
+	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 		if (k == KEY_BACK) {
