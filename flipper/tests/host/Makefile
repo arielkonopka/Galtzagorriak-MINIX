@@ -14,7 +14,7 @@ B	:= build
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
 	   spectest pmstattest tztest
 
-all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-dht run-ir \
+all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
@@ -123,6 +123,10 @@ run-subghzocode:
 # .irtest vectors, .ir files round trip (make irtest).
 run-ir:
 	$(MAKE) -C $(MROOT)/flipper/tests/infrared test
+
+# The question about a new Bluetooth host (#733): who is asked, light, keys.
+run-hostask:
+	$(MAKE) -C $(MROOT)/flipper/tests/hostask test
 
 # mtpd (spec R10.4, T29a): tools/mtphost.py against the PC build on a
 # pipe, then a short libFuzzer run of the container parser (AC10.4.6;

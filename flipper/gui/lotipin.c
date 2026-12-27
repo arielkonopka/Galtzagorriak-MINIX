@@ -117,7 +117,7 @@ static void play(void)
 	draw();
 	for (;;) {
 		ms = (int) ((next - now()) * 1000 / CLK_TCK);
-		k = gui_input(&L.in, KEY_BACK, ms > 0 ? ms : 1) & ~KEY_LONG;
+		k = loti_wait(ms > 0 ? ms : 1);
 		if (k == KEY_BACK) break;
 		if (k == KEY_UP) pin_nudge(&pin);
 		/* a press shorter than a tick still lifts a flipper */
@@ -133,6 +133,7 @@ static void play(void)
 		draw();
 		if (got & PIN_ERIS) { say(SAY_PIN_ERIS); next = now(); }
 	}
+	L.in.down = L.in.spoilt = 0;
 	if (pin.score > best()) {
 		uint32_t n = pin.score / 10 > 0xFFFF ? 0xFFFF : pin.score / 10;
 

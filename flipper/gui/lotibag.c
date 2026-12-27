@@ -275,7 +275,7 @@ int main(void)
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", WHAT(at));
 			else if (at >= 0) {
 				n = sprintf(line, "  %-12s%2d", WHAT(at), L.s.pack[at]);
-				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   under review");
+				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   in review");
 				else if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
 				else if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
 			}

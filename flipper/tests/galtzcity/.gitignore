@@ -7,4 +7,8 @@ rats
 registry
 pins
 cocoa
+test_keys
+keys.o
+tiles
+sprites
 trades

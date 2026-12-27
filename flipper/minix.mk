@@ -684,7 +684,7 @@ CHMEM_nfc := 16384	# issue #412 (AC14.3, <= 35 KB in all): a read's card
 			# malloc'd while used, freed after
 CHMEM_jamcan := 2048	# all stack (no malloc, no stdio) and gui.c's frame buffer
 CHMEM_updask := 8192	# #627 (8 KB: with 4 KB opendir()'s 1 KB DIR got ENOMEM and updask
-			# never saw a file, found on the device): the 1 KB picture under it, the check's 256 B text, a few paths; the frame buffer is bss
+			# never saw a file, found on the device): the 1 KB picture under it, the check's 256 B text, a few paths; the frame buffer is bss; updask -b: the picture, 512 B of a settings file
 CHMEM_spectrum := 2048	# issue #157: all stack (no malloc, no stdio, no
 			# handler); the frame buffer and the waterfall are bss
 CHMEM_rfid     := 12288	# R9.0.6 long FSK/PSK emulation: 8 KB aborted (twoflip); rfid -s: its 4 KB capture ring (R9.0.5); emulate: the protocol dictionary (1.5 KB), a 2 KB
@@ -2105,7 +2105,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.11
+BASE_VER := 8.13
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -2138,7 +2138,13 @@ base: $(BASEPKG)
 UPDATE		:= $(MB)/Galtzagorriak.update
 UPDATE_BOARD	:= $(if $(filter flipper,$(BOARD)),flipper-f7,qemu-mps2)
 UPDATE_LOAD	:= $(SYS_BASE)
+# The oldest release that may install the file.  Release 0.1.5 must set 0.1.5
+# here (versioncheck.py says why; mkupdate.py refuses a value newer than
+# GZ_RELEASE, so not before).  UPDATE_FROM_OLD=1: a private file for a
+# development build that still calls itself 0.1.4; never publish it.
 UPDATE_FROM_MIN	?= 0.1.2
+UPDATE_FROM_OLD	?=
+FROM_CHECK	= --from-min $(UPDATE_FROM_MIN) $(if $(filter 1,$(UPDATE_FROM_OLD)),--from-old)
 # test and demo packages are not part of a release (at most 16 sections), nor
 # is berry, which was dropped (the user's decision, 2026-12-07)
 UPDATE_NOT	:= tests hello stest gmdemo berry
@@ -2149,6 +2155,8 @@ UPDATE_KEYS	= $(wildcard keys/release.pub) \
 .PHONY: update
 update: $(MB)/minix-sys.bin $(BASEPKG) $(UPDATE_PKGS) $(GZBUILD) \
 	tools/mkupdate.py tools/gzsign tools/gzupdate-check.py
+	@python3 -I tools/versioncheck.py $(FROM_CHECK) --only-from \
+	   $(MROOT)/include/minix/gzversion.h $(MROOT)/CHANGELOG.md
 	python3 -I tools/mkupdate.py -o $(UPDATE).tmp \
 	   --version-h $(MROOT)/include/minix/gzversion.h \
 	   --changelog $(MROOT)/CHANGELOG.md --gzbuild $(GZBUILD) \
@@ -2176,17 +2184,19 @@ updatetest:
 # QEMU: a real update file for the apply test (tools/gzapplytest.py): this
 # build's minix-base.bin and base package, this build's epoch (the test
 # runs `gzupdate apply -e` with a lower one), signed with updatetest's
-# throw-away key, in /lib/gzu/apply.upd.
+# throw-away key, in /lib/gzu/apply.upd.  One app package, for the restore
+# after a card rewrite (tools/homerewrite.py).
 ifeq ($(BOARD),qemu)
 GZU_APPLY := $(MB)/gzu/apply.upd
 $(GZU_APPLY): $(GZU_RUN) $(MB)/minix-base.bin $(BASEPKG) $(GZBUILD) \
+		$(PKGDIR)/hello_1.0.tar \
 		tools/mkupdate.py tools/gzsign
 	python3 -I tools/mkupdate.py -o $@.tmp \
 	   --version-h $(MROOT)/include/minix/gzversion.h \
 	   --changelog $(MROOT)/CHANGELOG.md --gzbuild $(GZBUILD) \
 	   --libc $(SHL)/libc.json --furi $(SHF)/furi.json \
 	   --board qemu-mps2 --flash $(MB)/minix-base.bin --load 0 \
-	   --root $(BASEPKG)
+	   --root $(BASEPKG) --pkg $(PKGDIR)/hello_1.0.tar
 	python3 -I tools/gzsign --key $(MB)/updatetest/trusted.key $@.tmp
 	mv $@.tmp $@
 endif
@@ -2242,7 +2252,7 @@ latcheck:
 # Version numbers and CHANGELOG.md agree (spec J.4); run with ramcheck.
 .PHONY: versioncheck
 versioncheck:
-	@python3 -I tools/versioncheck.py $(MROOT)/include/minix/gzversion.h \
+	@python3 -I tools/versioncheck.py $(FROM_CHECK) $(MROOT)/include/minix/gzversion.h \
 	   $(MROOT)/CHANGELOG.md
 # The Year-2038 audit (spec R2d.7): no time in an int or a long in the
 # sources that are built; run with ramcheck and make check.

@@ -1,0 +1,349 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * Host tests of the keys of Galtzagorriak: the real scenes, gui.c and pieces,
+ * with buttons and a clock from a script (fakedev.h).  A key that belongs to
+ * what was on the screen before must not act on what is there now.
+ */
+#define FAKEDEV_ITSELF
+#include "fakedev.h"
+#include <sys/mman.h>
+#include <sys/wait.h>
+#include "barcore.h"
+#include "gui.h"
+#include "loti.h"
+#include "piece.h"
+
+static int total, fails;
+#define CHECK(c) do { total++; if (!(c)) { fails++; \
+	printf("FAIL line %d: %s\n", __LINE__, #c); } } while (0)
+
+extern int (*const native[])(PieceEnv *);
+int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
+
+int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
+	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
+	main_map(void), main_pin(void);
+static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
+	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin };
+
+/*---- the script ----------------------------------------------------------*/
+#define START	6000			/* ticks: a scene begins; up for 100 s */
+#define NOTHING	0xFF			/* a read that ends empty: an alert came */
+typedef struct { long at; unsigned char key, down; } Event;
+static Event ev[600];
+static int evs, got;
+static long now;
+static int frame_ticks;			/* what it costs to draw a frame */
+
+static void event(long at, int key, int down)
+{
+	ev[evs].at = START + at; ev[evs].key = (unsigned char) key;
+	ev[evs++].down = (unsigned char) down;
+}
+
+static void tap(long at, int key) { event(at, key, 1); event(at + 6, key, 0); }
+/* An alert: the waiting read ends empty, and an empty event when it goes. */
+static void alert(long at) { event(at, NOTHING, 0); event(at + 300, 0, 0); }
+
+/*---- how a run ended -----------------------------------------------------*/
+enum { WAITS, QUITS, BECOMES };		/* for a key, the game ends, another scene */
+typedef struct {
+	int end;
+	CcState s;
+	unsigned char lcd[GUI_W * GUI_H / 8];
+} Run;
+static Run *run, last;
+
+static void over(int end)
+{
+	run->end = end;
+	run->s = L.s;
+	_exit(0);
+}
+
+/*---- the card, the buttons and the clock ---------------------------------*/
+enum { LCD = 900, BUTTONS, BUTTONS_NB };
+static char home[] = "/tmp/lotiXXXXXX";
+static const char *source;		/* src/lib/galtzcity */
+
+int fake_open(const char *name, int flags, int mode)
+{
+	char path[200];
+	const char *file = strrchr(name, '/') + 1;
+
+	if (!strcmp(name, "/dev/lcd")) return LCD;
+	if (!strcmp(name, "/dev/buttons")) return flags & O_NONBLOCK ? BUTTONS_NB : BUTTONS;
+	if (!strncmp(name, "/dev/", 5)) return -1;
+	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
+	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
+	else if (!strcmp(file, "apple.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
+	else snprintf(path, sizeof path, "%s", file);
+	return open(path, flags, mode);
+}
+
+/* loti_scene closes whatever may be open: leave the test's own alone. */
+int fake_close(int fd) { (void) fd; return 0; }
+
+int fake_read(int fd, void *to, unsigned n)
+{
+	unsigned char *b = to;
+
+	if (fd != BUTTONS) return (int) read(fd, to, n);
+	if (got == evs) over(WAITS);
+	if (ev[got].at > now) now = ev[got].at;
+	b[0] = ev[got].key; b[1] = ev[got].down;
+	return ev[got++].key == NOTHING ? 0 : 2;
+}
+
+int fake_write(int fd, const void *from, unsigned n)
+{
+	if (fd != LCD) return (int) write(fd, from, n);
+	memcpy(run->lcd, from, n);
+	now += frame_ticks;
+	return (int) n;
+}
+
+int fake_poll(struct pollfd *p, int n, int ms)
+{
+	long end = now + (ms * 60L + 999) / 1000;
+
+	if (n && got < evs && (ms < 0 || ev[got].at <= end)) {
+		if (ev[got].at > now) now = ev[got].at;
+		p->revents = POLLIN;
+		return 1;
+	}
+	if (ms < 0) over(WAITS);
+	now = end;
+	return 0;
+}
+
+long fake_times(struct tms *t) { (void) t; return now; }
+time_t fake_time(time_t *t) { if (t) *t = 1000000000; return 1000000000; }
+int fake_exec(const char *name) { (void) name; over(BECOMES); return -1; }
+void fake_exit(int code) { over(code ? 99 : QUITS); }
+
+/*--------------------------------------------------------------------------*/
+static CcWorld world;
+
+static void state(CcState *s, int place, int hx, int hy, int now_playing)
+{
+	cc_new(s, &world, 9);
+	s->place = s->from = (uint16_t) place;
+	s->hx = (uint8_t) hx; s->hy = (uint8_t) hy;
+	s->scene = (uint8_t) now_playing;
+}
+
+/* Play the saved scene with the script, as a program of its own; then the
+ * script is empty again. */
+static const Run *play(CcState *s)
+{
+	char path[200];
+	int fd, status;
+
+	snprintf(path, sizeof path, "%s/state", home);
+	fd = open(path, O_RDWR | O_CREAT | O_TRUNC, 0600);
+	CHECK(fd >= 0 && cc_save(fd, s));
+	close(fd);
+	memset(run, 0, sizeof *run);
+	run->end = -1;
+	fflush(stdout);
+	if (fork() == 0) {
+		now = START; got = 0;
+		scene[s->scene]();
+		over(98);
+	}
+	wait(&status);
+	CHECK(WIFEXITED(status) && WEXITSTATUS(status) == 0);
+	evs = 0;
+	last = *run;
+	last.s.turn = last.s.sum = 0;
+	return &last;
+}
+
+/*---- a question ----------------------------------------------------------*/
+static void questions(void)
+{
+	static const int how[][2] = { { 6, 3 }, { 6, 0 }, { 6, 20 }, { 40, 3 }, { 90, 3 } };
+	CcState s;
+	const Run *r;
+	int i;
+
+	for (i = 0; i < 5; i++) {
+		frame_ticks = how[i][1];
+		/* Sebastian, in Zelazna: Loti walks east into his question */
+		state(&s, 799, 14, 2, CCS_WALK); s.dollars = 1;
+		event(100, KEY_RIGHT, 1); event(100 + how[i][0], KEY_RIGHT, 0);
+		r = play(&s);
+		CHECK(r->end == WAITS && r->s.place == 719);
+		CHECK(r->s.hp == 20 && r->s.dollars == 1 && !r->s.calm);
+		/* one more tap on the way, before the question can be read */
+		event(100, KEY_RIGHT, 1); event(106, KEY_RIGHT, 0);
+		event(107, KEY_RIGHT, 1); event(108, KEY_RIGHT, 0);
+		r = play(&s);
+		CHECK(frame_ticks < 20 || (r->s.hp == 20 && r->s.dollars == 1 && !r->s.calm));
+		/* and then the answers */
+		event(100, KEY_RIGHT, 1); event(100 + how[i][0], KEY_RIGHT, 0); tap(600, KEY_LEFT);
+		r = play(&s); CHECK(r->s.hp == 20 && r->s.dollars == 0 && r->s.calm);
+		event(100, KEY_RIGHT, 1); event(100 + how[i][0], KEY_RIGHT, 0); tap(600, KEY_RIGHT);
+		r = play(&s); CHECK(r->s.hp == 10 && r->s.dollars == 1 && !r->s.calm);
+		event(100, KEY_RIGHT, 1); event(100 + how[i][0], KEY_RIGHT, 0); alert(500); tap(1000, KEY_BACK);
+		r = play(&s); CHECK(r->s.hp == 20 && r->s.dollars == 1 && !r->s.calm);
+		/* the tram stop, from the right: Left would buy the ride */
+		state(&s, 635, 14, 0, CCS_WALK); s.dollars = 1;
+		event(100, KEY_LEFT, 1); event(100 + how[i][0], KEY_LEFT, 0);
+		r = play(&s);
+		CHECK(r->end == WAITS && r->s.place == 635 && r->s.dollars == 1 && !r->s.tram);
+		event(100, KEY_LEFT, 1); event(100 + how[i][0], KEY_LEFT, 0); tap(600, KEY_LEFT);
+		r = play(&s); CHECK(r->s.dollars == 0 && r->s.tram);
+	}
+	frame_ticks = 3;
+}
+
+/*---- a program begins ----------------------------------------------------*/
+static void begins(void)
+{
+	static const unsigned char key[] = { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_OK, KEY_BACK };
+	CcState s;
+	Run plain;
+	const Run *r;
+	int n, i;
+
+	for (n = 0; n < CCS_SCENES + 1; n++) {
+		/* the last one is the dance; the knight's hall is CCS_ROOM */
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : 799, 8, 2,
+		      n == CCS_SCENES ? CCS_ROOM : n);
+		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
+		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
+		for (i = 0; i < 3; i++) (void) CC_PUT(&s, CCI_WINE);
+		plain = *play(&s);
+		CHECK(plain.end == WAITS);
+		for (i = 0; i < 6; i++) {
+			event(4, key[i], 0);		/* only its release */
+			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+			event(-9, key[i], 1); event(-3, key[i], 0);	/* while it was read */
+			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+			event(2, key[i], 1); event(3, key[i], 0);	/* while it was drawn */
+			r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+			if (n == CCS_WALK || n == CCS_SCENES) {
+				if (i < 4) continue;	/* a held arrow walks on */
+			}
+			if (i > 1 || n == CCS_ROOM || n == CCS_TALK || n == CCS_TALE) {
+				event(-9, key[i], 1); event(9, key[i], 0);
+				r = play(&s); CHECK(!memcmp(&plain, r, sizeof plain));
+			}
+		}
+	}
+	/* the map: Back leaves it at once, also after it stopped blinking */
+	for (i = 0; i < 2; i++) {
+		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
+		tap(i == 0 ? 100 : 400L * 60, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+	}
+	/* an alert takes the release of a held arrow: Back still leaves the map */
+	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
+	event(100, KEY_LEFT, 1); event(400, 0, 0); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+	state(&s, 799, 8, 2, CCS_WALK);
+	event(-9, KEY_RIGHT, 1); event(29, KEY_RIGHT, 0); tap(100, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.hx > 8);
+	/* an alert takes the release of a held arrow: Loti stops when it goes,
+	 * and the next key is a click again */
+	state(&s, 799, 2, 2, CCS_WALK);
+	event(10, KEY_RIGHT, 1); event(40, 0, 0); tap(100, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == 799 && r->s.hx < 8);
+}
+
+/*---- the halls and the bar -----------------------------------------------*/
+static void halls(void)
+{
+	CcState s;
+	const Run *r;
+	int seed, i, hurt = 0;
+
+	for (seed = 1; seed <= 20; seed++) {
+		state(&s, 2017, 8, 2, CCS_ROOM); s.seed = (uint32_t) seed;
+		tap(100, KEY_OK);
+		for (i = 0; i < 20; i++) alert(200 + 400 * i);
+		r = play(&s); CHECK(r->end == WAITS && r->s.hp == 20);
+		/* a turn that Loti waits out is another thing */
+		for (i = 0; i < 20; i++) tap(100 + 20 * i, KEY_OK);
+		r = play(&s); hurt += r->s.hp < 20;
+	}
+	CHECK(hurt > 5);
+}
+
+static void bar(void)
+{
+	CcState s;
+	Run plain;
+	const Run *r;
+	int i, k;
+
+	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
+	state(&s, 1563, 8, 2, CCS_BAR);
+	for (i = 0; i < 2; i++) {
+		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK);	/* Work */
+		tap(200, KEY_OK);
+		event(260, KEY_OK, 1); event(261, KEY_OK, 0);
+		for (k = 0; i && k < 40; k++) { event(262 + 4 * k, KEY_OK, 1); event(264 + 4 * k, KEY_OK, 0); }
+		r = play(&s); CHECK(r->end == WAITS);
+		if (i == 0) plain = *r;
+	}
+	CHECK(!memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
+	/* an alert takes the release of a held key: Back still ends the shift,
+	 * and a game of pinball */
+	for (i = 0; i < 30; i++) {
+		frame_ticks = i % 5;		/* also slower than the game's tick */
+		state(&s, 1563, 8, 2, CCS_BAR);
+		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK); tap(200, KEY_OK);
+		event(260, KEY_UP, 1); event(275 + i / 5, 0, 0);
+		tap(290, KEY_BACK); tap(500, KEY_BACK); tap(700, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		state(&s, 799, 8, 2, CCS_PIN); s.coins = 1;
+		tap(100, KEY_OK); event(160, KEY_LEFT, 1); event(181 + i / 5, 0, 0);
+		tap(200, KEY_BACK); tap(400, KEY_BACK); tap(600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == 0);
+	}
+	frame_ticks = 3;
+}
+
+/*---- the bag and the forge -----------------------------------------------*/
+static void things(void)
+{
+	CcState s;
+	const Run *r;
+	int i;
+
+	/* the longest names under review fit their row (the sanitizer looks) */
+	for (i = 0; i < CCI_KINDS; i++) {
+		state(&s, 799, 8, 2, CCS_BAG);
+		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1);
+		r = play(&s); CHECK(r->end == WAITS);
+	}
+	/* a jump from the roof with the apple ends in the forge: the end is told */
+	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
+}
+
+int main(int argc, char **argv)
+{
+	char path[200];
+	int fd, i;
+	static const char *const file[] = { "state", "graph", "pins", "rats" };
+
+	if (argc != 2 || !mkdtemp(home)) return 2;
+	source = argv[1];
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	if (fd < 0 || !cc_world(fd, &world)) return 2;
+	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+	if (run == MAP_FAILED) return 2;
+	frame_ticks = 3;
+	questions(); begins(); halls(); bar(); things();
+	for (i = 0; i < 4; i++) {
+		snprintf(path, sizeof path, "%s/%s", home, file[i]);
+		unlink(path);
+	}
+	rmdir(home);
+	printf("keys: %d checks, %d failed\n", total, fails);
+	return fails != 0;
+}

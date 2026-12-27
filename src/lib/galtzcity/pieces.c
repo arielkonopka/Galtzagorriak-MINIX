@@ -182,7 +182,18 @@ int PIECE_FN(PieceEnv *e)
 		e->say = own[0] ? SAY_TWARDOWSKI2 : SAY_TWARDOWSKI;
 		own[0] = 1;
 		return 0;
+	/* In 1.0 and 1.1 others stood where Luce Brie, Bat Barbara and the knight
+	 * are, and the card still has what those remembered.  The letter in own[3]
+	 * says that it has been sorted out; what a guest wrote himself stays. */
 	case LUCE:			/* nobody can tell what he does, but for amarena... */
+		if (own[3] != 'L') {	/* a proud cat: own[0] beaten, own[1] meetings */
+			/* every lesson left a level (pieces 10 to 12) in the bag, and
+			 * the second one came after five wins */
+			n = (s->bag[1] >> 1 & 1) + (s->bag[1] >> 2 & 1) + (s->bag[1] >> 3 & 1);
+			if (own[0] < 2 && own[1] > 1) n = 0;
+			if (own[1] > n) own[1] = (uint8_t) n;
+			own[3] = 'L';
+		}
 		if (!CC_TAKE(s, CCI_WINE)) {
 			if (e->roll(s, 2) == 1) { e->what |= PW_FIGHT; e->being = CC_LUCE; e->say = SAY_LUCE_THIRST; }
 			else e->say = SAY_LUCE_WAIT;
@@ -221,6 +232,10 @@ int PIECE_FN(PieceEnv *e)
 		own[1] += own[1] < 254 ? 1 : -1;	/* "very often" */
 		return 0;
 	case BARBARA:			/* his wife, in her bar; own[0]: she has asked, */
+		if (own[3] != 'W') {	/* a radio: own[0] was its next transmission */
+			if (own[0] > 1 || !(s->known & CCK_BARBARA)) own[0] = 0;
+			own[3] = 'W';
+		}
 		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
 		if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_BAR; return 0; }
 		if (!(s->known & CCK_JOHN)) {
@@ -231,6 +246,10 @@ int PIECE_FN(PieceEnv *e)
 		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
+		if (own[3] != 'N') {	/* a proud cat: only it counted in own[1] */
+			if (own[1] && !(s->quest & CCQ_DIPLOMA)) own[0] = 0;
+			own[1] = 0; own[3] = 'N';
+		}
 		if (e->event == PE_ENTER) {
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_KNIGHT; }
 		} else if (s->quest & CCQ_DIPLOMA) e->say = SAY_KNIGHT_BOWS;

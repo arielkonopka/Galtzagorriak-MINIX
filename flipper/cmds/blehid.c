@@ -38,8 +38,8 @@
  *
  * A new host is asked about on the Flipper's screen (updask -b, #733; the
  * rule is hostask.h) and gets no report before the OK; Back or 25 s without
- * an answer removes its bond and ends the link.  bt.list keeps the answer:
- * a bond that has none yet has " new" after its line.
+ * an answer removes its bond (never another one) and ends the link.  bt.list
+ * keeps the answer: a bond that has none yet has " new" after its line.
  *
  * While a host listens, the kernel sends the HID files' reports
  * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
@@ -559,7 +559,8 @@ static void handle_event(unsigned char *pk, int r)
 			{
 				static const unsigned char none[7];
 
-				ha_connect(&ha, r >= 15 ? pk + 8 : none);
+				ha_connect(&ha, r >= 15 ? pk + 8 : none,
+					   bonds, nbonds);
 			}
 			linkt = time((time_t *) 0);
 			asknext = 0;
@@ -895,7 +896,8 @@ static void show_ask(void)
 static void ask_step(void)
 {
 	time_t now = time((time_t *) 0);
-	int st, n, r;
+	unsigned char id[7];		/* the host's identity: type, address */
+	int st, n, r, known;
 
 	if (askpid > 0) {
 		if (waitpid((pid_t) askpid, &st, WNOHANG) == 0) return;
@@ -915,8 +917,14 @@ static void ask_step(void)
 	asknext = now + 2;
 	n = get_bonds();
 	allowed();
-	r = ha_judge(&ha, bonds, n, okbonds,
-		     cmd(0xFCA4, ha.peer, 7, (unsigned char *) 0, 0) == 0,
+	/* The identity behind a private address: BLE stack 1.23 says it with
+	 * "bonded" (FCA4), 1.20 has ACI_GAP_RESOLVE_PRIVATE_ADDR for it. */
+	id[0] = 0xFF;
+	known = cmd(0xFCA4, ha.peer, 7, id, 7) == 0;
+	if (known && id[0] == 0xFF && ha_private(&ha)
+	    && cmd(0xFCA0, ha.peer + 1, 6, id + 1, 6) == 0) id[0] = 1;
+	r = ha_judge(&ha, bonds, n, okbonds, known,
+		     known && id[0] != 0xFF ? id + 1 : (unsigned char *) 0,
 		     notif != 0, (long) (now - linkt));
 	if (r == HA_TRUST) {
 		say("the host is allowed", (const char *) 0);
@@ -954,7 +962,7 @@ static void quit(void)
 	unsigned char p[3];
 
 	if (askpid > 0) (void) kill((pid_t) askpid, SIGTERM);
-	if (ha.why == HA_BOND)		/* not answered: not kept */
+	if (ha.why == HA_BOND && ha.mine)	/* not answered: not kept */
 		(void) cmd(0xFCAA, ha.addr, 7, (unsigned char *) 0, 0);
 	if (conn != 0xFFFF) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);

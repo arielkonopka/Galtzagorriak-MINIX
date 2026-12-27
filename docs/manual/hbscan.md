@@ -8,6 +8,9 @@ anything.
 
     pkg install /lib/pkg/hbscan_1.0.tar     # adds BLE Devices to Tools/
 
+(Not in `/lib/pkg`? See *A new app on an updated card* in
+[Installing](install.md#updating-with-the-update-file).)
+
 It needs Bluetooth on (Settings > Bluetooth, or `ble up`). The app runs as the user `hbscan` in
 group `ble`.
 

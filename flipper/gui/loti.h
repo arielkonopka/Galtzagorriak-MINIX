@@ -44,7 +44,9 @@ void loti_paint(const char *name);	/* a raw PBM of 128 x 64 */
 void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */
 void loti_quit(void);			/* save and end */
-int loti_key(int clicks, int rep);	/* the next key; closes nothing */
+int loti_key(int clicks, int rep);	/* the next key, never 0 */
+int loti_wait(int ms);		/* a key as it goes down, or 0 after ms (at least 1) */
+void loti_settle(void);		/* drop the keys of the picture before (loti_key does it) */
 
 #define LOTI_TEXT	96
 void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */

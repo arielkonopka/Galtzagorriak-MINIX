@@ -96,3 +96,12 @@ Notes:
   `build` job) also checks RS.19: a new `GZ_RELEASE` since the newest tag
   `v*` needs a higher `GZ_EPOCH`, and an unchanged `GZ_RELEASE` needs the same
   `GZ_EPOCH`.
+- **Release 0.1.5 must set `UPDATE_FROM_MIN` to 0.1.5** (`flipper/minix.mk`) in
+  the same commit as `GZ_RELEASE`. The 0.1.4 system cannot install an update
+  file: its `gzupdate` writes over the table of the swap container, and its
+  `atea` then skips the update. With 0.1.5 in the file, 0.1.4 refuses it before
+  it writes anything. From release 0.1.5 on, `make versioncheck` and
+  `make update` fail with an older value. `UPDATE_FROM_OLD=1` allows one for a
+  private file (a development build that still calls itself 0.1.4):
+  `make BOARD=flipper update UPDATE_FROM_MIN=0.1.2 UPDATE_FROM_OLD=1`. Never
+  publish that file.
