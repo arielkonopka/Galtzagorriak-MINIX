@@ -234,7 +234,7 @@ $(MB)/kernel.elf: $(KOBJ) $(MB)/libc.a ld/$(BOARD).ld ld/sections.ld
 # Boot screen (shown from kernel start until the launcher takes the LCD).
 # splash.c and the preview are in git; `make splash` makes them again after a
 # change of the picture.  A normal build must not write into the source tree:
-# another Pillow gives other PNG bytes, and the build id would say "-dirty".
+# a changed file there puts "-dirty" into the build id.
 SPLASH_ART  := art/galtzagorri-boot.png
 SPLASH_OPTS := --ready --bubble "Ongi etorri Galtzagorriak!" \
 	   --bye "Agur, Galtzagorriak!" \
