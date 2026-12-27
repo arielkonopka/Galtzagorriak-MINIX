@@ -497,6 +497,10 @@ GHOST = ("     ######     ", "   ##      ##   ", "  ############  ", "  #       
         "  #  ##  ##  #  ", "  #  ##  ##  #  ", "  #    ##    #  ", "  #   #  #   #  ",
         " #     ##     # ", " #  #      #  # ", " # ##      ## # ", " ##          ## ",
         "  #   #  #   #  ", "  #  # ## #  #  ", "  # #      # #  ", "   #        #   ")
+THESIS = ("################", "#              #", "# ###########  #", "# #    ##   #  #",
+          "# #   ##    #  #", "# #  #####  #  #", "# #    ##   #  #", "# #   ##    #  #",
+          "# ###########  #", "#              #", "#  ####     # ##", "# ######   #   #",
+          "# # ## #  ##   #", "# ######       #", "################", " ##          ## ")
 
 
 def art(rows):
@@ -525,7 +529,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(TOLEK), art(STEELMAN), art(MOLE), art(SPADE), art(ROMEK),
          art(FURMAN), art(CLERK), art(GUIDE), art(CHAIRMAN), art(ANGEL),
          art(MASDA), art(CABINET), art(READING), art(MILKBAR), art(MUSEUM),
-         art(KORY), art(MIRON), art(ZOFIA), art(GHOST),
+         art(KORY), art(MIRON), art(ZOFIA), art(GHOST), art(THESIS),
          art(BISON_OUT), art(HAIRY)]
 
 

@@ -173,6 +173,7 @@ static void use(int k)
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
 	if (k < CCI_KINDS && CC_FROZEN(&L.s, k)) tell(WHAT(k), SAY_FROZEN);
+	else if (k == CCI_REACTOR && L.s.reactor) tell(WHAT(k), SAY_HOLD_FEET + L.s.reactor - 1);
 	else if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
 	else if (k == COMB) tell(WHAT(k), tune[cc_comb(&L.s)]);
@@ -262,6 +263,7 @@ int main(void)
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
+			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
 				(L.s.sparks & 15) - (L.s.sparks >> 4));
 			else if (at == CAP) sprintf(line, "  %s%s", WHAT(at),

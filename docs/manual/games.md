@@ -335,7 +335,7 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 255 KB on the card:
 
-    pkg install /lib/pkg/loti_1.5.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.6.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -448,10 +448,18 @@ kebab gives Loti two points of magic more for good, over his old limit. The thre
 hipsters. He needs two paper clips, a ball of copper wire one millimetre thick, the bulb of a
 bicycle lamp and a small nuclear reactor (up to 1 MW), and takes them in any order. Look at Plac
 Bankowy, Plac Politechniki and the riverside; a part that Loti leaves somewhere can be fetched again.
-The reactor is in the Presidential Palace, and only between the dances. The guards then let in nobody
-without the **Order of the Potato**. The rector of the University gives it for winning a ping-pong
-championship, which is not even held in Warsaw, so in this version nobody can get it. The hipster
-does not mind waiting.
+There are three reactors, and any of them will do:
+
+- **In the Presidential Palace**, and only between the dances. The guards then let in nobody without the
+  **Order of the Potato**. The rector of the University gives it for winning a ping-pong championship, which is
+  not even held in Warsaw, so in this version nobody can get it.
+- **Under the hipster's own feet:** plastic and half-burnt dreams at critical mass. When the reactor is all he
+  still needs, walk into him once more and press **Left**. The golden apple is the catalyst, or else one point of
+  Curiosity is burnt up. Without either the thing pushes one skill out of Loti's five.
+- **An engineering thesis of 1974** (grade: 3+), in a fuse cabinet at the electrical faculty in `Koszykowa`, next
+  to a sleeping laborant. It works, but it hums: each time Loti climbs onto a roof with it, it takes a point of his
+  Joy. With 1 of 2 left, magic costs the full price; Romek's song, twice, brings it back. Encore's silence keeps
+  it quiet, and so does the review stamp.
 
 **Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

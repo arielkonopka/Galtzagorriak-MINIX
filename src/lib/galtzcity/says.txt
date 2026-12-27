@@ -415,3 +415,19 @@ METERS_TIRED The draft wants 2 points of|magic.
 CURIOUS_HOLD The more of it, the more|pebbles you notice.
 SPARKS_HOLD  For the forge. Each makes|room for one more point of|magic there.
 SPARKS       Your sparks jump into the|fire. There is room for more|magic in you now.
+
+# Two more reactors for the hipster: under his own feet, and in a fuse cabinet
+# at the electrical faculty in Koszykowa.
+FEET_ASKS    Under his own feet something|glows: plastic and half-burnt|dreams. < lift it   > no
+FEET_APPLE   The golden apple winks, and|the critical mass gets light.|A reactor! He looks away.
+FEET_CURIOUS You wonder how it can be so|heavy, and it is not. A point|of Curiosity is burnt up.
+FEET_SKILL   No catalyst! It is so heavy|that it pushes one skill out|of your five.
+FEET_HEAVY   It does not move. It wants a|catalyst: something golden,|or Curiosity.
+GONE_FEET    "It was under MY feet? Before|anyone knew?" He weeps, it|glows, he is gone.
+GONE_THESIS  "From 1974? An original?" It|hums, he hums along, and he|is gone.
+HOLD_FEET    Plastic and half-burnt|dreams, at critical mass. It|sticks a little.
+HOLD_THESIS  Engineering thesis, 1974.|Grade: 3+. It works and it|hums. Joy dislikes that.
+THESIS       The electrical faculty. By a|fuse cabinet a laborant is|asleep, since about 1974.
+THESIS_TAKE  A reactor in a sardine can,|somebody's thesis of 1974.|"Three plus," he mumbles.
+THESIS_AFTER "No fuses today," says the|laborant, and sleeps on.
+HUM          Over the houses the thesis|hums, a bit flat. A point of|Joy is gone.

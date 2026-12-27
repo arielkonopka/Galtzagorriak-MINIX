@@ -387,6 +387,14 @@ static void burnt(CcState *s)
 		if (s->worn[i] && --n == 0) { s->worn[i] = 0; (void) CC_CLINK(s); }
 }
 
+int cc_hum(CcState *s)
+{
+	if (!s->joy || !s->pack[CCI_REACTOR] || s->reactor != CCE_THESIS ||
+	    CC_FROZEN(s, CCI_REACTOR)) return 0;
+	s->joy--;
+	return 1;
+}
+
 int cc_review(CcState *s, int thing)
 {
 	uint8_t *seen;

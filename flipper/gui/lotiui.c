@@ -229,6 +229,7 @@ static void arrive(int dir)
 		quiet = L.p.kind == CC_ROOF && hush();
 		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && L.s.pack[CCI_MEGAPHONE] &&
 		    !CC_FROZEN(&L.s, CCI_MEGAPHONE)) echo();
+		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && cc_hum(&L.s)) say(SAY_HUM, -1);
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */

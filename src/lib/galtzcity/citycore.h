@@ -61,9 +61,10 @@
 #define CC_MIRON	71		/* a poet of small rubbish */
 #define CC_ZOFIA	72		/* she writes down other people's faces */
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
-#define CC_UNIQUE	73		/* the last of them */
-#define CC_BISON_OUT	74		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
+#define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
+#define CC_UNIQUE	74		/* the last of them */
+#define CC_BISON_OUT	75		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	76		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -150,6 +151,9 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCH_GONE	32
 #define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
 
+/* The hipster's reactor: the President's, what lies under the hipster's own
+ * feet, or an engineering thesis of 1974, which hums. */
+enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
@@ -225,7 +229,8 @@ typedef struct {
 	uint8_t frozen;			/* the thing that is now, + 1 */
 	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
-	uint8_t more[15];		/* 0: for what comes next.  New fields must take 0
+	uint8_t reactor;		/* CCE_: which one he carries */
+	uint8_t more[14];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -346,6 +351,8 @@ int cc_beer(CcState *s);
 #define CC_TOOT		3
 #define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_COST(s, CC_TOOT))
 int cc_trumpet(CcState *s);
+/* Up over the houses with the thesis: its hum takes a point of Joy.  1: it did. */
+int cc_hum(CcState *s);
 
 /*---- swaps: the trades file (trades.txt, flipper/tools/mktrades.py) ------*/
 /* A guest's rows: his own first (take is CCI_NONE; say: hello, no: what he
