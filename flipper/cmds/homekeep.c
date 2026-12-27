@@ -181,10 +181,9 @@ static int restore(void)
 		return 1;
 	}
 	upd[0] = 0;
-	if ((left = missing(1)) < 0) {
-		fprintf(stderr, "homekeep: cannot read the package list\n");
-		return 1;			/* again at the next start */
-	}
+	/* /home is full: the whole list then, as it is.  Not again at the next
+	 * start: tar would undo the user's changes at every one. */
+	if ((left = missing(1)) < 0) left = rename(PKGS, MISS) == 0;
 	if (left > 0 && (d = opendir("/home/flipper"))) {
 		while ((e = readdir(d)) != NULL) {
 			n = (int) strlen(e->d_name);

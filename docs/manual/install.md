@@ -388,7 +388,8 @@ the old system again. If you tried it, the steps here repair the card. An encryp
 
 1. Log in as root. `dckey state /dev/hd4` must say `open`. With `plain`, `/home` will be
    erased. In both cases copy your files to the computer first (*Backing up your files*, above).
-2. Copy `/rescue/home.gzkey` to the computer and have its passphrase at hand.
+2. Copy `/rescue/home.gzkey` to the computer and have its passphrase at hand. (After a tried update
+   `/rescue` is empty: the file is still on the card and is back after step 4.)
 3. Save the settings into `/home` (`tar` says `Cannot open` for one your card does not have and
    goes on), and write down what `pkg list` shows:
 
@@ -420,9 +421,16 @@ do not fill it. `df` shows it: 32248 blocks for `/rescue`, 31241 after the repai
 repair it by itself, because Rescue may hold the only key backup. To do it by hand, with less than
 30 MB in Rescue: copy its files to the computer, close its folder there, and as root
 
-    cd /rescue && tar cf /usr/.rescue.tar . && tar tf /usr/.rescue.tar
+    cd /rescue && tar cf /usr/r.tar . && tar tf /usr/r.tar
 
-When this lists all your files, `cd /; rescuearea` makes Rescue again and puts them back.)
+Only when this lists all your files (each start makes Rescue again from `/usr/.rescue.tar`, also from
+an incomplete one):
+
+    cd /
+    mv /usr/r.tar /usr/.rescue.tar
+    rescuearea
+
+This makes Rescue again and puts the files back.)
 
 (**From 0.1.1 to 0.1.2, and from 0.1.2 to 0.1.4,** the steps below do not work: each step
 changes the ABI, the shared C library and the place of the installed programs at once. Back up `/home` as above,
@@ -660,7 +668,7 @@ Without a key `make update` stops and says how to make one.
 | MINIX hangs | The watchdog resets the Flipper after 2 s. Or hold Left + Back for a hardware reset. |
 | A new image does not boot | Left + Back, keep Left: DFU mode; flash a working `minix-base.bin`. If that does not work: Left + Back + OK, keep OK. |
 | `/usr` or `/home` not mounted, or the card is damaged | Rewrite the card (section 4). This erases your files on it. |
-| Forgotten root password | Rewrite the card (the password lives in `/etc/shadow` on the card). |
+| Forgotten root password | Rewrite the card (the password lives in `/etc/shadow` on the card). A kept encrypted `/home` brings the old password back with it (*A copy of your settings in /home*, above). |
 
 **Back to the stock firmware:**
 
