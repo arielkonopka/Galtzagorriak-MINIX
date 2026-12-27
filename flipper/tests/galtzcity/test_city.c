@@ -265,7 +265,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		GUST, RADIO, SIREN, KLOBUK = SIREN + 2, GIEWONT,
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
-		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART };
+		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -378,7 +379,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		n += pl[i].poi - CC_SIREN + 1;
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
-		28 + 29 + 30 + 31);
+		28 + 29 + 30 + 31 +
+		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
+		44 + 45 + 46 + 47 + 48);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -624,6 +627,151 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(BROKEN), PE_ENTER, 0); CHECK(e.say == SAY_BROKEN);
 		here(&f, &e, AT(BROKEN), PE_THING, 0); CHECK(e.say == SAY_BROKEN_KICK);
 		here(&f, &e, AT(STOP), PE_THING, 0); CHECK(!e.say && s.dollars == 1);
+	}
+	/* Franciszek: flowers for a comb, and a tune needs paper and a rest */
+	{
+		CcState was = s;
+
+		cc_new(&s, &w, 9); e.arg = 0;
+		here(&f, &e, AT(FRANCIS), PE_ENTER, 0); CHECK(e.say == SAY_FRANCIS);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
+		here(&f, &e, AT(DANDELION), PE_ENTER, 0); CHECK(!e.say && !s.packed);
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION && s.pack[CCI_DANDELION] == 1);
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION_NONE && s.packed == 1);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_SWAP && s.comb == 1 && !s.packed);
+		s.steps += 50;
+		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_AFTER && s.packed == 1);
+		s.hp = 3; CHECK(cc_comb(&s) == CCC_PAPER && s.hp == 3 && s.comb == 1);
+		s.quest |= CCQ_DIPLOMA; CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s.hp = 3; s.steps += CC_STAY - 1; CHECK(cc_comb(&s) == CCC_REST && s.hp == 3);
+		s.steps++; CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s.quest = 0; s.known = CCK_VALENTINE; s.steps += 70000L; s.hp = 3;
+		CHECK(cc_comb(&s) == CCC_PLAYED && s.hp == s.hpmax);
+		s = was;
+	}
+	/* bald Zbyszek: the comb for a torch, and five grates to cut */
+	{
+		CcState was = s;
+		CcPlace q;
+		int k;
+
+		memset(&q, 0, sizeof q);
+		cc_new(&s, &w, 9); e.arg = 0;
+		here(&f, &e, AT(ZBYSZEK), PE_ENTER, 0); CHECK(e.say == SAY_ZBY);
+		here(&f, &e, AT(ZBYSZEK), PE_THING, 0); CHECK(e.say == SAY_ZBY_WAITS && !s.torch);
+		here(&f, &e, AT(GRATE), PE_ENTER, 0); CHECK(e.say == SAY_GRATE);
+		here(&f, &e, AT(GRATE), PE_THING, 0); CHECK(e.say == SAY_GRATE_SHUT && !s.torch && !s.coins);
+		s.comb = 2; q.poi = CC_ZBYSZEK;
+		here(&f, &e, AT(ZBYSZEK), PE_THING, 0); CHECK(e.what & PW_ASK && e.say == SAY_ZBY_ASKS && s.comb == 2);
+		e.arg = 2;
+		here(&f, &e, AT(ZBYSZEK), PE_THING, 0); CHECK(e.say == SAY_ZBY_NO && s.comb == 2 && !s.torch);
+		CHECK(cc_poi(&s, &q) == CC_ZBYSZEK);
+		e.arg = 1;
+		here(&f, &e, AT(ZBYSZEK), PE_THING, 0); CHECK(e.say == SAY_ZBY_SWAP && s.comb == CC_GIVEN && s.torch == CC_TORCH);
+		CHECK(cc_poi(&s, &q) == CC_HAIRY);
+		e.arg = 0;
+		here(&f, &e, AT(ZBYSZEK), PE_THING, 0); CHECK(e.say == SAY_ZBY_AFTER && !(e.what & PW_ASK));
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_AFTER && s.comb == CC_GIVEN);
+		for (k = 0; k < CC_GRATES; k++) {
+			q.poi = (uint8_t) (CC_GRATE + k);
+			CHECK(cc_poi(&s, &q) == CC_GRATE + k);
+			here(&f, &e, AT(GRATE + k), PE_THING, 0);
+			CHECK(e.say && e.say != SAY_GRATE_SHUT && !(e.what & PW_GIFT) == (k != 1 && k != 4));
+			CHECK(cc_poi(&s, &q) == 0 && s.torch >> k & 1);
+			here(&f, &e, AT(GRATE + k), PE_THING, 0); CHECK(!e.say && !e.what);
+		}
+		CHECK(s.coins == 5 && s.dollars == 1 && s.pebbles == 23 && s.torch == (CC_TORCH | 31));
+		s = was;
+	}
+	/* Tolek Banan: his name first, then five sayings in a ring */
+	{
+		int k;
+
+		e.arg = 0;
+		here(&f, &e, AT(TOLEK), PE_ENTER, 0); CHECK(e.say == SAY_TOLEK);
+		here(&f, &e, AT(TOLEK), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 1; k <= 10; k++) {
+			here(&f, &e, AT(TOLEK), PE_THING, 0);
+			CHECK(e.say == SAY_TOLEK + k % 5 && !e.what);
+		}
+	}
+	/* the man of steel: four things to notice, five with the torch */
+	{
+		uint8_t was = s.torch;
+		int k;
+
+		s.torch = 0; e.arg = 0;
+		here(&f, &e, AT(STEELMAN), PE_ENTER, 0); CHECK(e.say == SAY_STEEL);
+		here(&f, &e, AT(STEELMAN), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 0; k < 8; k++) {
+			here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_KNOCK + k % 4);
+		}
+		s.torch = CC_TORCH;
+		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_TORCH && s.torch == CC_TORCH);
+		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_KNOCK);
+		s.torch = was;
+	}
+	/* the mole: in one park at a time; his spade for a trumpet */
+	{
+		CcState was = s;
+		CcPlace q;
+		CcBeing b;
+		int k, people = 0;
+
+		memset(&q, 0, sizeof q);
+		cc_new(&s, &w, 9); e.arg = 0;
+		for (k = 0; k < 9; k++) {
+			s.steps = (uint32_t) (k / 3 * CC_STAY);
+			q.poi = (uint8_t) (CC_MOLE + k % 3);
+			CHECK(cc_poi(&s, &q) == (k / 3 == k % 3 ? q.poi : 0));
+			here(&f, &e, AT(MOLE + k % 3), PE_THING, 0);
+			CHECK(e.say == (k / 3 == k % 3 ? SAY_MOLE_ASKS : 0) && !s.trumpet);
+		}
+		s.steps = 0; q.poi = CC_SPADE;
+		here(&f, &e, AT(MOLE), PE_ENTER, 0); CHECK(e.say == SAY_MOLE);
+		CHECK(cc_poi(&s, &q) == CC_SPADE);
+		here(&f, &e, AT(SPADE), PE_ENTER, 0); CHECK(e.say == SAY_SPADE && !s.packed);
+		s.packed = CC_PACK;
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_SPADE]);
+		s.packed = 0;
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_TAKE_SPADE && s.pack[CCI_SPADE] == 1);
+		CHECK(cc_poi(&s, &q) == 0);
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(!e.say && s.packed == 1);
+		CHECK(!cc_trumpet(&s) && !s.coins);
+		here(&f, &e, AT(MOLE), PE_THING, 0); CHECK(e.say == SAY_MOLE_GIVES && s.trumpet && !s.packed);
+		CHECK(cc_poi(&s, &q) == 0);
+		q.poi = CC_MOLE; CHECK(cc_poi(&s, &q) == 0);
+		here(&f, &e, AT(MOLE), PE_THING, 0); CHECK(!e.say);
+		s.mp = CC_TOOT; CHECK(cc_trumpet(&s) && s.mp == 0 && s.coins == 1);
+		CHECK(!cc_trumpet(&s) && s.coins == 1);
+		for (k = 0; cc_being(bfd, (unsigned) k, &b); k++)
+			if (CC_PERSON(b.flags)) { people++; CHECK(strcmp(b.name, "passer-by") == 0); }
+		CHECK(people == 1);
+		s = was;
+	}
+	/* Merry Romek: his song goes round, with numbers over 255 */
+	{
+		int k;
+
+		e.arg = 0;
+		CHECK(SAY_ROMEK_AGAIN > 255);
+		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(e.say == SAY_ROMEK);
+		here(&f, &e, AT(ROMEK), PE_ENTER, 0); CHECK(!e.say);
+		for (k = 1; k <= 23; k++) {	/* the second time to the end: Joy, once */
+			CHECK(s.joy == (k > 9 ? CC_JOY : 0));
+			here(&f, &e, AT(ROMEK), PE_THING, 0);
+			CHECK(e.say == (k == 9 ? SAY_ROMEK_JOY : SAY_ROMEK + k % 5));
+		}
+		/* the price: rounded up, never free, and paid everywhere */
+		CHECK(CC_COST(&s, 0) == 0 && CC_COST(&s, 1) == 1 && CC_COST(&s, 3) == 2 && CC_COST(&s, 4) == 2);
+		s.trumpet = 1; s.mp = 2; k = s.coins;
+		CHECK(cc_trumpet(&s) && s.mp == 0 && s.coins == k + 1);
+		s.mp = 1; CHECK(!cc_trumpet(&s) && s.mp == 1);
+		s.joy = 1; CHECK(CC_COST(&s, 3) == 3);
+		s.joy = 5; CHECK(CC_COST(&s, 3) == 1);
+		s.joy = 0; CHECK(CC_COST(&s, 3) == 3);
+		s.trumpet = 0; s.coins = (uint8_t) k;
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{
@@ -928,7 +1076,7 @@ static void views(int wfd)
 		}
 	}
 	CHECK(bad == 0);
-	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i == V_BISON_OUT);	/* not at first */
+	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i >= V_BISON_OUT);	/* not at first */
 }
 
 /* Somebody works at the bar: looks every wait ticks, and serves the thirsty

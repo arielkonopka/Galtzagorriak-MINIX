@@ -64,8 +64,18 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
-	/* a person in the way, and somebody who owes Loti a favour */
-	if (L.s.known & CCK_ALLY && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
+	/* a person in the way, and the mole's trumpet */
+	if (CC_PERSON(b.flags) && CC_CAN_TOOT(&L.s)) {
+		draw(n);
+		loti_say(SAY_TRUMPET_ASKS, text);
+		if (loti_ask(text) == 1 && cc_trumpet(&L.s)) {
+			cc_mark(L.graph, L.s.place, CCG_CLEAR);
+			say(SAY_TRUMPET_TUNE, n);
+			return;
+		}
+	}
+	/* or somebody who owes Loti a favour */
+	if (L.s.known & CCK_ALLY && CC_PERSON(b.flags)) {
 		draw(n);
 		loti_popup(who, "It is in your way.");
 		L.s.known &= (uint8_t) ~CCK_ALLY;
@@ -112,6 +122,17 @@ static int gift(int lo)
 	return loti_fresh(1, CC_SKILLS);
 }
 
+/* Loti gets what the pieces promised him. */
+static void given(const PieceEnv *e)
+{
+	int n;
+
+	if (!(e->what & PW_GIFT) || (n = gift(e->arg)) == 0) return;
+	cc_give(&L.s, n);
+	loti_given(n);
+	draw(-1);
+}
+
 /* The pieces of this place hear of e, and Loti answers when one asks. */
 static void happen(PieceEnv *e)
 {
@@ -154,11 +175,7 @@ static void arrive(int dir)
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
-		if (e.what & PW_GIFT && (n = gift(e.arg)) != 0) {
-			cc_give(&L.s, n);
-			loti_given(n);
-			draw(-1);
-		}
+		given(&e);
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
@@ -197,6 +214,7 @@ static void poke(int dir)
 	happen(&e);
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
+	given(&e);
 	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);
 	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);
@@ -213,7 +231,6 @@ int main(void)
 	int k, dir;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
-	if (L.s.scene != CCS_WALK && L.s.scene < CCS_SCENES) loti_scene(L.s.scene);
 	piece.code = (uint8_t *) room;
 	piece.room = sizeof room;
 	look();

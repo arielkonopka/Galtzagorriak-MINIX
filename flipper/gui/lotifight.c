@@ -34,7 +34,7 @@ static void draw(void)
 		if (i == M_SKILL) sprintf(line, "%-7s%s", verb[i], used ? "-" : ">");
 		else {
 			sprintf(line, "%-7s%2d%%", verb[i], cc_chance(0, cc_need(&b, &t, i)));
-			if (i == CCA_SPARK) sprintf(line + strlen(line), "  -%d magic", CC_SPARK_MP);
+			if (i == CCA_SPARK) sprintf(line + strlen(line), "  -%d magic", CC_COST(&L.s, CC_SPARK_MP));
 			if (i <= CCA_SPARK && b.flags & CCB_NOFIGHT)
 				sprintf(line, "%-7s no use", verb[i]);
 		}
@@ -74,7 +74,8 @@ static void skill(void)
 		gui_fill(0, 7, GUI_W - 1, 55, 0);
 		for (i = 0; i < n; i++) {
 			piece_head(L.f.reg, list[i], &piece);
-			sprintf(line, "%-20s-%d magic", piece.h.name, piece.h.cost);
+			sprintf(line, "%-20s-%d magic", piece.h.name,
+				CC_COST(&L.s, piece.h.cost));
 			if (i == at) gui_fill(0, 9 + 8 * i, GUI_W - 1, 16 + 8 * i, 1);
 			gui_text(2, 10 + 8 * i, line, i == at);
 		}

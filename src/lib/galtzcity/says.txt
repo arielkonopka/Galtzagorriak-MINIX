@@ -52,8 +52,8 @@ CURED        I am Gulik. We eat poison.|There. The venom is gone.
 WARD         A tooth on a string. While|you wear it, venom will|hurt but not kill.
 VENOM        The venom was faster. A rat|found you just in time.
 # The Klobuk of the Warmian tales: a wet hen that steals for whoever warms it.
-KLOBUK_COLD  A black hen, soaked through.|You have no 3 magic to|warm it.
-KLOBUK_WET   A black hen, soaked through.|You warm it with 3 magic.|It is a Klobuk. It is yours.
+KLOBUK_COLD  A black hen, soaked through.|You have too little magic|to warm it.
+KLOBUK_WET   A black hen, soaked through.|You warm it with magic.|It is a Klobuk. It is yours.
 KLOBUK_BUSY  The Klobuk preens itself.|It goes out again later.
 KLOBUK_GIVES The Klobuk is back with a sack|of sparks. Do not ask|whose they were.
 KLOBUK_GIFT  The Klobuk drags in something|big. Somebody will miss it.
@@ -229,3 +229,71 @@ QUIET        No dance in the palace now.|Behind a window something|hums, and glo
 GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
 GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
 GUARD_WHERE  "The championship? It is not|even held in Warsaw."
+
+# Franciszek the turtle, his comb and the tunes on it.
+FRANCIS      A turtle combs his shell. "I|am Franciszek. This comb and|I do not suit each other."
+FRANCIS_ASKS "No hair, you see. Bring me|dandelion flowers from a park|and the comb is yours."
+FRANCIS_SWAP He eats the flowers slowly,|one by one. "The comb. With|paper it even sings."
+FRANCIS_AFTER "Do not hurry. I came to this|square for a minute, in 1644."
+DANDELION    A bunch of dandelion flowers.|His nose is yellow now.
+DANDELION_NONE Only leaves here now. They|grow back.
+DANDELION_HOLD Yellow and a little bitter. A|turtle would know what to do.
+COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
+COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
+COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
+COMB_REST    His lips still tickle. Later.
+
+# Bald Zbyszek, his magic torch, and what it cuts.
+ZBY          "Zbyszek. Bald. I dream of a|magic comb: one stroke, and|hair grows."
+ZBY_WAITS    "Only someone with no hair at|all would give such a comb|away."
+ZBY_ASKS     "That comb! For my torch?"|< give him the comb|> keep it, and its tunes
+ZBY_SWAP     Hair! Down to his belt! "My|acetylene torch. Also magic.|It cuts steel."
+ZBY_NO       He looks at the comb and|sighs. His head shines.
+ZBY_AFTER    "Now I dream of a magic|barber," says Zbyszek from|inside his hair.
+GRATE        A steel grate in the wall.|Something glints behind it.
+GRATE_SHUT   Solid steel. It has no lock|and no manners.
+GRATE_COINS  Fsssh! The bars fall. Five|gold coins lie behind them.
+GRATE_DOLLAR Fsssh! Behind the bars: one|Canadian dollar. How did it|get here?
+GRATE_STONES Fsssh! Behind the bars: 23|pebbles! Somebody had saved|them up.
+GRATE_GIFT   Fsssh! The bars fall. An old|imp's chest stands behind|them.
+TORCH_HOLD   It never runs out and never|burns a friend. Steel is|another matter.
+
+# Tolek Banan, five in a row.
+TOLEK        "My name is Tolek Banan. I|think I am from a different|story."
+TOLEK_GANG   "In my story there was a gang|of kids. Here it is mostly|cockroaches."
+TOLEK_RED    "And nobody there was so|small and so red. No offence."
+TOLEK_PAGE   "I only turned the page. Now|I am in Andersa Street."
+TOLEK_WHO    "Tolek Banan. Yes, that one.|No, you have not seen me|here."
+
+# The steel sculpture in Ogrodowa; the last one only with the torch.
+STEEL        A man of steel stands here,|all edges. Somebody made him|out of triangles.
+STEEL_KNOCK  Loti knocks. Bong. Nobody is|at home.
+STEEL_COUNT  Loti counts the triangles:|23. He counts them again:|still 23.
+STEEL_EDGES  Nothing on him is round. Even|his thoughts must have|corners.
+STEEL_STILL  He stands quite still. Loti|tries it too, and loses.
+STEEL_TORCH  The magic torch goes out by|itself. This is no grate.|This is art.
+
+# The Czech mole, his spade, and the magic trumpet.
+MOLE         "Ahoj!" says a mole. "Have you|seen my spade? It was here,|and now it is nowhere."
+MOLE_ASKS    "Today I must dig through to|Buenos Aires. Without a|spade it cannot be done."
+MOLE_GIVES   "My spade! For you, a magic|trumpet. People love it."|And off he digs.
+SPADE        A small spade leans on the|wall. Somebody must miss it|very much.
+TAKE_SPADE   Loti takes the spade. There is|good earth from Prague on it.
+HOLD_SPADE   A mole's spade. The handle is|worn smooth by tiny paws.
+TRUMPET_ASKS Somebody is in your way.|< play the magic trumpet|> let it be
+TRUMPET_TUNE Toot-toot! He smiles, throws a|gold coin and goes in peace.
+TRUMPET_HOLD For people in the way. A tune|takes 3 magic, or 2 with Joy.
+
+# Merry Romek and his song.
+ROMEK        "I'm Merry Romek, come and see|the little house that's home|to me!"
+ROMEK_HOUSE  "It has the power, it has the|gas, and I sing to all who|pass!"
+ROMEK_UKE    Plink, plonk! His ukulele has|four strings. The fifth one is|a secret.
+ROMEK_SOLO   Now comes the solo. It is|short, like the ukulele, and|very happy.
+ROMEK_AGAIN  "You liked it? Then it would|be a crime not to sing it one|more time!"
+ROMEK_JOY    You sing along to the end.|Now you have the Joy: all|magic costs half.
+JOY_HOLD     The Joy of Merry Romek. Magic|costs you half, and the odd|point is rounded up.
+
+# The map, shown with the way to the apple once a game.
+MAP_HOME     Before dawn.|Loti is at home|by the Vistula.
+MAP_APPLE    The gold calls|from under the|Zlote Tarasy.
+MAP_FORGE    The forge waits|for it in the|west. Run!
