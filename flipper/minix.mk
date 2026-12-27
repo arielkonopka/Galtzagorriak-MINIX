@@ -37,7 +37,8 @@ MLDFLAGS := $(ARCH) -nostdlib -nostartfiles -Wl,--gc-sections \
 # C library
 #############################################################################
 LIBDIRS	:= ansi posix other stdio syslib math
-LIBC_SRC := $(foreach d,$(LIBDIRS),$(wildcard $(MROOT)/src/lib/$(d)/*.c)) \
+# sort: wildcard's order follows the locale, and the link order with it
+LIBC_SRC := $(foreach d,$(LIBDIRS),$(sort $(wildcard $(MROOT)/src/lib/$(d)/*.c))) \
 	    $(MROOT)/src/lib/fphook/fltpr.c $(MROOT)/src/lib/fphook/strtod.c
 # memcpy/memmove/memset: Cortex-M4 assembly (arm/rts/memops.S) instead of
 # the byte-at-a-time C versions; the kernel uses them too.
@@ -231,12 +232,16 @@ $(MB)/kernel.elf: $(KOBJ) $(MB)/libc.a ld/$(BOARD).ld ld/sections.ld
 	$(SIZE) $@
 
 # Boot screen (shown from kernel start until the launcher takes the LCD).
+# splash.c and the preview are in git; `make splash` makes them again after a
+# change of the picture.  A normal build must not write into the source tree:
+# a changed file there puts "-dirty" into the build id.
 SPLASH_ART  := art/galtzagorri-boot.png
 SPLASH_OPTS := --ready --bubble "Ongi etorri Galtzagorriak!" \
 	   --bye "Agur, Galtzagorriak!" \
 	   --label "MINIX@77,20,0"
-hal/common/splash.c: $(SPLASH_ART) tools/mksplash.py
-	python3 -I tools/mksplash.py $(SPLASH_ART) $@ $(SPLASH_OPTS) \
+.PHONY: splash
+splash:
+	python3 -I tools/mksplash.py $(SPLASH_ART) hal/common/splash.c $(SPLASH_OPTS) \
 	   --preview art/splash-preview.png
 
 #############################################################################

@@ -4,7 +4,7 @@
 
 The same as for building the system in the
 [manual](../../manual/install.md#1-what-you-need): `gcc-arm-none-eabi`, `make`,
-`python3` (with `python3-pil` and `xfonts-base`, needed when the boot screen is redrawn),
+`python3` (with `python3-pil` and `xfonts-base`, for the icons of the packages and for `make splash`),
 `dfu-util` for flashing, `qemu-system-arm` for the emulator, and a serial terminal. Everything is
 driven from `flipper/` with `make`; the host tools are Python scripts in `flipper/tools/`, run
 with `python3 -I`.

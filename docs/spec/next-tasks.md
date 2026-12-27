@@ -569,7 +569,6 @@ The user wants both as goals, but after everything else (2026-11-19). Background
 - I.1 (#70): the stock firmware keeps the RTC in local time; spec I.1 wants UTC. Fix with the time-zone setting (18b wizard / `setup tz`); until then `date` is off by the zone offset (bindings are not affected).
 - Backlight (#81), polish: fade **on** as well as off (user wish: no snapping). Off fades in 0.5 s by LP5562 engine 1; add a short up-ramp (about 150 ms) on wake with the same engine program.
 - base postinst (#79), nit: `chmod 755 /rom` runs on every install and may print EROFS when /rom is mounted; make it quiet or run it only after `mkdir`.
-- Build (found while writing `docs/manual/install.md`): in a fresh clone `art/galtzagorri.png` can be newer than the committed `hal/common/splash.c`, so `make` regenerates it and then needs Pillow and `/usr/share/fonts/X11/misc/6x10-ISO8859-1.pcf.gz` (xfonts-base); without them the build fails. Make the splash rule opt-in (e.g. `make splash`) so a normal build needs neither; then drop them from the manual's prerequisites.
 - Flipper `NR_SUPERS` is 4 and full since T12 (root, /rom, /usr, /home): any further mount needs a fifth slot (RAM) or an on-demand /rom.
 
 ## Deferred to the end (user decision 2026-11-15, #78): Wi-Fi / ESP32 devboard work
