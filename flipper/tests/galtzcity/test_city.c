@@ -11,6 +11,7 @@
 #include "piece.h"
 #include "pincore.h"
 #include "roomcore.h"
+#include "hallcore.h"
 #include "says.h"
 #include "view.h"
 #include "rats.h"
@@ -853,18 +854,23 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	{	/* the grey examiner: too rough an answer stops him for 32 steps */
 		CcState was = s;
 
-		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_ALIEN);
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_MAIN && !e.what);
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_HALL && !e.say);
+		e.thing = PT_DESK;
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_ALIEN && !e.what);
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_ALIEN_ASKS);
 		e.arg = 3; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_MOON);
-		e.arg = 1; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_STOPS);
+		e.arg = 1; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_STOPS && e.what == PW_PASS);
 		s.steps += 31;
-		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say && e.what == PW_PASS);
 		e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_OFF);
 		s.steps++;
 		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_ALIEN);
 		e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_PASS);
 		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say);
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
+		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
 	}
 	/* the Bar Janusz: the last one, and then he is a regular */
@@ -1269,6 +1275,43 @@ static int deal(PieceEnv *e, int guest, int rows, uint8_t *own, int answer)
 	return 1;
 }
 
+/* Every floor of the Main Building, each way: what can be reached? */
+static void hall(void)
+{
+	static const int want[HALL_FLOORS] = { 1 << HA_UP | 1 << HA_DESK,
+		1 << HA_UP | 1 << HA_DOWN | 1 << HA_OUT, 1 << HA_DOWN | 1 << HA_DEAN | 1 << HA_RAIL };
+	uint8_t seen[HALL_FLOORS][2 * VIEW_H][2 * VIEW_W];
+	int got[HALL_FLOORS] = { 0, 0, 0 }, more = 1, f, x, y, d, hx, hy, r, to;
+	View v;
+
+	memset(seen, 0, sizeof seen);
+	hall_enter(HA_OUT, &x, &y);
+	hall_view(HALL_MAIN, v); CHECK(view_free(v, x, y));
+	seen[HALL_MAIN][y][x] = 1;
+	while (more) {
+		more = 0;
+		for (f = 0; f < HALL_FLOORS; f++) for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+			if (seen[f][y][x] != 1) continue;
+			seen[f][y][x] = 2; more = 1;
+			hall_view(f, v);
+			for (d = 0; d < 4; d++) {
+				hx = x; hy = y;
+				r = hall_step(f, v, &hx, &hy, d);
+				CHECK(r == HA_ON || (hx == x && hy == y));
+				got[f] |= 1 << r;
+				to = f + (r == HA_UP) - (r == HA_DOWN);
+				if (r == HA_UP || r == HA_DOWN) hall_enter(r, &hx, &hy);
+				CHECK(to >= 0 && to < HALL_FLOORS);
+				if (r == HA_OUT) continue;
+				hall_view(to, v); CHECK(view_free(v, hx, hy));
+				if (!seen[to][hy][hx]) seen[to][hy][hx] = 1;
+				hall_view(f, v);
+			}
+		}
+	}
+	for (f = 0; f < HALL_FLOORS; f++) CHECK((got[f] & ~(1 << HA_ON | 1 << HA_WALL)) == want[f]);
+}
+
 static void trades(int wfd, int tfd)
 {
 	CcWorld w;
@@ -1559,7 +1602,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

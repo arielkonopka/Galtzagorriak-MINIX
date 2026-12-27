@@ -674,9 +674,16 @@ int PIECE_FN(PieceEnv *e)
 		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
 		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
 		return 0;
-	case ALIEN:			/* examines everybody; a poor answer stops him */
+	case ALIEN:			/* the door of the Main Building, and who sits
+					 * in its cellar: a poor answer stops him */
+		if (e->thing != PT_DESK) {
+			if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HALL; }
+			else if (own[2] == 0) { own[2] = 1; e->say = SAY_MAIN; }
+			return 0;
+		}
 		n = own[0] | own[1] << 8;
 		if (own[3] == 'X' && (uint16_t) (s->steps - n) < 32) {
+			e->what |= PW_PASS;
 			if (e->event == PE_THING) e->say = SAY_ALIEN_OFF;
 		} else if (e->event == PE_ENTER) {
 			if (own[3] != 'P') e->say = SAY_ALIEN;
@@ -684,6 +691,7 @@ int PIECE_FN(PieceEnv *e)
 		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ALIEN_ASKS; }
 		else if (e->arg == 1) {
 			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'X';
+			e->what |= PW_PASS;
 			e->say = SAY_ALIEN_STOPS;
 		} else if (e->arg == 2) { own[3] = 'P'; e->say = SAY_ALIEN_PASS; }
 		else e->say = SAY_ALIEN_MOON;

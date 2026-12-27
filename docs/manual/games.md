@@ -333,7 +333,7 @@ with sewers and roofs that no map shows.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 255 KB on the card:
+It is a package of its own, about 265 KB on the card:
 
     pkg install /lib/pkg/loti_1.6.tar      # or send it with flipper/tools/flsend
 
@@ -461,10 +461,14 @@ There are three reactors, and any of them will do:
   Joy. With 1 of 2 left, magic costs the full price; Romek's song, twice, brings it back. Encore's silence keeps
   it quiet, and so does the review stamp.
 
-**The grey examiner** has big eyes and sits in the cellar of the Politechnika's Main Building
-(`Gmach Glowny`). He asks what the power of a CMOS chip depends on. Answer with **Left**, **Up** or **Right**. An
-answer that leaves out the needless details stops him working for 32 steps, then he asks again. For the right one he wants
-to sign Loti's index, the book of a student's marks, which a Galtzagorriak does not have.
+**The Main Building** of the Politechnika (`Gmach Glowny`, off `Nowowiejska`) can be entered: walk into its door. In the hall
+one stair goes up to the gallery and one down to the cellar; walk into a stair to take it. Walk out at the bottom of
+the hall, or press **Back**.
+
+**The grey examiner** has big eyes and sits at a desk in that cellar. He asks what the power of a CMOS chip depends
+on. Answer with **Left**, **Up** or **Right**. An answer that leaves out the needless details stops him working for 32
+steps in the city, then he asks again. For the right one he wants to sign Loti's index, the book of a student's marks,
+which a Galtzagorriak does not have.
 
 **Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

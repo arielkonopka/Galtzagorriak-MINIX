@@ -116,7 +116,8 @@ void loti_scene(int scene)
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
 		"/usr/bin/lotiroom", "/usr/bin/lotijanusz",
-		"/usr/bin/lotimap", "/usr/bin/lotipin" };
+		"/usr/bin/lotimap", "/usr/bin/lotipin",
+		"/usr/bin/lotihall" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -200,6 +201,7 @@ int loti_ask(const char *text)
 	int k, up = strchr(text, '^') ? KEY_UP : 0;
 
 	box((char *) 0, text);
+	L.in.spoilt |= L.in.down;	/* the key that brought him here is no answer */
 	for (;;) {
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
 		if (up && k == KEY_UP) return 3;

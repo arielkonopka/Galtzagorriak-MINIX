@@ -62,7 +62,7 @@
 #define CC_ZOFIA	72		/* she writes down other people's faces */
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
 #define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
-#define CC_ALIEN	75		/* a grey one in the cellar of the Main Building */
+#define CC_ALIEN	75		/* the Main Building, a grey one in its cellar */
 #define CC_UNIQUE	75		/* the last of them */
 #define CC_BISON_OUT	76		/* not in the file: cc_poi once they are saved */
 #define CC_HAIRY	77		/* nor this: Zbyszek with the comb */
@@ -128,7 +128,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_HALL, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
