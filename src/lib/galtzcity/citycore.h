@@ -40,9 +40,12 @@
 #define CC_GRATES	5
 #define CC_TOLEK	53		/* from another story */
 #define CC_STEELMAN	54		/* a sculpture, all triangles */
-#define CC_UNIQUE	54		/* the last of them */
-#define CC_BISON_OUT	55		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	56		/* nor this: Zbyszek with the comb */
+#define CC_MOLE		55		/* to 57: a mole in one of 3 parks, until he
+					 * has his spade */
+#define CC_SPADE	58		/* where he forgot it */
+#define CC_UNIQUE	58		/* the last of them */
+#define CC_BISON_OUT	59		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	60		/* nor this: Zbyszek with the comb */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
@@ -133,7 +136,7 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CC_PACK		10
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
-	CCI_DANDELION,
+	CCI_DANDELION, CCI_SPADE,
 	CCI_KINDS };	/* add at the end */
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
@@ -183,7 +186,8 @@ typedef struct {
 	uint8_t tune[2];		/* steps when he last did, low byte first */
 	uint8_t torch;			/* CC_TORCH: Loti has it; bit k: grate
 					 * k (0 to 4) is cut */
-	uint8_t more[33];		/* 0: for what comes next.  New fields must take 0
+	uint8_t trumpet;		/* the mole's: Loti has it */
+	uint8_t more[32];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -253,6 +257,15 @@ enum { CCD_NONE, CCD_FINE, CCD_TIPSY, CCD_ASLEEP, CCD_DEAD };
 int cc_drink(CcState *s);
 /* The same with a beer for a gold coin, drunk at the bar: all his life is back. */
 int cc_beer(CcState *s);
+/* A person in the way: neither a machine nor an animal. */
+#define CC_PERSON(flags) \
+	(((flags) & (CCB_NOFIGHT | CCB_MACHINE | CCB_BLIND)) == CCB_NOFIGHT)
+/* The magic trumpet makes a person throw a gold coin and go in peace, for
+ * CC_TOOT magic.  1: it would play now; cc_trumpet plays it. */
+#define CC_TOOT		3
+#define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_TOOT)
+int cc_trumpet(CcState *s);
+
 /* A tune on comb and paper gives all of life back, once in CC_STAY steps.
  * CCC_PAPER: Loti has none; CCC_REST: his lips still tickle. */
 enum { CCC_PAPER, CCC_REST, CCC_PLAYED };

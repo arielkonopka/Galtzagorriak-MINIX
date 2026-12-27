@@ -468,6 +468,14 @@ probably from a different story. He wants nothing and gives nothing.
 In `Ogrodowa`, about number 18, stands a **man of steel**, a sculpture made of triangles. Walk into
 him to have a closer look. The torch does not cut art.
 
+**The Czech mole** turns up in three parks, 23 steps in one of them: by `Aleja Jozefa Czapskiego`,
+`Marszalkowska` and `Sasiadek`. He has to dig through to Buenos Aires today and has lost his
+**spade**. It leans on a wall of the metro tunnel, just north of the
+station Swietokrzyska. Walk into him with it, and
+he leaves a **magic trumpet** and is gone. When a passer-by is in Loti's way, **Left** plays the
+trumpet for 3 points of magic: the passer-by throws a gold coin and goes in peace. **Right** lets it
+be. With less magic than that nobody asks.
+
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof

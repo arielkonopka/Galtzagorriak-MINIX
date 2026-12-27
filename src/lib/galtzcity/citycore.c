@@ -264,6 +264,14 @@ int cc_beer(CcState *s)
 	return sip(s);
 }
 
+int cc_trumpet(CcState *s)
+{
+	if (!CC_CAN_TOOT(s)) return 0;
+	s->mp -= CC_TOOT;
+	if (s->coins < 255) s->coins++;
+	return 1;
+}
+
 int cc_comb(CcState *s)
 {
 	unsigned last = s->tune[0] | s->tune[1] << 8;
@@ -312,6 +320,9 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
 	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
 	    p->poi - CC_SEBASTIAN != (int) CC_ROUND(s->steps)) return 0;
+	if (p->poi >= CC_MOLE && p->poi < CC_SPADE && (s->trumpet ||
+	    p->poi - CC_MOLE != (int) CC_ROUND(s->steps))) return 0;
+	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
 	if (p->poi >= CC_GRATE && p->poi < CC_GRATE + CC_GRATES &&

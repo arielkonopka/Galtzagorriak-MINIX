@@ -14,7 +14,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
-	TOLEK, STEELMAN };
+	TOLEK, STEELMAN, MOLE, SPADE };
 #endif
 
 #ifndef PIECE_FN
@@ -473,6 +473,19 @@ int PIECE_FN(PieceEnv *e)
 			own[0] = (uint8_t) (own[0] % (s->torch & CC_TORCH ? 5 : 4) + 1);
 			e->say = (uint8_t) (SAY_STEEL + own[0]);
 		}
+		return 0;
+	case MOLE:			/* a trumpet for his spade, and he digs off */
+		if (s->trumpet || CC_ROUND(s->steps) != LEVEL - 1) return 0;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MOLE; }
+		} else if (!CC_TAKE(s, CCI_SPADE)) e->say = SAY_MOLE_ASKS;
+		else { s->trumpet = 1; e->say = SAY_MOLE_GIVES; }
+		return 0;
+	case SPADE:			/* here again if Loti left it somewhere */
+		if (s->trumpet || s->pack[CCI_SPADE]) return 0;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPADE; }
+		} else e->say = CC_PUT(s, CCI_SPADE) ? SAY_TAKE_SPADE : SAY_PACK_FULL;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

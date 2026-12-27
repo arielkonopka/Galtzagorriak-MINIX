@@ -272,3 +272,14 @@ STEEL_COUNT  Loti counts the triangles:|23. He counts them again:|still 23.
 STEEL_EDGES  Nothing on him is round. Even|his thoughts must have|corners.
 STEEL_STILL  He stands quite still. Loti|tries it too, and loses.
 STEEL_TORCH  The magic torch goes out by|itself. This is no grate.|This is art.
+
+# The Czech mole, his spade, and the magic trumpet.
+MOLE         "Ahoj!" says a mole. "Have you|seen my spade? It was here,|and now it is nowhere."
+MOLE_ASKS    "Today I must dig through to|Buenos Aires. Without a|spade it cannot be done."
+MOLE_GIVES   "My spade! For you, a magic|trumpet. People love it."|And off he digs.
+SPADE        A small spade leans on the|wall. Somebody must miss it|very much.
+TAKE_SPADE   Loti takes the spade. There is|good earth from Prague on it.
+HOLD_SPADE   A mole's spade. The handle is|worn smooth by tiny paws.
+TRUMPET_ASKS Somebody is in your way.|< play the magic trumpet|> let it be
+TRUMPET_TUNE Toot-toot! He smiles, throws a|gold coin and goes in peace.
+TRUMPET_HOLD For people in the way. A tune|takes 3 points of magic.

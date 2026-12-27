@@ -424,6 +424,14 @@ STEELMAN = ("                ", "     ######     ", "     ## # #     ", "      #
             "       ##       ", " ############## ", " # ##  ##  ## # ", " #  ## ## ##  # ",
             " ##  ######  ## ", "  ##  # ##  ##  ", "   #   ##   #   ", "     ######     ",
             "     # ## #     ", "    ##  # ##    ", "    # # ## #    ", "   ###   ####   ")
+MOLE = ("                ", "   #        #   ", "    ########    ", "   ##########   ",
+        "  ### #### ###  ", "  ##  #  #  ##  ", "  ###  ##  ###  ", "  ##   ##   ##  ",
+        "   ##      ##   ", " ############## ", "## ##########  #", "# ###      ### #",
+        "  ##        ##  ", "  ###      ###  ", "   ##########   ", " ####      #### ")
+SPADE = ("                ", "      ####      ", "      #  #      ", "      ####      ",
+        "       ##       ", "       ##       ", "       ##       ", "       ##       ",
+        "       ##       ", "    ########    ", "    #      #    ", "    # #  # #    ",
+        "    # #  # #    ", "    #      #    ", "     #    #     ", "################")
 BISON_OUT = ("  #  ####       ", "  ##########    ", " ############## ", " # ########### #",
              " ############# #", "  ### ##  ##    ", "      ##  ##    ", "                ",
              "  #  ####       ", "  ##########    ", " ############## ", " # ########### #",
@@ -453,7 +461,8 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BISON), art(HILARY), art(MATTI), art(VALUTOR),
          art(SEBASTIAN), art(TRAM), art(TRAM2), art(JANUSZ), art(HIPSTER), art(CLIPS), art(WIRE),
          art(BULB), art(FRANCIS), art(DANDELION), art(ZBYSZEK), art(GRATE),
-         art(TOLEK), art(STEELMAN), art(BISON_OUT), art(HAIRY)]
+         art(TOLEK), art(STEELMAN), art(MOLE), art(SPADE),
+         art(BISON_OUT), art(HAIRY)]
 
 
 def pack(rows):

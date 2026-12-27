@@ -34,7 +34,8 @@ POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
        "Sebastian I", "Sebastian II", "Sebastian III", "tram", "broken tram", "Bar Janusz",
        "hipster", "paper clips", "copper wire", "bicycle lamp",
        "Franciszek", "dandelions I", "dandelions II", "dandelions III",
-       "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V", "Tolek Banan", "man of steel"]
+       "Bald Zbyszek", "grate I", "grate II", "grate III", "grate IV", "grate V", "Tolek Banan", "man of steel",
+       "the mole I", "the mole II", "the mole III", "the mole's spade"]
 # Warsaw's two sirens: on the river bank at the end of Tamka, and in the Old Town;
 # and a wet black hen from the Warmian tales, in the Saxon Garden
 # (on the map the four sides of the market have names of their own)
@@ -94,7 +95,12 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           # Tolek Banan, from another story
           (53, STREET, 52.24602, 20.99998),
           # the steel sculpture in Ogrodowa, by number 18
-          (54, STREET, 52.23860, 20.98832)]
+          (54, STREET, 52.23860, 20.98832),
+          # the mole in three parks, and his spade in the metro
+          (55, PARK, 52.23271, 21.02743),
+          (56, PARK, 52.24001, 21.00531),
+          (57, PARK, 52.22248, 21.02702),
+          (58, TUNNEL, 52.23639, 21.00726)]
 ON = {21: "Tamka", 23: "Krakowskie Przedmiescie",         # the street it must be in
       25: "Mariensztat", 26: "Bednarska", 27: "Zrodlowa",
       29: "Aleksandra Fredry", 31: "Foksal", 32: "Chmielna",

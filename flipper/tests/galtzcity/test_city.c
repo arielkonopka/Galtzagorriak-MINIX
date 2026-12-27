@@ -266,7 +266,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5, STEELMAN };
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -380,7 +380,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
-		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43);
+		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
+		44 + 45 + 46 + 47);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -710,6 +711,44 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_TORCH && s.torch == CC_TORCH);
 		here(&f, &e, AT(STEELMAN), PE_THING, 0); CHECK(e.say == SAY_STEEL_KNOCK);
 		s.torch = was;
+	}
+	/* the mole: in one park at a time; his spade for a trumpet */
+	{
+		CcState was = s;
+		CcPlace q;
+		CcBeing b;
+		int k, people = 0;
+
+		memset(&q, 0, sizeof q);
+		cc_new(&s, &w, 9); e.arg = 0;
+		for (k = 0; k < 9; k++) {
+			s.steps = (uint32_t) (k / 3 * CC_STAY);
+			q.poi = (uint8_t) (CC_MOLE + k % 3);
+			CHECK(cc_poi(&s, &q) == (k / 3 == k % 3 ? q.poi : 0));
+			here(&f, &e, AT(MOLE + k % 3), PE_THING, 0);
+			CHECK(e.say == (k / 3 == k % 3 ? SAY_MOLE_ASKS : 0) && !s.trumpet);
+		}
+		s.steps = 0; q.poi = CC_SPADE;
+		here(&f, &e, AT(MOLE), PE_ENTER, 0); CHECK(e.say == SAY_MOLE);
+		CHECK(cc_poi(&s, &q) == CC_SPADE);
+		here(&f, &e, AT(SPADE), PE_ENTER, 0); CHECK(e.say == SAY_SPADE && !s.packed);
+		s.packed = CC_PACK;
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_SPADE]);
+		s.packed = 0;
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_TAKE_SPADE && s.pack[CCI_SPADE] == 1);
+		CHECK(cc_poi(&s, &q) == 0);
+		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(!e.say && s.packed == 1);
+		CHECK(!cc_trumpet(&s) && !s.coins);
+		here(&f, &e, AT(MOLE), PE_THING, 0); CHECK(e.say == SAY_MOLE_GIVES && s.trumpet && !s.packed);
+		CHECK(cc_poi(&s, &q) == 0);
+		q.poi = CC_MOLE; CHECK(cc_poi(&s, &q) == 0);
+		here(&f, &e, AT(MOLE), PE_THING, 0); CHECK(!e.say);
+		s.mp = CC_TOOT; CHECK(cc_trumpet(&s) && s.mp == 0 && s.coins == 1);
+		CHECK(!cc_trumpet(&s) && s.coins == 1);
+		for (k = 0; cc_being(bfd, (unsigned) k, &b); k++)
+			if (CC_PERSON(b.flags)) { people++; CHECK(strcmp(b.name, "passer-by") == 0); }
+		CHECK(people == 1);
+		s = was;
 	}
 	/* the last hipster: any order, no part twice, and he is gone for good */
 	{

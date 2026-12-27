@@ -64,8 +64,18 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
-	/* a person in the way, and somebody who owes Loti a favour */
-	if (L.s.known & CCK_ALLY && b.flags & CCB_NOFIGHT && !(b.flags & (CCB_MACHINE | CCB_BLIND))) {
+	/* a person in the way, and the mole's trumpet */
+	if (CC_PERSON(b.flags) && CC_CAN_TOOT(&L.s)) {
+		draw(n);
+		loti_say(SAY_TRUMPET_ASKS, text);
+		if (loti_ask(text) == 1 && cc_trumpet(&L.s)) {
+			cc_mark(L.graph, L.s.place, CCG_CLEAR);
+			say(SAY_TRUMPET_TUNE, n);
+			return;
+		}
+	}
+	/* or somebody who owes Loti a favour */
+	if (L.s.known & CCK_ALLY && CC_PERSON(b.flags)) {
 		draw(n);
 		loti_popup(who, "It is in your way.");
 		L.s.known &= (uint8_t) ~CCK_ALLY;
