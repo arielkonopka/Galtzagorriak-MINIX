@@ -582,6 +582,12 @@ a question. The game keeps its files in `/home/flipper/.loti`; a new game puts t
 as `*.old`, in place of any put away before. To return to that game, rename all of them back. It runs
 from RAM, one scene at a time, so do not install it with `--flash`: its skills would not run.
 
+**From the phone.** A phone version of the game is being made. It sends its saved game as
+`/home/flipper/.loti/inbox`, and the title screen takes it. When the game on the Flipper has moved on as well,
+it asks which one is Loti's: **Left** the phone's, **Right** the one here, **Back** to decide later. The game
+that gives way is kept as `*.old` (or the one from the phone as `inbox.old`). While the game runs it keeps
+the file `.loti/lock`, so that the phone waits; a lock left by a crash goes when the game is next quit.
+
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
 [ODbL](https://www.openstreetmap.org/copyright); the sewers and roofs are invented.
 

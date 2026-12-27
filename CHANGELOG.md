@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
+  when both games have moved on, and keeps a lock file while the game runs.
+
 ## 0.1.5 (2026-12-27): a city game, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up
