@@ -14,7 +14,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	GIEWONT, SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
-	TOLEK, STEELMAN, MOLE, SPADE, ROMEK };
+	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
+	TRADER, ANGEL };
 #endif
 
 #ifndef PIECE_FN
@@ -124,7 +125,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case GUST:			/* on the roofs */
 		if (e->roll(s, 20) > 3) return 0;
-		if (s->hp > 2) DOWN(s->hp, 2);
+		if (s->hp > 2) DOWN(s->hp, CC_FALL(s, 2));
 		e->what |= PW_FALL;
 		e->say = SAY_GUST;
 		return 0;
@@ -493,11 +494,71 @@ int PIECE_FN(PieceEnv *e)
 		else if (e->event == PE_THING) {
 			own[0] = (uint8_t) ((own[0] + 1) % 5);
 			e->say = (uint16_t) (SAY_ROMEK + own[0]);
+			if (own[0] == 4) DOWN(s->formal, 1);
 			if (own[0] == 4 && !s->joy && ++own[1] >= 2) {
 				s->joy = CC_JOY;
+				own[1] = 0;	/* he may lose it: twice again */
 				e->say = SAY_ROMEK_JOY;
 			}
 		}
+		return 0;
+	case TRADER:			/* the rows of trades.txt; LEVEL 2: a place to go into */
+		/* own[0]: rows that are done for good, own[1]: the last row Loti
+		 * said no to, so that the next thing he has is asked for */
+		if (own[3] != 'X') { own[0] = own[1] = 0; own[3] = 'X'; if (e->trades) e->say = e->trade->say; }
+		if (e->event != PE_THING || e->trades < 2) return 0;
+		e->say = 0;
+		if (e->arg == 0) {
+			int k = own[1];
+
+			for (n = 1; n < e->trades; n++) {
+				if (++k >= e->trades) k = 1;
+				if (s->pack[e->trade[k].take] && !(own[0] >> k & 1)) break;
+			}
+			if (n < e->trades) {
+				e->thing = (uint8_t) k;
+				e->what |= PW_ASK;
+			} else if (LEVEL == 2) { e->what |= PW_SCENE; e->arg = CCS_PIN; }
+			else e->say = e->trade->no;
+			return 0;
+		}
+		{
+			const CcTrade *r = e->trade + e->thing;
+
+			if (e->arg == 2) {
+				own[1] = e->thing;
+				if (LEVEL == 2) { e->what |= PW_SCENE; e->arg = CCS_PIN; }
+				return 0;
+			}
+			if (r->flags & CCX_SLOT) {
+				for (n = 0; n < CC_USED && s->worn[n]; n++) ;
+				if (n == CC_USED) { e->say = SAY_CLERK_NAIL; return 0; }
+			}
+			if (!CC_TAKE(s, r->take)) return 0;
+			if (r->give != CCI_NONE) (void) CC_PUT(s, r->give);
+			own[1] = 0;
+			if (r->flags & CCX_ONCE) own[0] |= (uint8_t) (1 << e->thing);
+			if (r->flags & CCX_FORMAL) UP(s->formal, CC_SCALE, 1);
+			if (r->sign != 0xFF && s->list & CCL_HAS) s->list |= (uint8_t) (1 << r->sign);
+			e->arg = 0;
+			if (r->sort == CCW_COINS) UP(s->coins, 255, r->many);
+			else if (r->sort == CCW_DOLLARS) UP(s->dollars, 255, r->many);
+			else if (r->sort == CCW_PEBBLES)
+				s->pebbles = (uint16_t) (s->pebbles < 0xFFFF - 23 ? s->pebbles + r->many : 0xFFFF);
+			else if (r->sort == CCW_ABSURD) UP(s->absurd, CC_SCALE, r->many);
+			else if (r->sort == CCW_LIFE) s->hp = s->hpmax;
+			else if (r->sort == CCW_SKILL) e->what |= PW_GIFT;
+			else if (r->sort == CCW_PIEROG) { if (!s->pierog) s->pierog = 1; }
+			if (r->flags & CCX_CLOTHES) { e->what |= PW_GIFT; e->arg = CC_SKILLS + 1; }
+			e->say = r->say;
+		}
+		return 0;
+	case ANGEL:			/* a list for others to sign, and then his stamp */
+		if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
+		else if (e->event == PE_ENTER) return 0;
+		else if (s->list & CCL_STAMP) e->say = SAY_ANGEL_AFTER;
+		else if (CCL_SIGNS(s->list) < CCL_ENOUGH) e->say = SAY_ANGEL_WAITS;
+		else { s->list |= CCL_STAMP; e->say = SAY_ANGEL_STAMP; }
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

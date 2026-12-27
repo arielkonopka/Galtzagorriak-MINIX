@@ -10,7 +10,7 @@ CFLAGS	?= -O2 -Wall -Wextra -std=c99 -D_XOPEN_SOURCE=700 \
 	   -fsanitize=address,undefined -g
 MKPIECES = python3 -I $(TOOLS)/mkpieces.py
 PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(TOOLS)/mkpieces.py
-FILES	= beings rats registry pins
+FILES	= beings rats registry pins trades
 
 test: test_city $(FILES)
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
@@ -30,12 +30,16 @@ native.c: $(PSRC)
 pins: $(PSRC) $(CC_DIR)/warsaw.world
 	$(MKPIECES) pins $(CC_DIR) $(CC_DIR)/warsaw.world $@
 
+trades: $(CC_DIR)/trades.txt $(CC_DIR)/citycore.h $(CC_DIR)/warsaw.world says.h $(TOOLS)/mktrades.py
+	python3 -I $(TOOLS)/mktrades.py $(CC_DIR) says.h $@
+
 registry: $(PSRC) says.h
 	$(MKPIECES) build "$(CROSS)" $(CC_DIR) . $@
 
 SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
-	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c
-test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h
+	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c \
+	  $(CC_DIR)/pincore.c
+test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h $(CC_DIR)/pincore.h
 	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
 
 clean:

@@ -190,6 +190,8 @@ int cc_roll(CcState *s, int sides)
 	return 1 + (int) ((x >> 8) % (uint32_t) sides);
 }
 
+static void burnt(CcState *s);
+
 int cc_go(CcState *s, const CcPlace *p, int dir)
 {
 	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
@@ -202,6 +204,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 		if (s->mp < s->mpmax) s->mp++;
 	}
 	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
+	if (s->straw & CCZ_STEPS && (--s->straw & CCZ_STEPS) == 0) burnt(s);
 	return 1;
 }
 
@@ -270,6 +273,94 @@ int cc_trumpet(CcState *s)
 	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_TOOT));
 	if (s->coins < 255) s->coins++;
 	return 1;
+}
+
+int cc_trades(int fd, unsigned who, CcTrade *t)
+{
+	uint16_t row;
+	int n;
+
+	if (who > 255 || !at(fd, 2L * who, &row, 2) || row == 0) return 0;
+	if (lseek(fd, (off_t) (512L + row * (long) sizeof *t), SEEK_SET) < 0) return 0;
+	n = read(fd, (char *) t, CC_TRADES * sizeof *t);
+	for (row = 0; (int) ((row + 1) * sizeof *t) <= n && t[row].who == who; row++) ;
+	return row;
+}
+
+int cc_dust(CcState *s, int thing)
+{
+	if (thing != CCI_WINE && thing != CCI_BEER && thing != CCI_BREAD &&
+	    thing != CCI_DANDELION && thing != CCI_KEY && thing != CCI_MEGAPHONE) return 0;
+	if (!s->pack[thing] || !CC_TAKE(s, CCI_JAR)) return 0;
+	(void) CC_TAKE(s, thing);
+	return CC_PUT(s, CCI_FORM);
+}
+
+int cc_pierog(CcState *s)
+{
+	if (s->pierog != 1) return 0;
+	s->pierog = 2;
+	s->hpmax = (uint8_t) (s->hpmax > 127 ? 255 : 2 * s->hpmax);
+	s->hp = s->hpmax;
+	return 1;
+}
+
+int cc_gaze(CcState *s)
+{
+	uint8_t now = (uint8_t) (s->steps / CC_STAY % 255 + 1);
+
+	if (!s->pack[CCI_PASSPORT] || s->absurd >= CC_SCALE || s->gaze == now) return 0;
+	s->gaze = now;
+	s->absurd++;
+	return 1;
+}
+
+int cc_zeal(CcState *s)
+{
+	if (!CC_TAKE(s, CCI_PASSPORT)) return 0;
+	s->straw |= CCZ_HAS;
+	return 1;
+}
+
+int cc_jump(CcState *s, int fd, const CcWorld *w, const CcPlace *p)
+{
+	CcPlace q[8];
+	long x, y, d, best = 0x7FFFFFFFL;
+	unsigned i, k, n;
+	int to = -1;
+
+	if (!(s->straw & CCZ_HAS) || p->kind != CC_ROOF || s->mp < CC_COST(s, CC_JUMP)) return 0;
+	for (i = 0; i < w->places; i += n) {
+		n = w->places - i < 8 ? w->places - i : 8;
+		if (!at(fd, (long) sizeof *w + (long) i * (long) sizeof *q, q, n * sizeof *q)) return 0;
+		for (k = 0; k < n; k++) {
+			if (q[k].kind != CC_STREET) continue;
+			x = (long) q[k].x - p->x; y = (long) q[k].y - p->y;
+			if ((d = x * x + y * y) < best) { best = d; to = (int) (i + k); }
+		}
+	}
+	if (to < 0) return 0;
+	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_JUMP));
+	k = CC_FALL(s, 2);
+	s->hp = (uint8_t) (s->hp > k ? s->hp - k : 1);
+	s->from = s->place;
+	s->place = (uint16_t) to;
+	s->hx = CC_CENTRE;
+	s->straw = (uint8_t) ((s->straw & ~CCZ_STEPS) | 2);
+	return 1;
+}
+
+/* The straw has burnt out: one of the skills in use, whichever, is put off. */
+static void burnt(CcState *s)
+{
+	int i, n = 0;
+
+	s->straw |= CCZ_OUT;
+	for (i = 0; i < CC_USED; i++) n += s->worn[i] != 0;
+	if (n == 0) return;
+	n = cc_roll(s, n);
+	for (i = 0; i < CC_USED; i++)
+		if (s->worn[i] && --n == 0) s->worn[i] = 0;
 }
 
 int cc_comb(CcState *s)

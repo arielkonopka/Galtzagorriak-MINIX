@@ -97,3 +97,6 @@ The mole II            MOLE       2     ex     0
 The mole III           MOLE       3     ex     0
 The mole's spade       SPADE      1     ex     0
 Merry Romek            ROMEK      1     ex     0
+Trader                 TRADER     1     ex     0
+Caretaker              ANGEL      1     ex     0
+Pinball Museum         TRADER     2     ex     0

@@ -333,9 +333,9 @@ with sewers and roofs that no map shows.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 140 KB on the card:
+It is a package of its own, about 245 KB on the card:
 
-    pkg install /lib/pkg/loti_1.4.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.5.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
@@ -483,6 +483,45 @@ be. With less magic than that nobody asks.
 ukulele and sings about his little house with power and gas. Walk into him and he sings
 on, and then one more time. Hear the whole song twice and Loti has the **Joy**: everything he does with
 magic costs half, rounded up (3 becomes 2). It shows among Loti's things.
+
+**Swaps.** Nine guests and places take things from Loti and give others back, and the same thing leads
+somewhere else with everybody who takes it. Walk into one: the game names a thing he would take, **Left**
+gives it away, **Right** keeps it, and the next time he asks for the next thing.
+
+| Who or what | Where | Takes |
+|---|---|---|
+| Docent Furmanek, who studies dust | `Chmielna` | bread, beer |
+| the clerk Hochwonder | `Senatorska` | a form (only with an empty place among the five skills), dust, a megaphone |
+| the tour guide | `Krakowskie Przedmiescie` | a key, a passport, beer |
+| Chairman Rysiek | `Mokotowska` | a megaphone, a form, amarena |
+| the famous chef Masda Gebbler | `Krucza` | dust, dandelions |
+| a cabinet for files | `Wierzbowa` | a key |
+| the reading room | `Koszykowa` | a form, a megaphone, a passport |
+| the milk bar | `Nowy Swiat` | a key, a form, bread |
+| the Pinball Museum | `Kolejowa` | a key, a megaphone, dust |
+
+What comes out is for Loti to find: coins, a dollar, skills, a coat, life. Every thing can be had again,
+so no swap spoils the game. These work in his bag:
+
+- **Jar of dust:** OK, then choose an everyday thing and OK: it becomes a **form**.
+- **Mossy passport:** OK on a roof turns it into **Straw Zeal**. From then on Loti can go in through a skylight from any
+  roof, down to the street under it, for 2 points of magic. Two scenes later the straw has burnt out and
+  one of the skills in use goes back into the bag; put it on again.
+- **Megaphone:** cracked. When Loti climbs onto a roof with it, it wastes the magic of one skill.
+- **Golden pierog**, with kutia and cheese, from Masda Gebbler: it doubles Loti's life for good, once in a game.
+
+**Caretaker Angel** in `Marszalkowska` hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
+chairman sign it when they swap something; with three signatures it is worth the **caretaker's stamp**.
+Used in a metro station, the stamp keeps walkers out of it and opens a service corridor, where Loti may leave
+his Joy for all of his magic (Romek has more).
+
+Two scales go from 0 to 5. **Absurd** makes others forget why they stopped Loti, one time in ten for each point. It comes from
+odd swaps, and from a look at the golden apple with the passport in the bag. **Formality** makes falls softer by a point
+each, but from 3 on the Joy does not work; a whole song of Romek's takes one away.
+
+**The Pinball Museum** has a table to play on, for one gold coin. **Left** and **Right** are the flippers (hold them
+to keep them up), **Up** nudges the table, three times a ball, **Back** walks off. There are three balls. Bumpers give 23 points, the letters
+`E R I S !` 55 each, and all five of them 555 more. Every 2300 points earn a gold coin, five at most, and the best score is kept.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a

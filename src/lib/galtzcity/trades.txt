@@ -1,0 +1,52 @@
+# Who swaps what for what in Galtzagorriak, one line a way.  The same thing
+# leads somewhere else with everybody who takes it.  flipper/tools/mktrades.py
+# makes the trades file of this and refuses it when a way can never be gone.
+#
+# @WHO  hello  wants          a guest or a place (CC_ in citycore.h), and what
+#                             is said (says.txt) at first and with nothing to swap
+# takes  gives  extra  says   things are CCI_ names; extra: what else happens,
+#                             joined by +, or -:
+#   sign0..3   signs the attendance list      formal   one point of Formality
+#   slot       needs an empty place for a skill       once     only once a game
+#   coins3 dollars1 pebbles5 absurd1 life skill clothes pierog    a reward
+
+@FURMAN     FURMAN      FURMAN_ASKS
+BREAD       JAR         sign0                   FURMAN_BREAD
+BEER        JAR         sign0                   FURMAN_BEER
+
+@CLERK      CLERK       CLERK_ASKS
+FORM        KEY         sign1+formal+slot       CLERK_KEY
+JAR         -           absurd1                 CLERK_JAR
+MEGAPHONE   FORM        formal                  CLERK_NOISE
+
+@GUIDE      GUIDE       GUIDE_ASKS
+KEY         MEGAPHONE   sign2                   GUIDE_KEY
+PASSPORT    -           dollars1+once           GUIDE_PASS
+BEER        -           coins2                  GUIDE_BEER
+
+@CHAIRMAN   CHAIRMAN    CHAIR_ASKS
+MEGAPHONE   PASSPORT    sign3                   CHAIR_HORN
+FORM        PASSPORT    sign3                   CHAIR_FORM
+WINE        FORM        -                       CHAIR_WINE
+
+@MASDA      MASDA       MASDA_ASKS
+JAR         -           pierog+once             MASDA_JAR
+DANDELION   BREAD       -                       MASDA_SALAD
+
+@CABINET    CABINET     CABINET_SHUT
+KEY         -           dollars1+clothes+once   CABINET_OPEN
+
+@READING    READING     READING_ASKS
+FORM        -           skill+once              READING_FORM
+MEGAPHONE   -           skill+formal+once       READING_SHH
+PASSPORT    KEY         -                       READING_PASS
+
+@MILKBAR    MILKBAR     MILK_ASKS
+KEY         -           coins2                  MILK_KEY
+FORM        JAR         -                       MILK_FORM
+BREAD       -           life                    MILK_BREAD
+
+@MUSEUM     MUSEUM      MUSEUM
+KEY         -           coins3                  MUSEUM_KEY
+MEGAPHONE   -           absurd1                 MUSEUM_HORN
+JAR         -           coins1                  MUSEUM_DUST

@@ -9,6 +9,7 @@
 #include "barcore.h"
 #include "discord.h"
 #include "piece.h"
+#include "pincore.h"
 #include "roomcore.h"
 #include "says.h"
 #include "view.h"
@@ -266,7 +267,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK };
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -375,13 +376,16 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(pin[0].piece == SIREN + pl[i].poi - CC_SIREN && !pin[1].piece);
+		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
+				!pin[1].piece);
 		n += pl[i].poi - CC_SIREN + 1;
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
-		44 + 45 + 46 + 47 + 48);
+		44 + 45 + 46 + 47 + 48 +
+		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -1195,16 +1199,176 @@ static void halls(void)
 	room_dance(&r, 3); CHECK(room_walk(&r, CC_W) == RM_OUT);
 }
 
+/* Every swap of the shipped trades file, made by the shipped logic, and the
+ * whole round of the papers from a loaf of bread to the stamp and the zeal. */
+static CcTrade row[CC_TRADES];
+
+static int deal(PieceEnv *e, int guest, int rows, uint8_t *own, int answer)
+{
+	int n;
+
+	e->event = PE_THING; e->own = own; e->trade = row; e->trades = (uint8_t) rows;
+	e->what = 0; e->say = 0; e->arg = 0;
+	/* the last three pieces: the trader, the caretaker, and a trader with a hall */
+	n = guest == CC_MUSEUM ? natives : natives - 2;
+	native[n](e);
+	if (!(e->what & PW_ASK)) return 0;
+	e->what = 0; e->say = 0; e->arg = (uint8_t) answer;
+	native[n](e);
+	return 1;
+}
+
+static void trades(int wfd, int tfd)
+{
+	CcWorld w;
+	CcState s, was;
+	PieceEnv e;
+	uint8_t own[PIECE_OWN];
+	int who, n, i, guests = 0, ways = 0, takers[CCI_KINDS];
+
+	CHECK(sizeof(CcTrade) == 16 && CCI_KINDS <= 16);
+	cc_world(wfd, &w);
+	memset(&e, 0, sizeof e); memset(takers, 0, sizeof takers);
+	e.s = &s; e.roll = cc_roll;
+	for (who = 0; who < 256; who++) {
+		if ((n = cc_trades(tfd, (unsigned) who, row)) == 0) continue;
+		guests++;
+		CHECK(n >= 2 && n <= CC_TRADES && row[0].take == CCI_NONE && row[0].say && row[0].no);
+		for (i = 1; i < n; i++) {
+			const CcTrade *t = &row[i];
+			ways++; takers[t->take]++;
+			cc_new(&s, &w, 5);
+			memset(own, 7, sizeof own);	/* rubbish: the first visit clears it */
+			CHECK(!deal(&e, who, n, own, 1));	/* he has nothing */
+			CHECK(who == CC_MUSEUM ? e.what == PW_SCENE && e.arg == CCS_PIN : e.say == row[0].no);
+			s.list = CCL_HAS;
+			(void) CC_PUT(&s, t->take);
+			was = s;
+			CHECK(deal(&e, who, n, own, 2) && e.thing == i && s.packed == 1 && s.coins == was.coins);
+			CHECK(deal(&e, who, n, own, 1) && e.say == t->say);
+			CHECK(s.pack[t->take] == 0 && s.packed == (t->give != CCI_NONE));
+			if (t->give != CCI_NONE) CHECK(s.pack[t->give] == 1);
+			CHECK(s.list == (t->sign == 0xFF ? CCL_HAS : (CCL_HAS | 1 << t->sign)));
+			CHECK(s.formal == !!(t->flags & CCX_FORMAL));
+			if (t->sort == CCW_COINS) CHECK(s.coins == t->many);
+			if (t->sort == CCW_DOLLARS) CHECK(s.dollars == t->many);
+			if (t->sort == CCW_ABSURD) CHECK(s.absurd == t->many);
+			if (t->sort == CCW_SKILL) CHECK(e.what & PW_GIFT && e.arg == 0);
+			if (t->sort == CCW_PIEROG) CHECK(s.pierog == 1);
+			if (t->flags & CCX_CLOTHES) CHECK(e.what & PW_GIFT && e.arg == CC_SKILLS + 1);
+			/* once is once; the rest goes on for ever */
+			if (!s.pack[t->take]) (void) CC_PUT(&s, t->take);
+			CHECK(deal(&e, who, n, own, 1) == !(t->flags & CCX_ONCE));
+			/* no place for a skill: he keeps the form */
+			if (t->flags & CCX_SLOT) {
+				cc_new(&s, &w, 5); memset(own, 0, sizeof own);
+				(void) CC_PUT(&s, t->take);
+				memset(s.worn, 1, CC_USED);
+				CHECK(deal(&e, who, n, own, 1) && e.say == SAY_CLERK_NAIL && s.pack[t->take] == 1);
+			}
+		}
+		/* with everything in the bag, a no brings the next question */
+		cc_new(&s, &w, 5); memset(own, 0, sizeof own);
+		for (i = 1; i < n; i++) (void) CC_PUT(&s, row[i].take);
+		for (i = 1; i < 2 * n; i++) CHECK(deal(&e, who, n, own, 2) && e.thing == (i - 1) % (n - 1) + 1);
+	}
+	printf("trades: %d guests, %d ways, the toothless key has %d\n", guests, ways, takers[CCI_KEY]);
+	CHECK(guests == 9 && takers[CCI_FORM] >= 4 && takers[CCI_KEY] >= 4 && !cc_trades(tfd, CC_ROMEK, row));
+
+	/* the long way: bread, jar, form, key, megaphone, passport */
+	{
+		static const struct { uint8_t who, sign; } way[] = { { CC_CLERK, 2 }, { CC_GUIDE, 3 }, { CC_CHAIRMAN, 4 } };
+		uint8_t angel[PIECE_OWN];
+
+		cc_new(&s, &w, 5);
+		memset(angel, 0, sizeof angel);
+		e.own = angel; e.event = PE_ENTER; e.say = 0;
+		native[natives - 1](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
+		(void) CC_PUT(&s, CCI_BREAD); (void) CC_PUT(&s, CCI_BREAD);
+		memset(own, 0, sizeof own);
+		CHECK(deal(&e, CC_FURMAN, cc_trades(tfd, CC_FURMAN, row), own, 1) && s.pack[CCI_JAR] == 1);
+		CHECK(!cc_dust(&s, CCI_JAR) && !cc_dust(&s, CCI_WINCH) && !cc_dust(&s, CCI_WINE));
+		CHECK(cc_dust(&s, CCI_BREAD) && s.pack[CCI_FORM] == 1 && s.packed == 1);
+		for (i = 0; i < 3; i++) {
+			e.own = angel; e.event = PE_THING; e.say = 0;
+			native[natives - 1](&e); CHECK(e.say == SAY_ANGEL_WAITS);
+			memset(own, 0, sizeof own);
+			CHECK(deal(&e, way[i].who, cc_trades(tfd, way[i].who, row), own, 1));
+			CHECK(CCL_SIGNS(s.list) == way[i].sign);
+			if (i == 1) break;	/* three will do */
+		}
+		e.own = angel; e.event = PE_THING; e.say = 0;
+		native[natives - 1](&e); CHECK(e.say == SAY_ANGEL_STAMP && s.list & CCL_STAMP);
+		e.say = 0; native[natives - 1](&e); CHECK(e.say == SAY_ANGEL_AFTER);
+		memset(own, 0, sizeof own);
+		CHECK(deal(&e, CC_CHAIRMAN, cc_trades(tfd, CC_CHAIRMAN, row), own, 1) && s.pack[CCI_PASSPORT] == 1);
+	}
+	/* the passport and the apple: once in a while, five at most */
+	CHECK(cc_gaze(&s) && !cc_gaze(&s) && s.absurd == 1);
+	for (i = 0; i < 10; i++) { s.steps += CC_STAY; cc_gaze(&s); }
+	CHECK(s.absurd == CC_SCALE);
+	/* the zeal: down from every roof to a street, and a skill goes two steps later */
+	CHECK(!cc_jump(&s, wfd, &w, &pl[0]) && cc_zeal(&s) && !cc_zeal(&s) && s.packed == 0);
+	for (who = n = 0; who < w.places; who++) {
+		if (pl[who].kind != CC_ROOF) { if (who % 97 == 0) CHECK(!cc_jump(&s, wfd, &w, &pl[who])); continue; }
+		s.place = (uint16_t) who; s.mp = 12; s.hp = 1; s.formal = 0;
+		CHECK(cc_jump(&s, wfd, &w, &pl[who]) && pl[s.place].kind == CC_STREET && s.mp == 10 && s.hp == 1);
+		n++;
+	}
+	CHECK(n > 100);
+	s.mp = 1; CHECK(!cc_jump(&s, wfd, &w, &pl[who - 1]));
+	cc_new(&s, &w, 5); s.straw = CCZ_HAS | 2; cc_give(&s, 1); cc_give(&s, 4);
+	for (i = 0; i < 4; i++) {
+		int d = 0, k, worn = 0;
+		while (!cc_go(&s, &pl[s.place], d)) d++;
+		for (k = 0; k < CC_USED; k++) worn += s.worn[k] != 0;
+		CHECK(worn == (i < 1 ? 2 : 1) && !(s.straw & CCZ_OUT) == (i < 1));
+	}
+	CHECK(cc_owns(&s, 1) && cc_owns(&s, 4) && s.straw & CCZ_HAS);
+	/* Formality: Joy is out of order from 3 on, and falls are softer */
+	s.joy = CC_JOY; s.formal = 2; CHECK(CC_COST(&s, 3) == 2 && CC_FALL(&s, 3) == 1);
+	s.formal = 3; CHECK(CC_COST(&s, 3) == 3 && CC_FALL(&s, 2) == 0);
+	/* the golden pierog: twice the life, once */
+	cc_new(&s, &w, 5); CHECK(!cc_pierog(&s)); s.pierog = 1; s.hp = 3;
+	CHECK(cc_pierog(&s) && s.hp == 40 && s.hpmax == 40 && !cc_pierog(&s) && s.hpmax == 40);
+}
+
+static void pinball(void)
+{
+	Pin1 p;
+	uint32_t sum[3] = { 0, 0, 0 };
+	int bot, g, t, b, got;
+
+	for (bot = 0; bot < 3; bot++)
+		for (g = 1; g <= 100; g++) {
+			pin_new(&p, (uint32_t) g * 7919);
+			for (t = got = 0; t < 60000 && !(got & PIN_OVER); t++) {
+				b = bot == 1 ? t / 9 % 2 * 3 : 0;
+				if (bot == 2 && p.vy > 0 && p.y > 89 * PIN_ONE && p.y < 101 * PIN_ONE)
+					b = p.x < 48 * PIN_ONE ? PIN_LEFT : PIN_RIGHT;
+				if (t % 50 == 0) pin_nudge(&p);
+				got = pin_tick(&p, b);
+				if (p.x < 0 || p.x > PIN_W * PIN_ONE || p.y < 0) { CHECK(0); break; }
+			}
+			CHECK(got & PIN_OVER && p.balls == 0 && pin_tick(&p, 3) == PIN_OVER);	/* it ends */
+			CHECK(pin_pay(&p) >= 0 && pin_pay(&p) <= PIN_COINS);
+			sum[bot] += p.score / 100;
+		}
+	printf("pinball: idle %u, waving %u, looking %u points\n", (unsigned) sum[0], (unsigned) sum[1], (unsigned) sum[2]);
+	CHECK(sum[0] < sum[1] && sum[1] < sum[2] && sum[1] < PIN_COIN);	/* skill pays, waving does not */
+}
+
 int main(int argc, char **argv)
 {
-	int w, b, r, g, p;
+	int w, b, r, g, p, t;
 
-	if (argc != 6) return 2;
+	if (argc != 7) return 2;
 	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
-	p = open(argv[5], O_RDONLY);
-	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
+	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
+	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
 	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	trades(w, t); pinball();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

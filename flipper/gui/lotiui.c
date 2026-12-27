@@ -1,12 +1,16 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * eight scenes (loti.h) and the one the launcher starts: it reads the state
+ * eleven programs (loti.h) and the one the launcher starts: it reads the state
  * and, when another scene was left open, becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
  * Back saves and ends.
  */
+#include <sys/types.h>
+#include <fcntl.h>
+#include <stdio.h>
 #include <string.h>
+#include <unistd.h>
 #include "loti.h"
 #include "says.h"
 #include "view.h"
@@ -16,6 +20,8 @@ static Piece piece;
 static View view;
 static char name[CC_NAME], text[LOTI_TEXT], who[20];
 static int hx, hy, left, step;
+static CcTrade trade[CC_TRADES];	/* of the one who lives here */
+static int trades;
 
 /* Become another scene; Loti stands here when it is over. */
 static void scene(int n)
@@ -64,6 +70,11 @@ static void meet(int n)
 		loti_popup(who, "It waves at you.");
 		scene(CCS_TALK);
 	}
+	/* what makes no sense is hard to fight */
+	if (L.s.absurd && cc_roll(&L.s, 10) <= L.s.absurd) {
+		say(SAY_ABSURD_PASS, n);
+		return;
+	}
 	/* a person in the way, and the mole's trumpet */
 	if (CC_PERSON(b.flags) && CC_CAN_TOOT(&L.s)) {
 		draw(n);
@@ -103,6 +114,12 @@ static void look(void)
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
 	cc_name(L.world, &L.w, L.p.name, name);
+	trades = 0;
+	if (L.p.poi >= CC_FURMAN && L.p.poi <= CC_UNIQUE) {
+		int fd = open(loti_data("trades"), O_RDONLY);	/* few places need it */
+
+		if (fd >= 0) { trades = cc_trades(fd, L.p.poi, trade); close(fd); }
+	}
 }
 
 /* His life is over: he wakes up at home. */
@@ -136,9 +153,13 @@ static void given(const PieceEnv *e)
 /* The pieces of this place hear of e, and Loti answers when one asks. */
 static void happen(PieceEnv *e)
 {
+	e->trade = trade;
+	e->trades = (uint8_t) trades;
 	piece_place(&L.f, &piece, e, L.s.place);
 	if (!(e->what & PW_ASK)) return;
-	loti_say(e->say, text);
+	if (trades && trade[e->thing].take < CCI_KINDS)
+		sprintf(text, "Give this away: %s?|< yes|> no", loti_things[trade[e->thing].take]);
+	else loti_say(e->say, text);
 	e->arg = (uint8_t) loti_ask(text);
 	e->what = e->say = 0;
 	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
@@ -152,6 +173,22 @@ static void attack(int n)
 	L.s.being = (uint8_t) n;
 	L.s.foe_hp = b.hp;
 	scene(CCS_FIGHT);
+}
+
+/* The cracked megaphone up on a roof: a skill in use goes off for nothing. */
+static void echo(void)
+{
+	int i, n = 0, cost;
+
+	for (i = 0; i < CC_USED; i++) n += L.s.worn[i] != 0;
+	if (n == 0) return;
+	n = cc_roll(&L.s, n);
+	for (i = 0; i < CC_USED; i++) if (L.s.worn[i] && --n == 0) break;
+	if (!piece_head(L.f.reg, L.s.worn[i], &piece)) return;
+	cost = CC_COST(&L.s, piece.h.cost);
+	if (cost == 0 || cost > L.s.mp) return;		/* nothing to wake */
+	L.s.mp = (uint8_t) (L.s.mp - cost);
+	say(SAY_ECHO, -1);
 }
 
 /* Loti has come to a place, the way dir. */
@@ -172,6 +209,11 @@ static void arrive(int dir)
 			if (cc_venom(&L.s)) home(CCT_VENOM);
 			draw(-1);
 		}
+		if (L.s.straw & CCZ_OUT) {
+			L.s.straw &= (uint8_t) ~CCZ_OUT;
+			say(SAY_ZEAL_OUT, -1);
+		}
+		if (L.p.kind == CC_ROOF && dir == CC_V && L.s.pack[CCI_MEGAPHONE]) echo();
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
