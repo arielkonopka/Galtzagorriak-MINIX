@@ -14,6 +14,7 @@
 
 Loti L;
 static int state;
+static int fresh;			/* a new picture: no key was for it yet */
 
 static int data(const char *name)
 {
@@ -36,6 +37,16 @@ static int data(const char *name)
 static int own(const char *name)
 {
 	return open(name, O_RDWR | O_CREAT, 0644);	/* -1: it forgets */
+}
+
+/* Keys pressed before the new picture was there are not meant for it: those
+ * that wait are dropped, and one still down is no click when it goes up. */
+void loti_settle(void)
+{
+	fresh = 0;
+	L.in.rep = 0;
+	while (gui_input(&L.in, 0, 1)) ;
+	memset(L.in.t, 0, sizeof L.in.t);
 }
 
 int loti_start(int files)
@@ -66,6 +77,7 @@ int loti_start(int files)
 	old = cc_load(state, &L.s) && L.s.place < L.w.places;
 	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	loti_place();
+	fresh = 1;
 	return old;
 }
 
@@ -137,9 +149,18 @@ void loti_quit(void)
 
 int loti_key(int clicks, int rep)
 {
+	int k;
+
+	if (fresh) loti_settle();
 	L.in.rep = (unsigned char) rep;
 	L.in.rep_ms = 90;
-	return gui_input(&L.in, clicks, -1) & ~KEY_LONG;
+	/* 0: an alert came or went; it may have hidden the last frame, and it
+	 * took the release of a key that was held */
+	while ((k = gui_input(&L.in, clicks, -1) & ~KEY_LONG) == 0) {
+		L.in.down = L.in.spoilt = 0;
+		gui_flush();
+	}
+	return k;
 }
 
 void loti_say(int n, char *to)
@@ -181,6 +202,7 @@ static void box(const char *title, const char *text)
 	} else y++;
 	loti_lines(y, text);
 	gui_flush();
+	fresh = 1;
 }
 
 void loti_popup(const char *title, const char *text)

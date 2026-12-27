@@ -923,6 +923,86 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	close(f.pins); close(f.own);
 }
 
+/* A guest comes to a place whose card has these bytes: the lines he says. */
+static int says(const PieceFiles *f, PieceEnv *e, int place, int own0, int own1)
+{
+	uint8_t own[PIECE_OWN] = { 0, 0, 0, 0 };
+
+	own[0] = (uint8_t) own0; own[1] = (uint8_t) own1;
+	CHECK(pwrite(f->own, own, sizeof own, (long) place * PINS * PIECE_OWN) == sizeof own);
+	here(f, e, place, PE_ENTER, 0);
+	return e->say;
+}
+
+/* Three places had others in 1.0 and 1.1, and the pins file of a game goes on:
+ * what a cat or a radio left is not taken for the guest's, and what 1.2 and 1.3
+ * wrote there is not lost. */
+static void old_places(int wfd, int real, int pins)
+{
+	enum { LUCE = 1034, BARBARA = 1563, KNIGHT = 2017, OWN = PINS * PIECE_OWN };
+	CcWorld w;
+	CcState s;
+	PieceEnv e;
+	PieceFiles f;
+	uint8_t own[PIECE_OWN];
+	int met, beaten, k, i, n, m;
+
+	cc_world(wfd, &w);
+	CHECK(pl[LUCE].poi == 18 && pl[BARBARA].poi == 21 && pl[KNIGHT].poi == CC_CASTLE);
+	f.reg = real; f.pins = pins; f.own = temp();
+	memset(&e, 0, sizeof e);
+	e.s = &s; e.roll = cc_roll;
+#define LESSONS(wins0)	for (i = n = 0; i < 40; i++) { \
+		s.wins = (uint8_t) ((wins0) + i); e.arg = 0; wine(&s, 1); \
+		here(&f, &e, LUCE, PE_ENTER, 0); \
+		if (e.what & PW_GIFT) n++; \
+	}
+	/* only a cat was there: all three lessons, and the first one at once */
+	for (met = 0; met < 256; met++) for (beaten = 0; beaten <= (met > 0); beaten++) {
+		cc_new(&s, &w, 9); wine(&s, 1);
+		CHECK(says(&f, &e, LUCE, beaten, met) == SAY_LUCE && e.what & PW_GIFT);
+		LESSONS(0); CHECK(n == 2);
+	}
+	/* k lessons of 1.2 or 1.3 after m meetings with a cat; the levels tell */
+	for (k = 1; k <= 3; k++) for (m = 0; m + k <= 3; m++) {
+		cc_new(&s, &w, 9); s.wins = 23;
+		for (i = 0; i < k; i++) cc_give(&s, 10 + i);
+		wine(&s, 1);
+		CHECK(says(&f, &e, LUCE, 20, k + m) == SAY_LUCE_DRINKS);
+		CHECK(pread(f.own, own, sizeof own, (long) LUCE * OWN) == sizeof own);
+		CHECK(own[0] == 20 && own[1] == k && own[3] == 'L');
+		/* sorted out once: from here on only his own count is believed */
+		memset(s.bag, 0, sizeof s.bag);
+		LESSONS(23); CHECK(n == 3 - k);
+	}
+	/* one lesson before any win looks like one meeting: the level tells */
+	cc_new(&s, &w, 9); cc_give(&s, 10); wine(&s, 1);
+	CHECK(says(&f, &e, LUCE, 0, 1) == SAY_LUCE_DRINKS);
+	/* Bat Barbara: a radio counted, she has not asked yet */
+	for (i = 0; i <= SAY_RADIOS; i++) {
+		cc_new(&s, &w, 9);
+		CHECK(says(&f, &e, BARBARA, i, 0) == SAY_BARBARA);
+		here(&f, &e, BARBARA, PE_ENTER, 0); CHECK(e.say == 0);
+		s.known = CCK_BARBARA;		/* met, but she never could ask */
+		CHECK(says(&f, &e, BARBARA, i, 0) == (i == 1 ? 0 : SAY_BARBARA));
+	}
+	/* and one bottle on John's tab is all, whatever the radio had said */
+	for (i = 0; i <= SAY_RADIOS; i++) {
+		cc_new(&s, &w, 9); s.known = CCK_BARBARA | CCK_JOHN;
+		CHECK(says(&f, &e, BARBARA, i, 1) == 0 && s.packed == 0);
+		CHECK(says(&f, &e, BARBARA, i, 0) == SAY_BARBARA_KNOWS && s.packed == 1);
+		here(&f, &e, BARBARA, PE_ENTER, 0); CHECK(e.say == 0 && s.packed == 1);
+	}
+	/* the knight: only a cat counted meetings */
+	for (met = 0; met < 256; met++) for (beaten = 0; beaten < 2; beaten++) {
+		cc_new(&s, &w, 9);
+		CHECK(says(&f, &e, KNIGHT, beaten, met) == (beaten && !met ? 0 : SAY_KNIGHT));
+		here(&f, &e, KNIGHT, PE_ENTER, 0); CHECK(e.say == 0);
+	}
+	s.quest = CCQ_DIPLOMA;			/* they know each other */
+	CHECK(says(&f, &e, KNIGHT, 1, 5) == 0);
+}
+
 static void friends(int wfd, int bfd, int rfd)
 {
 	CcWorld w;
@@ -1204,7 +1284,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); world(w); views(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }
