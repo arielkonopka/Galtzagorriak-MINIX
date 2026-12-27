@@ -38,7 +38,7 @@ int loti_start(int files);
 void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */
 void loti_quit(void);			/* save and end */
-int loti_key(int clicks, int rep);	/* the next key; closes nothing */
+int loti_key(int clicks, int rep);	/* the next key, never 0 */
 
 #define LOTI_TEXT	96
 void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */

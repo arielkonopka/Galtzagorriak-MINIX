@@ -335,13 +335,15 @@ with sewers and roofs that no map shows.
 
 It is a package of its own, about 140 KB on the card:
 
-    pkg install /lib/pkg/loti_1.3.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.3.1.tar      # or send it with flipper/tools/flsend
 
 | Button | Does |
 |---|---|
 | Arrows | walk; over the edge of the screen Loti comes to the next place |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
+
+Questions and messages wait for a new press: the arrow Loti was walking with answers nothing.
 
 **Life and magic** stand on the bottom line. Every fifth step gives a little of both back, and
 friends give more. When life runs out nothing is lost: a rat pulls Loti home by the hood.
