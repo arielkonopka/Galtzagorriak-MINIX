@@ -17,6 +17,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   RAM it would not fit next to `rpcd`. This replaces the decision of 2026-12-02 for infrared only. Needs the
   new `minix-base.bin`; base 8.17. Not yet tried on a Flipper (#109). Manual: install.md, infrared.md.
 - (#587, the user's request) **Teklatua: a password generator page.** The **Password** page generates passwords with the STM32 hardware RNG (`/dev/random`, uniform rejection sampling): fixed or random length (4-24, default 12-24), the character classes Uppercase/Lowercase/Digits/Specials (88 characters total, the specials without `'` and `\"`), and optional look-alike exclusion (`0 O o 1 l I |`). The password is shown in groups of 4 with its entropy estimate, never saved; **Type it** types it on the computer through the same USB/BLE HID way as every other page. `usbremote` text +2040 B, data +20 B, bss +164 B. Manual: usb-gadgets.md.
+- (security review 2026-12-28) **Bluetooth programs take only root's `bleown`.** A file left as
+  `/tmp/bleown` by another user passed for the running owner of the Bluetooth stack, and every
+  Bluetooth program then failed; `bleown` and its clients now check whose FIFO it is, and the starter
+  of `bleown` can no longer stop it with a signal. A clock layout file with huge numbers no longer
+  keeps the lock screen busy for seconds. Report: `docs/security/2026-12-28-week.md` (K4 closed).
 - (the user's device test 2026-12-28) **The game on the phone starts.** The app in release 0.1.6 closed
   at once on every phone: it used a constant of the JDK that Android does not have. Both apps are now
   compiled against Android's own classes, so the build stops at such a fault. The game opens sideways

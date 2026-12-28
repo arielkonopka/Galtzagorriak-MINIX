@@ -35,6 +35,9 @@ Inputs, by how they reach the kernel:
 | NFC (ST25R3916) | `arm/flipdev.c` (`nfc_ioctl`), `board.c` (`hal_nfc_*`), `src/lib/libnfc` (ISO-DEP, Type 4, AID scan) | reviewed (2026-12-07); Classic and Ultralight readers, the card writer next; as a card (`NFCIOCLISTEN`, `hal_nfc_lrx/ltx`) 2026-12-21 |
 | USB host: HID and MTP interfaces | `usb.c`, `arm/hiddev.c`, `arm/mtpline.c`; `mtpd` (own fuzzer) | kernel side reviewed (2026-12-07) |
 | SD encryption (header and key slot from the card) | `arm/dcrypt.c`, `flipper/hal/flipper/aes.c` | reviewed (2026-12-07) |
+| SPI flash chips on the header | `arm/flipdev.c` (`spi_*`), `arm/spiop.c`, `board.c` (`hal_spi_xfer`) | reviewed (2026-12-28) |
+| Local users (apps with their own uid, `nobody`): names in `/tmp`, set-uid programs, what root does on another user's records | `bleown`, `src/lib/bleio`, `blezarata`, `blehid`, `login`, `su` | reviewed (2026-12-27, 2026-12-28); `blehid`'s names in `/tmp` open (B6) |
+| Files meant to be copied from elsewhere: clock layout, saved game from the phone | `src/lib/skin`, `src/lib/galtzcity/sync.c` | reviewed (2026-12-28) |
 | Wi-Fi module (ESP32-S2 on USART1) | Phase 22 | review when it lands |
 
 **What is not a weakness by itself.** Canary apps (spec section M) and
