@@ -65,10 +65,10 @@ final class Engine {
         }
     }
 
-    /** A finger on the picture, at the pixel x, y (engine/touch.h). */
-    void touch(int x, int y) {
+    /** What a finger did on the picture, at the pixel x, y (engine/touch.h). */
+    void touch(int what, int x, int y) {
         try {
-            keys.write(new byte[] {(byte) (0x80 | x), (byte) y});
+            keys.write(new byte[] {(byte) (0x80 | x), (byte) (what | y)});
             keys.flush();
         } catch (IOException gone) {
             // the reader tells the listener

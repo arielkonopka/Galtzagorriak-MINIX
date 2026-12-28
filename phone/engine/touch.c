@@ -9,6 +9,7 @@
 #include "view.h"
 
 #define STEP_MS		90		/* as a held arrow repeats (loti_rest) */
+#define ROW_MS		10		/* from row to row of a list */
 #define FRESH_MS	250		/* a finger that meant the picture before */
 #define PATIENCE	12		/* steps to wait for a road to be free */
 
@@ -17,6 +18,11 @@ static long since = -FRESH_MS;		/* when the picture came */
 static struct touch_street st;
 static int answer[2][2];		/* the row and column of '<' and of '>' */
 static int rows;
+
+static struct touch_list list;
+static int held, held_y, held_top;	/* a finger on the list, and where it came down */
+static int was;				/* 1: on the row that was lit; 2: it drags */
+static int want_row = -1, want_top = -1, want_ok;
 
 static unsigned char queue[4];		/* buttons that wait */
 static int queued;
@@ -34,10 +40,25 @@ static long clock_ms(void)
 	return (long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-void touch_drop(void)
+/* What fingers have asked for so far. */
+static void forget(void)
 {
 	queued = 0;
 	goal = NOWHERE;
+	want_row = want_top = -1;
+	want_ok = 0;
+}
+
+void touch_drop(void)
+{
+	forget();
+	held = 0;
+}
+
+/* One button more; what does not fit is left out. */
+static void press(int k)
+{
+	if (queued < (int) sizeof queue) queue[queued++] = (unsigned char) k;
 }
 
 void ph_touch(int how)
@@ -68,6 +89,14 @@ void ph_touch_answer(const char *t)
 	}
 	rows++;
 	ph_touch(TOUCH_ANSWER);
+}
+
+void ph_touch_list(const struct touch_list *l)
+{
+	int same = means == TOUCH_LIST && list.sel == l->sel;
+
+	list = *l;
+	if (!same) ph_touch(TOUCH_LIST);	/* else it was only drawn again */
 }
 
 /*---- the way through a street ----------------------------------------------*/
@@ -194,7 +223,7 @@ static void street(int x, int y)
 	} else if (t >= V_APPLE && (t < V_BOARD || t == V_WAITS)) {	/* somebody */
 		goal = TOUCH_CELL; goal_a = 1 + x / 16 + y / 16 * VIEW_W;
 	} else if (x >= 8 * *st.hx && x < 8 * *st.hx + 16 && y >= 8 * *st.hy && y < 8 * *st.hy + 16)
-		queue[queued++] = KEY_OK;
+		press(KEY_OK);
 	else if (*st.drives && x >= *st.vx && x < *st.vx + 16 && y >= *st.vy && y < *st.vy + 16)
 		goal = TOUCH_CAR;
 	else if (p->out[CC_V] != CC_NONE && y / 16 == 1 && x / 16 == VIEW_DOOR)
@@ -210,25 +239,103 @@ static void answers(int x, int y)
 
 	if (y < GUI_H - 2 - 7 * rows || row < answer[0][0]) return;
 	if (row >= rows) row = rows - 1;
-	queue[queued++] = row > answer[1][0] || (row == answer[1][0] && col >= answer[1][1] - 1) ?
-		KEY_RIGHT : KEY_LEFT;
+	press(row > answer[1][0] || (row == answer[1][0] && col >= answer[1][1] - 1) ?
+		KEY_RIGHT : KEY_LEFT);
 }
 
-void touch_at(int x, int y, long ms)
+/* The hint names buttons: which of them is at x? */
+static void hint(int x)
 {
-	if (ms - since < FRESH_MS) return;
-	touch_drop();
+	const char *t = list.hint;
+	int col = (x - 1) / 4, i, k = 0;
+
+	for (i = 0; t[i] && i <= col; i++)
+		if (i == 0 || t[i - 1] == ' ') {
+			if (!strncmp(t + i, "OK", 2)) k = KEY_OK;
+			else if (t[i] == '<') k = KEY_LEFT;
+			else if (!strncmp(t + i, "Back", 4)) k = KEY_BACK;
+			else if (t[i] == '*') k = 0;
+		}
+	if (k) press(k);
+}
+
+/* The row under y, of those that are shown, or -1. */
+static int row_at(int y)
+{
+	int n = list.all - list.top, r;
+
+	if (n > list.shown) n = list.shown;
+	if (y < list.y - 2 || y >= list.y + n * list.step + 2) return -1;
+	r = (y - list.y) / list.step;
+	return r < 0 ? 0 : r >= n ? n - 1 : r;
+}
+
+static void rows_at(int what, int x, int y)
+{
+	int row = row_at(y), most = list.all - list.shown;
+
+	if (what == FINGER_DOWN) {
+		if (list.hint && y >= 56) { hint(x); return; }
+		if (row < 0 || x > list.right) return;
+		held = 1; held_y = y; held_top = list.top;
+		was = list.top + row == *list.sel;
+		want_row = list.top + row;
+	} else if (held && what == FINGER_UP) {
+		held = 0;
+		if (row < 0 || !(list.at_once || was == 1)) return;
+		if (list.at_once) want_row = list.top + row;
+		want_ok = 1;
+	} else if (held && what == FINGER_GONE) {
+		forget();
+		held = 0;
+	} else if (held && list.at_once) {	/* it slides to another row */
+		want_row = row < 0 ? -1 : list.top + row;
+	} else if (held && (was == 2 || abs(y - held_y) >= list.step)) {
+		was = 2;			/* it drags the list along */
+		want_row = -1;
+		want_top = held_top + (held_y - y) / list.step;
+		if (want_top > most) want_top = most;
+		if (want_top < 0) want_top = 0;
+	}
+}
+
+/* The next button for the list: to the row that is wanted, or until the list
+ * begins with the row that is wanted there. */
+static int row_key(void)
+{
+	if (want_top > list.all - list.shown) want_top = -1;	/* it got shorter */
+	if (want_top >= 0 && want_top != list.top)
+		return want_top > list.top ? KEY_DOWN : KEY_UP;
+	want_top = -1;
+	if (want_row >= 0 && want_row < list.all && want_row != *list.sel)
+		return want_row > *list.sel ? KEY_DOWN : KEY_UP;
+	want_row = -1;
+	if (!want_ok) return 0;
+	want_ok = 0;
+	return KEY_OK;
+}
+
+void touch_at(int what, int x, int y, long ms)
+{
+	if (what == FINGER_DOWN) {
+		if (ms - since < FRESH_MS) return;
+		touch_drop();
+	} else if (means != TOUCH_LIST)
+		return;				/* the others need only where it came down */
 	switch (means) {
+	case TOUCH_LIST:
+		rows_at(what, x, y);
+		break;
 	case TOUCH_OK:
-		queue[queued++] = KEY_OK;
+		press(KEY_OK);
 		break;
 	case TOUCH_ANSWER:
 		answers(x, y);
 		break;
 	case TOUCH_TITLE:
 		if (y < 45) break;
-		queue[queued++] = x < 64 ? KEY_LEFT : KEY_RIGHT;
-		queue[queued++] = KEY_OK;
+		press(x < 64 ? KEY_LEFT : KEY_RIGHT);
+		press(KEY_OK);
 		break;
 	case TOUCH_STREET:
 		street(x, y);
@@ -238,7 +345,7 @@ void touch_at(int x, int y, long ms)
 
 int touch_due(long ms)
 {
-	if (!queued && goal == NOWHERE) return -1;
+	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && !want_ok) return -1;
 	return due > ms ? (int) (due - ms) : 0;
 }
 
@@ -250,11 +357,13 @@ int touch_key(long ms)
 	if (queued) {
 		k = queue[0];
 		memmove(queue, queue + 1, (size_t) --queued);
-	} else if (means == TOUCH_STREET && (k = walk()) < 0) {
+	} else if (means == TOUCH_LIST)
+		k = row_key();
+	else if (means == TOUCH_STREET && (k = walk()) < 0) {
 		k = 0;
 		if (--patience <= 0) goal = NOWHERE;
 	} else if (k == 0)
 		goal = NOWHERE;
-	due = ms + STEP_MS;
+	due = ms + (means == TOUCH_LIST ? ROW_MS : STEP_MS);
 	return k;
 }

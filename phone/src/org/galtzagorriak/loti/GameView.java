@@ -30,8 +30,8 @@ final class GameView extends View {
     interface Keys {
         void key(int code, boolean down);
 
-        /** A finger came down on the picture, at its pixel x, y. */
-        void touch(int x, int y);
+        /** What a finger did on the picture, at its pixel x, y. */
+        void touch(int what, int x, int y);
     }
 
     private static final class Button {
@@ -45,6 +45,11 @@ final class GameView extends View {
         }
     }
 
+    /** What a finger did, as engine/touch.h has it. */
+    private static final int DOWN_THERE = 0x00;
+    private static final int MOVED = 0x40;
+    private static final int LIFTED = 0x80;
+    private static final int GONE = 0xC0;
     private static final int RING_MS = 300;
 
     /** Sideways: the room for the buttons at each side, in arrow buttons. */
@@ -69,6 +74,9 @@ final class GameView extends View {
     private float ringX;
     private float ringY;
     private long ringEnd;
+    private int finger = -1;
+    private int pixelX;
+    private int pixelY;
 
     GameView(Context context, Keys keys) {
         super(context);
@@ -222,10 +230,7 @@ final class GameView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         int now = 0;
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
-            int i = event.getActionIndex();
-            finger(event.getX(i), event.getY(i));
-        }
+        fingers(event);
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
             for (int i = 0; i < event.getPointerCount(); i++) {
                 if (action == MotionEvent.ACTION_POINTER_UP && i == event.getActionIndex()) {
@@ -242,23 +247,65 @@ final class GameView extends View {
         return true;
     }
 
-    /** Of a finger on the picture the game hears where; a ring shows it. */
-    private void finger(float x, float y) {
-        Rect at = frame();
-        if (!at.contains((int) x, (int) y)) {
-            return;
-        }
-        for (Button b : buttons) {
-            if (b.at.contains(x, y)) {
+    /** The game hears what one finger does on the picture: the last that came down. */
+    private void fingers(MotionEvent event) {
+        int action = event.getActionMasked();
+        int i = event.getActionIndex();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            lift(GONE);
+        } else if (action == MotionEvent.ACTION_DOWN
+                || action == MotionEvent.ACTION_POINTER_DOWN) {
+            float x = event.getX(i);
+            float y = event.getY(i);
+            if (!frame().contains((int) x, (int) y) || onButton(x, y)) {
                 return;
             }
+            lift(GONE);
+            finger = event.getPointerId(i);
+            ringX = x;
+            ringY = y;
+            ringEnd = SystemClock.uptimeMillis() + RING_MS;
+            pixel(x, y);
+            keys.touch(DOWN_THERE, pixelX, pixelY);
+        } else if (finger >= 0) {
+            int at = event.findPointerIndex(finger);
+            if (at >= 0 && pixel(event.getX(at), event.getY(at))) {
+                keys.touch(MOVED, pixelX, pixelY);
+            }
+            if (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_POINTER_UP && i == at) {
+                lift(LIFTED);
+            }
         }
-        ringX = x;
-        ringY = y;
-        ringEnd = SystemClock.uptimeMillis() + RING_MS;
-        keys.touch(Math.min(Engine.W - 1, ((int) x - at.left) * Engine.W / at.width()),
-                Math.min(Engine.H - 1, ((int) y - at.top) * Engine.H / at.height()));
-        invalidate();
+    }
+
+    private void lift(int how) {
+        if (finger >= 0) {
+            finger = -1;
+            keys.touch(how, pixelX, pixelY);
+        }
+    }
+
+    private boolean onButton(float x, float y) {
+        for (Button b : buttons) {
+            if (b.at.contains(x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The picture's pixel there, or the nearest one; is it a new one? */
+    private boolean pixel(float x, float y) {
+        Rect at = frame();
+        int px = Math.floorDiv(((int) x - at.left) * Engine.W, at.width());
+        int py = Math.floorDiv(((int) y - at.top) * Engine.H, at.height());
+        px = Math.max(0, Math.min(Engine.W - 1, px));
+        py = Math.max(0, Math.min(Engine.H - 1, py));
+        boolean moved = px != pixelX || py != pixelY;
+        pixelX = px;
+        pixelY = py;
+        return moved;
     }
 
     /** Tell the game which buttons went down and up. */
@@ -274,6 +321,7 @@ final class GameView extends View {
 
     /** The fingers are gone with the window. */
     void release() {
+        lift(GONE);
         hold(0);
     }
 }

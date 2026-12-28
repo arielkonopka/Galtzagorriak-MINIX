@@ -161,68 +161,62 @@ static long clock_ms(void)
 	return (long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-/* A button for the finger is due in so many ms: -1 there is none. */
-static int finger(void)
-{
-	return up ? 0 : touch_due(clock_ms());
-}
+static unsigned char event[2];		/* the next one of a button */
+static int have;
 
-static int waiting(int fd, int ms)
+/* Wait ms, -1 for ever, until a button's event is there: a real button, or one
+ * for the finger (touch.h).  What the finger does is taken in on the way, so the
+ * game never wakes up for it. */
+static int button(int fd, int ms)
 {
 	struct pollfd p;
+	long end = clock_ms() + ms;
+	int due, left, got;
 
-	p.fd = fd; p.events = POLLIN; p.revents = 0;
-	return poll(&p, 1, ms) > 0;
+	while (!have) {
+		if (up) {
+			event[0] = up; event[1] = up = 0;
+			have = 1;
+			break;
+		}
+		left = ms < 0 ? -1 : (int) (end - clock_ms());
+		if (ms >= 0 && left < 0) left = 0;
+		due = touch_due(clock_ms());
+		p.fd = fd; p.events = POLLIN; p.revents = 0;
+		if (poll(&p, 1, due >= 0 && (left < 0 || due < left) ? due : left) > 0) {
+			if ((got = (int) read(fd, event, 2)) == 0) gone();
+			if (got != 2) continue;
+			if (event[0] & 0x80) {
+				touch_at(event[1] & 0xC0, event[0] & 0x7F, event[1] & 0x3F, clock_ms());
+				continue;
+			}
+			if (event[1]) touch_drop();
+			have = 1;
+		} else if (due >= 0 && touch_due(clock_ms()) == 0) {
+			if ((event[0] = up = (unsigned char) touch_key(clock_ms())) == 0) continue;
+			event[1] = have = 1;
+		} else if (left == 0)
+			return 0;
+	}
+	return 1;
 }
 
-/* An event: of a button, or one that stands for the finger, or an empty one
- * (0, 0), after which the game looks again. */
 int ph_read(int fd, void *to, unsigned n)
 {
-	unsigned char *ev = to;
-	int got, ms;
-
 	if (fd < 0 || (fd != keys && fd != keys_nb) || n < 2) return (int) read(fd, to, n);
-	for (;;) {
-		if (up) {
-			ev[0] = up; ev[1] = up = 0;
-			return 2;
-		}
-		ms = finger();
-		if (fd == keys_nb && ms != 0 && !waiting(fd, 0)) return -1;
-		if (ms >= 0 && !waiting(fd, ms)) {
-			ev[0] = up = (unsigned char) touch_key(clock_ms());
-			ev[1] = up != 0;
-			return 2;
-		}
-		if ((got = (int) read(fd, ev, 2)) == 0) gone();
-		if (got != 2) return got;
-		if (!(ev[0] & 0x80)) {
-			if (ev[1]) touch_drop();
-			return 2;
-		}
-		touch_at(ev[0] & 0x7F, ev[1], clock_ms());
-		if (finger() < 0 && waiting(fd, 0)) continue;	/* it meant nothing */
-		ev[0] = ev[1] = 0;
-		return 2;
-	}
+	if (!button(fd, fd == keys_nb ? 0 : -1)) return -1;
+	have = 0;
+	memcpy(to, event, 2);
+	return 2;
 }
 
-/* A pipe whose writer is gone says only POLLHUP: the game must read it too,
- * to see the end.  The buttons are ready too when one for the finger is due. */
 int ph_poll(struct pollfd *p, int n, int ms)
 {
-	int i, r, due = n > 0 && p[0].fd == keys ? finger() : -1;
-
-	if (due >= 0 && ms >= 0 && due > ms) due = -1;
-	r = poll(p, (nfds_t) n, due >= 0 ? due : ms);
-	if (r == 0 && due >= 0) {
-		p[0].revents = POLLIN;
-		return 1;
-	}
-	for (i = 0; i < n; i++)
-		if (p[i].revents & POLLHUP) p[i].revents |= POLLIN;
-	return r;
+	if (n != 1 || keys < 0 || p[0].fd != keys) return poll(p, (nfds_t) n, ms);
+	p[0].revents = 0;
+	if (!button(keys, ms)) return 0;
+	p[0].revents = POLLIN;
+	return 1;
 }
 
 int ph_write(int fd, const void *from, unsigned n)

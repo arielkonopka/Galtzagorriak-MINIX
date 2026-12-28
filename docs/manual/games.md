@@ -606,8 +606,12 @@ does a finger on the picture:
 | Loti | OK: his things, or down the stairs he stands on |
 | A message | OK |
 | An answer (`<` or `>`) | that answer |
+| A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |
+| A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
+| `OK`, `<` or `Back` in the bottom line | that button |
 
-A button or another touch stops the walk. Lists, fights and the pinball table still need the buttons. It
+A button or another touch stops the walk. Pouring beer, the two halls and the pinball table still need the
+buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the

@@ -37,9 +37,9 @@ public final class MainActivity extends Activity implements Engine.Listener {
             }
 
             @Override
-            public void touch(int x, int y) {
+            public void touch(int what, int x, int y) {
                 if (engine != null) {
-                    engine.touch(x, y);
+                    engine.touch(what, x, y);
                 }
             }
         });

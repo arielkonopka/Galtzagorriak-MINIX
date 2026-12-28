@@ -18,6 +18,7 @@ enum {
 	TOUCH_ANSWER,		/* a question's "< one" or "> other": Left or Right */
 	TOUCH_TITLE,		/* the lower part: its left or right half, chosen */
 	TOUCH_STREET,		/* walk there */
+	TOUCH_LIST,		/* choose a row */
 	TOUCH_BEFORE		/* for ph_touch: as before the last change */
 };
 void ph_touch(int means);
@@ -32,9 +33,24 @@ struct touch_street {
 };
 void ph_touch_street(const struct touch_street *s);
 
+/* A list, its rows from y down; the game says it again each time it draws.  The
+ * row under the finger is lit and the finger may slide to another one.  at_once:
+ * lifted, it chooses that row; else a row has to be touched again for that.
+ * Dragging scrolls a list that is longer than what it shows. */
+struct touch_list {
+	int y, step, shown, right;	/* right: a finger beyond it is not for the list */
+	const int *sel;			/* the row that is lit, of all */
+	int top, all, at_once;
+	const char *hint;		/* the line below it, "OK look   < leave one   Back" */
+};
+void ph_touch_list(const struct touch_list *l);
+
+/* What a finger did: the upper bits of the second byte from the app. */
+enum { FINGER_DOWN = 0x00, FINGER_MOVED = 0x40, FINGER_UP = 0x80, FINGER_GONE = 0xC0 };
+
 /* For phone.c: a finger at x, y, and the next button for it, 0 when there is none
  * now.  touch_due: in how many ms to ask for it, -1 never. */
-void touch_at(int x, int y, long ms);
+void touch_at(int what, int x, int y, long ms);
 int touch_key(long ms);
 int touch_due(long ms);
 void touch_drop(void);		/* a real button: that comes first */

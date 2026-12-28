@@ -20,8 +20,8 @@ FILES	= world beings rats tiles sprites ctiles csprites says cocoa pins registry
 DATA	= $(FILES:%=$(B)/data/%)
 
 test: $(B)/loti $(B)/touch data
-	$(B)/touch $(B)/data/world
-	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm
+	$(B)/touch $(B)/data/world $(B)/fight.state
+	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm $(B)/fight.state
 
 data: $(DATA)
 

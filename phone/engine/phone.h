@@ -6,8 +6,8 @@
  *
  * To the app, on stdout, a frame: 'L' 'F', life, its most, magic, its most,
  * then 128 x 64 colour codes (hue << 4 | light).  From the app, on stdin, the
- * events of /dev/buttons: (key, down) pairs, and (0x80 | x, y) for a finger on
- * the picture (touch.h).
+ * events of /dev/buttons: (key, down) pairs, and (0x80 | x, what | y) for a
+ * finger on the picture (touch.h).
  */
 #ifndef PHONE_H
 #define PHONE_H
@@ -58,6 +58,10 @@ int ph_exec(const char *name);
 #define LOTI_TOUCH(how)		ph_touch(how)
 #define LOTI_TOUCH_ANSWER(text)	ph_touch_answer(text)
 #define LOTI_TOUCH_ANSWERED(k)	do if (k) ph_touch(TOUCH_BEFORE); while (0)
+#define LOTI_TOUCH_LIST(...)	do { \
+		struct touch_list rows = { __VA_ARGS__ }; \
+		ph_touch_list(&rows); \
+	} while (0)
 #define LOTI_TOUCH_STREET(...)	do { \
 		struct touch_street at = { __VA_ARGS__ }; \
 		ph_touch_street(&at); \

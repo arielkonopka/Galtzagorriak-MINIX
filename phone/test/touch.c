@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * touch world - fingers on every street of the city: the buttons they become
- * have to take Loti there, by the shortest way, and never into a car.
+ * touch world [state] - fingers on every street of the city: the buttons they
+ * become have to take Loti there, by the shortest way, and never into a car; and
+ * fingers on lists.  state: a game in the middle of a fight is written there.
  */
 #include <fcntl.h>
 #include <stdio.h>
@@ -40,7 +41,7 @@ static int go(int *how, int *steps)
 
 	*how = -1; *steps = 0;
 	hx = fx; hy = fy;
-	touch_at(tx, ty, now);
+	touch_at(FINGER_DOWN, tx, ty, now);
 	while (touch_due(now) >= 0 && idle < 60) {
 		now += touch_due(now);
 		if ((k = touch_key(now)) == 0) { idle++; continue; }
@@ -92,19 +93,140 @@ static void answers(void)
 		ph_touch_answer(on[i].text);
 		now += 1000;
 		tx = on[i].x; ty = on[i].y;
-		touch_at(tx, ty, now);
+		touch_at(FINGER_DOWN, tx, ty, now);
 		k = touch_due(now) >= 0 ? touch_key(now + 100) : 0;
 		CHECK(k == on[i].k);
 	}
 	ph_touch(TOUCH_OK);
-	touch_at(1, 1, now = 0);		/* too early: it meant the one before */
+	touch_at(FINGER_DOWN, 1, 1, now = 0);		/* too early: it meant the one before */
 	CHECK(touch_due(now) < 0);
 	now = 1L << 41;
-	touch_at(1, 1, now); CHECK(touch_key(now) == KEY_OK);
+	touch_at(FINGER_DOWN, 1, 1, now); CHECK(touch_key(now) == KEY_OK);
 	ph_touch(TOUCH_TITLE);
-	touch_at(100, 52, now += 1000); CHECK(touch_key(now += 100) == KEY_RIGHT);
+	touch_at(FINGER_DOWN, 100, 52, now += 1000); CHECK(touch_key(now += 100) == KEY_RIGHT);
 	CHECK(touch_key(now) == 0); CHECK(touch_key(now += 100) == KEY_OK);
-	touch_at(100, 52, now); touch_drop(); CHECK(touch_due(now) < 0);
+	touch_at(FINGER_DOWN, 100, 52, now); touch_drop(); CHECK(touch_due(now) < 0);
+}
+
+/*---- lists ---------------------------------------------------------------*/
+static int sel, top, all, shown, chosen, pressed, other;
+static const char *below;
+
+static void say_list(int at_once)
+{
+	struct touch_list l = { 21, 7, shown, 100, &sel, top, all, at_once, below };
+
+	ph_touch_list(&l);
+}
+
+/* A list as the game has it: up and down go round, and it scrolls. */
+static void list_runs(int at_once, int most)
+{
+	int k;
+
+	while (most-- > 0 && touch_due(now) >= 0) {
+		now += touch_due(now);
+		k = touch_key(now);
+		if (k == KEY_UP) sel = (sel + all - 1) % all;
+		else if (k == KEY_DOWN) sel = (sel + 1) % all;
+		else if (k == KEY_OK) { chosen = sel; pressed++; }
+		else if (k) other = k;
+		if (sel < top) top = sel;
+		if (sel >= top + shown) top = sel - shown + 1;
+		say_list(at_once);
+	}
+}
+
+static void finger(int what, int y, int at_once, int most)
+{
+	touch_at(what, 20, y, now);
+	list_runs(at_once, most);
+}
+
+static void a_list(int n, int seen, int s, int t)
+{
+	ph_touch(TOUCH_NOTHING);
+	all = n; shown = seen; sel = s; top = t;
+	chosen = -1; pressed = other = 0;
+	below = "OK look   < leave one   Back";
+	now += 1L << 20;
+}
+
+#define ROW(r)	(21 + 7 * (r) + 3)
+static void lists(void)
+{
+	int n, s, r, q, t, quick, was, i, y;
+
+	for (n = 1; n <= 5; n++) for (s = 0; s < n; s++) for (r = 0; r < n; r++)
+		for (q = 0; q < n; q++) for (quick = 0; quick < 2; quick++) {
+			a_list(n, 5, s, 0); say_list(1);	/* one touch chooses */
+			finger(FINGER_DOWN, ROW(r), 1, quick ? 0 : 99);
+			CHECK(!pressed && (quick || sel == r));
+			finger(FINGER_MOVED, ROW(q), 1, quick ? 1 : 99);
+			finger(FINGER_UP, ROW(q), 1, 99);
+			CHECK(pressed == 1 && chosen == q && sel == q);
+			a_list(n, 5, s, 0); say_list(1);	/* it slides off */
+			finger(FINGER_DOWN, ROW(r), 1, 99);
+			finger(FINGER_MOVED, 5, 1, 99);
+			finger(FINGER_UP, 5, 1, 99);
+			CHECK(!pressed);
+			finger(FINGER_DOWN, ROW(r), 1, 99);	/* the system took it */
+			finger(FINGER_GONE, ROW(r), 1, 99);
+			CHECK(!pressed);
+		}
+	for (n = 1; n <= 12; n++) for (t = 0; t == 0 || t <= n - 5; t++) for (s = t; s < n && s < t + 5; s++) {
+		for (r = 0; r < 5 && t + r < n; r++) {	/* the second touch chooses */
+			a_list(n, 5, s, t); say_list(0);
+			finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+			CHECK(sel == t + r && top == t && pressed == (s == t + r));
+			pressed = 0;
+			finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+			CHECK(pressed == 1 && chosen == t + r);
+		}
+		for (r = -40; r <= 40; r += 5) {	/* dragged along, in small or big moves */
+			for (quick = 1; quick < 99; quick += 97) {
+				a_list(n, 5, s, t); say_list(0);
+				y = ROW(2) > 21 + 7 * n ? ROW(0) : ROW(2);
+				finger(FINGER_DOWN, y, 0, quick);
+				for (i = 0; i != r; i += r < 0 ? -1 : 1) finger(FINGER_MOVED, y + i, 0, quick);
+				finger(FINGER_MOVED, y + r, 0, quick);
+				finger(FINGER_UP, y + r, 0, 99);
+				was = t - r / 7;
+				if (was > n - 5) was = n - 5;
+				if (was < 0) was = 0;
+				CHECK(top == was);
+				CHECK(!pressed || (abs(r) < 7 && s == t + (y - 21) / 7));
+			}
+		}
+	}
+	for (i = 0; i < 28; i++) {			/* the line below the list */
+		a_list(8, 5, 2, 0); say_list(0);
+		touch_at(FINGER_DOWN, 1 + 4 * i + 2, 60, now); list_runs(0, 99);
+		CHECK(i < 10 ? pressed == 1 && !other : other == (i < 24 ? KEY_LEFT : KEY_BACK) && !pressed);
+	}
+	a_list(8, 5, 2, 0); say_list(0);
+	touch_at(FINGER_DOWN, 110, ROW(1), now); CHECK(touch_due(now) < 0);
+	finger(FINGER_UP, ROW(1), 0, 99); CHECK(!pressed);	/* came down elsewhere */
+	finger(FINGER_DOWN, ROW(2), 0, 99); touch_drop();	/* a button meanwhile */
+	finger(FINGER_UP, ROW(2), 0, 99); CHECK(!pressed);
+	a_list(12, 5, 0, 0); say_list(0);		/* it gets shorter while it scrolls */
+	finger(FINGER_DOWN, ROW(4), 0, 99); finger(FINGER_MOVED, ROW(0), 0, 2);
+	all = 6; if (sel >= all) sel = all - 1;
+	say_list(0); list_runs(0, 200);
+	CHECK(touch_due(now) < 0);
+}
+
+/* A saved game in the middle of a fight, for play.py. */
+static void fight(const CcWorld *w, const char *name)
+{
+	CcState s;
+	int fd = open(name, O_RDWR | O_CREAT | O_TRUNC, 0644);
+
+	cc_new(&s, w, 9);
+	s.scene = CCS_FIGHT;
+	s.being = 1;
+	s.foe_hp = 5;
+	if (fd < 0 || !cc_save(fd, &s)) fails++;
 }
 
 int main(int argc, char **argv)
@@ -116,6 +238,8 @@ int main(int argc, char **argv)
 
 	if (argc < 2 || (fd = open(argv[1], O_RDONLY)) < 0 || !cc_world(fd, &w)) return 2;
 	answers();
+	lists();
+	if (argc > 2) fight(&w, argv[2]);
 	ph_touch_street(&at);
 	srand(1);
 	for (place = 0; place < w.places; place++) {
