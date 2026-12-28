@@ -7,6 +7,16 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's decision 2026-12-28) **Galtzagorriak 1.7: the first five characters of Praga.** King Ubu taxes the street, the flower seller has the one thing that makes him forget it, Baldy the pit pony carries Loti through the metro tunnel for stale bread, Bohdan Boneh drives out venom without an invoice, and Master Bartosh says five calm things. Franciszek is a tortoise, and refuses the lettuce from Plac Mirowski: it is unhealthy for tortoises. The ideas come from #792; code, texts and drawings are new. Older saved games go on. Not yet tried on a Flipper (#109).
+- (the user's device test 2026-12-28) **`atea` erases every page it changes.** The update from 0.1.6 to the
+  new flash layout stopped in the boot stage with *Flash write error*: `atea` did not erase a page that
+  reads as empty, but ST's DFU loader programs the empty pages of `minix-base.bin` too, and the chip
+  refuses to program those again. 0.1.6 has two such pages that the new layout uses. **Only DFU replaces
+  `atea`, so from 0.1.6 the next release needs the update file and one DFU write** (steps in install.md).
+  A Flipper that stopped there goes on after a DFU write of the same release's `minix-base.bin` and a
+  restart; `/home` is not touched. New test in `make ateatest`.
+- (the user's device test 2026-12-28) **The last step of an update tries twice.** At the first start of the new system
+  `gzupdate commit` found no memory while the apps started; without it the boot stage goes back to
+  the old system after three starts. `/etc/rc` tries again after 20 seconds; a card that is updated gets this from its second start on. Base 9.1.
 - (the user's request 2026-12-27) **Galtzagorriak 1.6: two more reactors for the last hipster,** so he can go home. One lies under his own feet and wants the golden apple or a point of Curiosity as a catalyst, or it pushes a skill out; the other is an engineering thesis of 1974 in a fuse cabinet at the electrical faculty, whose hum takes Joy over the roofs. The Main Building of the Politechnika can be entered; at a desk in its cellar a grey alien examines Loti on the power of CMOS chips. Older saved games go on.
 - (the user's request 2026-12-28) **Galtzagorriak 1.6: Praga, the right bank of the Vistula.** 799 more places from map data (2953 in all), the metro under the river to Szwedzka, and a second sheet of the map (Left/Right). The guards on the three bridges open the barrier for the mossy passport; the metro asks for none. All older places keep their numbers, so saved games go on. Not yet tried on a Flipper (#109).
 - (the user's decision 2026-12-28) **The system image may take 172 KB instead of 156 (ABI 7, base 9.0).** It had 152 B left. The shared libraries and the installed programs start 16 KB higher (libc `0x0802F000`, programs `0x08048000`); built-in programs may take 384 KB instead of 400 (348 used). **One full reload:** everything built for ABI 6 must be replaced, and programs added with `pkg flash` flashed again; `/home` stays. `atea` is unchanged.

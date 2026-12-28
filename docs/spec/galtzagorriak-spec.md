@@ -2924,7 +2924,9 @@ sector 1..   section table: up to 16 entries of 32 B
      user sees that it is working and must not pull the battery;
   5. write the `flash` section with this order: **erase the system's first page first, program
      it last** (as R21.3). Every other page: **compare first, erase and program only pages that
-     differ** (standing flash-write rule), then read back and compare;
+     differ** (standing flash-write rule), then read back and compare. A page that differs is erased
+     even if it reads as all ones: DFU programs the ones of its file, and the chip then refuses to
+     program that double word again;
   6. clear the pending state, reset. Expected time: ≈ 70 ms per changed page, ≈ 10 s for a
      full 0.5 MB, ≈ 1–3 s for a patch release.
   CPU2 is not started yet, so no flash semaphore dance with the radio core (A16) is needed;
