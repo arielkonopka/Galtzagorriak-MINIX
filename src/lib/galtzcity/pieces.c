@@ -16,7 +16,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, NOSTALGIA,
-	MRANGEL, WORKSHOP, SHOEMAKER, BLACKSMITH, BAKERY, TAILOR_W };
+	MRANGEL, WORKSHOP, SHOEMAKER, BLACKSMITH, BAKERY, TAILOR_W,
+	RANDOM_EVENT, LUCKY_FIND, UNLUCKY_EVENT };
 #endif
 
 #ifndef PIECE_FN
@@ -768,6 +769,37 @@ int PIECE_FN(PieceEnv *e)
 			e->say = SAY_TAILOR_WORK;
 		} else
 			e->say = SAY_TAILOR_NO;
+		return 0;
+	case RANDOM_EVENT:		/* random event when entering a place:
+					 * something surprising happens */
+		if (e->event != PE_ENTER) return 0;
+		n = e->roll(s, 100);
+		if (n <= 5) {		/* 5% chance: lucky find */
+			e->say = SAY_LUCKY_FIND;
+			s->coins += (uint8_t) (1 + e->roll(s, 3));
+		} else if (n <= 10) {	/* 5% chance: unlucky event */
+			e->say = SAY_UNLUCKY_EVENT;
+			s->hp = (uint8_t) (s->hp > 1 ? s->hp - 1 : 1);
+		} else if (n <= 15) {	/* 5% chance: find a pebble */
+			e->say = SAY_FOUND_PEBBLE;
+			s->pebbles++;
+		} else if (n <= 20) {	/* 5% chance: restore magic */
+			e->say = SAY_FOUND_MAGIC;
+			s->mp = s->mpmax;
+		}
+		/* else: nothing happens (80% chance) */
+		return 0;
+	case LUCKY_FIND:		/* a guaranteed lucky find piece */
+		if (e->event == PE_ENTER) {
+			e->say = SAY_LUCKY_FIND;
+			s->coins += (uint8_t) (1 + e->roll(s, 3));
+		}
+		return 0;
+	case UNLUCKY_EVENT:		/* a guaranteed unlucky event piece */
+		if (e->event == PE_ENTER) {
+			e->say = SAY_UNLUCKY_EVENT;
+			s->hp = (uint8_t) (s->hp > 1 ? s->hp - 1 : 1);
+		}
 		return 0;
 	}
 	return 0;

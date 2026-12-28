@@ -371,6 +371,10 @@ TAILOR_ASK "The tailor needs help.|Alter clothes for coins?| < yes |> no"
 TAILOR_WORK "You altered clothes.|Earned 2 gold coins."
 TAILOR_NO "The tailor waits.|Come back later."
 TOO_TIRED "Too little magic|to work now."
+LUCKY_FIND "Lucky! You found|some gold coins|in the street."
+UNLUCKY_EVENT "Oh no! You stepped|on something sharp.|Lost 1 life."
+FOUND_PEBBLE "You found a|shiny pebble!"
+FOUND_MAGIC "You feel refreshed.|Magic restored!"
 HOLD_JAR     Furmanek's dust. Shake it on a|thing, and that becomes a|form.
 DUST_WHICH   Which thing shall become a|form? Choose it, then OK.|Back: none.
 DUST_DONE    Puff! It is now a form for the|allocation of itself.
