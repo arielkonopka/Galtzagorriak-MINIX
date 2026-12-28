@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
+  `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
+  refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
+  in the public log. If GitHub does not let it open a pull request, it leaves the link in the issue.
 - (#587, found in QEMU) **Teklatua's Password page shows what happened.** The state line (*Password typed*,
   *Nothing typed: no such key*, a write error) was under the last action, where the window never scrolls;
   it is above **Generate** now. A changed setting forgets the password, and the old one goes off the
