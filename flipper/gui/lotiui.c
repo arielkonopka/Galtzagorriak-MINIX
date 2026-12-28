@@ -374,6 +374,7 @@ static void arrive(int dir)
 
 	for (;;) {
 		drives = 0;
+		LOTI_TOUCH_FRESH();
 		look();
 		view_enter(dir, &hx, &hy);
 		marks = cc_marks(L.graph, L.s.place);
@@ -541,6 +542,9 @@ int main(void)
 	look();
 	hx = L.s.hx; hy = L.s.hy;
 	if (!view_free(view, hx, hy)) view_enter(-1, &hx, &hy);
+#ifdef LOTI_TOUCH_STREET
+	LOTI_TOUCH_STREET(&L.p, view, &hx, &hy, &drives, &drive_x, &drive_y, run_over);
+#endif
 	draw(-1);
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);

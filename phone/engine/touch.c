@@ -1,0 +1,417 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * touch - see touch.h.
+ */
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+#include "touch.h"
+#include "gui.h"
+#include "view.h"
+
+#define STEP_MS		90		/* as a held arrow repeats (loti_rest) */
+#define ROW_MS		10		/* from row to row of a list */
+#define FRESH_MS	250		/* a finger that meant the picture before */
+#define CHOICE_MS	500		/* the same where a touch chooses: so long without one */
+#define PATIENCE	12		/* steps to wait for a road to be free */
+
+static int means, before;
+static long since = -FRESH_MS;		/* when the picture came */
+static struct touch_street st;
+static int answer[2][2];		/* the row and column of '<' and of '>' */
+static int rows;
+
+static struct touch_list list;
+static int held, held_y, held_top;	/* a finger on the list, and where it came down */
+static int was;				/* 1: on the row that was lit; 2: it drags */
+static int want_row = -1, want_top = -1, want_ok;
+
+static unsigned char queue[4];		/* buttons that wait */
+static int queued;
+static long due;
+
+/* Where Loti is going, and what he does there. */
+enum { NOWHERE, STAND, LEAVE, DOOR, TOUCH_CELL, TOUCH_CAR };
+static int goal, goal_a, goal_b, patience;
+
+static long clock_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+/* What fingers have asked for so far. */
+static void forget(void)
+{
+	queued = 0;
+	goal = NOWHERE;
+	want_row = want_top = -1;
+	want_ok = 0;
+}
+
+void touch_drop(void)
+{
+	forget();
+	held = 0;
+}
+
+/* One button more; what does not fit is left out. */
+static void press(int k)
+{
+	if (queued < (int) sizeof queue) queue[queued++] = (unsigned char) k;
+}
+
+void ph_touch(int how)
+{
+	if (how == TOUCH_BEFORE) how = before;
+	before = means;
+	means = how;
+	since = clock_ms();
+	touch_drop();
+}
+
+void ph_touch_fresh(void)
+{
+	since = clock_ms();
+	touch_drop();
+}
+
+void ph_touch_street(const struct touch_street *s)
+{
+	st = *s;
+	ph_touch(TOUCH_STREET);
+}
+
+void ph_touch_answer(const char *t)
+{
+	int col = 0;
+
+	memset(answer, 0, sizeof answer);
+	for (rows = 0; *t; t++, col++) {
+		if (*t == '|') { rows++; col = -1; continue; }
+		if (*t != '<' && *t != '>') continue;
+		answer[*t == '>'][0] = rows;
+		answer[*t == '>'][1] = col;
+	}
+	rows++;
+	ph_touch(TOUCH_ANSWER);
+}
+
+void ph_touch_list(const struct touch_list *l)
+{
+	int same = means == TOUCH_LIST && list.sel == l->sel;
+
+	if (same && list.all != l->all) since = clock_ms();	/* other things in its rows */
+	list = *l;
+	if (!same) ph_touch(TOUCH_LIST);	/* else it was only drawn again */
+}
+
+/*---- the way through a street ----------------------------------------------*/
+#define COLS	(2 * VIEW_W - 1)
+#define ROWS	(2 * VIEW_H - 1)
+#define VIEWS	(*(View *) (uintptr_t) st.view)
+
+static const int button[4] = { KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT };	/* CC_N .. */
+
+static void beside(int dir, int *x, int *y)
+{
+	*x += (dir == CC_E) - (dir == CC_W);
+	*y += (dir == CC_S) - (dir == CC_N);
+}
+
+static int car_at(int x, int y)
+{
+	return *st.drives && st.hits(*st.vx, *st.vy, x, y);
+}
+
+/* Would the step run into somebody who waits, but not in this cell?  The game
+ * looks for him first. */
+static int in_between(int cell, int x, int y, int dir)
+{
+	int c;
+
+	for (c = 1; c <= VIEW_W * VIEW_H; c++)
+		if (c != cell && VIEWS[(c - 1) / VIEW_W][(c - 1) % VIEW_W] == V_WAITS &&
+		    view_touch(c, x, y, dir)) return 1;
+	return 0;
+}
+
+/* What the step the way dir from x, y does for the goal: 1 it ends there.
+ * blind: as if no car was there. */
+static int ends(int x, int y, int dir, int blind)
+{
+	int a = x, b = y, r = view_step(st.place, VIEWS, &a, &b, dir), car;
+
+	a = x; b = y;
+	beside(dir, &a, &b);
+	car = car_at(a, b);			/* the game looks for it first */
+	if (goal == TOUCH_CAR) return car;
+	car &= !blind;
+	if (goal == LEAVE) return !car && r == 2 && dir == goal_a;
+	return goal == TOUCH_CELL && !car && r == 0 && view_touch(goal_a, x, y, dir) &&
+	       !in_between(goal_a, x, y, dir);
+}
+
+/* The shortest ways from Loti to everywhere: how many steps, or -1; first: the
+ * way of the first step.  A car in the way is a wall unless blind. */
+static void ways(int blind, int dist[ROWS][COLS], int first[ROWS][COLS])
+{
+	int list[ROWS * COLS], n = 0, i, d, x, y, a, b;
+
+	memset(dist, -1, ROWS * sizeof dist[0]);
+	x = *st.hx; y = *st.hy;
+	dist[y][x] = 0; first[y][x] = -1;
+	list[n++] = y * COLS + x;
+	for (i = 0; i < n; i++)
+		for (d = 0; d < 4; d++) {
+			a = x = list[i] % COLS; b = y = list[i] / COLS;
+			if (view_step(st.place, VIEWS, &a, &b, d) != 1 || dist[b][a] >= 0 ||
+			    (!blind && car_at(a, b))) continue;
+			dist[b][a] = dist[y][x] + 1;
+			first[b][a] = i ? first[y][x] : d;
+			list[n++] = b * COLS + a;
+		}
+}
+
+/* The next button on the way: 0 he is there or cannot get there, -1 a car is in
+ * the way. */
+static int walk(void)
+{
+	int dist[ROWS][COLS], first[ROWS][COLS];
+	int blind, x, y, d, best, how;
+
+	for (blind = 0; blind < 2; blind++) {
+		ways(blind, dist, first);
+		best = how = -1;
+		for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
+			if (dist[y][x] < 0 || (best >= 0 && dist[y][x] >= best)) continue;
+			if (goal == STAND ? x == goal_a && y == goal_b :
+			    goal == DOOR && view_door(st.place, x, y)) {
+				best = dist[y][x];
+				how = best ? button[first[y][x]] : goal == DOOR ? KEY_OK : 0;
+			}
+			for (d = 0; d < 4; d++) if (ends(x, y, d, blind)) {
+				best = dist[y][x];
+				how = button[best ? first[y][x] : d];
+			}
+		}
+		if (best < 0) continue;
+		if (blind) return -1;
+		if (best == 0) goal = NOWHERE;		/* the last one */
+		return how;
+	}
+	return 0;
+}
+
+/* The place to stand that is nearest to the finger. */
+static void stand_near(int x, int y)
+{
+	int dist[ROWS][COLS], first[ROWS][COLS], a, b, dx, dy, best = -1;
+
+	ways(1, dist, first);
+	for (b = 0; b < ROWS; b++) for (a = 0; a < COLS; a++) {
+		if (dist[b][a] < 0) continue;
+		dx = 8 * a + 8 - x; dy = 8 * b + 12 - y;	/* his feet */
+		if (best >= 0 && dx * dx + dy * dy >= best) continue;
+		best = dx * dx + dy * dy;
+		goal = STAND; goal_a = a; goal_b = b;
+	}
+}
+
+/* Loti covers the triangle he stands at.  Then the rim of the picture is left for
+ * it: the outermost pixels, the street's name or the bottom line. */
+static int rim(int x, int y)
+{
+	const CcPlace *p = st.place;
+	int mx = abs(x - 64) <= 12, my = abs(y - 24) <= 12;
+	int across = *st.hx >= 6 && *st.hx <= 8, along = *st.hy >= 1 && *st.hy <= 3;
+
+	if (p->out[CC_W] != CC_NONE && along && *st.hx == 0 && my && x < 2) return CC_W;
+	if (p->out[CC_E] != CC_NONE && along && *st.hx == COLS - 1 && my && x >= GUI_W - 2) return CC_E;
+	if (p->out[CC_N] != CC_NONE && across && *st.hy == 0 && mx && y < 0) return CC_N;
+	if (p->out[CC_S] != CC_NONE && across && *st.hy == ROWS - 1 && mx && y >= 16 * VIEW_H) return CC_S;
+	return -1;
+}
+
+/* The edge that leads on where the finger is, or -1. */
+static int edge(int x, int y)
+{
+	const CcPlace *p = st.place;
+	int mx = abs(x - 64) <= 12, my = abs(y - 24) <= 12;
+
+	if (p->out[CC_W] != CC_NONE && my && x < 12) return CC_W;
+	if (p->out[CC_E] != CC_NONE && my && x >= GUI_W - 12) return CC_E;
+	if (p->out[CC_N] != CC_NONE && mx && y < 10) return CC_N;
+	if (p->out[CC_S] != CC_NONE && mx && y >= 16 * VIEW_H - 10) return CC_S;
+	return -1;
+}
+
+static void street(int x, int y)
+{
+	const CcPlace *p = st.place;
+	int t, d;
+
+	y -= 7;					/* the name of the street */
+	patience = PATIENCE;
+	if ((d = rim(x, y)) >= 0) {
+		goal = LEAVE; goal_a = d;
+		return;
+	}
+	if (y < 0 || y >= 16 * VIEW_H) return;
+	t = VIEWS[y / 16][x / 16];
+	if (t >= V_APPLE && (t < V_BOARD || t == V_WAITS)) {	/* somebody */
+		goal = TOUCH_CELL; goal_a = 1 + x / 16 + y / 16 * VIEW_W;
+	} else if (x >= 8 * *st.hx && x < 8 * *st.hx + 16 && y >= 8 * *st.hy && y < 8 * *st.hy + 16)
+		press(KEY_OK);
+	else if ((d = edge(x, y)) >= 0) {	/* before a car that drives out there */
+		goal = LEAVE; goal_a = d;
+	} else if (*st.drives && x >= *st.vx && x < *st.vx + 16 && y >= *st.vy && y < *st.vy + 16)
+		goal = TOUCH_CAR;
+	else if (p->out[CC_V] != CC_NONE && y / 16 == 1 && x / 16 == VIEW_DOOR)
+		goal = DOOR;
+	else
+		stand_near(x, y);
+}
+
+/*---- fingers and buttons ---------------------------------------------------*/
+static void answers(int x, int y)
+{
+	int row = (y - (GUI_H - 2 - 7 * rows)) / 7, col = x / 4 - 1;	/* loti.c, box() */
+
+	if (y < GUI_H - 2 - 7 * rows || row < answer[0][0] ||
+	    (row == answer[0][0] && col < answer[0][1] - 1)) return;	/* the question itself */
+	if (row >= rows) row = rows - 1;
+	press(row > answer[1][0] || (row == answer[1][0] && col >= answer[1][1] - 1) ?
+		KEY_RIGHT : KEY_LEFT);
+}
+
+/* The hint names buttons: which of them is at x? */
+static void hint(int x)
+{
+	const char *t = list.hint;
+	int col = (x - 1) / 4, i, k = 0;
+
+	if (col > (int) strlen(t)) return;
+	for (i = 0; t[i] && i <= col; i++)
+		if (i == 0 || t[i - 1] == ' ') {
+			if (!strncmp(t + i, "OK", 2)) k = KEY_OK;
+			else if (t[i] == '<') k = KEY_LEFT;
+			else if (!strncmp(t + i, "Back", 4)) k = KEY_BACK;
+			else if (t[i] == '*') k = 0;
+		}
+	if (k) press(k);
+}
+
+/* The row under y, of those that are shown, or -1. */
+static int row_at(int y)
+{
+	int n = list.all - list.top, r;
+
+	if (n > list.shown) n = list.shown;
+	if (y < list.y - 2 || y >= list.y + n * list.step + 2) return -1;
+	r = (y - list.y) / list.step;
+	return r < 0 ? 0 : r >= n ? n - 1 : r;
+}
+
+static void rows_at(int what, int x, int y)
+{
+	int row = x > list.right ? -1 : row_at(y), most = list.all - list.shown;
+
+	if (what == FINGER_DOWN) {
+		if (list.hint && y >= 56) { hint(x); return; }
+		if (row < 0) return;
+		held = 1; held_y = y; held_top = list.top;
+		was = list.top + row == *list.sel;
+		want_row = list.top + row;
+	} else if (held && what == FINGER_UP) {
+		held = 0;
+		if (row < 0 || !(list.at_once || was == 1)) return;
+		if (list.at_once) want_row = list.top + row;
+		want_ok = 1;
+	} else if (held && what == FINGER_GONE) {
+		forget();
+		held = 0;
+	} else if (held && list.at_once) {	/* it slides to another row */
+		want_row = row < 0 ? -1 : list.top + row;
+	} else if (held && (was == 2 || abs(y - held_y) >= list.step)) {
+		was = 2;			/* it drags the list along */
+		want_row = -1;
+		want_top = held_top + (held_y - y) / list.step;
+		if (want_top > most) want_top = most;
+		if (want_top < 0) want_top = 0;
+	}
+}
+
+/* The next button for the list: to the row that is wanted, or until the list
+ * begins with the row that is wanted there. */
+static int row_key(void)
+{
+	if (want_top > list.all - list.shown) want_top = -1;	/* it got shorter */
+	if (want_top >= 0 && want_top != list.top)
+		return want_top > list.top ? KEY_DOWN : KEY_UP;
+	want_top = -1;
+	if (want_row >= 0 && want_row < list.all && want_row != *list.sel)
+		return want_row > *list.sel ? KEY_DOWN : KEY_UP;
+	want_row = -1;
+	if (!want_ok) return 0;
+	want_ok = 0;
+	return KEY_OK;
+}
+
+void touch_at(int what, int x, int y, long ms)
+{
+	if (what == FINGER_DOWN) {
+		if (means == TOUCH_LIST || means == TOUCH_ANSWER) {
+			/* tapping a message away must not go on into a fight */
+			if (ms - since < CHOICE_MS) { since = ms; return; }
+		} else if (ms - since < FRESH_MS)
+			return;
+		touch_drop();
+	} else if (means != TOUCH_LIST)
+		return;				/* the others need only where it came down */
+	switch (means) {
+	case TOUCH_LIST:
+		rows_at(what, x, y);
+		break;
+	case TOUCH_OK:
+		press(KEY_OK);
+		break;
+	case TOUCH_ANSWER:
+		answers(x, y);
+		break;
+	case TOUCH_TITLE:
+		if (y < 45) break;
+		press(x < 64 ? KEY_LEFT : KEY_RIGHT);
+		press(KEY_OK);
+		break;
+	case TOUCH_STREET:
+		street(x, y);
+		break;
+	}
+}
+
+int touch_due(long ms)
+{
+	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && !want_ok) return -1;
+	return due > ms ? (int) (due - ms) : 0;
+}
+
+int touch_key(long ms)
+{
+	int k = 0;
+
+	if (touch_due(ms) != 0) return 0;
+	if (queued) {
+		k = queue[0];
+		memmove(queue, queue + 1, (size_t) --queued);
+	} else if (means == TOUCH_LIST)
+		k = row_key();
+	else if (means == TOUCH_STREET && (k = walk()) < 0) {
+		k = 0;
+		if (--patience <= 0) goal = NOWHERE;
+	} else if (k == 0)
+		goal = NOWHERE;
+	due = ms + (means == TOUCH_LIST ? ROW_MS : STEP_MS);
+	return k;
+}

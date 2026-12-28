@@ -226,6 +226,7 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 1];
+	const char *hint;
 	int sel = 0, top = 0, things = 0, count, at, i, k, n;
 
 	loti_start(LF_PIECES | LF_GRAPH);
@@ -290,12 +291,14 @@ int main(void)
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
 		at = sel > things ? row[sel - 1 - things] : -1;
-		gui_text(1, 58, dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
+		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == PIEROG ? "OK eat   Back" :
 			at == ZEAL || at == STAMP || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
-			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back", 0);
+			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
+		gui_text(1, 58, hint, 0);
 		gui_flush();
+		LOTI_TOUCH_LIST(21, 7, ROWS, GUI_W, &sel, top, count, 0, hint);
 		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
 		if (dusty && (k == KEY_BACK || k == KEY_OK)) {
 			n = dusty;

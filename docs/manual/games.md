@@ -594,7 +594,25 @@ that gives way is kept as `*.old` (or the one from the phone as `inbox.old`). Wh
 the file `.loti/lock`, so that the phone waits; a lock left by a crash goes when the game is next quit.
 
 The phone version (`phone/`, Android 13 or newer, arm64) is the same game with the street in colour.
-Touch the six buttons as on the Flipper; the two cylinders beside the screen show life and magic. It
+The two cylinders beside the picture show life and magic. The six buttons work as on the Flipper, and so
+does a finger on the picture:
+
+| Touch | Does |
+|---|---|
+| The ground | Loti walks there, step by step, around cars; the steps count as always |
+| A triangle at the edge | he walks there and on to the next place |
+| Somebody, or a car | he walks up to them and into them |
+| Stairs, a manhole, a pipe, a ladder | he walks there and takes them |
+| Loti | OK: his things, or down the stairs he stands on |
+| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the street's name at the top, the bottom line below |
+| A message | OK |
+| An answer (`<` or `>`) | that answer |
+| A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |
+| A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
+| `OK`, `<` or `Back` in the bottom line | that button |
+
+A button or another touch stops the walk. Pouring beer, the two halls and the pinball table still need the
+buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the

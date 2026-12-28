@@ -8,12 +8,14 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
 /**
  * The screen in the colours of an 8-bit Atari, a measuring cylinder for life
- * and one for magic, and the Flipper's six buttons to touch.
+ * and one for magic, and the Flipper's six buttons to touch.  A finger on the
+ * picture itself goes to the engine, which knows what is there.
  */
 final class GameView extends View {
     static final int UP = 0x01;
@@ -27,6 +29,9 @@ final class GameView extends View {
 
     interface Keys {
         void key(int code, boolean down);
+
+        /** What a finger did on the picture, at its pixel x, y. */
+        void touch(int what, int x, int y);
     }
 
     private static final class Button {
@@ -39,6 +44,13 @@ final class GameView extends View {
             this.label = label;
         }
     }
+
+    /** What a finger did, as engine/touch.h has it. */
+    private static final int DOWN_THERE = 0x00;
+    private static final int MOVED = 0x40;
+    private static final int LIFTED = 0x80;
+    private static final int GONE = 0xC0;
+    private static final int RING_MS = 300;
 
     /** Sideways: the room for the buttons at each side, in arrow buttons. */
     private static final float SIDE = 3.5f;
@@ -59,6 +71,13 @@ final class GameView extends View {
     private int mp;
     private int mpMost;
     private int held;
+    private float ringX;
+    private float ringY;
+    private long ringEnd;
+    private int finger = -1;
+    private int pictured;               // pointers that came down on it, a bit each
+    private int pixelX;
+    private int pixelY;
 
     GameView(Context context, Keys keys) {
         super(context);
@@ -162,6 +181,15 @@ final class GameView extends View {
             cylinder(canvas, at.left / 2f, at, wide, RED, hp, hpMost);
             cylinder(canvas, getWidth() - at.left / 2f, at, wide, BLUE, mp, mpMost);
         }
+        long left = ringEnd - SystemClock.uptimeMillis();
+        if (left > 0) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(unit() / 12);
+            paint.setColor(palette[0x0F]);
+            canvas.drawCircle(ringX, ringY, unit() / 2 * (1.2f - (float) left / RING_MS), paint);
+            paint.setStyle(Paint.Style.FILL);
+            postInvalidateOnAnimation();
+        }
         for (Button b : buttons) {
             paint.setColor(palette[(held & b.code) != 0 ? 0x08 : 0x04]);
             canvas.drawRoundRect(b.at, b.at.width() / 4, b.at.width() / 4, paint);
@@ -203,10 +231,14 @@ final class GameView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         int now = 0;
         int action = event.getActionMasked();
+        fingers(event);
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
             for (int i = 0; i < event.getPointerCount(); i++) {
                 if (action == MotionEvent.ACTION_POINTER_UP && i == event.getActionIndex()) {
                     continue;
+                }
+                if ((pictured >> event.getPointerId(i) & 1) != 0) {
+                    continue;           // it came down on the picture, and slid here
                 }
                 for (Button b : buttons) {
                     if (b.at.contains(event.getX(i), event.getY(i))) {
@@ -215,8 +247,86 @@ final class GameView extends View {
                 }
             }
         }
+        if (action == MotionEvent.ACTION_POINTER_UP) {
+            pictured &= ~(1 << event.getPointerId(event.getActionIndex()));
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            pictured = 0;
+        }
         hold(now);
         return true;
+    }
+
+    /** The game hears what one finger does on the picture: the last that came down. */
+    private void fingers(MotionEvent event) {
+        int action = event.getActionMasked();
+        int i = event.getActionIndex();
+        if (action == MotionEvent.ACTION_CANCEL) {
+            lift(GONE);
+        } else if (action == MotionEvent.ACTION_DOWN
+                || action == MotionEvent.ACTION_POINTER_DOWN) {
+            float x = event.getX(i);
+            float y = event.getY(i);
+            if (!near(x, y) || onButton(x, y)) {
+                return;
+            }
+            lift(GONE);
+            pictured |= 1 << event.getPointerId(i);
+            finger = event.getPointerId(i);
+            ringX = x;
+            ringY = y;
+            ringEnd = SystemClock.uptimeMillis() + RING_MS;
+            pixel(x, y);
+            keys.touch(DOWN_THERE, pixelX, pixelY);
+        } else if (finger >= 0) {
+            int at = event.findPointerIndex(finger);
+            if (at >= 0 && pixel(event.getX(at), event.getY(at))) {
+                keys.touch(MOVED, pixelX, pixelY);
+            }
+            if (action == MotionEvent.ACTION_UP
+                    || action == MotionEvent.ACTION_POINTER_UP && i == at) {
+                // The system took a palm's touch back, or it lifts off the picture.
+                boolean gone = (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0
+                        || !near(event.getX(at), event.getY(at));
+                lift(gone ? GONE : LIFTED);
+            }
+        }
+    }
+
+    /** On the picture, or so little beside it that its edge was meant. */
+    private boolean near(float x, float y) {
+        Rect at = frame();
+        int more = at.width() / 32;
+        at.inset(-more, -more);
+        return at.contains((int) x, (int) y);
+    }
+
+    private void lift(int how) {
+        if (finger >= 0) {
+            finger = -1;
+            keys.touch(how, pixelX, pixelY);
+        }
+    }
+
+    private boolean onButton(float x, float y) {
+        for (Button b : buttons) {
+            if (b.at.contains(x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The picture's pixel there, or the nearest one; is it a new one? */
+    private boolean pixel(float x, float y) {
+        Rect at = frame();
+        int px = Math.floorDiv(((int) x - at.left) * Engine.W, at.width());
+        int py = Math.floorDiv(((int) y - at.top) * Engine.H, at.height());
+        px = Math.max(0, Math.min(Engine.W - 1, px));
+        py = Math.max(0, Math.min(Engine.H - 1, py));
+        boolean moved = px != pixelX || py != pixelY;
+        pixelX = px;
+        pixelY = py;
+        return moved;
     }
 
     /** Tell the game which buttons went down and up. */
@@ -232,6 +342,8 @@ final class GameView extends View {
 
     /** The fingers are gone with the window. */
     void release() {
+        lift(GONE);
+        pictured = 0;
         hold(0);
     }
 }

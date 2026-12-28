@@ -111,6 +111,7 @@ static void play(void)
 
 	L.s.coins--;
 	L.s.seed += (uint32_t) now();
+	LOTI_TOUCH(TOUCH_NOTHING);
 	pin_new(&pin, (uint32_t) cc_roll(&L.s, 30000) * 65537);
 	L.in.rep = 0;
 	next = now();
@@ -165,6 +166,7 @@ int main(void)
 		}
 		gui_text(1, 58, "OK choose   Back", 0);
 		gui_flush();
+		LOTI_TOUCH_LIST(21, 9, ITEMS, GUI_W, &sel, 0, ITEMS, 1, "OK choose   Back");
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
 		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;

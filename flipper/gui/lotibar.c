@@ -83,6 +83,7 @@ static void shift(void)
 
 	say("Work", SAY_BAR_RULES);
 	L.s.seed += (uint32_t) now();
+	LOTI_TOUCH(TOUCH_NOTHING);
 	bar_new(&bar, (uint32_t) cc_roll(&L.s, 30000) * 65537);
 	draw(0);
 	L.in.rep = 0;
@@ -148,6 +149,7 @@ int main(void)
 		}
 		loti_status();
 		gui_flush();
+		LOTI_TOUCH_LIST(16, 8, ITEMS, GUI_W, &sel, 0, ITEMS, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
 		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;

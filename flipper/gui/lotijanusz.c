@@ -83,6 +83,7 @@ int main(void)
 	for (;;) {
 		draw(sel, 1);
 		if (new) { new = 0; say("Mirek Zacier", SAY_MIREK); continue; }
+		LOTI_TOUCH_LIST(20, 9, ITEMS, 86, &sel, 0, ITEMS, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
 		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;

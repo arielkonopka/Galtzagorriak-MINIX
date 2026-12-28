@@ -17,6 +17,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   walks into it. The streets that cross are drawn now, and a street that runs only from top to bottom
   (339 of 1508) no longer looks like a closed road from left to right. Rules, map and saved games stay
   the same, on the Flipper and on the phone. Package `loti` 1.5.2.
+- (the user's wish 2026-12-28) **The game on the phone: touch the picture.** Loti walks to the place that is
+  touched, through the triangle at an edge, up to somebody, or down the stairs; messages, answers, the
+  title, fights, menus and his things take a finger too. A touch becomes presses of the same buttons, so the rules and the number of
+  steps are those of the Flipper, whose programs do not change. The buttons stay; pouring beer, the halls
+  and the pinball table still need them. App 1.5.4. The street was tried on a phone (1.5.3).
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 

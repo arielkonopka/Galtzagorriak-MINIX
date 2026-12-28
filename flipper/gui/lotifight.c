@@ -80,6 +80,7 @@ static void skill(void)
 			gui_text(2, 10 + 8 * i, line, i == at);
 		}
 		gui_flush();
+		LOTI_TOUCH_LIST(9, 8, n, GUI_W, &at, 0, n, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) at = (at + n - 1) % n;
 		if (k == KEY_DOWN) at = (at + 1) % n;
@@ -152,6 +153,7 @@ int main(void)
 	turn();
 	for (;;) {
 		draw();
+		LOTI_TOUCH_LIST(8, 7, ROWS, 86, &sel, 0, ROWS, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_BACK) loti_quit();		/* goes on here next time */
 		if (k == KEY_UP) sel = (sel + ROWS - 1) % ROWS;
