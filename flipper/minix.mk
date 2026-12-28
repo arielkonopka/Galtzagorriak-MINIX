@@ -138,7 +138,7 @@ SHLIBC_STATIC := getgrent getpwent mtab crypt misc ext_comp \
 	   lrand getopt gmtime bread blk tmnames
 SHLIBC_GCC := __aeabi_uldivmod __aeabi_ldivmod	# R2d.4: once, here
 # libgcc's soft float (single and double: add, sub, mul, single div,
-# compares, conversions), which rfid, subghz, berry, infrared and others
+# compares, conversions), which rfid, subghz, infrared and others
 # each carried (3.5 KB); no data, so no RAM.  One name per libgcc member.
 SHLIBC_GCC += __aeabi_dadd __aeabi_fadd __aeabi_dmul __aeabi_fmul \
 	   __aeabi_dcmpeq __aeabi_fcmpeq __aeabi_f2iz __aeabi_f2uiz \
@@ -1159,7 +1159,8 @@ $(MB)/cmd/settings/gm.o: $(GM_DIR)/gm.c $(GM_DIR)/gm.h
 # linked into rfid (code in flash; the decoders' state is malloc'd only
 # while a read runs).  Third-party C11 code: built quietly (-w).
 LFRFID_DIR := $(MROOT)/src/lib/lfrfid
-LFRFID_C := $(shell cd $(LFRFID_DIR) && find . -name '*.c' | sort)
+# LC_ALL=C: the link order must not follow the language of the computer
+LFRFID_C := $(shell cd $(LFRFID_DIR) && find . -name '*.c' | LC_ALL=C sort)
 LFRFID_OBJ := $(patsubst ./%.c,$(MB)/lfrfid/%.o,$(LFRFID_C))
 LFRFID_HDR := $(shell find $(LFRFID_DIR) -name '*.h')
 LFRFID_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1175,7 +1176,7 @@ OBJS_rfid = $(MB)/cmd/port/rfid.o $(LFRFID_OBJ)
 # encoders and decoders (byte for byte) and irfile.c, linked into infrared.
 # Third-party C11 code: built quietly (-w); the shim comes in by -include.
 LIBIR_DIR := $(MROOT)/src/lib/infrared
-LIBIR_C := $(shell cd $(LIBIR_DIR) && find . -name '*.c' | sort)
+LIBIR_C := $(shell cd $(LIBIR_DIR) && find . -name '*.c' | LC_ALL=C sort)
 LIBIR_OBJ := $(patsubst ./%.c,$(MB)/libir/%.o,$(LIBIR_C))
 LIBIR_HDR := $(shell find $(LIBIR_DIR) -name '*.h')
 LIBIR_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1193,7 +1194,7 @@ $(MB)/cmd/gui/infrared.o: gui/infrared.c gui/gui.h gui/ui.h $(LIBIR_HDR)
 SUBGHZ_DIR := $(MROOT)/src/lib/subghz
 # subghz/reference/: the C files of the table protocols (sgtab), kept
 # for the host test sgdiff only
-SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' -not -path '*/reference/*' | sort)
+SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' -not -path '*/reference/*' | LC_ALL=C sort)
 SUBGHZ_OBJ := $(patsubst ./%.c,$(MB)/subghz/%.o,$(SUBGHZ_C))
 SUBGHZ_HDR := $(shell find $(SUBGHZ_DIR) -name '*.h')
 SUBGHZ_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1749,34 +1750,6 @@ OBJS_hbscan = $(MB)/cmd/win/hbscan/hbapp.o $(MB)/cmd/win/hbscan/hbgatt.o \
 CHMEM_hbscan := 4096	# K.8 (<= 4.5 KB open): the screen lines (26 x 30 B), the
 			# discovery tables (about 0.5 KB), the devices (8 x 23 B),
 			# the event buffer (100 B), a read (20 B).  Not measured yet
-# Berry (spec Phase 7c, R7c.1, R7c.4, R7c.5; issue #385): the interpreter
-# (src/lib/berry, upstream MIT, berry_conf.h) and its launcher gzberry.c,
-# one program `berry' in the installed region; its text runs in place, so
-# every running script shares it.  C99, the FPU (single float, R5.7).
-# The const tables (string table, built-in classes and modules, coc's
-# generate/) are pointer tables: in a PIC program they land in .data, so
-# per process in RAM; the shared library slot that keeps them in flash is
-# the next step (PORTING.md "Berry").  The bindings (R7c.3) are in gz/:
-# tsv, pipe (spec K.1) and the sensor stub.  Package berry.
-BERRY_DIR := $(MROOT)/src/lib/berry
-BERRY_SRC := $(wildcard $(BERRY_DIR)/src/*.c $(BERRY_DIR)/gz/*.c) \
-	$(BERRY_DIR)/default/be_port.c \
-	$(BERRY_DIR)/default/be_modtab.c $(BERRY_DIR)/gzberry.c $(BERRY_DIR)/gzmath.c
-BERRY_GEN := $(BERRY_DIR)/generate/be_const_strtab.h
-BERRY_FP ?= $(UFPFLAGS)	# BERRY_FP= : soft float (the #385 two-loop check)
-BERRY_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu99 $(BERRY_FP) \
-	-fno-data-sections -fno-merge-constants \
-	-include $(BERRY_DIR)/gzmath.h \
-	-I$(BERRY_DIR) -I$(BERRY_DIR)/src -I$(BERRY_DIR)/gz -I$(BERRY_DIR)/generate
-$(BERRY_GEN): $(BERRY_SRC) $(BERRY_DIR)/berry_conf.h
-	$(MAKE) -C $(BERRY_DIR) gen
-$(MB)/berry/%.o: $(BERRY_DIR)/%.c $(BERRY_GEN) $(BERRY_DIR)/berry_conf.h
-	@mkdir -p $(dir $@)
-	@$(CC) $(BERRY_CFLAGS) -MMD -MP -c $< -o $@
-OBJS_berry = $(patsubst $(BERRY_DIR)/%.c,$(MB)/berry/%.o,$(BERRY_SRC))
-BERRYPROGS := berry
-CHMEM_berry := 12288	# R7c.4: the 8 KB script heap (-m), the VM and
-			# its stack; PORTING.md "Berry" has the measured split
 $(MB)/cmd/furihello.o: $(FURI_DIR)/hello.c $(MB)/libfuri.a
 	@mkdir -p $(dir $@)
 	@$(CC) $(FURI_GUI_CFLAGS) -I$(FURI_DIR) -MMD -MP -c $< -o $@
@@ -1828,14 +1801,14 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Igui -MMD -MP -c $< -o $@
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
-# Galtzagorriak, the city game (src/lib/galtzcity): twelve scenes, each a small
+# Galtzagorriak, the city game (src/lib/galtzcity): thirteen scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
 # own package (loti_1.6.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz lotimap lotipin lotihall
+	lotijanusz lotimap lotipin lotivalutor lotihall
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1848,6 +1821,7 @@ CHMEM_lotiroom := 4096
 CHMEM_lotijanusz := 4096
 CHMEM_lotimap := 4096
 CHMEM_lotipin := 4096
+CHMEM_lotivalutor := 4096
 CHMEM_lotihall := 4096	# as lotiui
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h
 $(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt $(LOTI_DIR)/cocoa.txt tools/mkpieces.py
@@ -1912,7 +1886,7 @@ CHMEM_av := 2048
 CHMEM_pins := 2048
 CHMEM_memory := 2048
 CHMEM_flash := 4096	# SHA-256 work space, opendir() (1 KB) when naming one
-$(foreach p,$(filter-out $(FURIPROGS) $(GUIPROGS) $(BLEPROGS) $(STATICPROGS),$(sort $(UPROGS) $(APPS)) $(LIBPROGS) $(TESTS) $(TIMEDPROGS) $(STPROGS) $(NATPROGS) $(WINAPPS) $(BUPROGS) $(SGPROGS) $(BERRYPROGS)),$(eval $(call user_prog,$(p))))
+$(foreach p,$(filter-out $(FURIPROGS) $(GUIPROGS) $(BLEPROGS) $(STATICPROGS),$(sort $(UPROGS) $(APPS)) $(LIBPROGS) $(TESTS) $(TIMEDPROGS) $(STPROGS) $(NATPROGS) $(WINAPPS) $(BUPROGS) $(SGPROGS)),$(eval $(call user_prog,$(p))))
 $(foreach p,$(FURIPROGS),$(eval $(call furi_prog,$(p))))
 $(foreach p,$(GUIPROGS),$(eval $(call gui_prog,$(p))))
 $(foreach p,$(BLEPROGS),$(eval $(call ble_prog,$(p))))
@@ -1930,7 +1904,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/badusb_1.1.tar \
 	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
-	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar $(PKGDIR)/berry_1.0.tar \
+	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.6.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
@@ -2059,23 +2033,6 @@ $(PKGDIR)/utils_1.7.tar: $(MB)/bin/clock $(MB)/bin/dice $(MB)/bin/passport \
 	   /usr/bin/passport=$(MB)/bin/passport \
 	   /usr/share/pet/tasks=rootfs/usr/share/pet/tasks$(COMMA)644 \
 	   /usr/share/pet/bertso.hashes=rootfs/usr/share/pet/bertso.hashes$(COMMA)644
-# Berry (spec 7c, issue #385): the interpreter and the example scripts,
-# each as source (for editing) and as bytecode compiled here by the host
-# tool berryc (R7c.2: the device never needs the compiler for them).
-BERRYC	:= $(BERRY_DIR)/build/berryc
-BERRY_EX := hello primes records
-$(BERRYC): $(BERRY_SRC) $(BERRY_DIR)/berry_conf.h $(BERRY_DIR)/Makefile
-	$(MAKE) -C $(BERRY_DIR)
-$(MB)/berry/ex/%.bec: apps/berry/%.be $(BERRYC)
-	@mkdir -p $(dir $@)
-	$(BERRYC) -c $@ $<
-$(PKGDIR)/berry_1.0.tar: $(MB)/bin/berry $(BERRY_EX:%=$(MB)/berry/ex/%.bec) \
-		tools/mkpkg.py
-	python3 -I tools/mkpkg.py -n berry -v 1.0 -o $(PKGDIR) --flash \
-	   -D "Berry scripting (spec 7c): berry, examples" \
-	   /usr/bin/berry=$(MB)/bin/berry \
-	   $(foreach e,$(BERRY_EX),/usr/lib/berry/$(e).be=apps/berry/$(e).be \
-	     /usr/lib/berry/$(e).bec=$(MB)/berry/ex/$(e).bec)
 # The example window app (spec K.8): the program, its launcher line, and
 # its source with libgm in /usr/share/examples/gui; with them the example
 # desktop module of spec K.6 (battile.sh, a battery tile in three lines).
@@ -2113,7 +2070,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 8.14
+BASE_VER := 8.15
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
@@ -2153,9 +2110,8 @@ UPDATE_LOAD	:= $(SYS_BASE)
 UPDATE_FROM_MIN	?= 0.1.5
 UPDATE_FROM_OLD	?=
 FROM_CHECK	= --from-min $(UPDATE_FROM_MIN) $(if $(filter 1,$(UPDATE_FROM_OLD)),--from-old)
-# test and demo packages are not part of a release (at most 16 sections), nor
-# is berry, which was dropped (the user's decision, 2026-12-07)
-UPDATE_NOT	:= tests hello stest gmdemo berry
+# test and demo packages are not part of a release (at most 16 sections)
+UPDATE_NOT	:= tests hello stest gmdemo
 UPDATE_PKGS	:= $(foreach p,$(PKGS),$(if $(filter $(UPDATE_NOT),\
 		   $(firstword $(subst _, ,$(notdir $(p))))),,$(p)))
 UPDATE_KEYS	= $(wildcard keys/release.pub) \

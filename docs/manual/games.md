@@ -341,7 +341,7 @@ passport opens it.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 270 KB on the card:
+It is a package of its own, about 280 KB on the card:
 
     pkg install /lib/pkg/loti_1.6.tar      # or send it with flipper/tools/flsend
 
@@ -380,6 +380,11 @@ a park, and is so glad that a point of magic comes back. They are a row in his t
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+
+**Traffic.** Two cars, robots or taxis of three are on their way somewhere: they drive through the
+street and out of it, also up and down the streets that cross. They brake for Loti; he meets one only
+when he walks into it. The third one stands in the street. While Loti looks at his things, what
+drove there is gone.
 
 **Who comes, and who waits.** Only cats and people come up to Loti. Everybody else stays where he is: animals, machines,
 the friends below, and all who have something for him. Walk into one to talk, to take what he gives, or to start a
@@ -445,8 +450,8 @@ let Loti lean on them: walk into them for all his life back, once in 23 steps.
 take a picture of the bat family, for which he needs the **bat camera**. Bat John has it, but Loti can
 only ask for it once Bat-Matti has told him that there is such a thing. Walk into Bat John for the
 camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March. The **Cantore
-Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three Canadian dollars
-(**Right**); **Back** keeps it.
+Valutor** in Chmielna, an exchange, buys it: walk in and choose two pebbles or three Canadian dollars.
+He buys nothing else, but anybody may come in and ask for today's rates.
 
 **Sebastian** prowls along `Zelazna` in his tracksuit, 23 steps in one place, and asks whether Loti has a problem. Without a
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
@@ -606,7 +611,25 @@ that gives way is kept as `*.old` (or the one from the phone as `inbox.old`). Wh
 the file `.loti/lock`, so that the phone waits; a lock left by a crash goes when the game is next quit.
 
 The phone version (`phone/`, Android 13 or newer, arm64) is the same game with the street in colour.
-Touch the six buttons as on the Flipper; the two cylinders beside the screen show life and magic. It
+The two cylinders beside the picture show life and magic. The six buttons work as on the Flipper, and so
+does a finger on the picture:
+
+| Touch | Does |
+|---|---|
+| The ground | Loti walks there, step by step, around cars; the steps count as always |
+| A triangle at the edge | he walks there and on to the next place |
+| Somebody, or a car | he walks up to them and into them |
+| Stairs, a manhole, a pipe, a ladder | he walks there and takes them |
+| Loti | OK: his things, or down the stairs he stands on |
+| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the street's name at the top, the bottom line below |
+| A message | OK |
+| An answer (`<` or `>`) | that answer |
+| A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |
+| A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
+| `OK`, `<` or `Back` in the bottom line | that button |
+
+A button or another touch stops the walk. Pouring beer, the halls and the pinball table still need the
+buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the

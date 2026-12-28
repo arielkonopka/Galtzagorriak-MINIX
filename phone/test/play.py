@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""play.py program data-folder [shot.ppm] - play the phone's engine a little
+"""play.py program data-folder [shot.ppm [fight]] - play the phone's engine a little
 through its pipes: the title, a new game, a few steps, and the game is kept
 when the app goes away.  The saved game stays in a new folder under /tmp."""
 import colorsys
 import os
 import select
+import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 UP, DOWN, LEFT, RIGHT, OK, BACK = 1, 2, 4, 8, 16, 32
 SIZE = 6 + 128 * 64
@@ -39,6 +41,23 @@ class Game:
             if last is not None and len(got) == 0 and wait == 0:
                 break
         return last
+
+    def touch(self, x, y, wait=1.0, pause=0.3):
+        """A finger on the picture; not sooner than it can mean this one."""
+        time.sleep(pause)
+        self.p.stdin.write(bytes([0x80 | x, y, 0x80 | x, 0x80 | y]))
+        return self.frame(wait)
+
+    def slide(self, x, *way):
+        """A finger that comes down, goes over some rows and lifts."""
+        time.sleep(0.6)
+        for i, y in enumerate(way):
+            if isinstance(y, tuple):
+                x, y = y
+            self.p.stdin.write(bytes([0x80 | x, (0x40 if i else 0) | y]))
+            time.sleep(0.03)
+        self.p.stdin.write(bytes([0x80 | x, 0x80 | y]))
+        return self.frame(1.0)
 
     def tap(self, key):
         self.p.stdin.write(bytes([key, 1, key, 0]))
@@ -89,8 +108,61 @@ def main():
     check(not os.path.exists(os.path.join(home, "lock")), "lock left behind")
     g = Game(prog, data, home)                  # and it goes on
     check(g.frame() is not None, "no title the second time")
-    g.tap(BACK)
-    check(g.p.wait(timeout=10) == 0, "Back on the title")
+    # only with a finger: Continue, and out of the street at some edge
+    street = g.touch(30, 52)
+    check(street and len(set(street[6:])) > 12, "Continue by a finger")
+    name = street[6:6 + 128 * 7]
+    for x, y in ((3, 31), (124, 31), (64, 10), (64, 51)) * 3:
+        street = g.touch(x, y, 0.6) or street
+        if street[6:6 + 128 * 7] != name:
+            break
+    else:
+        check(False, "no walk by a finger")
+    g.p.stdin.close()
+    check(g.p.wait(timeout=10) == 0, "exit code after the walk")
+
+    home = tempfile.mkdtemp(prefix="lotiphone")     # a new game, only by fingers
+    g = Game(prog, data, home)
+    g.frame()
+    for _ in range(30):
+        f = g.touch(100, 60)
+        if f and len(set(f[6:])) > 12 and os.path.exists(os.path.join(home, "graph")):
+            break
+    else:
+        check(False, "no street by a finger")
+    g.p.stdin.close()
+    check(g.p.wait(timeout=10) == 0, "exit code after the fingers")
+
+    if len(sys.argv) > 4:                       # a fight, only by fingers
+        home = tempfile.mkdtemp(prefix="lotiphone")
+        shutil.copy(sys.argv[4], os.path.join(home, "state"))
+        g = Game(prog, data, home)
+        g.frame()
+        before = g.touch(30, 52)
+        for _ in range(4):                      # still tapping: that chooses nothing
+            busy = g.touch(40, 31, 0.2, 0.05)
+            check(busy is None, "tapping on into the fight chose something")
+
+        def said(f):                            # the two lines under the choices
+            return f[6 + 128 * 44:6 + 128 * 56]
+
+        def lit(f):                             # the row in white on black
+            return [i for i in range(5) if f[6 + 128 * (8 + 7 * i) + 84] == 0]
+        check(before and lit(before) == [0], "no fight by a finger")
+        side = g.slide(20, 11, (110, 11))       # off to the side, over the beast
+        check(side is None or said(side) == said(before), "sliding aside chose something")
+        off = g.slide(20, 11, 25, 60)           # over the rows and off the list
+        check(off and lit(off) == [2], "the row under the finger is not lit")
+        check(said(off) == said(before), "a finger that slid off chose something")
+        # from Flee up to Strike, with a thumb that rests on an arrow
+        g.p.stdin.write(bytes([LEFT, 1]))
+        hit = g.slide(20, 32, 25, 12)
+        g.p.stdin.write(bytes([LEFT, 0]))
+        check(hit and lit(hit) == [0], "Strike is not lit")
+        check(said(hit) != said(before), "Strike by a finger does nothing")
+        ppm(hit, sys.argv[3].replace(".ppm", "-fight.ppm"))
+        g.p.stdin.close()
+        check(g.p.wait(timeout=10) == 0, "exit code after the fight")
     print("play: all passed")
 
 

@@ -142,6 +142,23 @@ def ladder(x, y):
     return 0 if x in (4, 5, 10, 11) or y % 4 == 1 and 4 < x < 11 else 1
 
 
+# ---- a street from top to bottom: its two halves, and where it crosses one ----
+def tar(x, y):
+    return 1 if (x * 7 + y * 5) % 37 == 0 else 0
+
+
+def lane_w(x, y):
+    return 1 if x == 0 or x == 15 and 3 <= y <= 10 else tar(x, y)
+
+
+def lane_e(x, y):
+    return 1 if x == 15 or x == 0 and 3 <= y <= 10 else tar(x, y)
+
+
+def cross(x, y):
+    return tar(x, y)
+
+
 # ---- solid things ----
 def house(x, y):
     if y < 6:
@@ -623,6 +640,7 @@ def klobuk(x, y):           # with rain: an o is the paper inside it
 # view.h has the same order
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
+         lane_w, lane_e, cross,
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
          brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk,
          art(GIEWONT), art(SKARBNIK), art(TWARDOWSKI), art(LUCE), art(BOTTLE),

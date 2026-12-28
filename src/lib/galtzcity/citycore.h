@@ -107,6 +107,9 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_COMES	0x40		/* a cat or a person: comes up to Loti.  The
 					 * others wait until he walks into them */
 
+/* A car, a taxi, a robot: goes somewhere, two times of three. */
+#define CC_DRIVES(flags)	((flags) & (CCB_MACHINE | CCB_BLIND))
+
 /* The friends' numbers in the file. */
 enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 	CC_LUCE };			/* only by his piece: he has no weight */
@@ -134,7 +137,8 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_HALL, CCS_SCENES };	/* the
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
+	CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -408,6 +412,10 @@ int cc_comb(CcState *s);
 /* A coin for Mirek's way there; 0: no coin, 2: his first kebab, which gives
  * Loti two points of magic more for good; 1: one of the later ones. */
 int cc_kebab(CcState *s);
+
+/* The Cantore Valutor takes the valentine, for two pebbles or, cash, for three
+ * Canadian dollars; 0: Loti has none. */
+int cc_valentine(CcState *s, int cash);
 
 /* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
 int cc_cocoa(CcState *s);

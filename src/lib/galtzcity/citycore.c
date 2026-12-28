@@ -470,6 +470,15 @@ int cc_kebab(CcState *s)
 	return 2;
 }
 
+int cc_valentine(CcState *s, int cash)
+{
+	if (!(s->known & CCK_VALENTINE)) return 0;
+	s->known &= (uint8_t) ~CCK_VALENTINE;
+	if (cash) s->dollars = (uint8_t) (s->dollars < 252 ? s->dollars + 3 : 255);
+	else s->pebbles = (uint16_t) (s->pebbles < 0xFFFE ? s->pebbles + 2 : 0xFFFF);
+	return 1;
+}
+
 int cc_cocoa(CcState *s)
 {
 	if (s->coins == 0) return 0;

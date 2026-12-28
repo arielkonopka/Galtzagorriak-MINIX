@@ -2,9 +2,13 @@
 package org.galtzagorriak.loti;
 
 import android.app.Activity;
+import android.graphics.Color;
+import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.WindowInsets;
 import android.view.WindowManager;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -24,12 +28,33 @@ public final class MainActivity extends Activity implements Engine.Listener {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        view = new GameView(this, (code, down) -> {
-            if (engine != null) {
-                engine.key(code, down);
+        view = new GameView(this, new GameView.Keys() {
+            @Override
+            public void key(int code, boolean down) {
+                if (engine != null) {
+                    engine.key(code, down);
+                }
+            }
+
+            @Override
+            public void touch(int what, int x, int y) {
+                if (engine != null) {
+                    engine.touch(what, x, y);
+                }
             }
         });
-        setContentView(view);
+        // From Android 15 on the app draws under the system's bars as well:
+        // keep the picture and the buttons out of there.
+        FrameLayout room = new FrameLayout(this);
+        room.setBackgroundColor(Color.BLACK);
+        room.addView(view);
+        room.setOnApplyWindowInsetsListener((v, all) -> {
+            Insets bars = all.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout());
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsets.CONSUMED;
+        });
+        setContentView(room);
     }
 
     @Override

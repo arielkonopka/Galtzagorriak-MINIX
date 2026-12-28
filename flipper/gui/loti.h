@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
  *
- * The game is twelve small programs, one in memory at a time: a scene plays,
+ * The game is thirteen small programs, one in memory at a time: a scene plays,
  * writes the state to the card and becomes the next one (exec).  They talk
  * through files only.  /usr/bin/loti, which the launcher starts, is the title
  * screen (lotititle.c); the walk is /usr/bin/lotiwalk (lotiui.c).
@@ -50,6 +50,16 @@ int loti_rest(int clicks, int rep, int ms);
 int loti_wait(int ms);		/* a key as it goes down, or 0 after ms (at least 1) */
 void loti_settle(void);		/* drop the keys of the picture before (loti_key does it) */
 
+/* What a finger on this picture means: only the phone has a glass to touch
+ * (phone/engine/touch.h). */
+#ifndef LOTI_TOUCH
+#define LOTI_TOUCH(how)
+#define LOTI_TOUCH_FRESH()
+#define LOTI_TOUCH_ANSWER(text)
+#define LOTI_TOUCH_ANSWERED(k)
+#define LOTI_TOUCH_LIST(...)
+#endif
+
 #define LOTI_TEXT	96
 void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 /* Up to three lines, parted by '|', from y down; a title may stand above. */
@@ -70,4 +80,5 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
 #define SPRITE_KNIGHT	15		/* and a mannequin after him */
 #define SPRITE_MIREK	17
+#define SPRITE_VALUTOR	18
 #endif

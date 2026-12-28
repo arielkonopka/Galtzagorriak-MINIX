@@ -79,6 +79,7 @@ int main(void)
 	k = GUI_COLS - 7 - sprintf(line, "%u", (unsigned) L.s.steps);
 	if (k < CC_NAME) name[k] = 0;		/* as much as fits on the line */
 	sprintf(line, "%s, step %u", name, (unsigned) L.s.steps);
+	LOTI_TOUCH(TOUCH_TITLE);
 	for (;;) {
 		loti_paint(loti_data("title.pbm"));
 		gui_fill(0, 0, GUI_W - 1, 14, 1);

@@ -6,7 +6,8 @@
  *
  * To the app, on stdout, a frame: 'L' 'F', life, its most, magic, its most,
  * then 128 x 64 colour codes (hue << 4 | light).  From the app, on stdin, the
- * events of /dev/buttons: (key, down) pairs.
+ * events of /dev/buttons: (key, down) pairs, and (0x80 | x, what | y) for a
+ * finger on the picture (touch.h).
  */
 #ifndef PHONE_H
 #define PHONE_H
@@ -21,6 +22,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "touch.h"
 
 /* The colour layer over the 1-bit screen. */
 void ph_pixel(int x, int y);		/* drawn without a colour */
@@ -53,6 +55,18 @@ int ph_exec(const char *name);
 #define execl(name, ...)	ph_exec(name)
 #define GUI_PIXEL_HOOK(x, y)	ph_pixel(x, y)
 #define GUI_CLEAR_HOOK()	ph_clear()
+#define LOTI_TOUCH(how)		ph_touch(how)
+#define LOTI_TOUCH_FRESH()	ph_touch_fresh()
+#define LOTI_TOUCH_ANSWER(text)	ph_touch_answer(text)
+#define LOTI_TOUCH_ANSWERED(k)	do if (k) ph_touch(TOUCH_BEFORE); while (0)
+#define LOTI_TOUCH_LIST(...)	do { \
+		struct touch_list rows = { __VA_ARGS__ }; \
+		ph_touch_list(&rows); \
+	} while (0)
+#define LOTI_TOUCH_STREET(...)	do { \
+		struct touch_street at = { __VA_ARGS__ }; \
+		ph_touch_street(&at); \
+	} while (0)
 #define LOTI_TILE_HOOK(n, x, y)	ph_tile(n, x, y)
 #define LOTI_SPRITE_HOOK(n, x, y, k, flip)	ph_sprite(n, x, y, k, flip)
 #endif

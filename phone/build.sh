@@ -13,8 +13,11 @@ JAR="$SDK/platforms/android-35/android.jar"
 CLANG="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android33-clang"
 SYNC=../src/lib/galtzcity/sync.h
 GAME=$(sed -n 's/^#define CS_GAME[[:space:]]*0x\([0-9A-Fa-f]*\).*/\1/p' "$SYNC")
-VERSION_CODE=$(printf '%d' "0x$GAME")
-VERSION_NAME=$(printf '%d.%d' $((VERSION_CODE >> 8)) $((VERSION_CODE & 255)))
+GAME=$(printf '%d' "0x$GAME")
+# the app's own fixes of the same game: 1 more each time, 0 for a new game
+FIX=0
+VERSION_CODE=$((GAME * 100 + FIX))
+VERSION_NAME=$(printf '%d.%d.%d' $((GAME >> 8)) $((GAME & 255)) "$FIX")
 
 # a new folder each time, so nothing of an earlier build gets in
 mkdir -p build
@@ -23,7 +26,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/lib/arm64-v8a"
 
 make data B=build/engine
 make build/engine-arm64/loti B=build/engine-arm64 CC="$CLANG" \
-    CFLAGS="-O2 -Wall -std=c99 -fPIE" LDFLAGS="-pie"
+    CFLAGS="-O2 -Wall -std=c99 -fPIE" LDFLAGS="-pie -Wl,-z,max-page-size=16384"
 cp build/engine-arm64/loti "$OUT/lib/arm64-v8a/libloti.so"
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"
@@ -31,7 +34,10 @@ cp build/engine-arm64/loti "$OUT/lib/arm64-v8a/libloti.so"
     -A build/engine/data --java "$OUT/gen" --min-sdk-version 33 --target-sdk-version 35 \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME"
 
-javac -Xlint:all -Xlint:-options -Werror -source 17 -target 17 -encoding UTF-8 -cp "$JAR" \
+# Against Android's own classes only: with -cp the JDK's come first, and what a
+# phone does not have compiles and then ends the app.
+javac -Xlint:all -Xlint:-options -Werror -source 8 -target 8 -encoding UTF-8 \
+    -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" \
     -d "$OUT/classes" $(find src "$OUT/gen" -name '*.java')
 
 "$BT/d8" --release --min-api 33 --lib "$JAR" --output "$OUT/dex" \

@@ -9,10 +9,11 @@
 #include "loti.h"
 #include "piece.h"
 
-#define SCENES	11
+#define SCENES	12
 int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 	main_bag(void), main_tale(void), main_bar(void), main_room(void),
-	main_janusz(void), main_map(void), main_pin(void), main_hall(void);
+	main_janusz(void), main_map(void), main_pin(void),
+	main_valutor(void), main_hall(void);
 static const struct {
 	const char *name;
 	int (*run)(void);
@@ -22,7 +23,8 @@ static const struct {
 	{ "lotibag", main_bag }, { "lotitale", main_tale },
 	{ "lotibar", main_bar }, { "lotiroom", main_room },
 	{ "lotijanusz", main_janusz }, { "lotimap", main_map },
-	{ "lotipin", main_pin }, { "lotihall", main_hall },
+	{ "lotipin", main_pin }, { "lotivalutor", main_valutor },
+	{ "lotihall", main_hall },
 };
 
 /* The pieces are compiled in: the phone cannot run the card's Thumb code. */
@@ -151,30 +153,97 @@ static void gone(void)
 	exit(0);
 }
 
-int ph_read(int fd, void *to, unsigned n)
+/* What the game gets next, for a finger: buttons down and up again. */
+static unsigned char out[20][2];
+static int outs;
+static int down, taken;			/* real buttons: down, and let go for a finger */
+
+static long clock_ms(void)
 {
-	int got;
+	struct timespec t;
 
-	if (fd < 0 || (fd != keys && fd != keys_nb)) return (int) read(fd, to, n);
-	if (fd == keys_nb) {
-		struct pollfd p;
-
-		p.fd = fd; p.events = POLLIN; p.revents = 0;
-		if (poll(&p, 1, 0) <= 0) return -1;
-	}
-	if ((got = (int) read(fd, to, n)) == 0) gone();
-	return got;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return (long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
 }
 
-/* A pipe whose writer is gone says only POLLHUP: the game must read it too,
- * to see the end. */
+static void give(int k, int is_down)
+{
+	out[outs][0] = (unsigned char) k; out[outs++][1] = (unsigned char) is_down;
+}
+
+/* A finger presses k.  A click counts only when no other button is down (gui.c),
+ * so a real one that is held comes up first: together with another one, which
+ * makes both of them no clicks. */
+static void press(int k)
+{
+	int i, other = down & KEY_OK ? KEY_BACK : KEY_OK;
+
+	if (down && !(down & other)) { give(other, 1); give(other, 0); }
+	for (i = 0; i < 6; i++) if (down >> i & 1) give(1 << i, 0);
+	taken |= down;
+	down = 0;
+	give(k, 1); give(k, 0);
+}
+
+static unsigned char event[2];		/* the next one of a button */
+static int have;
+
+/* Wait ms, -1 for ever, until a button's event is there: a real button, or one
+ * for the finger (touch.h).  What the finger does is taken in on the way, so the
+ * game never wakes up for it. */
+static int button(int fd, int ms)
+{
+	struct pollfd p;
+	long end = clock_ms() + ms;
+	int due, left, got, k;
+
+	while (!have) {
+		if (outs) {
+			memcpy(event, out[0], 2);
+			memmove(out, out + 1, (size_t) --outs * sizeof out[0]);
+			have = 1;
+			break;
+		}
+		left = ms < 0 ? -1 : (int) (end - clock_ms());
+		if (ms >= 0 && left < 0) left = 0;
+		due = touch_due(clock_ms());
+		p.fd = fd; p.events = POLLIN; p.revents = 0;
+		if (poll(&p, 1, due >= 0 && (left < 0 || due < left) ? due : left) > 0) {
+			if ((got = (int) read(fd, event, 2)) == 0) gone();
+			if (got != 2) continue;
+			if (event[0] & 0x80) {
+				touch_at(event[1] & 0xC0, event[0] & 0x7F, event[1] & 0x3F, clock_ms());
+				continue;
+			}
+			k = event[0];
+			if (event[1]) { touch_drop(); down |= k; taken &= ~k; }
+			else if (taken & k) { taken &= ~k; continue; }	/* it is up */
+			else down &= ~k;
+			have = 1;
+		} else if (due >= 0 && touch_due(clock_ms()) == 0) {
+			if ((k = touch_key(clock_ms())) != 0) press(k);
+		} else if (left == 0)
+			return 0;
+	}
+	return 1;
+}
+
+int ph_read(int fd, void *to, unsigned n)
+{
+	if (fd < 0 || (fd != keys && fd != keys_nb) || n < 2) return (int) read(fd, to, n);
+	if (!button(fd, fd == keys_nb ? 0 : -1)) return -1;
+	have = 0;
+	memcpy(to, event, 2);
+	return 2;
+}
+
 int ph_poll(struct pollfd *p, int n, int ms)
 {
-	int i, r = poll(p, (nfds_t) n, ms);
-
-	for (i = 0; i < n; i++)
-		if (p[i].revents & POLLHUP) p[i].revents |= POLLIN;
-	return r;
+	if (n != 1 || keys < 0 || p[0].fd != keys) return poll(p, (nfds_t) n, ms);
+	p[0].revents = 0;
+	if (!button(keys, ms)) return 0;
+	p[0].revents = POLLIN;
+	return 1;
 }
 
 int ph_write(int fd, const void *from, unsigned n)

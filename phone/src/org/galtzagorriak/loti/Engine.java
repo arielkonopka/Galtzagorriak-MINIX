@@ -30,7 +30,7 @@ final class Engine {
         ProcessBuilder b = new ProcessBuilder(program.getAbsolutePath());
         b.environment().put("LOTI_DATA", data.getAbsolutePath());
         b.environment().put("LOTI_HOME", home.getAbsolutePath());
-        b.redirectError(ProcessBuilder.Redirect.DISCARD);
+        b.redirectError(new File("/dev/null"));  // Android has no Redirect.DISCARD
         process = b.start();
         keys = process.getOutputStream();
         Thread reader = new Thread(() -> read(to), "loti-screen");
@@ -59,6 +59,16 @@ final class Engine {
     void key(int code, boolean down) {
         try {
             keys.write(new byte[] {(byte) code, (byte) (down ? 1 : 0)});
+            keys.flush();
+        } catch (IOException gone) {
+            // the reader tells the listener
+        }
+    }
+
+    /** What a finger did on the picture, at the pixel x, y (engine/touch.h). */
+    void touch(int what, int x, int y) {
+        try {
+            keys.write(new byte[] {(byte) (0x80 | x), (byte) (what | y)});
             keys.flush();
         } catch (IOException gone) {
             // the reader tells the listener

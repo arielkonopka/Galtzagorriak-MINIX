@@ -1,0 +1,360 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later
+ * touch world [state] - fingers on every street of the city: the buttons they
+ * become have to take Loti there, by the shortest way, and never into a car; and
+ * fingers on lists.  state: a game in the middle of a fight is written there.
+ */
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "touch.h"
+#include "gui.h"
+#include "view.h"
+
+static int total, fails;
+#define CHECK(c) do { total++; if (!(c)) { if (fails++ < 20) \
+	printf("FAIL line %d: %s (place %d, Loti %d %d, finger %d %d)\n", __LINE__, #c, \
+		place, fx, fy, tx, ty); } } while (0)
+
+static CcPlace p;
+static View v;
+static int place, fx, fy, tx, ty;
+static int hx, hy, car, cx, cy;
+static long now = 1L << 40;		/* ms: long after every picture came */
+
+static int hits(int vx, int vy, int x, int y)
+{
+	return 8 * x < vx + 16 && vx < 8 * x + 16 && 8 * y + 8 < vy + 16 && vy < 8 * y + 16;
+}
+
+static int dir_of(int k)
+{
+	return k == KEY_UP ? CC_N : k == KEY_RIGHT ? CC_E : k == KEY_DOWN ? CC_S :
+	       k == KEY_LEFT ? CC_W : -1;
+}
+
+/* Touch tx, ty and press what comes of it, as the game does.  Returns the last
+ * button; *how: what view_step said to it (3: into the car). */
+static int go(int *how, int *steps)
+{
+	int k, d, last = 0, a, b, idle = 0;
+
+	*how = -1; *steps = 0;
+	hx = fx; hy = fy;
+	touch_at(FINGER_DOWN, tx, ty, now);
+	while (touch_due(now) >= 0 && idle < 60) {
+		now += touch_due(now);
+		if ((k = touch_key(now)) == 0) { idle++; continue; }
+		last = k;
+		if ((d = dir_of(k)) < 0) { *how = -1; continue; }
+		a = hx + (d == CC_E) - (d == CC_W); b = hy + (d == CC_S) - (d == CC_N);
+		if (car && hits(cx, cy, a, b)) { *how = 3; continue; }
+		*how = view_step(&p, v, &hx, &hy, d);
+		++*steps;
+	}
+	CHECK(idle < 60);
+	return last;
+}
+
+/* The steps from fx, fy to everywhere. */
+static int far[5][15];
+static void spread(void)
+{
+	int more = 1, x, y, a, b, d;
+
+	memset(far, -1, sizeof far);
+	far[fy][fx] = 0;
+	while (more)
+		for (more = y = 0; y < 5; y++) for (x = 0; x < 15; x++)
+			for (d = 0; d < 4 && far[y][x] >= 0; d++) {
+				a = x; b = y;
+				if (view_step(&p, v, &a, &b, d) != 1) continue;
+				if (far[b][a] >= 0 && far[b][a] <= far[y][x] + 1) continue;
+				far[b][a] = far[y][x] + 1; more = 1;
+			}
+}
+
+static void answers(void)
+{
+	static const struct { const char *text; int x, y, k; } on[] = {
+		{ "A?|< yes   > no", 8, 57, KEY_LEFT }, { "A?|< yes   > no", 50, 57, KEY_RIGHT },
+		{ "A?|< yes   > no", 120, 63, KEY_RIGHT }, { "A?|< yes   > no", 8, 50, 0 },
+		{ "A?|< yes   > no", 8, 20, 0 },
+		{ "A?|< give it away|> keep it, of course", 100, 50, KEY_LEFT },
+		{ "A?|< give it away|> keep it, of course", 8, 58, KEY_RIGHT },
+		{ "Closed!|corridor. < leave your Joy for|magic   > no", 90, 51, KEY_LEFT },
+		{ "Closed!|corridor. < leave your Joy for|magic   > no", 20, 51, 0 },
+		{ "Closed!|corridor. < leave your Joy for|magic   > no", 10, 58, KEY_LEFT },
+		{ "Closed!|corridor. < leave your Joy for|magic   > no", 44, 58, KEY_RIGHT },
+		{ "< volts|^ the moon|> volts squared", 60, 43, KEY_LEFT },
+		{ "< volts|^ the moon|> volts squared", 60, 50, KEY_UP },
+		{ "< volts|^ the moon|> volts squared", 8, 57, KEY_RIGHT },
+	};
+	unsigned i;
+	int k;
+
+	ph_touch_answer("A?|< yes   > no");	/* tapping on, whatever comes up */
+	touch_at(FINGER_DOWN, 8, 57, now = 0);
+	for (i = 0; i < 9; i++) { touch_at(FINGER_DOWN, 8, 57, now += 400); CHECK(touch_due(now) < 0); }
+	touch_at(FINGER_DOWN, 8, 57, now += 500); CHECK(touch_due(now) >= 0);	/* a pause: he means it */
+	touch_drop();
+	now = 1L << 40;
+	for (i = 0; i < sizeof on / sizeof on[0]; i++) {
+		ph_touch_answer(on[i].text);
+		now += 1000;
+		tx = on[i].x; ty = on[i].y;
+		touch_at(FINGER_DOWN, tx, ty, now);
+		k = touch_due(now) >= 0 ? touch_key(now + 100) : 0;
+		CHECK(k == on[i].k);
+	}
+	ph_touch(TOUCH_OK);
+	touch_at(FINGER_DOWN, 1, 1, now = 0);		/* too early: it meant the one before */
+	CHECK(touch_due(now) < 0);
+	now = 1L << 41;
+	touch_at(FINGER_DOWN, 1, 1, now); CHECK(touch_key(now) == KEY_OK);
+	ph_touch(TOUCH_TITLE);
+	touch_at(FINGER_DOWN, 100, 52, now += 1000); CHECK(touch_key(now += 100) == KEY_RIGHT);
+	CHECK(touch_key(now) == 0); CHECK(touch_key(now += 100) == KEY_OK);
+	touch_at(FINGER_DOWN, 100, 52, now); touch_drop(); CHECK(touch_due(now) < 0);
+}
+
+/*---- lists ---------------------------------------------------------------*/
+static int sel, top, all, shown, chosen, pressed, other;
+static const char *below;
+
+static void say_list(int at_once)
+{
+	struct touch_list l = { 21, 7, shown, 100, &sel, top, all, at_once, below };
+
+	ph_touch_list(&l);
+}
+
+/* A list as the game has it: up and down go round, and it scrolls. */
+static void list_runs(int at_once, int most)
+{
+	int k;
+
+	while (most-- > 0 && touch_due(now) >= 0) {
+		now += touch_due(now);
+		k = touch_key(now);
+		if (k == KEY_UP) sel = (sel + all - 1) % all;
+		else if (k == KEY_DOWN) sel = (sel + 1) % all;
+		else if (k == KEY_OK) { chosen = sel; pressed++; }
+		else if (k) other = k;
+		if (sel < top) top = sel;
+		if (sel >= top + shown) top = sel - shown + 1;
+		say_list(at_once);
+	}
+}
+
+static void finger(int what, int y, int at_once, int most)
+{
+	touch_at(what, 20, y, now);
+	list_runs(at_once, most);
+}
+
+static void a_list(int n, int seen, int s, int t)
+{
+	ph_touch(TOUCH_NOTHING);
+	all = n; shown = seen; sel = s; top = t;
+	chosen = -1; pressed = other = 0;
+	below = "OK look   < leave one   Back";
+	now += 1L << 20;
+}
+
+#define ROW(r)	(21 + 7 * (r) + 3)
+static void lists(void)
+{
+	int n, s, r, q, t, quick, was, i, y;
+
+	for (n = 1; n <= 5; n++) for (s = 0; s < n; s++) for (r = 0; r < n; r++)
+		for (q = 0; q < n; q++) for (quick = 0; quick < 2; quick++) {
+			a_list(n, 5, s, 0); say_list(1);	/* one touch chooses */
+			finger(FINGER_DOWN, ROW(r), 1, quick ? 0 : 99);
+			CHECK(!pressed && (quick || sel == r));
+			finger(FINGER_MOVED, ROW(q), 1, quick ? 1 : 99);
+			finger(FINGER_UP, ROW(q), 1, 99);
+			CHECK(pressed == 1 && chosen == q && sel == q);
+			a_list(n, 5, s, 0); say_list(1);	/* it slides off */
+			finger(FINGER_DOWN, ROW(r), 1, 99);
+			finger(FINGER_MOVED, 5, 1, 99);
+			finger(FINGER_UP, 5, 1, 99);
+			CHECK(!pressed);
+			finger(FINGER_DOWN, ROW(r), 1, 99);	/* the system took it */
+			finger(FINGER_GONE, ROW(r), 1, 99);
+			CHECK(!pressed);
+		}
+	for (n = 1; n <= 12; n++) for (t = 0; t == 0 || t <= n - 5; t++) for (s = t; s < n && s < t + 5; s++) {
+		for (r = 0; r < 5 && t + r < n; r++) {	/* the second touch chooses */
+			a_list(n, 5, s, t); say_list(0);
+			finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+			CHECK(sel == t + r && top == t && pressed == (s == t + r));
+			pressed = 0;
+			finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+			CHECK(pressed == 1 && chosen == t + r);
+		}
+		for (r = -40; r <= 40; r += 5) {	/* dragged along, in small or big moves */
+			for (quick = 1; quick < 99; quick += 97) {
+				a_list(n, 5, s, t); say_list(0);
+				y = ROW(2) > 21 + 7 * n ? ROW(0) : ROW(2);
+				finger(FINGER_DOWN, y, 0, quick);
+				for (i = 0; i != r; i += r < 0 ? -1 : 1) finger(FINGER_MOVED, y + i, 0, quick);
+				finger(FINGER_MOVED, y + r, 0, quick);
+				finger(FINGER_UP, y + r, 0, 99);
+				was = t - r / 7;
+				if (was > n - 5) was = n - 5;
+				if (was < 0) was = 0;
+				CHECK(top == was);
+				CHECK(!pressed || (abs(r) < 7 && s == t + (y - 21) / 7));
+			}
+		}
+	}
+	for (i = 0; i < 31; i++) {			/* the line below the list */
+		a_list(8, 5, 2, 0); say_list(0);
+		touch_at(FINGER_DOWN, 1 + 4 * i + 2, 60, now); list_runs(0, 99);
+		CHECK(i < 10 ? pressed == 1 && !other :
+		      other == (i < 24 ? KEY_LEFT : i < 29 ? KEY_BACK : 0) && !pressed);
+	}
+	a_list(8, 5, 2, 0); say_list(0);
+	touch_at(FINGER_DOWN, 110, ROW(1), now); CHECK(touch_due(now) < 0);
+	finger(FINGER_UP, ROW(1), 0, 99); CHECK(!pressed);	/* came down elsewhere */
+	finger(FINGER_DOWN, ROW(2), 0, 99); touch_drop();	/* a button meanwhile */
+	finger(FINGER_UP, ROW(2), 0, 99); CHECK(!pressed);
+	a_list(4, 5, 0, 0); say_list(1);		/* off to the side */
+	finger(FINGER_DOWN, ROW(2), 1, 99); touch_at(FINGER_MOVED, 110, ROW(2), now);
+	touch_at(FINGER_UP, 110, ROW(2), now); list_runs(1, 99); CHECK(!pressed);
+	a_list(4, 5, 0, 0); say_list(0);		/* what was there is gone */
+	all = 3; say_list(0); now = 1; finger(FINGER_DOWN, ROW(0), 0, 99);
+	finger(FINGER_UP, ROW(0), 0, 99); CHECK(!pressed);
+	now = 1L << 50;
+	a_list(12, 5, 0, 0); say_list(0);		/* it gets shorter while it scrolls */
+	finger(FINGER_DOWN, ROW(4), 0, 99); finger(FINGER_MOVED, ROW(0), 0, 2);
+	all = 6; if (sel >= all) sel = all - 1;
+	say_list(0); list_runs(0, 200);
+	CHECK(touch_due(now) < 0);
+}
+
+/* A saved game in the middle of a fight, for play.py. */
+static void fight(const CcWorld *w, const char *name)
+{
+	CcState s;
+	int fd = open(name, O_RDWR | O_CREAT | O_TRUNC, 0644);
+
+	cc_new(&s, w, 9);
+	s.scene = CCS_FIGHT;
+	s.being = 1;
+	s.foe_hp = 5;
+	if (fd < 0 || !cc_save(fd, &s)) fails++;
+}
+
+int main(int argc, char **argv)
+{
+	CcWorld w;
+	CcPlace q;
+	struct touch_street at = { &p, v, &hx, &hy, &car, &cx, &cy, hits };
+	int fd, below, k, how, steps, d, n, cell, left = 0, doors = 0, met = 0, cars = 0, stood = 0, live = 0, waited = 0;
+
+	if (argc < 2 || (fd = open(argv[1], O_RDONLY)) < 0 || !cc_world(fd, &w)) return 2;
+	answers();
+	lists();
+	if (argc > 2) fight(&w, argv[2]);
+	ph_touch_street(&at);
+	srand(1);
+	for (place = 0; place < w.places; place++) {
+		if (!cc_place(fd, &w, (unsigned) place, &p)) return 2;
+		below = p.out[CC_V] != CC_NONE && cc_place(fd, &w, p.out[CC_V], &q) ? q.kind : 0;
+		view_make(&p, (unsigned) place, below, v);
+		do { fx = rand() % 15; fy = rand() % 5; } while (!view_free(v, fx, fy));
+		if (place & 1) view_enter(place / 2 % 5, &fx, &fy);
+		if (!view_free(v, fx, fy)) continue;
+		car = 0;
+		cell = view_spot(&p, v, fx, fy, (unsigned) rand());
+		if (cell) v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
+		spread();
+		/* the triangles */
+		for (d = 0; d < 4; d++) {
+			if (p.out[d] == CC_NONE) continue;
+			tx = d == CC_W ? 3 : d == CC_E ? 124 : 64;
+			ty = 7 + (d == CC_N ? 3 : d == CC_S ? 44 : 24);
+			for (n = k = 0; k < 15; k++) n |= d == CC_N ? far[0][k] >= 0 :
+				d == CC_S ? far[4][k] >= 0 : k < 5 && far[k][d == CC_W ? 0 : 14] >= 0;
+			if (tx >= 8 * fx && tx < 8 * fx + 16 && ty - 7 >= 8 * fy && ty - 7 < 8 * fy + 16) {
+				k = go(&how, &steps);	/* he covers it: his things, */
+				CHECK(k == KEY_OK && !steps);
+				if (d == CC_W) tx = 0;	/* or the rim */
+				if (d == CC_E) tx = 127;
+				if (d == CC_N) ty = 2;
+				if (d == CC_S) ty = 60;
+			}
+			k = go(&how, &steps);
+			if (!n) { CHECK(k == 0); continue; }
+			CHECK(how == 2 && dir_of(k) == d);
+			left++;
+		}
+		/* a car that drives out before him is waited for */
+		if (p.out[CC_N] != CC_NONE && p.kind == CC_STREET && !p.look) {
+			int x = fx, y = fy, moves;
+
+			fx = 7; fy = 2; tx = 64; ty = 9;
+			hx = fx; hy = fy;
+			car = 1; cx = 56; cy = -4;
+			touch_at(FINGER_DOWN, tx, ty, now);
+			for (moves = 0, how = 1; moves < 40 && touch_due(now) >= 0; moves++) {
+				now += 100;
+				if (moves > 3) car = 0;
+				k = touch_key(now);
+				if (!k) continue;
+				CHECK(!car || !hits(cx, cy, hx, hy - (k == KEY_UP)));
+				how = view_step(&p, v, &hx, &hy, dir_of(k));
+			}
+			CHECK(how == 2);
+			car = 0; fx = x; fy = y;
+			waited++;
+		}
+		if (cell) {				/* the one who waits */
+			tx = (cell - 1) % VIEW_W * 16 + 8; ty = 7 + (cell - 1) / VIEW_W * 16 + 8;
+			k = go(&how, &steps);
+			CHECK(how == 0 && view_touch(cell, hx, hy, dir_of(k)));
+			met++;
+		}
+		if (v[0][5] >= V_APPLE && v[0][5] < V_BOARD) {	/* who lives here */
+			tx = 88; ty = 15;
+			k = go(&how, &steps);
+			CHECK(how == 0 && view_touch(1 + 5, hx, hy, dir_of(k)));
+			CHECK(!cell || !view_touch(cell, hx, hy, dir_of(k)));	/* he comes first */
+			if (v[0][6] >= V_SIREN && v[0][6] < V_BOARD) {
+				tx = 104;
+				k = go(&how, &steps);
+				CHECK(k == 0 || (how == 0 && view_touch(1 + 6, hx, hy, dir_of(k)) &&
+						 (!cell || !view_touch(cell, hx, hy, dir_of(k)))));
+			}
+			live++;
+		}
+		if (p.out[CC_V] != CC_NONE) {
+			tx = VIEW_DOOR * 16 + 8; ty = 7 + 24;
+			k = go(&how, &steps);
+			if (k) { CHECK(k == KEY_OK && (view_door(&p, hx, hy) || (hx == fx && hy == fy))); doors++; }
+		}
+		/* anywhere */
+		for (n = 0; n < 12; n++) {
+			tx = rand() % 128; ty = rand() % 64;
+			car = n & 1;
+			do { cx = 8 * (rand() % 15); cy = 16 * (rand() % 3); } while (car && hits(cx, cy, fx, fy));
+			k = go(&how, &steps);
+			if (car) {
+				if (how == 3) {
+					CHECK(tx >= cx && tx < cx + 16 && ty - 7 >= cy && ty - 7 < cy + 16);
+					cars++;
+				}
+				continue;
+			}
+			if (how != 1) continue;
+			CHECK(steps == far[hy][hx]);
+			stood++;
+			CHECK(abs(8 * hx + 8 - tx) <= 8 * 15);
+		}
+	}
+	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits\n",
+		total, fails, left, met, live, doors, stood, cars, waited);
+	return fails != 0;
+}

@@ -131,7 +131,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotifight", "/usr/bin/lotitalk", "/usr/bin/lotibag",
 		"/usr/bin/lotitale", "/usr/bin/lotibar",
 		"/usr/bin/lotiroom", "/usr/bin/lotijanusz",
-		"/usr/bin/lotimap", "/usr/bin/lotipin",
+		"/usr/bin/lotimap", "/usr/bin/lotipin", "/usr/bin/lotivalutor",
 		"/usr/bin/lotihall" };
 	int fd;
 
@@ -244,7 +244,9 @@ void loti_popup(const char *title, const char *text)
 	int k;
 
 	box(title, text);
+	LOTI_TOUCH(TOUCH_OK);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+	LOTI_TOUCH(TOUCH_BEFORE);
 }
 
 int loti_ask(const char *text)
@@ -252,8 +254,10 @@ int loti_ask(const char *text)
 	int k, up = strchr(text, '^') ? KEY_UP : 0;
 
 	box((char *) 0, text);
+	LOTI_TOUCH_ANSWER(text);
 	for (;;) {
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
+		LOTI_TOUCH_ANSWERED(k & (KEY_LEFT | KEY_RIGHT | KEY_BACK | up));
 		if (up && k == KEY_UP) return 3;
 		if (k == KEY_LEFT) return 1;
 		if (k == KEY_RIGHT) return 2;

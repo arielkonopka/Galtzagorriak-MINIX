@@ -23,6 +23,7 @@ static void apple(void)
 {
 	loti_paint(loti_data("apple.pbm"));
 	gui_flush();
+	LOTI_TOUCH(TOUCH_OK);
 	while (!(loti_key(KEY_OK | KEY_BACK, 0) & (KEY_OK | KEY_BACK))) ;
 }
 

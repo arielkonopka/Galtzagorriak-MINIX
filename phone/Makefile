@@ -12,20 +12,23 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
-	  room=room janusz=janusz map=map pin=pin hall=hall
+	  room=room janusz=janusz map=map pin=pin valutor=valutor \
+	  hall=hall
 CORE	= citycore piece rats discord view barcore roomcore pincore hallcore sync
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
 FILES	= world beings rats tiles sprites ctiles csprites says cocoa pins registry \
 	  trades apple.pbm title.pbm map.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
-test: $(B)/loti data
-	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm
+test: $(B)/loti $(B)/touch data
+	$(B)/touch $(B)/data/world $(B)/fight.state
+	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm $(B)/fight.state
 
 data: $(DATA)
 
 # Every object is compiled again each time, over the one before.
-$(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h \
+$(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h engine/touch.c \
+	   engine/touch.h \
 	   $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(GAME)/*.[ch])
 	@mkdir -p $(B)/obj
 	for s in $(SCENES); do $(CC) $(CFLAGS) $(ALL) -include engine/phone.h \
@@ -35,8 +38,13 @@ $(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h \
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -c $(GUI)/loti.c -o $(B)/obj/loti.o
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -I../flipper/hal/common \
 		-c $(GUI)/gui.c -o $(B)/obj/gui.o
-	$(CC) $(CFLAGS) $(ALL) $(LDFLAGS) -o $@ engine/phone.c $(B)/gen/native.c \
+	$(CC) $(CFLAGS) $(ALL) $(LDFLAGS) -o $@ engine/phone.c engine/touch.c $(B)/gen/native.c \
 		$(patsubst %,$(B)/obj/%.o,$(foreach s,$(SCENES),$(lastword $(subst =, ,$(s)))) $(CORE) loti gui)
+
+$(B)/touch: test/touch.c engine/touch.c engine/touch.h $(wildcard $(GAME)/*.[ch])
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -g -fsanitize=address,undefined $(ALL) -o $@ test/touch.c engine/touch.c \
+		$(GAME)/view.c $(GAME)/citycore.c
 
 $(B)/gen/native.c: $(PSRC)
 	@mkdir -p $(@D)

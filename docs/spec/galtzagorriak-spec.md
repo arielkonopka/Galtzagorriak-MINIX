@@ -3092,7 +3092,7 @@ Phases are ordered by what the next one needs, and by the stock features they un
 | 6 | Basic hardware: power, RTC, sound, vibro, GPIO, IR, iButton, power modes (new) | Phase 7 |
 | 7 | App ports I: archive, settings, power, IR, iButton, GPIO | |
 | 7b | Time services and first native apps: interval reminder, alarm clock, Self Test (section F); GPIO sensors: thermo-hygrometer, sonar (7b.4, section H); more native apps get 7b.N subsections | apps that act at a set time |
-| 7c | Scripting runtime: Berry (user decision) with bindings to sensors, timers, alerts, GPIO and radios | script apps |
+| 7c | Scripting runtime: dropped, Berry needs too much memory (the user, 2026-12-28) | |
 | 8 | Sub-GHz and LF RFID drivers | |
 | 9 | App ports II: Sub-GHz, 125 kHz RFID; gadget: hidden camera finder v1 (Sub-GHz, IR meter, 9.1; its Wi-Fi devboard part is in Phase 22) | |
 | 10 | USB composite classes: HID, mass storage, second CDC | BadUSB, 19a |
@@ -4363,6 +4363,11 @@ passes its checksum).
 ---
 
 ## Phase 7c: Scripting runtime for gadgets and sensors (user request, 2026-11-14)
+
+**Dropped (the user, 2026-12-28).** Berry ran, but it needs 80 KB of flash or about 100 KB of RAM:
+too much next to everything else. The code (#385, #429) is only in the git history now; scripts are
+`sh` on the Flipper, or run from a PC. Where this document names Berry (sections K, RR, 12h, ...), read
+C or shell. The chapter stays as a record of the comparison.
 
 **Goal:** small apps and sensor logic written as scripts, without a C toolchain, without giving up
 the RAM and responsiveness rules.
