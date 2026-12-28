@@ -8,7 +8,7 @@
 #define FBASE	0x08000000u
 #define FSIZE	0x80000u
 #define SYS	0x08004000u
-#define SYSEND	0x0802B000u
+#define SYSEND	0x0802F000u
 
 static gz_u8 fl[FSIZE], card[4096 * 512], keys[1][32];
 static unsigned long ops, cutat;
