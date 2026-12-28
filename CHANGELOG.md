@@ -25,7 +25,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's wish 2026-12-28) **The Cantore Valutor can be entered.** The exchange in Chmielna is a place
   now, like the Bar Janusz: Valutor stands behind his counter, and Loti chooses what he wants for the
   valentine, asks for today's rates or goes back to the street. What it pays stays the same. On the
-  Flipper and on the phone; package `loti` and app 1.5.5.
+  Flipper and on the phone; package `loti` 1.5.5, app 1.5.6.
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
