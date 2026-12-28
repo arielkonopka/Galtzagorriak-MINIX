@@ -201,13 +201,28 @@ static int gift(int lo)
 	return loti_fresh(1, CC_GIFTS);
 }
 
-/* Loti gets what the pieces promised him. */
-static void given(const PieceEnv *e)
+/* Loti gets what the pieces promised him, before anybody speaks of it: on the
+ * phone the game can end at any message. */
+static int got;
+
+static void take(PieceEnv *e)
 {
 	int n;
 
-	if (!(e->what & PW_GIFT) || (n = gift(e->arg)) == 0) return;
+	if (!(e->what & PW_GIFT)) return;
+	e->what &= (uint8_t) ~PW_GIFT;
+	if ((n = gift(e->arg)) == 0) return;
 	cc_give(&L.s, n);
+	got = n;
+}
+
+/* And this is what it was. */
+static void given(void)
+{
+	int n = got;
+
+	if (n == 0) return;
+	got = 0;
 	loti_given(n);
 	draw(-1);
 }
@@ -218,13 +233,14 @@ static void happen(PieceEnv *e)
 	e->trade = trade;
 	e->trades = (uint8_t) trades;
 	piece_place(&L.f, &piece, e, L.s.place);
-	if (!(e->what & PW_ASK)) return;
+	if (!(e->what & PW_ASK)) { take(e); return; }
 	if (trades && trade[e->thing].take < CCI_KINDS)
 		sprintf(text, "Give this away: %s?|< yes|> no", loti_things[trade[e->thing].take]);
 	else loti_say(e->say, text);
 	e->arg = (uint8_t) loti_ask(text);
 	e->what = e->say = 0;
 	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
+	take(e);
 }
 
 /* One who has more to say than fits goes on (Merry Romek). */
@@ -238,6 +254,7 @@ static void more(PieceEnv *e)
 		e->what = e->arg = 0;
 		e->say = 0;
 		piece_place(&L.f, &piece, e, L.s.place);
+		take(e);
 		if (e->say) say(e->say, -1);
 	}
 }
@@ -309,7 +326,7 @@ static void arrive(int dir)
 		if (e.say) say(e.say, -1);
 		more(&e);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
-		given(&e);
+		given();
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
@@ -368,7 +385,7 @@ static void poke(int dir)
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
 	more(&e);
-	given(&e);
+	given();
 	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);
 	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);
@@ -421,11 +438,9 @@ int main(void)
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {
+		L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 		k = key();
-		if (k == KEY_BACK) {
-			L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
-			loti_quit();
-		}
+		if (k == KEY_BACK) loti_quit();
 		if (k == KEY_OK) {
 			if (view_door(&L.p, hx, hy)) leave(CC_V);
 			else scene(CCS_BAG);

@@ -23,7 +23,7 @@ mkdir -p "$OUT/gen" "$OUT/classes" "$OUT/dex" "$OUT/lib/arm64-v8a"
 
 make data B=build/engine
 make build/engine-arm64/loti B=build/engine-arm64 CC="$CLANG" \
-    CFLAGS="-O2 -Wall -std=c99 -fPIE" LDFLAGS="-pie"
+    CFLAGS="-O2 -Wall -std=c99 -fPIE" LDFLAGS="-pie -Wl,-z,max-page-size=16384"
 cp build/engine-arm64/loti "$OUT/lib/arm64-v8a/libloti.so"
 
 "$BT/aapt2" compile --dir res -o "$OUT/res.zip"

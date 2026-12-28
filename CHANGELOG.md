@@ -51,6 +51,14 @@ flash chips (`/dev/spi`, `/dev/spiprog`), the game on a phone, and the rows stil
 - Galtzagorriak on the phone, first version (`phone/`): the game's own sources as an Android app, the
   street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
 - A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.
+- (release review 2026-12-28) **The game on the phone: four fixes before its first release.** Leaving
+  the app while a message told of a gift lost the gift for good, and in the street Loti went back to
+  the spot where he had come in. From Android 15 on the lower buttons were partly under the system's
+  navigation bar. The engine now also starts on phones with 16 KB memory pages. The first two are in
+  code shared with the Flipper, where they could not happen. Not tried on a phone. Package `loti` 1.5.1.
+- (release review 2026-12-28) **A release whose tag is not the version of the source publishes nothing.**
+  `versioncheck` finds the new tag itself and so compared the version with itself; `tagcheck.py` looks
+  at the tag and at the epoch of the release before.
 - Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
   when both games have moved on, and keeps a lock file while the game runs.
 - (the user, 2026-12-27) **README: how to install a release.** It told to flash the bare system image and to log in without a password, and named the radios as plans. It has the steps with the files of a release now (card image, `minix-base.bin`, the password shown at the first start), the update file, the way back to the stock firmware, and what works today; the manual's list of what works is up to date, too.
