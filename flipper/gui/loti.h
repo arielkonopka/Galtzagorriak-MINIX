@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
  *
- * The game is twelve small programs, one in memory at a time: a scene plays,
+ * The game is thirteen small programs, one in memory at a time: a scene plays,
  * writes the state to the card and becomes the next one (exec).  They talk
  * through files only.  /usr/bin/loti, which the launcher starts, is the title
  * screen (lotititle.c); the walk is /usr/bin/lotiwalk (lotiui.c).
@@ -65,7 +65,7 @@ void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 /* Up to three lines, parted by '|', from y down; a title may stand above. */
 void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
-int loti_ask(const char *text);		/* Left 1, Right 2, Back 0 */
+int loti_ask(const char *text);		/* Left 1, Right 2, Back 0; Up 3 with a ^ in it */
 void loti_status(void);			/* the bottom line: life, magic */
 /* What a drink did (CCD_): say has a line for each up to CCD_ASLEEP. */
 void loti_drunk(const char *what, int how, const unsigned short *say);

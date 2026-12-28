@@ -61,9 +61,11 @@
 #define CC_MIRON	71		/* a poet of small rubbish */
 #define CC_ZOFIA	72		/* she writes down other people's faces */
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
-#define CC_UNIQUE	73		/* the last of them */
-#define CC_BISON_OUT	74		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
+#define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
+#define CC_ALIEN	75		/* the Main Building, a grey one in its cellar */
+#define CC_UNIQUE	75		/* the last of them */
+#define CC_BISON_OUT	76		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	77		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -78,7 +80,8 @@ typedef struct {
 } CcWorld;
 
 typedef struct {
-	uint16_t x, y;			/* metres from the north-west corner */
+	uint16_t x;			/* metres from the north-west corner of the */
+	int16_t y;			/* centre; Praga reaches further north */
 	uint16_t name;
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
@@ -87,7 +90,8 @@ typedef struct {
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
-#define CC_BORDER	3		/* the end of a bridge: control, no way on */
+#define CC_BORDER	3		/* a barrier: east only with the passport */
+#define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
@@ -135,7 +139,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR,
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
@@ -160,6 +164,9 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCH_GONE	32
 #define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
 
+/* The hipster's reactor: the President's, what lies under the hipster's own
+ * feet, or an engineering thesis of 1974, which hums. */
+enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
@@ -235,7 +242,8 @@ typedef struct {
 	uint8_t frozen;			/* the thing that is now, + 1 */
 	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
-	uint8_t more[14];		/* 0: for what comes next.  New fields must take 0
+	uint8_t reactor;		/* CCE_: which one he carries */
+	uint8_t more[13];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */
@@ -357,6 +365,8 @@ int cc_beer(CcState *s);
 #define CC_TOOT		3
 #define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_COST(s, CC_TOOT))
 int cc_trumpet(CcState *s);
+/* Up over the houses with the thesis: its hum takes a point of Joy.  1: it did. */
+int cc_hum(CcState *s);
 
 /*---- swaps: the trades file (trades.txt, flipper/tools/mktrades.py) ------*/
 /* A guest's rows: his own first (take is CCI_NONE; say: hello, no: what he

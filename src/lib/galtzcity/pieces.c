@@ -15,7 +15,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
-	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST };
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN };
 #endif
 
 #ifndef PIECE_FN
@@ -267,7 +267,8 @@ int PIECE_FN(PieceEnv *e)
 				e->say = (uint16_t) (SAY_GUARD_ORDER + own[2] % 3);
 				own[2] = (uint8_t) ((own[2] + 1) % 3);
 			} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_PART_NONE;
-			else e->say = CC_PUT(s, CCI_REACTOR) ? SAY_TAKE_REACTOR : SAY_PACK_FULL;
+			else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
+			else { s->reactor = CCE_PALACE; e->say = SAY_TAKE_REACTOR; }
 			return 0;
 		}
 		if (e->event == PE_ENTER) {
@@ -406,7 +407,7 @@ int PIECE_FN(PieceEnv *e)
 	case HIPSTER:			/* he takes the parts as they come */
 		if (s->hipster & CCH_GONE) return 0;
 		if (e->event == PE_ENTER) {
-			if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HIPSTER; }
+			if (own[3] != 'H') { own[2] = 0; own[3] = 'H'; e->say = SAY_HIPSTER; }
 			return 0;
 		}
 		while (CCH_HAS(s->hipster, 0) < 2 && CC_TAKE(s, CCI_CLIP)) s->hipster++;
@@ -414,15 +415,38 @@ int PIECE_FN(PieceEnv *e)
 			if (!CCH_HAS(s->hipster, n) && CC_TAKE(s, CCI_CLIP + n))
 				s->hipster |= (uint8_t) (2 << n);
 		if (s->hipster == 0) { e->say = SAY_HIP_LIST; return 0; }
-		for (n = 0; n < 4; n++)
+		for (n = 0; n < 3; n++)
 			if (CCH_HAS(s->hipster, n) < (n ? 1 : 2)) {
 				e->say = (uint16_t) (SAY_HIP_CLIPS + n);
 				return 0;
 			}
+		if (!CCH_HAS(s->hipster, 3)) {
+			/* own[2]: he has said so, and Loti has looked down.  What
+			 * lies there needs a catalyst, or it pushes a skill out */
+			int k, all = 0;
+
+			if (own[2] != 'R' || e->arg == 2) { own[2] = 'R'; e->say = SAY_HIP_REACTOR; return 0; }
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FEET_ASKS; return 0; }
+			n = (s->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE;
+			for (k = 0; k < CC_USED; k++) all += s->worn[k] != 0;
+			if (!n && !s->curious && !all) { e->say = SAY_FEET_HEAVY; return 0; }
+			if (!CC_PUT(s, CCI_REACTOR)) { e->say = SAY_PACK_FULL; return 0; }
+			s->reactor = CCE_FEET;
+			if (n) e->say = SAY_FEET_APPLE;
+			else if (s->curious) { s->curious--; e->say = SAY_FEET_CURIOUS; }
+			else {
+				all = e->roll(s, all);
+				for (k = 0; k < CC_USED; k++) if (s->worn[k] && --all == 0) s->worn[k] = 0;
+				(void) CC_CLINK(s);
+				e->say = SAY_FEET_SKILL;
+			}
+			return 0;
+		}
 		s->hipster |= CCH_GONE;
 		s->hp = s->hpmax;
 		s->mp = s->mpmax;
-		e->say = SAY_HIP_GONE;
+		e->say = s->reactor == CCE_FEET ? SAY_GONE_FEET :
+			s->reactor == CCE_THESIS ? SAY_GONE_THESIS : SAY_HIP_GONE;
 		return 0;
 	case PART:			/* another one if Loti left the first somewhere */
 		n = LEVEL - 1;
@@ -513,7 +537,7 @@ int PIECE_FN(PieceEnv *e)
 		e->say = (uint16_t) (SAY_ROMEK + own[0]);
 		if (own[0] != 4) { e->what |= PW_MORE; return 0; }
 		DOWN(s->formal, 1);
-		if (!s->joy && ++own[1] >= 2) {
+		if (s->joy < CC_JOY && ++own[1] >= 2) {
 			s->joy = CC_JOY;
 			own[1] = 0;		/* he may lose it: twice again */
 			e->say = SAY_ROMEK_JOY;
@@ -655,6 +679,35 @@ int PIECE_FN(PieceEnv *e)
 		}
 		if (s->round & CCO_METERS) e->say = SAY_GHOST_AFTER;
 		else { s->round |= CCO_METERS; e->say = SAY_GHOST_KEY; }
+		return 0;
+	case THESIS:			/* in a fuse cabinet; the laborant sleeps on */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_THESIS; }
+		} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_THESIS_AFTER;
+		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
+		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
+		return 0;
+	case ALIEN:			/* the door of the Main Building, and who sits
+					 * in its cellar: a poor answer stops him */
+		if (e->thing != PT_DESK) {
+			if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HALL; }
+			else if (own[2] == 0) { own[2] = 1; e->say = SAY_MAIN; }
+			return 0;
+		}
+		n = own[0] | own[1] << 8;
+		if (own[3] == 'X' && (uint16_t) (s->steps - n) < 32) {
+			e->what |= PW_PASS;
+			if (e->event == PE_THING) e->say = SAY_ALIEN_OFF;
+		} else if (e->event == PE_ENTER) {
+			if (own[3] != 'P') e->say = SAY_ALIEN;
+		} else if (own[3] == 'P') e->say = SAY_ALIEN_AFTER;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ALIEN_ASKS; }
+		else if (e->arg == 1) {
+			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'X';
+			e->what |= PW_PASS;
+			e->say = SAY_ALIEN_STOPS;
+		} else if (e->arg == 2) { own[3] = 'P'; e->say = SAY_ALIEN_PASS; }
+		else e->say = SAY_ALIEN_MOON;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

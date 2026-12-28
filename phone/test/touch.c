@@ -86,6 +86,9 @@ static void answers(void)
 		{ "Closed!|corridor. < leave your Joy for|magic   > no", 20, 51, 0 },
 		{ "Closed!|corridor. < leave your Joy for|magic   > no", 10, 58, KEY_LEFT },
 		{ "Closed!|corridor. < leave your Joy for|magic   > no", 44, 58, KEY_RIGHT },
+		{ "< volts|^ the moon|> volts squared", 60, 43, KEY_LEFT },
+		{ "< volts|^ the moon|> volts squared", 60, 50, KEY_UP },
+		{ "< volts|^ the moon|> volts squared", 8, 57, KEY_RIGHT },
 	};
 	unsigned i;
 	int k;

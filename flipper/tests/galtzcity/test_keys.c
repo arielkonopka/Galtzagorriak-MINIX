@@ -22,9 +22,11 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
-	main_map(void), main_pin(void), main_valutor(void);
+	main_map(void), main_pin(void), main_valutor(void),
+	main_hall(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
-	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor };
+	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
+	main_hall };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -76,7 +78,7 @@ int fake_open(const char *name, int flags, int mode)
 	if (!strncmp(name, "/dev/", 5)) return -1;
 	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
 	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
-	else if (!strcmp(file, "apple.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
+	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
 	else snprintf(path, sizeof path, "%s", file);
 	return open(path, flags, mode);
 }
@@ -210,7 +212,7 @@ static void begins(void)
 
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
@@ -238,6 +240,22 @@ static void begins(void)
 		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 		tap(i == 0 ? 100 : 400L * 60, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+	}
+	/* its two sheets: Praga is to the right of the centre */
+	{
+		Run a, b;
+
+		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
+		a = *play(&s);
+		tap(100, KEY_LEFT); r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); b = *play(&s); CHECK(memcmp(a.lcd, b.lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); tap(3000, KEY_LEFT);
+		r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); tap(200, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+		state(&s, CC_PRAGA + 40, 8, 2, CCS_MAP); s.mapped = 1;	/* begins with his own */
+		a = *play(&s);
+		tap(100, KEY_RIGHT); r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
 	}
 	/* an alert takes the release of a held arrow: Back still leaves the map */
 	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
@@ -479,12 +497,24 @@ static void border(void)
 			s.pack[CCI_PASSPORT] = (uint8_t) k;
 			tap(100, KEY_RIGHT);		/* into the barrier: the guard speaks */
 			*(k ? &moss : &no) = *play(&s);
-			tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
-			r = play(&s); CHECK(r->end == WAITS);
+			/* Back or OK, it is the same to the guard */
+			tap(100, KEY_RIGHT); tap(200, KEY_BACK);
+			r = play(&s);
+			CHECK(k ? r->end != QUITS : r->end == WAITS && r->s.place == i);
 			tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
 			r = play(&s);
-			CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			if (k == 0) CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			else CHECK(r->s.place == p.out[CC_E]);
 			CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+		}
+		/* back from Praga nobody asks: he is before the barrier at once */
+		state(&s, p.out[CC_E], 0, 2, CCS_WALK);
+		tap(100, KEY_LEFT);
+		r = play(&s); CHECK(r->s.place == i);
+		if (r->end == WAITS) {
+			tap(100, KEY_LEFT); tap(200, KEY_OK); tap(300, KEY_BACK); tap(400, KEY_BACK);
+			r = play(&s); CHECK(r->s.place == i);
+			if (r->end == QUITS) CHECK(r->s.hx == 7 && r->s.hy == 2);
 		}
 		CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
 		state(&s, i, 8, 1, CCS_WALK);		/* the same at his booth */
@@ -529,6 +559,44 @@ static void halls(void)
 		r = play(&s); hurt += r->s.hp < 20;
 	}
 	CHECK(hurt > 5);
+}
+
+/* The cellar of the Main Building: the arrow that brings Loti to the desk is no
+ * answer to the examiner, and the one down the stairs does not take him back. */
+static void cellar(void)
+{
+	static const unsigned char answer[] = { 0, KEY_LEFT, KEY_RIGHT, KEY_UP };
+	static Run asked[2], said[4];
+	CcState s;
+	const Run *r;
+	char path[200];
+	int i, k;
+
+	snprintf(path, sizeof path, "%s/pins", home);
+	for (i = 0; i < 6; i++) {
+		unlink(path);
+		state(&s, 18, 8, 2, CCS_HALL);
+		for (k = 0; k < 3; k++) tap(100 + 20 * k, KEY_UP);
+		for (k = 0; k < 5; k++) tap(200 + 20 * k, KEY_LEFT);
+		if (i == 1) { event(400, KEY_UP, 1); event(700, KEY_UP, 0); }
+		else tap(400, KEY_UP);
+		tap(800, KEY_OK);			/* he looks up */
+		if (i == 1) { event(900, KEY_RIGHT, 1); event(1500, KEY_RIGHT, 0); }
+		else for (k = 0; k < 5; k++) tap(900 + 20 * k, KEY_RIGHT);
+		if (i > 2) tap(1600, answer[i - 2]);
+		if (i == 2) { tap(1600, KEY_BACK); tap(1700, KEY_BACK); }
+		r = play(&s);
+		if (i == 2) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		else CHECK(r->end == WAITS && r->s.place == 18);
+		if (i < 2) asked[i] = *r;
+		else said[i - 2] = *r;
+	}
+	CHECK(!memcmp(asked[0].lcd, asked[1].lcd, sizeof asked[0].lcd));
+	for (i = 1; i < 4; i++) {
+		CHECK(memcmp(asked[0].lcd, said[i].lcd, sizeof asked[0].lcd));
+		CHECK(memcmp(said[i].lcd, said[i % 3 + 1].lcd, sizeof asked[0].lcd));
+	}
+	unlink(path);
 }
 
 static void bar(void)
@@ -633,7 +701,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);
