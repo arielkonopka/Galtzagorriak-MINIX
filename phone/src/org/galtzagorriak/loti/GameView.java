@@ -75,6 +75,7 @@ final class GameView extends View {
     private float ringY;
     private long ringEnd;
     private int finger = -1;
+    private int pictured;               // pointers that came down on it, a bit each
     private int pixelX;
     private int pixelY;
 
@@ -236,12 +237,20 @@ final class GameView extends View {
                 if (action == MotionEvent.ACTION_POINTER_UP && i == event.getActionIndex()) {
                     continue;
                 }
+                if ((pictured >> event.getPointerId(i) & 1) != 0) {
+                    continue;           // it came down on the picture, and slid here
+                }
                 for (Button b : buttons) {
                     if (b.at.contains(event.getX(i), event.getY(i))) {
                         now |= b.code;
                     }
                 }
             }
+        }
+        if (action == MotionEvent.ACTION_POINTER_UP) {
+            pictured &= ~(1 << event.getPointerId(event.getActionIndex()));
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            pictured = 0;
         }
         hold(now);
         return true;
@@ -257,10 +266,11 @@ final class GameView extends View {
                 || action == MotionEvent.ACTION_POINTER_DOWN) {
             float x = event.getX(i);
             float y = event.getY(i);
-            if (!frame().contains((int) x, (int) y) || onButton(x, y)) {
+            if (!near(x, y) || onButton(x, y)) {
                 return;
             }
             lift(GONE);
+            pictured |= 1 << event.getPointerId(i);
             finger = event.getPointerId(i);
             ringX = x;
             ringY = y;
@@ -274,9 +284,20 @@ final class GameView extends View {
             }
             if (action == MotionEvent.ACTION_UP
                     || action == MotionEvent.ACTION_POINTER_UP && i == at) {
-                lift(LIFTED);
+                // The system took a palm's touch back, or it lifts off the picture.
+                boolean gone = (event.getFlags() & MotionEvent.FLAG_CANCELED) != 0
+                        || !near(event.getX(at), event.getY(at));
+                lift(gone ? GONE : LIFTED);
             }
         }
+    }
+
+    /** On the picture, or so little beside it that its edge was meant. */
+    private boolean near(float x, float y) {
+        Rect at = frame();
+        int more = at.width() / 32;
+        at.inset(-more, -more);
+        return at.contains((int) x, (int) y);
     }
 
     private void lift(int how) {
@@ -322,6 +343,7 @@ final class GameView extends View {
     /** The fingers are gone with the window. */
     void release() {
         lift(GONE);
+        pictured = 0;
         hold(0);
     }
 }

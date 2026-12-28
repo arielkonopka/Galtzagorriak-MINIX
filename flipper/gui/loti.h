@@ -54,6 +54,7 @@ void loti_settle(void);		/* drop the keys of the picture before (loti_key does i
  * (phone/engine/touch.h). */
 #ifndef LOTI_TOUCH
 #define LOTI_TOUCH(how)
+#define LOTI_TOUCH_FRESH()
 #define LOTI_TOUCH_ANSWER(text)
 #define LOTI_TOUCH_ANSWERED(k)
 #define LOTI_TOUCH_LIST(...)

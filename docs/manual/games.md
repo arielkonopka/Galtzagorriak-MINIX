@@ -604,6 +604,7 @@ does a finger on the picture:
 | Somebody, or a car | he walks up to them and into them |
 | Stairs, a manhole, a pipe, a ladder | he walks there and takes them |
 | Loti | OK: his things, or down the stairs he stands on |
+| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the street's name at the top, the bottom line below |
 | A message | OK |
 | An answer (`<` or `>`) | that answer |
 | A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |
