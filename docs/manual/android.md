@@ -11,8 +11,10 @@ the Flipper's side, in the Zarata chapter.
 ## Install
 
 Build the APK as in [`Android/README.md`](../../Android/README.md) (`Android/build.sh`: plain Java and
-the Android SDK tools, no Gradle) and install it with `adb install`. There is no store release, but a release on GitHub (tag `vX.Y.Z`) has the APK attached
-as `zarata-vX.Y.Z.apk`, next to `galtzagorriak-vX.Y.Z.apk`, the game.
+the Android SDK tools, no Gradle) and install it with `adb install`. There is no store release, but
+from 0.1.6 on a release on GitHub has the APK attached as `zarata-vX.Y.Z.apk`, next to
+`galtzagorriak-vX.Y.Z.apk`, the game. An app you built yourself is signed with your own key: uninstall
+it before you install the one from the release (its settings go).
 Android 12 or newer. The app asks for the Bluetooth permission at the first Connect; it has no
 Internet permission.
 
