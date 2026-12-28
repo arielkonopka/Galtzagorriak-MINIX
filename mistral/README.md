@@ -23,10 +23,11 @@ Berry-related issues are closure candidates because Berry was removed from the r
 
 ## Configuration
 
-Local settings are declared in `.env.example`. `MISTRAL_API_KEY` is required only for local workers and agent sessions; managed workers receive their service-account identity from Mistral.
+Local settings are declared in `.env.example`. `MUZYKANT_KEY` is used for agent sessions and can be set in the local `.env`; `MISTRAL_API_KEY` remains required for the local workflow worker and sample execution. For a managed deployment, create a Mistral workspace secret named `MUZYKANT_KEY` and bind it to the environment variable `MUZYKANT_KEY`. GitHub repository secrets are available only to GitHub Actions; the existing `claude-worker.yml` receives `MISTRAL_API_KEY` from `secrets.MUZYKANT_KEY` without changing its existing credentials.
 
 Deployment requires:
 
+- a Mistral workspace secret named `MUZYKANT_KEY` containing the API key for agent sessions;
 - a workspace-scoped `github_app` connector credential;
 - the Mistral GitHub App installed on this repository;
 - the `cloud_user` workspace role for the coding agent's sandbox identity;

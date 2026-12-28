@@ -36,6 +36,9 @@ permissions:
   id-token: write        # the Claude GitHub App's token (OIDC)
   actions: read          # read CI results of its PRs
 
+env:
+  MISTRAL_API_KEY: ${{ secrets.MUZYKANT_KEY }}
+
 concurrency:
   group: claude-worker-${{ inputs.issue || github.event.issue.number || github.event.pull_request.number }}
   cancel-in-progress: false

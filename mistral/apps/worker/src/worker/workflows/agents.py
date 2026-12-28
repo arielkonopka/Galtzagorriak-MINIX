@@ -12,9 +12,9 @@ TURN_WAIT_SECONDS = 45 * 60
 def agents_client() -> Any:
     from mistralai.agents import agents
 
-    api_key = os.environ.get("MISTRAL_API_KEY", "").strip()
+    api_key = os.environ.get("MUZYKANT_KEY", "").strip() or os.environ.get("MISTRAL_API_KEY", "").strip()
     if not api_key:
-        raise RuntimeError("MISTRAL_API_KEY is not set; the managed worker must receive its service-account token")
+        raise RuntimeError("MUZYKANT_KEY or MISTRAL_API_KEY is not set; bind the Mistral API key for agent sessions")
     return agents.Client(api_key=api_key)
 
 
