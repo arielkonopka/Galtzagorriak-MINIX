@@ -69,12 +69,14 @@ static void spi_close(void)
 }
 
 /* SPI errors: EBUSY (pins held), EPERM (opcode not on the list),
- * EINVAL (wrong length), else a generic internal error. */
+ * EINVAL (wrong length), EACCES (no spiprog group: not implemented),
+ * else a generic internal error. */
 static int spi_st(int e)
 {
   return e == EBUSY ? PB_CommandStatus_ERROR_SPI_BUSY
 	 : e == EPERM ? PB_CommandStatus_ERROR_SPI_OPCODE
 	 : e == EINVAL ? PB_CommandStatus_ERROR_SPI_LENGTH
+	 : e == EACCES ? PB_CommandStatus_ERROR_NOT_IMPLEMENTED
 	 : PB_CommandStatus_ERROR;
 }
 

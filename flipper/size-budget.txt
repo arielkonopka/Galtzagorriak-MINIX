@@ -133,4 +133,5 @@ gzupdate  19968
 # 2026-12-27 (#733, review: the light, the buzz, two keys and SIGTERM in updask -b, whose private address in blehid): updask +1.4 KB, blehid +0.4 KB; local gcc 14 total 913760, CI about 0.4 KB more: 913408 -> 914432.
 # 2026-12-27: with Galtzagorriak 1.4.1 (each scene +40 B); CI is about 0.4 KB over the local 914420: 914432 -> 915456.
 # 2026-12-27: gzupdate 19456 -> 19968: it keeps what finish says of the packages for NOTES (+0.4 KB); local gcc 14 total 914996: 915456 -> 915968.
-total      915968
+# 2026-12-28 (#774): spiflash 4508 B (the SPI flasher command) and rpcd +1116 B (the SPI RPC commands): 915968 -> 921592 (CI 921332).
+total      921592
