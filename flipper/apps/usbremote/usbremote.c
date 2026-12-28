@@ -851,6 +851,7 @@ static void values(char **f, unsigned char *kl)
 		}
 	}
 	if (s.page != page) {			/* another page */
+		if (page == P_PASS) forget_password();	/* leaving: forget */
 		if (s.page != P_CLICK) stop_clicker();
 		note = NULL;
 		show = 1;
@@ -1044,6 +1045,7 @@ int main(int argc, char **argv)
 			redraw();
 			break;
 		case GM_CLOSE:
+			forget_password();
 			bye();
 			return 0;
 		}
