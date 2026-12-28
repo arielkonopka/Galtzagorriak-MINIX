@@ -18,7 +18,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
 	ADMIRAL, RINGER, BALWAN,
-	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK };
+	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET };
 #endif
 
 #ifndef PIECE_FN
@@ -865,8 +865,23 @@ int PIECE_FN(PieceEnv *e)
 			if (own[3] != 'I') { own[0] = 0; own[3] = 'I'; e->say = SAY_IREK; }
 			return 0;
 		}
-		own[0] = (uint8_t) (own[0] % 3 + 1);
+		own[0] = (uint8_t) (own[0] % 4 + 1);
+		if (own[0] == 4) s->tour |= CCU_SECRET;	/* now he can see it */
 		e->say = own[0] == 3 && s->tram ? SAY_IREK_BROKEN : (uint16_t) (SAY_IREK + own[0]);
+		return 0;
+	case LOCAL:			/* any door in Wilanow */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_LOCAL; }
+		return 0;
+	case SECRET:			/* there and back; lotiui.c sees that he is elsewhere */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = s->place == CC_WILANOW ? SAY_WILANOW : SAY_SECRET; }
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_SECRET_ASKS; }
+		else if (e->arg == 1) {
+			e->say = s->place == CC_WILANOW ? SAY_SECRET_BACK : SAY_SECRET_RIDE;
+			s->from = s->place;
+			s->place = s->place == CC_WILANOW ? CC_DEPOT : CC_WILANOW;
+			s->stands = 0;
+		}
 		return 0;
 	case ANDREW:			/* the longer one listens, the more Rome there is */
 		if (e->event == PE_ENTER) {

@@ -3,11 +3,12 @@
 """The schematic map of Galtzagorriak: the bigger streets of the city centre
 as dotted lines, and the Vistula.
 
-  mkmap.py centre.json praga.json map.pbm praga.pbm
+  mkmap.py centre.json praga.json wilanow.json map.pbm praga.pbm wilanow.pbm
 
 The json files are those mkworld.py makes the world of, so that a place's
 metres, by CC_MAP to the pixel (citycore.h), fall on the same map: the centre
-on map.pbm, the right bank on praga.pbm, which begins EAST pixels further.  The game
+on map.pbm, the right bank on praga.pbm, which begins EAST pixels further, and Wilanow
+larger (SOUTH) on wilanow.pbm.  The game
 draws the ways Loti has walked in full over the dots (flipper/gui/lotimap.c).
 The data is (c) OpenStreetMap contributors, ODbL 1.0; so is the map.
 """
@@ -25,6 +26,9 @@ BANK = [(52.2750, 21.0010), (52.2650, 21.0045), (52.2600, 21.0080), (52.2530, 21
         (52.2408, 21.0319), (52.2356, 21.0381), (52.2290, 21.0440), (52.2100, 21.0590)]
 WIDE = 420
 EAST = (22, -20)                        # EAST_X, EAST_Y of lotimap.c
+
+
+SOUTH = (5700, 9420, 30)                # its corner and metres to a pixel: SOUTH_ of lotimap.c
 
 
 def plain(name):
@@ -46,15 +50,18 @@ def main():
     kx = 111320 * math.cos(math.radians(lat0))
 
     ways += named(sys.argv[2])
-    for path, (ox, oy) in ((sys.argv[3], (0, 0)), (sys.argv[4], EAST)):
+    for path, (ox, oy) in ((sys.argv[4], (0, 0)), (sys.argv[5], EAST)):
         sheet(path, ways, lambda lat, lon: ((lon - lon0) * kx / MAP - ox,
                                             (lat0 - lat) * 111320 / MAP - oy))
+    x, y, scale = SOUTH
+    sheet(sys.argv[6], named(sys.argv[3]), lambda lat, lon: (((lon - lon0) * kx - x) / scale,
+                                                            ((lat0 - lat) * 111320 - y) / scale), True)
 
 
-def sheet(path, ways, xy):
+def sheet(path, ways, xy, every=False):
     pix = [[0] * SIZE for _ in range(SIZE)]     # 1: black
     for e in ways:
-        if e["tags"]["highway"] not in BIG and plain(e["tags"]["name"]) not in PRAGA:
+        if not every and e["tags"]["highway"] not in BIG and plain(e["tags"]["name"]) not in PRAGA:
             continue
         g = [xy(p["lat"], p["lon"]) for p in e["geometry"]]
         for (x0, y0), (x1, y1) in zip(g, g[1:]):

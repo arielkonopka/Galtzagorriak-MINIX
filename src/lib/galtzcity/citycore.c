@@ -496,6 +496,45 @@ int cc_takeaway(CcState *s)
 	return sip(s);
 }
 
+int cc_buy(CcState *s, int local, int item)
+{
+	int ok = 1, life;
+
+	if (s->pebbles < CC_PRICE) return CCY_POOR;
+	switch (2 * local + item) {
+	case 2 * CCW_BAR: ok = CC_PUT(s, CCI_BEER); break;
+	case 2 * CCW_LUNCH + 1: ok = CC_PUT(s, CCI_BREAD); break;
+	case 2 * CCW_SHOP: ok = CC_PUT(s, CCI_WINE); break;
+	case 2 * CCW_SHOP + 1:
+		if (s->lettuce) return CCY_FULL;
+		s->lettuce = 1;
+		break;
+	case 2 * CCW_BAR + 1:
+		if (!s->tipsy) return CCY_NEEDLESS;
+		s->tipsy = 0;
+		break;
+	case 2 * CCW_LUNCH:
+		if (s->hp >= s->hpmax) return CCY_NEEDLESS;
+		s->hp = s->hpmax;
+		break;
+	case 2 * CCW_CAFE: case 2 * CCW_CAFE + 1:	/* they are the same */
+		if (s->mp >= s->mpmax) return CCY_NEEDLESS;
+		s->mp = s->mpmax;
+		break;
+	case 2 * CCW_PHARMACY:
+		if (!s->venom) return CCY_NEEDLESS;
+		s->venom = 0;
+		break;
+	default:
+		if (s->hp >= s->hpmax) return CCY_NEEDLESS;
+		life = s->hp + 5;
+		s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
+	}
+	if (!ok) return CCY_FULL;
+	s->pebbles = (uint16_t) (s->pebbles - CC_PRICE);
+	return CCY_SOLD;
+}
+
 int cc_poi(const CcState *s, const CcPlace *p)
 {
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
@@ -509,6 +548,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
 	if (p->poi == CC_MOOSE && s->tour & CCU_BOLD) return 0;
+	if (p->poi == CC_SECRET && p->look != CC_ALIKE && !(s->tour & CCU_SECRET)) return 0;
 	if (p->poi == CC_BALWAN && CC_MELTED(s)) return CC_MELT + CC_MELTED(s) - 1;
 	if (p->poi >= CC_GRATE && p->poi < CC_GRATE + CC_GRATES &&
 	    s->torch >> (p->poi - CC_GRATE) & 1) return 0;

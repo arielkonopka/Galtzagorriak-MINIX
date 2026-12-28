@@ -130,3 +130,5 @@ Mad Moose              MOOSE      1     ex     0
 Johnny the Brave       JOHNNY     1     ex     0
 Andrew the Manager     ANDREW     1     ex     0
 Irek from Rakowiec     IREK       1     ex     0
+Same door              LOCAL      1     x      0
+Secret tram            SECRET     1     ex     0

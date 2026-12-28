@@ -23,10 +23,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void);
+	main_hall(void), main_local(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall };
+	main_hall, main_local };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -78,7 +78,7 @@ int fake_open(const char *name, int flags, int mode)
 	if (!strncmp(name, "/dev/", 5)) return -1;
 	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
 	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
-	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
+	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm") || !strcmp(file, "wilanow.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
 	else snprintf(path, sizeof path, "%s", file);
 	return open(path, flags, mode);
 }
@@ -208,11 +208,17 @@ static void begins(void)
 	CcState s;
 	Run plain;
 	const Run *r;
-	int n, i;
+	int n, i, local = CC_WILANOW, fd;
+	char path[300];
+	CcPlace p;
 
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	while (cc_place(fd, &world, (unsigned) local, &p) && (p.poi < CC_LOCAL || p.poi >= CC_SECRET)) local++;
+	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
@@ -256,7 +262,27 @@ static void begins(void)
 		state(&s, CC_PRAGA + 40, 8, 2, CCS_MAP); s.mapped = 1;	/* begins with his own */
 		a = *play(&s);
 		tap(100, KEY_RIGHT); r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		/* Wilanow has its own, once he is there */
+		state(&s, CC_WILANOW, 8, 2, CCS_MAP); s.mapped = 1;
+		b = *play(&s); CHECK(b.end == WAITS && memcmp(a.lcd, b.lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); r = play(&s); CHECK(!memcmp(b.lcd, r->lcd, sizeof b.lcd));
+		tap(100, KEY_LEFT); r = play(&s); CHECK(memcmp(b.lcd, r->lcd, sizeof b.lcd));
+		tap(100, KEY_LEFT); tap(3000, KEY_RIGHT);
+		r = play(&s); CHECK(!memcmp(b.lcd, r->lcd, sizeof b.lcd));
 	}
+	/* into the tram at 5, 0, yes, and past what is said: he is there, and back in the street */
+	state(&s, CC_DEPOT, 10, 1, CCS_WALK); s.tour = CCU_SECRET; s.seed = 23;	/* nobody meets him */
+	tap(400, KEY_UP); tap(800, KEY_LEFT); tap(1200, KEY_OK); tap(1600, KEY_OK); tap(2000, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == CC_WILANOW && r->s.from == CC_DEPOT);
+	s.tour = 0;
+	tap(400, KEY_UP); tap(800, KEY_LEFT); tap(1200, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == CC_DEPOT);
+	/* through a door and out again; five pebbles for what is first there */
+	state(&s, local, 10, 1, CCS_WALK); tap(400, KEY_UP);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_LOCAL);
+	state(&s, local, 10, 1, CCS_LOCAL); s.pebbles = 7; s.hp = s.mp = s.venom = 1;
+	tap(100, KEY_OK); tap(500, KEY_OK); tap(900, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pebbles == 2);
 	/* an alert takes the release of a held arrow: Back still leaves the map */
 	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 	event(100, KEY_LEFT, 1); event(400, 0, 0); tap(500, KEY_BACK);

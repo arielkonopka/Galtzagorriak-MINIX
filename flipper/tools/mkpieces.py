@@ -48,7 +48,8 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           83: "Wes Golden Hands", 84: "The lamplighter", 85: "The Map Maker", 86: "The Tea Master", 87: "Final Balwan", 88: "Sindbad",
           89: "Sindbad's ship", 90: "Ernest's Cactus", 91: "Train Bot", 92: "Mad Moose",
           93: "Johnny the Brave", 94: "Andrew the Manager",
-          95: "Irek from Rakowiec",
+          95: "Irek from Rakowiec", 101: "Secret tram",
+          **dict.fromkeys(range(96, 101), "Same door"),
           **dict.fromkeys((60, 61, 62, 63, 65, 66, 67, 68), "Trader")}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
@@ -133,7 +134,9 @@ def pins(src, world, out):
             got = [number[siren]] + [number["Under review"]] * (data[16 + 20 * i + 7] == 60)
             if siren[:5] != "Siren" and kind in CATS:   # the dice of later places stay the same
                 rnd.random()
-        elif kind in CATS:
+        elif struct.unpack_from("<H", data, 16 + 20 * i + 18)[0] == 4:
+            got = []            # Wilanow: nothing there is unlike the rest
+        if not siren and kind in CATS:
             k = rnd.random() * 100
             for p, c in TEMPERS:
                 if 0 <= k < c:

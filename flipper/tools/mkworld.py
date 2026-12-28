@@ -2,14 +2,16 @@
 """mkworld - turn OpenStreetMap data into the world file of the game
 Galtzagorriak (src/lib/galtzcity/citycore.h has the format).
 
-  mkworld.py centre.json praga.json [poi.json] world
+  mkworld.py centre.json praga.json wilanow.json [poi.json] world
 
 centre.json is an Overpass answer (out body geom) with the named streets,
 the stations and the parks of a city centre; poi.json (out tags center) has
 shops and amenities.  praga.json has the right bank of the Vistula in the
 same shape (made of the segments, stations and parks of Overture Maps, which
 come from OpenStreetMap): its places follow after all the others, so nothing
-that an older saved game knows gets another number.  The real streets become places, one screen each,
+that an older saved game knows gets another number.  wilanow.json is the same
+for Miasteczko Wilanow, with nodes for its shops, bars and restaurants (what they
+are and where, from Overture's places); no way leads there but a tram.  The real streets become places, one screen each,
 joined by the four sides of the screen: the way out to the right leads in
 from the left.  Metro tunnels, sewers and roofs are laid out by a fixed
 seed, so the same data always gives the same world.
@@ -167,7 +169,7 @@ def ascii_(s):
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY, BORDER = 1, 2, 3         # CcPlace.look
+BRIDGE, QUAY, BORDER, ALIKE = 1, 2, 3, 4         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -463,7 +465,35 @@ def short(name):
     return name[:23].rstrip()
 
 
-def praga(data, elements, xy):
+DEPOT, LOCALS, SECRET = 432, ("bar", "restaurant", "cafe", "shop", "pharmacy"), 101
+
+
+def wilanow(elements, xy):
+    """Streets only, all alike; the first place is where the tram stops."""
+    place, _, dropped = streets(elements, xy)
+    city = largest(place)
+    count = collections.defaultdict(collections.Counter)
+    for e in elements:
+        if e["type"] == "node":
+            k = 3 if "shop" in e["tags"] else LOCALS.index(e["tags"]["amenity"])
+            x, y = xy(e)
+            p = nearest(city, x, y)
+            if math.hypot(p.x - x, p.y - y) < 90:
+                count[id(p)][k] += 1
+    total = sum((c for c in count.values()), collections.Counter())
+    stop = max((p for p in city if p.name == "Aleja Rzeczypospolitej" and not count[id(p)]),
+               key=lambda p: (sum(o is not None for o in p.out), -p.y))
+    for p in city:
+        p.look = ALIKE
+        if count[id(p)]:        # the rarest kind near a place tells most about it
+            p.poi = 96 + min(count[id(p)], key=lambda k: (total[k], k))
+    stop.poi = SECRET
+    print("mkworld: Wilanow: %d of %d street places kept, %d links dropped, %d with a door" %
+          (len(city), len(place), dropped, sum(96 <= p.poi < SECRET for p in city)))
+    return [stop] + [p for p in city if p is not stop]
+
+
+def praga(data, elements, south, xy):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
     head = list(struct.unpack_from("<4s6H", data))
@@ -525,6 +555,9 @@ def praga(data, elements, xy):
     max((p for p in old if p.kind == STREET and p.name == "Grojecka" and not p.poi), key=lambda p: p.y).poi = 95
     for k, name in (90, "Rondo Generala Charles'a de Gaulle'a"), (94, "Rondo ONZ"):
         next(p for p in old if p.kind == STREET and p.name == name and not p.poi).poi = k
+    assert old[DEPOT].name == "Marszalkowska" and not old[DEPOT].poi and old[DEPOT].kind == STREET
+    old[DEPOT].poi = SECRET
+    new += wilanow(south, xy)
     for p in new:
         p.name = short(p.name)
     place = old + new
@@ -549,7 +582,8 @@ def praga(data, elements, xy):
 def main(argv):
     centre = json.load(open(argv[1]))["elements"]
     east = json.load(open(argv[2]))["elements"]
-    pois = json.load(open(argv[3]))["elements"] if len(argv) == 5 else []
+    south = json.load(open(argv[3]))["elements"]
+    pois = json.load(open(argv[4]))["elements"] if len(argv) == 6 else []
     rnd = random.Random(1223)
     xy = metres(centre)
     place, nedges, dropped = streets(centre, xy)
@@ -625,7 +659,7 @@ def main(argv):
                                 *[NONE if q is None else index[id(q)] for q in p.out], 0)
                     for p in place)
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
-    data = praga(data, east, xy)
+    data = praga(data, east, south, xy)
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %
@@ -637,6 +671,6 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) not in (4, 5):
+    if len(sys.argv) not in (5, 6):
         sys.exit(__doc__)
     main(sys.argv)
