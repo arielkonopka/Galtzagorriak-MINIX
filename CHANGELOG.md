@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's decision 2026-12-28) **The system image may take 172 KB instead of 156 (ABI 7, base 9.0).** It had 152 B left. The shared libraries and the installed programs start 16 KB higher (libc `0x0802F000`, programs `0x08048000`); built-in programs may take 384 KB instead of 400 (348 used). **One full reload:** everything built for ABI 6 must be replaced, and programs added with `pkg flash` flashed again; `/home` stays. `atea` is unchanged.
 - (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
   `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
   refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
