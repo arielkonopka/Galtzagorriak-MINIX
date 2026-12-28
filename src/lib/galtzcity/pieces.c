@@ -341,21 +341,13 @@ int PIECE_FN(PieceEnv *e)
 			e->say = SAY_MATTI_PHOTO;
 		} else e->say = SAY_MATTI_WAITS;
 		return 0;
-	case VALUTOR:			/* two pebbles or three dollars for a valentine */
+	case VALUTOR:			/* an exchange: walk in (lotivalutor.c) */
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'V') { own[3] = 'V'; e->say = SAY_VALUTOR; }
-		} else if (!(s->known & CCK_VALENTINE)) e->say = SAY_VALUTOR_RATE;
-		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_VALUTOR_ASKS; }
-		else {
-			s->known &= (uint8_t) ~CCK_VALENTINE;
-			if (e->arg == 1) {
-				s->pebbles = (uint16_t) (s->pebbles < 0xFFFE ? s->pebbles + 2 : 0xFFFF);
-				e->say = SAY_VALUTOR_STONES;
-			} else {
-				UP(s->dollars, 255, 3);
-				e->say = SAY_VALUTOR_CASH;
-			}
+			return 0;
 		}
+		e->what |= PW_SCENE;
+		e->arg = CCS_VALUTOR;
 		return 0;
 	case SEBASTIAN:			/* a dollar, and he has no more questions, ever;
 					 * no dollar, and he beats Loti up, always */

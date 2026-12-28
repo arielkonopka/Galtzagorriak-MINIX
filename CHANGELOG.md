@@ -21,7 +21,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   touched, through the triangle at an edge, up to somebody, or down the stairs; messages, answers, the
   title, fights, menus and his things take a finger too. A touch becomes presses of the same buttons, so the rules and the number of
   steps are those of the Flipper, whose programs do not change. The buttons stay; pouring beer, the halls
-  and the pinball table still need them. App 1.5.4. The street was tried on a phone (1.5.3).
+  and the pinball table still need them. The street was tried on a phone (1.5.3).
+
+- (the user's wish 2026-12-28) **The Cantore Valutor can be entered.** The exchange in Chmielna is a place
+  now, like the Bar Janusz: Valutor stands behind his counter, and Loti chooses what he wants for the
+  valentine, asks for today's rates or goes back to the street. What it pays stays the same. On the
+  Flipper and on the phone; package `loti` 1.5.5, app 1.5.6.
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 

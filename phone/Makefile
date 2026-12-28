@@ -12,7 +12,7 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
-	  room=room janusz=janusz map=map pin=pin
+	  room=room janusz=janusz map=map pin=pin valutor=valutor
 CORE	= citycore piece rats discord view barcore roomcore pincore sync
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
 FILES	= world beings rats tiles sprites ctiles csprites says cocoa pins registry \

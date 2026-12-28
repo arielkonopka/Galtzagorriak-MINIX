@@ -176,7 +176,6 @@ MATTI_AFTER  "Look, the bat family bat|photo! John is the dark one.|So is all th
 BAT_CAMERA   You ask for the bat camera.|Bat John does nothing, and|now you have it. "Ave Ozzy!"
 VALUTOR      Cantore Valutor. "We change|what nobody else will."
 VALUTOR_RATE "Today: valentines for the 7th|of March. We buy. No other|paper, please."
-VALUTOR_ASKS "A valentine! I can give:|< two pebbles|> three Canadian dollars"
 VALUTOR_STONES He weighs two pebbles, twice.|"Finest grey. A pleasure."
 VALUTOR_CASH Three Canadian dollars. They|smell of maple. "Do not ask|where they are good."
 CAMERA_HOLD  It sees best in the dark.

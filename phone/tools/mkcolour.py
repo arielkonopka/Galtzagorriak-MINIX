@@ -133,6 +133,13 @@ def sprite(name, rows, mask):
                     c = code(BROWN, 6)          # the beard
                 else:
                     c = code(RED, 8 if x < 8 else 6)
+            elif name == "Cantore Valutor":     # a green eyeshade, a black tie
+                if ch == ".":
+                    c = code(SKIN, 12) if y < 12 else code(GREY, 14)
+                elif y in (2, 3):
+                    c = code(GREEN, 9 if y == 2 else 6)
+                else:
+                    c = code(BROWN, 4) if y < 12 else code(GREY, 3)
             elif ch == ".":
                 c = code(GOLD, 13)
             else:
