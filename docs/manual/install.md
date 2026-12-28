@@ -383,7 +383,7 @@ packages come back from the copy in `/home` (*A copy of your settings in /home*,
 older made no such copy). `/etc/ble.conf`, `/etc/TZ` and your own changes to `/etc/apps` are not in
 it: copy them to `/home` first. A plain `/home` is erased. To keep your files without rewriting the card:
 
-(**From 0.1.4 to 0.1.5: DFU and a new card image, not the update file.** 0.1.4 cannot install any
+(**From 0.1.4 to 0.1.6: DFU and a new card image, not the update file.** 0.1.4 cannot install any
 `.update` file: it writes the file over the table of the swap and Rescue partitions and then starts
 the old system again. If you tried it, the steps here repair the card. An encrypted `/home` is kept:
 
@@ -400,7 +400,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        halt
 
 4. Write the new `card.img` (section 4) and flash the new `minix-base.bin` (section 5), both from
-   0.1.5. The image covers only the start of the card; `/etc/setup` then makes the same partitions
+   0.1.6. The image covers only the start of the card; `/etc/setup` then makes the same partitions
    again, erases `/usr` and swap, and leaves `/home` and Rescue alone. It must say
    `setup: /home has its key: kept, with Rescue`.
 5. The console asks for a new password for root. Log in, put the settings back and install your
@@ -413,7 +413,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        reboot
 
 The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
-key backup with its passphrase opens it. From 0.1.5 on the update file works.)
+key backup with its passphrase opens it. From 0.1.6 on the update file works.)
 
 (**Rescue of a card set up by 0.1.4** keeps its old size after this: a file system of 32 MB in a
 partition that is now 31 MB, because the last MB holds the copy of the old system (*Going back*,
@@ -512,7 +512,7 @@ with a `.sha512` next to it. The file is signed with the project's release key (
 Flipper's flash, the base programs on the SD card, the official apps and the release notes.
 
 > **Not on 0.1.4.** That release cannot install an update file, and trying it breaks its swap and
-> Rescue table. Go from 0.1.4 to 0.1.5 with DFU and a new card image (*From 0.1.4 to 0.1.5*, above).
+> Rescue table. Go from 0.1.4 to 0.1.6 with DFU and a new card image (*From 0.1.4 to 0.1.6*, above).
 > The step that writes the flash at the next start is `atea`, the boot stage in the first 16 KB of
 > flash; it comes with `minix-base.bin`, so that DFU write puts the right one there.
 

@@ -11,9 +11,9 @@
 #define GZ_NAME		"Galtzagorriak"
 #define GZ_MAJOR	0
 #define GZ_MINOR	1
-#define GZ_PATCH	5
-#define GZ_RELEASE	"0.1.5"
-#define GZ_EPOCH	52	/* +1 every release, never reused (spec RS.19):
+#define GZ_PATCH	6
+#define GZ_RELEASE	"0.1.6"
+#define GZ_EPOCH	53	/* +1 every release, never reused (spec RS.19):
 				 * update files install only upwards */
 #define GZ_ABI		6	/* binary compatibility of programs (J.3) */
 #define GZ_BASE		"MINIX 2.0.0"

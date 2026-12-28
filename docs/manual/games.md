@@ -343,7 +343,7 @@ passport opens it.
 
 It is a package of its own, about 255 KB on the card:
 
-    pkg install /lib/pkg/loti_1.5.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.5.1.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
