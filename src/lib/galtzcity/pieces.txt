@@ -140,7 +140,7 @@ Bazylsek               BAZYLER     1     e      0
 Goryl                  GORYL       1     e      0
 Feniks                 FENIKS      1     e      0
 Jednorozec             JEDNORO     1     e      0
-Wisla Córka            WISLA_CORKA 1     e      0
+Wisla Corka            WISLA_CORKA 1     e      0
 Zwvon                  ZWON        1     e      0
 Przewoznik             PRZEWOZNIK  1     e      0
 Wodne Czarownice       WODNE_CARLOWNICE 1  e      0
