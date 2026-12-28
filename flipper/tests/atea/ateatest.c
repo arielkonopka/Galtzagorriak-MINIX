@@ -16,6 +16,11 @@ static gz_u32 bkp;
 static int cutnow, fails, checks, asked_ans, lastsay;
 static char say_last[100];
 static unsigned rng = 12345;
+/* Double words that ST's DFU loader programmed with ones: they read as
+ * erased, but the chip refuses to program them (ECC) until the page is
+ * erased (device, 2026-12-28: 0.1.6 written by DFU, its empty pages). */
+static char ones[FSIZE / 8];
+static unsigned long refused;
 
 static unsigned rnd(void) { rng = rng * 1103515245 + 12345; return rng >> 8; }
 static void ok(int c, const char *w, unsigned long n)
@@ -39,8 +44,10 @@ static int h_erase(void *c, gz_u32 a)
 	if (tick())
 		for (i = 0; i < 4096; i++)
 			fl[o + i] = rnd();
-	else
+	else {
 		memset(fl + o, 0xFF, 4096);
+		memset(ones + o / 8, 0, 4096 / 8);
+	}
 	return cutnow ? -1 : 0;
 }
 static int h_prog(void *c, gz_u32 a, const gz_u8 *s, gz_u32 n)
@@ -50,6 +57,8 @@ static int h_prog(void *c, gz_u32 a, const gz_u8 *s, gz_u32 n)
 	if (a % 8 || n % 8 || o + n > FSIZE) { puts("bad prog"); exit(2); }
 	for (i = 0; i < n; i++)
 		if (fl[o + i] != 0xFF && !cutnow) { puts("prog over data"); exit(2); }
+	for (i = 0; i < n; i += 8)
+		if (ones[(o + i) / 8]) { refused++; return -1; }
 	if (tick()) {
 		for (i = 0; i < n; i++)
 			fl[o + i] &= (rnd() & 1) ? s[i] : 0xFF;
@@ -260,6 +269,31 @@ int main(int argc, char **argv)
 			}
 		}
 	}
+
+	/* A system written by DFU: every double word of ones in it refuses to
+	 * be programmed.  An update must still go in, at once and after a cut. */
+	ok(len > 8192 && memcmp(f + off + 4096, "\377\377\377\377", 4) != 0,
+	   "the new image has a second page", 0);
+	for (k = 0; k <= nops + 2; k += k ? step * 7 : 1) {
+		gz_u32 o;
+
+		oldimage(3);
+		/* its second page is empty, where the new image has code */
+		memset(fl + SYS - FBASE + 4096, 0xFF, 4096);
+		for (o = SYS - FBASE; o < SYSEND - FBASE; o += 8)
+			ones[o / 8] = !memcmp(fl + o, "\377\377\377\377\377\377\377\377", 8);
+		mkcard(f, n, 1);
+		bkp = ATEA_BKP_MAGIC | ATEA_BKP_PEND;
+		cutat = k; cutnow = 0; ops = 0; refused = 0;
+		for (tries = 0; tries < 3; tries++) {
+			r = atea_step(&hw, SYS, SYSEND,
+				      (const gz_u8 (*)[32])keys, 1, "flipper-f7");
+			if (!cutnow) break;
+			cutnow = 0; cutat = 0; ops = 0;
+		}
+		ok(r == ATEA_DONE && refused == 0, "update over a DFU-written system", k);
+	}
+	memset(ones, 0, sizeof ones);
 
 	if (container) {
 		/* the rollback copy (#627): the running image is saved before

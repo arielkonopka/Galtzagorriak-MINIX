@@ -169,4 +169,5 @@ echo off >/dev/led
 # the apps from /etc/apps with their own user rights).
 launcher &
 # The new system started (RS.15, RS.16): no more rollback question.
-test -f /usr/.gzupdate/trial && gzupdate commit
+# Twice: the apps above may take all memory for a moment.
+test -f /usr/.gzupdate/trial && { gzupdate commit || { sleep 20; gzupdate commit; }; }

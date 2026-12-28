@@ -141,12 +141,13 @@ static int put_page(struct atea_hw *hw, gz_u32 addr, const gz_u8 *want,
 
 	if (memcmp(cur, want, ATEA_PAGE) == 0)
 		return 0;
-	if (!erased(cur, ATEA_PAGE)) {
-		/* Only bits going 1 -> 0 can be programmed without erase,
-		 * and the chip wants clean double words: erase. */
-		if (hw->erase(hw->ctx, addr) != 0)
-			return -1;
-	}
+	/* Erased always, also a page that reads as empty: ST's DFU loader
+	 * programs the ones of its file too, and the chip refuses to program
+	 * such a double word again (device, 2026-12-28: the update from 0.1.6
+	 * stopped at the first empty page).  write_image has just erased the
+	 * first page. */
+	if (!first && hw->erase(hw->ctx, addr) != 0)
+		return -1;
 	(*wrote)++;
 	a = first ? 8 : 0;	/* first page: the vector comes last but one,
 				 * the seal last */
@@ -209,8 +210,7 @@ static int write_image(struct st *s, gz_u32 off, gz_u32 len, gz_u32 load)
 			same = 0;
 	}
 	hw->bkp_set(hw->ctx, ATEA_BKP_MAGIC | ATEA_BKP_PEND);
-	if (!same && !erased(hw->flash + (load - hw->base), ATEA_PAGE) &&
-	    hw->erase(hw->ctx, load) != 0)
+	if (!same && hw->erase(hw->ctx, load) != 0)
 		return -2;
 	for (np = 1; np < npg; np++) {
 		gz_u32 n = len - np * ATEA_PAGE;

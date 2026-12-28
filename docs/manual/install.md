@@ -460,8 +460,23 @@ instead of 400. Everything built before has to be replaced: `pkg` refuses an old
 "needs ABI 6", and an old program gives `exec format error`. Use the new `minix-base.bin` or the
 new `.update` file, together with the base package of the same build (9.0 or later); rebuild and
 reinstall your own programs and packages. What you had added with `pkg flash` must be flashed
-again. `/home` is not touched. Updating with a `.update` file from 0.1.6 has not been tried on a
-Flipper yet: have a PC with DFU at hand.)
+again. `/home` is not touched.
+
+**From 0.1.6 the update file alone is not enough: this once it needs a DFU write as well.** The boot
+stage of 0.1.6 cannot write into pages that the DFU write of 0.1.6 left empty; it stops in the
+middle with `Flash write error. Recovery: connect to a PC (DFU)` (a Flipper, 2026-12-28). So:
+
+1. Copy the `.update` file to `/home/flipper`. On the screen's question press **Back**.
+2. In the console, as root: `gzupdate apply -n /home/flipper/Galtzagorriak-X.Y.Z.update`. It prepares
+   the card and does not restart.
+3. Write the `minix-base.bin` **of the same release** by DFU (section 5).
+4. When the Flipper has started, restart it once with Left + Back. Do not choose the format if a
+   `/home locked` screen comes up before this restart: the restart opens `/home` again.
+5. The new system finishes the update by itself (a few minutes: base programs, app packages).
+
+If you installed from the screen and it stopped with that error, nothing on the card is lost: go on
+with step 3. This way (error, DFU, restart) was tried on a Flipper; `/home` was as before. The way
+with `apply -n` was not tried yet.)
 
 (**ABI 6, 2026-12-03, the same single reload as ABI 5:** the libraries moved up again by 16 KB
 (libc at `0x0802B000`), because the updater atea needs 16 KB in front of the system image and
