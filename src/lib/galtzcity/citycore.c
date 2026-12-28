@@ -640,6 +640,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		n = cc_roll(s, action == CCA_SPARK ? 8 : 4) + t->dmg;
 		if (r.d20 == 20) n += cc_roll(s, action == CCA_SPARK ? 8 : 4);
 		if (n < 1) n = 1;
+		if (t->twice) n *= 2;
 		if (n > s->foe_hp) n = s->foe_hp;
 		r.dealt = (uint8_t) n;
 		s->foe_hp = (uint8_t) (s->foe_hp - n);

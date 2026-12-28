@@ -555,6 +555,9 @@ def praga(data, elements, south, xy):
     max((p for p in old if p.kind == STREET and p.name == "Grojecka" and not p.poi), key=lambda p: p.y).poi = 95
     for k, name in (90, "Rondo Generala Charles'a de Gaulle'a"), (94, "Rondo ONZ"):
         next(p for p in old if p.kind == STREET and p.name == name and not p.poi).poi = k
+    gate = old[520]             # the Palace of Culture, from the west
+    assert gate.name == "Emilii Plater" and not gate.poi and gate.kind == STREET
+    gate.poi, gate.name = 102, "Palac Kultury i Nauki"
     assert old[DEPOT].name == "Marszalkowska" and not old[DEPOT].poi and old[DEPOT].kind == STREET
     old[DEPOT].poi = SECRET
     new += wilanow(south, xy)

@@ -18,7 +18,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
 	ADMIRAL, RINGER, BALWAN,
-	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET };
+	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
+	STRENGTH, CULTURE };
 #endif
 
 #ifndef PIECE_FN
@@ -70,6 +71,9 @@ int PIECE_FN(PieceEnv *e)
 	case SILENCE:			/* after the encore: nobody hears him up there */
 		e->what |= PW_PASS;
 		return 1;
+	case STRENGTH:
+		t->twice = 1;
+		return 0;
 	/*---- clothes ----*/
 	case CAP:			/* warm ears: a little life each turn */
 		if (e->roll(s, 2) == 1) t->heal++;
@@ -871,6 +875,10 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case LOCAL:			/* any door in Wilanow */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_LOCAL; }
+		return 0;
+	case CULTURE:			/* in, and up */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_CULTURE; }
+		else if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_CULTURE; }
 		return 0;
 	case SECRET:			/* there and back; lotiui.c sees that he is elsewhere */
 		if (e->event == PE_ENTER) {

@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.10.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.11.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -555,6 +555,19 @@ over its door. Walk into it to go in. Everything costs **five pebbles**:
 
 Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
 The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
+
+### The Palace of Culture
+
+Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. Inside is a lift: **Up/Down** go a
+floor, **OK** gets out, **Back** leaves the palace. On some of the thirty floors there is something to see. On
+the last one **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
+
+**Catch planes** lets Loti be his paws. The planes come down from four corners, five steps each: **Left/Right** and
+**Up/Down** choose the corner where a paw waits. Catch 23 of them before three get through; they come faster and
+more at a time. It costs nothing to lose, and **Back** gives up.
+
+For the first win Gong gives **Super Strength**. It takes one of the five places for skills. In use, every blow does
+double damage, and Loti crosses a street in half the steps (one press, two steps).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

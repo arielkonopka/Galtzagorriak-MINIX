@@ -23,10 +23,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void);
+	main_hall(void), main_local(void), main_gong(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local };
+	main_hall, main_local, main_gong };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -206,7 +206,7 @@ static void begins(void)
 {
 	static const unsigned char key[] = { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_OK, KEY_BACK };
 	CcState s;
-	Run plain;
+	Run plain, a;
 	const Run *r;
 	int n, i, local = CC_WILANOW, fd;
 	char path[300];
@@ -218,7 +218,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
@@ -249,7 +249,7 @@ static void begins(void)
 	}
 	/* its two sheets: Praga is to the right of the centre */
 	{
-		Run a, b;
+		Run b;
 
 		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 		a = *play(&s);
@@ -283,6 +283,36 @@ static void begins(void)
 	state(&s, local, 10, 1, CCS_LOCAL); s.pebbles = 7; s.hp = s.mp = s.venom = 1;
 	tap(100, KEY_OK); tap(500, KEY_OK); tap(900, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pebbles == 2);
+	/* the lift: held Up goes to the top; there the lift again, and out */
+	state(&s, 520, 10, 1, CCS_CULTURE);
+	for (i = 0; i < 30; i++) tap(100 + 20 * i, KEY_UP);
+	a = *play(&s); CHECK(a.end == WAITS);
+	for (i = 0; i < 33; i++) tap(100 + 20 * i, KEY_UP);
+	r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
+	for (i = 0; i < 30; i++) tap(100 + 20 * i, KEY_UP);
+	tap(1000, KEY_OK); tap(1100, KEY_BACK);
+	r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
+	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+	/* the planes: whoever only looks on loses, and is back with the two; Back gives up */
+	for (i = 0; i < 3; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE);
+		for (n = 0; n < 30; n++) tap(100 + 20 * n, KEY_UP);
+		tap(1000, KEY_OK); tap(1100, KEY_DOWN); tap(1200, KEY_DOWN);
+		if (i == 0) a = *play(&s);
+		else {
+			tap(1300, KEY_OK); tap(1400, KEY_OK);
+			if (i == 1) tap(6000, KEY_OK); else tap(1500, KEY_BACK);
+			r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
+			CHECK(!cc_owns(&r->s, CC_STRENGTH));
+		}
+	}
+	/* Super Strength: two steps in one, but it does not carry him out of the place */
+	state(&s, 799, 8, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;
+	tap(400, KEY_RIGHT); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.hx == 10 && r->s.place == 799);
+	state(&s, 799, 13, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;
+	tap(400, KEY_RIGHT); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.hx == 14 && r->s.place == 799);
 	/* an alert takes the release of a held arrow: Back still leaves the map */
 	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 	event(100, KEY_LEFT, 1); event(400, 0, 0); tap(500, KEY_BACK);

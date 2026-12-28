@@ -10,6 +10,7 @@
 #include "discord.h"
 #include "piece.h"
 #include "pincore.h"
+#include "gongcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
 #include "says.h"
@@ -276,7 +277,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
-		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET };
+		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -386,11 +387,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
 		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
-				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_CULTURE ? CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
 		if (pl[i].poi < CC_LOCAL) n += pl[i].poi - CC_SIREN + 1;
-		else CHECK(i >= CC_WILANOW || i == CC_DEPOT);
+		else CHECK(i >= CC_WILANOW || i == CC_DEPOT || pl[i].poi == CC_CULTURE);
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
@@ -985,6 +986,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		s.place = CC_WILANOW; e.arg = 0; here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(e.say == SAY_WILANOW);
 		here(&f, &e, AT(LOCAL), PE_ENTER, 0); CHECK(!e.say && !e.what);
 		here(&f, &e, AT(LOCAL), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_LOCAL);
+		here(&f, &e, AT(CULTURE), PE_ENTER, 0); CHECK(e.say == SAY_CULTURE && !e.what);
+		here(&f, &e, AT(CULTURE), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_CULTURE);
 		/* all the streets are one: only the closed ways and the doors differ */
 		memset(door, 0, sizeof door);
 		for (i = CC_WILANOW; i < w.places; i++) {
@@ -2054,6 +2057,51 @@ static void pinball(void)
 	CHECK(sum[0] < sum[1] && sum[1] < sum[2] && sum[1] < PIN_COIN);	/* skill pays, waving does not */
 }
 
+/* King Gong's planes: always to be won by one who looks, never by one who does not. */
+static void planes(void)
+{
+	Gong g;
+	CcState s;
+	CcBeing b;
+	CcTurn t;
+	CcBlow r;
+	int seed, bot, i, k, got, want, won[3] = { 0, 0, 0 }, n = 0;
+
+	for (seed = 1; seed <= 200; seed++) for (bot = 0; bot < 3; bot++) {
+		gong_new(&g, (uint32_t) seed * 65537);
+		for (n = got = 0; got < GONG_WON && n < 5000; n++) {
+			/* the one that is nearest; one press of a key between two ticks */
+			for (want = -1, k = GONG_STEPS - 1; k >= 0 && want < 0; k--)
+				for (i = 0; i < GONG_LANES && want < 0; i++)
+					if (g.lane[(g.turn + i) % GONG_LANES] >> k & 1) want = (g.turn + i) % GONG_LANES;
+			if (bot == 1) gong_paw(&g, n % 4);
+			if (bot == 2 && want >= 0) {
+				if ((want ^ g.paw) & 1) gong_paw(&g, want & 1 ? CC_E : CC_W);
+				else if ((want ^ g.paw) & 2) gong_paw(&g, want & 2 ? CC_S : CC_N);
+			}
+			CHECK(gong_ms(&g) >= 100);
+			got = gong_tick(&g);
+			CHECK(g.paw < GONG_LANES);
+		}
+		CHECK(got == GONG_WON ? g.caught == GONG_CATCH : got == GONG_LOST && g.missed == GONG_MISS);
+		won[bot] += got == GONG_WON;
+	}
+	printf("planes: still %d, waving %d, looking %d of 200 won, %d ticks\n", won[0], won[1], won[2], n);
+	CHECK(won[0] == 0 && won[1] == 0 && won[2] == 200);
+	/* what he gives: twice the damage of the same blow */
+	memset(&b, 0, sizeof b); b.hp = 200; b.die = 1; b.def = 5;
+	for (seed = 1; seed < 400; seed++) {
+		int dealt[2];
+
+		for (k = 0; k < 2; k++) {
+			memset(&s, 0, sizeof s); memset(&t, 0, sizeof t);
+			s.seed = (uint32_t) seed * 7919; s.hp = s.hpmax = 20; s.foe_hp = 200; t.twice = (uint8_t) k;
+			r = cc_fight(&s, &b, &t, CCA_STRIKE); dealt[k] = r.dealt;
+		}
+		CHECK(dealt[1] == 2 * dealt[0]);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
@@ -2064,7 +2112,7 @@ int main(int argc, char **argv)
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
 	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
-	trades(w, t); joyful(w, b, t); pinball();
+	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

@@ -87,10 +87,11 @@
 					 * pharmacy in Wilanow (CCW_BAR), to go into */
 #define CC_LOCALS	5
 #define CC_SECRET	101		/* the tram to Wilanow, at both its ends */
-#define CC_UNIQUE	101		/* the last of them */
-#define CC_BISON_OUT	102		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	103		/* nor this: Zbyszek with the comb */
-#define CC_MELT		104		/* nor these: the snowman, less of him each time */
+#define CC_CULTURE	102		/* the Palace of Culture: thirty floors, King Gong */
+#define CC_UNIQUE	102		/* the last of them */
+#define CC_BISON_OUT	103		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	104		/* nor this: Zbyszek with the comb */
+#define CC_MELT		105		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -165,11 +166,12 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_BAG		64
 #define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
 #define CC_SILENCE	25		/* Kory's: PE_FLY */
+#define CC_STRENGTH	26		/* King Gong's: blows count twice, and so do steps */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -496,6 +498,7 @@ typedef struct {
 	int8_t heal;
 	uint8_t hidden;			/* the being cannot find Loti */
 	uint8_t stun;			/* the being does nothing */
+	uint8_t twice;			/* a blow counts double */
 } CcTurn;
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
