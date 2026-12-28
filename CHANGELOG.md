@@ -12,6 +12,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
 - A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.
 - spiflash: dump, program and verify 25xx SPI flash chips on the header, through /dev/spi and /dev/spiprog.
+- rpcd: SPI commands (configure, keep opcode, read, write) through /dev/spi and /dev/spiprog; the phone can read a chip, and program one only when rpcd runs with the spiprog group.
 - Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
   when both games have moved on, and keeps a lock file while the game runs.
 
