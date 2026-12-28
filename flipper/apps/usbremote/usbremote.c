@@ -129,6 +129,11 @@ static struct {
 	char pass_text[25];		/* the generated password */
 	char pass_len_actual;		/* its length, 0: none generated */
 	int pass_fd;			/* /dev/random, -1 */
+	char pass_cs[96];		/* the enabled charset (cached) */
+	char pass_cs_len;		/* its length, 0: needs rebuild */
+	int pass_entropy;		/* entropy of the generated password */
+	unsigned char rand_buf[16];	/* buffered RNG bytes */
+	char rand_len, rand_pos;	/* bytes in rand_buf, next position */
 	/* the pad */
 	unsigned char held;		/* direction keys down, KEY bits */
 	unsigned char reps;		/* repeats of the moving key */
@@ -139,7 +144,6 @@ static struct {
 
 static const char *note;		/* the last line, when not the state */
 static char last[KMAX + 1];		/* the input row's text, as typed */
-static unsigned char kl[HID_KL_SIZE];	/* the layout (was on main's stack) */
 
 static long ticks(void)
 {
@@ -261,16 +265,23 @@ static const char cs_digits[] = "0123456789";
 static const char cs_special[] = "!@#$%^&*()_+-=[]{}|;:,.<>?";
 static const char lookalikes[] = "0Oo1lI|";	/* excluded on request */
 
-/* /dev/random: the STM32 hardware generator (R11.3.2). */
+/* /dev/random: the STM32 hardware generator (R11.3.2).  Bytes are read
+ * in a buffer of 16, so a password costs one or two reads, not one per
+ * byte. */
 static int rand_byte(void)
 {
-	unsigned char b;
+	if (s.rand_pos >= s.rand_len) {
+		int n;
 
-	if (s.pass_fd < 0) s.pass_fd = open("/dev/random", O_RDONLY);
-	if (s.pass_fd < 0) return -1;
-	while (read(s.pass_fd, &b, 1) != 1)
-		if (errno != EINTR) return -1;
-	return b;
+		if (s.pass_fd < 0) s.pass_fd = open("/dev/random", O_RDONLY);
+		if (s.pass_fd < 0) return -1;
+		do n = (int) read(s.pass_fd, s.rand_buf, sizeof s.rand_buf);
+		while (n < 0 && errno == EINTR);
+		if (n <= 0) return -1;
+		s.rand_len = (char) n;
+		s.rand_pos = 0;
+	}
+	return s.rand_buf[s.rand_pos++];
 }
 
 /* A uniform byte below n: rejection sampling, so every value has the
@@ -286,9 +297,9 @@ static int rand_below(int n)
 	return b % n;
 }
 
-/* The enabled character classes, look-alikes removed when asked:
- * the string in out (size 96) and its length. */
-static int build_charset(char *out)
+/* The enabled character classes into s.pass_cs (cached; rebuilt when
+ * the settings change).  Returns the length. */
+static int build_charset(void)
 {
 	static const char *const sets[4] = { cs_upper, cs_lower,
 					     cs_digits, cs_special };
@@ -296,23 +307,41 @@ static int build_charset(char *out)
 	int n = 0, i, j, mask = (s.pass_upper ? 1 : 0) | (s.pass_lower ? 2 : 0)
 		| (s.pass_digits ? 4 : 0) | (s.pass_special ? 8 : 0);
 
+	if (s.pass_cs_len > 0) return s.pass_cs_len;	/* already cached */
 	for (i = 0; i < 4; i++) {
 		if (!(mask & enabled[i])) continue;
 		for (j = 0; sets[i][j] != 0; j++) {
 			if (s.pass_no_look && strchr(lookalikes, sets[i][j]))
 				continue;
-			out[n++] = sets[i][j];
+			s.pass_cs[n++] = sets[i][j];
 		}
 	}
-	out[n] = 0;
+	s.pass_cs[n] = 0;
+	s.pass_cs_len = (char) n;
 	return n;
+}
+
+/* Forget the generated password: the text, its length and entropy. */
+static void forget_password(void)
+{
+	int i;
+
+	for (i = 0; i < 25; i++) s.pass_text[i] = 0;
+	s.pass_len_actual = 0;
+	s.pass_entropy = 0;
+}
+
+/* Forget the cached charset (after a settings change). */
+static void charset_changed(void)
+{
+	s.pass_cs_len = 0;
+	forget_password();
 }
 
 /* Generate the password into s.pass_text.  0: done, -1: note set. */
 static int generate_password(void)
 {
-	char cs[96];
-	int n = build_charset(cs), len, i, r;
+	int n = build_charset(), len, i, r, bits = 0, v = n;
 
 	if (n == 0) {
 		note = "No character class selected";
@@ -338,21 +367,17 @@ static int generate_password(void)
 			note = "No random source";
 			return -1;
 		}
-		s.pass_text[i] = cs[r];
+		s.pass_text[i] = s.pass_cs[r];
 	}
 	s.pass_text[len] = 0;
 	s.pass_len_actual = (char) len;
+	while (v > 1) {
+		v >>= 1;
+		bits++;
+	}
+	s.pass_entropy = len * bits;
 	note = NULL;
 	return 0;
-}
-
-/* Forget the generated password: the text and its length. */
-static void forget_password(void)
-{
-	int i;
-
-	for (i = 0; i < 25; i++) s.pass_text[i] = 0;
-	s.pass_len_actual = 0;
 }
 
 /* The password on one line, in groups of 4 (issue #587). */
@@ -367,17 +392,10 @@ static void format_password(char *out, int size)
 	out[j] = 0;
 }
 
-/* Entropy of the generated password: length * floor(log2(charset)). */
+/* Entropy of the generated password, as computed at generation time. */
 static int entropy_bits(void)
 {
-	char cs[96];
-	int n = build_charset(cs), bits = 0, v = n;
-
-	while (v > 1) {
-		v >>= 1;
-		bits++;
-	}
-	return s.pass_len_actual * bits;
+	return s.pass_entropy;
 }
 
 /*===========================================================================*
@@ -674,7 +692,7 @@ static void stop_clicker(void)
 	s.clicking = 0;
 }
 
-static void ok(const char *win, const char *k)
+static void ok(const char *win, const char *k, const unsigned char *kl)
 {
 	static const char mk[] = "volup\0voldn\0mute\0\0play\0\0next\0\0prev\0";
 	static const unsigned short mu[6] = { HID_CC_VOL_UP, HID_CC_VOL_DOWN,
@@ -743,7 +761,7 @@ static int load(unsigned char *kl)
 }
 
 /* submit main KEY=VALUE ...: the LIVE rows, at once. */
-static void values(char **f)
+static void values(char **f, const unsigned char *kl)
 {
 	char *k, *v;
 	int i, page = s.page, show = 0;
@@ -809,19 +827,19 @@ static void values(char **f)
 			forget_password();
 		} else if (strcmp(k, "pupper") == 0) {
 			s.pass_upper = (char) (*v == '1');
-			forget_password();
+			charset_changed();
 		} else if (strcmp(k, "plower") == 0) {
 			s.pass_lower = (char) (*v == '1');
-			forget_password();
+			charset_changed();
 		} else if (strcmp(k, "pdigits") == 0) {
 			s.pass_digits = (char) (*v == '1');
-			forget_password();
+			charset_changed();
 		} else if (strcmp(k, "pspecial") == 0) {
 			s.pass_special = (char) (*v == '1');
-			forget_password();
+			charset_changed();
 		} else if (strcmp(k, "pnolook") == 0) {
 			s.pass_no_look = (char) (*v == '1');
-			forget_password();
+			charset_changed();
 		}
 	}
 	if (s.page != page) {			/* another page */
@@ -935,6 +953,7 @@ static void pad(const char *k, const char *what)
 int main(int argc, char **argv)
 {
 	char buf[128], ev[128], *f[GM_FIELDS];
+	unsigned char kl[HID_KL_SIZE];	/* the layout (R11.3.2) */
 
 	s.fd[0] = s.fd[1] = s.fd[2] = -1;
 	s.rate = 10;
@@ -947,6 +966,10 @@ int main(int argc, char **argv)
 	s.pass_no_look = 0;
 	s.pass_len_actual = 0;
 	s.pass_fd = -1;
+	s.pass_cs_len = 0;
+	s.pass_entropy = 0;
+	s.rand_len = 0;
+	s.rand_pos = 0;
 	if (argc > 2 || (argc == 2 && strcmp(argv[1], "slides") != 0)
 	    || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, "usbremote: start Teklatua from the launcher\n", 44);
@@ -984,11 +1007,11 @@ int main(int argc, char **argv)
 		}
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
 		case GM_OK:
-			if (f[1] != NULL && f[2] != NULL) ok(f[1], f[2]);
+			if (f[1] != NULL && f[2] != NULL) ok(f[1], f[2], kl);
 			break;
 		case GM_SUBMIT:
 			if (f[1] != NULL && strcmp(f[1], "main") == 0)
-				values(f);
+				values(f, kl);
 			break;
 		case GM_KEY:
 			if (s.in_pad == 2 && f[1] != NULL && f[2] != NULL)
