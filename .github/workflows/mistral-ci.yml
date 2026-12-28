@@ -20,6 +20,7 @@ jobs:
     env:
       MISTRAL_API_KEY: ${{ secrets.MUZYKANT_KEY }}
       MUZYKANT_KEY: ${{ secrets.MUZYKANT_KEY }}
+      DEPLOYMENT_NAME: mistral-ci
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
