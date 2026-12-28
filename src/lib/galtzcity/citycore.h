@@ -72,6 +72,54 @@
 #define CC_BLACKSMITH	78		/* forge: 3 coins, costs magic */
 #define CC_BAKERY	79		/* bake bread: 1 coin + bread */
 #define CC_TAILOR_W	80		/* alter clothes: 2 coins */
+/* Warsaw folklore NPCs */
+#define CC_WODNIK	81		/* water sprite controls river */
+#define CC_RUSALKA	82		/* water nymph sings */
+#define CC_TOPIEC	83		/* drowned man warns of currents */
+#define CC_STRZYGA	84		/* vampire-like creature */
+#define CC_UPIOR	85		/* revenant haunts cemeteries */
+#define CC_LICHO	86		/* mischievous spirit */
+#define CC_BIALA_PANI	87		/* White Lady searches for ring */
+#define CC_DUCH_ZAMKU	88		/* Castle Ghost counts floorboards */
+#define CC_WIDMO_RZEKI	89		/* River Phantom guides in fog */
+#define CC_CIEN_MIASTA	90		/* City Shadow whispers secrets */
+#define CC_ECHO_PRZESZLOSCI	91	/* Echo repeats history */
+#define CC_KROL_POPIEL	92		/* King eaten by mice */
+#define CC_LECZ_CZECH_RUS	93	/* Three founders bless */
+#define CC_JAGIELLON	94		/* King who defeated Teutonic Order */
+#define CC_KOSCIUSZKO	95		/* National hero inspires */
+#define CC_SOBIESKI	96		/* King who saved Europe */
+#define CC_SMOK		97		/* Dragon guards treasures */
+#define CC_BAZYLER	98		/* Basilisk gaze turns to stone */
+#define CC_GORYL	99		/* Griffin guards the sky */
+#define CC_FENIKS	100		/* Phoenix restores life */
+#define CC_JEDNORO	101		/* Unicorn grants wishes */
+#define CC_WISLA_CORKA	102		/* Personification of Vistula */
+#define CC_ZWON		103		/* Drowned bell rings underwater */
+#define CC_PRZEWOZNIK	104		/* Ghost ferryman of the dead */
+#define CC_WODNE_CARLOWNICE	105	/* Three water witches */
+#define CC_KROL_RYB	106		/* Fish King grants catches */
+#define CC_SEWER_DUCHY	107		/* Collective sewer spirits */
+#define CC_KROL_SZCZUROW	108	/* Rat King demands bread */
+#define CC_PODZIEMNE_DUCHY	109	/* Underground ghosts warn */
+#define CC_NIEBO_STRZ	110		/* Sky Guardian sends omens */
+#define CC_WIATR_DUCHY	111		/* Wind spirits carry messages */
+#define CC_CHMURY	112		/* Cloud sheep rain wishes */
+#define CC_GROM		113		/* Thunder God demands offerings */
+#define CC_DESZCZ	114		/* Rain Maker weeps as rain */
+#define CC_NOCNA_MARA	115		/* Night Mare causes nightmares */
+#define CC_TKACZ_SNOW	116		/* Dream Weaver weaves dreams */
+#define CC_LOWCA_CIENI	117		/* Shadow Hunter steals shadows */
+#define CC_POLNOCNY_GOSC	118	/* Midnight Visitor grants wishes */
+#define CC_PIERWSZY_OSADNIK	119	/* First Settler found mermaid */
+#define CC_PIRAT	120		/* Pirate ghost searches treasure */
+#define CC_WISLA_DUCH	121		/* Vistula Spirit grants wishes */
+/* Minigames */
+#define CC_GHOST_HUNT	122		/* Collect ghosts, see invisible */
+#define CC_RIVER_CROSSING	123	/* Time the river crossing */
+#define CC_WEATHER_CONTROL	124	/* Match weather patterns */
+#define CC_SEWER_NAV	125		/* Navigate sewer maze */
+#define CC_CREATURE_ARENA	126	/* Creature battle arena */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
 enum { CC_N, CC_E, CC_S, CC_W, CC_V };	/* the ways out; V: another level */
