@@ -59,6 +59,15 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           # Minigames
           122: "Ghost Hunt", 123: "River Crossing", 124: "Weather Control",
           125: "Sewer Navigation", 126: "Creature Arena",
+          # 20 Unique Places
+          127: "Pigeon Whisperer", 128: "Clock Tower Keeper",
+          129: "Shadow Collector", 130: "Pierogi Witch",
+          131: "Talking Cat", 132: "Mirror Trader", 133: "Time Baker",
+          134: "Library Ghost", 135: "Barter Queen", 136: "Judge",
+          137: "Inventor", 138: "Tailor", 139: "Tram Conductor",
+          140: "Doctor Who", 141: "Lawyer", 142: "Priest",
+          143: "Mathematician", 144: "Makeup Artist", 145: "Invisible Man",
+          146: "The Last Character",
           **dict.fromkeys((60, 61, 62, 63, 65, 66, 67, 68), "Trader")}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4),
               ("Ghost Hunt", 2), ("River Crossing", 2), ("Weather Control", 2)],
