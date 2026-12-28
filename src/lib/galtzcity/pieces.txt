@@ -109,6 +109,10 @@ Shoemaker              SHOEMAKER  1     e      0
 Blacksmith             BLACKSMITH 1     e      0
 Bakery                 BAKERY     1     e      0
 Tailor shop            TAILOR_W   1     e      0
+# Random events for replayability
+Random event           RANDOM_EVENT 1    e      0
+Lucky find             LUCKY_FIND  1     e      0
+Unlucky event          UNLUCKY_EVENT 1    e      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0
