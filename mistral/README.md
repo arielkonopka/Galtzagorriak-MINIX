@@ -23,7 +23,7 @@ Berry-related issues are closure candidates because Berry was removed from the r
 
 ## Configuration
 
-Local settings are declared in `.env.example`. `MUZYKANT_KEY` is used for agent sessions and can be set in the local `.env`; `MISTRAL_API_KEY` remains required for the local workflow worker and sample execution. For a managed deployment, create a Mistral workspace secret named `MUZYKANT_KEY` and bind it to the environment variable `MUZYKANT_KEY`. GitHub repository secrets are available only to GitHub Actions; the existing `claude-worker.yml` receives `MISTRAL_API_KEY` from `secrets.MUZYKANT_KEY` without changing its existing credentials.
+Local settings are declared in `.env.example`. `MUZYKANT_KEY` is used for agent sessions and can be set in the local `.env`; `MISTRAL_API_KEY` remains required for the local workflow worker and sample execution. For a managed deployment, create a Mistral workspace secret named `MUZYKANT_KEY` and bind it to the environment variable `MUZYKANT_KEY`. GitHub repository secrets are available only to GitHub Actions; the dedicated `.github/workflows/mistral-ci.yml` receives `MISTRAL_API_KEY` and `MUZYKANT_KEY` from `secrets.MUZYKANT_KEY`, independently of the Anthropic worker.
 
 Deployment requires:
 

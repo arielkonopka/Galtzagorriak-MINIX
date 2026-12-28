@@ -1,0 +1,54 @@
+name: mistral-ci
+
+on:
+  pull_request:
+    paths:
+      - "mistral/**"
+      - ".github/workflows/mistral-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mistral
+    env:
+      MISTRAL_API_KEY: ${{ secrets.MUZYKANT_KEY }}
+      MUZYKANT_KEY: ${{ secrets.MUZYKANT_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.13.13"
+          enable-cache: true
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: "1.4.4"
+      - name: Install the Mistral workspace
+        run: bun run install-all
+      - name: Typecheck and test
+        run: bunx nx run worker:check
+        env:
+          RUN_PG_CONTRACT: ""
+          MISTRAL_SECRETS_ENABLED: "false"
+          MISTRAL_SDK_TELEMETRY: "false"
+          TEMPORAL_PAYLOAD_ENCRYPTION: "null"
+      - name: Lint workflow definitions
+        run: bunx nx run worker:semgrep
+      - name: Check agent configurations
+        run: |
+          cd agents/coding
+          uv run --frozen agents info
+          cd ../audit
+          uv run --frozen agents info
+      - name: Run the sample workflow execution
+        if: env.MISTRAL_API_KEY != ''
+        run: bash tools/uv.sh run --all-packages python .agents/skills/capability-workflows/scripts/test_workflow.py apps/worker/src/worker/workflows/router.py --input '{"headers":{"x-github-event":"push"},"body":{}}' --timeout 30
