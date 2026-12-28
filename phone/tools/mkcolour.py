@@ -61,6 +61,11 @@ def tile(t, f):
             return pave(t, x, y)
         if name == "road":
             return (GREY, 13 if v and y == 8 else 3 if y in (0, 15) else 6)
+        if name in ("lane_w", "lane_e", "cross"):
+            kerb, line = (0, 15) if name == "lane_w" else (15, 0)
+            if name != "cross" and x == kerb:
+                return (GREY, 3)
+            return (GREY, 13 if name != "cross" and v and x == line else 6)
         if name == "zebra":
             return (GREY, 14 if v and 1 < y < 14 else 2 if y in (0, 15) else 5)
         if name in ("grass", "grass2"):

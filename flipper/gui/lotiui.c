@@ -7,9 +7,11 @@
  * Back saves and ends.
  */
 #include <sys/types.h>
+#include <sys/times.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include "loti.h"
 #include "says.h"
@@ -24,6 +26,12 @@ static int hx, hy, left, step;
 #define BLINK_MS	400
 static int blinks;
 static int under;			/* the tile where a being waits (L.s.stands) */
+/* What drives through the street: its being (0: nothing does), its left top
+ * corner in pixels, the way, and when it moves on.  It is not saved:
+ * while Loti looks at his things it is gone. */
+#define DRIVE_MS	100
+static int drives, drive_x, drive_y, drive_dir;
+static long drive_due;
 static CcTrade trade[CC_TRADES];	/* of the one who lives here */
 static int trades;
 
@@ -78,6 +86,7 @@ static void draw(int being)
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
 		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
 	}
+	if (drives) loti_sprite(SPRITE_BEINGS + drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
 	/* before the barrier, not in it */
 	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
 	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, x, 24, 1, hx >= 7);
@@ -161,6 +170,66 @@ static void waits(void)
 	if (L.s.stands > VIEW_W * VIEW_H) { L.s.stands = 0; return; }
 	under = *t;
 	*t = V_WAITS;
+}
+
+/* Would the vehicle at vx, vy be where Loti's feet at x, y are? */
+static int run_over(int vx, int vy, int x, int y)
+{
+	return 8 * x < vx + 16 && vx < 8 * x + 16 && 8 * y + 8 < vy + 16 && vy < 8 * y + 16;
+}
+
+/* A step of n pixels the way dir. */
+static void roll_on(int dir, int n, int *x, int *y)
+{
+	*x += dir == CC_E ? n : dir == CC_W ? -n : 0;
+	*y += dir == CC_S ? n : dir == CC_N ? -n : 0;
+}
+
+static int in_view(int x, int y)
+{
+	return x > -16 && x < GUI_W && y > -16 && y < 16 * VIEW_H;
+}
+
+/* May something drive out the way dir?  It comes in at the other end; when that
+ * is closed it starts in the middle, and before Loti when he is on its way. */
+static int road(int dir)
+{
+	int along = dir == CC_E || dir == CC_W, x, y;
+
+	if (L.p.out[dir] == CC_NONE) return 0;
+	drive_x = 56; drive_y = 16;
+	if (along ? (hy + 1) / 2 == 1 : hx > 5 && hx < 9) {
+		drive_x = along ? 8 * hx : 56; drive_y = along ? 16 : 8 * hy;
+		roll_on(dir, 24, &drive_x, &drive_y);
+		if (!in_view(drive_x, drive_y)) return 0;
+	} else if (L.p.out[dir ^ 2] != CC_NONE)
+		roll_on(dir ^ 2, along ? 72 : 32, &drive_x, &drive_y);
+	/* all of its way has to be free */
+	for (x = drive_x, y = drive_y; in_view(x, y); roll_on(dir, 8, &x, &y))
+		if (x >= 0 && x <= GUI_W - 16 && y >= 0 && y <= 16 * (VIEW_H - 1) &&
+		    (view[y / 16][x / 16] >= V_SOLID || view[(y + 15) / 16][(x + 15) / 16] >= V_SOLID))
+			return 0;
+	return 1;
+}
+
+/* Two vehicles of three are on their way somewhere, if a road is open.  0: this
+ * one stands. */
+static int drive(int being)
+{
+	CcBeing b;
+	int i, d;
+
+	if (!cc_being(L.beings, (unsigned) being, &b) || !CC_DRIVES(b.flags) ||
+	    CC_ON_BRIDGE(&L.p) || cc_roll(&L.s, 3) == 1) return 0;
+	d = cc_roll(&L.s, 4);
+	for (i = 0; i < 4; i++) {
+		drive_dir = (d + i) % 4;
+		if (!road(drive_dir)) continue;
+		drives = being;
+		drive_due = 0;
+		return 1;
+	}
+	return 0;
 }
 
 static void look(void)
@@ -304,6 +373,7 @@ static void arrive(int dir)
 	int marks, n, falls = 0, quiet;
 
 	for (;;) {
+		drives = 0;
 		look();
 		view_enter(dir, &hx, &hy);
 		marks = cc_marks(L.graph, L.s.place);
@@ -350,11 +420,28 @@ static void arrive(int dir)
 	if (L.s.place != L.w.home && L.s.place != L.w.forge && !quiet) {
 		n = cc_meet(&L.s, L.beings, &L.p, marks);
 		if (n >= 0 && n & CC_WAITS) {
+			if (drive(n & 0xFF)) { draw(-1); return; }
 			L.s.stands = (uint8_t) view_spot(&L.p, view, hx, hy, (unsigned) cc_roll(&L.s, 2 * VIEW_W));
 			waits();
 		} else meet(n);
 	}
 	draw(-1);
+}
+
+/* Loti walks into what drives here: 1, and it is gone after that. */
+static int crash(int dir)
+{
+	CcBeing b;
+	int n = drives;
+
+	if (!n || !run_over(drive_x, drive_y, hx + (dir == CC_E) - (dir == CC_W),
+			    hy + (dir == CC_S) - (dir == CC_N)) ||
+	    !cc_being(L.beings, (unsigned) n, &b)) return 0;
+	drives = 0;
+	L.s.being = (uint8_t) n;
+	L.s.foe_hp = b.hp;
+	meet(n | cc_pass(&L.s, &b));
+	return 1;
 }
 
 /* Loti walks into the being that waits here: 1, and it is gone after that. */
@@ -409,12 +496,32 @@ static void leave(int dir)
 	if (cc_go(&L.s, &L.p, dir)) arrive(dir);
 }
 
-/* The next key.  The ways out blink for a while first; after that nothing
- * wakes the processor until a key does. */
+/* The next key.  What drives moves on meanwhile; it brakes for Loti, and then
+ * only a key can change anything.  The ways out blink for a while; after that
+ * nothing wakes the processor until a key does. */
 static int key(void)
 {
-	int k;
+	struct tms t;
+	long now;
+	int k, x, y;
 
+	while (drives) {
+		x = drive_x; y = drive_y;
+		roll_on(drive_dir, 4, &x, &y);
+		if (run_over(x, y, hx, hy)) break;
+		now = (long) times(&t);
+		if (drive_due == 0) drive_due = now + DRIVE_MS * CLK_TCK / 1000;
+		if (now < drive_due) {
+			k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT,
+				      (int) ((drive_due - now) * 1000 / CLK_TCK) + 1);
+			if (k) return k;
+			continue;
+		}
+		drive_due = now + DRIVE_MS * CLK_TCK / 1000;
+		drive_x = x; drive_y = y;
+		if (!in_view(x, y)) drives = 0;
+		draw(-1);
+	}
 	while (blinks) {
 		k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, BLINK_MS);
 		if (k) return k;
@@ -451,6 +558,7 @@ int main(void)
 		if (dir < 0) continue;
 		if (dir == CC_W) left = 1;
 		if (dir == CC_E) left = 0;
+		if (crash(dir)) { draw(-1); continue; }
 		step ^= 1;
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }

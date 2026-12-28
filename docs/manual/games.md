@@ -343,7 +343,7 @@ passport opens it.
 
 It is a package of its own, about 255 KB on the card:
 
-    pkg install /lib/pkg/loti_1.5.1.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.5.2.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -380,6 +380,11 @@ a park, and is so glad that a point of magic comes back. They are a row in his t
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+
+**Traffic.** Two cars, robots or taxis of three are on their way somewhere: they drive through the
+street and out of it, also up and down the streets that cross. They brake for Loti; he meets one only
+when he walks into it. The third one stands in the street. While Loti looks at his things, what
+drove there is gone.
 
 **Who comes, and who waits.** Only cats and people come up to Loti. Everybody else stays where he is: animals, machines,
 the friends below, and all who have something for him. Walk into one to talk, to take what he gives, or to start a

@@ -329,6 +329,54 @@ static void ways_out(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
 }
 
+/*---- what drives through the street -------------------------------------*/
+static void traffic(void)
+{
+	CcPlace p, q;
+	CcState s;
+	CcBeing b;
+	const Run *r;
+	char path[200], graph[200];
+	int fd, beings, i, k, d, dir, from, seed, open_ways, drove = 0, stood = 0, hit = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	snprintf(graph, sizeof graph, "%s/graph", home);
+	fd = open(path, O_RDONLY);
+	beings = open("beings", O_RDONLY);
+	CHECK(beings >= 0);
+	for (i = 0; i < world.places && drove + stood < 400; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.kind != CC_STREET || p.look || p.poi) continue;
+		dir = i % 4;
+		if ((from = p.out[dir ^ 2]) == CC_NONE || !cc_place(fd, &world, (unsigned) from, &q) ||
+		    q.out[dir] != i || q.kind != CC_STREET || i == world.home || i == world.forge) continue;
+		k = dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT;
+		for (open_ways = d = 0; d < 4; d++) open_ways += p.out[d] != CC_NONE && d != (dir ^ 2);
+		for (seed = 1; seed < 40; seed++) {
+			unlink(graph);			/* a place not seen: more meetings */
+			state(&s, from, dir == CC_E ? 14 : dir == CC_W ? 0 : 7,
+			      dir == CC_S ? 4 : dir == CC_N ? 0 : 2, CCS_WALK);
+			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			tap(100, k);
+			r = play(&s);
+			if (r->end != WAITS || r->s.place != i || r->s.being == 0xFF ||
+			    !cc_being(beings, r->s.being, &b) || !CC_DRIVES(b.flags)) continue;
+			if (r->s.stands) { stood += open_ways > 0; continue; }
+			drove++;
+			/* the same again, and Loti runs on: he may catch it */
+			unlink(graph);
+			event(100, k, 1); event(160, k, 0);
+			tap(400, KEY_OK);
+			r = play(&s);
+			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { CHECK(!r->s.stands && CC_DRIVES(b.flags)); hit++; }
+		}
+	}
+	close(fd); close(beings);
+	unlink(graph);
+	CHECK(drove + stood >= 400 && drove > stood * 3 / 2 && drove < stood * 3);
+	CHECK(hit > 0);
+	printf("keys: %d vehicles drove on, %d stood, Loti caught %d\n", drove, stood, hit);
+}
+
 /*---- who waits, and who does not ----------------------------------------*/
 static void waiting(void)
 {
@@ -458,7 +506,8 @@ static void border(void)
 		if (r->end != WAITS || r->s.place != 2153) continue;
 		if (!memcmp(r->lcd + 7 * GUI_W, bare.lcd + 7 * GUI_W, GUI_W)) continue;	/* no popup */
 		met++;
-		for (y = 24; y < 39; y++) for (x = 80; x < 96; x++) over += dark(r, x, y) != dark(&bare, x, y);
+		/* down to 38: there the edge of a popup with two lines begins */
+		for (y = 24; y < 38; y++) for (x = 80; x < 96; x++) over += dark(r, x, y) != dark(&bare, x, y);
 	}
 	CHECK(met == 5 && over == 0);
 }
@@ -557,7 +606,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
-	questions(); begins(); ways_out(); waiting(); border(); halls(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

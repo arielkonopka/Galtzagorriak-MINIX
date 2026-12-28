@@ -12,6 +12,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   compiled against Android's own classes, so the build stops at such a fault. The game opens sideways
   (the user's wish), with a larger picture and the cylinders over the buttons. App 1.5.1, tried on a
   phone with Android 16: title, street, leaving the app and coming back to the same spot.
+- (the user's wish 2026-12-28) **Traffic in the city game.** Two of three cars, robots and taxis now
+  drive through the street, the third stands as before. They brake for Loti; he meets one only when he
+  walks into it. The streets that cross are drawn now, and a street that runs only from top to bottom
+  (339 of 1508) no longer looks like a closed road from left to right. Rules, map and saved games stay
+  the same, on the Flipper and on the phone. Package `loti` 1.5.2.
+
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up

@@ -18,6 +18,7 @@
 enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RAILS, V_NICHE, V_WALK, V_GRAVEL, V_GRAVEL2,
 	V_STAIRS, V_MANHOLE, V_PIPE, V_LADDER,
+	V_LANE_W, V_LANE_E, V_CROSS,	/* a street from top to bottom, two tiles wide */
 	V_SOLID,			/* from here on: not to be walked on */
 	V_HOUSE = V_SOLID, V_TOWER, V_FRONT, V_SHOP, V_TREE, V_BUSH, V_LAMP,
 	V_BIN, V_BENCH, V_POND, V_PILLAR, V_METRO, V_BRICK, V_WATER, V_CHIMNEY,
