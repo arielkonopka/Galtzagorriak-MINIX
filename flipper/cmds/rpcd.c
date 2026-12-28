@@ -40,11 +40,83 @@ static int out = 1;
 
 /* SPI on the header pins (<minix/spi.h>): /dev/spi is read-only
  * (root:gui 660), /dev/spiprog is the programming side (root:spiprog
- * 660).  They are opened for the session; a process without the right
- * group gets EBUSY or EACCES from the kernel, and the SPI commands answer
- * with that status.  The phone can read a chip but cannot program one
- * unless rpcd runs with the spiprog group. */
+ * 660).  They are opened on the first SPI command and closed when the
+ * session ends; a process without the right group gets EBUSY or EACCES
+ * from the kernel, and the SPI commands answer with that status.  The
+ * phone can read a chip but cannot program one unless rpcd runs with
+ * the spiprog group.  Lazy open: while rpcd runs only to list files it
+ * does not claim the pins, so spiflash and the GPIO app keep working. */
 static int spi_rd = -1, spi_wr = -1;
+
+static void spi_open(void)
+{
+	if (spi_rd < 0) spi_rd = open("/dev/spi", O_RDONLY);
+	if (spi_wr < 0) spi_wr = open("/dev/spiprog", O_WRONLY);
+}
+
+static void spi_close(void)
+{
+	if (spi_rd >= 0) { close(spi_rd); spi_rd = -1; }
+	if (spi_wr >= 0) { close(spi_wr); spi_wr = -1; }
+}
+
+/* SPI errors: EBUSY (pins held), EPERM (opcode not on the list),
+ * EINVAL (wrong length), else a generic internal error. */
+static int spi_st(int e)
+{
+  return e == EBUSY ? PB_CommandStatus_ERROR_SPI_BUSY
+	 : e == EPERM ? PB_CommandStatus_ERROR_SPI_OPCODE
+	 : e == EINVAL ? PB_CommandStatus_ERROR_SPI_LENGTH
+	 : PB_CommandStatus_ERROR;
+}
+
+static int m_spi_conf(void *c, unsigned long hz, int mode)
+{
+	struct spi_conf sc;
+	int fd;
+
+	(void) c;
+	spi_open();
+	fd = spi_rd >= 0 ? spi_rd : spi_wr;
+	if (fd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	sc.hz = hz;
+	sc.mode = (unsigned char) mode;
+	if (ioctl(fd, SPIIOCCONF, &sc) < 0)
+		return spi_st(errno);
+	return 0;
+}
+
+static int m_spi_keep(void *c, const unsigned char *op, unsigned n)
+{
+	(void) c;
+	spi_open();
+	if (spi_rd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (write(spi_rd, op, n) != (ssize_t) n)
+		return spi_st(errno);
+	return 0;
+}
+
+static long m_spi_read(void *c, unsigned char *b, unsigned n)
+{
+	int k;
+
+	(void) c;
+	spi_open();
+	if (spi_rd < 0) return -PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	k = read(spi_rd, b, n);
+	if (k < 0) return -spi_st(errno);
+	return (long) k;
+}
+
+static int m_spi_write(void *c, const unsigned char *b, unsigned n)
+{
+	(void) c;
+	spi_open();
+	if (spi_wr < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (write(spi_wr, b, n) != (ssize_t) n)
+		return spi_st(errno);
+	return 0;
+}
 
 static const char *real(const char *p)	/* p starts with /ext (core) */
 {
@@ -59,49 +131,6 @@ static int st_of(int e)
   return e == ENOENT || e == ENOTDIR ? PB_CommandStatus_ERROR_STORAGE_NOT_EXIST
 	 : e == EACCES || e == EPERM ? PB_CommandStatus_ERROR_STORAGE_DENIED
 	 : PB_CommandStatus_ERROR_STORAGE_INTERNAL;
-}
-
-static int m_spi_conf(void *c, unsigned long hz, int mode)
-{
-	struct spi_conf sc;
-	int fd = spi_rd >= 0 ? spi_rd : spi_wr;
-
-	(void) c;
-	if (fd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
-	sc.hz = hz;
-	sc.mode = (unsigned char) mode;
-	if (ioctl(fd, SPIIOCCONF, &sc) < 0)
-		return st_of(errno);
-	return 0;
-}
-
-static int m_spi_keep(void *c, const unsigned char *op, unsigned n)
-{
-	(void) c;
-	if (spi_rd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
-	if (write(spi_rd, op, n) != (ssize_t) n)
-		return st_of(errno);
-	return 0;
-}
-
-static long m_spi_read(void *c, unsigned char *b, unsigned n)
-{
-	int k;
-
-	(void) c;
-	if (spi_rd < 0) return -PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
-	k = read(spi_rd, b, n);
-	if (k < 0) return -st_of(errno);
-	return (long) k;
-}
-
-static int m_spi_write(void *c, const unsigned char *b, unsigned n)
-{
-	(void) c;
-	if (spi_wr < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
-	if (write(spi_wr, b, n) != (ssize_t) n)
-		return st_of(errno);
-	return 0;
 }
 
 static int m_send(void *c, const unsigned char *b, unsigned n)
@@ -280,10 +309,6 @@ int main(int argc, char **argv)
 	fprintf(stderr, "usage: rpcd [device]\n");
 	return 1;
   }
-  /* SPI devices: read side first, then the programming side.  A missing
-   * group just means the SPI commands answer NOT_IMPLEMENTED. */
-  spi_rd = open("/dev/spi", O_RDONLY);
-  spi_wr = open("/dev/spiprog", O_WRONLY);
   if (argc == 2) {
 	if ((in = open(argv[1], O_RDWR)) < 0) {
 		fprintf(stderr, "rpcd: %s: %s\n", argv[1], strerror(errno));
@@ -298,7 +323,6 @@ int main(int argc, char **argv)
   rpc_init(&r, &ops, st);
   while ((n = read(in, b, sizeof(b))) > 0)
 	if (rpc_feed(&r, b, (unsigned) n) < 0) break;
-  if (spi_rd >= 0) close(spi_rd);
-  if (spi_wr >= 0) close(spi_wr);
+  spi_close();
   return 0;
 }

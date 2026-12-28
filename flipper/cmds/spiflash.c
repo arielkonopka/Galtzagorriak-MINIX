@@ -29,6 +29,7 @@
  */
 #include <sys/types.h>
 #include <sys/ioctl.h>
+#include <sys/poll.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
@@ -44,6 +45,8 @@
 
 static unsigned long size = DEF_SIZE;
 static unsigned long khz = 1000;
+
+static int do_verify(const char *path);	/* defined below */
 
 static void usage(void)
 {
@@ -91,7 +94,8 @@ static int rd(int fd, unsigned char *buf, int n)
 	return r;
 }
 
-/* The JEDEC id: manufacturer, memory type, capacity. */
+/* The JEDEC id: manufacturer, memory type, capacity.  A chip that is not
+ * there reads all FF or all 00; both mean no chip. */
 static int jedec(int fd)
 {
 	unsigned char op = 0x9F, id[3];
@@ -100,6 +104,12 @@ static int jedec(int fd)
 		return -1;
 	if (rd(fd, id, 3) != 3) {
 		fprintf(stderr, "spiflash: no JEDEC id\n");
+		return -1;
+	}
+	if ((id[0] == 0xFF && id[1] == 0xFF && id[2] == 0xFF) ||
+	    (id[0] == 0x00 && id[1] == 0x00 && id[2] == 0x00)) {
+		fprintf(stderr, "spiflash: no chip (JEDEC id %02X %02X %02X)\n",
+			id[0], id[1], id[2]);
 		return -1;
 	}
 	printf("JEDEC: %02X %02X %02X\n", id[0], id[1], id[2]);
@@ -229,7 +239,7 @@ static int wait_ready(int sfd)
 			return -1;
 		if ((v & 1) == 0)
 			return 0;
-		usleep(1000);
+		(void) poll((struct pollfd *) 0, 0, 1000);	/* 1 ms */
 	}
 	fprintf(stderr, "spiflash: chip stays busy\n");
 	return -1;
@@ -340,6 +350,12 @@ static int do_verify(const char *path)
 		close(in);
 		return 1;
 	}
+	if ((unsigned long) fsize > MAX_3BYTE) {
+		fprintf(stderr, "spiflash: file %ld exceeds 16 MB (3-byte addresses)\n",
+			fsize);
+		close(in);
+		return 1;
+	}
 	if ((fd = open("/dev/spi", O_RDONLY)) < 0) {
 		perror("spiflash: /dev/spi");
 		close(in);
@@ -384,22 +400,21 @@ static int do_verify(const char *path)
 
 int main(int argc, char **argv)
 {
-	int c, mode = 0;
+	int i, mode = 0;
 	char *file = NULL;
 
-	while ((c = getopt(argc, argv, "irwvs:c:")) != -1) {
-		switch (c) {
-		case 'i': mode = 'i'; break;
-		case 'r': mode = 'r'; break;
-		case 'w': mode = 'w'; break;
-		case 'v': mode = 'v'; break;
-		case 's': size = strtoul(optarg, 0, 0); break;
-		case 'c': khz = strtoul(optarg, 0, 0); break;
-		default: usage();
-		}
+	for (i = 1; i < argc; i++) {
+		if (strcmp(argv[i], "-i") == 0) mode = 'i';
+		else if (strcmp(argv[i], "-r") == 0) mode = 'r';
+		else if (strcmp(argv[i], "-w") == 0) mode = 'w';
+		else if (strcmp(argv[i], "-v") == 0) mode = 'v';
+		else if (strcmp(argv[i], "-s") == 0 && i + 1 < argc)
+			size = strtoul(argv[++i], 0, 0);
+		else if (strcmp(argv[i], "-c") == 0 && i + 1 < argc)
+			khz = strtoul(argv[++i], 0, 0);
+		else if (argv[i][0] != '-') file = argv[i];
+		else usage();
 	}
-	if (optind < argc)
-		file = argv[optind];
 	if (mode == 0 || (mode != 'i' && file == 0))
 		usage();
 	if (khz < 1 || khz > SPI_KHZ_MAX) {
