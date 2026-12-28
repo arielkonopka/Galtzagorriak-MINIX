@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (CI) **The cloud worker prints its full output in no step any more:** the repository and its logs are
+  public. The queue that starts it by itself is switched off (the user's decision 2026-12-28).
 - (the user's decision 2026-12-28) **Galtzagorriak 1.8: the ring.** Wes Golden Hands, the lamplighter, the Map Maker and the Tea Master wait for each other, and the Fleet Admiral's one order makes one of them begin; whom Loti picks decides the reward. In a park stands **Final Balwan**, the last snowman (the user's request 2026-12-29): he wants nothing, and slowly melts. The names come from #792 and #793; the story, code, texts and drawings are new. Older saved games go on. Not yet tried on a Flipper (#109).
 - (the user's decision 2026-12-28) **Galtzagorriak 1.7: the first five characters of Praga.** King Ubu taxes the street, the flower seller has the one thing that makes him forget it, Baldy the pit pony carries Loti through the metro tunnel for stale bread, Bohdan Boneh drives out venom without an invoice, and Master Bartosh says five calm things. Franciszek is a tortoise, and refuses the lettuce from Plac Mirowski: it is unhealthy for tortoises. The ideas come from #792; code, texts and drawings are new. Older saved games go on. Not yet tried on a Flipper (#109).
 - (the user's device test 2026-12-28) **`atea` erases every page it changes.** The update from 0.1.6 to the
@@ -25,8 +27,6 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
   refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
   in the public log. If GitHub does not let it open a pull request, it leaves the link in the issue.
-  Its first run (#720) could not write files: it may edit them now. No step of the worker prints its full
-  output any more, for the repository and its logs are public.
 - (#587, found in QEMU) **Teklatua's Password page shows what happened.** The state line (*Password typed*,
   *Nothing typed: no such key*, a write error) was under the last action, where the window never scrolls;
   it is above **Generate** now. A changed setting forgets the password, and the old one goes off the

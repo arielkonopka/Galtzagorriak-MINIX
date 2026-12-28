@@ -104,7 +104,7 @@ jobs:
           claude_args: |
             --model ${{ vars.CLAUDE_MODEL || 'claude-opus-5-5' }}
             --max-turns 400
-            --allowedTools "Edit,Write,Bash(make:*),Bash(python3 -I tools/*),Bash(arm-none-eabi-size:*),Bash(git:*),Bash(gh issue view:*),Bash(gh issue comment:*)"
+            --allowedTools "Bash(make:*),Bash(python3 -I tools/*),Bash(arm-none-eabi-size:*),Bash(git:*),Bash(gh issue view:*),Bash(gh issue comment:*)"
         env:
           GH_TOKEN: ${{ github.token }}
 
