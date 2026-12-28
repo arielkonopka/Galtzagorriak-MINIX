@@ -110,3 +110,8 @@ Zofia                  ZOFIA      1     ex     0
 Caretaker's ghost      GHOST      1     ex     0
 Thesis of 1974         THESIS     1     ex     0
 Grey examiner          ALIEN      1     ex     0
+King Ubu               UBU        1     ex     0
+The flower seller      FLORA      1     ex     0
+Baldy the pit pony     BALDY      1     ex     0
+Bohdan Boneh           BONEH      1     ex     0
+Master Bartosh         BARTOSH    1     ex     0

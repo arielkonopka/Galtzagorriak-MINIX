@@ -248,6 +248,7 @@ static void fights(int wfd, int bfd)
  * found by the number of the piece that was loaded. */
 extern int (*const native[])(PieceEnv *);
 extern const int natives;
+#define GREY 144	/* the grey examiner: the traders and their neighbours are counted back from him */
 int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 
 static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int being)
@@ -268,7 +269,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN };
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
+		UBU, FLORA, BALDY, BONEH, BARTOSH };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -387,7 +389,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		28 + 29 + 30 + 31 +
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
 		44 + 45 + 46 + 47 + 48 +
-		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64);
+		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
+		65 + 66 + 67 + 68 + 69);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -878,6 +881,57 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
 		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* Praga: the king taxes once in 23 steps, and 115 after a flower */
+		CcState was = s;
+
+		s.coins = 2; s.pebbles = 1; s.flower = 0; s.packed = 0; memset(s.pack, 0, sizeof s.pack);
+		e.arg = 0;
+		here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU && s.coins == 2);
+		s.steps += 22; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(!e.say && s.coins == 2);
+		s.steps++; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_TAX && s.coins == 1 && s.pebbles == 1);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_ASKS && s.coins == 1);
+		here(&f, &e, AT(FLORA), PE_ENTER, 0); CHECK(e.say == SAY_FLORA);
+		here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_FLORA_ASKS && s.coins == 1);
+		e.arg = 2; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(!e.what && s.coins == 1 && !s.flower);
+		e.arg = 1; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_GIVES && !s.coins && s.flower == 1);
+		e.arg = 0; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_AFTER && !e.what);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_FLOWER && !s.flower);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_SMELLS);
+		here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_BROKE && !e.what);
+		s.steps += 114; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(!e.say && s.pebbles == 1);
+		s.steps++; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_PEBBLE && !s.pebbles);
+		s.steps += 23; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_AIR && !s.pebbles && !s.coins);
+		/* the pony: bread, one place on, away from where Loti came */
+		here(&f, &e, AT(BALDY), PE_ENTER, 0); CHECK(e.say == SAY_BALDY);
+		here(&f, &e, AT(BALDY), PE_THING, 0); CHECK(e.say == SAY_BALDY_ASKS && !e.what);
+		for (k = 0; k < 2; k++) {
+			for (i = 0; i < w.places && pl[i].poi != CC_BALDY; i++) ;
+			CHECK(pl[i].kind == CC_TUNNEL);
+			s.place = (uint16_t) i; s.from = pl[i].out[k ? CC_N : CC_S]; s.favour = 0;
+			CHECK(CC_PUT(&s, CCI_BREAD));
+			e.arg = 0; here(&f, &e, AT(BALDY), PE_THING, 0); CHECK(e.what == PW_ASK && s.pack[CCI_BREAD] == 1);
+			e.arg = 1; here(&f, &e, AT(BALDY), PE_THING, 0);
+			CHECK(e.what == PW_RIDE && e.arg == (k ? CC_S : CC_N) && pl[i].out[e.arg] != s.from && pl[i].out[e.arg] != CC_NONE);
+			CHECK(!s.packed && s.favour == CCF_UNSEEN && s.favour_left == CCF_STEPS && e.say == SAY_BALDY_RIDE);
+		}
+		/* Bohdan Boneh: out with the venom, else a charm; never for nothing */
+		s.coins = 1; s.venom = 3; s.ward = 0; e.arg = 0;
+		here(&f, &e, AT(BONEH), PE_ENTER, 0); CHECK(e.say == SAY_BONEH);
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_BROKE && s.coins == 1);
+		s.coins = 5;
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.what == PW_ASK && s.venom == 3);
+		e.arg = 2; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(!e.say && s.coins == 5);
+		e.arg = 1; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_OUT && !s.venom && !s.ward && s.coins == 3);
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_PAINT && s.ward && s.coins == 1);
+		e.arg = 0; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_CLEAN && s.coins == 1);
+		/* Master Bartosh: five things in turn, and nothing happens */
+		here(&f, &e, AT(BARTOSH), PE_ENTER, 0); CHECK(e.say == SAY_BARTOSH);
+		for (k = 0; k < 11; k++) {
+			here(&f, &e, AT(BARTOSH), PE_THING, 0); CHECK(e.say == SAY_BARTOSH_1 + k % 5 && !e.what);
+		}
+		here(&f, &e, AT(BARTOSH), PE_ENTER, 0); CHECK(!e.say);
+		s = was; e.arg = 0;
 	}
 	/* the Bar Janusz: the last one, and then he is a regular */
 	here(&f, &e, AT(JANUSZ), PE_ENTER, 0); CHECK(e.say == SAY_JANUSZ);
@@ -1474,7 +1528,7 @@ static int deal(PieceEnv *e, int guest, int rows, uint8_t *own, int answer)
 	e->event = PE_THING; e->own = own; e->trade = row; e->trades = (uint8_t) rows;
 	e->what = 0; e->say = 0; e->arg = 0;
 	/* the last three pieces: the trader, the caretaker, and a trader with a hall */
-	n = guest == CC_MUSEUM ? natives - 7 : natives - 9;
+	n = guest == CC_MUSEUM ? GREY - 7 : GREY - 9;
 	native[n](e);
 	if (!(e->what & PW_ASK)) return 0;
 	e->what = 0; e->say = 0; e->arg = (uint8_t) answer;
@@ -1584,7 +1638,7 @@ static void trades(int wfd, int tfd)
 		cc_new(&s, &w, 5);
 		memset(angel, 0, sizeof angel);
 		e.own = angel; e.event = PE_THING; e.say = 0;
-		native[natives - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
+		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
 		(void) CC_PUT(&s, CCI_BREAD); (void) CC_PUT(&s, CCI_BREAD);
 		memset(own, 0, sizeof own);
 		CHECK(deal(&e, CC_FURMAN, cc_trades(tfd, CC_FURMAN, row), own, 1) && s.pack[CCI_JAR] == 1);
@@ -1592,15 +1646,15 @@ static void trades(int wfd, int tfd)
 		CHECK(cc_dust(&s, CCI_BREAD) && s.pack[CCI_FORM] == 1 && s.packed == 1);
 		for (i = 0; i < 3; i++) {
 			e.own = angel; e.event = PE_THING; e.say = 0;
-			native[natives - 8](&e); CHECK(e.say == SAY_ANGEL_WAITS);
+			native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_WAITS);
 			memset(own, 0, sizeof own);
 			CHECK(deal(&e, way[i].who, cc_trades(tfd, way[i].who, row), own, 1));
 			CHECK(CCL_SIGNS(s.list) == way[i].sign);
 			if (i == 1) break;	/* three will do */
 		}
 		e.own = angel; e.event = PE_THING; e.say = 0;
-		native[natives - 8](&e); CHECK(e.say == SAY_ANGEL_STAMP && s.list & CCL_STAMP);
-		e.say = 0; native[natives - 8](&e); CHECK(e.say == SAY_ANGEL_AFTER);
+		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_STAMP && s.list & CCL_STAMP);
+		e.say = 0; native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_AFTER);
 		memset(own, 0, sizeof own);
 		CHECK(deal(&e, CC_CHAIRMAN, cc_trades(tfd, CC_CHAIRMAN, row), own, 1) && s.pack[CCI_PASSPORT] == 1);
 	}
@@ -1655,8 +1709,8 @@ static int furman(PieceEnv *e, uint8_t *own, uint8_t *own2, int tfd, int answer)
 	e->trade = row; e->trades = (uint8_t) cc_trades(tfd, CC_FURMAN, row);
 	e->event = PE_THING; e->arg = e->thing = e->what = 0; e->say = 0;
 	for (k = 0; k < 2; k++) {
-		e->own = own; native[natives - 9](e);
-		e->own = own2; native[natives - 6](e);
+		e->own = own; native[GREY - 9](e);
+		e->own = own2; native[GREY - 6](e);
 		if (!(e->what & PW_ASK)) break;
 		e->arg = (uint8_t) answer; e->what = 0; e->say = 0;
 	}
@@ -1671,7 +1725,7 @@ static void joyful(int wfd, int bfd, int tfd)
 	CcPlace p;
 	PieceEnv e;
 	uint8_t kory[PIECE_OWN], miron[PIECE_OWN], zofia[PIECE_OWN], ghost[PIECE_OWN], f1[PIECE_OWN], f2[PIECE_OWN];
-	int i, n, way, KORY = natives - 5, MIRON = natives - 4, ZOFIA = natives - 3, GHOST = natives - 2;
+	int i, n, way, KORY = GREY - 5, MIRON = GREY - 4, ZOFIA = GREY - 3, GHOST = GREY - 2;
 	unsigned to;
 
 	cc_world(wfd, &w);

@@ -451,3 +451,33 @@ ALIEN_AFTER  "C, V squared, f. And it leaks|a little. Come back when you|have an
 MAIN         The Main Building. The door is|open: one stair goes up, the|other one goes down.
 AULA         Below lies the great hall. It|has five corners. Of course it|has.
 DEAN         "Dean. Index books: Setting|Orange only, from 5:55 until|5:56." It is shut.
+# The first five of Praga.  King Ubu is Alfred Jarry's (1896); his words here are not.
+UBU          "We are King Ubu, king of the|street you stand in. From now|on it is taxed."
+UBU_TAX      "The tax!" One gold coin goes|into the royal belly, or near|it.
+UBU_PEBBLE   "No gold? We tax pebbles." He|bites it. "An excellent year."
+UBU_AIR      "No gold, no pebbles? Then we|tax your breath. In. Out.|Paid."
+UBU_ASKS     "Speak up! We are hard of|ruling. And a king without a|flower is a sad king."
+UBU_FLOWER   "For us?" He blushes down to|the belly, and forgets what a|tax is.
+UBU_SMELLS   The king smells his flower.|"Go, go. The street is free|today."
+FLORA        "Flowers for the king! I sold|them to the last one too, and|to the next."
+FLORA_ASKS   "One flower, one gold coin."|< buy it|> no
+FLORA_GIVES  "He roars until somebody|gives him one. They all do."
+FLORA_AFTER  "One king, one flower. More|flowers only make more kings."
+FLORA_BROKE  "No coin, no flower. Kings|pay with taxes. You are not a|king."
+FLOWER_HOLD  A flower for whoever rules|here. It smells of a republic.
+BALDY        An old pit pony stands in the|dark, quite bald. He knows|each sleeper by its name.
+BALDY_ASKS   He sniffs at your pockets. No|bread, no ride: that was the|rule in the mine.
+BALDY_BREAD  He smells the stale bread.|< give it and ride|> no
+BALDY_RIDE   You ride on through the dark.|Nobody ever looks at a pit|pony.
+BONEH        "Bohdan Boneh. Exorcisms and|renovations. Preferably|without an invoice."
+BONEH_ASKS   "Two gold coins, and what is|in you moves out. No invoice."|< pay it  > no
+BONEH_OUT    He shouts, he plasters, he|shouts again. The venom is|out, the wall is smooth.
+BONEH_PAINT  "Nobody in there yet. I paint|you over, then nobody gets|in." Venom won't kill you.
+BONEH_CLEAN  "Clean and painted. Come back|when something knocks from|the inside."
+BONEH_BROKE  "Two gold coins. For less I|can only frown at it."
+BARTOSH      Master Bartosh sits in the|park and looks at nothing. It|looks back.
+BARTOSH_1    "The tram you wait for waits|for you too. Neither will|come."
+BARTOSH_2    "The bench is empty even now,|while I sit on it."
+BARTOSH_3    "Who hurries is late twice:|there, and here."
+BARTOSH_4    "I had a thought. I let it|go. It was happy."
+BARTOSH_5    "Five is four that did not|give up."

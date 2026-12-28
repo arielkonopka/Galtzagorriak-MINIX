@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.6.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.7.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -495,6 +495,18 @@ the hall, or press **Back**.
 on. Answer with **Left**, **Up** or **Right**. An answer that leaves out the needless details stops him working for 32
 steps in the city, then he asks again. For the right one he wants to sign Loti's index, the book of a student's marks,
 which a Galtzagorriak does not have.
+
+**Praga has five of its own.** Walk into them to talk.
+
+- **King Ubu** (`Plac generala Hallera`) is the king of whatever street Loti stands in. He takes a tax of one gold coin, at most
+  once in 23 steps; without a coin he takes a pebble, and without a pebble he taxes the air. Give him a flower and he
+  forgets the tax for 115 steps.
+- **The flower seller** stands on the same square, to the west of him. A flower costs one gold coin, and Loti carries one at a time.
+- **Baldy the pit pony** waits in the metro tunnel north of `Stadion Narodowy`. For stale bread he carries Loti on to the
+  next place, and for a while nobody attacks: who looks at a pit pony?
+- **Bohdan Boneh** (`Brzeska`) does exorcisms and renovations, preferably without an invoice. For two gold coins he drives
+  out the venom; if there is none, he paints Loti over, and the next venom does not kill.
+- **Master Bartosh** sits in the park by `Aleja Solidarnosci` and says one calm thing at a time. He knows five.
 
 **Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

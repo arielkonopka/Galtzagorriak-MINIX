@@ -15,7 +15,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
-	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN };
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
+	UBU, FLORA, BALDY, BONEH, BARTOSH };
 #endif
 
 #ifndef PIECE_FN
@@ -686,6 +687,73 @@ int PIECE_FN(PieceEnv *e)
 		} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_THESIS_AFTER;
 		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
 		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
+		return 0;
+	/*---- Praga ----*/
+	case UBU:			/* a tax each time he sees Loti, once in CC_STAY steps;
+					 * a flower, and he forgets it five times as long */
+		n = own[0] | own[1] << 8;
+		if (e->event == PE_THING) {
+			if (!s->flower) {
+				e->say = own[2] == 2 && (uint16_t) (s->steps - n) < 5 * CC_STAY ?
+					SAY_UBU_SMELLS : SAY_UBU_ASKS;
+				return 0;
+			}
+			s->flower = 0;
+			own[2] = 2;
+			e->say = SAY_UBU_FLOWER;
+		} else {
+			if (own[3] == 'U' && (uint16_t) (s->steps - n) <
+			    (own[2] == 2 ? 5 * CC_STAY : CC_STAY)) return 0;
+			own[2] = 1;
+			if (own[3] != 'U') e->say = SAY_UBU;	/* the first time he only says so */
+			else if (s->coins) { s->coins--; e->say = SAY_UBU_TAX; }
+			else if (s->pebbles) { s->pebbles--; e->say = SAY_UBU_PEBBLE; }
+			else e->say = SAY_UBU_AIR;
+		}
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'U';
+		return 0;
+	case FLORA:
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FLORA; }
+		} else if (s->flower) e->say = SAY_FLORA_AFTER;
+		else if (!s->coins) e->say = SAY_FLORA_BROKE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FLORA_ASKS; }
+		else if (e->arg == 1) { s->coins--; s->flower = 1; e->say = SAY_FLORA_GIVES; }
+		return 0;
+	case BALDY:			/* for bread one place on, and nobody sees who rides */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_BALDY; }
+		} else if (!s->pack[CCI_BREAD]) e->say = SAY_BALDY_ASKS;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BALDY_BREAD; }
+		else if (e->arg == 1 && CC_TAKE(s, CCI_BREAD)) {
+			s->favour = CCF_UNSEEN;
+			s->favour_left = CCF_STEPS;
+			e->say = SAY_BALDY_RIDE;
+			e->what |= PW_RIDE;
+			/* away from where Loti came: the line's numbers grow to the north */
+			e->arg = s->from > s->place ? CC_S : CC_N;
+		}
+		return 0;
+	case BONEH:			/* two coins: the venom out, or a charm against it */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BONEH; }
+		} else if (!s->venom && s->ward) e->say = SAY_BONEH_CLEAN;
+		else if (s->coins < 2) e->say = SAY_BONEH_BROKE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BONEH_ASKS; }
+		else if (e->arg == 1) {
+			s->coins = (uint8_t) (s->coins - 2);
+			e->say = s->venom ? SAY_BONEH_OUT : SAY_BONEH_PAINT;
+			if (s->venom) s->venom = 0;
+			else s->ward = 1;
+		}
+		return 0;
+	case BARTOSH:			/* one thing at a time, and nothing else */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[0] = 0; own[3] = 'M'; e->say = SAY_BARTOSH; }
+			return 0;
+		}
+		own[0] = (uint8_t) (own[0] % 5 + 1);
+		e->say = (uint16_t) (SAY_BARTOSH + own[0]);
 		return 0;
 	case ALIEN:			/* the door of the Main Building, and who sits
 					 * in its cellar: a poor answer stops him */

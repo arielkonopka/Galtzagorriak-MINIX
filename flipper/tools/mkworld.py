@@ -435,6 +435,12 @@ def roofs(city, rnd, count):
 # The right bank.  A bridge goes on behind its border control: number: the place of the
 # barrier, and the street on the other side.
 ENDS = {2143: "Aleja Solidarnosci", 2135: "Sokola", 2153: "Aleja Ksiecia Jozefa Poniatowskiego"}
+# who lives there: the place's poi, its kind and its street, about where
+EASTERN = [(76, STREET, "Plac generala Jozefa Hallera", 52.2607, 21.0301),
+           (77, STREET, "Plac generala Jozefa Hallera", 52.2594, 21.0273),
+           (78, TUNNEL, "Metro tunnel", 52.2480, 21.0417),
+           (79, STREET, "Brzeska", 52.2519, 21.0431),
+           (80, PARK, "Aleja Solidarnosci", 52.2523, 21.0305)]
 EASTLINE = ["Centrum Nauki Kopernik", "Stadion Narodowy", "Dworzec Wilenski", "Szwedzka"]
 SHORT = [("Aleja ", "Al. "), ("Ksiedza ", "Ks. "), ("Ksiecia ", "Ks. "), ("Swietego ", "Sw. "),
          ("Wybrzeze ", "Wyb. "), ("Generala ", "Gen. "), ("Stefana ", ""), ("Jerzego ", ""),
@@ -495,6 +501,9 @@ def praga(data, elements, xy):
     extra += sewers(city, rnd, 6)
     extra += roofs(city, rnd, 45)
     new = city + extra
+    for k, kind, street, lat, lon in EASTERN:
+        x, y = xy({"lat": lat, "lon": lon})
+        nearest(new, x, y, lambda p: p.kind == kind and p.name == street and not p.poi).poi = k
     for p in new:
         p.name = short(p.name)
     place = old + new

@@ -63,9 +63,15 @@
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
 #define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
 #define CC_ALIEN	75		/* the Main Building, a grey one in its cellar */
-#define CC_UNIQUE	75		/* the last of them */
-#define CC_BISON_OUT	76		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	77		/* nor this: Zbyszek with the comb */
+/* The first five of Praga. */
+#define CC_UBU		76		/* king of the street Loti stands in */
+#define CC_FLORA	77		/* she sells flowers to whoever rules */
+#define CC_BALDY	78		/* a pit pony, in the tunnel under Praga */
+#define CC_BONEH	79		/* drives out, or paints over */
+#define CC_BARTOSH	80		/* says one calm thing */
+#define CC_UNIQUE	80		/* the last of them */
+#define CC_BISON_OUT	81		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	82		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -243,7 +249,8 @@ typedef struct {
 	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
 	uint8_t reactor;		/* CCE_: which one he carries */
-	uint8_t more[13];		/* 0: for what comes next.  New fields must take 0
+	uint8_t flower;			/* one for the king of the street */
+	uint8_t more[12];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */
