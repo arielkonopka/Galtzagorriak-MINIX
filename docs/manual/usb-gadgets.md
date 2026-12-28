@@ -57,7 +57,7 @@ The tests (`M2`, and `nattest` for the apps to come) check these lines.
 ## Teklatua: the Flipper as keyboard and mouse
 
 **Teklatua** (Basque for keyboard) is on the launcher once the `usbrem` package is installed
-(`pkg install /lib/pkg/usbrem_1.1.tar`). It is a window app, so the desktop draws it and it
+(`pkg install /lib/pkg/usbrem_1.2.tar`). It is a window app, so the desktop draws it and it
 takes about 3 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
 one user in group `usb` that may write the HID files.
 

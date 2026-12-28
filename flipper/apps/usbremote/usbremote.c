@@ -574,12 +574,15 @@ static void w_main(void)
 			strcat(ent, " bits");
 			gm_line(ent);
 		}
+		/* above the actions: the window scrolls no further than the
+		 * last one, so a line under it would not be seen */
+		gm_line(state());
 		gm_action("gen", "Generate");
 		gm_action("type", "Type it");
 		break;
 	}
 	}
-	gm_line(state());
+	if (s.page != P_PASS) gm_line(state());
 	if (gm_show() < 0) {
 		bye();
 		_exit(0);
@@ -730,7 +733,7 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 			for (i = 0; s.pass_text[i] != 0; i++)
 				if (hid_key(kl, s.pass_text[i]) == 0) bad++;
 			if (bad) {
-				note = "A character has no key in the layout";
+				note = "Nothing typed: no such key";
 			} else {
 				note = NULL;
 				for (i = 0; s.pass_text[i] != 0; i++) {
@@ -772,7 +775,7 @@ static int load(unsigned char *kl)
 static void values(char **f, unsigned char *kl)
 {
 	char *k, *v;
-	int i, page = s.page, show = 0;
+	int i, page = s.page, show = 0, had = s.pass_len_actual;
 
 	for (i = 2; f[i] != NULL; i++) {
 		k = gm_kv(f[i], &v);
@@ -824,14 +827,20 @@ static void values(char **f, unsigned char *kl)
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
 			s.pass_min = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
-			if (s.pass_max < s.pass_min) s.pass_max = s.pass_min;
+			if (s.pass_max < s.pass_min) {
+				s.pass_max = s.pass_min;
+				show = 1;	/* its row */
+			}
 			forget_password();
 		} else if (strcmp(k, "pmax") == 0) {
 			int r = 0;
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
 			s.pass_max = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
-			if (s.pass_min > s.pass_max) s.pass_min = s.pass_max;
+			if (s.pass_min > s.pass_max) {
+				s.pass_min = s.pass_max;
+				show = 1;	/* its row */
+			}
 			forget_password();
 		} else if (strcmp(k, "pupper") == 0) {
 			s.pass_upper = (char) (*v == '1');
@@ -849,6 +858,10 @@ static void values(char **f, unsigned char *kl)
 			s.pass_no_look = (char) (*v == '1');
 			charset_changed();
 		}
+	}
+	if (had && s.pass_len_actual == 0) {	/* forgotten: off the screen */
+		note = NULL;
+		show = 1;
 	}
 	if (s.page != page) {			/* another page */
 		if (page == P_PASS) forget_password();	/* leaving: forget */
