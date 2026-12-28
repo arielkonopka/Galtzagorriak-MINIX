@@ -293,6 +293,13 @@ int main(int argc, char **argv)
 		}
 		ok(r == ATEA_DONE && refused == 0, "update over a DFU-written system", k);
 	}
+	/* the same with the first page empty too */
+	memset(fl, 0xFF, sizeof fl);
+	memset(ones, 1, sizeof ones);
+	mkcard(f, n, 1);
+	bkp = 0; cutat = 0; cutnow = 0; ops = 0; refused = 0;
+	r = atea_step(&hw, SYS, SYSEND, (const gz_u8 (*)[32])keys, 1, "flipper-f7");
+	ok(r == ATEA_DONE && refused == 0, "install over DFU's ones", 0);
 	memset(ones, 0, sizeof ones);
 
 	if (container) {

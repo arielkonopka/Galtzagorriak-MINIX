@@ -15,7 +15,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   restart; `/home` is not touched. New test in `make ateatest`.
 - (the user's device test 2026-12-28) **The last step of an update tries twice.** At the first start of the new system
   `gzupdate commit` found no memory while the apps started; without it the boot stage goes back to
-  the old system after three starts. `/etc/rc` tries again after 20 seconds, on older cards too. Base 9.1.
+  the old system after three starts. `/etc/rc` tries again after 20 seconds; a card that is updated gets this from its second start on. Base 9.1.
 - (the user's decision 2026-12-28) **The system image may take 172 KB instead of 156 (ABI 7, base 9.0).** It had 152 B left. The shared libraries and the installed programs start 16 KB higher (libc `0x0802F000`, programs `0x08048000`); built-in programs may take 384 KB instead of 400 (348 used). **One full reload:** everything built for ABI 6 must be replaced, and programs added with `pkg flash` flashed again; `/home` stays. `atea` is unchanged.
 - (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
   `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also

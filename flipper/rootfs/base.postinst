@@ -495,10 +495,13 @@ pkg flashset' /etc/rc >/etc/rc.new
 }
 # The update's last step (gzupdate commit) runs when all apps start; at the
 # first start of a new system it found no memory (device, 2026-12-28), and
-# after three starts without it atea goes back.  It tries a second time now.
+# after three starts without it atea goes back.  From the next start on it
+# tries a second time.  (No | in the grep: MINIX's takes it as "or".  As
+# many lines as before: a full card or a killed sed cuts the file.)
 grep '^test -f /usr/.gzupdate/trial && gzupdate commit$' /etc/rc >/dev/null && {
 	sed 's/^\(test -f .usr.\.gzupdate.trial && \)gzupdate commit$/\1{ gzupdate commit || { sleep 20; gzupdate commit; }; }/' /etc/rc >/etc/rc.new
-	if grep 'commit || { sleep 20; gzupdate commit; }; }$' /etc/rc.new >/dev/null
+	if grep 'sleep 20; gzupdate commit; }; }$' /etc/rc.new >/dev/null &&
+		test `wc -l </etc/rc` -eq `wc -l </etc/rc.new`
 	then chmod 755 /etc/rc.new; mv /etc/rc.new /etc/rc
 	     echo "base: /etc/rc now tries the update's last step twice"
 	else rm -f /etc/rc.new

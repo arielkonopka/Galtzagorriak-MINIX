@@ -415,7 +415,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        reboot
 
 The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
-key backup with its passphrase opens it. From 0.1.6 on the update file works.)
+key backup with its passphrase opens it. From 0.1.6 on the update file works, except once: the step to ABI 7 needs a DFU write too, below.)
 
 (**Rescue of a card set up by 0.1.4** keeps its old size after this: a file system of 32 MB in a
 partition that is now 31 MB, because the last MB holds the copy of the old system (*Going back*,
@@ -540,6 +540,9 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
 
 > **Not on 0.1.4.** That release cannot install an update file, and trying it breaks its swap and
 > Rescue table. Go from 0.1.4 to 0.1.6 with DFU and a new card image (*From 0.1.4 to 0.1.6*, above).
+> **Not alone from 0.1.6 to a release with ABI 7.** That step needs a DFU write as well, this once:
+> follow *One-time full reload (ABI 7)*, above, instead of the steps here.
+>
 > The step that writes the flash at the next start is `atea`, the boot stage in the first 16 KB of
 > flash; it comes with `minix-base.bin`, so that DFU write puts the right one there.
 
