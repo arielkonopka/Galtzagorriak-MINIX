@@ -566,8 +566,6 @@ static void w_main(void)
 		gm_bool("pdigits", "Digits", s.pass_digits);
 		gm_bool("pspecial", "Specials", s.pass_special);
 		gm_bool("pnolook", "No look-alikes", s.pass_no_look);
-		gm_action("gen", "Generate");
-		gm_action("type", "Type it");
 		if (s.pass_len_actual > 0) {
 			format_password(disp, sizeof disp);
 			gm_line(disp);
@@ -576,6 +574,8 @@ static void w_main(void)
 			strcat(ent, " bits");
 			gm_line(ent);
 		}
+		gm_action("gen", "Generate");
+		gm_action("type", "Type it");
 		break;
 	}
 	}
@@ -725,16 +725,20 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 		else {
 			int i, bad = 0;
 
-			note = NULL;
-			for (i = 0; s.pass_text[i] != 0; i++) {
+			/* Check every character against the layout first: if any
+			 * is missing, type nothing. */
+			for (i = 0; s.pass_text[i] != 0; i++)
 				if (hid_key(kl, s.pass_text[i]) == 0) bad++;
-				 else type1(kl, s.pass_text[i]);
-				if (note != NULL) break;	/* a write error */
+			if (bad) {
+				note = "A character has no key in the layout";
+			} else {
+				note = NULL;
+				for (i = 0; s.pass_text[i] != 0; i++) {
+					type1(kl, s.pass_text[i]);
+					if (note != NULL) break;	/* a write error */
+				}
+				if (note == NULL) note = "Password typed";
 			}
-			forget_password();
-			if (note == NULL)
-				note = bad ? "Some characters have no key in the layout"
-					   : "Password typed";
 		}
 	}
 	else if (strcmp(k, "pad") == 0 || strcmp(k, "slides") == 0) {
