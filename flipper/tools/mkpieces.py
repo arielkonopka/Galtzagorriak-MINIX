@@ -43,11 +43,31 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           55: "The mole I", 56: "The mole II", 57: "The mole III", 58: "The mole's spade", 59: "Merry Romek",
           64: "Caretaker", 69: "Pinball Museum",
           70: "Kory", 71: "Miron", 72: "Zofia", 73: "Caretaker's ghost",
+          # Warsaw folklore NPCs
+          81: "Wodnik", 82: "Rusalka", 83: "Topielec", 84: "Strzyga",
+          85: "Upior", 86: "Licho", 87: "Biala Pani", 88: "Duch Zamku",
+          89: "Widmo Rzeki", 90: "Cien Miasta", 91: "Echo Przeszlosci",
+          92: "Krol Popiel", 93: "Lech Czech Rus", 94: "Jagiellon",
+          95: "Kosciuszko", 96: "Sobieski", 97: "Smok", 98: "Bazylsek",
+          99: "Goryl", 100: "Feniks", 101: "Jednorozec", 102: "Wisla Córka",
+          103: "Zwvon", 104: "Przewoznik", 105: "Wodne Czarownice",
+          106: "Krol Ryb", 107: "Sewer Duchy", 108: "Krol Szczururow",
+          109: "Podziemne Duchy", 110: "Niebo Strz", 111: "Wiatr Duchy",
+          112: "Chmury", 113: "Grom", 114: "Deszcz", 115: "Nocna Mara",
+          116: "Tkacz Sen", 117: "Lowca Cieni", 118: "Polnocny Gosc",
+          119: "Pierwszy Osadnik", 120: "Pirat", 121: "Wisla Duch",
+          # Minigames
+          122: "Ghost Hunt", 123: "River Crossing", 124: "Weather Control",
+          125: "Sewer Navigation", 126: "Creature Arena",
           **dict.fromkeys((60, 61, 62, 63, 65, 66, 67, 68), "Trader")}    # by the place's poi
-PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
-          1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
-          3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],
-          5: [("Gust of wind", 45), ("Radio", 25), ("Warm vent", 15)]}
+PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4),
+              ("Ghost Hunt", 2), ("River Crossing", 2), ("Weather Control", 2)],
+          1: [("Radio", 3), ("Ghost Hunt", 3), ("Creature Arena", 2)],
+          2: [("Vending machine", 60), ("Camera", 100), ("Weather Control", 5)],
+          3: [("Radio", 25), ("Warm vent", 15), ("Sewer Navigation", 5)],
+          4: [("Warm vent", 14), ("Radio", 5), ("Sewer Navigation", 8)],
+          5: [("Gust of wind", 45), ("Radio", 25), ("Warm vent", 15),
+              ("Weather Control", 10)]}
 
 
 def registry(src):
