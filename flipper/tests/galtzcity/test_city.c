@@ -1176,6 +1176,10 @@ static void views(int wfd)
 		view_make(p, i, below, v); view_make(p, i, below, u);
 		if (memcmp(u, v, sizeof v) != 0) bad++;
 		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) used[v[y][x]]++;
+		/* a way up or down from a street is a street that one can see */
+		for (d = 0; p->kind == CC_STREET && !p->look && d < 2; d++)
+			if ((v[2 * d][3] == V_LANE_W && v[2 * d][4] == V_LANE_E) !=
+			    (p->out[d ? CC_S : CC_N] != CC_NONE)) bad++;
 		for (from = -1; from <= CC_V; from++) {
 			uint8_t on[5][15];
 			int more = 1, out = 0;

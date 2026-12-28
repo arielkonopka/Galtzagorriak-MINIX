@@ -49,8 +49,21 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	for (x = 3; x < 5; x++) {
 		if (p->out[CC_N] == CC_NONE) v[0][x] = k[3];
 		if (p->out[CC_S] == CC_NONE) v[2][x] = k[3];
-		if (p->kind == CC_STREET && p->look != CC_QUAY &&
-		    (p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE)) v[1][x] = V_ZEBRA;
+	}
+	if (p->kind == CC_STREET && p->look != CC_QUAY &&
+	    (p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE)) {
+		/* a street that crosses this one, or the only one here */
+		for (y = 0; y < VIEW_H; y += 2) {
+			if (p->out[y ? CC_S : CC_N] == CC_NONE) continue;
+			v[y][3] = V_LANE_W; v[y][4] = V_LANE_E;
+		}
+		if (p->out[CC_W] == CC_NONE && p->out[CC_E] == CC_NONE) {
+			for (x = 1; x < VIEW_W - 1; x++) v[1][x] = k[x & 1];
+			v[1][3] = V_LANE_W; v[1][4] = V_LANE_E;
+		} else {
+			v[1][3] = v[1][4] = V_CROSS;
+			if (p->out[CC_E] != CC_NONE) v[1][5] = V_ZEBRA;
+		}
 	}
 	if (p->out[CC_W] == CC_NONE) v[1][0] = k[3];
 	if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = k[3];

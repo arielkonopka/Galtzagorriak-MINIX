@@ -15,7 +15,7 @@ SYNC=../src/lib/galtzcity/sync.h
 GAME=$(sed -n 's/^#define CS_GAME[[:space:]]*0x\([0-9A-Fa-f]*\).*/\1/p' "$SYNC")
 GAME=$(printf '%d' "0x$GAME")
 # the app's own fixes of the same game: 1 more each time, 0 for a new game
-FIX=1
+FIX=2
 VERSION_CODE=$((GAME * 100 + FIX))
 VERSION_NAME=$(printf '%d.%d.%d' $((GAME >> 8)) $((GAME & 255)) "$FIX")
 

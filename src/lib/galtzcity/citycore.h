@@ -105,6 +105,9 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_COMES	0x40		/* a cat or a person: comes up to Loti.  The
 					 * others wait until he walks into them */
 
+/* A car, a taxi, a robot: goes somewhere, two times of three. */
+#define CC_DRIVES(flags)	((flags) & (CCB_MACHINE | CCB_BLIND))
+
 /* The friends' numbers in the file. */
 enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 	CC_LUCE };			/* only by his piece: he has no weight */
