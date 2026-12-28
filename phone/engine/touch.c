@@ -11,6 +11,7 @@
 #define STEP_MS		90		/* as a held arrow repeats (loti_rest) */
 #define ROW_MS		10		/* from row to row of a list */
 #define FRESH_MS	250		/* a finger that meant the picture before */
+#define CHOICE_MS	500		/* the same where a touch chooses: so long without one */
 #define PATIENCE	12		/* steps to wait for a road to be free */
 
 static int means, before;
@@ -361,7 +362,11 @@ static int row_key(void)
 void touch_at(int what, int x, int y, long ms)
 {
 	if (what == FINGER_DOWN) {
-		if (ms - since < FRESH_MS) return;
+		if (means == TOUCH_LIST || means == TOUCH_ANSWER) {
+			/* tapping a message away must not go on into a fight */
+			if (ms - since < CHOICE_MS) { since = ms; return; }
+		} else if (ms - since < FRESH_MS)
+			return;
 		touch_drop();
 	} else if (means != TOUCH_LIST)
 		return;				/* the others need only where it came down */
