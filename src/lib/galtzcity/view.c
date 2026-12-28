@@ -71,7 +71,7 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[0][x] = V_RAIL_N; v[1][x] = V_ROAD; v[2][x] = V_RAIL_S;
 	}
 	if (p->look == CC_BRIDGE && p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_BARRIER;
-	if (p->look == CC_BORDER) {	/* nobody gets behind the barrier */
+	if (p->look == CC_BORDER) {	/* the guard opens the barrier */
 		for (x = 5; x < VIEW_W; x++) { v[0][x] = (uint8_t) (V_BOARD + x - 5); v[1][x] = V_BEYOND; }
 		v[(VIEW_BOOTH - 1) / VIEW_W][(VIEW_BOOTH - 1) % VIEW_W] = V_BOOTH;
 		v[(VIEW_BARRIER - 1) / VIEW_W][(VIEW_BARRIER - 1) % VIEW_W] = V_BARRIER;
@@ -88,6 +88,7 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
+	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
 	else if (p->poi >= CC_FURMAN) x = V_FURMAN + p->poi - CC_FURMAN;
 	else if (p->poi == CC_ROMEK) x = V_ROMEK;
 	else if (p->poi == CC_SPADE) x = V_SPADE;

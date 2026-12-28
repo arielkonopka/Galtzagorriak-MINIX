@@ -39,7 +39,8 @@ enum { PE_ENTER,	/* Loti comes to the place */
 /* A trader asks with PW_ASK and has the row's number in thing. */
 
 /* What can stand in the way, for PE_THING; the thing's level is in arg. */
-enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
+enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR,
+	PT_DESK };	/* inside the Main Building; PW_PASS: he does not work */
 
 /* What a piece asks of the scene. */
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */
@@ -53,7 +54,8 @@ enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR };
 #define PW_MORE		0x80		/* there is more to hear: the scene shows say and
 					 * comes back at once with PE_THING */
 #define PW_ASK		0x20		/* say is a question for Left or Right: the event
-					 * comes once more, with 1 or 2 in arg */
+					 * comes once more, with 1 or 2 in arg; with a
+					 * '^' in the text Up answers too, with 3 */
 
 typedef struct {
 	uint8_t event, thing, arg;

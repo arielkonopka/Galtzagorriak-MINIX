@@ -83,7 +83,7 @@ The last hipster       HIPSTER    1     ex     0
 Paper clips            PART       1     ex     0
 Copper wire            PART       2     ex     0
 Bike lamp bulb         PART       3     ex     0
-Francis the turtle     FRANCIS    1     ex     0
+Franciszek             FRANCIS    1     ex     0
 Dandelions I           DANDELION  1     ex     0
 Dandelions II          DANDELION  2     ex     0
 Dandelions III         DANDELION  3     ex     0
@@ -108,3 +108,17 @@ Kory                   KORY       1     ex     0
 Miron                  MIRON      1     ex     0
 Zofia                  ZOFIA      1     ex     0
 Caretaker's ghost      GHOST      1     ex     0
+Thesis of 1974         THESIS     1     ex     0
+Grey examiner          ALIEN      1     ex     0
+King Ubu               UBU        1     ex     0
+The flower seller      FLORA      1     ex     0
+Baldy the pit pony     BALDY      1     ex     0
+Bohdan Boneh           BONEH      1     ex     0
+Master Bartosh         BARTOSH    1     ex     0
+A head of lettuce      LETTUCE    1     ex     0
+Fleet Admiral          ADMIRAL    1     ex     0
+Wes Golden Hands       RINGER     1     ex     0
+The lamplighter        RINGER     2     ex     0
+The Map Maker          RINGER     3     ex     0
+The Tea Master         RINGER     4     ex     0
+Final Balwan           BALWAN     1     ex     0

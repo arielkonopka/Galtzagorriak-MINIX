@@ -899,6 +899,12 @@ are a local-agent check):
   libc-heavy command (each libc call is a stub and a load from flash),
   free flash after `make base-flash`.
 
+ABI 7 (2026-12-28, the user's decision): the system image had 152 B left, so every slot and
+the installed region moved 16 KB higher - libc 0x0802F000, libfuri + libapp 0x08038000, libble
+0x08045000, libgui 0x08046000, programs from 0x08048000 (384 KB built in).  The system image
+may take 172 KB.  atea is unchanged: it writes an update from 0x08004000 up to the radio stack,
+so the move fits in a `.update` file.
+
 ABI 6 (2026-12-03, the user's choice in #110): every slot 16 KB higher than in ABI 5 - libc
 0x0802B000, libfuri + libapp 0x08034000, libble 0x08041000, libgui 0x08042000, installed
 region from 0x08044000 (400 KB of programs with BLE full).  The system image keeps its limit

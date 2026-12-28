@@ -105,3 +105,10 @@ Notes:
   private file (a development build that still calls itself 0.1.4):
   `make BOARD=flipper update UPDATE_FROM_MIN=0.1.2 UPDATE_FROM_OLD=1`. Never
   publish that file.
+- **The first release with ABI 7 does not install from 0.1.6 with the update file alone.** The `atea` of
+  0.1.6 cannot write a page that DFU left empty, and the new layout uses two of them (`0x08040000`,
+  `0x08045000`): it stops with *Flash write error*. The release notes must give the steps of
+  install.md (*One-time full reload, ABI 7*): `gzupdate apply -n`, then DFU. **Put
+  the warning at the top of the release notes**, before the list of changes. `UPDATE_FROM_MIN` stays at
+  0.1.5 (the user's decision 2026-12-28): with a higher value 0.1.6 would refuse the file before it
+  writes anything, but `apply -n` too, and every 0.1.6 would need a new card image. From that DFU on, the Flipper has the repaired `atea`.

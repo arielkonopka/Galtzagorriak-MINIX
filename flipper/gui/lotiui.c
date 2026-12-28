@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * twelve programs (loti.h) and the one the launcher starts: it reads the state
+ * thirteen programs (loti.h) and the one the launcher starts: it reads the state
  * and, when another scene was left open, becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
@@ -377,6 +377,7 @@ static void arrive(int dir)
 		LOTI_TOUCH_FRESH();
 		look();
 		view_enter(dir, &hx, &hy);
+		if (!view_free(view, hx, hy)) view_enter(-1, &hx, &hy);	/* from Praga */
 		marks = cc_marks(L.graph, L.s.place);
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		draw(-1);
@@ -393,6 +394,7 @@ static void arrive(int dir)
 		quiet = L.p.kind == CC_ROOF && hush();
 		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && L.s.pack[CCI_MEGAPHONE] &&
 		    !CC_FROZEN(&L.s, CCI_MEGAPHONE)) echo();
+		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && cc_hum(&L.s)) say(SAY_HUM, -1);
 		happen(&e);
 		if (e.say) say(e.say, -1);
 		more(&e);
@@ -479,8 +481,14 @@ static void poke(int dir)
 	if (e.what & PW_RIDE && cc_go(&L.s, &L.p, e.arg)) arrive(e.arg);
 }
 
-/* The guard at the end of the bridge: 1 when Loti walks into his booth or his
- * barrier.  No paper opens it. */
+static void leave(int dir)
+{
+	cc_mark(L.graph, L.s.place, 1U << dir);
+	if (cc_go(&L.s, &L.p, dir)) arrive(dir);
+}
+
+/* The guard on the bridge: 1 when Loti walks into his booth or his barrier.
+ * With the mossy passport he goes on to Praga; back nobody asks. */
 static int guard(int dir)
 {
 	if (L.p.look != CC_BORDER || !(view_touch(VIEW_BOOTH, hx, hy, dir) ||
@@ -488,13 +496,8 @@ static int guard(int dir)
 	draw(-1);
 	loti_say(L.s.pack[CCI_PASSPORT] ? SAY_BORDER_MOSS : SAY_BORDER, text);
 	loti_popup("Border control", text);
+	if (L.s.pack[CCI_PASSPORT]) leave(CC_E);
 	return 1;
-}
-
-static void leave(int dir)
-{
-	cc_mark(L.graph, L.s.place, 1U << dir);
-	if (cc_go(&L.s, &L.p, dir)) arrive(dir);
 }
 
 /* The next key.  What drives moves on meanwhile; it brakes for Loti, and then

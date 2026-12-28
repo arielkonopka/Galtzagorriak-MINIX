@@ -62,7 +62,7 @@ kernel, the servers and cached user text are in flash and are free, within the f
 below.
 
 **0.2 Flash limits.**
-- The system image (kernel, MM, FS, INIT) must stay under **156 KB** (ABI 6, 2026-12-03: the libraries start at 172 KB, and the 16 KB
+- The system image (kernel, MM, FS, INIT) must stay under **172 KB** (ABI 7, 2026-12-28: the libraries start at 188 KB, and the 16 KB
   in front of the system image are for the updater atea, #572; ABI 5, 2026-12-02: it uses 148 KB, and the 16 KB it did not
   use went to the installed programs; before that 172 KB; 128 KB at first, 192 KB
   from Phase 2b to fit the drivers of Phases 4b–15, 176 KB and then 172 KB with the flash savings
@@ -2924,7 +2924,9 @@ sector 1..   section table: up to 16 entries of 32 B
      user sees that it is working and must not pull the battery;
   5. write the `flash` section with this order: **erase the system's first page first, program
      it last** (as R21.3). Every other page: **compare first, erase and program only pages that
-     differ** (standing flash-write rule), then read back and compare;
+     differ** (standing flash-write rule), then read back and compare. A page that differs is erased
+     even if it reads as all ones: DFU programs the ones of its file, and the chip then refuses to
+     program that double word again;
   6. clear the pending state, reset. Expected time: ≈ 70 ms per changed page, ≈ 10 s for a
      full 0.5 MB, ≈ 1–3 s for a patch release.
   CPU2 is not started yet, so no flash semaphore dance with the radio core (A16) is needed;

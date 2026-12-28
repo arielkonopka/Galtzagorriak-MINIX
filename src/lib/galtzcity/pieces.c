@@ -15,7 +15,9 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
-	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST };
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
+	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
+	ADMIRAL, RINGER, BALWAN };
 #endif
 
 #ifndef PIECE_FN
@@ -267,7 +269,8 @@ int PIECE_FN(PieceEnv *e)
 				e->say = (uint16_t) (SAY_GUARD_ORDER + own[2] % 3);
 				own[2] = (uint8_t) ((own[2] + 1) % 3);
 			} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_PART_NONE;
-			else e->say = CC_PUT(s, CCI_REACTOR) ? SAY_TAKE_REACTOR : SAY_PACK_FULL;
+			else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
+			else { s->reactor = CCE_PALACE; e->say = SAY_TAKE_REACTOR; }
 			return 0;
 		}
 		if (e->event == PE_ENTER) {
@@ -406,7 +409,7 @@ int PIECE_FN(PieceEnv *e)
 	case HIPSTER:			/* he takes the parts as they come */
 		if (s->hipster & CCH_GONE) return 0;
 		if (e->event == PE_ENTER) {
-			if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HIPSTER; }
+			if (own[3] != 'H') { own[2] = 0; own[3] = 'H'; e->say = SAY_HIPSTER; }
 			return 0;
 		}
 		while (CCH_HAS(s->hipster, 0) < 2 && CC_TAKE(s, CCI_CLIP)) s->hipster++;
@@ -414,15 +417,38 @@ int PIECE_FN(PieceEnv *e)
 			if (!CCH_HAS(s->hipster, n) && CC_TAKE(s, CCI_CLIP + n))
 				s->hipster |= (uint8_t) (2 << n);
 		if (s->hipster == 0) { e->say = SAY_HIP_LIST; return 0; }
-		for (n = 0; n < 4; n++)
+		for (n = 0; n < 3; n++)
 			if (CCH_HAS(s->hipster, n) < (n ? 1 : 2)) {
 				e->say = (uint16_t) (SAY_HIP_CLIPS + n);
 				return 0;
 			}
+		if (!CCH_HAS(s->hipster, 3)) {
+			/* own[2]: he has said so, and Loti has looked down.  What
+			 * lies there needs a catalyst, or it pushes a skill out */
+			int k, all = 0;
+
+			if (own[2] != 'R' || e->arg == 2) { own[2] = 'R'; e->say = SAY_HIP_REACTOR; return 0; }
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FEET_ASKS; return 0; }
+			n = (s->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE;
+			for (k = 0; k < CC_USED; k++) all += s->worn[k] != 0;
+			if (!n && !s->curious && !all) { e->say = SAY_FEET_HEAVY; return 0; }
+			if (!CC_PUT(s, CCI_REACTOR)) { e->say = SAY_PACK_FULL; return 0; }
+			s->reactor = CCE_FEET;
+			if (n) e->say = SAY_FEET_APPLE;
+			else if (s->curious) { s->curious--; e->say = SAY_FEET_CURIOUS; }
+			else {
+				all = e->roll(s, all);
+				for (k = 0; k < CC_USED; k++) if (s->worn[k] && --all == 0) s->worn[k] = 0;
+				(void) CC_CLINK(s);
+				e->say = SAY_FEET_SKILL;
+			}
+			return 0;
+		}
 		s->hipster |= CCH_GONE;
 		s->hp = s->hpmax;
 		s->mp = s->mpmax;
-		e->say = SAY_HIP_GONE;
+		e->say = s->reactor == CCE_FEET ? SAY_GONE_FEET :
+			s->reactor == CCE_THESIS ? SAY_GONE_THESIS : SAY_HIP_GONE;
 		return 0;
 	case PART:			/* another one if Loti left the first somewhere */
 		n = LEVEL - 1;
@@ -435,6 +461,8 @@ int PIECE_FN(PieceEnv *e)
 	case FRANCIS:			/* flowers for a comb */
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FRANCIS; }
+		} else if (s->lettuce && !s->pack[CCI_DANDELION] && (own[2] ^= 1)) {
+			e->say = SAY_FRANCIS_LETTUCE;	/* every other time, and Loti keeps it */
 		} else if (s->comb) e->say = SAY_FRANCIS_AFTER;
 		else if (!CC_TAKE(s, CCI_DANDELION)) e->say = SAY_FRANCIS_ASKS;
 		else { s->comb = 1; e->say = SAY_FRANCIS_SWAP; }
@@ -513,7 +541,7 @@ int PIECE_FN(PieceEnv *e)
 		e->say = (uint16_t) (SAY_ROMEK + own[0]);
 		if (own[0] != 4) { e->what |= PW_MORE; return 0; }
 		DOWN(s->formal, 1);
-		if (!s->joy && ++own[1] >= 2) {
+		if (s->joy < CC_JOY && ++own[1] >= 2) {
 			s->joy = CC_JOY;
 			own[1] = 0;		/* he may lose it: twice again */
 			e->say = SAY_ROMEK_JOY;
@@ -655,6 +683,147 @@ int PIECE_FN(PieceEnv *e)
 		}
 		if (s->round & CCO_METERS) e->say = SAY_GHOST_AFTER;
 		else { s->round |= CCO_METERS; e->say = SAY_GHOST_KEY; }
+		return 0;
+	case THESIS:			/* in a fuse cabinet; the laborant sleeps on */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_THESIS; }
+		} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_THESIS_AFTER;
+		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
+		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
+		return 0;
+	/*---- Praga ----*/
+	case UBU:			/* a tax each time he sees Loti, once in CC_STAY steps;
+					 * a flower, and he forgets it five times as long */
+		n = own[0] | own[1] << 8;
+		if (e->event == PE_THING) {
+			if (!s->flower) {
+				e->say = own[2] == 2 && (uint16_t) (s->steps - n) < 5 * CC_STAY ?
+					SAY_UBU_SMELLS : SAY_UBU_ASKS;
+				return 0;
+			}
+			s->flower = 0;
+			own[2] = 2;
+			e->say = SAY_UBU_FLOWER;
+		} else {
+			if (own[3] == 'U' && (uint16_t) (s->steps - n) <
+			    (own[2] == 2 ? 5 * CC_STAY : CC_STAY)) return 0;
+			own[2] = 1;
+			if (own[3] != 'U') e->say = SAY_UBU;	/* the first time he only says so */
+			else if (s->coins) { s->coins--; e->say = SAY_UBU_TAX; }
+			else if (s->pebbles) { s->pebbles--; e->say = SAY_UBU_PEBBLE; }
+			else e->say = SAY_UBU_AIR;
+		}
+		own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'U';
+		return 0;
+	case FLORA:
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FLORA; }
+		} else if (s->flower) e->say = SAY_FLORA_AFTER;
+		else if (!s->coins) e->say = SAY_FLORA_BROKE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FLORA_ASKS; }
+		else if (e->arg == 1) { s->coins--; s->flower = 1; e->say = SAY_FLORA_GIVES; }
+		return 0;
+	case BALDY:			/* for bread one place on, and nobody sees who rides */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_BALDY; }
+		} else if (!s->pack[CCI_BREAD]) e->say = SAY_BALDY_ASKS;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BALDY_BREAD; }
+		else if (e->arg == 1 && CC_TAKE(s, CCI_BREAD)) {
+			s->favour = CCF_UNSEEN;
+			s->favour_left = CCF_STEPS;
+			e->say = SAY_BALDY_RIDE;
+			e->what |= PW_RIDE;
+			/* away from where Loti came: the line's numbers grow to the north */
+			e->arg = s->from > s->place ? CC_S : CC_N;
+		}
+		return 0;
+	case BONEH:			/* two coins: the venom out, or a charm against it */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BONEH; }
+		} else if (!s->venom && s->ward) e->say = SAY_BONEH_CLEAN;
+		else if (s->coins < 2) e->say = SAY_BONEH_BROKE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BONEH_ASKS; }
+		else if (e->arg == 1) {
+			s->coins = (uint8_t) (s->coins - 2);
+			e->say = s->venom ? SAY_BONEH_OUT : SAY_BONEH_PAINT;
+			if (s->venom) s->venom = 0;
+			else s->ward = 1;
+		}
+		return 0;
+	case BARTOSH:			/* one thing at a time, and nothing else */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[0] = 0; own[3] = 'M'; e->say = SAY_BARTOSH; }
+			return 0;
+		}
+		own[0] = (uint8_t) (own[0] % 5 + 1);
+		e->say = (uint16_t) (SAY_BARTOSH + own[0]);
+		return 0;
+	case LETTUCE:
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LETTUCE; }
+			return 0;
+		}
+		e->say = s->lettuce ? SAY_LETTUCE_NONE : SAY_LETTUCE_TAKE;
+		s->lettuce = 1;
+		return 0;
+	case ADMIRAL:			/* one order a game, for the joyful or the listed */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'A') { own[3] = 'A'; e->say = SAY_ADMIRAL; }
+		} else if (s->ring) e->say = SAY_ADMIRAL_AFTER;
+		else if (!s->joy && !(s->list & CCL_HAS)) e->say = SAY_ADMIRAL_ASKS;
+		else { s->ring = CCR_OUT; s->errand = CCR_ORDER; e->say = SAY_ADMIRAL_GIVES; }
+		return 0;
+	case RINGER:			/* each needs what the one before him gives; the order
+					 * makes one begin without it, and he ends the ring.
+					 * own[2]: has given.  Six texts each, in this order:
+					 * hello, needs, by order, swap, the end, after */
+		n = SAY_WES + (LEVEL - 1) * 6;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'R') { own[3] = 'R'; e->say = (uint16_t) n; }
+		} else if (s->errand == CCR_ORDER) {
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_RING_ASKS; }
+			else if (e->arg == 1) {
+				s->ring |= LEVEL;
+				s->errand = LEVEL;
+				own[2] = 1;
+				e->say = (uint16_t) (n + 2);
+			}
+		} else if (s->errand == (LEVEL == 1 ? 4 : LEVEL - 1)) {
+			if (!own[2]) { own[2] = 1; s->errand = LEVEL; e->say = (uint16_t) (n + 3); return 0; }
+			s->errand = 0;
+			s->ring |= CCR_CLOSED;
+			e->say = (uint16_t) (n + 4);
+			if (LEVEL == 1) { if (s->hpmax < 250) s->hpmax = (uint8_t) (s->hpmax + 3); }
+			else if (LEVEL == 2) { if (s->mpmax < 255) s->mpmax++; }
+			else if (LEVEL == 3) { if (s->curious < 255) s->curious++; }
+			else s->coins = (uint8_t) (s->coins > 250 ? 255 : s->coins + 5);
+		} else e->say = (uint16_t) (n + (own[2] ? 5 : 1));
+		return 0;
+	case BALWAN:			/* asks nothing, gives nothing, and is less each time */
+		if (e->event == PE_THING) e->say = (uint16_t) (SAY_BALWAN_1 + CC_MELTED(s));
+		else if (!s->snow) { s->snow = CC_THAW(s); e->say = SAY_BALWAN; }
+		return 0;
+	case ALIEN:			/* the door of the Main Building, and who sits
+					 * in its cellar: a poor answer stops him */
+		if (e->thing != PT_DESK) {
+			if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HALL; }
+			else if (own[2] == 0) { own[2] = 1; e->say = SAY_MAIN; }
+			return 0;
+		}
+		n = own[0] | own[1] << 8;
+		if (own[3] == 'X' && (uint16_t) (s->steps - n) < 32) {
+			e->what |= PW_PASS;
+			if (e->event == PE_THING) e->say = SAY_ALIEN_OFF;
+		} else if (e->event == PE_ENTER) {
+			if (own[3] != 'P') e->say = SAY_ALIEN;
+		} else if (own[3] == 'P') e->say = SAY_ALIEN_AFTER;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ALIEN_ASKS; }
+		else if (e->arg == 1) {
+			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'X';
+			e->what |= PW_PASS;
+			e->say = SAY_ALIEN_STOPS;
+		} else if (e->arg == 2) { own[3] = 'P'; e->say = SAY_ALIEN_PASS; }
+		else e->say = SAY_ALIEN_MOON;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

@@ -76,9 +76,9 @@ The programs in `minix-base.bin` run in place from flash, found at boot by the h
 come from their packages, and `nfc` (the user's decision, 2026-12-02: from RAM `nfc`
 left 34 KB free while it ran, from flash 68 KB). `infrared` was in this set until 2026-12-28; it runs from the card
 again, to leave more of the flash free (the user's decision), and its 25 KB of code take RAM while it runs.
-The build stops if the set would not fit the 400 KB that the flash has for
+The build stops if the set would not fit the 384 KB that the flash has for
 programs with the full BLE stack (348 KB are used, 2026-12-28: the four largest are built with link-time optimisation, and the built-in
-programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has 52 KB of room;
+programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has at least 36 KB of room;
 for more, take one out with `pkg unflash`; `free -v` shows the numbers. A built-in program taken out frees only
 the pages it has to itself: the page it shares with a neighbour stays used. What `pkg flash` adds starts on a page
 of its own, as before).
@@ -415,7 +415,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        reboot
 
 The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
-key backup with its passphrase opens it. From 0.1.6 on the update file works.)
+key backup with its passphrase opens it. From 0.1.6 on the update file works, except once: the step to ABI 7 needs a DFU write too, below.)
 
 (**Rescue of a card set up by 0.1.4** keeps its old size after this: a file system of 32 MB in a
 partition that is now 31 MB, because the last MB holds the copy of the old system (*Going back*,
@@ -452,6 +452,31 @@ same build. Builds that do not touch the library keep its id, and the steps belo
 when they are made with the same compiler: a build from another computer (another GCC version) has
 another id. If you flash first anyway, the Flipper starts without a console (`init: console: Exec
 format error`) until you rewrite the card.)
+
+(**One-time full reload (ABI 7, 2026-12-28): more room for the system.** The system image was
+full, so the libraries and the installed programs moved up by 16 KB (libc at `0x0802F000`,
+programs from `0x08048000`). The system may now take 172 KB, and the built-in programs 384 KB
+instead of 400. Everything built before has to be replaced: `pkg` refuses an older package with
+"needs ABI 6", and an old program gives `exec format error`. Use the new `minix-base.bin` or the
+new `.update` file, together with the base package of the same build (9.0 or later); rebuild and
+reinstall your own programs and packages. What you had added with `pkg flash` must be flashed
+again. `/home` is not touched.
+
+**From 0.1.6 the update file alone is not enough: this once it needs a DFU write as well.** The boot
+stage of 0.1.6 cannot write into pages that the DFU write of 0.1.6 left empty; it stops in the
+middle with `Flash write error. Recovery: connect to a PC (DFU)` (a Flipper, 2026-12-28). So:
+
+1. Copy the `.update` file to `/home/flipper`. On the screen's question press **Back**.
+2. In the console, as root: `gzupdate apply -n /home/flipper/Galtzagorriak-X.Y.Z.update`. It prepares
+   the card and does not restart.
+3. Write the `minix-base.bin` **of the same release** by DFU (section 5).
+4. When the Flipper has started, restart it once with Left + Back. Do not choose the format if a
+   `/home locked` screen comes up before this restart: the restart opens `/home` again.
+5. The new system finishes the update by itself (a few minutes: base programs, app packages).
+
+If you installed from the screen and it stopped with that error, nothing on the card is lost: go on
+with step 3. This way (error, DFU, restart) was tried on a Flipper; `/home` was as before. The way
+with `apply -n` was not tried yet.)
 
 (**ABI 6, 2026-12-03, the same single reload as ABI 5:** the libraries moved up again by 16 KB
 (libc at `0x0802B000`), because the updater atea needs 16 KB in front of the system image and
@@ -515,6 +540,9 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
 
 > **Not on 0.1.4.** That release cannot install an update file, and trying it breaks its swap and
 > Rescue table. Go from 0.1.4 to 0.1.6 with DFU and a new card image (*From 0.1.4 to 0.1.6*, above).
+> **Not alone from 0.1.6 to a release with ABI 7.** That step needs a DFU write as well, this once:
+> follow *One-time full reload (ABI 7)*, above, instead of the steps here.
+>
 > The step that writes the flash at the next start is `atea`, the boot stage in the first 16 KB of
 > flash; it comes with `minix-base.bin`, so that DFU write puts the right one there.
 

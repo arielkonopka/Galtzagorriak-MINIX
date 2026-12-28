@@ -11,6 +11,7 @@
 #include "piece.h"
 #include "pincore.h"
 #include "roomcore.h"
+#include "hallcore.h"
 #include "says.h"
 #include "view.h"
 #include "rats.h"
@@ -247,6 +248,7 @@ static void fights(int wfd, int bfd)
  * found by the number of the piece that was loaded. */
 extern int (*const native[])(PieceEnv *);
 extern const int natives;
+#define GREY 144	/* the grey examiner: the traders and their neighbours are counted back from him */
 int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 
 static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int being)
@@ -267,7 +269,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SKARBNIK, TWARDOWSKI, LUCE, BOTTLE, BATJOHN, BARBARA,
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
-		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY };
+		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -386,7 +389,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		28 + 29 + 30 + 31 +
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
 		44 + 45 + 46 + 47 + 48 +
-		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62);
+		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
+		65 + 66 + 67 + 68 + 69 + 70 +
+		71 + 72 + 73 + 74 + 75 + 76);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -645,6 +650,12 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		cc_new(&s, &w, 9); e.arg = 0;
 		here(&f, &e, AT(FRANCIS), PE_ENTER, 0); CHECK(e.say == SAY_FRANCIS);
 		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
+		/* lettuce is unhealthy for tortoises, and Loti keeps it */
+		here(&f, &e, AT(LETTUCE), PE_ENTER, 0); CHECK(e.say == SAY_LETTUCE && !s.lettuce);
+		here(&f, &e, AT(LETTUCE), PE_THING, 0); CHECK(e.say == SAY_LETTUCE_TAKE && s.lettuce == 1);
+		here(&f, &e, AT(LETTUCE), PE_THING, 0); CHECK(e.say == SAY_LETTUCE_NONE && s.lettuce == 1);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_LETTUCE && s.lettuce == 1 && !s.comb);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
 		here(&f, &e, AT(DANDELION), PE_ENTER, 0); CHECK(!e.say && !s.packed);
 		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION && s.pack[CCI_DANDELION] == 1);
 		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION_NONE && s.packed == 1);
@@ -821,7 +832,180 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(e.say == SAY_HIP_GONE && s.hp == s.hpmax && s.mp == s.mpmax && !s.packed && !cc_poi(&s, &p));
 		here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(!e.say);
 		for (k = 0; k < 3; k++) { here(&f, &e, AT(PART) + k, PE_THING, 0); CHECK(e.say == SAY_PART_NONE); }
+		/* two more reactors: under his feet, with a catalyst or for a skill; and
+		 * the thesis, which hums the Joy away */
+		for (k = 0; k < 5; k++) {
+			static const uint16_t lift[] = { SAY_FEET_APPLE, SAY_FEET_CURIOUS, SAY_FEET_SKILL, SAY_FEET_HEAVY };
+			int i, worn = 0;
+
+			cc_new(&s, &w, (uint32_t) k + 9); memset(s.worn, 0, CC_USED);
+			s.hipster = 2 + 4 + 8;
+			if (k < 4) {
+				if (k == 0) s.quest = CCQ_APPLE;
+				if (k < 2) s.curious = 2;
+				if (k < 3) { cc_give(&s, 1); cc_give(&s, 2); }
+				e.arg = 0; here(&f, &e, AT(HIPSTER), PE_THING, 0);
+				if (e.what & PW_ASK) { e.arg = 2; here(&f, &e, AT(HIPSTER), PE_THING, 0); }
+				CHECK(e.say == SAY_HIP_REACTOR && !s.packed);
+				e.arg = 0; here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_FEET_ASKS);
+				e.arg = 1; here(&f, &e, AT(HIPSTER), PE_THING, 0); CHECK(e.say == lift[k] && s.packed == (k < 3));
+				for (i = 0; i < CC_USED; i++) worn += s.worn[i] != 0;
+				CHECK(worn == (k < 2 ? 2 : k == 2) && s.curious == (k == 0 ? 2 : k == 1));
+				if (k == 3) continue;
+				CHECK(s.reactor == CCE_FEET);
+				s.joy = 2; CHECK(!cc_hum(&s));
+			} else {
+				here(&f, &e, AT(THESIS), PE_ENTER, 0); CHECK(e.say == SAY_THESIS);
+				here(&f, &e, AT(THESIS), PE_THING, 0); CHECK(e.say == SAY_THESIS_TAKE && s.pack[CCI_REACTOR] == 1);
+				here(&f, &e, AT(THESIS), PE_THING, 0); CHECK(e.say == SAY_THESIS_AFTER && s.packed == 1);
+				CHECK(!cc_hum(&s)); s.joy = 2;
+				s.round = CCO_REVIEW; cc_review(&s, CCI_REACTOR); CHECK(!cc_hum(&s)); cc_review(&s, CCI_REACTOR);
+				CHECK(cc_hum(&s) && s.joy == 1 && CC_COST(&s, 3) == 3 && cc_hum(&s) && !s.joy && !cc_hum(&s));
+			}
+			e.arg = 0; here(&f, &e, AT(HIPSTER), PE_THING, 0);
+			CHECK(e.say == (k < 4 ? SAY_GONE_FEET : SAY_GONE_THESIS) && s.hipster & CCH_GONE && !s.packed);
+		}
 		s = was;
+	}
+	{	/* the grey examiner: too rough an answer stops him for 32 steps */
+		CcState was = s;
+
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_MAIN && !e.what);
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_HALL && !e.say);
+		e.thing = PT_DESK;
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_ALIEN && !e.what);
+		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_ALIEN_ASKS);
+		e.arg = 3; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_MOON);
+		e.arg = 1; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_STOPS && e.what == PW_PASS);
+		s.steps += 31;
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say && e.what == PW_PASS);
+		e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_OFF);
+		s.steps++;
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(e.say == SAY_ALIEN);
+		e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_PASS);
+		here(&f, &e, AT(ALIEN), PE_ENTER, 0); CHECK(!e.say);
+		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
+		e.thing = 0;
+		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* the snowman: a quarter of him goes in 115 steps, and he does not come back */
+		CcState was = s;
+		CcPlace q;
+		static const uint32_t start[] = { 0, 22, 23, 70000, 1507000 };
+
+		memset(&q, 0, sizeof q); q.poi = CC_BALWAN; e.arg = 0;
+		for (k = 0; k < 5; k++) {
+			s.snow = 0; s.steps = start[k];
+			CHECK(cc_poi(&s, &q) == CC_BALWAN);
+			here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(e.say == SAY_BALWAN && s.snow);
+			here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(!e.say);
+			here(&f, &e, AT(BALWAN), PE_THING, 0); CHECK(e.say == SAY_BALWAN_1 && !e.what);
+			CHECK(cc_poi(&s, &q) == CC_BALWAN);
+			for (i = 1; i < 6; i++) {
+				s.steps += 115;
+				here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(!e.say);
+				here(&f, &e, AT(BALWAN), PE_THING, 0); CHECK(e.say == SAY_BALWAN_1 + (i < 3 ? i : 3));
+				CHECK(cc_poi(&s, &q) == CC_MELT + (i < 3 ? i : 3) - 1);
+			}
+		}
+		s = was;
+	}
+	{	/* the ring, begun by each of the four in turn */
+		CcState was = s;
+
+		for (k = 1; k <= 4; k++) {
+			uint8_t hpmax, mpmax, curious;
+			int j, who;
+
+			CHECK(!ftruncate(f.own, 0));	/* nobody has met Loti */
+			s = was; s.joy = 0; s.list = 0; s.errand = s.ring = 0; s.coins = 0; e.arg = 0;
+			hpmax = s.hpmax; mpmax = s.mpmax; curious = s.curious;
+			here(&f, &e, AT(ADMIRAL), PE_ENTER, 0); CHECK(e.say == SAY_ADMIRAL);
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_ASKS && !s.errand);
+			for (j = 0; j < 4; j++) {	/* everybody waits */
+				here(&f, &e, AT(RINGER + j), PE_ENTER, 0); CHECK(e.say == SAY_WES + 6 * j);
+				here(&f, &e, AT(RINGER + j), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * j + 1 && !s.errand);
+			}
+			if (k & 1) s.joy = CC_JOY;
+			else s.list = CCL_HAS;
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_GIVES && s.errand == CCR_ORDER);
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_AFTER && s.errand == CCR_ORDER);
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_RING_ASKS);
+			e.arg = 2; here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(!e.what && !e.say && s.errand == CCR_ORDER);
+			e.arg = 1; here(&f, &e, AT(RINGER + k - 1), PE_THING, 0);
+			CHECK(e.say == SAY_WES + 6 * (k - 1) + 2 && s.errand == k && s.ring == (CCR_OUT | k));
+			e.arg = 0;
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * (k - 1) + 5);
+			for (j = 1; j < 4; j++) {
+				who = (k - 1 + j) % 4;
+				/* the one after him cannot be served yet */
+				here(&f, &e, AT(RINGER + (who + 1) % 4), PE_THING, 0);
+				CHECK(e.say == SAY_WES + 6 * ((who + 1) % 4) + (j == 3 ? 5 : 1));
+				here(&f, &e, AT(RINGER + who), PE_THING, 0);
+				CHECK(e.say == SAY_WES + 6 * who + 3 && s.errand == who + 1);
+			}
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0);
+			CHECK(e.say == SAY_WES + 6 * (k - 1) + 4 && !s.errand && s.ring == (CCR_OUT | CCR_CLOSED | k));
+			CHECK(s.hpmax == hpmax + 3 * (k == 1) && s.mpmax == mpmax + (k == 2) &&
+			      s.curious == curious + (k == 3) && s.coins == 5 * (k == 4));
+			for (j = 0; j < 4; j++) {
+				here(&f, &e, AT(RINGER + j), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * j + 5);
+			}
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_AFTER && !s.errand);
+		}
+		s = was; e.arg = 0;
+	}
+	{	/* Praga: the king taxes once in 23 steps, and 115 after a flower */
+		CcState was = s;
+
+		s.coins = 2; s.pebbles = 1; s.flower = 0; s.packed = 0; memset(s.pack, 0, sizeof s.pack);
+		e.arg = 0;
+		here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU && s.coins == 2);
+		s.steps += 22; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(!e.say && s.coins == 2);
+		s.steps++; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_TAX && s.coins == 1 && s.pebbles == 1);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_ASKS && s.coins == 1);
+		here(&f, &e, AT(FLORA), PE_ENTER, 0); CHECK(e.say == SAY_FLORA);
+		here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_FLORA_ASKS && s.coins == 1);
+		e.arg = 2; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(!e.what && s.coins == 1 && !s.flower);
+		e.arg = 1; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_GIVES && !s.coins && s.flower == 1);
+		e.arg = 0; here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_AFTER && !e.what);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_FLOWER && !s.flower);
+		here(&f, &e, AT(UBU), PE_THING, 0); CHECK(e.say == SAY_UBU_SMELLS);
+		here(&f, &e, AT(FLORA), PE_THING, 0); CHECK(e.say == SAY_FLORA_BROKE && !e.what);
+		s.steps += 114; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(!e.say && s.pebbles == 1);
+		s.steps++; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_PEBBLE && !s.pebbles);
+		s.steps += 23; here(&f, &e, AT(UBU), PE_ENTER, 0); CHECK(e.say == SAY_UBU_AIR && !s.pebbles && !s.coins);
+		/* the pony: bread, one place on, away from where Loti came */
+		here(&f, &e, AT(BALDY), PE_ENTER, 0); CHECK(e.say == SAY_BALDY);
+		here(&f, &e, AT(BALDY), PE_THING, 0); CHECK(e.say == SAY_BALDY_ASKS && !e.what);
+		for (k = 0; k < 2; k++) {
+			for (i = 0; i < w.places && pl[i].poi != CC_BALDY; i++) ;
+			CHECK(pl[i].kind == CC_TUNNEL);
+			s.place = (uint16_t) i; s.from = pl[i].out[k ? CC_N : CC_S]; s.favour = 0;
+			CHECK(CC_PUT(&s, CCI_BREAD));
+			e.arg = 0; here(&f, &e, AT(BALDY), PE_THING, 0); CHECK(e.what == PW_ASK && s.pack[CCI_BREAD] == 1);
+			e.arg = 1; here(&f, &e, AT(BALDY), PE_THING, 0);
+			CHECK(e.what == PW_RIDE && e.arg == (k ? CC_S : CC_N) && pl[i].out[e.arg] != s.from && pl[i].out[e.arg] != CC_NONE);
+			CHECK(!s.packed && s.favour == CCF_UNSEEN && s.favour_left == CCF_STEPS && e.say == SAY_BALDY_RIDE);
+		}
+		/* Bohdan Boneh: out with the venom, else a charm; never for nothing */
+		s.coins = 1; s.venom = 3; s.ward = 0; e.arg = 0;
+		here(&f, &e, AT(BONEH), PE_ENTER, 0); CHECK(e.say == SAY_BONEH);
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_BROKE && s.coins == 1);
+		s.coins = 5;
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.what == PW_ASK && s.venom == 3);
+		e.arg = 2; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(!e.say && s.coins == 5);
+		e.arg = 1; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_OUT && !s.venom && !s.ward && s.coins == 3);
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_PAINT && s.ward && s.coins == 1);
+		e.arg = 0; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_CLEAN && s.coins == 1);
+		/* Master Bartosh: five things in turn, and nothing happens */
+		here(&f, &e, AT(BARTOSH), PE_ENTER, 0); CHECK(e.say == SAY_BARTOSH);
+		for (k = 0; k < 11; k++) {
+			here(&f, &e, AT(BARTOSH), PE_THING, 0); CHECK(e.say == SAY_BARTOSH_1 + k % 5 && !e.what);
+		}
+		here(&f, &e, AT(BARTOSH), PE_ENTER, 0); CHECK(!e.say);
+		s = was; e.arg = 0;
 	}
 	/* the Bar Janusz: the last one, and then he is a regular */
 	here(&f, &e, AT(JANUSZ), PE_ENTER, 0); CHECK(e.say == SAY_JANUSZ);
@@ -1190,6 +1374,8 @@ static void views(int wfd)
 			if (from >= 0 && p->out[from == CC_V ? CC_V : from ^ 2] == CC_NONE) continue;
 			memset(on, 0, sizeof on);
 			view_enter(from, &x, &y);
+			/* from Praga he comes before the barrier, as arrive() does it */
+			if (from == CC_W && p->look == CC_BORDER) view_enter(-1, &x, &y);
 			if (!view_free(v, x, y)) { bad++; continue; }
 			on[y][x] = 1;
 			while (more)
@@ -1203,10 +1389,12 @@ static void views(int wfd)
 						if (e == 1 && !on[b][a]) more = on[b][a] = 1;
 					}
 				}
+			if (p->look == CC_BORDER) out |= !(out >> CC_E & 1) << CC_E;	/* the guard's */
 			for (d = 0; d < 5; d++) if (!(out >> d & 1) != (p->out[d] == CC_NONE)) bad++;
 			/* one who waits is in nobody's way */
 			asked[p->kind]++;
 			view_enter(from, &x, &y);
+			if (!view_free(v, x, y)) view_enter(-1, &x, &y);
 			if ((d = view_spot(p, v, x, y, i + (unsigned) from)) != 0) {
 				spots[p->kind]++;
 				if (memcmp(u, v, sizeof v)) bad++;	/* it only looked */
@@ -1244,19 +1432,21 @@ static void bridge(int wfd)
 			over++;
 			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
 			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
-			CHECK((p->look == CC_BORDER) == (p->out[CC_E] == CC_NONE));
+			CHECK(p->out[CC_E] != CC_NONE);
+			CHECK(i >= CC_PRAGA || p->look == CC_BORDER || p->out[CC_E] < CC_PRAGA);
+			if (p->look == CC_BORDER) CHECK(p->out[CC_E] >= CC_PRAGA);
 			ends += p->look == CC_BORDER;
 			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++)
 				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || p->look != CC_BORDER)));
-			CHECK(view_free(v, 14, 2) == (p->out[CC_E] != CC_NONE));
-			CHECK(p->out[CC_E] == CC_NONE || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
+			CHECK(view_free(v, 14, 2) == (p->look != CC_BORDER));
+			CHECK(i >= CC_PRAGA || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
 			quay++;
 			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
-	CHECK(over == 10 && quay == 5 && ends == 3);	/* three bridges */
+	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */
 	for (i = 0; i < w.places; i++) {
 		cc_name(wfd, &w, pl[i].name, name);
@@ -1266,12 +1456,12 @@ static void bridge(int wfd)
 		}
 	}
 	CHECK(i < w.places);
-	for (k = pl[i].out[CC_E]; k != CC_NONE; k = pl[k].out[CC_E]) {
+	for (k = pl[i].out[CC_E]; k < CC_PRAGA; k = pl[k].out[CC_E]) {
 		n++;
 		if (pl[k].out[CC_V] != CC_NONE && pl[pl[k].out[CC_V]].look == CC_QUAY) { stairs = n; i = k; }
 		if (n > 1) for (d = CC_N; d <= CC_S; d += 2) CHECK(pl[k].out[d] == CC_NONE);
 		if (n >= stairs + 1 && stairs) CHECK(CC_ON_BRIDGE(&pl[k]));
-		if (pl[k].out[CC_E] == CC_NONE) border = k;
+		if (pl[k].out[CC_E] >= CC_PRAGA) border = k;
 	}
 	CHECK(n == 7 && stairs == 4);
 	CHECK(border != CC_NONE && pl[border].look == CC_BORDER);	/* and there the guard sits */
@@ -1412,12 +1602,49 @@ static int deal(PieceEnv *e, int guest, int rows, uint8_t *own, int answer)
 	e->event = PE_THING; e->own = own; e->trade = row; e->trades = (uint8_t) rows;
 	e->what = 0; e->say = 0; e->arg = 0;
 	/* the last three pieces: the trader, the caretaker, and a trader with a hall */
-	n = guest == CC_MUSEUM ? natives - 5 : natives - 7;
+	n = guest == CC_MUSEUM ? GREY - 7 : GREY - 9;
 	native[n](e);
 	if (!(e->what & PW_ASK)) return 0;
 	e->what = 0; e->say = 0; e->arg = (uint8_t) answer;
 	native[n](e);
 	return 1;
+}
+
+/* Every floor of the Main Building, each way: what can be reached? */
+static void hall(void)
+{
+	static const int want[HALL_FLOORS] = { 1 << HA_UP | 1 << HA_DESK,
+		1 << HA_UP | 1 << HA_DOWN | 1 << HA_OUT, 1 << HA_DOWN | 1 << HA_DEAN | 1 << HA_RAIL };
+	uint8_t seen[HALL_FLOORS][2 * VIEW_H][2 * VIEW_W];
+	int got[HALL_FLOORS] = { 0, 0, 0 }, more = 1, f, x, y, d, hx, hy, r, to;
+	View v;
+
+	memset(seen, 0, sizeof seen);
+	hall_enter(HA_OUT, &x, &y);
+	hall_view(HALL_MAIN, v); CHECK(view_free(v, x, y));
+	seen[HALL_MAIN][y][x] = 1;
+	while (more) {
+		more = 0;
+		for (f = 0; f < HALL_FLOORS; f++) for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+			if (seen[f][y][x] != 1) continue;
+			seen[f][y][x] = 2; more = 1;
+			hall_view(f, v);
+			for (d = 0; d < 4; d++) {
+				hx = x; hy = y;
+				r = hall_step(f, v, &hx, &hy, d);
+				CHECK(r == HA_ON || (hx == x && hy == y));
+				got[f] |= 1 << r;
+				to = f + (r == HA_UP) - (r == HA_DOWN);
+				if (r == HA_UP || r == HA_DOWN) hall_enter(r, &hx, &hy);
+				CHECK(to >= 0 && to < HALL_FLOORS);
+				if (r == HA_OUT) continue;
+				hall_view(to, v); CHECK(view_free(v, hx, hy));
+				if (!seen[to][hy][hx]) seen[to][hy][hx] = 1;
+				hall_view(f, v);
+			}
+		}
+	}
+	for (f = 0; f < HALL_FLOORS; f++) CHECK((got[f] & ~(1 << HA_ON | 1 << HA_WALL)) == want[f]);
 }
 
 static void trades(int wfd, int tfd)
@@ -1485,7 +1712,7 @@ static void trades(int wfd, int tfd)
 		cc_new(&s, &w, 5);
 		memset(angel, 0, sizeof angel);
 		e.own = angel; e.event = PE_THING; e.say = 0;
-		native[natives - 6](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
+		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
 		(void) CC_PUT(&s, CCI_BREAD); (void) CC_PUT(&s, CCI_BREAD);
 		memset(own, 0, sizeof own);
 		CHECK(deal(&e, CC_FURMAN, cc_trades(tfd, CC_FURMAN, row), own, 1) && s.pack[CCI_JAR] == 1);
@@ -1493,15 +1720,15 @@ static void trades(int wfd, int tfd)
 		CHECK(cc_dust(&s, CCI_BREAD) && s.pack[CCI_FORM] == 1 && s.packed == 1);
 		for (i = 0; i < 3; i++) {
 			e.own = angel; e.event = PE_THING; e.say = 0;
-			native[natives - 6](&e); CHECK(e.say == SAY_ANGEL_WAITS);
+			native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_WAITS);
 			memset(own, 0, sizeof own);
 			CHECK(deal(&e, way[i].who, cc_trades(tfd, way[i].who, row), own, 1));
 			CHECK(CCL_SIGNS(s.list) == way[i].sign);
 			if (i == 1) break;	/* three will do */
 		}
 		e.own = angel; e.event = PE_THING; e.say = 0;
-		native[natives - 6](&e); CHECK(e.say == SAY_ANGEL_STAMP && s.list & CCL_STAMP);
-		e.say = 0; native[natives - 6](&e); CHECK(e.say == SAY_ANGEL_AFTER);
+		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_STAMP && s.list & CCL_STAMP);
+		e.say = 0; native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_AFTER);
 		memset(own, 0, sizeof own);
 		CHECK(deal(&e, CC_CHAIRMAN, cc_trades(tfd, CC_CHAIRMAN, row), own, 1) && s.pack[CCI_PASSPORT] == 1);
 	}
@@ -1556,8 +1783,8 @@ static int furman(PieceEnv *e, uint8_t *own, uint8_t *own2, int tfd, int answer)
 	e->trade = row; e->trades = (uint8_t) cc_trades(tfd, CC_FURMAN, row);
 	e->event = PE_THING; e->arg = e->thing = e->what = 0; e->say = 0;
 	for (k = 0; k < 2; k++) {
-		e->own = own; native[natives - 7](e);
-		e->own = own2; native[natives - 4](e);
+		e->own = own; native[GREY - 9](e);
+		e->own = own2; native[GREY - 6](e);
 		if (!(e->what & PW_ASK)) break;
 		e->arg = (uint8_t) answer; e->what = 0; e->say = 0;
 	}
@@ -1572,7 +1799,7 @@ static void joyful(int wfd, int bfd, int tfd)
 	CcPlace p;
 	PieceEnv e;
 	uint8_t kory[PIECE_OWN], miron[PIECE_OWN], zofia[PIECE_OWN], ghost[PIECE_OWN], f1[PIECE_OWN], f2[PIECE_OWN];
-	int i, n, way, KORY = natives - 3, MIRON = natives - 2, ZOFIA = natives - 1, GHOST = natives;
+	int i, n, way, KORY = GREY - 5, MIRON = GREY - 4, ZOFIA = GREY - 3, GHOST = GREY - 2;
 	unsigned to;
 
 	cc_world(wfd, &w);
@@ -1665,7 +1892,7 @@ static void joyful(int wfd, int bfd, int tfd)
 		}
 	}
 	printf("joyful: the draft joins the stations in %d ways\n", way);
-	CHECK(way == 14);	/* seven tunnels, both ways */
+	CHECK(way == 20);	/* ten tunnels, both ways */
 	cc_place(wfd, &w, w.home, &p); for (n = 0; n < 4; n++) CHECK(cc_draft(wfd, &w, &p, n) == CC_NONE);
 	s.mp = 1; s.joy = 0; CHECK(!cc_blow(&s, 465)); s.mp = 2; CHECK(cc_blow(&s, 465) && s.mp == 0 && s.place == 465);
 	/* curiosity finds more pebbles */
@@ -1708,12 +1935,9 @@ int main(int argc, char **argv)
 	if (argc != 7) return 2;
 	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
-	p = open(argv[5], O_RDONLY);
-	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

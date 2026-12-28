@@ -33,7 +33,7 @@
 #define CC_JANUSZ	38		/* the Bar Janusz */
 #define CC_HIPSTER	39		/* the last one, until he goes home */
 #define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
-#define CC_FRANCIS	43		/* the turtle with a comb */
+#define CC_FRANCIS	43		/* the tortoise with a comb */
 #define CC_DANDELION	44		/* 3 parks where they grow */
 #define CC_ZBYSZEK	47		/* he has no hair, and a torch */
 #define CC_GRATE	48		/* 5 in the sewers, until they are cut */
@@ -61,9 +61,24 @@
 #define CC_MIRON	71		/* a poet of small rubbish */
 #define CC_ZOFIA	72		/* she writes down other people's faces */
 #define CC_GHOST	73		/* the caretaker under Zlote Tarasy */
-#define CC_UNIQUE	73		/* the last of them */
-#define CC_BISON_OUT	74		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
+#define CC_THESIS	74		/* a fuse cabinet at the electrical faculty */
+#define CC_ALIEN	75		/* the Main Building, a grey one in its cellar */
+/* The first five of Praga. */
+#define CC_UBU		76		/* king of the street Loti stands in */
+#define CC_FLORA	77		/* she sells flowers to whoever rules */
+#define CC_BALDY	78		/* a pit pony, in the tunnel under Praga */
+#define CC_BONEH	79		/* drives out, or paints over */
+#define CC_BARTOSH	80		/* says one calm thing */
+#define CC_LETTUCE	81		/* off a stall in Plac Mirowski */
+/* Four who wait for each other in a ring, and one who can order any of them. */
+#define CC_ADMIRAL	82		/* of a fleet that is late */
+#define CC_RINGER	83		/* Wes, the lamplighter, the Map Maker, the Tea Master */
+#define CC_BALWAN	87		/* the last snowman; wants nothing, melts */
+#define CC_UNIQUE	87		/* the last of them */
+#define CC_BISON_OUT	88		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	89		/* nor this: Zbyszek with the comb */
+#define CC_MELT		90		/* nor these: the snowman, less of him each time */
+#define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -78,7 +93,8 @@ typedef struct {
 } CcWorld;
 
 typedef struct {
-	uint16_t x, y;			/* metres from the north-west corner */
+	uint16_t x;			/* metres from the north-west corner of the */
+	int16_t y;			/* centre; Praga reaches further north */
 	uint16_t name;
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
@@ -87,7 +103,8 @@ typedef struct {
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
-#define CC_BORDER	3		/* the end of a bridge: control, no way on */
+#define CC_BORDER	3		/* a barrier: east only with the passport */
+#define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
@@ -135,7 +152,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
-	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR,
+	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
@@ -160,6 +177,16 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 #define CCH_GONE	32
 #define CCH_HAS(h, i)	((i) ? (h) >> ((i) + 1) & 1 : (h) & 3)
 
+/* The hipster's reactor: the President's, what lies under the hipster's own
+ * feet, or an engineering thesis of 1974, which hums. */
+enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
+/* How much of the snowman is gone, 0 to CC_MELTS: one more in 5 times 23 steps. */
+#define CC_THAW(s)	((uint16_t) ((s)->steps / 23 + 1))
+#define CC_MELTED(s)	(!(s)->snow ? 0 : (uint16_t) (CC_THAW(s) - (s)->snow) / 5 > CC_MELTS ? \
+			 CC_MELTS : (uint16_t) (CC_THAW(s) - (s)->snow) / 5)
+#define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
+#define CCR_OUT		0x40		/* in ring: he has given it */
+#define CCR_CLOSED	0x80		/* whoever began has what he waited for */
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
@@ -235,7 +262,14 @@ typedef struct {
 	uint8_t frozen;			/* the thing that is now, + 1 */
 	uint8_t curious;		/* 0 to CC_SCALE: more pebbles */
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
-	uint8_t more[14];		/* 0: for what comes next.  New fields must take 0
+	uint8_t reactor;		/* CCE_: which one he carries */
+	uint8_t flower;			/* one for the king of the street */
+	uint8_t lettuce;		/* one that no tortoise should eat */
+	uint8_t errand;			/* the ring's thing in hand: what its k-th gives,
+					 * or CCR_ORDER */
+	uint8_t ring;			/* CCR_: who began it, and is it closed */
+	uint16_t snow;			/* when Loti met the snowman: steps / 23 + 1 */
+	uint8_t more[7];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */
@@ -357,6 +391,8 @@ int cc_beer(CcState *s);
 #define CC_TOOT		3
 #define CC_CAN_TOOT(s)	((s)->trumpet && (s)->mp >= CC_COST(s, CC_TOOT))
 int cc_trumpet(CcState *s);
+/* Up over the houses with the thesis: its hum takes a point of Joy.  1: it did. */
+int cc_hum(CcState *s);
 
 /*---- swaps: the trades file (trades.txt, flipper/tools/mktrades.py) ------*/
 /* A guest's rows: his own first (take is CCI_NONE; say: hello, no: what he

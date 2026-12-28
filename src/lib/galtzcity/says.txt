@@ -25,8 +25,8 @@ RADIO8       ...found: one hot dog bun.|Owner, repent. Hail Eris.
 RADIO9       ...tram 23 is on time.|Nobody knows whose time.
 RADIO10      ...the Law of Fives is never|wrong. Count again.
 # The guard at the end of a bridge, and what he says of the mossy passport.
-BORDER       "Passport? No passport,|no Praga."|The barrier stays down.
-BORDER_MOSS  "A stamp of moss. Lovely.|Not one of ours."|The barrier stays down.
+BORDER       "No passport, no bridge.|The metro? Not my office."|The barrier stays down.
+BORDER_MOSS  "A stamp of moss. Lovely.|Praga is mossy too."|The barrier goes up.
 # The prologue: who Loti is, then five days, shown under the names of the
 # Discordian week.
 EXCHANGE1    Loti is in Warsaw on the|international exchange|of gnomes.
@@ -237,14 +237,14 @@ GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
 GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
 GUARD_WHERE  "The championship? It is not|even held in Warsaw."
 
-# Franciszek the turtle, his comb and the tunes on it.
-FRANCIS      A turtle combs his shell. "I|am Franciszek. This comb and|I do not suit each other."
+# Franciszek the tortoise, his comb and the tunes on it.
+FRANCIS      A tortoise combs his shell.|"I am Franciszek. This comb|and I do not match."
 FRANCIS_ASKS "No hair, you see. Bring me|dandelion flowers from a park|and the comb is yours."
 FRANCIS_SWAP He eats the flowers slowly,|one by one. "The comb. With|paper it even sings."
 FRANCIS_AFTER "Do not hurry. I came to this|square for a minute, in 1644."
 DANDELION    A bunch of dandelion flowers.|His nose is yellow now.
 DANDELION_NONE Only leaves here now. They|grow back.
-DANDELION_HOLD Yellow and a little bitter. A|turtle would know what to do.
+DANDELION_HOLD Yellow, a little bitter. A|tortoise knows what it is for.
 COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
 COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
 COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
@@ -422,3 +422,109 @@ METERS_TIRED The draft wants 2 points of|magic.
 CURIOUS_HOLD The more of it, the more|pebbles you notice.
 SPARKS_HOLD  For the forge. Each makes|room for one more point of|magic there.
 SPARKS       Your sparks jump into the|fire. There is room for more|magic in you now.
+
+# Two more reactors for the hipster: under his own feet, and in a fuse cabinet
+# at the electrical faculty in Koszykowa.
+FEET_ASKS    Under his own feet something|glows: plastic and half-burnt|dreams. < lift it   > no
+FEET_APPLE   The golden apple winks, and|the critical mass gets light.|A reactor! He looks away.
+FEET_CURIOUS You wonder how it can be so|heavy, and it is not. A point|of Curiosity is burnt up.
+FEET_SKILL   No catalyst! It is so heavy|that it pushes one skill out|of your five.
+FEET_HEAVY   It does not move. It wants a|catalyst: something golden,|or Curiosity.
+GONE_FEET    "It was under MY feet? Before|anyone knew?" He weeps, it|glows, he is gone.
+GONE_THESIS  "From 1974? An original?" It|hums, he hums along, and he|is gone.
+HOLD_FEET    Plastic and half-burnt|dreams, at critical mass. It|sticks a little.
+HOLD_THESIS  Engineering thesis, 1974.|Grade: 3+. It works and it|hums. Joy dislikes that.
+THESIS       The electrical faculty. By a|fuse cabinet a laborant is|asleep, since about 1974.
+THESIS_TAKE  A reactor in a sardine can,|somebody's thesis of 1974.|"Three plus," he mumbles.
+THESIS_AFTER "No fuses today," says the|laborant, and sleeps on.
+HUM          Over the houses the thesis|hums, a bit flat. A point of|Joy is gone.
+
+# The grey alien in the cellar of the Politechnika's Main Building.  '^' in a
+# question: Up is an answer too, and here the harmless one, as Loti walks up to him.
+ALIEN        A grey one sits at the desk.|"What does the power of a CMOS|chip depend on?"
+ALIEN_ASKS   < in short: volts and amps|^ the phase of the moon|> load, clock, volts squared
+ALIEN_STOPS  "Needless details aside..."|The big eyes close. He has|stopped working.
+ALIEN_OFF    The grey one does not work.|Something in him still looks|for the needless details.
+ALIEN_MOON   "We measured that for five|hundred years. No." He looks|at you and waits.
+ALIEN_PASS   "Right! I sign your index."|"Gladly, but I am no student.|I am a Galtzagorriak."
+ALIEN_AFTER  "C, V squared, f. And it leaks|a little. Come back when you|have an index."
+MAIN         The Main Building. The door is|open: one stair goes up, the|other one goes down.
+AULA         Below lies the great hall. It|has five corners. Of course it|has.
+DEAN         "Dean. Index books: Setting|Orange only, from 5:55 until|5:56." It is shut.
+# The first five of Praga.  King Ubu is Alfred Jarry's (1896); his words here are not.
+UBU          "We are King Ubu, king of the|street you stand in. From now|on it is taxed."
+UBU_TAX      "The tax!" One gold coin goes|into the royal belly, or near|it.
+UBU_PEBBLE   "No gold? We tax pebbles." He|bites it. "An excellent year."
+UBU_AIR      "No gold, no pebbles? Then we|tax your breath. In. Out.|Paid."
+UBU_ASKS     "Speak up! We are hard of|ruling. And a king without a|flower is a sad king."
+UBU_FLOWER   "For us?" He blushes down to|the belly, and forgets what a|tax is.
+UBU_SMELLS   The king smells his flower.|"Go, go. The street is free|today."
+FLORA        "Flowers for the king! I sold|them to the last one too, and|to the next."
+FLORA_ASKS   "One flower, one gold coin."|< buy it|> no
+FLORA_GIVES  "He roars until somebody|gives him one. They all do."
+FLORA_AFTER  "One king, one flower. More|flowers only make more kings."
+FLORA_BROKE  "No coin, no flower. Kings|pay with taxes. You are not a|king."
+FLOWER_HOLD  A flower for whoever rules|here. It smells of a republic.
+BALDY        An old pit pony stands in the|dark, quite bald. He knows|each sleeper by its name.
+BALDY_ASKS   He sniffs at your pockets. No|bread, no ride: that was the|rule in the mine.
+BALDY_BREAD  He smells the stale bread.|< give it and ride|> no
+BALDY_RIDE   You ride on through the dark.|Nobody ever looks at a pit|pony.
+BONEH        "Bohdan Boneh. Exorcisms and|renovations. Preferably|without an invoice."
+BONEH_ASKS   "Two gold coins, and what is|in you moves out. No invoice."|< pay it  > no
+BONEH_OUT    He shouts, he plasters, he|shouts again. The venom is|out, the wall is smooth.
+BONEH_PAINT  "Nobody in there yet. I paint|you over, then nobody gets|in." Venom won't kill you.
+BONEH_CLEAN  "Clean and painted. Come back|when something knocks from|the inside."
+BONEH_BROKE  "Two gold coins. For less I|can only frown at it."
+BARTOSH      Master Bartosh sits in the|park and looks at nothing. It|looks back.
+BARTOSH_1    "The tram you wait for waits|for you too. Neither will|come."
+BARTOSH_2    "The bench is empty even now,|while I sit on it."
+BARTOSH_3    "Who hurries is late twice:|there, and here."
+BARTOSH_4    "I had a thought. I let it|go. It was happy."
+BARTOSH_5    "Five is four that did not|give up."
+LETTUCE      A head of lettuce has rolled|off a stall. Nobody runs|after it.
+LETTUCE_TAKE Lettuce. Cool, green and very|sure of itself.
+LETTUCE_NONE You have a lettuce. One is|plenty for anyone.
+LETTUCE_HOLD Mostly water. People think|that tortoises live on it.
+FRANCIS_LETTUCE "Lettuce is unhealthy for|tortoises! Dandelions from a|park, please."
+# The ring: Wes waits for tea, the lamplighter for Wes, the Map Maker for light, the
+# Tea Master for a map.  Six texts each, always in this order (RINGER in pieces.c).
+ADMIRAL      "Fleet Admiral! The ships are|late. Since 1918. Attention!"
+ADMIRAL_ASKS "Nobody carries my orders|without Joy, or without being|on an attendance list."
+ADMIRAL_GIVES "Joy! Or a list! Good. Here|is an order. It works on|exactly one person."
+ADMIRAL_AFTER "Was it carried out? By whom|does not matter. Carry on."
+RING_ASKS    This one waits for another.|< show the Admiral's order|> no
+WES          "Wes, Golden Hands. At home I|do it as at home. Elsewhere,|any old how."
+WES_NEEDS    "The ladder needs mending, but|not before tea. Only the Tea|Master knows how."
+WES_ORDER    "An order? Then before tea."|One nail. The ladder holds.|For the lamplighter.
+WES_SWAP     He drinks, he nods, he drives|in one nail. The ladder for|the lamplighter is done.
+WES_END      Tea at last! He mends your|red cap too, as at home. More|life for good: +3.
+WES_AFTER    "It holds. If not, it was like|that when I came."
+LAMP         The last lamplighter looks up|at a dark lamp. The lamp|looks down.
+LAMP_NEEDS   "No ladder, no light. Wes has|mine. He is always about to|begin."
+LAMP_ORDER   "By order!" He climbs the lamp|itself. A jar of light. "For|the Map Maker."
+LAMP_SWAP    Up the ladder, and the street|is gold. A jar of light is|left. "For the Map Maker."
+LAMP_END     His ladder is back! He lights|one lamp inside you as well.|Magic limit +1.
+LAMP_AFTER   "One lamp is enough. The|others see how it is done."
+MAPPER       She draws a map of the city,|as large as the city. It is|dark under it.
+MAPPER_NEEDS "I cannot draw in the dark.|The lamplighter has light.|Has he not?"
+MAPPER_ORDER "By order, then: in the dark."|All the quiet places. "For|the Tea Master."
+MAPPER_SWAP  The jar shines. She draws all|the quiet places. "For the|Tea Master: he is lost."
+MAPPER_END   Light! Now she sees that the|map shows her, drawing it.|Curiosity +1.
+MAPPER_AFTER "You are here." She points at|you, not at the map.
+TEA          The Tea Master pours nothing|into a cup, with great care.
+TEA_NEEDS    "Tea needs a quiet place. I|had a map of them. The Map|Maker is late."
+TEA_ORDER    "A loud place, by order." The|tea is strong. "Take the pot|to Wes."
+TEA_SWAP     He reads the map and sits down|right here. "The pot is for|Wes, before he begins."
+TEA_END      "The first map that leads back|to me." At the bottom of the|cup: five gold coins.
+TEA_AFTER    "Drink it while it is late."
+LADDER_HOLD  Wes has mended it. One nail,|and you had better not ask.
+LIGHT_HOLD   It hums a little, like a|street at six in the evening.
+QUIET_HOLD   All the quiet places. One is|marked "not any more".
+POT_HOLD     Still hot. It has been hot|for years.
+ORDER_HOLD   "Begin." Signed: the Fleet|Admiral. It does not say who,|or what.
+# The last snowman ("balwan" in Polish): four texts, as much of him as is left.
+BALWAN       A snowman. There is no snow|anywhere else in the city.
+BALWAN_1     "Final Balwan. I want nothing.|I give nothing. I am here."
+BALWAN_2     "A little less of me. It is no|trouble. Water remembers."
+BALWAN_3     "I can hear the grass now. It|was under me all the time."
+BALWAN_4     A puddle, a carrot and two|buttons. It is quiet here, and|a little warmer.

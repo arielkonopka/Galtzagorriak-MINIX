@@ -336,14 +336,18 @@ with sewers and roofs that no map shows.
 bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
 south to the siren or north along the river. **Most Slasko-Dabrowski** goes on from Aleja Solidarnosci, and **Most
 Poniatowskiego** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
-the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport; no
-passport opens it.
+the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport. Only the
+**mossy passport** (see *Swaps*) opens the barrier; Loti keeps it, and on the way back nobody asks.
+
+**Praga**, the right bank, is open too: about 800 more places from Rondo Starzynskiego and Szwedzka to Grochowska
+and Saska Kepa, with its own sewers, roofs and parks. The metro asks for no passport: from `Centrum Nauki Kopernik` a tunnel goes
+under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game saved before goes on as it was.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 255 KB on the card:
+It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.5.5.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.8.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -470,20 +474,61 @@ kebab gives Loti two points of magic more for good, over his old limit. The thre
 hipsters. He needs two paper clips, a ball of copper wire one millimetre thick, the bulb of a
 bicycle lamp and a small nuclear reactor (up to 1 MW), and takes them in any order. Look at Plac
 Bankowy, Plac Politechniki and the riverside; a part that Loti leaves somewhere can be fetched again.
-The reactor is in the Presidential Palace, and only between the dances. The guards then let in nobody
-without the **Order of the Potato**. The rector of the University gives it for winning a ping-pong
-championship, which is not even held in Warsaw, so in this version nobody can get it. The hipster
-does not mind waiting.
+There are three reactors, and any of them will do:
 
-**Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
+- **In the Presidential Palace**, and only between the dances. The guards then let in nobody without the
+  **Order of the Potato**. The rector of the University gives it for winning a ping-pong championship, which is
+  not even held in Warsaw, so in this version nobody can get it.
+- **Under the hipster's own feet:** plastic and half-burnt dreams at critical mass. When the reactor is all he
+  still needs, walk into him once more and press **Left**. The golden apple is the catalyst, or else one point of
+  Curiosity is burnt up. Without either the thing pushes one skill out of Loti's five.
+- **An engineering thesis of 1974** (grade: 3+), in a fuse cabinet at the electrical faculty in `Koszykowa`, next
+  to a sleeping laborant. It works, but it hums: each time Loti climbs onto a roof with it, it takes a point of his
+  Joy. With 1 of 2 left, magic costs the full price; Romek's song, twice, brings it back. Encore's silence keeps
+  it quiet, and so does the review stamp.
+
+**The Main Building** of the Politechnika (`Gmach Glowny`, off `Nowowiejska`) can be entered: walk into its door. In the hall
+one stair goes up to the gallery and one down to the cellar; walk into a stair to take it. Walk out at the bottom of
+the hall, or press **Back**.
+
+**The grey examiner** has big eyes and sits at a desk in that cellar. He asks what the power of a CMOS chip depends
+on. Answer with **Left**, **Up** or **Right**. An answer that leaves out the needless details stops him working for 32
+steps in the city, then he asks again. For the right one he wants to sign Loti's index, the book of a student's marks,
+which a Galtzagorriak does not have.
+
+**Praga has five of its own.** Walk into them to talk.
+
+- **King Ubu** (`Plac generala Hallera`) is the king of whatever street Loti stands in. He takes a tax of one gold coin, at most
+  once in 23 steps; without a coin he takes a pebble, and without a pebble he taxes the air. Give him a flower and he
+  forgets the tax for 115 steps.
+- **The flower seller** stands on the same square, to the west of him. A flower costs one gold coin, and Loti carries one at a time.
+- **Baldy the pit pony** waits in the metro tunnel north of `Stadion Narodowy`. For stale bread he carries Loti on to the
+  next place, and for a while nobody attacks: who looks at a pit pony?
+- **Bohdan Boneh** (`Brzeska`) does exorcisms and renovations, preferably without an invoice. For two gold coins he drives
+  out the venom; if there is none, he paints Loti over, and the next venom does not kill.
+- **Master Bartosh** sits in the park by `Aleja Solidarnosci` and says one calm thing at a time. He knows five.
+
+**The ring.** Four people of Praga wait for each other. **Wes Golden Hands** (`Zabkowska`) mends the ladder only after tea,
+**the lamplighter** (`Florianska`) needs the ladder, **the Map Maker** (`Miedzynarodowa`) needs his light, and **the Tea
+Master** (the park by `Aleja Zieleniecka`) needs her map to find a quiet place for tea. **The Fleet Admiral** (`Wybrzeze
+Szczecinskie`) can break the ring: with Joy, or on the attendance list, Loti gets one order. Show it to any of the four
+(**Left**) and that one begins without waiting. Then carry each thing to the next. Whoever began gives the reward when
+the ring closes, and there is one a game: Wes 3 more life for good, the lamplighter 1 more magic for good, the Map Maker
+a point of Curiosity, the Tea Master five gold coins.
+
+**Final Balwan** (*balwan* is Polish for a snowman) stands in the park, in the lane `Leniuszkow`. There is no other snow left. He wants
+nothing and gives nothing; he is there, and a little less of him each time: from the first meeting he melts in 345 steps.
+
+**Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
 combs Loti's hair and **OK** plays a tune on the comb. That needs paper: the diploma of the ballroom
 dancing course, or the valentine. The tune gives back all the life he has lost, once in 23 steps.
-The comb takes no room in the bag.
+The comb takes no room in the bag. A head of lettuce lies by the stalls of `Plac Mirowski`, but do not hope for much:
+lettuce is unhealthy for tortoises, and Franciszek will say so.
 
-**Bald Zbyszek** on `Plac Trzech Krzyzy` dreams of a magic comb that makes hair grow. The turtle's is
+**Bald Zbyszek** on `Plac Trzech Krzyzy` dreams of a magic comb that makes hair grow. The tortoise's is
 the one: walk into him with it and press **Left** to give it away (**Right** keeps it, for the tunes
-end with it, and the turtle has no other). Zbyszek gives Loti a magic **acetylene torch**, which cuts
+end with it, and the tortoise has no other). Zbyszek gives Loti a magic **acetylene torch**, which cuts
 steel and never runs out. Five **steel grates** close niches in the sewers. Walk into one with the
 torch: it falls for good, and behind each lies something else.
 
@@ -580,7 +625,8 @@ Prezydencki`), where one of the five mannequins is worth walking into. What she 
 
 **The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
 calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the
-street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full.
+street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full. **Right** shows
+the sheet of Praga, **Left** the centre again.
 
 The **title screen** comes first: `Continue` goes on where Loti was left, `New game` begins again after
 a question. The game keeps its files in `/home/flipper/.loti`; a new game puts the old ones away there
@@ -611,11 +657,11 @@ does a finger on the picture:
 | A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
 | `OK`, `<` or `Back` in the bottom line | that button |
 
-A button or another touch stops the walk. Pouring beer, the two halls and the pinball table still need the
+A button or another touch stops the walk. Pouring beer, the halls and the pinball table still need the
 buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
-The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
+The map is made from OpenStreetMap data, © OpenStreetMap contributors (the right bank by way of Overture Maps), under the
 [ODbL](https://www.openstreetmap.org/copyright); the sewers and roofs are invented.
 
 ## Xake

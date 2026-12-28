@@ -62,6 +62,9 @@ int main(void)
 	      "centred, inverse, lines");
 	n = run("hline 1 2 3\nvline 4 5 6\nbox 1 2 3 4\nfill 5 6 7 8\n", &d);
 	CHECK(n == 4 && strcmp(log_, "h1,2,3,1|v4,5,6,1|b1,2,3,4|f5,6,7,8|") == 0, "lines and boxes");
+	n = run("fill 0 0 9999 123456\nhline 300 255 254\n", &d);
+	CHECK(n == 2 && strcmp(log_, "f0,0,255,255|h255,255,254,1|") == 0,
+	      "numbers past the screen are cut (no long fill)");
 	n = run("days 29 11\n", &d);
 	CHECK(n == 1 && strstr(log_, "f68,10,77,17|") != NULL && strstr(log_, "t69,11,1,0:TH|") != NULL
 	      && strstr(log_, "t29,11,0,0:SU|") != NULL, "days: today inverted");

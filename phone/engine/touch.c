@@ -18,6 +18,7 @@ static int means, before;
 static long since = -FRESH_MS;		/* when the picture came */
 static struct touch_street st;
 static int answer[2][2];		/* the row and column of '<' and of '>' */
+static int up_row;			/* the row of a third one, '^', or -1 */
 static int rows;
 
 static struct touch_list list;
@@ -88,8 +89,10 @@ void ph_touch_answer(const char *t)
 	int col = 0;
 
 	memset(answer, 0, sizeof answer);
+	up_row = -1;
 	for (rows = 0; *t; t++, col++) {
 		if (*t == '|') { rows++; col = -1; continue; }
+		if (*t == '^') up_row = rows;
 		if (*t != '<' && *t != '>') continue;
 		answer[*t == '>'][0] = rows;
 		answer[*t == '>'][1] = col;
@@ -282,6 +285,7 @@ static void answers(int x, int y)
 	if (y < GUI_H - 2 - 7 * rows || row < answer[0][0] ||
 	    (row == answer[0][0] && col < answer[0][1] - 1)) return;	/* the question itself */
 	if (row >= rows) row = rows - 1;
+	if (row == up_row) { press(KEY_UP); return; }
 	press(row > answer[1][0] || (row == answer[1][0] && col >= answer[1][1] - 1) ?
 		KEY_RIGHT : KEY_LEFT);
 }
