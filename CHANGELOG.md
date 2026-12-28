@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (#587, the user's request) **Teklatua: a password generator page.** The **Password** page generates passwords with the STM32 hardware RNG (`/dev/random`, uniform rejection sampling): fixed or random length (4-24, default 12-24), the character classes Uppercase/Lowercase/Digits/Specials (88 characters total, the specials without `'` and `"`), and optional look-alike exclusion (`0 O o 1 l I |`). The password is shown in groups of 4 with its entropy estimate, never saved; **Type it** types it on the computer through the same USB/BLE HID way as every other page. `usbremote` +1.2 KB, RAM +32 B. Manual: usb-gadgets.md.
+
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up

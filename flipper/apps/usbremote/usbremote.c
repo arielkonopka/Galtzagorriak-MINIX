@@ -36,6 +36,14 @@
  *		  (B, black screen), OK twice stops it (Esc).  "usbremote
  *		  slides" (the launcher's Slides entry) opens this pad at once
  *
+ *	Password  a password generator (issue #587): hardware RNG
+ *		  (/dev/random), uniform rejection sampling, fixed or
+ *		  random length (4-24, default 12-24), character classes
+ *		  (upper/lower/digits/specials, 88 chars total), optional
+ *		  look-alike exclusion (0 O o 1 l I |).  The password is
+ *		  shown in groups of 4 with its entropy, never saved;
+ *		  "Type it" types it on the computer via USB/BLE HID.
+ *
  * The second row of every page is the way, Via: USB or Bluetooth (the
  * user's request, 2026-12-06: one clear way, HIDIOCSVIA; at the start
  * Bluetooth when a host there listens, or when it is on in Settings and
@@ -74,7 +82,8 @@
 #define P_CLICK		4
 #define P_JIG		5
 #define P_SLIDE		6
-static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides";
+#define P_PASS		7
+static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides|Password";
 
 #define F_KBD		0		/* the device files */
 #define F_MOUSE		1
@@ -110,6 +119,16 @@ static struct {
 	char pat;			/* jiggler pattern: 0 tiny, 1 zero, 2 numlock */
 	unsigned char rate;		/* clicks per second */
 	unsigned short every;		/* jiggler interval, s */
+	/* the password generator */
+	char pass_mode;			/* 0 fixed length, 1 random */
+	char pass_len;			/* fixed length */
+	char pass_min, pass_max;	/* random length range */
+	char pass_upper, pass_lower;	/* character classes */
+	char pass_digits, pass_special;
+	char pass_no_look;		/* exclude look-alikes */
+	char pass_text[25];		/* the generated password */
+	char pass_len_actual;		/* its length, 0: none generated */
+	int pass_fd;			/* /dev/random, -1 */
 	/* the pad */
 	unsigned char held;		/* direction keys down, KEY bits */
 	unsigned char reps;		/* repeats of the moving key */
@@ -120,6 +139,7 @@ static struct {
 
 static const char *note;		/* the last line, when not the state */
 static char last[KMAX + 1];		/* the input row's text, as typed */
+static unsigned char kl[HID_KL_SIZE];	/* the layout (was on main's stack) */
 
 static long ticks(void)
 {
@@ -228,6 +248,127 @@ static int typed(const unsigned char *kl, const char *v)
 	}
 	last[n] = 0;
 	return n >= KMAX;
+}
+
+/*===========================================================================*
+ *			Password generator				     *
+ *===========================================================================*/
+/* Character sets: 26 + 26 + 10 + 26 = 88 (issue #587).  The specials are
+ * the ones that type cleanly on a US layout, without ' and ". */
+static const char cs_upper[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+static const char cs_lower[] = "abcdefghijklmnopqrstuvwxyz";
+static const char cs_digits[] = "0123456789";
+static const char cs_special[] = "!@#$%^&*()_+-=[]{}|;:,.<>?";
+static const char lookalikes[] = "0Oo1lI|";	/* excluded on request */
+
+/* /dev/random: the STM32 hardware generator (R11.3.2). */
+static int rand_byte(void)
+{
+	unsigned char b;
+
+	if (s.pass_fd < 0) s.pass_fd = open("/dev/random", O_RDONLY);
+	if (s.pass_fd < 0) return -1;
+	while (read(s.pass_fd, &b, 1) != 1)
+		if (errno != EINTR) return -1;
+	return b;
+}
+
+/* A uniform byte below n: rejection sampling, so every value has the
+ * same chance (256 % n values are refused). */
+static int rand_below(int n)
+{
+	int limit = 256 - (256 % n), b;
+
+	do {
+		b = rand_byte();
+		if (b < 0) return -1;
+	} while (b >= limit);
+	return b % n;
+}
+
+/* The enabled character classes, look-alikes removed when asked:
+ * the string in out (size 96) and its length. */
+static int build_charset(char *out)
+{
+	static const char *const sets[4] = { cs_upper, cs_lower,
+					     cs_digits, cs_special };
+	static const char enabled[4] = { 1, 2, 4, 8 };
+	int n = 0, i, j, mask = (s.pass_upper ? 1 : 0) | (s.pass_lower ? 2 : 0)
+		| (s.pass_digits ? 4 : 0) | (s.pass_special ? 8 : 0);
+
+	for (i = 0; i < 4; i++) {
+		if (!(mask & enabled[i])) continue;
+		for (j = 0; sets[i][j] != 0; j++) {
+			if (s.pass_no_look && strchr(lookalikes, sets[i][j]))
+				continue;
+			out[n++] = sets[i][j];
+		}
+	}
+	out[n] = 0;
+	return n;
+}
+
+/* Generate the password into s.pass_text.  0: done, -1: note set. */
+static int generate_password(void)
+{
+	char cs[96];
+	int n = build_charset(cs), len, i, r;
+
+	if (n == 0) {
+		note = "No character class selected";
+		return -1;
+	}
+	if (s.pass_mode == 0)
+		len = s.pass_len;
+	else {
+		r = rand_below(s.pass_max - s.pass_min + 1);
+		if (r < 0) {
+			note = "No random source";
+			return -1;
+		}
+		len = s.pass_min + r;
+	}
+	if (len < 4 || len > 24) {
+		note = "Length out of range";
+		return -1;
+	}
+	for (i = 0; i < len; i++) {
+		r = rand_below(n);
+		if (r < 0) {
+			note = "No random source";
+			return -1;
+		}
+		s.pass_text[i] = cs[r];
+	}
+	s.pass_text[len] = 0;
+	s.pass_len_actual = (char) len;
+	note = NULL;
+	return 0;
+}
+
+/* The password on one line, in groups of 4 (issue #587). */
+static void format_password(char *out, int size)
+{
+	int i, j = 0;
+
+	for (i = 0; s.pass_text[i] != 0 && j < size - 2; i++) {
+		if (i > 0 && i % 4 == 0) out[j++] = ' ';
+		out[j++] = s.pass_text[i];
+	}
+	out[j] = 0;
+}
+
+/* Entropy of the generated password: length * floor(log2(charset)). */
+static int entropy_bits(void)
+{
+	char cs[96];
+	int n = build_charset(cs), bits = 0, v = n;
+
+	while (v > 1) {
+		v >>= 1;
+		bits++;
+	}
+	return s.pass_len_actual * bits;
 }
 
 /*===========================================================================*
@@ -379,6 +520,33 @@ static void w_main(void)
 		gm_line("Left/Right: volume, OK: start/");
 		gm_line("pause, OK twice: stop");
 		break;
+	case P_PASS: {
+		char disp[40], ent[24];
+
+		gm_enum("pmode", "Length", s.pass_mode, "Fixed|Random");
+		if (s.pass_mode == 0)
+			gm_int("plen", "Length", 4, 24, 1, s.pass_len, "");
+		else {
+			gm_int("pmin", "Min", 4, 24, 1, s.pass_min, "");
+			gm_int("pmax", "Max", 4, 24, 1, s.pass_max, "");
+		}
+		gm_bool("pupper", "Uppercase", s.pass_upper);
+		gm_bool("plower", "Lowercase", s.pass_lower);
+		gm_bool("pdigits", "Digits", s.pass_digits);
+		gm_bool("pspecial", "Specials", s.pass_special);
+		gm_bool("pnolook", "No look-alikes", s.pass_no_look);
+		gm_action("gen", "Generate");
+		gm_action("type", "Type it");
+		if (s.pass_len_actual > 0) {
+			format_password(disp, sizeof disp);
+			gm_line(disp);
+			strcpy(ent, "Entropy: ~");
+			strcat(ent, num(a, entropy_bits()));
+			strcat(ent, " bits");
+			gm_line(ent);
+		}
+		break;
+	}
 	}
 	gm_line(state());
 	if (gm_show() < 0) {
@@ -519,6 +687,24 @@ static void ok(const char *win, const char *k)
 	else if (strcmp(k, "run") == 0) s.clicking = (char) !s.clicking;
 	else if (strcmp(k, "jstart") == 0) jiggle(1);
 	else if (strcmp(k, "jstop") == 0) jiggle(0);
+	else if (strcmp(k, "gen") == 0) (void) generate_password();
+	else if (strcmp(k, "type") == 0) {
+		if (s.pass_len_actual == 0)
+			note = "Generate a password first";
+		else {
+			int i, bad = 0;
+
+			note = NULL;
+			for (i = 0; s.pass_text[i] != 0; i++) {
+				if (hid_key(kl, s.pass_text[i]) == 0) bad++;
+				 else type1(kl, s.pass_text[i]);
+				if (note != NULL) break;	/* a write error */
+			}
+			if (note == NULL)
+				note = bad ? "Some characters have no key in the layout"
+					   : "Password typed";
+		}
+	}
 	else if (strcmp(k, "pad") == 0 || strcmp(k, "slides") == 0) {
 		s.in_pad = (char) (k[0] == 's' ? 2 : 1);
 		s.held = 0;
@@ -547,7 +733,7 @@ static int load(unsigned char *kl)
 }
 
 /* submit main KEY=VALUE ...: the LIVE rows, at once. */
-static void values(char **f, unsigned char *kl)
+static void values(char **f)
 {
 	char *k, *v;
 	int i, page = s.page, show = 0;
@@ -565,7 +751,7 @@ static void values(char **f, unsigned char *kl)
 			show = 1;		/* the state line */
 		} else if (strcmp(k, "page") == 0) {
 			s.page = (char) (*v - '0');
-			if (s.page < 0 || s.page > P_SLIDE) s.page = 0;
+			if (s.page < 0 || s.page > P_PASS) s.page = 0;
 		} else if (strcmp(k, "layout") == 0) {
 			s.layout = (char) (*v == '1');
 			(void) load(kl);
@@ -587,6 +773,45 @@ static void values(char **f, unsigned char *kl)
 		} else if (strcmp(k, "pat") == 0) {
 			s.pat = (char) (*v - '0');
 			if (s.pat < 0 || s.pat > 2) s.pat = 0;
+		} else if (strcmp(k, "pmode") == 0) {
+			s.pass_mode = (char) (*v == '1');
+			s.pass_len_actual = 0;
+			show = 1;
+		} else if (strcmp(k, "plen") == 0) {
+			int r = 0;
+
+			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
+			s.pass_len = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pmin") == 0) {
+			int r = 0;
+
+			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
+			s.pass_min = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
+			if (s.pass_max < s.pass_min) s.pass_max = s.pass_min;
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pmax") == 0) {
+			int r = 0;
+
+			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
+			s.pass_max = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
+			if (s.pass_min > s.pass_max) s.pass_min = s.pass_max;
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pupper") == 0) {
+			s.pass_upper = (char) (*v == '1');
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "plower") == 0) {
+			s.pass_lower = (char) (*v == '1');
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pdigits") == 0) {
+			s.pass_digits = (char) (*v == '1');
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pspecial") == 0) {
+			s.pass_special = (char) (*v == '1');
+			s.pass_len_actual = 0;
+		} else if (strcmp(k, "pnolook") == 0) {
+			s.pass_no_look = (char) (*v == '1');
+			s.pass_len_actual = 0;
 		}
 	}
 	if (s.page != page) {			/* another page */
@@ -700,11 +925,18 @@ static void pad(const char *k, const char *what)
 int main(int argc, char **argv)
 {
 	char buf[128], ev[128], *f[GM_FIELDS];
-	unsigned char kl[HID_KL_SIZE];	/* the layout (R11.3.2) */
 
 	s.fd[0] = s.fd[1] = s.fd[2] = -1;
 	s.rate = 10;
 	s.every = 30;
+	s.pass_mode = 1;
+	s.pass_len = 16;
+	s.pass_min = 12;
+	s.pass_max = 24;
+	s.pass_upper = s.pass_lower = s.pass_digits = s.pass_special = 1;
+	s.pass_no_look = 0;
+	s.pass_len_actual = 0;
+	s.pass_fd = -1;
 	if (argc > 2 || (argc == 2 && strcmp(argv[1], "slides") != 0)
 	    || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, "usbremote: start Teklatua from the launcher\n", 44);
@@ -746,7 +978,7 @@ int main(int argc, char **argv)
 			break;
 		case GM_SUBMIT:
 			if (f[1] != NULL && strcmp(f[1], "main") == 0)
-				values(f, kl);
+				values(f);
 			break;
 		case GM_KEY:
 			if (s.in_pad == 2 && f[1] != NULL && f[2] != NULL)

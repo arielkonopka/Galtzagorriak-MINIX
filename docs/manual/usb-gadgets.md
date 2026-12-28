@@ -9,7 +9,7 @@ grows with each part:
 |---|---|---|
 | The device files | `/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, `libhid` | **in QEMU** (T28a) and **on the Flipper** (T28b): a HID interface next to the console on the same cable |
 | `badusb` and the **Bad USB** app | run DuckyScript files from `/ext/badusb/` | **in QEMU** (T28c) and on the Flipper |
-| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides pages | **in QEMU** (T28d) and on the Flipper, package `usbrem` |
+| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides, password pages | **in QEMU** (T28d) and on the Flipper, package `usbrem` |
 | `jiggle` | keeps a computer awake, runs without a window | **in QEMU** (T28e) and on the Flipper |
 
 The apps never touch the USB hardware; they write reports to the device files below. That also
@@ -76,12 +76,13 @@ is in; else on `USB`. With Bluetooth on, opening Teklatua starts the Bluetooth k
 | **Clicker** | clicks by itself, **Rate** 1–50 clicks a second with the **Button** you choose; **Start**/**Stop**. It clicks only while this page is open |
 | **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Start jiggle** again while one runs restarts it with the new settings (it takes a second or two). **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse; a phone takes that as activity, while **zero** keeps few hosts awake. Started with Via `Bluetooth`, the jiggler keeps the Bluetooth keyboard and that way after Teklatua is closed, until it stops. |
 | **Slides** | **Presenter pad** turns the Flipper into a presentation remote: **Up** the next slide, **Down** the previous one, **Left**/**Right** volume down/up, **OK** starts the show (F5) and then pauses and resumes it (B, black screen), **OK twice** stops it (Esc). Back leaves the pad. The launcher's own **Slides** entry opens the pad at once. |
+| **Password** | a password generator (#587): **Length** `Fixed` or `Random` (4-24 characters, default random 12-24), the character classes **Uppercase**, **Lowercase**, **Digits**, **Specials** (88 characters in total; the specials are `!@#$%^&*()_+-=[]{}|;:,.<>?`, without `'` and `"`), and **No look-alikes** to leave out `0 O o 1 l I |`. **Generate** makes a password with the hardware random generator and shows it in groups of 4 with its entropy estimate; **Type it** types it on the computer through the same way as the other pages. The password is never saved. |
 
 The last line of each page tells what the chosen way is doing: `USB: ready`, `USB: no cable`,
 `USB: waiting for the host`, `USB: host asleep`, `USB busy: another persona` (the canary or a
 reader mode holds the port) or `No access (group usb)`; for Bluetooth `Bluetooth: ready` (a
 host is connected and listens), `Bluetooth: waiting for the host` or `Bluetooth: off (Settings)`. Settings are not saved: Teklatua starts
-with the defaults (en-US, 10 clicks/s, 30 s) every time, and writes nothing to the card or flash.
+with the defaults (en-US, 10 clicks/s, 30 s, password random 12-24 with all classes) every time, and writes nothing to the card or flash.
 
 ## `jiggle`: keep the computer awake
 
