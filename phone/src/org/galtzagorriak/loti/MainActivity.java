@@ -28,9 +28,19 @@ public final class MainActivity extends Activity implements Engine.Listener {
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        view = new GameView(this, (code, down) -> {
-            if (engine != null) {
-                engine.key(code, down);
+        view = new GameView(this, new GameView.Keys() {
+            @Override
+            public void key(int code, boolean down) {
+                if (engine != null) {
+                    engine.key(code, down);
+                }
+            }
+
+            @Override
+            public void touch(int x, int y) {
+                if (engine != null) {
+                    engine.touch(x, y);
+                }
             }
         });
         // From Android 15 on the app draws under the system's bars as well:

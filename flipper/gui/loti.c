@@ -243,7 +243,9 @@ void loti_popup(const char *title, const char *text)
 	int k;
 
 	box(title, text);
+	LOTI_TOUCH(TOUCH_OK);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+	LOTI_TOUCH(TOUCH_BEFORE);
 }
 
 int loti_ask(const char *text)
@@ -251,8 +253,10 @@ int loti_ask(const char *text)
 	int k;
 
 	box((char *) 0, text);
+	LOTI_TOUCH_ANSWER(text);
 	for (;;) {
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK, 0);
+		LOTI_TOUCH_ANSWERED(k & (KEY_LEFT | KEY_RIGHT | KEY_BACK));
 		if (k == KEY_LEFT) return 1;
 		if (k == KEY_RIGHT) return 2;
 		if (k == KEY_BACK) return 0;

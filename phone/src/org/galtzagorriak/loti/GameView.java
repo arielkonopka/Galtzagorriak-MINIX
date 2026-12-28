@@ -8,12 +8,14 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
 
 /**
  * The screen in the colours of an 8-bit Atari, a measuring cylinder for life
- * and one for magic, and the Flipper's six buttons to touch.
+ * and one for magic, and the Flipper's six buttons to touch.  A finger on the
+ * picture itself goes to the engine, which knows what is there.
  */
 final class GameView extends View {
     static final int UP = 0x01;
@@ -27,6 +29,9 @@ final class GameView extends View {
 
     interface Keys {
         void key(int code, boolean down);
+
+        /** A finger came down on the picture, at its pixel x, y. */
+        void touch(int x, int y);
     }
 
     private static final class Button {
@@ -39,6 +44,8 @@ final class GameView extends View {
             this.label = label;
         }
     }
+
+    private static final int RING_MS = 300;
 
     /** Sideways: the room for the buttons at each side, in arrow buttons. */
     private static final float SIDE = 3.5f;
@@ -59,6 +66,9 @@ final class GameView extends View {
     private int mp;
     private int mpMost;
     private int held;
+    private float ringX;
+    private float ringY;
+    private long ringEnd;
 
     GameView(Context context, Keys keys) {
         super(context);
@@ -162,6 +172,15 @@ final class GameView extends View {
             cylinder(canvas, at.left / 2f, at, wide, RED, hp, hpMost);
             cylinder(canvas, getWidth() - at.left / 2f, at, wide, BLUE, mp, mpMost);
         }
+        long left = ringEnd - SystemClock.uptimeMillis();
+        if (left > 0) {
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(unit() / 12);
+            paint.setColor(palette[0x0F]);
+            canvas.drawCircle(ringX, ringY, unit() / 2 * (1.2f - (float) left / RING_MS), paint);
+            paint.setStyle(Paint.Style.FILL);
+            postInvalidateOnAnimation();
+        }
         for (Button b : buttons) {
             paint.setColor(palette[(held & b.code) != 0 ? 0x08 : 0x04]);
             canvas.drawRoundRect(b.at, b.at.width() / 4, b.at.width() / 4, paint);
@@ -203,6 +222,10 @@ final class GameView extends View {
     public boolean onTouchEvent(MotionEvent event) {
         int now = 0;
         int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            int i = event.getActionIndex();
+            finger(event.getX(i), event.getY(i));
+        }
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
             for (int i = 0; i < event.getPointerCount(); i++) {
                 if (action == MotionEvent.ACTION_POINTER_UP && i == event.getActionIndex()) {
@@ -217,6 +240,25 @@ final class GameView extends View {
         }
         hold(now);
         return true;
+    }
+
+    /** Of a finger on the picture the game hears where; a ring shows it. */
+    private void finger(float x, float y) {
+        Rect at = frame();
+        if (!at.contains((int) x, (int) y)) {
+            return;
+        }
+        for (Button b : buttons) {
+            if (b.at.contains(x, y)) {
+                return;
+            }
+        }
+        ringX = x;
+        ringY = y;
+        ringEnd = SystemClock.uptimeMillis() + RING_MS;
+        keys.touch(Math.min(Engine.W - 1, ((int) x - at.left) * Engine.W / at.width()),
+                Math.min(Engine.H - 1, ((int) y - at.top) * Engine.H / at.height()));
+        invalidate();
     }
 
     /** Tell the game which buttons went down and up. */

@@ -103,7 +103,9 @@ static int page(int say, const char *hint)
 	beside(9, text);
 	gui_text(SIDE, 57, hint, 0);
 	gui_flush();
+	LOTI_TOUCH(TOUCH_OK);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
+	LOTI_TOUCH(TOUCH_NOTHING);
 	return k == KEY_BACK;
 }
 
@@ -205,6 +207,7 @@ int main(void)
 	gui_text(SIDE, 57, "places   Back", 0);
 	gui_flush();
 	loti_settle();
+	LOTI_TOUCH(TOUCH_OK);
 	for (;;) {				/* he blinks, for 5 minutes */
 		if (on) mark(&L.p, here);
 		else {

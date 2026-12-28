@@ -9,6 +9,7 @@ import select
 import subprocess
 import sys
 import tempfile
+import time
 
 UP, DOWN, LEFT, RIGHT, OK, BACK = 1, 2, 4, 8, 16, 32
 SIZE = 6 + 128 * 64
@@ -39,6 +40,12 @@ class Game:
             if last is not None and len(got) == 0 and wait == 0:
                 break
         return last
+
+    def touch(self, x, y, wait=1.0):
+        """A finger on the picture; not sooner than it can mean this one."""
+        time.sleep(0.3)
+        self.p.stdin.write(bytes([0x80 | x, y]))
+        return self.frame(wait)
 
     def tap(self, key):
         self.p.stdin.write(bytes([key, 1, key, 0]))
@@ -89,8 +96,30 @@ def main():
     check(not os.path.exists(os.path.join(home, "lock")), "lock left behind")
     g = Game(prog, data, home)                  # and it goes on
     check(g.frame() is not None, "no title the second time")
-    g.tap(BACK)
-    check(g.p.wait(timeout=10) == 0, "Back on the title")
+    # only with a finger: Continue, and out of the street at some edge
+    street = g.touch(30, 52)
+    check(street and len(set(street[6:])) > 12, "Continue by a finger")
+    name = street[6:6 + 128 * 7]
+    for x, y in ((3, 31), (124, 31), (64, 10), (64, 51)) * 3:
+        street = g.touch(x, y, 0.6) or street
+        if street[6:6 + 128 * 7] != name:
+            break
+    else:
+        check(False, "no walk by a finger")
+    g.p.stdin.close()
+    check(g.p.wait(timeout=10) == 0, "exit code after the walk")
+
+    home = tempfile.mkdtemp(prefix="lotiphone")     # a new game, only by fingers
+    g = Game(prog, data, home)
+    g.frame()
+    for _ in range(30):
+        f = g.touch(100, 60)
+        if f and len(set(f[6:])) > 12 and os.path.exists(os.path.join(home, "graph")):
+            break
+    else:
+        check(False, "no street by a finger")
+    g.p.stdin.close()
+    check(g.p.wait(timeout=10) == 0, "exit code after the fingers")
     print("play: all passed")
 
 
