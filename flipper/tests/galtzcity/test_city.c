@@ -573,20 +573,23 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
 	CHECK(CC_TAKE(&s, CCI_CAMERA));		/* left somewhere: he has it again */
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA);
-	e.arg = 0; here(&f, &e, AT(VALUTOR), PE_THING, 0); CHECK(e.say == SAY_VALUTOR_RATE && !e.what);
+	here(&f, &e, AT(VALUTOR), PE_THING, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_VALUTOR && !e.say);
+	CHECK(!cc_valentine(&s, 0) && !cc_valentine(&s, 1) && !s.pebbles && !s.dollars);
 	here(&f, &e, AT(MATTI), PE_THING, 0);
 	CHECK(e.say == SAY_MATTI_PHOTO && s.known & CCK_VALENTINE && !s.pack[CCI_CAMERA] && s.packed == CC_PACK - 1);
 	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_AFTER);
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.pack[CCI_CAMERA]);
 	here(&f, &e, AT(VALUTOR), PE_ENTER, 0); CHECK(e.say == SAY_VALUTOR);
 	for (i = 1; i < 3; i++) {
-		s.known |= CCK_VALENTINE; e.arg = 0;
+		s.known |= CCK_VALENTINE;
 		here(&f, &e, AT(VALUTOR), PE_THING, 0);
-		CHECK(e.what == PW_ASK && e.say == SAY_VALUTOR_ASKS && s.known & CCK_VALENTINE);
-		e.arg = (uint8_t) i;
-		here(&f, &e, AT(VALUTOR), PE_THING, 0);
-		CHECK(!e.what && !(s.known & CCK_VALENTINE) && s.pebbles == 2 && s.dollars == (i == 2 ? 3 : 0));
+		CHECK(e.what == PW_SCENE && s.known & CCK_VALENTINE);
+		CHECK(cc_valentine(&s, i == 2) && !cc_valentine(&s, i == 2));
+		CHECK(!(s.known & CCK_VALENTINE) && s.pebbles == 2 && s.dollars == (i == 2 ? 3 : 0));
 	}
+	s.known |= CCK_VALENTINE; s.dollars = 253; CHECK(cc_valentine(&s, 1) && s.dollars == 255);
+	s.known |= CCK_VALENTINE; s.pebbles = 0xFFFF; CHECK(cc_valentine(&s, 0) && s.pebbles == 0xFFFF);
+	s.pebbles = 2;
 	/* Sebastian: a beating every time, until he has a Canadian dollar; Loti lives */
 	e.arg = 0; s.dollars = 0; s.hp = 16; s.steps = 0;
 	for (i = 0; i < 8; i++) {

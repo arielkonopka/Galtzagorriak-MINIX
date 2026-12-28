@@ -9,10 +9,11 @@
 #include "loti.h"
 #include "piece.h"
 
-#define SCENES	10
+#define SCENES	11
 int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 	main_bag(void), main_tale(void), main_bar(void), main_room(void),
-	main_janusz(void), main_map(void), main_pin(void);
+	main_janusz(void), main_map(void), main_pin(void),
+	main_valutor(void);
 static const struct {
 	const char *name;
 	int (*run)(void);
@@ -22,7 +23,7 @@ static const struct {
 	{ "lotibag", main_bag }, { "lotitale", main_tale },
 	{ "lotibar", main_bar }, { "lotiroom", main_room },
 	{ "lotijanusz", main_janusz }, { "lotimap", main_map },
-	{ "lotipin", main_pin },
+	{ "lotipin", main_pin }, { "lotivalutor", main_valutor },
 };
 
 /* The pieces are compiled in: the phone cannot run the card's Thumb code. */

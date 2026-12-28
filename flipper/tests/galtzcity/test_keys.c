@@ -22,9 +22,9 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
-	main_map(void), main_pin(void);
+	main_map(void), main_pin(void), main_valutor(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
-	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin };
+	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -566,12 +566,21 @@ static void bar(void)
 	frame_ticks = 3;
 }
 
-/*---- the bag and the forge -----------------------------------------------*/
+/*---- the bag, the exchange and the forge ---------------------------------*/
 static void things(void)
 {
 	CcState s;
+	CcPlace p;
 	const Run *r;
-	int i;
+	char path[200];
+	int i, fd, valutor = -1;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	for (i = 0; i < world.places; i++)
+		if (cc_place(fd, &world, (unsigned) i, &p) && p.poi == CC_MATTI + 1) valutor = i;
+	close(fd);
+	CHECK(valutor >= 0);
 
 	/* the longest names under review fit their row (the sanitizer looks) */
 	for (i = 0; i < CCI_KINDS; i++) {
@@ -586,6 +595,24 @@ static void things(void)
 		state(&s, world.home, 8, 2, CCS_TALE); s.tale = CCT_START;
 		for (k = 0; k < i; k++) tap(100 + 60 * k, KEY_OK);
 		r = play(&s); CHECK(i < 7 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+	}
+	/* the Cantore Valutor: in through his door, a row, and out again */
+	for (i = 0; i < 4; i++) {
+		int k, had = i < 3;
+
+		state(&s, valutor, 10, 1, CCS_WALK);
+		tap(100, KEY_UP); tap(200, KEY_OK); tap(300, KEY_UP);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_VALUTOR);
+		state(&s, valutor, 10, 1, CCS_VALUTOR);
+		if (had) s.known |= CCK_VALENTINE;
+		for (k = 0; k < i % 3; k++) tap(100 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_OK); tap(400, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.pebbles == (i == 0 ? 2 : 0) && r->s.dollars == (i == 1 ? 3 : 0));
+		CHECK(!(r->s.known & CCK_VALENTINE) == (i != 2));
+		state(&s, valutor, 10, 1, CCS_VALUTOR);		/* the last row leads out */
+		tap(100, KEY_UP); tap(200, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 	}
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;

@@ -343,7 +343,7 @@ passport opens it.
 
 It is a package of its own, about 255 KB on the card:
 
-    pkg install /lib/pkg/loti_1.5.2.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.5.5.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -450,8 +450,8 @@ let Loti lean on them: walk into them for all his life back, once in 23 steps.
 take a picture of the bat family, for which he needs the **bat camera**. Bat John has it, but Loti can
 only ask for it once Bat-Matti has told him that there is such a thing. Walk into Bat John for the
 camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March. The **Cantore
-Valutor** in Chmielna, an exchange, takes it for two pebbles (**Left**) or three Canadian dollars
-(**Right**); **Back** keeps it.
+Valutor** in Chmielna, an exchange, buys it: walk in and choose two pebbles or three Canadian dollars.
+He buys nothing else, but anybody may come in and ask for today's rates.
 
 **Sebastian** prowls along `Zelazna` in his tracksuit, 23 steps in one place, and asks whether Loti has a problem. Without a
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
