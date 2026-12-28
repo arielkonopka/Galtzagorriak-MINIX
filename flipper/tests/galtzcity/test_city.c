@@ -81,7 +81,12 @@ static void world(int fd)
 	CHECK(unnamed == 0);
 	bfs(&w, w.home);
 	for (i = 0; i < w.places; i++) if (dist[i] == CC_NONE) far++;
-	CHECK(far == 0);
+	CHECK(far + CC_WILANOW == w.places);	/* no way to Wilanow: only the tram */
+	for (i = CC_WILANOW; i < w.places; i++) CHECK(dist[i] == CC_NONE && pl[i].look == CC_ALIKE);
+	bfs(&w, CC_WILANOW);
+	for (i = 0; i < w.places; i++) CHECK((dist[i] == CC_NONE) == (i < CC_WILANOW));
+	CHECK(pl[CC_WILANOW].poi == CC_SECRET && pl[CC_DEPOT].poi == CC_SECRET);
+	bfs(&w, w.home);
 	CHECK(pl[w.vault].kind == CC_VAULT && pl[w.home].kind == CC_STREET);
 	cc_name(fd, &w, pl[w.home].name, name);
 	printf("world: %u places, %u dead ends, home %s, vault %u steps, forge %u steps, longest name %u\n",
@@ -270,7 +275,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
-		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4 };
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
+		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -380,10 +386,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
 		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
-				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
-		n += pl[i].poi - CC_SIREN + 1;
+		if (pl[i].poi < CC_LOCAL) n += pl[i].poi - CC_SIREN + 1;
+		else CHECK(i >= CC_WILANOW || i == CC_DEPOT);
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
@@ -391,7 +398,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		44 + 45 + 46 + 47 + 48 +
 		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
 		65 + 66 + 67 + 68 + 69 + 70 +
-		71 + 72 + 73 + 74 + 75 + 76);
+		71 + 72 + 73 + 74 + 75 + 76 +
+		77 + 78 + 79 + 80 + 81 + 82 + 83 + 84);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -888,6 +896,124 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
 		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* the tourists, once with the lettuce and once with Johnny */
+		CcState was = s;
+		CcPlace q;
+
+		memset(&q, 0, sizeof q); q.poi = CC_MOOSE;
+		for (k = 0; k < 2; k++) {
+			CHECK(!ftruncate(f.own, 0));
+			s = was; s.tour = 0; s.lettuce = 0; s.pebbles = 7; e.arg = 0;
+			here(&f, &e, AT(SINDBAD), PE_ENTER, 0); CHECK(e.say == SAY_SINDBAD);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_ASKS);
+			here(&f, &e, AT(SHIP), PE_ENTER, 0); CHECK(e.say == SAY_SHIP);
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_CLOSED);
+			here(&f, &e, AT(ERNEST), PE_ENTER, 0); CHECK(e.say == SAY_ERNEST);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_ASKS);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_LIGHT);
+			here(&f, &e, AT(TRAINBOT), PE_ENTER, 0); CHECK(e.say == SAY_TRAINBOT);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_ASKS);
+			here(&f, &e, AT(JOHNNY), PE_ENTER, 0); CHECK(e.say == SAY_JOHNNY);
+			here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY && !e.what && !s.tour);
+			here(&f, &e, AT(MOOSE), PE_ENTER, 0); CHECK(e.say == SAY_MOOSE && s.tour == CCU_MOOSE);
+			here(&f, &e, AT(MOOSE), PE_ENTER, 0); CHECK(!e.say);
+			here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_ASKS);
+			CHECK(cc_poi(&s, &q) == CC_MOOSE);
+			if (k) {
+				here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_JOHNNY_ASKS);
+				e.arg = 2; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(!e.say && s.tour == CCU_MOOSE);
+				e.arg = 1; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY_GOES);
+				e.arg = 0; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY_AFTER);
+				CHECK(cc_poi(&s, &q) == 0 && s.pebbles == 7);
+			} else {
+				s.lettuce = 1;
+				here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_EATS && !s.lettuce && s.pebbles == 12);
+				here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_AFTER && s.pebbles == 12);
+				here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY && !e.what);
+				CHECK(cc_poi(&s, &q) == CC_MOOSE);
+			}
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_GIVES && s.tour & CCU_SPIKE);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_ASKS);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_THORN && !(s.tour & CCU_SPIKE));
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_AFTER);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_CARD && !(s.tour & CCU_THORN));
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_AFTER);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_AFTER);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER && s.tour & CCU_CARD);
+			s.hp = 1; s.mp = 0;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_FABULOUS && s.hp == s.hpmax && s.mp == s.mpmax);
+			s.hp = 1; s.steps += CC_STAY - 1;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_REST && s.hp == 1);
+			s.steps++;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_FABULOUS && s.hp == s.hpmax);
+			here(&f, &e, AT(ANDREW), PE_ENTER, 0); CHECK(e.say == SAY_ANDREW);
+			for (i = 0; i < 7; i++) {
+				here(&f, &e, AT(ANDREW), PE_THING, 0); CHECK(e.say == SAY_ANDREW_1 + i % 3);
+			}
+			here(&f, &e, AT(IREK), PE_ENTER, 0); CHECK(e.say == SAY_IREK);
+			for (i = 0; i < 7; i++) {
+				s.tram = i == 6;
+				here(&f, &e, AT(IREK), PE_THING, 0);
+				CHECK(e.say == (i == 6 ? SAY_IREK_BROKEN : SAY_IREK_1 + i % 4));
+				CHECK(!(s.tour & CCU_SECRET) == (i < 3));
+			}
+		}
+		s = was; e.arg = 0;
+	}
+	{	/* the secret tram, and what one can buy where it goes */
+		CcState was = s, t;
+		CcPlace q = pl[CC_DEPOT];
+		View v, u;
+		unsigned door[CC_LOCALS];
+
+		CHECK(!ftruncate(f.own, 0));
+		s.tour = 0; CHECK(cc_poi(&s, &q) == 0 && cc_poi(&s, &pl[CC_WILANOW]) == CC_SECRET);
+		s.tour = CCU_SECRET; CHECK(cc_poi(&s, &q) == CC_SECRET);
+		s.place = CC_DEPOT; s.stands = 3; e.arg = 0;
+		here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(e.say == SAY_SECRET);
+		here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(SECRET), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_SECRET_ASKS && s.place == CC_DEPOT);
+		e.arg = 2; here(&f, &e, AT(SECRET), PE_THING, 0); CHECK(!e.say && s.place == CC_DEPOT);
+		e.arg = 1; here(&f, &e, AT(SECRET), PE_THING, 0);
+		CHECK(e.say == SAY_SECRET_RIDE && s.place == CC_WILANOW && s.from == CC_DEPOT && !s.stands);
+		here(&f, &e, AT(SECRET), PE_THING, 0);
+		CHECK(e.say == SAY_SECRET_BACK && s.place == CC_DEPOT && s.from == CC_WILANOW);
+		CHECK(!ftruncate(f.own, 0));
+		s.place = CC_WILANOW; e.arg = 0; here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(e.say == SAY_WILANOW);
+		here(&f, &e, AT(LOCAL), PE_ENTER, 0); CHECK(!e.say && !e.what);
+		here(&f, &e, AT(LOCAL), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_LOCAL);
+		/* all the streets are one: only the closed ways and the doors differ */
+		memset(door, 0, sizeof door);
+		for (i = CC_WILANOW; i < w.places; i++) {
+			if (pl[i].poi >= CC_LOCAL && pl[i].poi < CC_SECRET) door[pl[i].poi - CC_LOCAL]++;
+			q = pl[i]; q.poi = 0;
+			view_make(&q, i, 0, v);
+			for (k = 0; k < 4; k++) q.out[k] = CC_WILANOW;
+			view_make(&q, 5, 0, u);
+			for (k = 0; k < VIEW_W * VIEW_H; k++)
+				CHECK(v[k / VIEW_W][k % VIEW_W] == u[k / VIEW_W][k % VIEW_W] || v[k / VIEW_W][k % VIEW_W] == V_GATE);
+		}
+		for (k = 0; k < CC_LOCALS; k++) CHECK(door[k] > 0);
+		for (k = 0; k < CC_LOCALS; k++) for (i = 0; i < 2; i++) {
+			memset(s.pack, 0, sizeof s.pack); s.packed = 0;
+			s.pebbles = CC_PRICE - 1; s.lettuce = 0; s.hp = 1; s.mp = 0; s.tipsy = 3; s.venom = 9;
+			t = s; CHECK(cc_buy(&s, k, i) == CCY_POOR && !memcmp(&s, &t, sizeof s));
+			s.pebbles = 2 * CC_PRICE;
+			CHECK(cc_buy(&s, k, i) == CCY_SOLD && s.pebbles == CC_PRICE);
+			CHECK(s.pack[CCI_BEER] == (k == CCW_BAR && !i) && s.pack[CCI_BREAD] == (k == CCW_LUNCH && i));
+			CHECK(s.pack[CCI_WINE] == (k == CCW_SHOP && !i) && s.lettuce == (k == CCW_SHOP && i));
+			CHECK(!s.tipsy == (k == CCW_BAR && i) && !s.venom == (k == CCW_PHARMACY && !i));
+			CHECK(s.hp == (k == CCW_LUNCH && !i ? s.hpmax : k == CCW_PHARMACY && i ? 6 : 1) && s.mp == (k == CCW_CAFE ? s.mpmax : 0));
+			/* nothing is paid for what is of no use, or has no room */
+			s.hp = s.hpmax; s.mp = s.mpmax; s.tipsy = s.venom = 0; s.lettuce = 1; s.packed = CC_PACK;
+			t = s; n = cc_buy(&s, k, i);
+			CHECK(n == ((k == CCW_BAR && !i) || (k == CCW_LUNCH && i) || k == CCW_SHOP ? CCY_FULL : CCY_NEEDLESS));
+			CHECK(!memcmp(&s, &t, sizeof s));
+		}
+		s = was; e.arg = 0;
 	}
 	{	/* the snowman: a quarter of him goes in 115 steps, and he does not come back */
 		CcState was = s;
@@ -1426,7 +1552,7 @@ static void bridge(int wfd)
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_BORDER && (!p->look || p->kind == CC_STREET));
+		CHECK(p->look <= CC_ALIKE && (!p->look || p->kind == CC_STREET));
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
 			over++;

@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.8.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.10.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -518,6 +518,43 @@ a point of Curiosity, the Tea Master five gold coins.
 
 **Final Balwan** (*balwan* is Polish for a snowman) stands in the park, in the lane `Leniuszkow`. There is no other snow left. He wants
 nothing and gives nothing; he is there, and a little less of him each time: from the first meeting he melts in 345 steps.
+
+### Tourists
+
+Each of these has what the next one wants. A **mad moose** in the park by `Aleja Zieleniecka` chews the
+rails, so the **Train Bot** in `Kijowska` cannot be calm. There are two ways with the moose: something green
+to eat, for which it pays five pebbles, or **Johnny the Brave** in `Stalowa`, who is not afraid of anything
+(tell him once you have seen it; he will not pay). The Train Bot then has a **rail spike** for Loti. **Ernest**
+welds a huge steel Cactus in the middle of the crossing by the palm, `Rondo Generala Charles'a de Gaulle'a`
+(cut short on the screen), and has a **steel thorn** for the spike. **Sindbad**, a tourist himself, rests on
+`Bulwary Wislane`; for the thorn he gives **his card**, and the card opens **his ship**, moored one step north.
+What is inside nobody sees. It gives back all life and magic, once in 23 steps, and Loti keeps the card.
+
+**Andrew the Manager** on `Rondo ONZ` wants to know how you measure your people. **Irek from Rakowiec**
+stands at the end of `Grojecka`, where Rakowiec begins and the map ends. He drives a tram, but not today: it is
+Boomtime, and in Chaos at that. What the calendar in Loti's bag says does not change it.
+Who listens to him four times hears of a tram without a number.
+
+### The secret tram and Wilanow
+
+Once Irek has spoken of it, a tram without a driver stands at the south end of `Marszalkowska`. Get on
+(**Left**), and Loti is in **Wilanow**, 206 places with no other way in. The street names and the crossings are
+real, from map data, but every street looks like all the others; a way that is not there is closed by
+a gate. The same tram, in `Aleja Rzeczypospolitej`, goes back (when Loti's life ends, he wakes up at home, as anywhere).
+
+What differs is the doors: where the map has a shop, a restaurant, a bar, a cafe or a pharmacy, one house has a sign
+over its door. Walk into it to go in. Everything costs **five pebbles**:
+
+| Door | Sells |
+|---|---|
+| Bar | a beer to go; water with a leaf, which sobers |
+| Restaurant | lunch: all life back; stale bread |
+| Cafe | a flat white: all magic back; and another flat white |
+| Shop | amarena; a head of lettuce |
+| Pharmacy | drops against venom; a plaster, 5 points of life |
+
+Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
+The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

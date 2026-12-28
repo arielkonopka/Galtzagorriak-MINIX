@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * loti - what the scenes of Galtzagorriak share (src/lib/galtzcity).
  *
- * The game is thirteen small programs, one in memory at a time: a scene plays,
+ * The game is fourteen small programs, one in memory at a time: a scene plays,
  * writes the state to the card and becomes the next one (exec).  They talk
  * through files only.  /usr/bin/loti, which the launcher starts, is the title
  * screen (lotititle.c); the walk is /usr/bin/lotiwalk (lotiui.c).
@@ -81,4 +81,5 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 #define SPRITE_KNIGHT	15		/* and a mannequin after him */
 #define SPRITE_MIREK	17
 #define SPRITE_VALUTOR	18
+#define SPRITE_LOCAL	19
 #endif
