@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Build: the link order of `rfid`, `infrared` and `subghz` no longer follows the language of the
+  computer, so every computer builds the same files as GitHub.
 - Galtzagorriak on the phone, first version (`phone/`): the game's own sources as an Android app, the
   street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
 - A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.

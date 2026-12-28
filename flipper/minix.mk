@@ -1159,7 +1159,8 @@ $(MB)/cmd/settings/gm.o: $(GM_DIR)/gm.c $(GM_DIR)/gm.h
 # linked into rfid (code in flash; the decoders' state is malloc'd only
 # while a read runs).  Third-party C11 code: built quietly (-w).
 LFRFID_DIR := $(MROOT)/src/lib/lfrfid
-LFRFID_C := $(shell cd $(LFRFID_DIR) && find . -name '*.c' | sort)
+# LC_ALL=C: the link order must not follow the language of the computer
+LFRFID_C := $(shell cd $(LFRFID_DIR) && find . -name '*.c' | LC_ALL=C sort)
 LFRFID_OBJ := $(patsubst ./%.c,$(MB)/lfrfid/%.o,$(LFRFID_C))
 LFRFID_HDR := $(shell find $(LFRFID_DIR) -name '*.h')
 LFRFID_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1175,7 +1176,7 @@ OBJS_rfid = $(MB)/cmd/port/rfid.o $(LFRFID_OBJ)
 # encoders and decoders (byte for byte) and irfile.c, linked into infrared.
 # Third-party C11 code: built quietly (-w); the shim comes in by -include.
 LIBIR_DIR := $(MROOT)/src/lib/infrared
-LIBIR_C := $(shell cd $(LIBIR_DIR) && find . -name '*.c' | sort)
+LIBIR_C := $(shell cd $(LIBIR_DIR) && find . -name '*.c' | LC_ALL=C sort)
 LIBIR_OBJ := $(patsubst ./%.c,$(MB)/libir/%.o,$(LIBIR_C))
 LIBIR_HDR := $(shell find $(LIBIR_DIR) -name '*.h')
 LIBIR_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
@@ -1193,7 +1194,7 @@ $(MB)/cmd/gui/infrared.o: gui/infrared.c gui/gui.h gui/ui.h $(LIBIR_HDR)
 SUBGHZ_DIR := $(MROOT)/src/lib/subghz
 # subghz/reference/: the C files of the table protocols (sgtab), kept
 # for the host test sgdiff only
-SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' -not -path '*/reference/*' | sort)
+SUBGHZ_C := $(shell cd $(SUBGHZ_DIR) && find . -name '*.c' -not -path '*/reference/*' | LC_ALL=C sort)
 SUBGHZ_OBJ := $(patsubst ./%.c,$(MB)/subghz/%.o,$(SUBGHZ_C))
 SUBGHZ_HDR := $(shell find $(SUBGHZ_DIR) -name '*.h')
 SUBGHZ_CFLAGS = $(filter-out -std=gnu89,$(UCFLAGS)) -std=gnu11 \
