@@ -366,19 +366,20 @@ BASE_FLASH := sh launcher getty login cat pkg update mount rfid fsck
 # #494: then what cannot run from RAM or must not wait for the card (the
 # radio's subghz, 132 KB) and what runs by itself (alarm, remind, timed).
 # From /usr and /lib: /etc/rc binds those after /usr is mounted too.  The
-# whole set (360 KB with LTOPROGS and packed on 256 B boundaries by
-# mkbaseflash.py, 2026-12-07) must fit the installed
+# whole set (348 KB with LTOPROGS and packed on 256 B boundaries by
+# mkbaseflash.py, 2026-12-28) must fit the installed
 # region with BLE full: 384 KB of
 # programs (400 KB with ABI 6; ABI 7, 2026-12-28, gave 16 KB of it to the
 # system image), checked by
 # mkbaseflash.py.  Those that do not fit run from RAM.
 BASE_FLASH += subghz alarm remind timed
-# nfc (the user's decision 2026-12-02): 36 KB of text; from RAM it left
+# nfc (the user's decision 2026-12-02): 41 KB of text; from RAM it left
 # 34 KB free, from here 68 KB.
 BASE_FLASH += nfc
-# infrared (the user's decision 2026-12-02, with the room of ABI 5): 24 KB
-# of text that took RAM while it ran.
-BASE_FLASH += infrared
+# infrared ran from here from 2026-12-02 to 2026-12-28.  It runs from the
+# card again (the user's decision 2026-12-28): its 25 KB of text take RAM
+# while it runs, and the flash has 36 KB of room instead of 12.  nfc stays:
+# from RAM it would not fit next to rpcd.
 BASE_FLASH_KB := 384
 # fsck: /etc/rc runs it before /usr is mounted (spec N.3), text in place.
 # rfid: 46 KB of text with liblfrfid (spec R9.0.1); from here it runs in
