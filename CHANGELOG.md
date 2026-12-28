@@ -6,28 +6,25 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
-- Build: the link order of `rfid`, `infrared` and `subghz` no longer follows the language of the
-  computer, so every computer builds the same files as GitHub.
-- Galtzagorriak on the phone, first version (`phone/`): the game's own sources as an Android app, the
-  street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
-- A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.
-- Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
-  when both games have moved on, and keeps a lock file while the game runs.
-
-## 0.1.5 (2026-12-27): a city game, updates from a file, several Bluetooth programs at once
+## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up
 (spec J.1). It is for people who like to test: please report what breaks.
 
 **Install from scratch (DFU and a new card image).** 0.1.4 cannot install an `.update` file: trying
-it breaks its swap and Rescue table. The manual (`install.md`, *From 0.1.4 to 0.1.5*) has the steps
-and says how an encrypted `/home` is kept. From 0.1.5 on, a new release goes in with one signed file
-and an OK on the Flipper. The epoch goes from 4 to 52; the numbers between were test builds.
+it breaks its swap and Rescue table. The manual (`install.md`, *From 0.1.4 to 0.1.6*) has the steps
+and says how an encrypted `/home` is kept. From 0.1.6 on, a new release goes in with one signed file
+and an OK on the Flipper. The epoch goes from 4 to 53; the numbers between were test builds.
+
+**There is no release 0.1.5.** It was a test build with this number and was never published; what the
+lines below say of 0.1.5 is in this release.
 
 What is new since 0.1.4, in short (the full list follows):
 - **Galtzagorriak, the city game:** Loti, a gnome on an international exchange, looks for a golden
   apple in the real streets of Warsaw (map data (c) OpenStreetMap contributors), with metro, sewers,
   roofs, three bridges, many guests and a pinball table. A package: `loti`.
+- **The same game on an Android phone,** a first version in colour (`galtzagorriak-v0.1.6.apk`,
+  Android 13 or newer, arm64). It cannot send its saved game to the Flipper yet.
 - **More games:** Xake (chess), Espaziontzia (repair a spaceship), Muinoa (howitzers), Biltegia
   (crates), Meatzari (digging), Hegan (a cave flyer), and more pictures in Kaosa.
 - **Updates:** a file in `/home/flipper` asks on the screen, shows its progress, brings your app
@@ -46,9 +43,16 @@ What is new since 0.1.4, in short (the full list follows):
 - **Safety:** a random root password on a new card, bounded copies in `login` and `su`, private
   FIFOs for the phone link, bugs fixed in old MINIX code.
 
-**Not tested on a real device:** the way from a card of 0.1.4 to 0.1.5 (only in QEMU), SPI
-flash chips (`/dev/spi`, `/dev/spiprog`), and the rows still open in #109.
+**Not tested on a real device:** the way from a card of 0.1.4 to 0.1.6 (only in QEMU), SPI
+flash chips (`/dev/spi`, `/dev/spiprog`), the game on a phone, and the rows still open in #109.
 
+- Build: the link order of `rfid`, `infrared` and `subghz` no longer follows the language of the
+  computer, so every computer builds the same files as GitHub.
+- Galtzagorriak on the phone, first version (`phone/`): the game's own sources as an Android app, the
+  street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
+- A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.
+- Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
+  when both games have moved on, and keeps a lock file while the game runs.
 - (the user, 2026-12-27) **README: how to install a release.** It told to flash the bare system image and to log in without a password, and named the radios as plans. It has the steps with the files of a release now (card image, `minix-base.bin`, the password shown at the first start), the update file, the way back to the stock firmware, and what works today; the manual's list of what works is up to date, too.
 - (the user, 2026-12-28) **Berry is gone.** The package `berry` needs 80 KB of flash or about 100 KB of RAM, more than is free next to the other packages: on the user's Flipper it did not start any more. The interpreter, its examples, its test and its package are out of the repository; `pkg remove berry` takes an old one off the card. Scripts are `sh` on the Flipper, or run from a PC.
 - (release preparation 2026-12-27) **A clean build id, and the same system from every computer.** Six compiled test programs were in git by accident. The tests on GitHub built them again, and the system linked after that said `-dirty` in its version. They are out of git, the boot picture is made only by `make splash`, and CI fails when a build or a test changes a file of the tree. The order in which the C library is linked no longer depends on the language of the computer.

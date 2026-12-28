@@ -17,7 +17,8 @@
 
 #include <stdint.h>
 
-#define CS_GAME		0x0105		/* this game: keep with minix.mk */
+#define CS_GAME		0x0105		/* this game: the first two numbers of the
+				 * package in minix.mk */
 
 /* The files of a save.  The state comes last: it is what says that all of a
  * bundle has arrived. */
