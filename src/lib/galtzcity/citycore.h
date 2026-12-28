@@ -66,6 +66,12 @@
 #define CC_HAIRY	75		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
+/* Work places: walk in, work, earn coins */
+#define CC_WORKSHOP	76		/* craft shop, repair shop: work for coins */
+#define CC_SHOEMAKER	77		/* shoe repair: 2 coins */
+#define CC_BLACKSMITH	78		/* forge: 3 coins, costs magic */
+#define CC_BAKERY	79		/* bake bread: 1 coin + bread */
+#define CC_TAILOR_W	80		/* alter clothes: 2 coins */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
 enum { CC_N, CC_E, CC_S, CC_W, CC_V };	/* the ways out; V: another level */

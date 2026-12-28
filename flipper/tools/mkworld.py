@@ -140,6 +140,9 @@ POIMAP = {"bar": 1, "pub": 1, "nightclub": 1, "restaurant": 2, "fast_food": 2,
           "cafe": 3, "pharmacy": 5, "bank": 6, "school": 7, "university": 7,
           "kindergarten": 7, "theatre": 8, "cinema": 8, "arts_centre": 8,
           "place_of_worship": 9, "library": 10}
+# Work places: craft and repair shops where Loti can work for coins
+WORKMAP = {"shoemaker": 77, "tailor": 80, "blacksmith": 78, "baker": 79,
+           "repair": 76, "workshop": 76}
 MERGE, STEP = 28.0, 110.0           # metres
 # stations as they follow each other on the two lines (ASCII names)
 LINES = [["Politechnika", "Centrum", "Swietokrzyska", "Ratusz-Arsenal"],
@@ -378,6 +381,9 @@ def main(argv):
     for e in pois:
         t, at = e["tags"], e.get("center", e)
         k = 4 if "shop" in t else POIMAP.get(t.get("amenity"))
+        # Work places: check craft and shop values against WORKMAP
+        if not k and ("craft" in t or "shop" in t):
+            k = WORKMAP.get(t.get("craft", t.get("shop")))
         if k and "lat" in at:
             x, y = xy(at)
             p = nearest(city, x, y)

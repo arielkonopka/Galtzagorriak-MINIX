@@ -31,6 +31,7 @@ Unseen II              HIDE       2     u      4
 Unseen III             HIDE       3     u      4
 # from here on a skill has one giver (CC_GIFTS)
 Encore's silence       SILENCE    1     f      0
+Nostalgia              NOSTALGIA  1     t      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -102,6 +103,12 @@ The mole's spade       SPADE      1     ex     0
 Merry Romek            ROMEK      1     ex     0
 Trader                 TRADER     1     ex     0
 Caretaker              ANGEL      1     x      0
+Mr. Angel              MRANGEL    1     em     0
+Workshop               WORKSHOP   1     e      0
+Shoemaker              SHOEMAKER  1     e      0
+Blacksmith             BLACKSMITH 1     e      0
+Bakery                 BAKERY     1     e      0
+Tailor shop            TAILOR_W   1     e      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0

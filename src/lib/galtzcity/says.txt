@@ -351,6 +351,26 @@ ANGEL        "Caretaker Angel. Sign the|attendance list. No: let|OTHERS sign it.
 ANGEL_WAITS  "Three signatures! The dust|man, the clerk, the guide or|the chairman."
 ANGEL_STAMP  "Three! I am moved." You get|the caretaker's stamp. It|opens and shuts.
 ANGEL_AFTER  "I see everything. You walked|on the grass on Tuesday."
+MRANGEL_ASK  "Mr. Angel asks: What|happened?  < I miss my home|in Navarra.  > I overslept,|this is not the time."
+MRANGEL_NAVARRA "Here, here." You get|the Nostalgia skill.|Hostile beings avoid you.
+MRANGEL_OVERSLEPT "Then hurry." Mr. Angel|turns away.
+NOSTALGIA_AURA "You miss home.|Hostile beings look away."
+WORKSHOP_ASK "A craft shop. Work for|coins? < yes |> no"
+WORKSHOP_EARN "You worked hard.|You earned coins!"
+WORKSHOP_NO "The craftsman nods.|Come back later."
+SHOEMAKER_ASK "The shoemaker needs|help. Work for coins?| < yes |> no"
+SHOEMAKER_WORK "You repaired shoes.|Earned 2 gold coins."
+SHOEMAKER_NO "The shoemaker waits.|Come back later."
+BLACKSMITH_ASK "The blacksmith's forge|is hot. Work for coins?| < yes |> no (3 magic)"
+BLACKSMITH_WORK "You forged metal.|Earned 3 gold coins."
+BLACKSMITH_NO "The forge waits.|Come back later."
+BAKERY_ASK "The baker needs help.|Work for coins and bread?| < yes |> no"
+BAKERY_WORK "You baked bread.|Earned 1 coin and bread!"
+BAKERY_NO "The baker smiles.|Come back later."
+TAILOR_ASK "The tailor needs help.|Alter clothes for coins?| < yes |> no"
+TAILOR_WORK "You altered clothes.|Earned 2 gold coins."
+TAILOR_NO "The tailor waits.|Come back later."
+TOO_TIRED "Too little magic|to work now."
 HOLD_JAR     Furmanek's dust. Shake it on a|thing, and that becomes a|form.
 DUST_WHICH   Which thing shall become a|form? Choose it, then OK.|Back: none.
 DUST_DONE    Puff! It is now a form for the|allocation of itself.

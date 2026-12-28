@@ -267,7 +267,8 @@ void loti_status(void)
 {
 	char t[40];
 
-	sprintf(t, "Life %d/%d  Magic %d/%d", L.s.hp, L.s.hpmax, L.s.mp, L.s.mpmax);
+	sprintf(t, "Life %d/%d Magic %d/%d G %d",
+		L.s.hp, L.s.hpmax, L.s.mp, L.s.mpmax, L.s.coins);
 	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
 	gui_text(1, 57, t, 0);
 	if (L.s.venom || L.s.immortal) {
