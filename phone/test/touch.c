@@ -90,6 +90,12 @@ static void answers(void)
 	unsigned i;
 	int k;
 
+	ph_touch_answer("A?|< yes   > no");	/* tapping on, whatever comes up */
+	touch_at(FINGER_DOWN, 8, 57, now = 0);
+	for (i = 0; i < 9; i++) { touch_at(FINGER_DOWN, 8, 57, now += 400); CHECK(touch_due(now) < 0); }
+	touch_at(FINGER_DOWN, 8, 57, now += 500); CHECK(touch_due(now) >= 0);	/* a pause: he means it */
+	touch_drop();
+	now = 1L << 40;
 	for (i = 0; i < sizeof on / sizeof on[0]; i++) {
 		ph_touch_answer(on[i].text);
 		now += 1000;
@@ -103,11 +109,6 @@ static void answers(void)
 	CHECK(touch_due(now) < 0);
 	now = 1L << 41;
 	touch_at(FINGER_DOWN, 1, 1, now); CHECK(touch_key(now) == KEY_OK);
-	ph_touch_answer("A?|< yes   > no");	/* tapping on, whatever comes up */
-	touch_at(FINGER_DOWN, 8, 57, now = 0);
-	for (i = 0; i < 9; i++) { touch_at(FINGER_DOWN, 8, 57, now += 400); CHECK(touch_due(now) < 0); }
-	touch_at(FINGER_DOWN, 8, 57, now += 500); CHECK(touch_due(now) >= 0);	/* a pause: he means it */
-	now = 1L << 42;
 	ph_touch(TOUCH_TITLE);
 	touch_at(FINGER_DOWN, 100, 52, now += 1000); CHECK(touch_key(now += 100) == KEY_RIGHT);
 	CHECK(touch_key(now) == 0); CHECK(touch_key(now += 100) == KEY_OK);
