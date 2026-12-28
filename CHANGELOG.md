@@ -7,6 +7,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's request 2026-12-27) **Galtzagorriak 1.6: two more reactors for the last hipster,** so he can go home. One lies under his own feet and wants the golden apple or a point of Curiosity as a catalyst, or it pushes a skill out; the other is an engineering thesis of 1974 in a fuse cabinet at the electrical faculty, whose hum takes Joy over the roofs. The Main Building of the Politechnika can be entered; at a desk in its cellar a grey alien examines Loti on the power of CMOS chips. Older saved games go on.
+- Galtzagorriak on the phone, first version (`phone/`): the game's own sources as an Android app, the
+  street in the colours of an 8-bit Atari, cylinders for life and magic. No Bluetooth transfer yet.
+- A release (`v*` tag) also builds the two Android apps, Zarata and Galtzagorriak, and attaches the APKs.
 - Galtzagorriak: the title screen takes a saved game sent by the phone version (`.loti/inbox`), asks
   when both games have moved on, and keeps a lock file while the game runs.
 

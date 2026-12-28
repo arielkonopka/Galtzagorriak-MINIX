@@ -1,0 +1,167 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""mkcolour - the phone's colour pictures of Galtzagorriak.
+
+  mkcolour.py mktiles.py sprites.txt ctiles csprites
+
+ctiles: 256 bytes a tile, in the order of the V_ names of view.h.  csprites: 256
+bytes a sprite, 0xFF where the ground shows through.  A byte is hue << 4 | light,
+as on the 8-bit Atari; the app has the palette.  The shapes are the Flipper's
+(mktiles.py); greys are shaded between eight lights along the same Hilbert
+curve."""
+import math
+import sys
+
+GREY, GOLD, OCHRE, SKIN, RED, BLUE, GREEN, BROWN = 0, 1, 2, 3, 4, 8, 12, 15
+CLEAR = 0xFF
+
+
+def code(hue, light):
+    return hue << 4 | max(0, min(15, int(round(light))))
+
+
+def shaded(t, look):
+    """look(x, y) -> (hue, light 0..14)."""
+    img, err = [0] * 256, [0.0] * t["HIST"]
+    for x, y in t["CURVE"]:
+        hue, light = look(x, y)
+        want = light / 2 + sum(e * w for e, w in zip(err, t["WEIGHT"])) / 4
+        q = max(0, min(7, round(want)))
+        img[y * 16 + x] = code(hue, q * 2)
+        err = err[1:] + [light / 2 - q]
+    return bytes(img)
+
+
+def grass(t, x, y):
+    return (GREEN, 4.6 + 0.8 * math.sin(x * .8 + y * .5) if t["grass"](x, y) else 2)
+
+
+def pave(t, x, y):
+    joint = y % 8 == 0 or (x + (y // 8) * 4) % 8 == 0
+    return (GREY, (10.4 if t["pave"](x, y) else 7) - (1.6 if joint else 0))
+
+
+# What stands on the street in one colour: tile name -> hue.
+HUES = {"bush": GREEN, "gravel": OCHRE, "gravel2": OCHRE, "path": OCHRE, "floor": OCHRE,
+        "rails": BROWN, "pipe": GREY, "brick": RED, "niche": RED, "pond": BLUE,
+        "front": GOLD, "castle": RED, "palace": GOLD, "metro": BLUE, "stairs": GREY,
+        "manhole": GREY, "ladder": BROWN, "chimney": RED, "skylight": BLUE,
+        "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE, "tram": RED,
+        "tram2": RED, "dandelion": GOLD, "bison": BROWN, "horse": BROWN,
+        "klobuk": BROWN, "bat": BROWN, "barbara": BROWN, "ghost": BLUE}
+
+
+def tile(t, f):
+    name = f.__name__
+
+    def look(x, y):
+        v = f(x, y)
+        clip = max(0, min(1, v))
+        if name in ("pave", "pave2"):
+            return pave(t, x, y)
+        if name == "road":
+            return (GREY, 13 if v and y == 8 else 3 if y in (0, 15) else 6)
+        if name == "zebra":
+            return (GREY, 14 if v and 1 < y < 14 else 2 if y in (0, 15) else 5)
+        if name in ("grass", "grass2"):
+            return grass(t, x, y)
+        if name == "tree":
+            if 7 <= x <= 8 and y >= 11:
+                return (BROWN, 5)
+            if ((x - 7.5) ** 2 + (y - 6) ** 2) / 6.4 ** 2 > 1:
+                return grass(t, x, y)
+            return (GREEN, 2 + 9 * clip)
+        if name in ("house", "door", "shop"):
+            if y < 6:
+                if name == "shop":
+                    if x // 3 % 2 == 0 and 0 < y < 5:
+                        return (RED, 9)
+                    return (GREY, 14 if 0 < y < 5 else 2)
+                return (RED, 3 + 6 * clip)
+            if name == "house":
+                for w in (3, 9):
+                    if w <= x <= w + 3 and 8 <= y <= 12:
+                        if x in (w, w + 3) or y in (8, 12):
+                            return (GREY, 3)
+                        return (GOLD, 13) if w == 9 else (BLUE, 9 + (12 - y) * .7)
+            if name == "door" and 5 <= x <= 10 and y >= 7:
+                if x in (5, 10) or y in (7, 15):
+                    return (GREY, 2)
+                return (GOLD, 14) if (x, y) == (8, 11) else (BROWN, 6)
+            if name == "shop" and 2 <= x <= 8 and 8 <= y <= 12:
+                return (BLUE, 5 + 1.3 * (x - 2))
+            return (OCHRE, 2 if v < .5 else 8.5 if x > 12 else 10)
+        if name == "tower":
+            if x in (0, 15) or y == 15:
+                return (BLUE, 2)
+            if x % 4 in (1, 2) and y % 4 in (1, 2):
+                return (GOLD, 13) if not v else (BLUE, 11 - y * .3)
+            return (BLUE, 6 - y * .2)
+        if name == "water":
+            return (BLUE, 12 if x % 13 < 5 and y % 4 == 2 else 4 + 2 * math.sin((x + y) * .5))
+        if name in ("bench", "lamp", "bin_"):
+            if v >= 1:
+                return pave(t, x, y)
+            if name == "lamp" and 5 < x < 10 and 0 < y < 4:
+                return (GOLD, 15)
+            return (BROWN, 4 + 6 * v) if name == "bench" else (GREY, 3 + 5 * v)
+        if name in HUES:
+            return (HUES[name], 3 + 10 * clip)
+        return (OCHRE, 2 + 11 * clip)
+
+    return shaded(t, look)
+
+
+def sprite(name, rows, mask):
+    img = bytearray([CLEAR] * 256)
+    for y in range(16):
+        for x in range(16):
+            if not mask[y][x]:
+                continue
+            ch = rows[y][x]
+            if ch == " ":
+                c = code(GREY, 0)
+            elif name.startswith("Loti"):       # a red-clad imp
+                if ch == ".":
+                    c = code(SKIN, 12) if y < 10 else code(GREY, 14)
+                elif 5 <= y <= 8:
+                    c = code(BROWN, 6)          # the beard
+                else:
+                    c = code(RED, 8 if x < 8 else 6)
+            elif ch == ".":
+                c = code(GOLD, 13)
+            else:
+                c = code(OCHRE, 7 if (x + y // 2) % 4 else 4)
+            img[y * 16 + x] = c
+    return bytes(img)
+
+
+def main():
+    if len(sys.argv) != 5:
+        sys.exit(__doc__)
+    with open(sys.argv[1]) as f:
+        source = f.read().rsplit("\nmain()", 1)[0]
+    t = {"__name__": "mktiles"}
+    exec(compile(source, sys.argv[1], "exec"), t)
+    names, raw = [], []
+    with open(sys.argv[2]) as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if line.startswith("="):
+                names.append(line[1:].strip())
+                raw.append([])
+            elif raw:
+                raw[-1].append(line)
+    shapes = t["sprites"](sys.argv[2])
+    with open(sys.argv[3], "wb") as f:
+        f.write(b"".join(tile(t, fn) for fn in t["TILES"]))
+    pictures = []
+    for name, rows, (_, mask) in zip(names, raw, shapes):
+        rows = [(r + " " * 16)[:16] for r in (rows + [""] * 16)[:16]]
+        pictures.append(sprite(name, rows, mask))
+    with open(sys.argv[4], "wb") as f:
+        f.write(b"".join(pictures))
+    print("mkcolour: %d tiles, %d sprites" % (len(t["TILES"]), len(pictures)))
+
+
+main()

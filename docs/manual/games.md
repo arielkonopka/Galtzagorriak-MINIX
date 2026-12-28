@@ -605,6 +605,10 @@ it asks which one is Loti's: **Left** the phone's, **Right** the one here, **Bac
 that gives way is kept as `*.old` (or the one from the phone as `inbox.old`). While the game runs it keeps
 the file `.loti/lock`, so that the phone waits; a lock left by a crash goes when the game is next quit.
 
+The phone version (`phone/`, Android 13 or newer, arm64) is the same game with the street in colour.
+Touch the six buttons as on the Flipper; the two cylinders beside the screen show life and magic. It
+keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
+
 The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
 [ODbL](https://www.openstreetmap.org/copyright); the sewers and roofs are invented.
 
