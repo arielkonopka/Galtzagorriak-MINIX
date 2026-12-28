@@ -17,7 +17,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
-	ADMIRAL, RINGER, BALWAN };
+	ADMIRAL, RINGER, BALWAN,
+	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK };
 #endif
 
 #ifndef PIECE_FN
@@ -802,6 +803,78 @@ int PIECE_FN(PieceEnv *e)
 	case BALWAN:			/* asks nothing, gives nothing, and is less each time */
 		if (e->event == PE_THING) e->say = (uint16_t) (SAY_BALWAN_1 + CC_MELTED(s));
 		else if (!s->snow) { s->snow = CC_THAW(s); e->say = SAY_BALWAN; }
+		return 0;
+	case SINDBAD:			/* a thorn for the card */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SINDBAD; }
+		} else if (s->tour & CCU_CARD) e->say = SAY_SINDBAD_AFTER;
+		else if (!(s->tour & CCU_THORN)) e->say = SAY_SINDBAD_ASKS;
+		else { s->tour ^= CCU_THORN | CCU_CARD; e->say = SAY_SINDBAD_CARD; }
+		return 0;
+	case SHIP:			/* nobody sees the inside; all life and magic */
+		n = own[0] | own[1] << 8;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_SHIP; }
+		} else if (!(s->tour & CCU_CARD)) e->say = SAY_SHIP_CLOSED;
+		else if (own[2] && (uint16_t) (s->steps - n) < CC_STAY) e->say = SAY_SHIP_REST;
+		else {
+			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[2] = 1;
+			s->hp = s->hpmax;
+			s->mp = s->mpmax;
+			e->say = SAY_SHIP_FABULOUS;	/* lotiui: after a while in the dark */
+		}
+		return 0;
+	case ERNEST:			/* a spike for a thorn */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_ERNEST; }
+		} else if (s->tour & (CCU_THORN | CCU_CARD)) e->say = SAY_ERNEST_AFTER;
+		else if (!(s->tour & CCU_SPIKE)) e->say = (own[2] ^= 1) ? SAY_ERNEST_ASKS : SAY_ERNEST_LIGHT;
+		else { s->tour ^= CCU_SPIKE | CCU_THORN; e->say = SAY_ERNEST_THORN; }
+		return 0;
+	case TRAINBOT:			/* a spike when the rails are safe */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TRAINBOT; }
+		} else if (s->tour & (CCU_SPIKE | CCU_THORN | CCU_CARD)) e->say = SAY_TRAINBOT_AFTER;
+		else if (!(s->tour & (CCU_FED | CCU_BOLD))) e->say = SAY_TRAINBOT_ASKS;
+		else { s->tour |= CCU_SPIKE; e->say = SAY_TRAINBOT_GIVES; }
+		return 0;
+	case MOOSE:			/* what no tortoise should eat */
+		if (e->event == PE_ENTER) {
+			if (s->tour & (CCU_MOOSE | CCU_BOLD)) return 0;
+			s->tour |= CCU_MOOSE;
+			e->say = SAY_MOOSE;
+		} else if (s->tour & CCU_FED) e->say = SAY_MOOSE_AFTER;
+		else if (!s->lettuce) e->say = SAY_MOOSE_ASKS;
+		else {
+			s->lettuce = 0;
+			s->tour |= CCU_FED;
+			if (s->pebbles < 65000) s->pebbles = (uint16_t) (s->pebbles + 5);
+			e->say = SAY_MOOSE_EATS;
+		}
+		return 0;
+	case JOHNNY:			/* the other way with the moose */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'J') { own[3] = 'J'; e->say = SAY_JOHNNY; }
+		} else if ((s->tour & (CCU_MOOSE | CCU_FED | CCU_BOLD)) != CCU_MOOSE)
+			e->say = s->tour & CCU_BOLD ? SAY_JOHNNY_AFTER : SAY_JOHNNY;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_JOHNNY_ASKS; }
+		else if (e->arg == 1) { s->tour |= CCU_BOLD; e->say = SAY_JOHNNY_GOES; }
+		return 0;
+	case IREK:			/* a day off, whatever the calendar says */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'I') { own[0] = 0; own[3] = 'I'; e->say = SAY_IREK; }
+			return 0;
+		}
+		own[0] = (uint8_t) (own[0] % 3 + 1);
+		e->say = own[0] == 3 && s->tram ? SAY_IREK_BROKEN : (uint16_t) (SAY_IREK + own[0]);
+		return 0;
+	case ANDREW:			/* the longer one listens, the more Rome there is */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'A') { own[0] = 0; own[3] = 'A'; e->say = SAY_ANDREW; }
+			return 0;
+		}
+		own[0] = (uint8_t) (own[0] % 3 + 1);
+		e->say = (uint16_t) (SAY_ANDREW + own[0]);
 		return 0;
 	case ALIEN:			/* the door of the Main Building, and who sits
 					 * in its cellar: a poor answer stops him */

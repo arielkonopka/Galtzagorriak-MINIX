@@ -445,7 +445,10 @@ EASTERN = [(76, STREET, "Plac generala Jozefa Hallera", 52.2607, 21.0301),
            (83, STREET, "Zabkowska", 52.2535, 21.0420),
            (84, STREET, "Florianska", 52.2520, 21.0330),
            (85, STREET, "Miedzynarodowa", 52.2330, 21.0620),
-           (86, PARK, None, 52.2420, 21.0540)]
+           (86, PARK, None, 52.2420, 21.0540),
+           (91, STREET, "Kijowska", 52.2515, 21.0480),
+           (92, PARK, "Aleja Zieleniecka", 52.2460, 21.0470),
+           (93, STREET, "Stalowa", 52.2600, 21.0420)]
 EASTLINE = ["Centrum Nauki Kopernik", "Stadion Narodowy", "Dworzec Wilenski", "Szwedzka"]
 SHORT = [("Aleja ", "Al. "), ("Ksiedza ", "Ks. "), ("Ksiecia ", "Ks. "), ("Swietego ", "Sw. "),
          ("Wybrzeze ", "Wyb. "), ("Generala ", "Gen. "), ("Stefana ", ""), ("Jerzego ", ""),
@@ -513,6 +516,15 @@ def praga(data, elements, xy):
     nearest(old, x, y, lambda p: p.name == "Plac Mirowski" and not p.poi).poi = 81
     # and the last snowman in the Lane of the Lazy, where nobody hurries
     next(p for p in old if p.kind == PARK and p.name == "Leniuszkow" and not p.poi).poi = 87
+    # Sindbad on the boulevards with his ship north of him, the Cactus where a palm might
+    # stand, and a manager among the offices
+    quay = [p for p in old if getattr(p, "look", 0) == 2]
+    sindbad = next(p for p in quay if p.out[N] in quay and p.out[N].out[N] in quay and p.out[S] in quay)
+    sindbad.poi, sindbad.out[N].poi = 88, 89
+    # Rakowiec begins where the map ends: as far down Grojecka as one can go
+    max((p for p in old if p.kind == STREET and p.name == "Grojecka" and not p.poi), key=lambda p: p.y).poi = 95
+    for k, name in (90, "Rondo Generala Charles'a de Gaulle'a"), (94, "Rondo ONZ"):
+        next(p for p in old if p.kind == STREET and p.name == name and not p.poi).poi = k
     for p in new:
         p.name = short(p.name)
     place = old + new

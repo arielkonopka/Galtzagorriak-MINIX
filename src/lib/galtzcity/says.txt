@@ -528,3 +528,41 @@ BALWAN_1     "Final Balwan. I want nothing.|I give nothing. I am here."
 BALWAN_2     "A little less of me. It is no|trouble. Water remembers."
 BALWAN_3     "I can hear the grass now. It|was under me all the time."
 BALWAN_4     A puddle, a carrot and two|buttons. It is quiet here, and|a little warmer.
+# Tourists: the moose, the Train Bot, Ernest, Sindbad and his ship.
+SINDBAD      "Sindbad, sailor. This week a|tourist. My ship rests by the|river, and so do I."
+SINDBAD_ASKS "Seven voyages and not one|souvenir. Something sharp,|from an artist, maybe?"
+SINDBAD_CARD "A thorn of the Cactus!" He|gives you his card. "Show it|to the ship. Just north."
+SINDBAD_AFTER "An eighth voyage? I have a|museum ticket for today."
+SHIP         A fabulous ship, moored. The|gangway asks for a card.
+SHIP_CLOSED  No card, no ship. The gangway|is polite about it.
+SHIP_REST    The ship is resting. Fabulous|is hard work.
+SHIP_FABULOUS "It was fabulous."
+ERNEST       In the middle of the crossing|a huge steel Cactus grows. A|man welds another arm on.
+ERNEST_ASKS  "One piece is missing. Steel|to steel. A spike that has|carried trains."
+ERNEST_LIGHT "Light comes through glass.|Perhaps it froze there. Then|what is it now?"
+ERNEST_THORN He welds the spike in. A thorn|falls off. "Take it. It is|still partly light."
+ERNEST_AFTER "It is finished. So it must|grow now."
+TRAINBOT     A subway train stands up and|is a robot. "MIND THE DOORS.|MIND THE MOOSE."
+TRAINBOT_ASKS "THE MOOSE CHEWS THE RAILS.|IT HIDES IN THE PARK. PLEASE|STAND CLEAR OF IT."
+TRAINBOT_GIVES "RAILS: SAFE. DELAY: ZERO."|It hands you an old rail|spike. "SOUVENIR."
+TRAINBOT_AFTER "NEXT STOP: NEXT STOP."
+MOOSE        The bushes have antlers. A|mad moose looks out, with a|bolt between its teeth.
+MOOSE_ASKS   It chews on a bolt. Something|green might taste better than|the railway.
+MOOSE_EATS   The lettuce is gone. So is the|madness. It spits out five|pretty pebbles.
+MOOSE_AFTER  The moose chews leaves and|thinks about nothing.
+JOHNNY       "Johnny the Brave. Not afraid|of anything. Storms, ships,|planes: just weather."
+JOHNNY_ASKS  "Something to be afraid of?"|< tell him about the moose|> no
+JOHNNY_GOES  He is not afraid of the moose.|The moose is afraid of him. It|moves to Bialowieza.
+JOHNNY_AFTER "Is that all? I am a little|afraid of having nothing to|fear."
+ANDREW       "Andrew, manager. I manage|people. Which people? Good|question."
+ANDREW_1     "Which tools do you use to|measure the KPI of your|people?"
+ANDREW_2     "The Romans never made a|transistor. Nobody measured|it."
+ANDREW_3     "And yet their roads turn up|here and there, for no reason.|Think about it."
+SPIKE_HOLD   It has carried trains. It is|proud of that.
+THORN_HOLD   A steel thorn. Light goes in,|and thinks about it.
+CARD_HOLD    "Sindbad, sailor." The other|side says: tourist.
+IREK         "Irek, from Rakowiec. I drive|a tram. Not today: today is|Boomtime."
+IREK_1       "Boomtime, and in Chaos at|that. Nobody can work on such|a day."
+IREK_2       "Your calendar says something|else? Then it is at work|today. I am not."
+IREK_3       "The tram? It has a day off|too. It only does not know|it yet."
+IREK_BROKEN  "Your tram broke down? It did|not. It noticed what day it|is."

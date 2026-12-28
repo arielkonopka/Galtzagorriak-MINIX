@@ -74,10 +74,19 @@
 #define CC_ADMIRAL	82		/* of a fleet that is late */
 #define CC_RINGER	83		/* Wes, the lamplighter, the Map Maker, the Tea Master */
 #define CC_BALWAN	87		/* the last snowman; wants nothing, melts */
-#define CC_UNIQUE	87		/* the last of them */
-#define CC_BISON_OUT	88		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	89		/* nor this: Zbyszek with the comb */
-#define CC_MELT		90		/* nor these: the snowman, less of him each time */
+/* Tourists: each of the first five wants what the next one has. */
+#define CC_SINDBAD	88
+#define CC_SHIP		89		/* his; fabulous inside */
+#define CC_ERNEST	90		/* and his Cactus, in the middle of a crossing */
+#define CC_TRAINBOT	91		/* guards the rails */
+#define CC_MOOSE	92		/* chews them */
+#define CC_JOHNNY	93		/* is not afraid of it */
+#define CC_ANDREW	94		/* measures people */
+#define CC_IREK		95		/* drives a tram, but not today */
+#define CC_UNIQUE	95		/* the last of them */
+#define CC_BISON_OUT	96		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	97		/* nor this: Zbyszek with the comb */
+#define CC_MELT		98		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -184,6 +193,12 @@ enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
 #define CC_THAW(s)	((uint16_t) ((s)->steps / 23 + 1))
 #define CC_MELTED(s)	(!(s)->snow ? 0 : (uint16_t) (CC_THAW(s) - (s)->snow) / 5 > CC_MELTS ? \
 			 CC_MELTS : (uint16_t) (CC_THAW(s) - (s)->snow) / 5)
+#define CCU_MOOSE	0x01		/* in tour: Loti has seen it */
+#define CCU_FED		0x02		/* it has the lettuce, and is calm */
+#define CCU_BOLD	0x04		/* or Johnny has been there, and it is gone */
+#define CCU_SPIKE	0x08		/* carries the rail spike */
+#define CCU_THORN	0x10		/* the thorn of the Cactus */
+#define CCU_CARD	0x20		/* Sindbad's card */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
 #define CCR_OUT		0x40		/* in ring: he has given it */
 #define CCR_CLOSED	0x80		/* whoever began has what he waited for */
@@ -269,7 +284,8 @@ typedef struct {
 					 * or CCR_ORDER */
 	uint8_t ring;			/* CCR_: who began it, and is it closed */
 	uint16_t snow;			/* when Loti met the snowman: steps / 23 + 1 */
-	uint8_t more[7];		/* 0: for what comes next.  New fields must take 0
+	uint8_t tour;			/* the tourists: CCU_ */
+	uint8_t more[6];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */

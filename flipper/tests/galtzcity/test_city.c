@@ -270,7 +270,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
-		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4 };
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
+		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -391,7 +392,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		44 + 45 + 46 + 47 + 48 +
 		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
 		65 + 66 + 67 + 68 + 69 + 70 +
-		71 + 72 + 73 + 74 + 75 + 76);
+		71 + 72 + 73 + 74 + 75 + 76 +
+		77 + 78 + 79 + 80 + 81 + 82 + 83 + 84);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -888,6 +890,71 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
 		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* the tourists, once with the lettuce and once with Johnny */
+		CcState was = s;
+		CcPlace q;
+
+		memset(&q, 0, sizeof q); q.poi = CC_MOOSE;
+		for (k = 0; k < 2; k++) {
+			CHECK(!ftruncate(f.own, 0));
+			s = was; s.tour = 0; s.lettuce = 0; s.pebbles = 7; e.arg = 0;
+			here(&f, &e, AT(SINDBAD), PE_ENTER, 0); CHECK(e.say == SAY_SINDBAD);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_ASKS);
+			here(&f, &e, AT(SHIP), PE_ENTER, 0); CHECK(e.say == SAY_SHIP);
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_CLOSED);
+			here(&f, &e, AT(ERNEST), PE_ENTER, 0); CHECK(e.say == SAY_ERNEST);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_ASKS);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_LIGHT);
+			here(&f, &e, AT(TRAINBOT), PE_ENTER, 0); CHECK(e.say == SAY_TRAINBOT);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_ASKS);
+			here(&f, &e, AT(JOHNNY), PE_ENTER, 0); CHECK(e.say == SAY_JOHNNY);
+			here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY && !e.what && !s.tour);
+			here(&f, &e, AT(MOOSE), PE_ENTER, 0); CHECK(e.say == SAY_MOOSE && s.tour == CCU_MOOSE);
+			here(&f, &e, AT(MOOSE), PE_ENTER, 0); CHECK(!e.say);
+			here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_ASKS);
+			CHECK(cc_poi(&s, &q) == CC_MOOSE);
+			if (k) {
+				here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_JOHNNY_ASKS);
+				e.arg = 2; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(!e.say && s.tour == CCU_MOOSE);
+				e.arg = 1; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY_GOES);
+				e.arg = 0; here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY_AFTER);
+				CHECK(cc_poi(&s, &q) == 0 && s.pebbles == 7);
+			} else {
+				s.lettuce = 1;
+				here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_EATS && !s.lettuce && s.pebbles == 12);
+				here(&f, &e, AT(MOOSE), PE_THING, 0); CHECK(e.say == SAY_MOOSE_AFTER && s.pebbles == 12);
+				here(&f, &e, AT(JOHNNY), PE_THING, 0); CHECK(e.say == SAY_JOHNNY && !e.what);
+				CHECK(cc_poi(&s, &q) == CC_MOOSE);
+			}
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_GIVES && s.tour & CCU_SPIKE);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_ASKS);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_THORN && !(s.tour & CCU_SPIKE));
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_AFTER);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER);
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_CARD && !(s.tour & CCU_THORN));
+			here(&f, &e, AT(SINDBAD), PE_THING, 0); CHECK(e.say == SAY_SINDBAD_AFTER);
+			here(&f, &e, AT(ERNEST), PE_THING, 0); CHECK(e.say == SAY_ERNEST_AFTER);
+			here(&f, &e, AT(TRAINBOT), PE_THING, 0); CHECK(e.say == SAY_TRAINBOT_AFTER && s.tour & CCU_CARD);
+			s.hp = 1; s.mp = 0;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_FABULOUS && s.hp == s.hpmax && s.mp == s.mpmax);
+			s.hp = 1; s.steps += CC_STAY - 1;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_REST && s.hp == 1);
+			s.steps++;
+			here(&f, &e, AT(SHIP), PE_THING, 0); CHECK(e.say == SAY_SHIP_FABULOUS && s.hp == s.hpmax);
+			here(&f, &e, AT(ANDREW), PE_ENTER, 0); CHECK(e.say == SAY_ANDREW);
+			for (i = 0; i < 7; i++) {
+				here(&f, &e, AT(ANDREW), PE_THING, 0); CHECK(e.say == SAY_ANDREW_1 + i % 3);
+			}
+			here(&f, &e, AT(IREK), PE_ENTER, 0); CHECK(e.say == SAY_IREK);
+			for (i = 0; i < 6; i++) {
+				s.tram = i == 5;
+				here(&f, &e, AT(IREK), PE_THING, 0);
+				CHECK(e.say == (i == 5 ? SAY_IREK_BROKEN : SAY_IREK_1 + i % 3));
+			}
+		}
+		s = was; e.arg = 0;
 	}
 	{	/* the snowman: a quarter of him goes in 115 steps, and he does not come back */
 		CcState was = s;

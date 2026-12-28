@@ -472,6 +472,12 @@ static void poke(int dir)
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
+	if (e.say == SAY_SHIP_FABULOUS) {	/* what is inside nobody sees */
+		gui_clear();
+		gui_fill(0, 0, GUI_W - 1, GUI_H - 1, 1);
+		gui_flush();
+		sleep(2);
+	}
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
 	more(&e);
