@@ -40,6 +40,9 @@ final class GameView extends View {
         }
     }
 
+    /** Sideways: the room for the buttons at each side, in arrow buttons. */
+    private static final float SIDE = 3.5f;
+
     private final Button[] buttons = {
         new Button(UP, "▲"), new Button(DOWN, "▼"), new Button(LEFT, "◀"),
         new Button(RIGHT, "▶"), new Button(OK, "OK"), new Button(BACK, "Back"),
@@ -104,7 +107,7 @@ final class GameView extends View {
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
-        float unit = Math.min(w / 8f, h / 8f);
+        float unit = unit();
         float padX = unit * 1.9f;
         float padY = h - unit * 1.9f;
         place(buttons[0], padX, padY - unit, unit);
@@ -115,19 +118,31 @@ final class GameView extends View {
         place(buttons[5], w - unit * 0.9f, padY + unit * 1.2f, unit);
     }
 
+    /** The width of an arrow button. */
+    private float unit() {
+        return Math.min(getWidth(), getHeight()) / 8f;
+    }
+
     private static void place(Button b, float x, float y, float size) {
         b.at.set(x - size / 2, y - size / 2, x + size / 2, y + size / 2);
     }
 
-    /** The picture's place: over the buttons, between the two cylinders. */
+    /** The picture's place.  Sideways: as large as fits between the buttons.
+     * Upright: over the buttons, between the two cylinders. */
     private Rect frame() {
         int w = getWidth();
         int h = getHeight();
+        if (w > h) {
+            int side = Math.round(unit() * SIDE);
+            int size = Math.max(1, Math.min((w - 2 * side) / Engine.W, h * 95 / 100 / Engine.H));
+            int x = (w - Engine.W * size) / 2;
+            int y = (h - Engine.H * size) / 2;
+            return new Rect(x, y, x + Engine.W * size, y + Engine.H * size);
+        }
         int room = Math.min(w * 8 / 10, w - 2 * Math.round(Math.min(w / 8f, h / 8f)));
-        int tall = h > w ? h / 2 : h * 6 / 10;
-        int k = Math.max(1, Math.min(room / Engine.W, tall / Engine.H));
+        int k = Math.max(1, Math.min(room / Engine.W, h / 2 / Engine.H));
         int left = (w - Engine.W * k) / 2;
-        int top = h > w ? h / 8 : h / 40;
+        int top = h / 8;
         return new Rect(left, top, left + Engine.W * k, top + Engine.H * k);
     }
 
@@ -136,9 +151,17 @@ final class GameView extends View {
         canvas.drawColor(palette[0x01]);
         Rect at = frame();
         canvas.drawBitmap(screen, null, at, sharp);
-        float wide = Math.min(at.left, getWidth() / 8f) * 0.7f;
-        cylinder(canvas, at.left / 2f, at, wide, RED, hp, hpMost);
-        cylinder(canvas, getWidth() - at.left / 2f, at, wide, BLUE, mp, mpMost);
+        if (getWidth() > getHeight()) {     // the cylinders stand over the buttons
+            float unit = unit();
+            Rect glass = new Rect(0, Math.round(unit * 0.4f), 0,
+                    Math.round(getHeight() - unit * 4.3f));
+            cylinder(canvas, unit * 1.9f, glass, unit * 0.9f, RED, hp, hpMost);
+            cylinder(canvas, getWidth() - unit * 1.9f, glass, unit * 0.9f, BLUE, mp, mpMost);
+        } else {
+            float wide = Math.min(at.left, getWidth() / 8f) * 0.7f;
+            cylinder(canvas, at.left / 2f, at, wide, RED, hp, hpMost);
+            cylinder(canvas, getWidth() - at.left / 2f, at, wide, BLUE, mp, mpMost);
+        }
         for (Button b : buttons) {
             paint.setColor(palette[(held & b.code) != 0 ? 0x08 : 0x04]);
             canvas.drawRoundRect(b.at, b.at.width() / 4, b.at.width() / 4, paint);
