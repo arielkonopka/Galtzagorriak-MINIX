@@ -327,6 +327,40 @@ static int dispatch(struct rpc *r)
 	return list_flush(r, 0);
   case PB_Main_storage_read_request_tag:
 	return do_read(r, q->content.storage_read_request.path);
+  case PB_Main_spi_configure_tag:
+	if (!r->ops->spi_conf)
+		return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
+	return send_status(r, r->ops->spi_conf(r->ops->ctx,
+		q->content.spi_configure.hz,
+		q->content.spi_configure.mode));
+  case PB_Main_spi_keep_opcode_tag:
+	if (!r->ops->spi_keep)
+		return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
+	return send_status(r, r->ops->spi_keep(r->ops->ctx,
+		q->content.spi_keep_opcode.opcode.bytes,
+		q->content.spi_keep_opcode.opcode.size));
+  case PB_Main_spi_read_tag: {
+	long n;
+
+	if (!r->ops->spi_read)
+		return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
+	if (q->content.spi_read.count > RPC_READ_CHUNK)
+		return send_status(r, PB_CommandStatus_ERROR_INVALID_PARAMETERS);
+	n = r->ops->spi_read(r->ops->ctx, s->u.rd.bytes, RPC_READ_CHUNK);
+	if (n < 0) return send_status(r, (int) -n);
+	memset(&s->ans, 0, sizeof(s->ans));
+	s->ans.which_content = PB_Main_spi_read_response_tag;
+	s->ans.content.spi_read_response.data.size = (pb_size_t) n;
+	memcpy(s->ans.content.spi_read_response.data.bytes,
+	       s->u.rd.bytes, (size_t) n);
+	return send_ans(r, PB_CommandStatus_OK, 0);
+  }
+  case PB_Main_spi_write_tag:
+	if (!r->ops->spi_write)
+		return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
+	return send_status(r, r->ops->spi_write(r->ops->ctx,
+		q->content.spi_write.data.bytes,
+		q->content.spi_write.data.size));
   default:		/* R15.7: never a disconnect */
 	return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
   }

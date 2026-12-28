@@ -9,6 +9,7 @@
 #include "application.pb.h"
 #include "gui.pb.h"
 #include "gpio.pb.h"
+#include "spi.pb.h"
 #include "property.pb.h"
 #include "desktop.pb.h"
 
@@ -47,7 +48,11 @@ typedef enum _PB_CommandStatus {
     PB_CommandStatus_ERROR_VIRTUAL_DISPLAY_NOT_STARTED = 20, /* *< Virtual Display session can't be stopped when it's not started */
     /* *< GPIO Errors */
     PB_CommandStatus_ERROR_GPIO_MODE_INCORRECT = 58,
-    PB_CommandStatus_ERROR_GPIO_UNKNOWN_PIN_MODE = 59
+    PB_CommandStatus_ERROR_GPIO_UNKNOWN_PIN_MODE = 59,
+    /* *< SPI Errors */
+    PB_CommandStatus_ERROR_SPI_BUSY = 60, /* *< Another process holds the SPI pins */
+    PB_CommandStatus_ERROR_SPI_OPCODE = 61, /* *< Opcode not on the kernel's safe list */
+    PB_CommandStatus_ERROR_SPI_LENGTH = 62 /* *< Wrong length for the opcode */
 } PB_CommandStatus;
 
 /* Struct definitions */
@@ -141,6 +146,11 @@ typedef struct _PB_Main {
         PB_Gpio_GetOtgModeResponse gpio_get_otg_mode_response;
         PB_Gpio_SetOtgMode gpio_set_otg_mode;
         PB_App_AppButtonPressReleaseRequest app_button_press_release_request;
+        PB_Spi_Configure spi_configure;
+        PB_Spi_KeepOpcode spi_keep_opcode;
+        PB_Spi_Read spi_read;
+        PB_Spi_ReadResponse spi_read_response;
+        PB_Spi_Write spi_write;
     } content;
 } PB_Main;
 
@@ -163,8 +173,8 @@ extern "C" {
 
 /* Helper constants for enums */
 #define _PB_CommandStatus_MIN PB_CommandStatus_OK
-#define _PB_CommandStatus_MAX PB_CommandStatus_ERROR_GPIO_UNKNOWN_PIN_MODE
-#define _PB_CommandStatus_ARRAYSIZE ((PB_CommandStatus)(PB_CommandStatus_ERROR_GPIO_UNKNOWN_PIN_MODE+1))
+#define _PB_CommandStatus_MAX PB_CommandStatus_ERROR_SPI_LENGTH
+#define _PB_CommandStatus_ARRAYSIZE ((PB_CommandStatus)(PB_CommandStatus_ERROR_SPI_LENGTH+1))
 
 
 
@@ -261,6 +271,11 @@ extern "C" {
 #define PB_Main_gpio_get_otg_mode_response_tag   73
 #define PB_Main_gpio_set_otg_mode_tag            74
 #define PB_Main_app_button_press_release_request_tag 75
+#define PB_Main_spi_configure_tag                76
+#define PB_Main_spi_keep_opcode_tag              77
+#define PB_Main_spi_read_tag                     78
+#define PB_Main_spi_read_response_tag            79
+#define PB_Main_spi_write_tag                    80
 #define PB_Region_country_code_tag               1
 #define PB_Region_bands_tag                      2
 #define PB_Region_Band_start_tag                 1
@@ -354,7 +369,12 @@ X(a, STATIC,   ONEOF,    MSG_W_CB, (content,storage_tar_extract_request,content.
 X(a, STATIC,   ONEOF,    MSG_W_CB, (content,gpio_get_otg_mode,content.gpio_get_otg_mode),  72) \
 X(a, STATIC,   ONEOF,    MSG_W_CB, (content,gpio_get_otg_mode_response,content.gpio_get_otg_mode_response),  73) \
 X(a, STATIC,   ONEOF,    MSG_W_CB, (content,gpio_set_otg_mode,content.gpio_set_otg_mode),  74) \
-X(a, STATIC,   ONEOF,    MSG_W_CB, (content,app_button_press_release_request,content.app_button_press_release_request),  75)
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,app_button_press_release_request,content.app_button_press_release_request),  75) \
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,spi_configure,content.spi_configure),  76) \
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,spi_keep_opcode,content.spi_keep_opcode),  77) \
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,spi_read,content.spi_read),  78) \
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,spi_read_response,content.spi_read_response),  79) \
+X(a, STATIC,   ONEOF,    MSG_W_CB, (content,spi_write,content.spi_write),  80)
 #define PB_Main_CALLBACK NULL
 #define PB_Main_DEFAULT NULL
 #define PB_Main_content_empty_MSGTYPE PB_Empty
@@ -429,6 +449,11 @@ X(a, STATIC,   ONEOF,    MSG_W_CB, (content,app_button_press_release_request,con
 #define PB_Main_content_gpio_get_otg_mode_response_MSGTYPE PB_Gpio_GetOtgModeResponse
 #define PB_Main_content_gpio_set_otg_mode_MSGTYPE PB_Gpio_SetOtgMode
 #define PB_Main_content_app_button_press_release_request_MSGTYPE PB_App_AppButtonPressReleaseRequest
+#define PB_Main_content_spi_configure_MSGTYPE PB_Spi_Configure
+#define PB_Main_content_spi_keep_opcode_MSGTYPE PB_Spi_KeepOpcode
+#define PB_Main_content_spi_read_MSGTYPE PB_Spi_Read
+#define PB_Main_content_spi_read_response_MSGTYPE PB_Spi_ReadResponse
+#define PB_Main_content_spi_write_MSGTYPE PB_Spi_Write
 
 #define PB_Region_FIELDLIST(X, a) \
 X(a, POINTER,  SINGULAR, BYTES,    country_code,      1) \
@@ -460,7 +485,7 @@ extern const pb_msgdesc_t PB_Region_Band_msg;
 
 /* Maximum encoded size of messages (where known) */
 #if defined(PB_System_PingRequest_size) && defined(PB_System_PingResponse_size) && defined(PB_Storage_ListRequest_size) && defined(PB_Storage_ListResponse_size) && defined(PB_Storage_ReadRequest_size) && defined(PB_Storage_ReadResponse_size) && defined(PB_Storage_WriteRequest_size) && defined(PB_Storage_DeleteRequest_size) && defined(PB_Storage_MkdirRequest_size) && defined(PB_Storage_Md5sumRequest_size) && defined(PB_App_StartRequest_size) && defined(PB_Gui_ScreenFrame_size) && defined(PB_Storage_StatRequest_size) && defined(PB_Storage_StatResponse_size) && defined(PB_Gui_StartVirtualDisplayRequest_size) && defined(PB_Storage_InfoRequest_size) && defined(PB_Storage_RenameRequest_size) && defined(PB_System_DeviceInfoResponse_size) && defined(PB_System_UpdateRequest_size) && defined(PB_Storage_BackupCreateRequest_size) && defined(PB_Storage_BackupRestoreRequest_size) && defined(PB_System_PowerInfoResponse_size) && defined(PB_Storage_TimestampRequest_size) && defined(PB_Property_GetRequest_size) && defined(PB_Property_GetResponse_size) && defined(PB_App_GetErrorResponse_size) && defined(PB_App_DataExchangeRequest_size) && defined(PB_Storage_TarExtractRequest_size)
-union PB_Main_content_size_union {char f5[(6 + PB_System_PingRequest_size)]; char f6[(6 + PB_System_PingResponse_size)]; char f7[(6 + PB_Storage_ListRequest_size)]; char f8[(6 + PB_Storage_ListResponse_size)]; char f9[(6 + PB_Storage_ReadRequest_size)]; char f10[(6 + PB_Storage_ReadResponse_size)]; char f11[(6 + PB_Storage_WriteRequest_size)]; char f12[(6 + PB_Storage_DeleteRequest_size)]; char f13[(6 + PB_Storage_MkdirRequest_size)]; char f14[(6 + PB_Storage_Md5sumRequest_size)]; char f16[(7 + PB_App_StartRequest_size)]; char f22[(7 + PB_Gui_ScreenFrame_size)]; char f24[(7 + PB_Storage_StatRequest_size)]; char f25[(7 + PB_Storage_StatResponse_size)]; char f26[(7 + PB_Gui_StartVirtualDisplayRequest_size)]; char f28[(7 + PB_Storage_InfoRequest_size)]; char f30[(7 + PB_Storage_RenameRequest_size)]; char f33[(7 + PB_System_DeviceInfoResponse_size)]; char f41[(7 + PB_System_UpdateRequest_size)]; char f42[(7 + PB_Storage_BackupCreateRequest_size)]; char f43[(7 + PB_Storage_BackupRestoreRequest_size)]; char f45[(7 + PB_System_PowerInfoResponse_size)]; char f59[(7 + PB_Storage_TimestampRequest_size)]; char f61[(7 + PB_Property_GetRequest_size)]; char f62[(7 + PB_Property_GetResponse_size)]; char f64[(7 + PB_App_GetErrorResponse_size)]; char f65[(7 + PB_App_DataExchangeRequest_size)]; char f71[(7 + PB_Storage_TarExtractRequest_size)]; char f0[530];};
+union PB_Main_content_size_union {char f5[(6 + PB_System_PingRequest_size)]; char f6[(6 + PB_System_PingResponse_size)]; char f7[(6 + PB_Storage_ListRequest_size)]; char f8[(6 + PB_Storage_ListResponse_size)]; char f9[(6 + PB_Storage_ReadRequest_size)]; char f10[(6 + PB_Storage_ReadResponse_size)]; char f11[(6 + PB_Storage_WriteRequest_size)]; char f12[(6 + PB_Storage_DeleteRequest_size)]; char f13[(6 + PB_Storage_MkdirRequest_size)]; char f14[(6 + PB_Storage_Md5sumRequest_size)]; char f16[(7 + PB_App_StartRequest_size)]; char f22[(7 + PB_Gui_ScreenFrame_size)]; char f24[(7 + PB_Storage_StatRequest_size)]; char f25[(7 + PB_Storage_StatResponse_size)]; char f26[(7 + PB_Gui_StartVirtualDisplayRequest_size)]; char f28[(7 + PB_Storage_InfoRequest_size)]; char f30[(7 + PB_Storage_RenameRequest_size)]; char f33[(7 + PB_System_DeviceInfoResponse_size)]; char f41[(7 + PB_System_UpdateRequest_size)]; char f42[(7 + PB_Storage_BackupCreateRequest_size)]; char f43[(7 + PB_Storage_BackupRestoreRequest_size)]; char f45[(7 + PB_System_PowerInfoResponse_size)]; char f59[(7 + PB_Storage_TimestampRequest_size)]; char f61[(7 + PB_Property_GetRequest_size)]; char f62[(7 + PB_Property_GetResponse_size)]; char f64[(7 + PB_App_GetErrorResponse_size)]; char f65[(7 + PB_App_DataExchangeRequest_size)]; char f71[(7 + PB_Storage_TarExtractRequest_size)]; char f0[1031];};
 #endif
 /* PB_Region_size depends on runtime parameters */
 #define PB_Empty_size                            0

@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package PB_Spi;
+
+enum SpiMode {
+    MODE0 = 0;
+    MODE3 = 3;
+}
+
+/* Configure the clock and mode on /dev/spi and /dev/spiprog. */
+message Configure {
+    uint32 hz = 1;      /* clock in Hz; 0 = 1 MHz default, 1 kHz .. 2 MHz */
+    SpiMode mode = 2;   /* 0 or 3 */
+}
+
+/* Keep an opcode on /dev/spi: the bytes, nothing sent.
+ * The kernel checks the opcode against its safe read list. */
+message KeepOpcode {
+    bytes opcode = 1;   /* 1..8 bytes: 9F, 05, 35, 15, 03, 0B, 13, 0C, 5A */
+}
+
+/* One read transaction: the kept opcode, then n bytes back.
+ * The kernel cuts the read to what takes 10 ms at the clock;
+ * the response's data may be shorter than requested. */
+message Read {
+    uint32 count = 1;   /* bytes to read, max 1024 */
+}
+message ReadResponse {
+    bytes data = 1;     /* the bytes that came */
+}
+
+/* One write transaction on /dev/spiprog: the whole buffer at once.
+ * The kernel checks the opcode against its safe program list:
+ * 06/04 write enable/disable, 02/12 page program, 20/21/D8/DC erase.
+ * No chip erase, no status register writes. */
+message Write {
+    bytes data = 1;     /* 1..261 bytes */
+}
