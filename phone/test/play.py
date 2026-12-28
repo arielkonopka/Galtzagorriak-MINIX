@@ -42,15 +42,15 @@ class Game:
                 break
         return last
 
-    def touch(self, x, y, wait=1.0):
+    def touch(self, x, y, wait=1.0, pause=0.3):
         """A finger on the picture; not sooner than it can mean this one."""
-        time.sleep(0.3)
+        time.sleep(pause)
         self.p.stdin.write(bytes([0x80 | x, y, 0x80 | x, 0x80 | y]))
         return self.frame(wait)
 
     def slide(self, x, *way):
         """A finger that comes down, goes over some rows and lifts."""
-        time.sleep(0.3)
+        time.sleep(0.6)
         for i, y in enumerate(way):
             if isinstance(y, tuple):
                 x, y = y
@@ -139,6 +139,9 @@ def main():
         g = Game(prog, data, home)
         g.frame()
         before = g.touch(30, 52)
+        for _ in range(4):                      # still tapping: that chooses nothing
+            busy = g.touch(40, 31, 0.2, 0.05)
+            check(busy is None, "tapping on into the fight chose something")
 
         def said(f):                            # the two lines under the choices
             return f[6 + 128 * 44:6 + 128 * 56]
