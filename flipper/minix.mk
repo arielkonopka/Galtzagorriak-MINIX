@@ -1900,7 +1900,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.1.tar \
-	   $(PKGDIR)/usbrem_1.1.tar $(PKGDIR)/subghz_1.1.tar \
+	   $(PKGDIR)/usbrem_1.2.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.5.5.tar
@@ -1943,9 +1943,9 @@ $(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
 # (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.1.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+$(PKGDIR)/usbrem_1.2.tar: $(MB)/bin/usbremote tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.1 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.2 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
 	   -D "Teklatua: USB keyboard, numpad, media keys, mouse (window app)" \
