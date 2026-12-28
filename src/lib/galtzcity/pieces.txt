@@ -113,6 +113,53 @@ Tailor shop            TAILOR_W   1     e      0
 Random event           RANDOM_EVENT 1    e      0
 Lucky find             LUCKY_FIND  1     e      0
 Unlucky event          UNLUCKY_EVENT 1    e      0
+# Minigames and folklore NPCs
+Ghost Hunt             GHOST_HUNT  1     e      0
+River Crossing         RIVER_CROSSING 1   e      0
+Weather Control        WEATHER_CONTROL 1  e      0
+Sewer Navigation       SEWER_NAV   1     e      0
+Creature Arena         CREATURE_ARENA 1   e      0
+Wodnik                 WODNIK      1     e      0
+Rusalka                RUSALKA     1     e      0
+Topielec               TOPIEC      1     e      0
+Strzyga                STRZYGA     1     e      0
+Upior                  UPIOR       1     e      0
+Licho                  LICHO       1     e      0
+Biala Pani             BIALA_PANI  1     e      0
+Duch Zamku             DUCH_ZAMKU  1     e      0
+Widmo Rzeki            WIDMO_RZEKI 1     e      0
+Cien Miasta            CIEN_MIASTA 1     e      0
+Echo Przeszlosci       ECHO_PRZESZLOSCI 1  e      0
+Krol Popiel            KROL_POPIEL 1     e      0
+Lech Czech Rus         LECZ_CZECH_RUS 1   e      0
+Jagiellon              JAGIELLON   1     e      0
+Kosciuszko             KOSCIUSZKO  1     e      0
+Sobieski               SOBIESKI    1     e      0
+Smok                   SMOK        1     e      0
+Bazylsek               BAZYLER     1     e      0
+Goryl                  GORYL       1     e      0
+Feniks                 FENIKS      1     e      0
+Jednorozec             JEDNORO     1     e      0
+Wisla Córka            WISLA_CORKA 1     e      0
+Zwvon                  ZWON        1     e      0
+Przewoznik             PRZEWOZNIK  1     e      0
+Wodne Czarownice       WODNE_CARLOWNICE 1  e      0
+Krol Ryb               KROL_RYB    1     e      0
+Sewer Duchy            SEWER_DUCHY 1     e      0
+Krol Szczururow        KROL_SZCZUROW 1    e      0
+Podziemne Duchy        PODZIEMNE_DUCHY 1  e      0
+Niebo Strz             NIEBO_STRZ  1     e      0
+Wiatr Duchy            WIATR_DUCHY 1     e      0
+Chmury                 CHMURY      1     e      0
+Grom                   GROM        1     e      0
+Deszcz                 DESZCZ      1     e      0
+Nocna Mara             NOCNA_MARA  1     e      0
+Tkacz Sen              TKACZ_SNOW  1     e      0
+Lowca Cieni            LOWCA_CIENI 1     e      0
+Polnocny Gosc          POLNOCNY_GOSC 1    e      0
+Pierwszy Osadnik       PIERWSZY_OSADNIK 1  e      0
+Pirat                  PIRAT       1     e      0
+Wisla Duch             WISLA_DUCH  1     e      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0

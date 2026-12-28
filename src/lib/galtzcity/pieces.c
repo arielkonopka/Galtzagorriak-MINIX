@@ -17,7 +17,16 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, NOSTALGIA,
 	MRANGEL, WORKSHOP, SHOEMAKER, BLACKSMITH, BAKERY, TAILOR_W,
-	RANDOM_EVENT, LUCKY_FIND, UNLUCKY_EVENT };
+	RANDOM_EVENT, LUCKY_FIND, UNLUCKY_EVENT,
+	GHOST_HUNT, RIVER_CROSSING, WEATHER_CONTROL, SEWER_NAV, CREATURE_ARENA,
+	WODNIK, RUSALKA, TOPIEC, STRZYGA, UPior, LICHO,
+	BIALA_PANI, DUCH_ZAMKU, WIDMO_RZEKI, CIEN_MIASTA, ECHO_PRZESZLOSCI,
+	KROL_POPIEL, LECZ_CZECH_RUS, Jagiellon, Kosciuszko, Sobieski,
+	SMOK, BAZYLER, GORYL, FENIKS, JEDNORO, WISLA_CORKA, ZWON, PRZEWOZNIK,
+	WODNE_CARLOWNICE, KROL_RYB, SEWER_DUCHY, KROL_SZCZUROW, PODZIEMNE_DUCHY,
+	NIEBO_STRZ, WIATR_DUCHY, CHMURY, GROM, DESZCZ,
+	NOCNA_MARA, TKACZ_SNOW, LOWCA_CIENI, POLNOCNY_GOSC, PIERWSZY_OSADNIK,
+	PIRAT, WISLA_DUCH
 #endif
 
 #ifndef PIECE_FN
@@ -800,6 +809,350 @@ int PIECE_FN(PieceEnv *e)
 			e->say = SAY_UNLUCKY_EVENT;
 			s->hp = (uint8_t) (s->hp > 1 ? s->hp - 1 : 1);
 		}
+		return 0;
+	case GHOST_HUNT:		/* collect ghosts by solving riddles */
+		if (e->event != PE_ENTER) return 0;
+		if (s->list & 0x01) { e->say = SAY_GHOST_HUNT_DONE; return 0; }
+		n = e->roll(s, 3);
+		if (n == 1) { s->list |= 0x01; e->say = SAY_GHOST_FOUND; }
+		else if (n == 2) { s->list |= 0x02; e->say = SAY_GHOST_FOUND; }
+		else { s->list |= 0x04; e->say = SAY_GHOST_FOUND; }
+		if ((s->list & 0x07) == 0x07) { s->list |= 0x08; e->say = SAY_GHOST_HUNT_DONE; }
+		return 0;
+	case RIVER_CROSSING:	/* time the crossing between rusalka's songs */
+		if (e->event != PE_ENTER) return 0;
+		n = e->roll(s, 2);
+		if (n == 1) { e->say = SAY_RIVER_SAFE; s->mp = s->mpmax; }
+		else { e->say = SAY_RIVER_DANGER; s->hp = (uint8_t) (s->hp > 1 ? s->hp - 2 : 1); }
+		return 0;
+	case WEATHER_CONTROL:	/* match weather patterns */
+		if (e->event != PE_ENTER) return 0;
+		n = e->roll(s, 4);
+		if (n == 1) { e->say = SAY_WEATHER_SUN; s->mp = s->mpmax; }
+		else if (n == 2) { e->say = SAY_WEATHER_RAIN; s->hp = s->hpmax; }
+		else if (n == 3) { e->say = SAY_WEATHER_STORM; s->coins += 2; }
+		else { e->say = SAY_WEATHER_FOG; s->favour = CCF_UNSEEN; s->favour_left = 10; }
+		return 0;
+	case SEWER_NAV:		/* navigate the sewer maze */
+		if (e->event != PE_ENTER) return 0;
+		n = e->roll(s, 3);
+		if (n == 1) { e->say = SAY_SEWER_FOUND; s->coins += 3; }
+		else if (n == 2) { e->say = SAY_SEWER_RATS; s->hp = (uint8_t) (s->hp > 2 ? s->hp - 2 : 1); }
+		else { e->say = SAY_SEWER_GUIDE; s->list |= 0x10; }
+		return 0;
+	case CREATURE_ARENA:	/* creature battle minigame */
+		if (e->event != PE_ENTER) return 0;
+		n = e->roll(s, 2) + 1;	/* 2-3 enemy units */
+		if (e->roll(s, 100) <= 50 + 10 * n) {
+			e->say = SAY_ARENA_WIN;
+			s->coins += (uint8_t) (2 * n);
+			s->wins++;
+		} else {
+			e->say = SAY_ARENA_LOSE;
+			s->hp = (uint8_t) (s->hp > 3 ? s->hp - 3 : 1);
+		}
+		return 0;
+	case WODNIK:			/* water sprite controls river mood */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WODNIK; }
+			return 0;
+		}
+		e->say = SAY_WODNIK_MOOD;
+		return 0;
+	case RUSALKA:			/* water nymph sings */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'R') { own[3] = 'R'; e->say = SAY_RUSALKA; }
+			return 0;
+		}
+		e->say = SAY_RUSALKA_SONG;
+		return 0;
+	case TOPIEC:			/* drowned man warns of currents */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TOPIEC; }
+			return 0;
+		}
+		e->say = SAY_TOPIEC_WARNING;
+		return 0;
+	case STRZYGA:			/* vampire-like creature */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_STRZYGA; }
+			return 0;
+		}
+		if (e->roll(s, 2) == 1) { e->say = SAY_STRZYGA_DAY; }
+		else { e->say = SAY_STRZYGA_NIGHT; s->hp = (uint8_t) (s->hp > 2 ? s->hp - 2 : 1); }
+		return 0;
+	case UPIOR:			/* revenant haunts cemeteries */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'U') { own[3] = 'U'; e->say = SAY_UPIOR; }
+			return 0;
+		}
+		e->say = SAY_UPIOR_WARNING;
+		return 0;
+	case LICHO:			/* mischievous spirit steals things */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LICHO; }
+			return 0;
+		}
+		if (s->coins > 0 && e->roll(s, 3) == 1) {
+			s->coins--;
+			e->say = SAY_LICHO_STEAL;
+		} else
+			e->say = SAY_LICHO_JOKE;
+		return 0;
+	case BIALA_PANI:		/* White Lady searches for love */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BIALA_PANI; }
+			return 0;
+		}
+		if (s->list & 0x20) { e->say = SAY_BIALA_PANI_FOUND; s->list &= (uint8_t) ~0x20; }
+		else e->say = SAY_BIALA_PANI_WAIT;
+		return 0;
+	case DUCH_ZAMKU:		/* Castle Ghost counts floorboards */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DUCH_ZAMKU; }
+			return 0;
+		}
+		e->say = SAY_DUCH_ZAMKU_COUNT;
+		return 0;
+	case WIDMO_RZEKI:		/* River Phantom guides in fog */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WIDMO_RZEKI; }
+			return 0;
+		}
+		e->say = SAY_WIDMO_RZEKI_GUIDE;
+		return 0;
+	case CIEN_MIASTA:		/* City Shadow whispers secrets */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_CIEN_MIASTA; }
+			return 0;
+		}
+		e->say = SAY_CIEN_MIASTA_SECRET;
+		return 0;
+	case ECHO_PRZESZLOSCI:	/* Echo repeats history */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_ECHO_PRZESZLOSCI; }
+			return 0;
+		}
+		e->say = SAY_ECHO_HISTORY;
+		return 0;
+	case KROL_POPIEL:		/* King eaten by mice */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_KROL_POPIEL; }
+			return 0;
+		}
+		e->say = SAY_KROL_POPIEL_WARNING;
+		return 0;
+	case LECZ_CZECH_RUS:	/* Three founders watch districts */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LECZ_CZECH_RUS; }
+			return 0;
+		}
+		e->say = SAY_LECZ_BLESSING;
+		return 0;
+	case JAGIELLON:		/* King who defeated Teutonic Order */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'J') { own[3] = 'J'; e->say = SAY_JAGIELLON; }
+			return 0;
+		}
+		e->say = SAY_JAGIELLON_WISDOM;
+		return 0;
+	case KOSCIUSZKO:		/* National hero inspires freedom */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') { own[3] = 'K'; e->say = SAY_KOSCIUSZKO; }
+			return 0;
+		}
+		e->say = SAY_KOSCIUSZKO_INSPIRE;
+		return 0;
+	case SOBIESKI:		/* King who saved Europe */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SOBIESKI; }
+			return 0;
+		}
+		e->say = SAY_SOBIESKI_WISDOM;
+		return 0;
+	case SMOK:			/* Dragon guards treasures */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_SMOK; }
+			return 0;
+		}
+		if (e->roll(s, 3) == 1) { e->say = SAY_SMOK_FIRE; s->hp = (uint8_t) (s->hp > 3 ? s->hp - 3 : 1); }
+		else e->say = SAY_SMOK_GUARD;
+		return 0;
+	case BAZYLER:			/* Basilisk turns to stone */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_BAZYLER; }
+			return 0;
+		}
+		if (e->roll(s, 4) == 1) { e->say = SAY_BAZYLER_GAZE; s->mp = (uint8_t) (s->mp > 2 ? s->mp - 2 : 0); }
+		else e->say = SAY_BAZYLER_HIDE;
+		return 0;
+	case GORYL:			/* Griffin guards the sky */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_GORYL; }
+			return 0;
+		}
+		e->say = SAY_GORYL_GUARD;
+		return 0;
+	case FENIKS:			/* Phoenix rises from ashes */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FENIKS; }
+			return 0;
+		}
+		e->say = SAY_FENIKS_REBIRTH;
+		s->hp = s->hpmax;
+		return 0;
+	case JEDNORO:			/* Unicorn grants wishes */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'J') { own[3] = 'J'; e->say = SAY_JEDNORO; }
+			return 0;
+		}
+		e->say = SAY_JEDNORO_WISH;
+		return 0;
+	case WISLA_CORKA:		/* Personification of Vistula */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WISLA_CORKA; }
+			return 0;
+		}
+		e->say = SAY_WISLA_CORKA_COMB;
+		return 0;
+	case ZWON:			/* Drowned bell rings underwater */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'Z') { own[3] = 'Z'; e->say = SAY_ZWON; }
+			return 0;
+		}
+		e->say = SAY_ZWON_RING;
+		return 0;
+	case PRZEWOZNIK:		/* Ghost ferryman of the dead */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PRZEWOZNIK; }
+			return 0;
+		}
+		e->say = SAY_PRZEWOZNIK_FERRY;
+		return 0;
+	case WODNE_CARLOWNICE:	/* Three water witches */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_WODNE_CARLOWNICE; }
+			return 0;
+		}
+		e->say = SAY_WODNE_WISH;
+		return 0;
+	case KROL_RYB:			/* King of Vistula fish */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') { own[3] = 'K'; e->say = SAY_KROL_RYB; }
+			return 0;
+		}
+		e->say = SAY_KROL_RYB_CATCH;
+		return 0;
+	case SEWER_DUCHY:		/* Collective sewer spirits */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SEWER_DUCHY; }
+			return 0;
+		}
+		e->say = SAY_SEWER_GUIDE;
+		return 0;
+	case KROL_SZCZUROW:	/* King of city rats */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'R') { own[3] = 'R'; e->say = SAY_KROL_SZCZUROW; }
+			return 0;
+		}
+		if (CC_TAKE(s, CCI_BREAD)) e->say = SAY_KROL_SZCZUROW_TRIBUTE;
+		else e->say = SAY_KROL_SZCZUROW_DEMAND;
+		return 0;
+	case PODZIEMNE_DUCHY:	/* Ghosts of tunnel dead */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PODZIEMNE_DUCHY; }
+			return 0;
+		}
+		e->say = SAY_PODZIEMNE_WARNING;
+		return 0;
+	case NIEBO_STRZ:		/* Sky Guardian sends omens */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'N') { own[3] = 'N'; e->say = SAY_NIEBO_STRZ; }
+			return 0;
+		}
+		e->say = SAY_NIEBO_OMEN;
+		return 0;
+	case WIATR_DUCHY:		/* Wind spirits carry messages */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WIATR_DUCHY; }
+			return 0;
+		}
+		e->say = SAY_WIATR_MESSAGE;
+		return 0;
+	case CHMURY:			/* Cloud sheep rain wishes */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_CHMURY; }
+			return 0;
+		}
+		e->say = SAY_CHMURY_WISH;
+		return 0;
+	case GROM:			/* Thunder God demands offerings */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_GROM; }
+			return 0;
+		}
+		if (s->coins >= 2) { s->coins -= 2; e->say = SAY_GROM_ACCEPT; }
+		else e->say = SAY_GROM_DEMAND;
+		return 0;
+	case DESZCZ:			/* Rain Maker weeps as rain */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DESZCZ; }
+			return 0;
+		}
+		e->say = SAY_DESZCZ_TEARS;
+		return 0;
+	case NOCNA_MARA:		/* Night Mare causes nightmares */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'N') { own[3] = 'N'; e->say = SAY_NOCNA_MARA; }
+			return 0;
+		}
+		e->say = SAY_NOCNA_MARA_NIGHTMARE;
+		s->mp = (uint8_t) (s->mp > 3 ? s->mp - 3 : 0);
+		return 0;
+	case TKACZ_SNOW:		/* Dream Weaver weaves dreams */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TKACZ_SNOW; }
+			return 0;
+		}
+		e->say = SAY_TKACZ_DREAM;
+		return 0;
+	case LOWCA_CIENI:		/* Shadow Hunter steals shadows */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LOWCA_CIENI; }
+			return 0;
+		}
+		if (e->roll(s, 2) == 1) { e->say = SAY_LOWCA_STEAL; s->favour = 0; }
+		else e->say = SAY_LOWCA_HUNT;
+		return 0;
+	case POLNOCNY_GOSC:	/* Midnight Visitor grants wishes */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_POLNOCNY_GOSC; }
+			return 0;
+		}
+		e->say = SAY_POLNOC_WISH;
+		return 0;
+	case PIERWSZY_OSADNIK:	/* Fisherman who found mermaid */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'O') { own[3] = 'O'; e->say = SAY_PIERWSZY_OSADNIK; }
+			return 0;
+		}
+		e->say = SAY_PIERWSZY_LEGEND;
+		return 0;
+	case PIRAT:			/* Pirate ghost searches treasure */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PIRAT; }
+			return 0;
+		}
+		if (s->list & 0x20) { e->say = SAY_PIRAT_FOUND; s->list &= (uint8_t) ~0x20; s->coins += 5; }
+		else e->say = SAY_PIRAT_SEARCH;
+		return 0;
+	case WISLA_DUCH:		/* Water sprite grants wishes */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WISLA_DUCH; }
+			return 0;
+		}
+		if (s->coins > 0) { s->coins--; e->say = SAY_WISLA_WISH; }
+		else e->say = SAY_WISLA_COIN;
 		return 0;
 	}
 	return 0;
