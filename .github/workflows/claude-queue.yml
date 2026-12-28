@@ -17,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  issues: read
+  issues: write       # the label claimed:cloud
   actions: write      # start claude-worker.yml
 
 concurrency:

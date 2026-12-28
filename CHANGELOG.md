@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
+  `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
+  refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
+  in the public log. If GitHub does not let it open a pull request, it leaves the link in the issue.
 - (the user's decision 2026-12-28) **Infrared runs from the card again; NFC stays in flash.** `infrared` is no
   longer built into the firmware: the flash has 52 KB of room for programs instead of 28 KB, and the app's
   25 KB of code take RAM while it is open (about 41 KB to start it, 16 KB before). `nfc` stays in flash: from
