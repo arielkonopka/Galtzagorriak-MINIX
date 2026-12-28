@@ -10,6 +10,11 @@ The bridges, and the boulevards by Most Swietokrzyski, are arranged by hand
 (MEND in mkworld.py; "mkworld.py mend warsaw.world" does only that step).
 The metro tunnels between stations, sewers, roofs and the vault are invented.
 
+Wilanow (places 2953 on, wilanow.pbm) comes from Overture Maps 2026-12-16.0: the
+streets are OpenStreetMap data too (ODbL 1.0); what kind of shop, bar or
+restaurant stands where is from Overture's places (CDLA-Permissive-2.0,
+https://overturemaps.org), without their names.
+
 The Overpass query:
 [out:json][timeout:120][bbox:52.215,20.980,52.250,21.035];
 (way[highway][name];way[railway~"^(subway|rail)$"];node[railway=station];

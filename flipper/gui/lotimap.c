@@ -2,7 +2,8 @@
  * lotimap - Galtzagorriak: the map of Warsaw, 64 x 64 on the left (scene of
  * loti.h).  Once a game it tells where Loti lives, where the apple is and
  * where the forge; later the places he has been to are drawn in full over
- * the dotted streets.  Left and Right change between the centre and Praga.
+ * the dotted streets.  Left and Right change between the centre, Praga and, for one
+ * who has been there, Wilanow.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -25,14 +26,23 @@ static const unsigned char here[5] = { 0x20, 0x70, 0xF8, 0x70, 0x20 };
 
 static CcPlace home, vault, forge;
 static int base;			/* the picture of the city */
-static int east;			/* 1: the sheet of the right bank */
+#define SOUTH_X	5700			/* the corner of Wilanow's, in metres, and */
+#define SOUTH_Y	9420			/* metres to its pixels (SOUTH in mkmap.py) */
+#define SOUTH_MAP	30
+enum { CENTRE, EAST, SOUTH };
+static int part;			/* the sheet: one of these */
 
-static int mx(const CcPlace *p) { return p->x / CC_MAP - (east ? EAST_X : 0); }
+static int mx(const CcPlace *p)
+{
+	if (part == SOUTH) return p->x < SOUTH_X ? -1 : (p->x - SOUTH_X) / SOUTH_MAP;
+	return p->x / CC_MAP - (part == EAST ? EAST_X : 0);
+}
 
 static int my(const CcPlace *p)
 {
+	if (part == SOUTH) return p->y < SOUTH_Y ? -1 : (p->y - SOUTH_Y) / SOUTH_MAP;
 	/* metres north of the corner are below 0: up, not towards it */
-	return (p->y + 64 * CC_MAP) / CC_MAP - 64 - (east ? EAST_Y : 0);
+	return (p->y + 64 * CC_MAP) / CC_MAP - 64 - (part == EAST ? EAST_Y : 0);
 }
 
 static int on_sheet(const CcPlace *p)
@@ -184,6 +194,12 @@ static void legend(int y, const unsigned char *b, const char *text)
 	gui_text(SIDE + 9, y, text, 0);
 }
 
+/* Wilanow is on no map until he has been there. */
+static int last(void)
+{
+	return L.s.place >= CC_WILANOW || cc_marks(L.graph, CC_WILANOW) & CCG_SEEN ? SOUTH : EAST;
+}
+
 /* The whole sheet, without Loti. */
 static void sheet(void)
 {
@@ -192,7 +208,8 @@ static void sheet(void)
 	int k;
 
 	if (base >= 0) close(base);
-	base = east ? open(loti_data("praga.pbm"), O_RDONLY) : open(loti_data("map.pbm"), O_RDONLY);
+	base = part == SOUTH ? open(loti_data("wilanow.pbm"), O_RDONLY) :
+		part == EAST ? open(loti_data("praga.pbm"), O_RDONLY) : open(loti_data("map.pbm"), O_RDONLY);
 	city();
 	count = seen();
 	if (!(cc_marks(L.graph, L.s.place) & CCG_SEEN)) count++;	/* here, now */
@@ -212,7 +229,8 @@ static void sheet(void)
 	legend(41, anvil, "the forge");
 	sprintf(text, "%u/%u seen", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);
-	gui_text(SIDE, 57, east ? "< Centre   Back" : "> Praga    Back", 0);
+	gui_text(SIDE, 57, part == SOUTH ? "< Praga    Back" : part == CENTRE ? "> Praga    Back" :
+		 last() == SOUTH ? "< Maps >   Back" : "< Centre   Back", 0);
 	gui_flush();
 }
 
@@ -246,7 +264,7 @@ int main(void)
 		L.s.mapped = 1;
 		if (L.s.steps == 0) loti_scene(CCS_WALK);
 	}
-	east = L.s.place >= CC_PRAGA;
+	part = L.s.place >= CC_WILANOW ? SOUTH : L.s.place >= CC_PRAGA ? EAST : CENTRE;
 	sheet();
 	loti_settle();
 	LOTI_TOUCH(TOUCH_OK);
@@ -258,8 +276,8 @@ int main(void)
 		blinks = k ? 0 : blinks + 1;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
 		on = !on;
-		if (k == (east ? KEY_LEFT : KEY_RIGHT)) {
-			east = !east;
+		if ((k == KEY_LEFT && part > CENTRE) || (k == KEY_RIGHT && part < last())) {
+			part += k == KEY_RIGHT ? 1 : -1;
 			sheet();
 			on = 1;
 		}

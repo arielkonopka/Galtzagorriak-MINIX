@@ -466,14 +466,22 @@ static void poke(int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);
 	int y = hy + (dir == CC_S) - (dir == CC_N);
+	unsigned was = L.s.place;
 	PieceEnv e;
 
 	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN ? 13 : 11)) return;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
+	if (e.say == SAY_SHIP_FABULOUS) {	/* what is inside nobody sees */
+		gui_clear();
+		gui_fill(0, 0, GUI_W - 1, GUI_H - 1, 1);
+		gui_flush();
+		sleep(2);
+	}
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
+	if (L.s.place != was) { arrive(-1); return; }	/* the secret tram */
 	more(&e);
 	given();
 	if (e.what & PW_FIGHT) attack(e.being);

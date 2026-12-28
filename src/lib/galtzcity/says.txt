@@ -528,3 +528,66 @@ BALWAN_1     "Final Balwan. I want nothing.|I give nothing. I am here."
 BALWAN_2     "A little less of me. It is no|trouble. Water remembers."
 BALWAN_3     "I can hear the grass now. It|was under me all the time."
 BALWAN_4     A puddle, a carrot and two|buttons. It is quiet here, and|a little warmer.
+# Tourists: the moose, the Train Bot, Ernest, Sindbad and his ship.
+SINDBAD      "Sindbad, sailor. This week a|tourist. My ship rests by the|river, and so do I."
+SINDBAD_ASKS "Seven voyages and not one|souvenir. Something sharp,|from an artist, maybe?"
+SINDBAD_CARD "A thorn of the Cactus!" He|gives you his card. "Show it|to the ship. Just north."
+SINDBAD_AFTER "An eighth voyage? I have a|museum ticket for today."
+SHIP         A fabulous ship, moored. The|gangway asks for a card.
+SHIP_CLOSED  No card, no ship. The gangway|is polite about it.
+SHIP_REST    The ship is resting. Fabulous|is hard work.
+SHIP_FABULOUS "It was fabulous."
+ERNEST       In the middle of the crossing|a huge steel Cactus grows. A|man welds another arm on.
+ERNEST_ASKS  "One piece is missing. Steel|to steel. A spike that has|carried trains."
+ERNEST_LIGHT "Light comes through glass.|Perhaps it froze there. Then|what is it now?"
+ERNEST_THORN He welds the spike in. A thorn|falls off. "Take it. It is|still partly light."
+ERNEST_AFTER "It is finished. So it must|grow now."
+TRAINBOT     A subway train stands up and|is a robot. "MIND THE DOORS.|MIND THE MOOSE."
+TRAINBOT_ASKS "THE MOOSE CHEWS THE RAILS.|IT HIDES IN THE PARK. PLEASE|STAND CLEAR OF IT."
+TRAINBOT_GIVES "RAILS: SAFE. DELAY: ZERO."|It hands you an old rail|spike. "SOUVENIR."
+TRAINBOT_AFTER "NEXT STOP: NEXT STOP."
+MOOSE        The bushes have antlers. A|mad moose looks out, with a|bolt between its teeth.
+MOOSE_ASKS   It chews on a bolt. Something|green might taste better than|the railway.
+MOOSE_EATS   The lettuce is gone. So is the|madness. It spits out five|pretty pebbles.
+MOOSE_AFTER  The moose chews leaves and|thinks about nothing.
+JOHNNY       "Johnny the Brave. Not afraid|of anything. Storms, ships,|planes: just weather."
+JOHNNY_ASKS  "Something to be afraid of?"|< tell him about the moose|> no
+JOHNNY_GOES  He is not afraid of the moose.|The moose is afraid of him. It|moves to Bialowieza.
+JOHNNY_AFTER "Is that all? I am a little|afraid of having nothing to|fear."
+ANDREW       "Andrew, manager. I manage|people. Which people? Good|question."
+ANDREW_1     "Which tools do you use to|measure the KPI of your|people?"
+ANDREW_2     "The Romans never made a|transistor. Nobody measured|it."
+ANDREW_3     "And yet their roads turn up|here and there, for no reason.|Think about it."
+SPIKE_HOLD   It has carried trains. It is|proud of that.
+THORN_HOLD   A steel thorn. Light goes in,|and thinks about it.
+CARD_HOLD    "Sindbad, sailor." The other|side says: tourist.
+IREK         "Irek, from Rakowiec. I drive|a tram. Not today: today is|Boomtime."
+IREK_1       "Boomtime, and in Chaos at|that. Nobody can work on such|a day."
+IREK_2       "Your calendar says something|else? Then it is at work|today. I am not."
+IREK_3       "The tram? It has a day off|too. It only does not know|it yet."
+IREK_4       "A tram with no number, south|end of Marszalkowska. It goes|to Wilanow. Hush."
+IREK_BROKEN  "Your tram broke down? It did|not. It noticed what day it|is."
+# The secret tram and Wilanow, where all streets look alike.
+SECRET       A tram without a number, and|without a driver. Irek said|nothing about it.
+SECRET_ASKS  "Get on?"|< yes|> no
+SECRET_RIDE  No stops, no tickets. Outside|the same house goes by, 23|times.
+SECRET_BACK  The same house goes by, 23|times. Then others. It is|almost a shock.
+WILANOW      Wilanow. A street with white|houses. Behind it a street|with white houses.
+LOCAL_NEW    "We take pebbles. Small ones.|Very Scandinavian."
+LOCAL_POOR   "Five pebbles." He looks into|your bag with sympathy.
+LOCAL_FULL   No room for that. "It is the|same one you have, anyway."
+LOCAL_NEEDLESS "You do not need it. Nobody|does. But you really do not."
+LOCAL_BEER   A beer to go. The label says:|local. It does not say where.
+LOCAL_WATER  Water with a leaf. The street|stands still again.
+LOCAL_LUNCH  Lunch of the day, any day.|All your life is back.
+LOCAL_BREAD  Yesterday's bread: vintage.|A horse would like it.
+LOCAL_COFFEE A flat white. The houses are|flat and white too. All magic|is back.
+LOCAL_WINE   Amarena, from the bottom|shelf. "A gift?" "Yes."
+LOCAL_LETTUCE A head of lettuce, washed|three times. Not for|tortoises.
+LOCAL_DROPS  Drops. The venom leaves. It|did not like it here.
+LOCAL_PLASTER A plaster with little white|houses. Five points of life.
+LOCAL_WAY1   "Which street is this? The|third one. They are all the|third one."
+LOCAL_WAY2   "The same shop is around the|corner. And around the other|corner."
+LOCAL_WAY3   "I live in the white block.|Yesterday I had dinner at a|stranger's. Very nice."
+LOCAL_WAY4   "There is a palace. You cannot|miss it: it looks different.|People complain."
+LOCAL_WAY5   "A tram? We have waited for it|for years. How did you say you|came?"

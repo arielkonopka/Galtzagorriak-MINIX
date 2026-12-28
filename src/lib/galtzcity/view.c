@@ -35,6 +35,20 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 	uint32_t r = ((uint32_t) n + 1) * 2654435761UL;
 	int x, y, t;
 
+	if (p->look == CC_ALIKE) {	/* n does not matter: they are all this one */
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
+			v[y][x] = (uint8_t) (y == 1 ? V_ROAD : x == 0 || x == VIEW_W - 1 ? V_TREE : V_BLOCK);
+		for (y = 0; y < VIEW_H; y++) { v[y][3] = V_LANE_W; v[y][4] = V_LANE_E; }
+		v[1][3] = v[1][4] = V_CROSS;
+		/* every way is there, and some are closed by a gate */
+		for (x = 3; x < 5; x++) {
+			if (p->out[CC_N] == CC_NONE) v[0][x] = V_GATE;
+			if (p->out[CC_S] == CC_NONE) v[2][x] = V_GATE;
+		}
+		if (p->out[CC_W] == CC_NONE) v[1][0] = V_GATE;
+		if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_GATE;
+		goto lives;
+	}
 	next(&r);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++) {
@@ -85,10 +99,11 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
-	/* who or what stands at 5, 0 */
+lives:	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
+	else if (p->poi == CC_SECRET) x = V_TRAM;
 	else if (p->poi >= CC_FURMAN) x = V_FURMAN + p->poi - CC_FURMAN;
 	else if (p->poi == CC_ROMEK) x = V_ROMEK;
 	else if (p->poi == CC_SPADE) x = V_SPADE;

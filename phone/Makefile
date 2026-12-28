@@ -13,11 +13,11 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
-	  hall=hall
+	  hall=hall local=local
 CORE	= citycore piece rats discord view barcore roomcore pincore hallcore sync
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
 FILES	= world beings rats tiles sprites ctiles csprites says cocoa pins registry \
-	  trades apple.pbm title.pbm map.pbm praga.pbm
+	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
 test: $(B)/loti $(B)/touch data
@@ -58,7 +58,7 @@ $(B)/data/says $(B)/data/cocoa: $(B)/gen/says.h ;
 $(B)/data/world: $(GAME)/warsaw.world
 	@mkdir -p $(@D)
 	cp $< $@
-$(B)/data/apple.pbm $(B)/data/map.pbm $(B)/data/praga.pbm: $(B)/data/%.pbm: $(GAME)/%.pbm
+$(B)/data/apple.pbm $(B)/data/map.pbm $(B)/data/praga.pbm $(B)/data/wilanow.pbm: $(B)/data/%.pbm: $(GAME)/%.pbm
 	@mkdir -p $(@D)
 	cp $< $@
 $(B)/data/title.pbm: $(TOOLS)/mktitle.py
