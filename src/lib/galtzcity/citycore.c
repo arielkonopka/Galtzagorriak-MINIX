@@ -508,6 +508,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
+	if (p->poi == CC_BALWAN && CC_MELTED(s)) return CC_MELT + CC_MELTED(s) - 1;
 	if (p->poi >= CC_GRATE && p->poi < CC_GRATE + CC_GRATES &&
 	    s->torch >> (p->poi - CC_GRATE) & 1) return 0;
 	if (p->poi == CC_HIPSTER && s->hipster & CCH_GONE) return 0;

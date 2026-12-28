@@ -70,9 +70,15 @@
 #define CC_BONEH	79		/* drives out, or paints over */
 #define CC_BARTOSH	80		/* says one calm thing */
 #define CC_LETTUCE	81		/* off a stall in Plac Mirowski */
-#define CC_UNIQUE	81		/* the last of them */
-#define CC_BISON_OUT	82		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	83		/* nor this: Zbyszek with the comb */
+/* Four who wait for each other in a ring, and one who can order any of them. */
+#define CC_ADMIRAL	82		/* of a fleet that is late */
+#define CC_RINGER	83		/* Wes, the lamplighter, the Map Maker, the Tea Master */
+#define CC_BALWAN	87		/* the last snowman; wants nothing, melts */
+#define CC_UNIQUE	87		/* the last of them */
+#define CC_BISON_OUT	88		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	89		/* nor this: Zbyszek with the comb */
+#define CC_MELT		90		/* nor these: the snowman, less of him each time */
+#define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -174,6 +180,13 @@ enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tell
 /* The hipster's reactor: the President's, what lies under the hipster's own
  * feet, or an engineering thesis of 1974, which hums. */
 enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
+/* How much of the snowman is gone, 0 to CC_MELTS: one more in 5 times 23 steps. */
+#define CC_THAW(s)	((uint16_t) ((s)->steps / 23 + 1))
+#define CC_MELTED(s)	(!(s)->snow ? 0 : (uint16_t) (CC_THAW(s) - (s)->snow) / 5 > CC_MELTS ? \
+			 CC_MELTS : (uint16_t) (CC_THAW(s) - (s)->snow) / 5)
+#define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
+#define CCR_OUT		0x40		/* in ring: he has given it */
+#define CCR_CLOSED	0x80		/* whoever began has what he waited for */
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
@@ -252,7 +265,11 @@ typedef struct {
 	uint8_t reactor;		/* CCE_: which one he carries */
 	uint8_t flower;			/* one for the king of the street */
 	uint8_t lettuce;		/* one that no tortoise should eat */
-	uint8_t more[11];		/* 0: for what comes next.  New fields must take 0
+	uint8_t errand;			/* the ring's thing in hand: what its k-th gives,
+					 * or CCR_ORDER */
+	uint8_t ring;			/* CCR_: who began it, and is it closed */
+	uint16_t snow;			/* when Loti met the snowman: steps / 23 + 1 */
+	uint8_t more[7];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */

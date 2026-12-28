@@ -16,7 +16,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
-	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE };
+	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
+	ADMIRAL, RINGER, BALWAN };
 #endif
 
 #ifndef PIECE_FN
@@ -764,6 +765,43 @@ int PIECE_FN(PieceEnv *e)
 		}
 		e->say = s->lettuce ? SAY_LETTUCE_NONE : SAY_LETTUCE_TAKE;
 		s->lettuce = 1;
+		return 0;
+	case ADMIRAL:			/* one order a game, for the joyful or the listed */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'A') { own[3] = 'A'; e->say = SAY_ADMIRAL; }
+		} else if (s->ring) e->say = SAY_ADMIRAL_AFTER;
+		else if (!s->joy && !(s->list & CCL_HAS)) e->say = SAY_ADMIRAL_ASKS;
+		else { s->ring = CCR_OUT; s->errand = CCR_ORDER; e->say = SAY_ADMIRAL_GIVES; }
+		return 0;
+	case RINGER:			/* each needs what the one before him gives; the order
+					 * makes one begin without it, and he ends the ring.
+					 * own[2]: has given.  Six texts each, in this order:
+					 * hello, needs, by order, swap, the end, after */
+		n = SAY_WES + (LEVEL - 1) * 6;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'R') { own[3] = 'R'; e->say = (uint16_t) n; }
+		} else if (s->errand == CCR_ORDER) {
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_RING_ASKS; }
+			else if (e->arg == 1) {
+				s->ring |= LEVEL;
+				s->errand = LEVEL;
+				own[2] = 1;
+				e->say = (uint16_t) (n + 2);
+			}
+		} else if (s->errand == (LEVEL == 1 ? 4 : LEVEL - 1)) {
+			if (!own[2]) { own[2] = 1; s->errand = LEVEL; e->say = (uint16_t) (n + 3); return 0; }
+			s->errand = 0;
+			s->ring |= CCR_CLOSED;
+			e->say = (uint16_t) (n + 4);
+			if (LEVEL == 1) { if (s->hpmax < 250) s->hpmax = (uint8_t) (s->hpmax + 3); }
+			else if (LEVEL == 2) { if (s->mpmax < 255) s->mpmax++; }
+			else if (LEVEL == 3) { if (s->curious < 255) s->curious++; }
+			else s->coins = (uint8_t) (s->coins > 250 ? 255 : s->coins + 5);
+		} else e->say = (uint16_t) (n + (own[2] ? 5 : 1));
+		return 0;
+	case BALWAN:			/* asks nothing, gives nothing, and is less each time */
+		if (e->event == PE_THING) e->say = (uint16_t) (SAY_BALWAN_1 + CC_MELTED(s));
+		else if (!s->snow) { s->snow = CC_THAW(s); e->say = SAY_BALWAN; }
 		return 0;
 	case ALIEN:			/* the door of the Main Building, and who sits
 					 * in its cellar: a poor answer stops him */

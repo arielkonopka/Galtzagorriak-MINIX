@@ -116,3 +116,9 @@ Baldy the pit pony     BALDY      1     ex     0
 Bohdan Boneh           BONEH      1     ex     0
 Master Bartosh         BARTOSH    1     ex     0
 A head of lettuce      LETTUCE    1     ex     0
+Fleet Admiral          ADMIRAL    1     ex     0
+Wes Golden Hands       RINGER     1     ex     0
+The lamplighter        RINGER     2     ex     0
+The Map Maker          RINGER     3     ex     0
+The Tea Master         RINGER     4     ex     0
+Final Balwan           BALWAN     1     ex     0

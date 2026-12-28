@@ -440,7 +440,12 @@ EASTERN = [(76, STREET, "Plac generala Jozefa Hallera", 52.2607, 21.0301),
            (77, STREET, "Plac generala Jozefa Hallera", 52.2594, 21.0273),
            (78, TUNNEL, "Metro tunnel", 52.2480, 21.0417),
            (79, STREET, "Brzeska", 52.2519, 21.0431),
-           (80, PARK, "Aleja Solidarnosci", 52.2523, 21.0305)]
+           (80, PARK, "Aleja Solidarnosci", 52.2523, 21.0305),
+           (82, STREET, "Wybrzeze Szczecinskie", 52.2455, 21.0340),
+           (83, STREET, "Zabkowska", 52.2535, 21.0420),
+           (84, STREET, "Florianska", 52.2520, 21.0330),
+           (85, STREET, "Miedzynarodowa", 52.2330, 21.0620),
+           (86, PARK, None, 52.2420, 21.0540)]
 EASTLINE = ["Centrum Nauki Kopernik", "Stadion Narodowy", "Dworzec Wilenski", "Szwedzka"]
 SHORT = [("Aleja ", "Al. "), ("Ksiedza ", "Ks. "), ("Ksiecia ", "Ks. "), ("Swietego ", "Sw. "),
          ("Wybrzeze ", "Wyb. "), ("Generala ", "Gen. "), ("Stefana ", ""), ("Jerzego ", ""),
@@ -503,9 +508,11 @@ def praga(data, elements, xy):
     new = city + extra
     for k, kind, street, lat, lon in EASTERN:
         x, y = xy({"lat": lat, "lon": lon})
-        nearest(new, x, y, lambda p: p.kind == kind and p.name == street and not p.poi).poi = k
+        nearest(new, x, y, lambda p: p.kind == kind and street in (None, p.name) and not p.poi).poi = k
     x, y = xy({"lat": 52.2383, "lon": 20.9995})  # and a lettuce on the market of the left one
     nearest(old, x, y, lambda p: p.name == "Plac Mirowski" and not p.poi).poi = 81
+    # and the last snowman in the Lane of the Lazy, where nobody hurries
+    next(p for p in old if p.kind == PARK and p.name == "Leniuszkow" and not p.poi).poi = 87
     for p in new:
         p.name = short(p.name)
     place = old + new
