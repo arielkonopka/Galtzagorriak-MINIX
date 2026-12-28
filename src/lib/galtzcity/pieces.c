@@ -721,7 +721,7 @@ int PIECE_FN(PieceEnv *e)
 			return 0;
 		}
 		if (e->arg == 1) {		/* yes, work */
-			n = cc_roll(s, 3) + 1;		/* 1-4 coins */
+			n = e->roll(s, 3) + 1;		/* 1-4 coins */
 			s->coins += (uint8_t) n;
 			s->mp = (uint8_t) (s->mp > 2 ? s->mp - 2 : 0);
 			e->say = SAY_WORKSHOP_EARN;
