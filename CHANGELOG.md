@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- **Warsaw folklore and places.** Adds gold coins to the status line, work places (shoemaker, blacksmith,
+  bakery, tailor) where Loti earns coins, 42 folklore NPCs with dialogue, 5 minigames (Ghost Hunt, River
+  Crossing, Weather Control, Sewer Navigation, Creature Arena), random events, and 20 unique places with
+  60+ NPCs. Manual: games.md.
 - (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
   `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
   refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
