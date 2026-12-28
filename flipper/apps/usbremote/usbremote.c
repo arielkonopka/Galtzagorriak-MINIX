@@ -346,6 +346,15 @@ static int generate_password(void)
 	return 0;
 }
 
+/* Forget the generated password: the text and its length. */
+static void forget_password(void)
+{
+	int i;
+
+	for (i = 0; i < 25; i++) s.pass_text[i] = 0;
+	s.pass_len_actual = 0;
+}
+
 /* The password on one line, in groups of 4 (issue #587). */
 static void format_password(char *out, int size)
 {
@@ -700,6 +709,7 @@ static void ok(const char *win, const char *k)
 				 else type1(kl, s.pass_text[i]);
 				if (note != NULL) break;	/* a write error */
 			}
+			forget_password();
 			if (note == NULL)
 				note = bad ? "Some characters have no key in the layout"
 					   : "Password typed";
@@ -775,43 +785,43 @@ static void values(char **f)
 			if (s.pat < 0 || s.pat > 2) s.pat = 0;
 		} else if (strcmp(k, "pmode") == 0) {
 			s.pass_mode = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 			show = 1;
 		} else if (strcmp(k, "plen") == 0) {
 			int r = 0;
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
 			s.pass_len = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pmin") == 0) {
 			int r = 0;
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
 			s.pass_min = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
 			if (s.pass_max < s.pass_min) s.pass_max = s.pass_min;
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pmax") == 0) {
 			int r = 0;
 
 			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
 			s.pass_max = (char) (r < 4 ? 4 : r > 24 ? 24 : r);
 			if (s.pass_min > s.pass_max) s.pass_min = s.pass_max;
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pupper") == 0) {
 			s.pass_upper = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "plower") == 0) {
 			s.pass_lower = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pdigits") == 0) {
 			s.pass_digits = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pspecial") == 0) {
 			s.pass_special = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 		} else if (strcmp(k, "pnolook") == 0) {
 			s.pass_no_look = (char) (*v == '1');
-			s.pass_len_actual = 0;
+			forget_password();
 		}
 	}
 	if (s.page != page) {			/* another page */
