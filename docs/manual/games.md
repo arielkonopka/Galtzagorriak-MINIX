@@ -508,15 +508,16 @@ which a Galtzagorriak does not have.
   out the venom; if there is none, he paints Loti over, and the next venom does not kill.
 - **Master Bartosh** sits in the park by `Aleja Solidarnosci` and says one calm thing at a time. He knows five.
 
-**Franciszek the turtle** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
+**Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
 combs Loti's hair and **OK** plays a tune on the comb. That needs paper: the diploma of the ballroom
 dancing course, or the valentine. The tune gives back all the life he has lost, once in 23 steps.
-The comb takes no room in the bag.
+The comb takes no room in the bag. A head of lettuce lies by the stalls of `Plac Mirowski`, but do not hope for much:
+lettuce is unhealthy for tortoises, and Franciszek will say so.
 
-**Bald Zbyszek** on `Plac Trzech Krzyzy` dreams of a magic comb that makes hair grow. The turtle's is
+**Bald Zbyszek** on `Plac Trzech Krzyzy` dreams of a magic comb that makes hair grow. The tortoise's is
 the one: walk into him with it and press **Left** to give it away (**Right** keeps it, for the tunes
-end with it, and the turtle has no other). Zbyszek gives Loti a magic **acetylene torch**, which cuts
+end with it, and the tortoise has no other). Zbyszek gives Loti a magic **acetylene torch**, which cuts
 steel and never runs out. Five **steel grates** close niches in the sewers. Walk into one with the
 torch: it falls for good, and behind each lies something else.
 

@@ -83,7 +83,7 @@ GUESTS = [(15, SEWER, 52.2318, 21.0060), (16, TUNNEL, 52.2331, 20.9980),
           (40, STREET, 52.2435, 21.0021),
           (41, STREET, 52.2203, 21.0124),
           (42, PARK, 52.2390, 21.0316),
-          # Franciszek the turtle on the Castle Square, and dandelions in three parks
+          # Franciszek the tortoise on the Castle Square, and dandelions in three parks
           (43, STREET, 52.2482, 21.0140),
           (44, PARK, 52.2339, 21.0269),
           (45, PARK, 52.2424, 21.0111),
@@ -504,6 +504,8 @@ def praga(data, elements, xy):
     for k, kind, street, lat, lon in EASTERN:
         x, y = xy({"lat": lat, "lon": lon})
         nearest(new, x, y, lambda p: p.kind == kind and p.name == street and not p.poi).poi = k
+    x, y = xy({"lat": 52.2383, "lon": 20.9995})  # and a lettuce on the market of the left one
+    nearest(old, x, y, lambda p: p.name == "Plac Mirowski" and not p.poi).poi = 81
     for p in new:
         p.name = short(p.name)
     place = old + new

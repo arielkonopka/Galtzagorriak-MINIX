@@ -33,7 +33,7 @@
 #define CC_JANUSZ	38		/* the Bar Janusz */
 #define CC_HIPSTER	39		/* the last one, until he goes home */
 #define CC_PART		40		/* what he needs, in the order of CCI_CLIP */
-#define CC_FRANCIS	43		/* the turtle with a comb */
+#define CC_FRANCIS	43		/* the tortoise with a comb */
 #define CC_DANDELION	44		/* 3 parks where they grow */
 #define CC_ZBYSZEK	47		/* he has no hair, and a torch */
 #define CC_GRATE	48		/* 5 in the sewers, until they are cut */
@@ -69,9 +69,10 @@
 #define CC_BALDY	78		/* a pit pony, in the tunnel under Praga */
 #define CC_BONEH	79		/* drives out, or paints over */
 #define CC_BARTOSH	80		/* says one calm thing */
-#define CC_UNIQUE	80		/* the last of them */
-#define CC_BISON_OUT	81		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	82		/* nor this: Zbyszek with the comb */
+#define CC_LETTUCE	81		/* off a stall in Plac Mirowski */
+#define CC_UNIQUE	81		/* the last of them */
+#define CC_BISON_OUT	82		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	83		/* nor this: Zbyszek with the comb */
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
@@ -250,7 +251,8 @@ typedef struct {
 	uint8_t sparks;			/* for the forge: earned, and * 16 brought */
 	uint8_t reactor;		/* CCE_: which one he carries */
 	uint8_t flower;			/* one for the king of the street */
-	uint8_t more[12];		/* 0: for what comes next.  New fields must take 0
+	uint8_t lettuce;		/* one that no tortoise should eat */
+	uint8_t more[11];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	uint32_t sum;			/* of everything above */

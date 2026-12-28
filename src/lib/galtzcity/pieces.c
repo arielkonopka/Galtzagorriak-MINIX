@@ -16,7 +16,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
-	UBU, FLORA, BALDY, BONEH, BARTOSH };
+	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE };
 #endif
 
 #ifndef PIECE_FN
@@ -460,6 +460,8 @@ int PIECE_FN(PieceEnv *e)
 	case FRANCIS:			/* flowers for a comb */
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FRANCIS; }
+		} else if (s->lettuce && !s->pack[CCI_DANDELION] && (own[2] ^= 1)) {
+			e->say = SAY_FRANCIS_LETTUCE;	/* every other time, and Loti keeps it */
 		} else if (s->comb) e->say = SAY_FRANCIS_AFTER;
 		else if (!CC_TAKE(s, CCI_DANDELION)) e->say = SAY_FRANCIS_ASKS;
 		else { s->comb = 1; e->say = SAY_FRANCIS_SWAP; }
@@ -754,6 +756,14 @@ int PIECE_FN(PieceEnv *e)
 		}
 		own[0] = (uint8_t) (own[0] % 5 + 1);
 		e->say = (uint16_t) (SAY_BARTOSH + own[0]);
+		return 0;
+	case LETTUCE:
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LETTUCE; }
+			return 0;
+		}
+		e->say = s->lettuce ? SAY_LETTUCE_NONE : SAY_LETTUCE_TAKE;
+		s->lettuce = 1;
 		return 0;
 	case ALIEN:			/* the door of the Main Building, and who sits
 					 * in its cellar: a poor answer stops him */

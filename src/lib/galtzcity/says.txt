@@ -237,14 +237,14 @@ GUARD_ORDER  "No dance, no entry. Unless|you wear the Order of the|Potato."
 GUARD_RECTOR "The rector of the University|gives it to whoever wins the|ping-pong championship."
 GUARD_WHERE  "The championship? It is not|even held in Warsaw."
 
-# Franciszek the turtle, his comb and the tunes on it.
-FRANCIS      A turtle combs his shell. "I|am Franciszek. This comb and|I do not suit each other."
+# Franciszek the tortoise, his comb and the tunes on it.
+FRANCIS      A tortoise combs his shell.|"I am Franciszek. This comb|and I do not match."
 FRANCIS_ASKS "No hair, you see. Bring me|dandelion flowers from a park|and the comb is yours."
 FRANCIS_SWAP He eats the flowers slowly,|one by one. "The comb. With|paper it even sings."
 FRANCIS_AFTER "Do not hurry. I came to this|square for a minute, in 1644."
 DANDELION    A bunch of dandelion flowers.|His nose is yellow now.
 DANDELION_NONE Only leaves here now. They|grow back.
-DANDELION_HOLD Yellow and a little bitter. A|turtle would know what to do.
+DANDELION_HOLD Yellow, a little bitter. A|tortoise knows what it is for.
 COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
 COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
 COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
@@ -481,3 +481,8 @@ BARTOSH_2    "The bench is empty even now,|while I sit on it."
 BARTOSH_3    "Who hurries is late twice:|there, and here."
 BARTOSH_4    "I had a thought. I let it|go. It was happy."
 BARTOSH_5    "Five is four that did not|give up."
+LETTUCE      A head of lettuce has rolled|off a stall. Nobody runs|after it.
+LETTUCE_TAKE Lettuce. Cool, green and very|sure of itself.
+LETTUCE_NONE You have a lettuce. One is|plenty for anyone.
+LETTUCE_HOLD Mostly water. People think|that tortoises live on it.
+FRANCIS_LETTUCE "Lettuce is unhealthy for|tortoises! Dandelions from a|park, please."

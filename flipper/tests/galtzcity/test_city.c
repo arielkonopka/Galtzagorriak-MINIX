@@ -270,7 +270,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
-		UBU, FLORA, BALDY, BONEH, BARTOSH };
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -390,7 +390,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
 		44 + 45 + 46 + 47 + 48 +
 		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
-		65 + 66 + 67 + 68 + 69);
+		65 + 66 + 67 + 68 + 69 + 70);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -648,6 +648,12 @@ static void pieces(int wfd, int bfd, int real, int pins)
 
 		cc_new(&s, &w, 9); e.arg = 0;
 		here(&f, &e, AT(FRANCIS), PE_ENTER, 0); CHECK(e.say == SAY_FRANCIS);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
+		/* lettuce is unhealthy for tortoises, and Loti keeps it */
+		here(&f, &e, AT(LETTUCE), PE_ENTER, 0); CHECK(e.say == SAY_LETTUCE && !s.lettuce);
+		here(&f, &e, AT(LETTUCE), PE_THING, 0); CHECK(e.say == SAY_LETTUCE_TAKE && s.lettuce == 1);
+		here(&f, &e, AT(LETTUCE), PE_THING, 0); CHECK(e.say == SAY_LETTUCE_NONE && s.lettuce == 1);
+		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_LETTUCE && s.lettuce == 1 && !s.comb);
 		here(&f, &e, AT(FRANCIS), PE_THING, 0); CHECK(e.say == SAY_FRANCIS_ASKS && !s.comb);
 		here(&f, &e, AT(DANDELION), PE_ENTER, 0); CHECK(!e.say && !s.packed);
 		here(&f, &e, AT(DANDELION), PE_THING, 0); CHECK(e.say == SAY_DANDELION && s.pack[CCI_DANDELION] == 1);
