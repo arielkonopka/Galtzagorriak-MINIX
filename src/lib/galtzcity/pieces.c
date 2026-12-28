@@ -15,7 +15,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	BARBARA, KNIGHT, DANCE, FOX, ANATOL, BREAD,
 	BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS, DANDELION, ZBYSZEK, GRATE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
-	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST };
+	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, NOSTALGIA,
+	MRANGEL, WORKSHOP, SHOEMAKER, BLACKSMITH, BAKERY, TAILOR_W };
 #endif
 
 #ifndef PIECE_FN
@@ -660,6 +661,113 @@ int PIECE_FN(PieceEnv *e)
 		if (own[0] >= SAY_RADIOS) return 0;
 		e->say = (uint16_t) (SAY_RADIO + (own[0] + s->place) % SAY_RADIOS);
 		own[0]++;
+		return 0;
+	case NOSTALGIA:			/* Loti misses home: hostile beings avoid him.
+					 * On meet, let them pass unless he bothers them. */
+		if (e->event == PE_MEET && !(e->being & (CCB_FRIEND | CCB_BLIND))) {
+			e->what |= PW_PASS;
+			e->say = SAY_NOSTALGIA_AURA;
+		}
+		return 0;
+	case MRANGEL:			/* Mr. Angel asks "what happened?" Loti answers:
+					 * "I miss my home in Navarra." → Nostalgia skill
+					 * "I overslept, this is really not the time." → nothing */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'A') { own[3] = 'A'; e->say = SAY_MRANGEL_ASK; }
+			return 0;
+		}
+		if (e->event == PE_MEET || e->event == PE_THING) {
+			if (e->arg == 1) {		/* "I miss my home in Navarra." */
+				e->arg = 0;			/* gift the next skill */
+				e->what |= PW_GIFT;
+				e->say = SAY_MRANGEL_NAVARRA;
+			} else if (e->arg == 2) {	/* "I overslept..." */
+				e->say = SAY_MRANGEL_OVERSLEPT;
+			}
+			return 0;
+		}
+		return 0;
+	case WORKSHOP:			/* a craft or repair shop: work for coins */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'W') {
+				own[3] = 'W';
+				e->what |= PW_ASK;
+				e->say = SAY_WORKSHOP_ASK;
+			}
+			return 0;
+		}
+		if (e->arg == 1) {		/* yes, work */
+			n = cc_roll(s, 3) + 1;		/* 1-4 coins */
+			s->coins += (uint8_t) n;
+			s->mp = (uint8_t) (s->mp > 2 ? s->mp - 2 : 0);
+			e->say = SAY_WORKSHOP_EARN;
+		} else
+			e->say = SAY_WORKSHOP_NO;
+		return 0;
+	case SHOEMAKER:			/* shoe repair: steady 2 coins */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') {
+				own[3] = 'S';
+				e->what |= PW_ASK;
+				e->say = SAY_SHOEMAKER_ASK;
+			}
+			return 0;
+		}
+		if (e->arg == 1) {
+			s->coins += 2;
+			s->mp = (uint8_t) (s->mp > 1 ? s->mp - 1 : 0);
+			e->say = SAY_SHOEMAKER_WORK;
+		} else
+			e->say = SAY_SHOEMAKER_NO;
+		return 0;
+	case BLACKSMITH:			/* forge: 3 coins, costs magic */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'B') {
+				own[3] = 'B';
+				e->what |= PW_ASK;
+				e->say = SAY_BLACKSMITH_ASK;
+			}
+			return 0;
+		}
+		if (e->arg == 1 && s->mp >= 3) {
+			s->coins += 3;
+			s->mp -= 3;
+			e->say = SAY_BLACKSMITH_WORK;
+		} else if (e->arg == 1)
+			e->say = SAY_TOO_TIRED;
+		else
+			e->say = SAY_BLACKSMITH_NO;
+		return 0;
+	case BAKERY:			/* bakery: 1 coin and a bread */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') {
+				own[3] = 'K';
+				e->what |= PW_ASK;
+				e->say = SAY_BAKERY_ASK;
+			}
+			return 0;
+		}
+		if (e->arg == 1) {
+			s->coins++;
+			CC_PUT(s, CCI_BREAD);
+			e->say = SAY_BAKERY_WORK;
+		} else
+			e->say = SAY_BAKERY_NO;
+		return 0;
+	case TAILOR_W:			/* tailor: alter clothes, 2 coins */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') {
+				own[3] = 'T';
+				e->what |= PW_ASK;
+				e->say = SAY_TAILOR_ASK;
+			}
+			return 0;
+		}
+		if (e->arg == 1) {
+			s->coins += 2;
+			e->say = SAY_TAILOR_WORK;
+		} else
+			e->say = SAY_TAILOR_NO;
 		return 0;
 	}
 	return 0;
