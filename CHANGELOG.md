@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-27) **Galtzagorriak 1.6: two more reactors for the last hipster,** so he can go home. One lies under his own feet and wants the golden apple or a point of Curiosity as a catalyst, or it pushes a skill out; the other is an engineering thesis of 1974 in a fuse cabinet at the electrical faculty, whose hum takes Joy over the roofs. The Main Building of the Politechnika can be entered; at a desk in its cellar a grey alien examines Loti on the power of CMOS chips. Older saved games go on.
+- (the user's request 2026-12-28) **Galtzagorriak 1.6: Praga, the right bank of the Vistula.** 799 more places from map data (2953 in all), the metro under the river to Szwedzka, and a second sheet of the map (Left/Right). The guards on the three bridges open the barrier for the mossy passport; the metro asks for none. All older places keep their numbers, so saved games go on. Not yet tried on a Flipper (#109).
 - (the user's decision 2026-12-28) **The system image may take 172 KB instead of 156 (ABI 7, base 9.0).** It had 152 B left. The shared libraries and the installed programs start 16 KB higher (libc `0x0802F000`, programs `0x08048000`); built-in programs may take 384 KB instead of 400 (348 used). **One full reload:** everything built for ABI 6 must be replaced, and programs added with `pkg flash` flashed again; `/home` stays. `atea` is unchanged.
 - (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
   `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
