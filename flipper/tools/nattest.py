@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """nattest - the native apps remind and alarm (spec 7b.1, 7b.2) in QEMU.
 
-Usage: nattest.py [badusb|jiggle|teklatua|subghz|notes|launcher-style]  (only
-       the AC11.3.1, AC11.3.3, AC11.3.2, Sub-GHz, T23c or T31 part)
+Usage: nattest.py [badusb|jiggle|teklatua|password|subghz|notes|
+       launcher-style]  (only the AC11.3.1, AC11.3.3, AC11.3.2, #587,
+       Sub-GHz, T23c or T31 part)
 
 Boots a fresh copy of build/qemu/minix/disk.img (make minix disk, BOARD
 qemu, the real INIT) like tools/powercut.py, logs in as root, installs the
@@ -425,7 +426,7 @@ def ordua(r):
 
 def teklatua(r):
 	"""AC11.3.2, ACK8.3: Teklatua through the launcher of /etc/rc."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.1.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.2.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
 		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
@@ -810,6 +811,42 @@ def sg_values(path):
 					out.append(v)
 	return out
 
+
+def password(r):
+	"""#587: Teklatua's Password page: the password and what became of it
+	are on the screen; a changed setting takes the old password off it."""
+	check(r.sh("pkg install /lib/pkg/usbrem_1.2.tar", 120) == 0,
+		"install the usbrem package")
+	win_only(r, "usbremote")
+	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua
+	keys(r, ("right@main",) * 7 + ("down",) * 10)	# Generate
+	page = lambda mk: r.out[mk:].replace(b"\r", b"")
+	pw = rb"gui< line\t(\S{1,4}(?: \S{1,4}){2,5})\ngui< line\tEntropy: ~\d+ bits\n"
+	mk = len(r.out)
+	keys(r, ("ok@main",))
+	m = re.search(pw, page(mk))
+	n = len(m.group(1).replace(b" ", b"")) if m else 0
+	check(12 <= n <= 24, "Generate: a password of 12 to 24 signs (%d)" % n)
+	fb = lcd_frame(r)
+	check(m is not None and any(text_in(fb, y, m.group(1).decode())
+		for y in range(64)), "the password is on the screen")
+	mk = len(r.out)
+	keys(r, ("down", "ok@main"))			# Type it
+	ups = page(mk).count(b"hid< kbd 00 00 00 00 00 00 00 00\n")
+	check(ups == n, "Type it types every sign (%d of %d)" % (ups, n))
+	fb = lcd_frame(r)
+	check(any(text_in(fb, y, "Password typed") for y in range(64)),
+		"\"Password typed\" is on the screen")
+	mk = len(r.out)
+	keys(r, ("up", "up", "ok@main"))		# No look-alikes
+	out = page(mk)
+	check(b"gui> submit\tmain\tpnolook=1\n" in out and b"gui< show" in out
+	      and b"Entropy" not in out,
+	      "a changed setting takes the old password off the screen")
+	if fails: print(out.decode(errors="replace")[-1500:]); show(fb)
+	keys(r, ("back!",))
+
+
 # The LCD's 4x6 font (hal/common/font4x6.c): to read text off a frame.
 def _font():
 	with open(os.path.join(HERE, "..", "hal", "common", "font4x6.c")) as f:
@@ -1105,7 +1142,7 @@ def subghz(r):
 
 
 PARTS = {"badusb": badusb, "jiggle": jiggle, "teklatua": teklatua,
-	 "subghz": subghz, "notes": notes, "launcher-style": launcher_style}
+	 "password": password, "subghz": subghz, "notes": notes, "launcher-style": launcher_style}
 
 
 def main():
