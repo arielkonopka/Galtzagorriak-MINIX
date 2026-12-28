@@ -1,0 +1,11 @@
+[project]
+name = "mistral-audit-agent"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = ["mistralai-agents==1.2.1"]
+
+[tool.mistralai.agents]
+entrypoint = "main:agent"
+
+[tool.uv]
+exclude-newer-package = { mistralai-agents = false, mistralai-vibe-harness = false }
