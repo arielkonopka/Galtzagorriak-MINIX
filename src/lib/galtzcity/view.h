@@ -38,7 +38,9 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BISON_OUT, V_HAIRY, V_MELT, V_MELT_LAST = V_MELT + 2, V_RAIL_N, V_RAIL_S, V_BARRIER, V_BOOTH, V_BOARD,
 	V_BEYOND = V_BOARD + 3,
 	/* only inside the Main Building (hallcore.h) */
-	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF, V_TILES };
+	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF,
+	/* only inside the Palace of Culture (palcore.h) */
+	V_LIFT, V_ROOM, V_SAFE, V_TILES };
 
 typedef uint8_t View[VIEW_H][VIEW_W];
 

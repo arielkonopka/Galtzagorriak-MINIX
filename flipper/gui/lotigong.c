@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * lotigong - Galtzagorriak: the Palace of Culture (scene of loti.h).  A lift goes
- * to thirty floors; on the last one King Gong keeps small planes off Jagna, and
- * Loti can be his paws for a while (src/lib/galtzcity/gongcore.h).
+ * lotigong - Galtzagorriak: the Palace of Culture (scene of loti.h).  Stairs and
+ * a lift go to thirty floors (src/lib/galtzcity/palcore.h); on the last one King
+ * Gong keeps small planes off Jagna, and Loti can be his paws for a while
+ * (gongcore.h).  Other stairs go down, to Bierut's devil.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -10,13 +11,15 @@
 #include <time.h>
 #include "loti.h"
 #include "gongcore.h"
+#include "palcore.h"
 #include "says.h"
 
-#define TOP		30		/* the last floor */
 #define GROUND		59		/* the row the palace stands on */
-enum { P_GONG, P_JAGNA, PICS };
 
-static unsigned char pic[PICS][64];
+static unsigned char jagna[64];
+static View view;
+static Devil devil;
+static int deck, hx, hy, left, step;
 static char text[LOTI_TEXT];
 static Gong g;
 
@@ -56,7 +59,7 @@ static void field(void)
 	gui_hline(40, 87, 45, 1);
 	for (i = 0; i < 5; i++) gui_vline(44 + 10 * i, 46, GUI_H - 1, 1);
 	gui_vline(40, 45, GUI_H - 1, 1); gui_vline(87, 45, GUI_H - 1, 1);
-	loti_figure(pic[P_JAGNA], 56, 47);
+	loti_figure(jagna, 56, 47);
 	/* the paw that is out */
 	x = right ? 80 : 41; y = low ? 36 : 15;
 	for (i = 0; i < 10; i++)		/* and the arm it is on */
@@ -108,52 +111,12 @@ static int planes(void)
 	return got == GONG_WON ? 1 : got == GONG_LOST ? 0 : -1;
 }
 
-/*---- the last floor ------------------------------------------------------*/
-
-static void terrace(void)
-{
-	enum { ITEMS = 4 };
-	static const char *const item[ITEMS] = { "King Gong", "Jagna", "Catch planes", "To the lift" };
-	int sel = 0, i, k, met = 0, asked = 0, won;
-
-	for (;;) {
-		gui_clear();
-		gui_title("The last floor");
-		for (i = 0; i < ITEMS; i++) {
-			if (i == sel) gui_fill(0, 12 + 9 * i, 60, 20 + 9 * i, 1);
-			gui_text(4, 14 + 9 * i, item[i], i == sel);
-		}
-		loti_sprite(SPRITE_GONG, 68, 14, 2, 1);
-		loti_figure(pic[P_JAGNA], 106, 30);
-		gui_fill(64, 46, GUI_W - 1, 48, 1);
-		for (i = 66; i < GUI_W; i += 6) gui_vline(i, 49, 54, 1);
-		loti_status();
-		gui_flush();
-		LOTI_TOUCH_LIST(12, 9, ITEMS, 64, &sel, 0, ITEMS, 1, 0);
-		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
-		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
-		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;
-		if (k == KEY_BACK || (k == KEY_OK && sel == ITEMS - 1)) return;
-		if (k != KEY_OK) continue;
-		if (sel == 0) { say("King Gong", met ? SAY_GONG_AGAIN : SAY_GONG); met = 1; }
-		if (sel == 1) { say("Jagna", SAY_JAGNA_1 + asked); asked = (asked + 1) % 4; }
-		if (sel != 2) continue;
-		say("The planes", SAY_GONG_RULES);
-		if ((won = planes()) < 0) continue;
-		if (!won) { say("The planes", SAY_GONG_LOST); continue; }
-		if (cc_owns(&L.s, CC_STRENGTH)) { say("King Gong", SAY_GONG_WON); continue; }
-		cc_give(&L.s, CC_STRENGTH);
-		say("King Gong", SAY_GONG_WIN);
-		say("Super Strength", SAY_STRENGTH_HOLD);
-	}
-}
-
 /*---- the lift ------------------------------------------------------------*/
 
 static const char *what(int floor)
 {
-	return floor == 0 ? "Hall" : floor == 2 ? "Swimming pool" : floor == 5 ? "Five doors" :
-		floor == 11 ? "Guided tour" : floor == 23 ? "Room 23" : floor == TOP ? "Last floor" : "Offices";
+	return floor == PAL_HALL ? "Hall" : floor == PAL_POOL ? "Swimming pool" : floor == PAL_FIVE ? "Five doors" :
+		floor == PAL_TOUR ? "Guided tour" : floor == PAL_LAW ? "Room 23" : floor == PAL_TOP ? "Last floor" : "Offices";
 }
 
 static void draw(int floor)
@@ -169,34 +132,148 @@ static void draw(int floor)
 	gui_frame(15, 22, 33, GROUND);
 	gui_frame(4, 46, 15, GROUND); gui_frame(33, 46, 44, GROUND);
 	for (y = 26; y < GROUND - 2; y += 4) for (i = 17; i < 32; i += 3) if (i != 23) gui_pixel(i, y, 1);
-	y = GROUND - 5 - floor * 32 / TOP;
+	y = GROUND - 5 - floor * 32 / PAL_TOP;
 	gui_fill(22, y, 26, y + 4, 1);
 	sprintf(t, "%d", floor);
 	gui_text(56, 16, "Floor", 0);
 	gui_text(82, 16, t, 0);
 	gui_text(56, 26, what(floor), 0);
-	gui_text(56, 42, floor < TOP ? "^ up  v down" : "v down", 0);
-	gui_text(56, 50, floor ? "OK get out" : "OK ask   Back", 0);
+	gui_text(56, 42, floor < PAL_TOP ? "^ up  v down" : "v down", 0);
+	gui_text(56, 50, "OK get out", 0);
 	gui_flush();
+}
+
+/* Where he gets out. */
+static int lift(int floor)
+{
+	int k;
+
+	for (;;) {
+		draw(floor);
+		LOTI_TOUCH(TOUCH_OK);
+		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		LOTI_TOUCH(TOUCH_NOTHING);
+		if (k == KEY_UP && floor < PAL_TOP) floor++;
+		if (k == KEY_DOWN && floor > 0) floor--;
+		if (k == KEY_OK || k == KEY_BACK) return floor;
+	}
+}
+
+/*---- on foot -------------------------------------------------------------*/
+
+static void walk(void)
+{
+	char t[24];
+	int x, y;
+
+	gui_clear();
+	if (deck > 0) sprintf(t, "Floor %d", deck);
+	else strcpy(t, deck ? "The cellar" : "Palac Kultury i Nauki");
+	gui_title(t);
+	for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
+		loti_tile(view[y][x] == V_WAITS ? V_FLOOR : view[y][x], 16 * x, 7 + 16 * y);
+	if (deck == PAL_TOP) {
+		loti_sprite(SPRITE_GONG, 80, 7, 2, 1);
+		loti_figure(jagna, 112, 23);
+	}
+	if (deck == PAL_CELLAR) loti_sprite(SPRITE_DEVIL, 8 * devil.x, 7 + 8 * devil.y, 1, hx < devil.x);
+	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
+	loti_status();
+	gui_flush();
+}
+
+static void tell(const char *title, int n) { walk(); say(title, n); }
+
+static void go(int floor, int did)
+{
+	deck = floor;
+	pal_view(deck, view);
+	pal_enter(did, &hx, &hy);
+}
+
+static int asks(int n)
+{
+	walk();
+	loti_say(n, text);
+	return loti_ask(text) == 1;
+}
+
+static void gong(void)
+{
+	static int met;
+	int won;
+
+	if (!met) { met = 1; tell("King Gong", SAY_GONG); }
+	if (!asks(SAY_GONG_ASKS)) return;
+	tell("The planes", SAY_GONG_RULES);
+	if ((won = planes()) < 0) return;
+	if (!won) { say("The planes", SAY_GONG_LOST); return; }
+	if (cc_owns(&L.s, CC_STRENGTH)) { say("King Gong", SAY_GONG_WON); return; }
+	cc_give(&L.s, CC_STRENGTH);
+	say("King Gong", SAY_GONG_WIN);
+	say("Super Strength", SAY_STRENGTH_HOLD);
+}
+
+static void downstairs(void)
+{
+	if (!asks(SAY_CELLAR_ASKS)) return;
+	go(PAL_CELLAR, PA_DOWN);
+	pal_devil(&devil);
+	tell((char *) 0, SAY_DEVIL);
+}
+
+static void caught(void)
+{
+	L.s.hp = (uint8_t) ((L.s.hp + 1) / 2);
+	L.s.coins = (uint8_t) (L.s.coins > 5 ? L.s.coins - 5 : 0);
+	tell((char *) 0, SAY_DEVIL_HAS);
+	go(PAL_HALL, PA_LIFT);
+}
+
+static void safe(void)
+{
+	if (L.s.tour & CCU_SAFE) { tell((char *) 0, SAY_SAFE_EMPTY); return; }
+	L.s.tour |= CCU_SAFE;
+	L.s.coins = (uint8_t) (L.s.coins > 250 ? 255 : L.s.coins + 5);
+	tell((char *) 0, SAY_SAFE);
 }
 
 int main(void)
 {
-	int floor = 0, k;
+	int k, dir, asked = 0, fresh = 0;	/* just off a stair: a held key does not take it back */
 
 	loti_start(LF_ART);
 	if (L.p.poi != CC_CULTURE) loti_scene(CCS_WALK);
-	loti_picture(SPRITE_GONG, pic[P_GONG]);
-	loti_picture(SPRITE_JAGNA, pic[P_JAGNA]);
+	loti_picture(SPRITE_JAGNA, jagna);
+	go(PAL_HALL, PA_OUT);
 	for (;;) {
-		draw(floor);
-		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
-		if (k == KEY_BACK) loti_scene(CCS_WALK);
-		if (k == KEY_UP && floor < TOP) floor++;
-		if (k == KEY_DOWN && floor > 0) floor--;
-		if (k != KEY_OK) continue;
-		if (floor == TOP) terrace();
-		else say(what(floor), floor == 0 ? SAY_FLOOR_HALL : floor == 2 ? SAY_FLOOR_POOL : floor == 5 ? SAY_FLOOR_FIVE :
-			 floor == 11 ? SAY_FLOOR_LOST : floor == 23 ? SAY_FLOOR_LAW : SAY_FLOOR_OFFICE);
+		walk();
+		k = loti_key(KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
+		if (k == KEY_BACK) break;
+		dir = k == KEY_UP ? CC_N : k == KEY_RIGHT ? CC_E :
+		      k == KEY_DOWN ? CC_S : k == KEY_LEFT ? CC_W : -1;
+		if (dir < 0) continue;
+		if (dir == CC_W) left = 1;
+		if (dir == CC_E) left = 0;
+		step ^= 1;
+		k = pal_step(deck, view, &hx, &hy, dir);
+		if (k == PA_OUT) break;
+		if (k == PA_ON) fresh = 0;
+		else if ((k == PA_UP || k == PA_DOWN) && !fresh) {
+			fresh = 1;
+			if (k == PA_DOWN && deck == PAL_HALL) downstairs();
+			else go(deck + (k == PA_UP ? 1 : -1), k);
+			continue;
+		} else if (k == PA_LIFT) { go(lift(deck), PA_LIFT); continue; }
+		else if (k == PA_DESK) tell("Hall", SAY_FLOOR_HALL);
+		else if (k == PA_POOL) tell(what(deck), SAY_FLOOR_POOL);
+		else if (k == PA_ROOM) tell(what(deck), deck == PAL_FIVE ? SAY_FLOOR_FIVE : deck == PAL_TOUR ? SAY_FLOOR_LOST :
+					    deck == PAL_LAW ? SAY_FLOOR_LAW : SAY_FLOOR_OFFICE);
+		else if (k == PA_GONG) gong();
+		else if (k == PA_JAGNA) { tell("Jagna", SAY_JAGNA_1 + asked); asked = (asked + 1) % 4; }
+		else if (k == PA_SAFE) safe();
+		if (deck == PAL_CELLAR && pal_comes(&devil, hx, hy)) caught();
 	}
+	loti_scene(CCS_WALK);
+	return 0;
 }

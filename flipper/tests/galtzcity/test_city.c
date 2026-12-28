@@ -11,6 +11,7 @@
 #include "piece.h"
 #include "pincore.h"
 #include "gongcore.h"
+#include "palcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
 #include "says.h"
@@ -1776,6 +1777,75 @@ static void hall(void)
 	for (f = 0; f < HALL_FLOORS; f++) CHECK((got[f] & ~(1 << HA_ON | 1 << HA_WALL)) == want[f]);
 }
 
+/* The palace: all of its floors by the stairs, and what is on each. */
+static void palace(void)
+{
+	static uint8_t seen[PAL_TOP + 2][2 * VIEW_H][2 * VIEW_W];
+	/* the cellar with Loti, the devil, his odd step and whether the safe is open */
+	static uint8_t dark[15][5][15][5][3][2];
+	static uint8_t line[15 * 5 * 15 * 5 * 6][6];
+	int got[PAL_TOP + 2], more = 1, f, x, y, d, hx, hy, r, to, want, head, tail, i, home = 0, rich = 0;
+	View v;
+	Devil e;
+
+	memset(seen, 0, sizeof seen); memset(got, 0, sizeof got);
+	pal_enter(PA_OUT, &x, &y);
+	pal_view(PAL_HALL, v); CHECK(view_free(v, x, y));
+	seen[1][y][x] = 1;
+	pal_enter(PA_LIFT, &hx, &hy);
+	for (f = 0; f <= PAL_TOP; f++) { pal_view(f, v); CHECK(view_free(v, hx, hy)); }
+	while (more) {
+		more = 0;
+		for (f = -1; f <= PAL_TOP; f++) for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+			if (seen[f + 1][y][x] != 1) continue;
+			seen[f + 1][y][x] = 2; more = 1;
+			for (d = 0; d < 4; d++) {
+				hx = x; hy = y;
+				pal_view(f, v);
+				r = pal_step(f, v, &hx, &hy, d);
+				CHECK(r == PA_ON || (hx == x && hy == y));
+				got[f + 1] |= 1 << r;
+				if (r == PA_OUT) continue;
+				to = f + (r == PA_UP) - (r == PA_DOWN);
+				if (r == PA_UP || r == PA_DOWN) pal_enter(r, &hx, &hy);
+				CHECK(to >= PAL_CELLAR && to <= PAL_TOP);
+				pal_view(to, v); CHECK(view_free(v, hx, hy));
+				if (!seen[to + 1][hy][hx]) seen[to + 1][hy][hx] = 1;
+			}
+		}
+	}
+	for (f = -1; f <= PAL_TOP; f++) {
+		want = f == PAL_CELLAR ? 1 << PA_UP | 1 << PA_SAFE : f == PAL_HALL ? 1 << PA_UP | 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_DESK | 1 << PA_OUT :
+			f == PAL_TOP ? 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_GONG | 1 << PA_JAGNA :
+			1 << PA_UP | 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_ROOM | (f == PAL_POOL) << PA_POOL;
+		CHECK((got[f + 1] & ~(1 << PA_ON | 1 << PA_WALL)) == want);
+	}
+	/* the devil: one can get to the safe and out again, but not by just walking there */
+	memset(dark, 0, sizeof dark);
+	pal_view(PAL_CELLAR, v); pal_devil(&e);
+	line[0][0] = 2; line[0][1] = 1; line[0][2] = (uint8_t) e.x; line[0][3] = (uint8_t) e.y; line[0][4] = line[0][5] = 0;
+	dark[2][1][e.x][e.y][0][0] = 1;
+	for (head = 0, tail = 1; head < tail; head++) for (d = 0; d < 4; d++) {
+		uint8_t *n = line[tail];
+		int open = line[head][5];
+
+		hx = line[head][0]; hy = line[head][1];
+		e.x = (int8_t) line[head][2]; e.y = (int8_t) line[head][3]; e.odd = line[head][4];
+		r = pal_step(PAL_CELLAR, v, &hx, &hy, d);
+		if (r == PA_UP) { home = 1; rich |= open; continue; }
+		if (r == PA_SAFE) open = 1;
+		if (pal_comes(&e, hx, hy) || dark[hx][hy][e.x][e.y][e.odd][open]) continue;
+		dark[hx][hy][e.x][e.y][e.odd][open] = 1;
+		n[0] = (uint8_t) hx; n[1] = (uint8_t) hy; n[2] = (uint8_t) e.x; n[3] = (uint8_t) e.y; n[4] = e.odd; n[5] = (uint8_t) open;
+		tail++;
+	}
+	CHECK(home && rich);
+	hx = 2; hy = 1; pal_devil(&e);
+	for (i = r = 0; i < 40 && !r; i++) { pal_step(PAL_CELLAR, v, &hx, &hy, CC_E); r = pal_comes(&e, hx, hy); }
+	CHECK(r);
+	printf("palace: %d ways to stand in its cellar\n", tail);
+}
+
 static void trades(int wfd, int tfd)
 {
 	CcWorld w;
@@ -2111,7 +2181,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

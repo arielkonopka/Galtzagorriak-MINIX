@@ -593,14 +593,14 @@ LOCAL_WAY4   "There is a palace. You cannot|miss it: it looks different.|People 
 LOCAL_WAY5   "A tram? We have waited for it|for years. How did you say you|came?"
 # The Palace of Culture and Science, floor by floor; King Gong and Jagna on the last.
 CULTURE      The Palace of Culture. High up|something holds on to the|spire and hums like a gong.
-FLOOR_HALL   "Lift to thirty. What sits|above thirty is not on my|list."
+FLOOR_HALL   "Up: the lift, or the stairs.|Down: better not. He lives|there."
 FLOOR_POOL   A swimming pool. "Closed for|cleaning." The notice is from|1955.
 FLOOR_FIVE   Five doors with a five on|each. Behind the fifth: Gulik.|"Occupied!"
 FLOOR_LOST   A guided tour, since 1974.|"Is this the exit?" They have|elected a mayor.
 FLOOR_LAW    Everything here happens in|fives, says a brass plate. It|has five screws.
 FLOOR_OFFICE An office. Through its window|you see an office, and in it|somebody who sees one.
 GONG         "I am King Gong. Planes come|for Jagna! Small, shining. I|have only two paws."
-GONG_AGAIN   "Quiet now. They come back.|They always come back. Help?"
+GONG_ASKS    "They come back. Lend a paw?"|< catch planes|> no
 GONG_RULES   A paw to each corner: Left,|Right, Up, Down. Catch 23|planes. Three may pass.
 GONG_WIN     "Twenty-three! Nobody passes!|Take my strength. I have more|of it than palace."
 GONG_WON     "Twenty-three again! You are|my third paw."
@@ -610,3 +610,8 @@ JAGNA_2      "They took me out of the|village on a cart of dung. Why|should I fe
 JAGNA_3      "They are no planes. It is the|light off that steel cactus.|Do not tell him."
 JAGNA_4      "He needs somebody to protect.|I needed a view. We are both|doing well."
 STRENGTH_HOLD Your blows count twice, and|you cross a street in half the|steps.
+CELLAR_ASKS  Smells of sulphur and of ink.|< go down|> better not
+DEVIL        "Citizen!" Bierut's devil gets|up. "Below the ground all is|mine. You too."
+DEVIL_HAS    "Nationalised!" He keeps half|your life and five gold|coins. You are in the hall.
+SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
+SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.

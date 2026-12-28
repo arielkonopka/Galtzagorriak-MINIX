@@ -283,28 +283,36 @@ static void begins(void)
 	state(&s, local, 10, 1, CCS_LOCAL); s.pebbles = 7; s.hp = s.mp = s.venom = 1;
 	tap(100, KEY_OK); tap(500, KEY_OK); tap(900, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pebbles == 2);
-	/* the lift: held Up goes to the top; there the lift again, and out */
+	/* the palace: from the door to the lift, with it to the top, and out by Back */
 	state(&s, 520, 10, 1, CCS_CULTURE);
-	for (i = 0; i < 30; i++) tap(100 + 20 * i, KEY_UP);
-	a = *play(&s); CHECK(a.end == WAITS);
-	for (i = 0; i < 33; i++) tap(100 + 20 * i, KEY_UP);
-	r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
-	for (i = 0; i < 30; i++) tap(100 + 20 * i, KEY_UP);
-	tap(1000, KEY_OK); tap(1100, KEY_BACK);
-	r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
-	tap(100, KEY_BACK); r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
-	/* the planes: whoever only looks on loses, and is back with the two; Back gives up */
-	for (i = 0; i < 3; i++) {
-		state(&s, 520, 10, 1, CCS_CULTURE);
-		for (n = 0; n < 30; n++) tap(100 + 20 * n, KEY_UP);
-		tap(1000, KEY_OK); tap(1100, KEY_DOWN); tap(1200, KEY_DOWN);
-		if (i == 0) a = *play(&s);
-		else {
-			tap(1300, KEY_OK); tap(1400, KEY_OK);
-			if (i == 1) tap(6000, KEY_OK); else tap(1500, KEY_BACK);
-			r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
-			CHECK(!cc_owns(&r->s, CC_STRENGTH));
-		}
+	for (i = 0; i < 5; i++) tap(100 + 20 * i, KEY_UP);
+	for (i = 0; i < 33; i++) tap(300 + 20 * i, KEY_UP);
+	tap(1000, KEY_OK); a = *play(&s); CHECK(a.end == WAITS);
+	/* to King Gong, and no to him */
+	for (i = 0; i < 4; i++) {
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_UP);
+		for (n = 0; n < 33; n++) tap(300 + 20 * n, KEY_UP);
+		tap(1000, KEY_OK); tap(1050, KEY_DOWN);
+		for (n = 0; n < 3; n++) tap(1100 + 20 * n, KEY_RIGHT);
+		if (i == 0) { r = play(&s); CHECK(r->end == WAITS); plain = *r; continue; }	/* he speaks */
+		tap(1300, KEY_OK); tap(1400, i == 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i > 1) tap(1500, KEY_OK);		/* the rules */
+		if (i == 2) tap(1600, KEY_BACK);
+		if (i == 3) tap(7000, KEY_OK);		/* who only looks on loses */
+		tap(8000, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 520 && !cc_owns(&r->s, CC_STRENGTH));
+	}
+	/* down: no, and he stays; yes, and the devil has him in the end, once */
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i ? KEY_LEFT : KEY_RIGHT);
+		if (i) tap(400, KEY_OK);
+		for (n = 0; i && n < 22; n++) tap(500 + 20 * n, KEY_RIGHT);
+		if (i) tap(1000, KEY_OK);
+		tap(1100, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7));
 	}
 	/* Super Strength: two steps in one, but it does not carry him out of the place */
 	state(&s, 799, 8, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;

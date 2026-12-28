@@ -84,4 +84,5 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 #define SPRITE_LOCAL	19
 #define SPRITE_GONG	20
 #define SPRITE_JAGNA	21
+#define SPRITE_DEVIL	22
 #endif

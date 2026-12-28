@@ -208,6 +208,7 @@ enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
 #define CCU_SPIKE	0x08		/* carries the rail spike */
 #define CCU_THORN	0x10		/* the thorn of the Cactus */
 #define CCU_CARD	0x20		/* Sindbad's card */
+#define CCU_SAFE	0x80		/* the safe under the Palace of Culture is empty */
 #define CCU_SECRET	0x40		/* and, no tourist: Irek has told him of the tram */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
 #define CCR_OUT		0x40		/* in ring: he has given it */

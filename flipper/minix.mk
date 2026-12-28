@@ -1846,7 +1846,7 @@ OBJS_lotitale += $(LOTI_GEN)/discord.o
 OBJS_lotibar += $(LOTI_GEN)/barcore.o
 OBJS_lotiroom += $(LOTI_GEN)/roomcore.o
 OBJS_lotipin += $(LOTI_GEN)/pincore.o
-OBJS_lotigong += $(LOTI_GEN)/gongcore.o
+OBJS_lotigong += $(LOTI_GEN)/gongcore.o $(LOTI_GEN)/palcore.o $(LOTI_GEN)/view.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
 LOTI_DATA := world beings rats tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm

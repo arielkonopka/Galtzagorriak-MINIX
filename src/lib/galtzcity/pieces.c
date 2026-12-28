@@ -876,7 +876,7 @@ int PIECE_FN(PieceEnv *e)
 	case LOCAL:			/* any door in Wilanow */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_LOCAL; }
 		return 0;
-	case CULTURE:			/* in, and up */
+	case CULTURE:			/* in; up, or down */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_CULTURE; }
 		else if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_CULTURE; }
 		return 0;

@@ -558,11 +558,18 @@ The map has a third sheet, Wilanow, for one who has been there (**Right** of Pra
 
 ### The Palace of Culture
 
-Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. Inside is a lift: **Up/Down** go a
-floor, **OK** gets out, **Back** leaves the palace. On some of the thirty floors there is something to see. On
-the last one **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
+Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. In the hall one stair goes up, thirty
+floors, with something to see on some of them. The **lift** in the middle goes there faster: **Up/Down** choose a
+floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** anywhere.
 
-**Catch planes** lets Loti be his paws. The planes come down from four corners, five steps each: **Left/Right** and
+The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
+comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
+five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+
+On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
+Walk into them to talk.
+
+Say yes to Gong (**Left**), and Loti is his paws. The planes come down from four corners, five steps each: **Left/Right** and
 **Up/Down** choose the corner where a paw waits. Catch 23 of them before three get through; they come faster and
 more at a time. It costs nothing to lose, and **Back** gives up.
 
