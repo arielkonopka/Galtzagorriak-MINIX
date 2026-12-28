@@ -7,7 +7,27 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's request 2026-12-27) **Galtzagorriak 1.6: two more reactors for the last hipster,** so he can go home. One lies under his own feet and wants the golden apple or a point of Curiosity as a catalyst, or it pushes a skill out; the other is an engineering thesis of 1974 in a fuse cabinet at the electrical faculty, whose hum takes Joy over the roofs. The Main Building of the Politechnika can be entered; at a desk in its cellar a grey alien examines Loti on the power of CMOS chips. Older saved games go on.
+- (the user's decision 2026-12-28) **The system image may take 172 KB instead of 156 (ABI 7, base 9.0).** It had 152 B left. The shared libraries and the installed programs start 16 KB higher (libc `0x0802F000`, programs `0x08048000`); built-in programs may take 384 KB instead of 400 (348 used). **One full reload:** everything built for ABI 6 must be replaced, and programs added with `pkg flash` flashed again; `/home` stays. `atea` is unchanged.
+- (CI) **The queue of the cloud worker starts its tasks.** `claude-queue` had no right to put the label
+  `claimed:cloud` on an issue, so it failed since the first issue was queued. The worker it starts also
+  refused a start by a bot; that one step allows GitHub's own bot now, and its full output is no longer
+  in the public log. If GitHub does not let it open a pull request, it leaves the link in the issue.
+- (#587, found in QEMU) **Teklatua's Password page shows what happened.** The state line (*Password typed*,
+  *Nothing typed: no such key*, a write error) was under the last action, where the window never scrolls;
+  it is above **Generate** now. A changed setting forgets the password, and the old one goes off the
+  screen too: it stayed there although **Type it** had nothing to type any more. Package `usbrem` 1.2, so
+  that an update brings the new page (1.1 is in release 0.1.6 without it). New test: `tools/nattest.py password`.
+- (the user's decision 2026-12-28) **Infrared runs from the card again; NFC stays in flash.** `infrared` is no
+  longer built into the firmware: the flash has 52 KB of room for programs instead of 28 KB, and the app's
+  25 KB of code take RAM while it is open (about 41 KB to start it, 16 KB before). `nfc` stays in flash: from
+  RAM it would not fit next to `rpcd`. This replaces the decision of 2026-12-02 for infrared only. Needs the
+  new `minix-base.bin`; base 8.17. Not yet tried on a Flipper (#109). Manual: install.md, infrared.md.
 - (#587, the user's request) **Teklatua: a password generator page.** The **Password** page generates passwords with the STM32 hardware RNG (`/dev/random`, uniform rejection sampling): fixed or random length (4-24, default 12-24), the character classes Uppercase/Lowercase/Digits/Specials (88 characters total, the specials without `'` and `\"`), and optional look-alike exclusion (`0 O o 1 l I |`). The password is shown in groups of 4 with its entropy estimate, never saved; **Type it** types it on the computer through the same USB/BLE HID way as every other page. `usbremote` text +2040 B, data +20 B, bss +164 B. Manual: usb-gadgets.md.
+- (security review 2026-12-28) **Bluetooth programs take only root's `bleown`.** A file left as
+  `/tmp/bleown` by another user passed for the running owner of the Bluetooth stack, and every
+  Bluetooth program then failed; `bleown` and its clients now check whose FIFO it is, and the starter
+  of `bleown` can no longer stop it with a signal. A clock layout file with huge numbers no longer
+  keeps the lock screen busy for seconds. Report: `docs/security/2026-12-28-week.md` (K4 closed).
 - (the user's device test 2026-12-28) **The game on the phone starts.** The app in release 0.1.6 closed
   at once on every phone: it used a constant of the JDK that Android does not have. Both apps are now
   compiled against Android's own classes, so the build stops at such a fault. The game opens sideways
