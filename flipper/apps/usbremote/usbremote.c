@@ -281,7 +281,7 @@ static int rand_byte(void)
 		s.rand_len = (char) n;
 		s.rand_pos = 0;
 	}
-	return s.rand_buf[s.rand_pos++];
+	return s.rand_buf[(unsigned char) s.rand_pos++];
 }
 
 /* A uniform byte below n: rejection sampling, so every value has the
@@ -338,9 +338,12 @@ static void charset_changed(void)
 	forget_password();
 }
 
-/* Generate the password into s.pass_text.  0: done, -1: note set. */
+/* Generate the password into s.pass_text.  0: done, -1: note set.
+ * Generates into a local buffer first, so an RNG error halfway
+ * through does not leave a mix of the old and the new password. */
 static int generate_password(void)
 {
+	char tmp[25];
 	int n = build_charset(), len, i, r, bits = 0, v = n;
 
 	if (n == 0) {
@@ -367,9 +370,10 @@ static int generate_password(void)
 			note = "No random source";
 			return -1;
 		}
-		s.pass_text[i] = s.pass_cs[r];
+		tmp[i] = s.pass_cs[r];
 	}
-	s.pass_text[len] = 0;
+	tmp[len] = 0;
+	memcpy(s.pass_text, tmp, (size_t) len + 1);
 	s.pass_len_actual = (char) len;
 	while (v > 1) {
 		v >>= 1;
@@ -692,7 +696,7 @@ static void stop_clicker(void)
 	s.clicking = 0;
 }
 
-static void ok(const char *win, const char *k, const unsigned char *kl)
+static void ok(const char *win, const char *k, unsigned char *kl)
 {
 	static const char mk[] = "volup\0voldn\0mute\0\0play\0\0next\0\0prev\0";
 	static const unsigned short mu[6] = { HID_CC_VOL_UP, HID_CC_VOL_DOWN,
@@ -761,7 +765,7 @@ static int load(unsigned char *kl)
 }
 
 /* submit main KEY=VALUE ...: the LIVE rows, at once. */
-static void values(char **f, const unsigned char *kl)
+static void values(char **f, unsigned char *kl)
 {
 	char *k, *v;
 	int i, page = s.page, show = 0;
