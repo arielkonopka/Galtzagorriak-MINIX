@@ -26,7 +26,21 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WODNE_CARLOWNICE, KROL_RYB, SEWER_DUCHY, KROL_SZCZUROW, PODZIEMNE_DUCHY,
 	NIEBO_STRZ, WIATR_DUCHY, CHMURY, GROM, DESZCZ,
 	NOCNA_MARA, TKACZ_SNOW, LOWCA_CIENI, POLNOCNY_GOSC, PIERWSZY_OSADNIK,
-	PIRAT, WISLA_DUCH
+	PIRAT, WISLA_DUCH,
+	PIGEON_WHISPERER, DANCING_PIGEON, CLOCK_KEEPER, TIME_BAKER,
+	SHADOW_COLLECTOR, DANCING_SHADOW, MIRROR_TRADER, PIEROGI_WITCH,
+	VODKA_PHILOSOPHER, BREAD_BAKER, TALKING_CAT, WISE_OWL,
+	PHILOSOPHICAL_DOG, READING_FISH, POKER_FACE, ICE_CREAM_TT,
+	TIME_TRAVELER, LIBRARY_GHOST, GHOST_WRITER, NOVELISTS_SHADOW,
+	BARTER_QUEEN, AUCTIONEER, LOAN_SHARK, WALLET_THIEF,
+	JUDGE, LAWYER, PRISON_GUARD, INVENTOR, ENGINEER,
+	ROBOT, CHEMIST, TAILOR, HAIRDRESSER, SHOE_MAKER,
+	PERFUMER, MAKEUP_ARTIST, TRAM_CONDUCTOR, TAXI_PHILOSOPHER,
+	TRAIN_WHISTLER, BICYCLE_THIEF, BOAT_FERRYMAN, DOCTOR_WHO,
+	NURSE_VAMPIRE, PHYSIOTHERAPIST, DENTIST, MASSAGE_WITCH,
+	DETECTIVE, POLICEMAN, PRIEST, NUN, RABBI,
+	IMAM, BUDDHIST_MONK, MATHEMATICIAN, INVISIBLE_MAN,
+	SHADOW_SELLER, LAST_CHARACTER
 #endif
 
 #ifndef PIECE_FN
@@ -1154,6 +1168,181 @@ int PIECE_FN(PieceEnv *e)
 		if (s->coins > 0) { s->coins--; e->say = SAY_WISLA_WISH; }
 		else e->say = SAY_WISLA_COIN;
 		return 0;
+	case PIGEON_WHISPERER:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PIGEON_WHISPERER; } return 0; }
+		e->say = SAY_PIGEON_GIFT; e->what |= PW_GIFT; return 0;
+	case DANCING_PIGEON:
+		if (e->event == PE_ENTER) { if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DANCING_PIGEON; } return 0; }
+		e->say = SAY_PIGEON_DANCE; return 0;
+	case CLOCK_KEEPER:
+		if (e->event == PE_ENTER) { if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_CLOCK_KEEPER; } return 0; }
+		e->say = SAY_CLOCK_TIME; return 0;
+	case TIME_BAKER:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->what |= PW_ASK; e->say = SAY_TIME_BAKER_ASK; } return 0; }
+		if (e->arg == 1) { e->say = SAY_TIME_BAKER_GIVE; e->what |= PW_GIFT; }
+		else e->say = SAY_TIME_BAKER_NO;
+		return 0;
+	case SHADOW_COLLECTOR:
+		if (e->event == PE_ENTER) { if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SHADOW_COLLECTOR; } return 0; }
+		e->say = SAY_SHADOW_JAR; return 0;
+	case DANCING_SHADOW:
+		if (e->event == PE_ENTER) { if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DANCING_SHADOW; } return 0; }
+		e->say = SAY_SHADOW_DANCE; return 0;
+	case MIRROR_TRADER:
+		if (e->event == PE_ENTER) { if (own[3] != 'M') { own[3] = 'M'; e->what |= PW_ASK; e->say = SAY_MIRROR_TRADER_ASK; } return 0; }
+		if (e->arg == 1) { e->say = SAY_MIRROR_GIVE; e->what |= PW_GIFT; }
+		else e->say = SAY_MIRROR_NO;
+		return 0;
+	case PIEROGI_WITCH:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PIEROGI_WITCH; } return 0; }
+		e->say = SAY_PIEROGI_GIVE; return 0;
+	case VODKA_PHILOSOPHER:
+		if (e->event == PE_ENTER) { if (own[3] != 'V') { own[3] = 'V'; e->say = SAY_VODKA_PHILOSOPHER; } return 0; }
+		e->say = SAY_VODKA_METAPHOR; return 0;
+	case BREAD_BAKER:
+		if (e->event == PE_ENTER) { if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BREAD_BAKER; } return 0; }
+		e->say = SAY_BREAD_MESSAGE; return 0;
+	case TALKING_CAT:
+		if (e->event == PE_ENTER) { if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_TALKING_CAT; } return 0; }
+		e->say = SAY_CAT_LANGUAGE; e->what |= PW_GIFT; return 0;
+	case WISE_OWL:
+		if (e->event == PE_ENTER) { if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WISE_OWL; } return 0; }
+		e->say = SAY_OWL_CAREER; return 0;
+	case PHILOSOPHICAL_DOG:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PHILOSOPHICAL_DOG; } return 0; }
+		e->say = SAY_DOG_PHILOSOPHY; return 0;
+	case READING_FISH:
+		if (e->event == PE_ENTER) { if (own[3] != 'R') { own[3] = 'R'; e->say = SAY_READING_FISH; } return 0; }
+		e->say = SAY_FISH_BOOKS; return 0;
+	case POKER_FACE:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_POKER_FACE; } return 0; }
+		e->say = SAY_POKER_UNREADABLE; return 0;
+	case ICE_CREAM_TT:
+		if (e->event == PE_ENTER) { if (own[3] != 'I') { own[3] = 'I'; e->say = SAY_ICE_CREAM_TT; } return 0; }
+		e->say = SAY_ICE_CREAM_DECADE; return 0;
+	case TIME_TRAVELER:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TIME_TRAVELER; } return 0; }
+		e->say = SAY_TIME_PARADOX; e->what |= PW_GIFT; return 0;
+	case LIBRARY_GHOST:
+		if (e->event == PE_ENTER) { if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LIBRARY_GHOST; } return 0; }
+		e->say = SAY_LIBRARY_SHUSH; return 0;
+	case GHOST_WRITER:
+		if (e->event == PE_ENTER) { if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_GHOST_WRITER; } return 0; }
+		e->say = SAY_GHOST_MEMOIR; return 0;
+	case NOVELISTS_SHADOW:
+		if (e->event == PE_ENTER) { if (own[3] != 'N') { own[3] = 'N'; e->say = SAY_NOVELISTS_SHADOW; } return 0; }
+		e->say = SAY_NOVELIST_TWIST; return 0;
+	case BARTER_QUEEN:
+		if (e->event == PE_ENTER) { if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BARTER_QUEEN; } return 0; }
+		e->say = SAY_BARTER_TIME; e->what |= PW_GIFT; return 0;
+	case AUCTIONEER:
+		if (e->event == PE_ENTER) { if (own[3] != 'A') { own[3] = 'A'; e->say = SAY_AUCTIONEER; } return 0; }
+		e->say = SAY_AUCTION_FUTURE; return 0;
+	case LOAN_SHARK:
+		if (e->event == PE_ENTER) { if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LOAN_SHARK; } return 0; }
+		e->say = SAY_LOAN_SECRETS; return 0;
+	case WALLET_THIEF:
+		if (e->event == PE_ENTER) { if (own[3] != 'W') { own[3] = 'W'; e->say = SAY_WALLET_THIEF; } return 0; }
+		e->say = SAY_WALLET_APOLOGY; return 0;
+	case JUDGE:
+		if (e->event == PE_ENTER) { if (own[3] != 'J') { own[3] = 'J'; e->say = SAY_JUDGE; } return 0; }
+		e->say = SAY_JUDGE_SENTENCE; e->what |= PW_GIFT; return 0;
+	case LAWYER:
+		if (e->event == PE_ENTER) { if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LAWYER; } return 0; }
+		e->say = SAY_LAWYER_DREAM; return 0;
+	case PRISON_GUARD:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PRISON_GUARD; } return 0; }
+		e->say = SAY_PRISON_FEARS; return 0;
+	case INVENTOR:
+		if (e->event == PE_ENTER) { if (own[3] != 'I') { own[3] = 'I'; e->say = SAY_INVENTOR; } return 0; }
+		e->say = SAY_INVENTOR_GADGET; return 0;
+	case ENGINEER:
+		if (e->event == PE_ENTER) { if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_ENGINEER; } return 0; }
+		e->say = SAY_ENGINEER_BRIDGE; return 0;
+	case ROBOT:
+		if (e->event == PE_ENTER) { if (own[3] != 'R') { own[3] = 'R'; e->say = SAY_ROBOT; } return 0; }
+		e->say = SAY_ROBOT_DREAM; return 0;
+	case CHEMIST:
+		if (e->event == PE_ENTER) { if (own[3] != 'C') { own[3] = 'C'; e->say = SAY_CHEMIST; } return 0; }
+		e->say = SAY_CHEMIST_POTION; return 0;
+	case TAILOR:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TAILOR; } return 0; }
+		e->say = SAY_TAILOR_SOUL; return 0;
+	case HAIRDRESSER:
+		if (e->event == PE_ENTER) { if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAIRDRESSER; } return 0; }
+		e->say = SAY_HAIR_HABIT; return 0;
+	case SHOE_MAKER:
+		if (e->event == PE_ENTER) { if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SHOE_MAKER; } return 0; }
+		e->say = SAY_SHOE_HEART; return 0;
+	case PERFUMER:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PERFUMER; } return 0; }
+		e->say = SAY_PERFUME_MEMORY; return 0;
+	case MAKEUP_ARTIST:
+		if (e->event == PE_ENTER) { if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MAKEUP_ARTIST; } return 0; }
+		e->say = SAY_MAKEUP_TRUE; return 0;
+	case TRAM_CONDUCTOR:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TRAM_CONDUCTOR; } return 0; }
+		e->say = SAY_TRAM_PUNCH; return 0;
+	case TAXI_PHILOSOPHER:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TAXI_PHILOSOPHER; } return 0; }
+		e->say = SAY_TAXI_ADVICE; return 0;
+	case TRAIN_WHISTLER:
+		if (e->event == PE_ENTER) { if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TRAIN_WHISTLER; } return 0; }
+		e->say = SAY_TRAIN_FUTURE; return 0;
+	case BICYCLE_THIEF:
+		if (e->event == PE_ENTER) { if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BICYCLE_THIEF; } return 0; }
+		e->say = SAY_BICYCLE_FIX; return 0;
+	case BOAT_FERRYMAN:
+		if (e->event == PE_ENTER) { if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BOAT_FERRYMAN; } return 0; }
+		e->say = SAY_BOAT_SECRET; return 0;
+	case DOCTOR_WHO:
+		if (e->event == PE_ENTER) { if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DOCTOR_WHO; } return 0; }
+		e->say = SAY_DOCTOR_EMOTION; return 0;
+	case NURSE_VAMPIRE:
+		if (e->event == PE_ENTER) { if (own[3] != 'N') { own[3] = 'N'; e->say = SAY_NURSE_VAMPIRE; } return 0; }
+		e->say = SAY_NURSE_BAGGAGE; return 0;
+	case PHYSIOTHERAPIST:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PHYSIOTHERAPIST; } return 0; }
+		e->say = SAY_PHYSIO_DESTINY; return 0;
+	case DENTIST:
+		if (e->event == PE_ENTER) { if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DENTIST; } return 0; }
+		e->say = SAY_DENTIST_MEMORY; return 0;
+	case MASSAGE_WITCH:
+		if (e->event == PE_ENTER) { if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MASSAGE_WITCH; } return 0; }
+		e->say = SAY_MASSAGE_CURSE; return 0;
+	case DETECTIVE:
+		if (e->event == PE_ENTER) { if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_DETECTIVE; } return 0; }
+		e->say = SAY_DETECTIVE_HYPNOTIC; e->what |= PW_GIFT; return 0;
+	case POLICEMAN:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_POLICEMAN; } return 0; }
+		e->say = SAY_POLICE_LATE; return 0;
+	case PRIEST:
+		if (e->event == PE_ENTER) { if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PRIEST; } return 0; }
+		e->say = SAY_PRIEST_OBJECTS; return 0;
+	case NUN:
+		if (e->event == PE_ENTER) { if (own[3] != 'N') { own[3] = 'N'; e->say = SAY_NUN; } return 0; }
+		e->say = SAY_NUN_FLOWERS; return 0;
+	case RABBI:
+		if (e->event == PE_ENTER) { if (own[3] != 'R') { own[3] = 'R'; e->say = SAY_RABBI; } return 0; }
+		e->say = SAY_RABBI_SHADOWS; return 0;
+	case IMAM:
+		if (e->event == PE_ENTER) { if (own[3] != 'I') { own[3] = 'I'; e->say = SAY_IMAM; } return 0; }
+		e->say = SAY_IMAM_PIGEONS; return 0;
+	case BUDDHIST_MONK:
+		if (e->event == PE_ENTER) { if (own[3] != 'B') { own[3] = 'B'; e->say = SAY_BUDDHIST_MONK; } return 0; }
+		e->say = SAY_MONK_IMPERMANENT; return 0;
+	case MATHEMATICIAN:
+		if (e->event == PE_ENTER) { if (own[3] != 'M') { own[3] = 'M'; e->say = SAY_MATHEMATICIAN; } return 0; }
+		e->say = SAY_MATH_DANCE; e->what |= PW_GIFT; return 0;
+	case INVISIBLE_MAN:
+		if (e->event == PE_ENTER) { if (own[3] != 'I') { own[3] = 'I'; e->say = SAY_INVISIBLE_MAN; } return 0; }
+		e->say = SAY_INVISIBLE_LIE; return 0;
+	case SHADOW_SELLER:
+		if (e->event == PE_ENTER) { if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SHADOW_SELLER; } return 0; }
+		e->say = SAY_SHADOW_METER; return 0;
+	case LAST_CHARACTER:
+		if (e->event == PE_ENTER) { if (own[3] != 'L') { own[3] = 'L'; e->say = SAY_LAST_CHARACTER; } return 0; }
+		e->say = SAY_LAST_ADVENTURE; e->what |= PW_GIFT; return 0;
 	}
 	return 0;
 }

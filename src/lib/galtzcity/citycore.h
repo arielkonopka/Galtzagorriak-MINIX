@@ -120,6 +120,27 @@
 #define CC_WEATHER_CONTROL	124	/* Match weather patterns */
 #define CC_SEWER_NAV	125		/* Navigate sewer maze */
 #define CC_CREATURE_ARENA	126	/* Creature battle arena */
+/* 20 Unique Places */
+#define CC_PIGEON_SQUARE	127		/* Pigeon Whisperer, Dancing Pigeon */
+#define CC_CLOCK_TOWER	128		/* Clock Tower Keeper, Time Baker */
+#define CC_SHADOW_GARDEN	129		/* Shadow Collector, Dancing Shadow */
+#define CC_PIEROGI_KITCHEN	130		/* Pierogi Witch, Vodka Philosopher */
+#define CC_ANIMAL_PARLIAMENT	131		/* Talking Cat, Wise Owl, Philosophical Dog */
+#define CC_MIRROR_LABYRINTH	132		/* Mirror Trader, Poker Face */
+#define CC_TIME_BAKERY	133		/* Time Baker, Time Traveler */
+#define CC_GHOST_LIBRARY	134		/* Library Ghost, Ghost Writer */
+#define CC_BUSINESS_EXCHANGE	135		/* Barter Queen, Auctioneer, Loan Shark */
+#define CC_COURT_OF_GHOSTS	136		/* Judge, Lawyer, Prison Guard */
+#define CC_INVENTION_WORKSHOP	137		/* Inventor, Engineer, Robot */
+#define CC_SOUL_TAILOR	138		/* Tailor, Hairdresser, Perfumer */
+#define CC_TRANSPORT_HUB	139		/* Tram Conductor, Taxi Philosopher */
+#define CC_HEALING_TEMPLE	140		/* Doctor Who, Nurse Vampire */
+#define CC_LAW_COURTHOUSE	141		/* Lawyer, Detective, Policeman */
+#define CC_RELIGIOUS_GARDEN	142		/* Priest, Nun, Rabbi, Imam, Monk */
+#define CC_SCIENCE_LAB	143		/* Mathematician, Chemist, Inventor */
+#define CC_FASHION_ATELIER	144		/* Tailor, Hairdresser, Makeup Artist */
+#define CC_ABSURD_MUSEUM	145		/* Invisible Man, Time Traveler */
+#define CC_EDGE_OF_MAP	146		/* The Last Character, all ghosts */
 enum { CC_STREET, CC_PARK, CC_STATION, CC_TUNNEL, CC_SEWER, CC_ROOF, CC_VAULT,
 	CC_KINDS };
 enum { CC_N, CC_E, CC_S, CC_W, CC_V };	/* the ways out; V: another level */

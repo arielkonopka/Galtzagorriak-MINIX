@@ -160,6 +160,64 @@ Polnocny Gosc          POLNOCNY_GOSC 1    e      0
 Pierwszy Osadnik       PIERWSZY_OSADNIK 1  e      0
 Pirat                  PIRAT       1     e      0
 Wisla Duch             WISLA_DUCH  1     e      0
+# 20 Unique Places NPCs
+Pigeon Whisperer       PIGEON_WHISPERER 1  e      0
+Dancing Pigeon         DANCING_PIGEON 1   e      0
+Clock Tower Keeper     CLOCK_KEEPER 1    e      0
+Time Baker             TIME_BAKER  1     e      0
+Shadow Collector       SHADOW_COLLECTOR 1  e      0
+Dancing Shadow         DANCING_SHADOW 1   e      0
+Mirror Trader          MIRROR_TRADER 1   e      0
+Pierogi Witch          PIEROGI_WITCH 1   e      0
+Vodka Philosopher      VODKA_PHILOSOPHER 1  e      0
+Bread Baker            BREAD_BAKER 1    e      0
+Talking Cat            TALKING_CAT 1    e      0
+Wise Owl               WISE_OWL    1     e      0
+Philosophical Dog      PHILOSOPHICAL_DOG 1  e      0
+Reading Fish           READING_FISH 1   e      0
+Poker Face             POKER_FACE  1     e      0
+Ice Cream TT           ICE_CREAM_TT 1    e      0
+Time Traveler          TIME_TRAVELER 1   e      0
+Library Ghost          LIBRARY_GHOST 1   e      0
+Ghost Writer           GHOST_WRITER 1   e      0
+Novelist's Shadow      NOVELISTS_SHADOW 1  e      0
+Barter Queen           BARTER_QUEEN 1   e      0
+Auctioneer             AUCTIONEER  1     e      0
+Loan Shark             LOAN_SHARK  1     e      0
+Wallet Thief           WALLET_THIEF 1   e      0
+Judge                  JUDGE       1     e      0
+Lawyer                 LAWYER      1     e      0
+Prison Guard           PRISON_GUARD 1   e      0
+Inventor               INVENTOR    1     e      0
+Engineer               ENGINEER    1     e      0
+Robot                  ROBOT       1     e      0
+Chemist                CHEMIST     1     e      0
+Tailor                 TAILOR      1     e      0
+Hairdresser            HAIRDRESSER 1   e      0
+Shoe Maker             SHOE_MAKER  1     e      0
+Perfumer               PERFUMER    1     e      0
+Makeup Artist          MAKEUP_ARTIST 1   e      0
+Tram Conductor         TRAM_CONDUCTOR 1  e      0
+Taxi Philosopher       TAXI_PHILOSOPHER 1  e      0
+Train Whistler         TRAIN_WHISTLER 1  e      0
+Bicycle Thief          BICYCLE_THIEF 1   e      0
+Boat Ferryman          BOAT_FERRYMAN 1   e      0
+Doctor Who             DOCTOR_WHO  1     e      0
+Nurse Vampire          NURSE_VAMPIRE 1   e      0
+Physiotherapist        PHYSIOTHERAPIST 1  e      0
+Dentist                DENTIST     1     e      0
+Massage Witch          MASSAGE_WITCH 1   e      0
+Detective              DETECTIVE   1     e      0
+Policeman              POLICEMAN   1     e      0
+Priest                 PRIEST      1     e      0
+Nun                    NUN         1     e      0
+Rabbi                  RABBI       1     e      0
+Imam                   IMAM        1     e      0
+Buddhist Monk          BUDDHIST_MONK 1   e      0
+Mathematician          MATHEMATICIAN 1   e      0
+Invisible Man          INVISIBLE_MAN 1   e      0
+Shadow Seller          SHADOW_SELLER 1   e      0
+The Last Character     LAST_CHARACTER 1   e      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0
