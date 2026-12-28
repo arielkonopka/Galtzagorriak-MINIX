@@ -2,7 +2,7 @@
 """radioslot - R2b.1a in QEMU (task T30a): `pkg flash` keeps out of the
 radio slot.  Needs `make minix disk` (the QEMU image, normal INIT).
 
-QEMU's flash layout (hal/qemu/board.c) has its installed region at 0x44000;
+QEMU's flash layout (hal/qemu/board.c) has its installed region at 0x48000;
 its first free page is 0x4E000 (two directory pages and /dev/rom before
 it).  With /etc/radio.slot = 0x0804E000 nothing fits below the slot: the
 install must fail and name the slot; a slot higher up leaves room; without
@@ -45,7 +45,7 @@ _spec.loader.exec_module(powercut)
 
 
 FAKE_SFSA = 0x000CFFE0
-REGION = (0x44000, 0x87F00)		# up to the config words (FAKE_SFSA, CUT_CFG)
+REGION = (0x48000, 0x83F00)		# up to the config words (FAKE_SFSA, CUT_CFG)
 
 
 def qemu_extra(sfsa, region, mon):
