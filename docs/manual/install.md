@@ -66,17 +66,19 @@ same files, without the directories):
 | File | Size (approx.) | What it is |
 |---|---|---|
 | `card.img` | 2 MB | SD card image: partition table + the 32 MB root file system |
-| `minix-base.bin` | 688 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ...), the radio's `subghz`, `alarm`, `remind` and `timed`, and the default settings (`/rom`) |
+| `minix-base.bin` | 644 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ...), the radio's `subghz`, `rfid`, `nfc`, `alarm`, `remind` and `timed`, and the default settings (`/rom`) |
 | `minix.bin` | 210 KB | the kernel, the servers and the shared C library only, without the programs in flash and without `/rom`; for developers |
 | `pkgs/base_X.Y.tar` | 470 KB | the system programs as a package, for updating a card that is already in use (section 7) |
 | `pkgs/hello_1.0.tar` | 10 KB | an example app package |
 
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
 (`pkg bind /bin /usr/bin /usr/lib`): the boot set, then `subghz`, `alarm`, `remind` and `timed`, which
-come from their packages, and `nfc` and `infrared` (the user's decision, 2026-12-02: from RAM `nfc`
-left 34 KB free while it ran, from flash 68 KB). The build stops if they would not fit the 400 KB that the flash has for
-programs with the full BLE stack (360 KB are used, 2026-12-07: the four largest are built with link-time optimisation, and the built-in
-programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has 40 KB of room;
+come from their packages, and `nfc` (the user's decision, 2026-12-02: from RAM `nfc`
+left 34 KB free while it ran, from flash 68 KB). `infrared` was in this set until 2026-12-28; it runs from the card
+again, to leave more of the flash free (the user's decision), and its 25 KB of code take RAM while it runs.
+The build stops if the set would not fit the 400 KB that the flash has for
+programs with the full BLE stack (348 KB are used, 2026-12-28: the four largest are built with link-time optimisation, and the built-in
+programs lie one right after the other instead of each from its own 4 KB page. So `pkg flash` has 52 KB of room;
 for more, take one out with `pkg unflash`; `free -v` shows the numbers. A built-in program taken out frees only
 the pages it has to itself: the page it shares with a neighbour stays used. What `pkg flash` adds starts on a page
 of its own, as before).
@@ -309,7 +311,7 @@ A program runs in one of two ways:
 
 - **From internal flash**, in place: only its data takes RAM, every copy of it shares the code, it
   starts without reading the card, and it can be swapped and parked. These are the programs built
-  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `nfc`, `infrared`, `alarm`,
+  into the firmware (`minix-base.bin`: the shell, the launcher, `fsck`, `subghz`, `rfid`, `nfc`, `alarm`,
   `remind`, `timed`, ...) and the ones root puts there: `pkg flash /usr/bin/NAME` (and
   `pkg unflash` to take one out), or a package installed with `pkg install --flash`.
 - **From RAM**: everything else. Its code is read from the card each time it starts and takes RAM
