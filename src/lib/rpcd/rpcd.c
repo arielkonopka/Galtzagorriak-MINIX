@@ -341,12 +341,13 @@ static int dispatch(struct rpc *r)
 		q->content.spi_keep_opcode.opcode.size));
   case PB_Main_spi_read_tag: {
 	long n;
+	unsigned want = q->content.spi_read.count;
 
 	if (!r->ops->spi_read)
 		return send_status(r, PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
-	if (q->content.spi_read.count > RPC_READ_CHUNK)
+	if (want == 0 || want > RPC_READ_CHUNK)
 		return send_status(r, PB_CommandStatus_ERROR_INVALID_PARAMETERS);
-	n = r->ops->spi_read(r->ops->ctx, s->u.rd.bytes, RPC_READ_CHUNK);
+	n = r->ops->spi_read(r->ops->ctx, s->u.rd.bytes, want);
 	if (n < 0) return send_status(r, (int) -n);
 	memset(&s->ans, 0, sizeof(s->ans));
 	s->ans.which_content = PB_Main_spi_read_response_tag;

@@ -40,6 +40,7 @@
 #define PAGE		256	/* a flash page */
 #define SECTOR		4096	/* a 4 KB erase sector */
 #define DEF_SIZE	(4L * 1024 * 1024)	/* 4 MB, a common chip */
+#define MAX_3BYTE	0x1000000UL	/* 16 MB: 3-byte addresses wrap above */
 
 static unsigned long size = DEF_SIZE;
 static unsigned long khz = 1000;
@@ -141,7 +142,7 @@ static int sfdp(int fd)
 
 static int do_info(void)
 {
-	int fd, s;
+	int fd;
 
 	if ((fd = open("/dev/spi", O_RDONLY)) < 0) {
 		perror("spiflash: /dev/spi");
@@ -149,14 +150,15 @@ static int do_info(void)
 	}
 	if (conf(fd) < 0)
 		return 1;
-	jedec(fd);
-	s = status(fd, 0x05, "status 1");
+	if (jedec(fd) < 0) {
+		close(fd);
+		return 1;
+	}
+	status(fd, 0x05, "status 1");
 	status(fd, 0x35, "status 2");
 	status(fd, 0x15, "status 3");
 	sfdp(fd);
 	close(fd);
-	/* A busy chip: the status's low bit.  Not an error for -i. */
-	(void) s;
 	return 0;
 }
 
@@ -181,7 +183,7 @@ static int do_read(const char *path)
 	while (off < (long) size) {
 		long left = (long) size - off;
 		int want = left > SPI_RDMAX ? SPI_RDMAX : (int) left;
-		int n, i;
+		int n;
 
 		/* The read opcode takes a 3-byte address. */
 		op[1] = (unsigned char) (off >> 16);
@@ -316,8 +318,8 @@ static int do_write(const char *path)
 	close(sfd);
 	close(pfd);
 	close(in);
-	printf("Programmed %ld bytes from %s\n", fsize, path);
-	return 0;
+	printf("Programmed %ld bytes from %s; verifying...\n", fsize, path);
+	return do_verify(path);
 }
 
 /* Verify the chip against FILE: read and compare. */
@@ -333,6 +335,11 @@ static int do_verify(const char *path)
 	}
 	fsize = lseek(in, 0, SEEK_END);
 	lseek(in, 0, SEEK_SET);
+	if (fsize <= 0) {
+		fprintf(stderr, "spiflash: empty file\n");
+		close(in);
+		return 1;
+	}
 	if ((fd = open("/dev/spi", O_RDONLY)) < 0) {
 		perror("spiflash: /dev/spi");
 		close(in);
@@ -397,6 +404,11 @@ int main(int argc, char **argv)
 		usage();
 	if (khz < 1 || khz > SPI_KHZ_MAX) {
 		fprintf(stderr, "spiflash: clock %lu kHz out of range\n", khz);
+		return 1;
+	}
+	if (size > MAX_3BYTE) {
+		fprintf(stderr, "spiflash: size %lu exceeds 16 MB (3-byte addresses)\n",
+			size);
 		return 1;
 	}
 	switch (mode) {

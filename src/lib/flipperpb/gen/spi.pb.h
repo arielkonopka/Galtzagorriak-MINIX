@@ -33,10 +33,10 @@ typedef struct _PB_Spi_KeepOpcode {
  The kernel cuts the read to what takes 10 ms at the clock;
  the response's data may be shorter than requested. */
 typedef struct _PB_Spi_Read {
-    uint32_t count; /* bytes to read, max 1024 */
+    uint32_t count; /* bytes to read, max 512 */
 } PB_Spi_Read;
 
-typedef PB_BYTES_ARRAY_T(1024) PB_Spi_ReadResponse_data_t;
+typedef PB_BYTES_ARRAY_T(512) PB_Spi_ReadResponse_data_t;
 typedef struct _PB_Spi_ReadResponse {
     PB_Spi_ReadResponse_data_t data; /* the bytes that came */
 } PB_Spi_ReadResponse;
@@ -131,7 +131,7 @@ extern const pb_msgdesc_t PB_Spi_Write_msg;
 #define PB_SPI_SPI_PB_H_MAX_SIZE                 PB_Spi_ReadResponse_size
 #define PB_Spi_Configure_size                    8
 #define PB_Spi_KeepOpcode_size                   10
-#define PB_Spi_ReadResponse_size                 1027
+#define PB_Spi_ReadResponse_size                 515
 #define PB_Spi_Read_size                         6
 #define PB_Spi_Write_size                        264
 

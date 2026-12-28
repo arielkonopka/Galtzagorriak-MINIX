@@ -23,7 +23,7 @@ message KeepOpcode {
  * The kernel cuts the read to what takes 10 ms at the clock;
  * the response's data may be shorter than requested. */
 message Read {
-    uint32 count = 1;   /* bytes to read, max 1024 */
+    uint32 count = 1;   /* bytes to read, max 512 */
 }
 message ReadResponse {
     bytes data = 1;     /* the bytes that came */
