@@ -2,12 +2,14 @@
 """mkworld - turn OpenStreetMap data into the world file of the game
 Galtzagorriak (src/lib/galtzcity/citycore.h has the format).
 
-  mkworld.py centre.json [poi.json] world
-  mkworld.py mend world         only the last step, on a world that is there
+  mkworld.py centre.json praga.json [poi.json] world
 
 centre.json is an Overpass answer (out body geom) with the named streets,
 the stations and the parks of a city centre; poi.json (out tags center) has
-shops and amenities.  The real streets become places, one screen each,
+shops and amenities.  praga.json has the right bank of the Vistula in the
+same shape (made of the segments, stations and parks of Overture Maps, which
+come from OpenStreetMap): its places follow after all the others, so nothing
+that an older saved game knows gets another number.  The real streets become places, one screen each,
 joined by the four sides of the screen: the way out to the right leads in
 from the left.  Metro tunnels, sewers and roofs are laid out by a fixed
 seed, so the same data always gives the same world.
@@ -163,7 +165,7 @@ def ascii_(s):
 # down to the boulevards (the places of the second road), and then only along, over the
 # water.  Places keep their numbers and kinds, for saved games and pins know them.
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
-# At the far end of every bridge is border control.
+# At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
 BRIDGE, QUAY, BORDER = 1, 2, 3         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
@@ -199,7 +201,7 @@ MEND = {
 
 
 def mend(data):
-    """The world with MEND done; one that has it already comes back as it was."""
+    """The world with MEND done."""
     head = list(struct.unpack_from("<4s6H", data))
     places, count = head[1:3]
     row = [list(struct.unpack_from("<3H2B6H", data, 16 + 20 * i)) for i in range(places)]
@@ -254,16 +256,21 @@ def join(a, b, dirs=None):
     return False
 
 
-def streets(elements):
-    ways = [e for e in elements if e["type"] == "way" and e.get("geometry")
+def named(elements):
+    return [e for e in elements if e["type"] == "way" and e.get("geometry")
             and "highway" in e["tags"] and "name" in e["tags"]]
-    pts = [p for w in ways for p in w["geometry"]]
+
+
+def metres(elements):
+    """The function from a point to metres east and south of the corner of the data."""
+    pts = [p for w in named(elements) for p in w["geometry"]]
     lat0, lon0 = max(p["lat"] for p in pts), min(p["lon"] for p in pts)
     kx = 111320 * math.cos(math.radians(lat0))
+    return lambda p: ((p["lon"] - lon0) * kx, (lat0 - p["lat"]) * 111320)
 
-    def xy(p):
-        return (p["lon"] - lon0) * kx, (lat0 - p["lat"]) * 111320
 
+def streets(elements, xy):
+    ways = named(elements)
     use, pos = collections.Counter(), {}
     for w in ways:
         for n, p in zip(w["nodes"], w["geometry"]):
@@ -328,7 +335,7 @@ def streets(elements):
             place += chain[1:-1]
         elif not join(a, b):
             dropped += 1
-    return place, xy, len(edges), dropped
+    return place, len(edges), dropped
 
 
 def largest(place):
@@ -364,14 +371,8 @@ def chain(a, b, n, name, kind):
     return row[1:-1]
 
 
-def main(argv):
-    centre = json.load(open(argv[1]))["elements"]
-    pois = json.load(open(argv[2]))["elements"] if len(argv) == 4 else []
-    rnd = random.Random(1223)
-    place, xy, nedges, dropped = streets(centre)
-    total = len(place)
-    city = place = largest(place)
-    for e in centre:
+def parks(elements, city, xy):
+    for e in elements:
         if e["tags"].get("leisure") == "park" and e.get("bounds"):
             b = e["bounds"]
             x0, y0 = xy({"lat": b["maxlat"], "lon": b["minlon"]})
@@ -379,6 +380,152 @@ def main(argv):
             for p in city:
                 if x0 <= p.x <= x1 and y0 <= p.y <= y1:
                     p.kind = PARK
+
+
+def sewers(city, rnd, count):
+    """Pieces of the street net again, one level down."""
+    extra = []
+    for _ in range(count):
+        root = rnd.choice(city)
+        piece, todo = {}, [root]
+        while todo and len(piece) < 24:
+            p = todo.pop(rnd.randrange(len(todo)))
+            if id(p) in piece or p.kind == PARK:
+                continue
+            piece[id(p)] = p, Place(p.x, p.y, "Sewer", SEWER)
+            todo += [q for q in p.out[:4] if q is not None]
+        ends = []
+        for p, s in piece.values():
+            for d in range(4):
+                q = p.out[d]
+                if q is not None and id(q) in piece:
+                    s.out[d] = piece[id(q)][1]
+            if sum(o is not None for o in s.out) <= 1 or rnd.random() < 0.2:
+                ends.append((p, s))
+        ways = 0
+        for p, s in ends:
+            if p.out[V] is None:
+                p.out[V], s.out[V] = s, p
+                ways += 1
+        if ways >= 2:
+            extra += [s for _, s in piece.values()]
+        else:
+            for p, s in piece.values():
+                if p.out[V] is s:
+                    p.out[V] = None
+    return extra
+
+
+def roofs(city, rnd, count):
+    """Short cuts from one gutter to another."""
+    extra = []
+    for _ in range(count):
+        a = rnd.choice(city)
+        b, d = a, rnd.randrange(4)
+        for _ in range(rnd.randint(2, 4)):
+            b = b.out[d] or b
+        if b is a or a.out[V] or b.out[V] or PARK in (a.kind, b.kind):
+            continue
+        ra, rb = (Place(p.x, p.y, "Roofs", ROOF) for p in (a, b))
+        a.out[V], ra.out[V], b.out[V], rb.out[V] = ra, a, rb, b
+        extra += [ra, rb] + chain(ra, rb, 1, "Roofs", ROOF)
+    return extra
+
+
+# The right bank.  A bridge goes on behind its border control: number: the place of the
+# barrier, and the street on the other side.
+ENDS = {2143: "Aleja Solidarnosci", 2135: "Sokola", 2153: "Aleja Ksiecia Jozefa Poniatowskiego"}
+EASTLINE = ["Centrum Nauki Kopernik", "Stadion Narodowy", "Dworzec Wilenski", "Szwedzka"]
+SHORT = [("Aleja ", "Al. "), ("Ksiedza ", "Ks. "), ("Ksiecia ", "Ks. "), ("Swietego ", "Sw. "),
+         ("Wybrzeze ", "Wyb. "), ("Generala ", "Gen. "), ("Stefana ", ""), ("Jerzego ", ""),
+         ("Jozefa ", ""), ("Michala ", "")]
+
+
+def short(name):
+    """A name of 23 letters at most (CC_NAME)."""
+    for a, b in SHORT:
+        if len(name) > 23:
+            name = name.replace(a, b)
+    return name[:23].rstrip()
+
+
+def praga(data, elements, xy):
+    """The world with the right bank after it.  Some of it lies north of the corner the
+    metres count from: its y is below 0."""
+    head = list(struct.unpack_from("<4s6H", data))
+    count, words = head[1:3]
+    at = 16 + 20 * count
+    names = [n.decode() for n in data[at + 2 * words:].split(b"\0")[:words]]
+    old = []
+    for i in range(count):
+        r = struct.unpack_from("<3H2B6H", data, 16 + 20 * i)
+        p = Place(r[0], r[1], names[r[2]], r[3])
+        p.poi, p.look, p.link = r[4], r[10], r[5:10]
+        old.append(p)
+    for p in old:
+        p.out = [None if q == NONE else old[q] for q in p.link]
+    rnd = random.Random(23)
+    place, _, dropped = streets(elements, xy)
+    city = largest(place)
+    print("mkworld: Praga: %d of %d street places kept, %d links dropped" %
+          (len(city), len(place), dropped))
+    parks(elements, city, xy)
+    extra = []
+    for i, street in ENDS.items():
+        a = old[i]
+        b = nearest(city, a.x, a.y, lambda p: p.out[W] is None and p.x > a.x and p.name == street)
+        n = int(math.hypot(a.x - b.x, a.y - b.y) // 160)
+        over = chain(a, b, n, a.name, STREET)
+        for p in over:
+            p.look = BRIDGE
+        extra += over
+        print("mkworld: Praga: %s, %d more places to %s" % (a.name, n, b.name))
+    line = [next(p for p in old if p.kind == STATION and p.name == EASTLINE[0])]
+    for e in elements:
+        if e["tags"].get("railway") == "station":
+            x, y = xy(e)
+            line.append(Place(x, y, ascii_(e["tags"]["name"]), STATION))
+    line.sort(key=lambda p: EASTLINE.index(p.name))
+    assert len(line) == len(EASTLINE)
+    for a, b in zip(line, line[1:]):
+        up = nearest(city, b.x, b.y, lambda p: p.out[V] is None and p.kind == STREET)
+        b.out[V], up.out[V] = up, b
+        n = max(3, int(math.hypot(a.x - b.x, a.y - b.y) // 160))
+        extra += chain(a, b, n, "Metro tunnel", TUNNEL) + [b]
+    extra += sewers(city, rnd, 6)
+    extra += roofs(city, rnd, 45)
+    new = city + extra
+    for p in new:
+        p.name = short(p.name)
+    place = old + new
+    index = {id(p): i for i, p in enumerate(place)}
+    names = sorted({p.name for p in place})
+    nid = {n: i for i, n in enumerate(names)}
+    blob, off = b"", []
+    for n in names:
+        off.append(len(blob))
+        blob += n.encode() + b"\0"
+    body = b""
+    for p in place:
+        out = [NONE if q is None else index[id(q)] for q in p.out]
+        for d, q in enumerate(out):
+            assert q == NONE or place[q].out[V if d == V else d ^ 2] is p
+        body += struct.pack("<HhH2B6H", int(max(0, p.x)), int(p.y), nid[p.name], p.kind,
+                            p.poi, *out, getattr(p, "look", 0))
+    head[1], head[2], head[6] = len(place), len(names), len(blob)
+    return struct.pack("<4s6H", *head) + body + struct.pack("<%dH" % len(off), *off) + blob
+
+
+def main(argv):
+    centre = json.load(open(argv[1]))["elements"]
+    east = json.load(open(argv[2]))["elements"]
+    pois = json.load(open(argv[3]))["elements"] if len(argv) == 5 else []
+    rnd = random.Random(1223)
+    xy = metres(centre)
+    place, nedges, dropped = streets(centre, xy)
+    total = len(place)
+    city = place = largest(place)
+    parks(centre, city, xy)
     count = collections.defaultdict(collections.Counter)
     for e in pois:
         t, at = e["tags"], e.get("center", e)
@@ -420,46 +567,8 @@ def main(argv):
     vault = Place(x, y, "Under Zlote Tarasy", VAULT)
     door = nearest(extra, x, y, lambda p: p.kind == TUNNEL)
     extra += chain(door, vault, 3, "Old service tunnel", TUNNEL) + [vault]
-    # sewers: pieces of the street net again, one level down
-    for _ in range(14):
-        root = rnd.choice(city)
-        piece, todo = {}, [root]
-        while todo and len(piece) < 24:
-            p = todo.pop(rnd.randrange(len(todo)))
-            if id(p) in piece or p.kind == PARK:
-                continue
-            piece[id(p)] = p, Place(p.x, p.y, "Sewer", SEWER)
-            todo += [q for q in p.out[:4] if q is not None]
-        ends = []
-        for p, s in piece.values():
-            for d in range(4):
-                q = p.out[d]
-                if q is not None and id(q) in piece:
-                    s.out[d] = piece[id(q)][1]
-            if sum(o is not None for o in s.out) <= 1 or rnd.random() < 0.2:
-                ends.append((p, s))
-        ways = 0
-        for p, s in ends:
-            if p.out[V] is None:
-                p.out[V], s.out[V] = s, p
-                ways += 1
-        if ways >= 2:
-            extra += [s for _, s in piece.values()]
-        else:
-            for p, s in piece.values():
-                if p.out[V] is s:
-                    p.out[V] = None
-    # roofs: short cuts from one gutter to another
-    for _ in range(90):
-        a = rnd.choice(city)
-        b, d = a, rnd.randrange(4)
-        for _ in range(rnd.randint(2, 4)):
-            b = b.out[d] or b
-        if b is a or a.out[V] or b.out[V] or PARK in (a.kind, b.kind):
-            continue
-        ra, rb = (Place(p.x, p.y, "Roofs", ROOF) for p in (a, b))
-        a.out[V], ra.out[V], b.out[V], rb.out[V] = ra, a, rb, b
-        extra += [ra, rb] + chain(ra, rb, 1, "Roofs", ROOF)
+    extra += sewers(city, rnd, 14)
+    extra += roofs(city, rnd, 90)
     place = largest(city + extra)
     index = {id(p): i for i, p in enumerate(place)}
     # where it starts, and the forge
@@ -486,21 +595,18 @@ def main(argv):
                                 *[NONE if q is None else index[id(q)] for q in p.out], 0)
                     for p in place)
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
+    data = praga(data, east, xy)
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %
           (len(city), total, dropped, nedges))
-    print("mkworld: %d places %s, %d names, %d bytes; home %s, forge %s" %
-          (len(place), dict(sorted(kinds.items())), len(names), len(data), home.name, forge.name))
+    print("mkworld: %d places %s on the left bank, home %s, forge %s" %
+          (len(place), dict(sorted(kinds.items())), home.name, forge.name))
+    print("mkworld: %d places in all, %d bytes" %
+          (struct.unpack_from("<H", data, 4)[0], len(data)))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) == 3 and sys.argv[1] == "mend":
-        with open(sys.argv[2], "rb") as f:
-            new = mend(f.read())
-        with open(sys.argv[2], "wb") as f:
-            f.write(new)
-        sys.exit(0)
-    if len(sys.argv) not in (3, 4):
+    if len(sys.argv) not in (4, 5):
         sys.exit(__doc__)
     main(sys.argv)

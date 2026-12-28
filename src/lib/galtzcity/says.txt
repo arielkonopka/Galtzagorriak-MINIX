@@ -25,8 +25,8 @@ RADIO8       ...found: one hot dog bun.|Owner, repent. Hail Eris.
 RADIO9       ...tram 23 is on time.|Nobody knows whose time.
 RADIO10      ...the Law of Fives is never|wrong. Count again.
 # The guard at the end of a bridge, and what he says of the mossy passport.
-BORDER       "Passport? No passport,|no Praga."|The barrier stays down.
-BORDER_MOSS  "A stamp of moss. Lovely.|Not one of ours."|The barrier stays down.
+BORDER       "No passport, no bridge.|The metro? Not my office."|The barrier stays down.
+BORDER_MOSS  "A stamp of moss. Lovely.|Praga is mossy too."|The barrier goes up.
 # The prologue: who Loti is, then five days, shown under the names of the
 # Discordian week.
 EXCHANGE1    Loti is in Warsaw on the|international exchange|of gnomes.

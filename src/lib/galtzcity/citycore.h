@@ -80,7 +80,8 @@ typedef struct {
 } CcWorld;
 
 typedef struct {
-	uint16_t x, y;			/* metres from the north-west corner */
+	uint16_t x;			/* metres from the north-west corner of the */
+	int16_t y;			/* centre; Praga reaches further north */
 	uint16_t name;
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
@@ -89,7 +90,8 @@ typedef struct {
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
-#define CC_BORDER	3		/* the end of a bridge: control, no way on */
+#define CC_BORDER	3		/* a barrier: east only with the passport */
+#define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */

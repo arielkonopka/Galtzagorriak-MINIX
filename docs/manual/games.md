@@ -336,12 +336,16 @@ with sewers and roofs that no map shows.
 bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
 south to the siren or north along the river. **Most Slasko-Dabrowski** goes on from Aleja Solidarnosci, and **Most
 Poniatowskiego** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
-the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport; no
-passport opens it.
+the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport. Only the
+**mossy passport** (see *Swaps*) opens the barrier; Loti keeps it, and on the way back nobody asks.
+
+**Praga**, the right bank, is open too: about 800 more places from Rondo Starzynskiego and Szwedzka to Grochowska
+and Saska Kepa, with its own sewers, roofs and parks. The metro asks for no passport: from `Centrum Nauki Kopernik` a tunnel goes
+under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game saved before goes on as it was.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 280 KB on the card:
+It is a package of its own, about 300 KB on the card:
 
     pkg install /lib/pkg/loti_1.6.tar      # or send it with flipper/tools/flsend
 
@@ -597,7 +601,8 @@ Prezydencki`), where one of the five mannequins is worth walking into. What she 
 
 **The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
 calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the
-street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full.
+street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full. **Right** shows
+the sheet of Praga, **Left** the centre again.
 
 The **title screen** comes first: `Continue` goes on where Loti was left, `New game` begins again after
 a question. The game keeps its files in `/home/flipper/.loti`; a new game puts the old ones away there
@@ -632,7 +637,7 @@ A button or another touch stops the walk. Pouring beer, the halls and the pinbal
 buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
-The map is made from OpenStreetMap data, © OpenStreetMap contributors, under the
+The map is made from OpenStreetMap data, © OpenStreetMap contributors (the right bank by way of Overture Maps), under the
 [ODbL](https://www.openstreetmap.org/copyright); the sewers and roofs are invented.
 
 ## Xake

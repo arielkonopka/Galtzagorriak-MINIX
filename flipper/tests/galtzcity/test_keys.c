@@ -78,7 +78,7 @@ int fake_open(const char *name, int flags, int mode)
 	if (!strncmp(name, "/dev/", 5)) return -1;
 	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
 	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
-	else if (!strcmp(file, "apple.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
+	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
 	else snprintf(path, sizeof path, "%s", file);
 	return open(path, flags, mode);
 }
@@ -240,6 +240,22 @@ static void begins(void)
 		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 		tap(i == 0 ? 100 : 400L * 60, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+	}
+	/* its two sheets: Praga is to the right of the centre */
+	{
+		Run a, b;
+
+		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
+		a = *play(&s);
+		tap(100, KEY_LEFT); r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); b = *play(&s); CHECK(memcmp(a.lcd, b.lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); tap(3000, KEY_LEFT);
+		r = play(&s); CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		tap(100, KEY_RIGHT); tap(200, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+		state(&s, CC_PRAGA + 40, 8, 2, CCS_MAP); s.mapped = 1;	/* begins with his own */
+		a = *play(&s);
+		tap(100, KEY_RIGHT); r = play(&s); CHECK(!memcmp(a.lcd, r->lcd, sizeof a.lcd));
 	}
 	/* an alert takes the release of a held arrow: Back still leaves the map */
 	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
@@ -481,12 +497,24 @@ static void border(void)
 			s.pack[CCI_PASSPORT] = (uint8_t) k;
 			tap(100, KEY_RIGHT);		/* into the barrier: the guard speaks */
 			*(k ? &moss : &no) = *play(&s);
-			tap(100, KEY_RIGHT); tap(200, KEY_BACK);	/* Back only sends him away */
-			r = play(&s); CHECK(r->end == WAITS);
+			/* Back or OK, it is the same to the guard */
+			tap(100, KEY_RIGHT); tap(200, KEY_BACK);
+			r = play(&s);
+			CHECK(k ? r->end != QUITS : r->end == WAITS && r->s.place == i);
 			tap(100, KEY_RIGHT); tap(200, KEY_OK); tap(300, KEY_BACK);
 			r = play(&s);
-			CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			if (k == 0) CHECK(r->end == QUITS && r->s.place == i && r->s.hx == 8 && r->s.hy == 2);
+			else CHECK(r->s.place == p.out[CC_E]);
 			CHECK(r->s.pack[CCI_PASSPORT] == k);	/* he gives it back */
+		}
+		/* back from Praga nobody asks: he is before the barrier at once */
+		state(&s, p.out[CC_E], 0, 2, CCS_WALK);
+		tap(100, KEY_LEFT);
+		r = play(&s); CHECK(r->s.place == i);
+		if (r->end == WAITS) {
+			tap(100, KEY_LEFT); tap(200, KEY_OK); tap(300, KEY_BACK); tap(400, KEY_BACK);
+			r = play(&s); CHECK(r->s.place == i);
+			if (r->end == QUITS) CHECK(r->s.hx == 7 && r->s.hy == 2);
 		}
 		CHECK(no.end == WAITS && moss.end == WAITS && memcmp(no.lcd, moss.lcd, sizeof no.lcd));
 		state(&s, i, 8, 1, CCS_WALK);		/* the same at his booth */

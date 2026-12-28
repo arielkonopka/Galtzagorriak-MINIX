@@ -1246,6 +1246,8 @@ static void views(int wfd)
 			if (from >= 0 && p->out[from == CC_V ? CC_V : from ^ 2] == CC_NONE) continue;
 			memset(on, 0, sizeof on);
 			view_enter(from, &x, &y);
+			/* from Praga he comes before the barrier, as arrive() does it */
+			if (from == CC_W && p->look == CC_BORDER) view_enter(-1, &x, &y);
 			if (!view_free(v, x, y)) { bad++; continue; }
 			on[y][x] = 1;
 			while (more)
@@ -1259,10 +1261,12 @@ static void views(int wfd)
 						if (e == 1 && !on[b][a]) more = on[b][a] = 1;
 					}
 				}
+			if (p->look == CC_BORDER) out |= !(out >> CC_E & 1) << CC_E;	/* the guard's */
 			for (d = 0; d < 5; d++) if (!(out >> d & 1) != (p->out[d] == CC_NONE)) bad++;
 			/* one who waits is in nobody's way */
 			asked[p->kind]++;
 			view_enter(from, &x, &y);
+			if (!view_free(v, x, y)) view_enter(-1, &x, &y);
 			if ((d = view_spot(p, v, x, y, i + (unsigned) from)) != 0) {
 				spots[p->kind]++;
 				if (memcmp(u, v, sizeof v)) bad++;	/* it only looked */
@@ -1300,19 +1304,21 @@ static void bridge(int wfd)
 			over++;
 			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
 			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
-			CHECK((p->look == CC_BORDER) == (p->out[CC_E] == CC_NONE));
+			CHECK(p->out[CC_E] != CC_NONE);
+			CHECK(i >= CC_PRAGA || p->look == CC_BORDER || p->out[CC_E] < CC_PRAGA);
+			if (p->look == CC_BORDER) CHECK(p->out[CC_E] >= CC_PRAGA);
 			ends += p->look == CC_BORDER;
 			for (y = 0; y < 5; y++) for (x = 0; x < 13; x++)
 				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || p->look != CC_BORDER)));
-			CHECK(view_free(v, 14, 2) == (p->out[CC_E] != CC_NONE));
-			CHECK(p->out[CC_E] == CC_NONE || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
+			CHECK(view_free(v, 14, 2) == (p->look != CC_BORDER));
+			CHECK(i >= CC_PRAGA || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
 			quay++;
 			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
-	CHECK(over == 10 && quay == 5 && ends == 3);	/* three bridges */
+	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */
 	for (i = 0; i < w.places; i++) {
 		cc_name(wfd, &w, pl[i].name, name);
@@ -1322,12 +1328,12 @@ static void bridge(int wfd)
 		}
 	}
 	CHECK(i < w.places);
-	for (k = pl[i].out[CC_E]; k != CC_NONE; k = pl[k].out[CC_E]) {
+	for (k = pl[i].out[CC_E]; k < CC_PRAGA; k = pl[k].out[CC_E]) {
 		n++;
 		if (pl[k].out[CC_V] != CC_NONE && pl[pl[k].out[CC_V]].look == CC_QUAY) { stairs = n; i = k; }
 		if (n > 1) for (d = CC_N; d <= CC_S; d += 2) CHECK(pl[k].out[d] == CC_NONE);
 		if (n >= stairs + 1 && stairs) CHECK(CC_ON_BRIDGE(&pl[k]));
-		if (pl[k].out[CC_E] == CC_NONE) border = k;
+		if (pl[k].out[CC_E] >= CC_PRAGA) border = k;
 	}
 	CHECK(n == 7 && stairs == 4);
 	CHECK(border != CC_NONE && pl[border].look == CC_BORDER);	/* and there the guard sits */
@@ -1758,7 +1764,7 @@ static void joyful(int wfd, int bfd, int tfd)
 		}
 	}
 	printf("joyful: the draft joins the stations in %d ways\n", way);
-	CHECK(way == 14);	/* seven tunnels, both ways */
+	CHECK(way == 20);	/* ten tunnels, both ways */
 	cc_place(wfd, &w, w.home, &p); for (n = 0; n < 4; n++) CHECK(cc_draft(wfd, &w, &p, n) == CC_NONE);
 	s.mp = 1; s.joy = 0; CHECK(!cc_blow(&s, 465)); s.mp = 2; CHECK(cc_blow(&s, 465) && s.mp == 0 && s.place == 465);
 	/* curiosity finds more pebbles */
@@ -1801,12 +1807,9 @@ int main(int argc, char **argv)
 	if (argc != 7) return 2;
 	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
-	p = open(argv[5], O_RDONLY);
-	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0) return 2;
-	calendar(); beer(); halls(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

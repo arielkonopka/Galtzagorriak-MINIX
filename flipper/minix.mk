@@ -1846,11 +1846,11 @@ OBJS_lotiroom += $(LOTI_GEN)/roomcore.o
 OBJS_lotipin += $(LOTI_GEN)/pincore.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
-LOTI_DATA := world beings rats tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm
+LOTI_DATA := world beings rats tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm praga.pbm
 $(LOTI_GEN)/world: $(LOTI_DIR)/warsaw.world
 	@mkdir -p $(dir $@)
 	cp $< $@
-$(LOTI_GEN)/apple.pbm $(LOTI_GEN)/map.pbm: $(LOTI_GEN)/%.pbm: $(LOTI_DIR)/%.pbm
+$(LOTI_GEN)/apple.pbm $(LOTI_GEN)/map.pbm $(LOTI_GEN)/praga.pbm: $(LOTI_GEN)/%.pbm: $(LOTI_DIR)/%.pbm
 	@mkdir -p $(dir $@)
 	cp $< $@
 $(LOTI_GEN)/title.pbm: tools/mktitle.py

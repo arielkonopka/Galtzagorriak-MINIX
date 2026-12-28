@@ -2,7 +2,7 @@
  * lotimap - Galtzagorriak: the map of Warsaw, 64 x 64 on the left (scene of
  * loti.h).  Once a game it tells where Loti lives, where the apple is and
  * where the forge; later the places he has been to are drawn in full over
- * the dotted streets.
+ * the dotted streets.  Left and Right change between the centre and Praga.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -14,6 +14,8 @@
 
 #define SIZE	64
 #define SIDE	67			/* where the text begins */
+#define EAST_X	22			/* the corner of Praga's sheet, in pixels */
+#define EAST_Y	(-20)			/* of the centre's (EAST in mkmap.py) */
 
 /* Signs of 5 x 5, a white border around them. */
 static const unsigned char house[5] = { 0x20, 0x70, 0xF8, 0x50, 0x70 };
@@ -23,9 +25,22 @@ static const unsigned char here[5] = { 0x20, 0x70, 0xF8, 0x70, 0x20 };
 
 static CcPlace home, vault, forge;
 static int base;			/* the picture of the city */
+static int east;			/* 1: the sheet of the right bank */
 
-static int mx(const CcPlace *p) { return p->x / CC_MAP; }
-static int my(const CcPlace *p) { return p->y / CC_MAP; }
+static int mx(const CcPlace *p) { return p->x / CC_MAP - (east ? EAST_X : 0); }
+
+static int my(const CcPlace *p)
+{
+	/* metres north of the corner are below 0: up, not towards it */
+	return (p->y + 64 * CC_MAP) / CC_MAP - 64 - (east ? EAST_Y : 0);
+}
+
+static int on_sheet(const CcPlace *p)
+{
+	int x = mx(p), y = my(p);
+
+	return x >= 0 && x < SIZE && y >= 0 && y < SIZE;
+}
 
 static void city(void)
 {
@@ -51,6 +66,7 @@ static void mark(const CcPlace *p, const unsigned char *b)
 {
 	int x = mx(p) - 2, y = my(p) - 2;
 
+	if (!on_sheet(p)) return;
 	/* whole, with its border, at the edges too */
 	if (x < 1) x = 1;
 	if (x > SIZE - 6) x = SIZE - 6;
@@ -133,7 +149,7 @@ static void line(const CcPlace *a, const CcPlace *b)
 	if (n < (dy < 0 ? -dy : dy)) n = dy < 0 ? -dy : dy;
 	for (i = 0; i <= n; i++) {
 		x = mx(a) + (n ? dx * i / n : 0); y = my(a) + (n ? dy * i / n : 0);
-		if (x < SIZE && y < SIZE) gui_pixel(x, y, 1);
+		if (x >= 0 && x < SIZE && y >= 0 && y < SIZE) gui_pixel(x, y, 1);
 	}
 }
 
@@ -168,23 +184,15 @@ static void legend(int y, const unsigned char *b, const char *text)
 	gui_text(SIDE + 9, y, text, 0);
 }
 
-int main(void)
+/* The whole sheet, without Loti. */
+static void sheet(void)
 {
-	int first, on = 1, k, blinks = 0;
 	char name[CC_NAME], text[24];
 	unsigned count;
+	int k;
 
-	loti_start(LF_GRAPH);
-	first = !L.s.mapped;
-	base = open(loti_data("map.pbm"), O_RDONLY);
-	cc_place(L.world, &L.w, L.w.home, &home);
-	cc_place(L.world, &L.w, L.w.vault, &vault);
-	cc_place(L.world, &L.w, L.w.forge, &forge);
-	if (first) {
-		intro();
-		L.s.mapped = 1;
-		if (L.s.steps == 0) loti_scene(CCS_WALK);
-	}
+	if (base >= 0) close(base);
+	base = east ? open(loti_data("praga.pbm"), O_RDONLY) : open(loti_data("map.pbm"), O_RDONLY);
 	city();
 	count = seen();
 	if (!(cc_marks(L.graph, L.s.place) & CCG_SEEN)) count++;	/* here, now */
@@ -202,26 +210,58 @@ int main(void)
 	legend(33, apple, L.s.quest & CCQ_DONE ? "in the forge" :
 		L.s.quest & CCQ_APPLE ? "Loti has it" : "the apple");
 	legend(41, anvil, "the forge");
-	sprintf(text, "%u of %u", count, (unsigned) L.w.places);
+	sprintf(text, "%u/%u seen", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);
-	gui_text(SIDE, 57, "places   Back", 0);
+	gui_text(SIDE, 57, east ? "< Centre   Back" : "> Praga    Back", 0);
 	gui_flush();
+}
+
+/* Loti's sign, or the dot it shrinks to while it blinks. */
+static void loti(int on)
+{
+	int x = mx(&L.p), y = my(&L.p);
+
+	if (!on_sheet(&L.p)) return;
+	if (on) { mark(&L.p, here); return; }
+	if (x > SIZE - 4) x = SIZE - 4;
+	if (x < 3) x = 3;
+	if (y > SIZE - 4) y = SIZE - 4;
+	if (y < 3) y = 3;
+	gui_fill(x - 1, y - 1, x + 1, y + 1, 0);
+	gui_pixel(x, y, 1);
+}
+
+int main(void)
+{
+	int first, on = 1, k, blinks = 0;
+
+	loti_start(LF_GRAPH);
+	first = !L.s.mapped;
+	base = open(loti_data("map.pbm"), O_RDONLY);
+	cc_place(L.world, &L.w, L.w.home, &home);
+	cc_place(L.world, &L.w, L.w.vault, &vault);
+	cc_place(L.world, &L.w, L.w.forge, &forge);
+	if (first) {
+		intro();
+		L.s.mapped = 1;
+		if (L.s.steps == 0) loti_scene(CCS_WALK);
+	}
+	east = L.s.place >= CC_PRAGA;
+	sheet();
 	loti_settle();
 	LOTI_TOUCH(TOUCH_OK);
 	for (;;) {				/* he blinks, for 5 minutes */
-		if (on) mark(&L.p, here);
-		else {
-			k = mx(&L.p); if (k > SIZE - 4) k = SIZE - 4; if (k < 3) k = 3;
-			on = my(&L.p); if (on > SIZE - 4) on = SIZE - 4; if (on < 3) on = 3;
-			gui_fill(k - 1, on - 1, k + 1, on + 1, 0);
-			gui_pixel(k, on, 1);
-			on = 0;
-		}
+		loti(on);
 		gui_flush();
-		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK, 0);
+		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT | KEY_RIGHT, 0);
 		else k = loti_wait(500);
 		blinks = k ? 0 : blinks + 1;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
 		on = !on;
+		if (k == (east ? KEY_LEFT : KEY_RIGHT)) {
+			east = !east;
+			sheet();
+			on = 1;
+		}
 	}
 }
