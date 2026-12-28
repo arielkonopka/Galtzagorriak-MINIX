@@ -10,7 +10,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   at once on every phone: it used a constant of the JDK that Android does not have. Both apps are now
   compiled against Android's own classes, so the build stops at such a fault. The game opens sideways
   (the user's wish), with a larger picture and the cylinders over the buttons. App 1.5.1, tried on a
-  phone with Android 16: title, street, leaving and coming back, both ways of holding it.
+  phone with Android 16: title, street, leaving the app and coming back to the same spot.
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
 **A patch release.** Many device checks (#109) are still open, so only the patch number goes up
