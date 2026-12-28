@@ -10,7 +10,7 @@ This directory contains a Mistral Studio system that runs alongside the reposito
 - `agents/coding`: a sandboxed coding agent that prepares patches, applies approved patches, runs tests, and pushes `mistral/issue-N` branches.
 - `agents/audit`: a read-only agent for security, bugs, hidden edge cases, functional test coverage, and resource optimization. It also reviews queue closure candidates.
 
-The existing `claude-queue.yml` and `claude-worker.yml` are unchanged. Mistral uses the `claimed:mistral` label and `mistral/issue-N` branches. Issues labelled `lane:local` or already claimed by another worker are skipped. There is no auto-merge.
+The existing `claude-queue.yml` and `claude-worker.yml` are unchanged. The Muzykant agent uses the `claimed:muzykant` label and `mistral/issue-N` branches. Issues labelled `lane:local` or already claimed by another worker are skipped. There is no auto-merge.
 
 ## Review commands
 

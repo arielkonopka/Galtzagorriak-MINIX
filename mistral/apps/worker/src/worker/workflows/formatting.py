@@ -138,7 +138,7 @@ def parse_approval(comment: Comment, approver_login: str) -> Approval | None:
 
 
 def select_next_issue(issues: list[Issue]) -> Issue | None:
-    blocked = {"claimed:local", "claimed:cloud", "claimed:mistral"}
+    blocked = {"claimed:local", "claimed:cloud", "claimed:muzykant"}
     candidates = [
         issue
         for issue in issues

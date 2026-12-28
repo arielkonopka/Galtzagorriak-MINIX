@@ -96,6 +96,7 @@ def test_select_next_issue_uses_queue_and_claim_rules() -> None:
         make_issue(3, ["queue"], "2026-02-01T00:00:00Z"),
         make_issue(4, ["queue"], "2026-01-01T00:00:00Z"),
         make_issue(5, ["backlog"], "2025-01-01T00:00:00Z"),
+        make_issue(6, ["queue", "claimed:muzykant"], "2025-12-01T00:00:00Z"),
     ]
     selected = select_next_issue(issues)
     assert selected is not None

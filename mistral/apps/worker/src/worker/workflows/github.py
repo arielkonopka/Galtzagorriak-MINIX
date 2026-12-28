@@ -83,12 +83,12 @@ async def update_labels(owner: str, repo: str, issue_number: int, github: Connec
 
 @workflows.activity(retry_policy_max_attempts=3)
 async def claim_issue(owner: str, repo: str, issue_number: int, github: ConnectorClient = Depends(github_connector)) -> None:
-    await update_labels(owner, repo, issue_number, github, ["claimed:mistral"], [])
+    await update_labels(owner, repo, issue_number, github, ["claimed:muzykant"], [])
 
 
 @workflows.activity(retry_policy_max_attempts=3)
 async def unclaim_issue(owner: str, repo: str, issue_number: int, github: ConnectorClient = Depends(github_connector)) -> None:
-    await update_labels(owner, repo, issue_number, github, [], ["claimed:mistral"])
+    await update_labels(owner, repo, issue_number, github, [], ["claimed:muzykant"])
 
 
 @workflows.activity(retry_policy_max_attempts=3)
