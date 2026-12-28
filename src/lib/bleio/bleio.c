@@ -73,6 +73,21 @@ static int direct_open(struct bleio *b)
 	return 0;
 }
 
+/* bleown's FIFO, or -1.  Only a FIFO that is root's: /tmp is everyone's,
+ * and requests written to something another user left there under this
+ * name would go nowhere, or to that user (security review 2026-12-28). */
+static int owner_fd(void)
+{
+	struct stat sb;
+	int fd;
+
+	if ((fd = open(BLEIO_REQ, O_WRONLY | O_NONBLOCK)) < 0) return -1;
+	if (fstat(fd, &sb) == 0 && S_ISFIFO(sb.st_mode) && sb.st_uid == 0)
+		return fd;
+	close(fd);
+	return -1;
+}
+
 int bleio_open(struct bleio *b, int role)
 {
 	char name[24];
@@ -82,9 +97,8 @@ int bleio_open(struct bleio *b, int role)
 	b->rfd = b->wfd = b->keep = -1;
 	b->via = 0;
 	(void) signal(SIGPIPE, SIG_IGN);	/* bleown gone: EPIPE */
-	if ((b->wfd = open(BLEIO_REQ, O_WRONLY | O_NONBLOCK)) < 0) {
-		if (start_owner() < 0 || (b->wfd = open(BLEIO_REQ,
-					O_WRONLY | O_NONBLOCK)) < 0)
+	if ((b->wfd = owner_fd()) < 0) {	/* bleown removes a false one */
+		if (start_owner() < 0 || (b->wfd = owner_fd()) < 0)
 			return direct_open(b);	/* no owner: as before */
 	}
 	fifoname(name, (int) getpid());
