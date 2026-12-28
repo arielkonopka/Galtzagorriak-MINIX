@@ -7,7 +7,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's decision 2026-12-28) **The queue leaves the Mistral worker's issues alone.** `claude-queue.yml` and
-  `claude-worker.yml` pass over an issue labelled `claimed:mistral`, as they do for `claimed:local`, so two
+  `claude-worker.yml` pass over an issue labelled `claimed:muzykant`, as they do for `claimed:local`, so two
   workers never take the same issue. Nothing changes until that worker runs. Rules: `docs/spec/next-tasks.md`.
 - (#587, found in QEMU) **Teklatua's Password page shows what happened.** The state line (*Password typed*,
   *Nothing typed: no such key*, a write error) was under the last action, where the window never scrolls;

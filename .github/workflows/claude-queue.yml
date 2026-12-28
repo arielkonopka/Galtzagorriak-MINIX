@@ -4,7 +4,7 @@
 # The user labels issues `queue` (a label added by anyone else is ignored).
 # An issue is "in flight" while it is open and labelled `claimed:cloud`, so
 # the limit also covers PRs waiting for review: no merge, no next task.
-# An issue labelled `claimed:local` (the local agent) or `claimed:mistral`
+# An issue labelled `claimed:local` (the local agent) or `claimed:muzykant`
 # (the Mistral worker, mistral/) belongs to that worker and is passed over.
 # Repository variable CLAUDE_MAX_WIP (default 1); the project budget rule is
 # at most 2 cloud workers at once.  No auto-merge anywhere.
@@ -42,7 +42,7 @@ jobs:
           echo "in flight: $wip (limit $MAX)"
           [ "$wip" -lt "$MAX" ] || exit 0
           for n in $(gh api "repos/$GH_REPO/issues?labels=queue&state=open&direction=asc&per_page=100" \
-              --jq '.[]|select(.pull_request|not)|select([.labels[].name]|index("claimed:local")|not)|select([.labels[].name]|index("claimed:cloud")|not)|select([.labels[].name]|index("claimed:mistral")|not)|.number'); do
+              --jq '.[]|select(.pull_request|not)|select([.labels[].name]|index("claimed:local")|not)|select([.labels[].name]|index("claimed:cloud")|not)|select([.labels[].name]|index("claimed:muzykant")|not)|.number'); do
             who=$(gh api "repos/$GH_REPO/issues/$n/events?per_page=100" \
               --jq '[.[]|select(.event=="labeled" and .label.name=="queue")]|last|.actor.login')
             if [ "$who" != "arielkonopka" ]; then echo "#$n: queue label not set by the user, skipped"; continue; fi

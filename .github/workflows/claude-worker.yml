@@ -4,7 +4,7 @@
 #   - the label "claude-task" put on an issue, or
 #   - a comment with "@claude" on an issue or PR (e.g. a review fix).
 # It skips issues labelled "claimed:local" (the local agent has them) or
-# "claimed:mistral" (the Mistral worker has them) and marks the ones it takes
+# "claimed:muzykant" (the Mistral worker has them) and marks the ones it takes
 # "claimed:cloud".  Coordination rules:
 # docs/spec/next-tasks.md, "Two workers".  Its own instructions:
 # .github/claude-worker.md.
@@ -49,12 +49,12 @@ jobs:
       ((github.event_name == 'issues' &&
         github.event.label.name == 'claude-task' &&
         !contains(github.event.issue.labels.*.name, 'claimed:local') &&
-        !contains(github.event.issue.labels.*.name, 'claimed:mistral')) ||
+        !contains(github.event.issue.labels.*.name, 'claimed:muzykant')) ||
        (github.event_name != 'issues' &&
         github.event.comment.user.login == 'arielkonopka' &&
         contains(github.event.comment.body, '@claude') &&
         !contains(github.event.issue.labels.*.name, 'claimed:local') &&
-        !contains(github.event.issue.labels.*.name, 'claimed:mistral'))))
+        !contains(github.event.issue.labels.*.name, 'claimed:muzykant'))))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
