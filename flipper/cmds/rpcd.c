@@ -47,17 +47,25 @@ static int out = 1;
  * the spiprog group.  Lazy open: while rpcd runs only to list files it
  * does not claim the pins, so spiflash and the GPIO app keep working. */
 static int spi_rd = -1, spi_wr = -1;
+static int spi_open_err = 0;	/* the errno of a failed open */
 
 static void spi_open(void)
 {
-	if (spi_rd < 0) spi_rd = open("/dev/spi", O_RDONLY);
-	if (spi_wr < 0) spi_wr = open("/dev/spiprog", O_WRONLY);
+	if (spi_rd < 0) {
+		spi_rd = open("/dev/spi", O_RDONLY);
+		if (spi_rd < 0) spi_open_err = errno;
+	}
+	if (spi_wr < 0) {
+		spi_wr = open("/dev/spiprog", O_WRONLY);
+		if (spi_wr < 0 && spi_open_err == 0) spi_open_err = errno;
+	}
 }
 
 static void spi_close(void)
 {
 	if (spi_rd >= 0) { close(spi_rd); spi_rd = -1; }
 	if (spi_wr >= 0) { close(spi_wr); spi_wr = -1; }
+	spi_open_err = 0;
 }
 
 /* SPI errors: EBUSY (pins held), EPERM (opcode not on the list),
@@ -78,7 +86,9 @@ static int m_spi_conf(void *c, unsigned long hz, int mode)
 	(void) c;
 	spi_open();
 	fd = spi_rd >= 0 ? spi_rd : spi_wr;
-	if (fd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (fd < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
 	sc.hz = hz;
 	sc.mode = (unsigned char) mode;
 	if (ioctl(fd, SPIIOCCONF, &sc) < 0)
@@ -90,7 +100,9 @@ static int m_spi_keep(void *c, const unsigned char *op, unsigned n)
 {
 	(void) c;
 	spi_open();
-	if (spi_rd < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (spi_rd < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
 	if (write(spi_rd, op, n) != (ssize_t) n)
 		return spi_st(errno);
 	return 0;
@@ -102,7 +114,9 @@ static long m_spi_read(void *c, unsigned char *b, unsigned n)
 
 	(void) c;
 	spi_open();
-	if (spi_rd < 0) return -PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (spi_rd < 0)
+		return -(spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
 	k = read(spi_rd, b, n);
 	if (k < 0) return -spi_st(errno);
 	return (long) k;
@@ -112,7 +126,9 @@ static int m_spi_write(void *c, const unsigned char *b, unsigned n)
 {
 	(void) c;
 	spi_open();
-	if (spi_wr < 0) return PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (spi_wr < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
 	if (write(spi_wr, b, n) != (ssize_t) n)
 		return spi_st(errno);
 	return 0;
