@@ -22,6 +22,7 @@ enum {
 	TOUCH_BEFORE		/* for ph_touch: as before the last change */
 };
 void ph_touch(int means);
+void ph_touch_fresh(void);			/* the same meaning, but a new picture */
 void ph_touch_answer(const char *text);		/* TOUCH_ANSWER for this question */
 
 /* The street: where to look at every step (nothing is copied). */

@@ -152,7 +152,10 @@ static void gone(void)
 	exit(0);
 }
 
-static unsigned char up;		/* a finger's button that has to come up again */
+/* What the game gets next, for a finger: buttons down and up again. */
+static unsigned char out[20][2];
+static int outs;
+static int down, taken;			/* real buttons: down, and let go for a finger */
 
 static long clock_ms(void)
 {
@@ -160,6 +163,25 @@ static long clock_ms(void)
 
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	return (long) t.tv_sec * 1000 + t.tv_nsec / 1000000;
+}
+
+static void give(int k, int is_down)
+{
+	out[outs][0] = (unsigned char) k; out[outs++][1] = (unsigned char) is_down;
+}
+
+/* A finger presses k.  A click counts only when no other button is down (gui.c),
+ * so a real one that is held comes up first: together with another one, which
+ * makes both of them no clicks. */
+static void press(int k)
+{
+	int i, other = down & KEY_OK ? KEY_BACK : KEY_OK;
+
+	if (down && !(down & other)) { give(other, 1); give(other, 0); }
+	for (i = 0; i < 6; i++) if (down >> i & 1) give(1 << i, 0);
+	taken |= down;
+	down = 0;
+	give(k, 1); give(k, 0);
 }
 
 static unsigned char event[2];		/* the next one of a button */
@@ -172,11 +194,12 @@ static int button(int fd, int ms)
 {
 	struct pollfd p;
 	long end = clock_ms() + ms;
-	int due, left, got;
+	int due, left, got, k;
 
 	while (!have) {
-		if (up) {
-			event[0] = up; event[1] = up = 0;
+		if (outs) {
+			memcpy(event, out[0], 2);
+			memmove(out, out + 1, (size_t) --outs * sizeof out[0]);
 			have = 1;
 			break;
 		}
@@ -191,11 +214,13 @@ static int button(int fd, int ms)
 				touch_at(event[1] & 0xC0, event[0] & 0x7F, event[1] & 0x3F, clock_ms());
 				continue;
 			}
-			if (event[1]) touch_drop();
+			k = event[0];
+			if (event[1]) { touch_drop(); down |= k; taken &= ~k; }
+			else if (taken & k) { taken &= ~k; continue; }	/* it is up */
+			else down &= ~k;
 			have = 1;
 		} else if (due >= 0 && touch_due(clock_ms()) == 0) {
-			if ((event[0] = up = (unsigned char) touch_key(clock_ms())) == 0) continue;
-			event[1] = have = 1;
+			if ((k = touch_key(clock_ms())) != 0) press(k);
 		} else if (left == 0)
 			return 0;
 	}

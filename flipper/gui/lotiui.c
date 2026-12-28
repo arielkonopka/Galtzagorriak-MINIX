@@ -374,6 +374,7 @@ static void arrive(int dir)
 
 	for (;;) {
 		drives = 0;
+		LOTI_TOUCH_FRESH();
 		look();
 		view_enter(dir, &hx, &hy);
 		marks = cc_marks(L.graph, L.s.place);

@@ -52,9 +52,11 @@ class Game:
         """A finger that comes down, goes over some rows and lifts."""
         time.sleep(0.3)
         for i, y in enumerate(way):
+            if isinstance(y, tuple):
+                x, y = y
             self.p.stdin.write(bytes([0x80 | x, (0x40 if i else 0) | y]))
             time.sleep(0.03)
-        self.p.stdin.write(bytes([0x80 | x, 0x80 | way[-1]]))
+        self.p.stdin.write(bytes([0x80 | x, 0x80 | y]))
         return self.frame(1.0)
 
     def tap(self, key):
@@ -144,10 +146,15 @@ def main():
         def lit(f):                             # the row in white on black
             return [i for i in range(5) if f[6 + 128 * (8 + 7 * i) + 84] == 0]
         check(before and lit(before) == [0], "no fight by a finger")
+        side = g.slide(20, 11, (110, 11))       # off to the side, over the beast
+        check(side is None or said(side) == said(before), "sliding aside chose something")
         off = g.slide(20, 11, 25, 60)           # over the rows and off the list
         check(off and lit(off) == [2], "the row under the finger is not lit")
         check(said(off) == said(before), "a finger that slid off chose something")
-        hit = g.slide(20, 32, 25, 12)           # from Flee up to Strike
+        # from Flee up to Strike, with a thumb that rests on an arrow
+        g.p.stdin.write(bytes([LEFT, 1]))
+        hit = g.slide(20, 32, 25, 12)
+        g.p.stdin.write(bytes([LEFT, 0]))
         check(hit and lit(hit) == [0], "Strike is not lit")
         check(said(hit) != said(before), "Strike by a finger does nothing")
         ppm(hit, sys.argv[3].replace(".ppm", "-fight.ppm"))

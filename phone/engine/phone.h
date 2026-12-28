@@ -56,6 +56,7 @@ int ph_exec(const char *name);
 #define GUI_PIXEL_HOOK(x, y)	ph_pixel(x, y)
 #define GUI_CLEAR_HOOK()	ph_clear()
 #define LOTI_TOUCH(how)		ph_touch(how)
+#define LOTI_TOUCH_FRESH()	ph_touch_fresh()
 #define LOTI_TOUCH_ANSWER(text)	ph_touch_answer(text)
 #define LOTI_TOUCH_ANSWERED(k)	do if (k) ph_touch(TOUCH_BEFORE); while (0)
 #define LOTI_TOUCH_LIST(...)	do { \
