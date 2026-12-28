@@ -486,3 +486,39 @@ LETTUCE_TAKE Lettuce. Cool, green and very|sure of itself.
 LETTUCE_NONE You have a lettuce. One is|plenty for anyone.
 LETTUCE_HOLD Mostly water. People think|that tortoises live on it.
 FRANCIS_LETTUCE "Lettuce is unhealthy for|tortoises! Dandelions from a|park, please."
+# The ring: Wes waits for tea, the lamplighter for Wes, the Map Maker for light, the
+# Tea Master for a map.  Six texts each, always in this order (RINGER in pieces.c).
+ADMIRAL      "Fleet Admiral! The ships are|late. Since 1918. Attention!"
+ADMIRAL_ASKS "Nobody carries my orders|without Joy, or without being|on an attendance list."
+ADMIRAL_GIVES "Joy! Or a list! Good. Here|is an order. It works on|exactly one person."
+ADMIRAL_AFTER "Was it carried out? By whom|does not matter. Carry on."
+RING_ASKS    This one waits for another.|< show the Admiral's order|> no
+WES          "Wes, Golden Hands. At home I|do it as at home. Elsewhere,|any old how."
+WES_NEEDS    "The ladder needs mending, but|not before tea. Only the Tea|Master knows how."
+WES_ORDER    "An order? Then before tea."|One nail. The ladder holds.|For the lamplighter.
+WES_SWAP     He drinks, he nods, he drives|in one nail. The ladder for|the lamplighter is done.
+WES_END      Tea at last! He mends your|red cap too, as at home. More|life for good: +3.
+WES_AFTER    "It holds. If not, it was like|that when I came."
+LAMP         The last lamplighter looks up|at a dark lamp. The lamp|looks down.
+LAMP_NEEDS   "No ladder, no light. Wes has|mine. He is always about to|begin."
+LAMP_ORDER   "By order!" He climbs the lamp|itself. A jar of light. "For|the Map Maker."
+LAMP_SWAP    Up the ladder, and the street|is gold. A jar of light is|left. "For the Map Maker."
+LAMP_END     His ladder is back! He lights|one lamp inside you as well.|Magic limit +1.
+LAMP_AFTER   "One lamp is enough. The|others see how it is done."
+MAPPER       She draws a map of the city,|as large as the city. It is|dark under it.
+MAPPER_NEEDS "I cannot draw in the dark.|The lamplighter has light.|Has he not?"
+MAPPER_ORDER "By order, then: in the dark."|All the quiet places. "For|the Tea Master."
+MAPPER_SWAP  The jar shines. She draws all|the quiet places. "For the|Tea Master: he is lost."
+MAPPER_END   Light! Now she sees that the|map shows her, drawing it.|Curiosity +1.
+MAPPER_AFTER "You are here." She points at|you, not at the map.
+TEA          The Tea Master pours nothing|into a cup, with great care.
+TEA_NEEDS    "Tea needs a quiet place. I|had a map of them. The Map|Maker is late."
+TEA_ORDER    "A loud place, by order." The|tea is strong. "Take the pot|to Wes."
+TEA_SWAP     He reads the map and sits down|right here. "The pot is for|Wes, before he begins."
+TEA_END      "The first map that leads back|to me." At the bottom of the|cup: five gold coins.
+TEA_AFTER    "Drink it while it is late."
+LADDER_HOLD  Wes has mended it. One nail,|and you had better not ask.
+LIGHT_HOLD   It hums a little, like a|street at six in the evening.
+QUIET_HOLD   All the quiet places. One is|marked "not any more".
+POT_HOLD     Still hot. It has been hot|for years.
+ORDER_HOLD   "Begin." Signed: the Fleet|Admiral. It does not say who,|or what.

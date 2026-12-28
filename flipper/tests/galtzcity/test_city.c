@@ -270,7 +270,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
-		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE };
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -390,7 +390,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		32 + 33 + 34 + 35 + 36 + 37 + 38 + 39 + 40 + 41 + 42 + 43 +
 		44 + 45 + 46 + 47 + 48 +
 		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
-		65 + 66 + 67 + 68 + 69 + 70);
+		65 + 66 + 67 + 68 + 69 + 70 +
+		71 + 72 + 73 + 74 + 75);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -887,6 +888,51 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
 		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* the ring, begun by each of the four in turn */
+		CcState was = s;
+
+		for (k = 1; k <= 4; k++) {
+			uint8_t hpmax, mpmax, curious;
+			int j, who;
+
+			CHECK(!ftruncate(f.own, 0));	/* nobody has met Loti */
+			s = was; s.joy = 0; s.list = 0; s.errand = s.ring = 0; s.coins = 0; e.arg = 0;
+			hpmax = s.hpmax; mpmax = s.mpmax; curious = s.curious;
+			here(&f, &e, AT(ADMIRAL), PE_ENTER, 0); CHECK(e.say == SAY_ADMIRAL);
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_ASKS && !s.errand);
+			for (j = 0; j < 4; j++) {	/* everybody waits */
+				here(&f, &e, AT(RINGER + j), PE_ENTER, 0); CHECK(e.say == SAY_WES + 6 * j);
+				here(&f, &e, AT(RINGER + j), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * j + 1 && !s.errand);
+			}
+			if (k & 1) s.joy = CC_JOY;
+			else s.list = CCL_HAS;
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_GIVES && s.errand == CCR_ORDER);
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_AFTER && s.errand == CCR_ORDER);
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_RING_ASKS);
+			e.arg = 2; here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(!e.what && !e.say && s.errand == CCR_ORDER);
+			e.arg = 1; here(&f, &e, AT(RINGER + k - 1), PE_THING, 0);
+			CHECK(e.say == SAY_WES + 6 * (k - 1) + 2 && s.errand == k && s.ring == (CCR_OUT | k));
+			e.arg = 0;
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * (k - 1) + 5);
+			for (j = 1; j < 4; j++) {
+				who = (k - 1 + j) % 4;
+				/* the one after him cannot be served yet */
+				here(&f, &e, AT(RINGER + (who + 1) % 4), PE_THING, 0);
+				CHECK(e.say == SAY_WES + 6 * ((who + 1) % 4) + (j == 3 ? 5 : 1));
+				here(&f, &e, AT(RINGER + who), PE_THING, 0);
+				CHECK(e.say == SAY_WES + 6 * who + 3 && s.errand == who + 1);
+			}
+			here(&f, &e, AT(RINGER + k - 1), PE_THING, 0);
+			CHECK(e.say == SAY_WES + 6 * (k - 1) + 4 && !s.errand && s.ring == (CCR_OUT | CCR_CLOSED | k));
+			CHECK(s.hpmax == hpmax + 3 * (k == 1) && s.mpmax == mpmax + (k == 2) &&
+			      s.curious == curious + (k == 3) && s.coins == 5 * (k == 4));
+			for (j = 0; j < 4; j++) {
+				here(&f, &e, AT(RINGER + j), PE_THING, 0); CHECK(e.say == SAY_WES + 6 * j + 5);
+			}
+			here(&f, &e, AT(ADMIRAL), PE_THING, 0); CHECK(e.say == SAY_ADMIRAL_AFTER && !s.errand);
+		}
+		s = was; e.arg = 0;
 	}
 	{	/* Praga: the king taxes once in 23 steps, and 115 after a flower */
 		CcState was = s;

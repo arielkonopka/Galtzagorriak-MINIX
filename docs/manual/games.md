@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.7.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.8.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -507,6 +507,14 @@ which a Galtzagorriak does not have.
 - **Bohdan Boneh** (`Brzeska`) does exorcisms and renovations, preferably without an invoice. For two gold coins he drives
   out the venom; if there is none, he paints Loti over, and the next venom does not kill.
 - **Master Bartosh** sits in the park by `Aleja Solidarnosci` and says one calm thing at a time. He knows five.
+
+**The ring.** Four people of Praga wait for each other. **Wes Golden Hands** (`Zabkowska`) mends the ladder only after tea,
+**the lamplighter** (`Florianska`) needs the ladder, **the Map Maker** (`Miedzynarodowa`) needs his light, and **the Tea
+Master** (the park by `Aleja Zieleniecka`) needs her map to find a quiet place for tea. **The Fleet Admiral** (`Wybrzeze
+Szczecinskie`) can break the ring: with Joy, or on the attendance list, Loti gets one order. Show it to any of the four
+(**Left**) and that one begins without waiting. Then carry each thing to the next. Whoever began gives the reward when
+the ring closes, and there is one a game: Wes 3 more life for good, the lamplighter 1 more magic for good, the Map Maker
+a point of Curiosity, the Tea Master five gold coins.
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
