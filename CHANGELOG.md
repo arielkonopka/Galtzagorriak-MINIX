@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's decision 2026-12-28) **Galtzagorriak 1.7: the first five characters of Praga.** King Ubu taxes the street, the flower seller has the one thing that makes him forget it, Baldy the pit pony carries Loti through the metro tunnel for stale bread, Bohdan Boneh drives out venom without an invoice, and Master Bartosh says five calm things. Franciszek is a tortoise, and refuses the lettuce from Plac Mirowski: it is unhealthy for tortoises. The ideas come from #792; code, texts and drawings are new. Older saved games go on. Not yet tried on a Flipper (#109).
 - (the user's device test 2026-12-28) **`atea` erases every page it changes.** The update from 0.1.6 to the
   new flash layout stopped in the boot stage with *Flash write error*: `atea` did not erase a page that
   reads as empty, but ST's DFU loader programs the empty pages of `minix-base.bin` too, and the chip
