@@ -574,12 +574,13 @@ static void w_main(void)
 			strcat(ent, " bits");
 			gm_line(ent);
 		}
+		gm_line(state());	/* above Generate: visible, not scrolled away */
 		gm_action("gen", "Generate");
 		gm_action("type", "Type it");
 		break;
 	}
 	}
-	gm_line(state());
+	if (s.page != P_PASS) gm_line(state());
 	if (gm_show() < 0) {
 		bye();
 		_exit(0);
