@@ -15,7 +15,10 @@ static int num(const char **p, int *v)
 		(*p)++;
 		any = 1;
 	}
-	*v = n;
+	/* The screen is 128 x 64: a larger number is off it anyway, and a
+	 * "fill 0 0 9999 9999" kept the window server drawing for many
+	 * seconds at every redraw (security review 2026-12-28). */
+	*v = n > 255 ? 255 : n;
 	return any;
 }
 

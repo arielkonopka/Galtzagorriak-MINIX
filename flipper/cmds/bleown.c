@@ -18,7 +18,9 @@
  * A request's pid is the sender's word: programs of group ble trust each
  * other (they may open /dev/ble themselves).
  * It ends by itself 5 s after the last program left.  Runs as root
- * (set-uid, /dev/ble and /dev/mem); the FIFO is root's and group ble's.
+ * (set-uid, /dev/ble and /dev/mem; real uid root too, so only root can
+ * signal it); the FIFO is root's and group ble's, and programs take no
+ * other for it (bleio checks the owner).
  * Exit status of the starter: 0 when it is ready (or already runs), 1 not.
  * RAM: about 1 KB while it runs.
  */
@@ -319,14 +321,20 @@ static void cleanup(int sig)
 	_exit(0);
 }
 
-/* The FIFO: a live one means another bleown runs (then we are done). */
+/* The FIFO: a live one means another bleown runs (then we are done).  Only
+ * root's FIFO counts: /tmp is everyone's, and a file or a FIFO another user
+ * left under this name would keep every Bluetooth program waiting for an
+ * owner that is not there (security review 2026-12-28).  Root may remove it. */
 static int own_fifo(void)
 {
-	int w;
+	struct stat sb;
+	int w, ours;
 
 	if ((w = open(BLEIO_REQ, O_WRONLY | O_NONBLOCK)) >= 0) {
+		ours = fstat(w, &sb) == 0 && S_ISFIFO(sb.st_mode)
+							&& sb.st_uid == 0;
 		close(w);
-		return 1;
+		if (ours) return 1;
 	}
 	(void) unlink(BLEIO_REQ);
 	if (mkfifo(BLEIO_REQ, 0660) < 0
@@ -346,6 +354,9 @@ int main(void)
 	time_t idle, now;
 	int t, r;
 
+	/* Root in full: the user who started it must not be able to stop it
+	 * with a signal under the other programs (it is set-uid). */
+	(void) setuid(0);
 	if ((r = own_fifo()) != 0) return r > 0 ? 0 : 1;
 	bo_init(&bo);
 	(void) signal(SIGPIPE, SIG_IGN);

@@ -84,7 +84,10 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          show_full_output: true
+          # claude-queue.yml starts this run with the workflow's token, so its
+          # actor is this bot.  Only somebody who may write to the repository
+          # can start it otherwise.
+          allowed_bots: github-actions
           additional_permissions: |
             actions: read
           prompt: |
@@ -109,17 +112,23 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && always()
         env:
           GH_TOKEN: ${{ secrets.GZ_PUSH_TOKEN || github.token }}
+          ISSUE_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           N: ${{ inputs.issue }}
         run: |
           B="claude/issue-$N"
           git ls-remote --exit-code --heads origin "$B" >/dev/null || { echo "no branch pushed"; exit 0; }
           gh pr list --head "$B" --json number -q '.[0].number' | grep -q . && exit 0
-          gh pr create --draft --head "$B" --base main \
+          # refused unless the repository setting "Allow GitHub Actions to
+          # create and approve pull requests" is on, or GZ_PUSH_TOKEN is set
+          if ! gh pr create --draft --head "$B" --base main \
             --title "$(gh issue view "$N" --json title -q .title)" \
             --body "Closes #$N
 
           Opened by the queue worker. The worker's report is in a comment on the issue. A change on the device path needs the on-device checks listed there; the user approves the merge. If CI did not start (no GZ_PUSH_TOKEN secret), close and reopen this PR once."
+          then
+            GH_TOKEN="$ISSUE_TOKEN" gh issue comment "$N" --body "The work is on the branch \`$B\`. The workflow may not open a pull request here; open it by hand: https://github.com/$GH_REPO/compare/main...$B?expand=1"
+          fi
 
       # An issue labelled claude-task: a custom prompt; track_progress keeps
       # tag mode (progress comment, own branch).
@@ -145,7 +154,7 @@ jobs:
 
       # "@claude ..." from the user on an issue or PR: plain tag mode.
       - name: Claude (comment)
-        if: github.event_name != 'issues'
+        if: github.event_name != 'issues' && github.event_name != 'workflow_dispatch'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
