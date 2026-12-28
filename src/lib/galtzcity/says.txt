@@ -522,3 +522,9 @@ LIGHT_HOLD   It hums a little, like a|street at six in the evening.
 QUIET_HOLD   All the quiet places. One is|marked "not any more".
 POT_HOLD     Still hot. It has been hot|for years.
 ORDER_HOLD   "Begin." Signed: the Fleet|Admiral. It does not say who,|or what.
+# The last snowman ("balwan" in Polish): four texts, as much of him as is left.
+BALWAN       A snowman. There is no snow|anywhere else in the city.
+BALWAN_1     "Final Balwan. I want nothing.|I give nothing. I am here."
+BALWAN_2     "A little less of me. It is no|trouble. Water remembers."
+BALWAN_3     "I can hear the grass now. It|was under me all the time."
+BALWAN_4     A puddle, a carrot and two|buttons. It is quiet here, and|a little warmer.

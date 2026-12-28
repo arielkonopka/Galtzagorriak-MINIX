@@ -516,6 +516,9 @@ Szczecinskie`) can break the ring: with Joy, or on the attendance list, Loti get
 the ring closes, and there is one a game: Wes 3 more life for good, the lamplighter 1 more magic for good, the Map Maker
 a point of Curiosity, the Tea Master five gold coins.
 
+**Final Balwan** (*balwan* is Polish for a snowman) stands in the park, in the lane `Leniuszkow`. There is no other snow left. He wants
+nothing and gives nothing; he is there, and a little less of him each time: from the first meeting he melts in 345 steps.
+
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
 combs Loti's hair and **OK** plays a tune on the comb. That needs paper: the diploma of the ballroom

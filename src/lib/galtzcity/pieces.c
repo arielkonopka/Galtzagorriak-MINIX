@@ -17,7 +17,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	TOLEK, STEELMAN, MOLE, SPADE, ROMEK,
 	TRADER, ANGEL, SILENCE, REVIEW, KORY, MIRON, ZOFIA, GHOST, THESIS, ALIEN,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
-	ADMIRAL, RINGER };
+	ADMIRAL, RINGER, BALWAN };
 #endif
 
 #ifndef PIECE_FN
@@ -798,6 +798,10 @@ int PIECE_FN(PieceEnv *e)
 			else if (LEVEL == 3) { if (s->curious < 255) s->curious++; }
 			else s->coins = (uint8_t) (s->coins > 250 ? 255 : s->coins + 5);
 		} else e->say = (uint16_t) (n + (own[2] ? 5 : 1));
+		return 0;
+	case BALWAN:			/* asks nothing, gives nothing, and is less each time */
+		if (e->event == PE_THING) e->say = (uint16_t) (SAY_BALWAN_1 + CC_MELTED(s));
+		else if (!s->snow) { s->snow = CC_THAW(s); e->say = SAY_BALWAN; }
 		return 0;
 	case ALIEN:			/* the door of the Main Building, and who sits
 					 * in its cellar: a poor answer stops him */

@@ -511,6 +511,8 @@ def praga(data, elements, xy):
         nearest(new, x, y, lambda p: p.kind == kind and street in (None, p.name) and not p.poi).poi = k
     x, y = xy({"lat": 52.2383, "lon": 20.9995})  # and a lettuce on the market of the left one
     nearest(old, x, y, lambda p: p.name == "Plac Mirowski" and not p.poi).poi = 81
+    # and the last snowman in the Lane of the Lazy, where nobody hurries
+    next(p for p in old if p.kind == PARK and p.name == "Leniuszkow" and not p.poi).poi = 87
     for p in new:
         p.name = short(p.name)
     place = old + new

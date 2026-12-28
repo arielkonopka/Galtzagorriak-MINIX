@@ -270,7 +270,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		KNIGHT, DANCE, FOX, ANATOL, BREAD = ANATOL + 3,
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
-		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER };
+		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4 };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -391,7 +391,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		44 + 45 + 46 + 47 + 48 +
 		49 + 50 + 51 + 52 + 53 + 54 + 55 + 56 + 57 + 58 + 59 + 60 + 61 + 62 + 63 + 64 +
 		65 + 66 + 67 + 68 + 69 + 70 +
-		71 + 72 + 73 + 74 + 75);
+		71 + 72 + 73 + 74 + 75 + 76);
 				/* each guest and siren once, five bottles, five loaves */
 	/* the second one is kind: a kiss of venom, a cure, and no end */
 	cc_new(&s, &w, 9); s.fate = 1;
@@ -888,6 +888,28 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER && !e.what);
 		e.thing = 0;
 		s.steps = was.steps; CHECK(!memcmp(&s, &was, sizeof s));
+	}
+	{	/* the snowman: a quarter of him goes in 115 steps, and he does not come back */
+		CcState was = s;
+		CcPlace q;
+		static const uint32_t start[] = { 0, 22, 23, 70000, 1507000 };
+
+		memset(&q, 0, sizeof q); q.poi = CC_BALWAN; e.arg = 0;
+		for (k = 0; k < 5; k++) {
+			s.snow = 0; s.steps = start[k];
+			CHECK(cc_poi(&s, &q) == CC_BALWAN);
+			here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(e.say == SAY_BALWAN && s.snow);
+			here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(!e.say);
+			here(&f, &e, AT(BALWAN), PE_THING, 0); CHECK(e.say == SAY_BALWAN_1 && !e.what);
+			CHECK(cc_poi(&s, &q) == CC_BALWAN);
+			for (i = 1; i < 6; i++) {
+				s.steps += 115;
+				here(&f, &e, AT(BALWAN), PE_ENTER, 0); CHECK(!e.say);
+				here(&f, &e, AT(BALWAN), PE_THING, 0); CHECK(e.say == SAY_BALWAN_1 + (i < 3 ? i : 3));
+				CHECK(cc_poi(&s, &q) == CC_MELT + (i < 3 ? i : 3) - 1);
+			}
+		}
+		s = was;
 	}
 	{	/* the ring, begun by each of the four in turn */
 		CcState was = s;
