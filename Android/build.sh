@@ -21,7 +21,10 @@ mkdir -p build/app/gen build/app/classes build/app/dex
     --java build/app/gen --min-sdk-version 31 --target-sdk-version 35 \
     --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" ${DEBUG:+--debug-mode}
 
-javac -Xlint:all -Xlint:-options -Werror -source 17 -target 17 -encoding UTF-8 -cp "$JAR" \
+# Against Android's own classes only: with -cp the JDK's come first, and what a
+# phone does not have compiles and then ends the app.
+javac -Xlint:all -Xlint:-options -Werror -source 8 -target 8 -encoding UTF-8 \
+    -bootclasspath "$JAR:$BT/core-lambda-stubs.jar" \
     -d build/app/classes $(find src build/app/gen -name '*.java')
 
 "$BT/d8" --release --min-api 31 --lib "$JAR" --output build/app/dex \
