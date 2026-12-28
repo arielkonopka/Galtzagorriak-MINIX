@@ -6,6 +6,11 @@ for TVs, audio players, projectors, air conditioners, fans and LED strips. It us
 protocols and the stock file format: a remote saved on a stock Flipper works here, and one saved
 here works on a stock Flipper (spec Phase 7, AC7.1).
 
+The app runs from the card, not from the internal flash: its code (25 KB) takes RAM while the app
+is open, so it needs about 41 KB of free RAM to start. If the launcher says there is no RAM, close
+another app. Root can put it into flash again with `pkg flash /bin/infrared`
+(see [Programs in flash and in RAM](install.md)).
+
 Protocols (the stock firmware's own code, `src/lib/infrared`): NEC, NECext, NEC42, NEC42ext,
 Samsung32, RC5, RC5X, RC6, SIRC, SIRC15, SIRC20, Kaseikyo, RCA, Pioneer. A signal that is none of
 these is kept as raw timings (at most 1024, as stock).
