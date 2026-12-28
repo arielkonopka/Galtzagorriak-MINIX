@@ -44,6 +44,9 @@ int gui_open_lcd(void)
 void gui_image(const unsigned char *img)
 {
 	memcpy(fb, img, sizeof fb);
+#ifdef GUI_CLEAR_HOOK
+	GUI_CLEAR_HOOK();
+#endif
 }
 
 void gui_close(void)
@@ -57,6 +60,9 @@ void gui_close(void)
 void gui_clear(void)
 {
 	memset(fb, 0, sizeof fb);
+#ifdef GUI_CLEAR_HOOK
+	GUI_CLEAR_HOOK();
+#endif
 }
 
 void gui_pixel(int x, int y, int on)
@@ -64,6 +70,9 @@ void gui_pixel(int x, int y, int on)
 	unsigned char *p;
 
 	if ((unsigned) x >= GUI_W || (unsigned) y >= GUI_H) return;
+#ifdef GUI_PIXEL_HOOK		/* the phone's colour layer (phone/engine) */
+	GUI_PIXEL_HOOK(x, y);
+#endif
 	p = &fb[(y >> 3) * GUI_W + x];
 	if (on) *p |= 1 << (y & 7);
 	else *p &= ~(1 << (y & 7));
