@@ -2034,3 +2034,19 @@ HUSH_FULL    The bench is taken. They talk|about how quiet it used to be.
 FOLK_HEARD   "It was you who shouted! We|heard it over the onions."
 FOLK_HEARD2  "We moved round the corner.|Such a quiet street, we said."
 FOLK_HEARD3  "Would you shout again? I|did not catch the end."
+RADEK_SEE    A lemming with a laptop bag|tries his key in a gate. It|is not his gate.
+RADEK_1      "So many moved in here! One|cannot be a lemming in peace|any more."
+RADEK_2      "I used to know nothing of|the other lemmings. Now I|hear them through the wall."
+RADEK_3      "A tram? Here? Unthinkable!|Decent people stand in a|jam, each in his own car."
+RADEK_4      "You came by... no. I did not|hear that."
+RADEK_ASK    "I want to know nothing!"|< two pebbles, for his ears|> ring at his neighbour's
+RADEK_POOR   He has two ears, and Loti has|not got two pebbles. One ear|would only make it worse.
+RADEK_DEAF   "How new it is here!" Now Loti|can do it: for 23 steps no|others, and no pebbles.
+RADEK_ART1   "WHAT?" he says, and smiles.|Loti looks at his own shoes:|23 steps of nobody.
+RADEK_ART2   He waves to a wall. It is a|good wall. Loti forgets the|others for 23 steps.
+RADEK_OVER   There are other people in the|city after all. One of them|is looking at Loti.
+RADEK_RING   The neighbour is a lemming,|and a Radek. They found a|council: 3 coins for Loti.
+RADEK_PAYS   "The council has met. We|agreed on nothing. Here is a|coin, for coming."
+RADEK_ROW1   "He parks on my place."|"It is my place."|"It is the same place."
+RADEK_ROW2   "We voted against the tram."|"There is no tram."|"Then we have won."
+RADEK_ROW3   "Too many moved in."|"You moved in after me."|"On the same day!"

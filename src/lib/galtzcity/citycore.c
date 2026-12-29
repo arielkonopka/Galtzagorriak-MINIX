@@ -648,6 +648,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
 	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH) return p->poi;
+	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&

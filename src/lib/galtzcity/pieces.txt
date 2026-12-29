@@ -244,3 +244,4 @@ The Last One           LAST       1     ex     0
 Neighbour              NEIGH      1     ex     0
 Letter box             POSTBOX    1     ex     0
 The silent bench       HUSH       1     ex     0
+Lemming Radek          RADEK      1     ex     0
