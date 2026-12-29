@@ -33,6 +33,7 @@ d--755 0 0
       hidkbd c--660 0 12 6 17
       hidmouse c--660 0 12 6 18
       hidcons c--660 0 12 6 19
+      hidpad c--660 0 12 6 26
       mtpline c--600 0 0 6 21
       nfc c--660 0 14 6 22
       tty c--666 0 0 5 0

@@ -45,11 +45,13 @@ unsigned hid_key(const unsigned char *kl, long c);
  * end, -1 for a malformed sequence (one byte skipped). */
 long hid_utf8(const char **sp);
 
-/* Reports.  hid_mouse clamps dx, dy and wheel to -127..127. */
+/* Reports.  hid_mouse clamps dx, dy and wheel, hid_pad x and y to
+ * -127..127. */
 void hid_kbd(unsigned char r[8], unsigned mod, unsigned usage);
 void hid_mouse(unsigned char r[4], unsigned buttons, int dx, int dy,
 								int wheel);
 void hid_cons(unsigned char r[2], unsigned usage);
+void hid_pad(unsigned char r[3], unsigned buttons, int x, int y);
 
 /* Type a UTF-8 string on fd (/dev/hidkbd): for each character its key,
  * then all keys up, in one write.  Characters with no key in the layout

@@ -426,7 +426,7 @@ def ordua(r):
 
 def teklatua(r):
 	"""AC11.3.2, ACK8.3: Teklatua through the launcher of /etc/rc."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
 		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
@@ -522,6 +522,19 @@ def teklatua(r):
 	r.sh("sleep 1", 20)
 	check(b"gui> back\tmouse" in r.out[mk:],
 	      "K.8: a lone Back leaves the pad (Back always works)")
+	# Up x2: the page row; Right: Game pad; Down x2, OK: the pad.  Right
+	# held: the stick; OK: button 1
+	keys(r, ("up", "up", "right@main", "down", "down", "ok@gpad"))
+	mk = len(r.out)
+	hold(r, "right")
+	tap(r, "ok", 2)
+	out = r.out[mk:].replace(b"\r", b"")
+	got = re.findall(rb"hid< pad [0-9a-f ]+\n", out)
+	check(got == [b"hid< pad 00 7f 00\n", b"hid< pad 00 00 00\n",
+		      b"hid< pad 01 00 00\n", b"hid< pad 00 00 00\n"],
+	      "the Game pad: the stick while Right is held, button 1 on OK")
+	if fails: print(out.decode(errors="replace")[-2000:])
+	keys(r, ("back",))
 	keys(r, ("back!",))
 	after = ram_back(r, base)
 	check(after >= base - 256,
@@ -642,7 +655,7 @@ def jiggle(r):
 	r.sh("free -t off", 20)
 
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-HIDRE = re.compile(rb"hid< ((?:kbd|mouse|cons)(?: [0-9a-f]{2})+)")
+HIDRE = re.compile(rb"hid< ((?:kbd|mouse|cons|pad)(?: [0-9a-f]{2})+)")
 BU_EX = ("windows", "macos", "linux", "keys")
 
 
@@ -672,7 +685,7 @@ def badusb(r):
 	     20)
 	check(r.sh("pkg install /lib/pkg/badusb_1.2.tar", 120) == 0,
 		"install the badusb package")
-	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c badusb-gui /etc/apps; test -f /usr/bin/badusb-gui"
 		" || echo gone", 60)
@@ -728,8 +741,8 @@ def badusb(r):
 	mark = len(r.out)
 	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua
 	log = lambda: r.out[mark:].replace(b"\r", b"")
-	# Right x8: the Scripts page; Down to Layout, OK: the picker
-	keys(r, ("right@main",) * 8)
+	# Right x9: the Scripts page; Down to Layout, OK: the picker
+	keys(r, ("right@main",) * 9)
 	check(b"gui< action\tscr\tRun a script" in log()
 	      and b"gui< item\tlay\tLayout\ten-US" in log(),
 	      "R11.3.4: Teklatua's Scripts page: Run a script, Layout, delay")
@@ -811,11 +824,11 @@ def sg_values(path):
 def password(r):
 	"""#587: Teklatua's Password page: the password and what became of it
 	are on the screen; a changed setting takes the old password off it."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
 		"install the usbrem package")
 	win_only(r, "usbremote")
 	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua
-	keys(r, ("right@main",) * 7 + ("down",) * 10)	# Generate
+	keys(r, ("right@main",) * 8 + ("down",) * 10)	# Generate
 	page = lambda mk: r.out[mk:].replace(b"\r", b"")
 	pw = rb"gui< line\t(\S{1,4}(?: \S{1,4}){2,5})\ngui< line\tEntropy: ~\d+ bits\n"
 	mk = len(r.out)

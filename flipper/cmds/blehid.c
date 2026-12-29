@@ -42,7 +42,7 @@
  * keeps the answer: a bond that has none yet has " new" after its line.
  *
  * While a host listens, the kernel sends the HID files' reports
- * (/dev/hidkbd, hidmouse, hidcons: Teklatua, Slides, Bad USB, jiggle)
+ * (/dev/hidkbd, hidmouse, hidcons, hidpad: Teklatua, Slides, jiggle)
  * over BLE instead of USB: blehid tells it with a private 6-byte write to
  * /dev/ble (0xF0, the HID service, the keyboard report, the reports a
  * host listens to).  Bring-up prototype: it runs in the foreground and
@@ -80,7 +80,7 @@
 static struct bleio io;			/* /dev/ble, through bleown when it runs */
 static char owned;			/* bleown keeps the bonds (loads, saves) */
 
-/* The report map: the USB HID's (flipper/hal/flipper/usb.c), ids 1 2 3 */
+/* The report map: the USB HID's (flipper/hal/flipper/usb.c), ids 1 to 4 */
 static const unsigned char rmap[] = {
 	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01, 0x85, 0x01,
 	0x05, 0x07, 0x19, 0xE0, 0x29, 0xE7,
@@ -103,10 +103,17 @@ static const unsigned char rmap[] = {
 	0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03,
 	0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
 	0xC0,
+	0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, 0x85, 0x04,	/* game pad */
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x08,
+	0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+	0x05, 0x01, 0x09, 0x30, 0x09, 0x31,
+	0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x02, 0x81, 0x02,
+	0xC0,
 };
-static const unsigned char rlen[3] = { 8, 4, 2 };	/* report sizes */
+#define NREP	4			/* reports: kbd, mouse, media, pad */
+static const unsigned char rlen[NREP] = { 8, 4, 2, 3 };	/* report sizes */
 
-static unsigned short svc, rep[3], cccd[3], batsvc, batch;
+static unsigned short svc, rep[NREP], cccd[NREP], batsvc, batch;
 static unsigned short conn = 0xFFFF;		/* the host's handle */
 static unsigned char notif;			/* reports' notifications on */
 static int kfd = -1;				/* the FIFO "blehid -k" writes */
@@ -333,6 +340,8 @@ static void drain(void)
 	}
 }
 
+#define GATTMAGIC	0x4749	/* 0x4748: three reports */
+
 /* The handles of the setup, kept for the next start in this boot: the
  * stack keeps its GATT database, and a start without the reset finds it.
  * The reset of a stack that had run (and had a host) left CPU2 taking no
@@ -341,11 +350,12 @@ static void drain(void)
  * "ble up" remove the file: they reset the stack. */
 static void gatt_save(void)
 {
-	unsigned short h[7];
-	int k;
+	unsigned short h[4 + NREP];
+	int k, i;
 
-	h[0] = 0x4748; h[1] = svc; h[2] = rep[0]; h[3] = rep[1]; h[4] = rep[2];
-	h[5] = batsvc; h[6] = batch;
+	h[0] = GATTMAGIC; h[1] = svc;
+	for (i = 0; i < NREP; i++) h[2 + i] = rep[i];
+	h[2 + NREP] = batsvc; h[3 + NREP] = batch;
 	if ((k = open(GATTF, O_WRONLY | O_CREAT | O_TRUNC, 0600)) < 0) return;
 	(void) write(k, (char *) h, sizeof h);
 	close(k);
@@ -353,13 +363,13 @@ static void gatt_save(void)
 
 static int gatt_load(void)
 {
-	unsigned short h[7];
+	unsigned short h[4 + NREP];
 	int k, n, i;
 
 	if ((k = open(GATTF, O_RDONLY)) < 0) return -1;
 	n = (int) read(k, (char *) h, sizeof h);
 	close(k);
-	if (n != (int) sizeof h || h[0] != 0x4748 || h[1] == 0) return -1;
+	if (n != (int) sizeof h || h[0] != GATTMAGIC || h[1] == 0) return -1;
 	{	/* still this boot's: the stack has the HID service there (a
 		 * file left from an earlier boot, /tmp is kept) */
 		unsigned char p[6], r[8];
@@ -370,11 +380,11 @@ static int gatt_load(void)
 		    || r[2] != 2 || r[4] != 0x12 || r[5] != 0x18) return -1;
 	}
 	svc = h[1];
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < NREP; i++) {
 		rep[i] = h[2 + i];
 		cccd[i] = (unsigned short) (rep[i] + 2);
 	}
-	batsvc = h[5]; batch = h[6];
+	batsvc = h[2 + NREP]; batch = h[3 + NREP];
 	return 0;
 }
 
@@ -422,8 +432,8 @@ static int setup(const char *name)
 	p[11] = 0;				/* public identity address */
 	if (step("authentication", 0xFC86, p, 12, r, 0) < 0) return -1;
 
-	/* HID service: 1 + 4 x 2 + 3 x 4 = 21 records */
-	p[0] = 0x01; p[1] = 0x12; p[2] = 0x18; p[3] = 0x01; p[4] = 24;
+	/* HID service: 1 + 4 x 2 + 4 x 4 = 25 records */
+	p[0] = 0x01; p[1] = 0x12; p[2] = 0x18; p[3] = 0x01; p[4] = 28;
 	if (step("add HID service", 0xFD02, p, 5, r, 2) < 0) return -1;
 	svc = (unsigned short) (r[0] | r[1] << 8);
 	{
@@ -441,7 +451,7 @@ static int setup(const char *name)
 			say("report map: update failed", (const char *) 0);
 		(void) update(svc, info, hinfo, 4);
 	}
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < NREP; i++) {
 		rep[i] = add_char(svc, 0x2A4D, rlen[i], 0x02 | 0x10, 0x00, 0);
 		if (rep[i] == 0) return -1;
 		cccd[i] = (unsigned short) (rep[i] + 2);
@@ -602,7 +612,7 @@ static void handle_event(unsigned char *pk, int r)
 		if (h == 0x0C01 && r >= 11) {		/* attribute modified */
 			unsigned a = (unsigned) (pk[7] | pk[8] << 8);
 
-			for (i = 0; i < 3; i++)
+			for (i = 0; i < NREP; i++)
 				if (a == cccd[i] && r >= 14) {
 					if (pk[13] & 1) notif |= (unsigned char) (1 << i);
 					else notif &= (unsigned char) ~(1 << i);
@@ -633,7 +643,7 @@ static void read_cccd(void)
 	int i, st;
 
 	if (conn == 0xFFFF) return;
-	for (i = 0; i < 3; i++) {
+	for (i = 0; i < NREP; i++) {
 		p[0] = (unsigned char) conn; p[1] = (unsigned char) (conn >> 8);
 		p[2] = (unsigned char) cccd[i]; p[3] = (unsigned char) (cccd[i] >> 8);
 		p[4] = 0; p[5] = 0; p[6] = 2; p[7] = 0;

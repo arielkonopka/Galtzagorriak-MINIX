@@ -381,7 +381,8 @@ unsigned hal_usb_room(void);		/* ring room; nobody listening: all */
 int hal_usb_getc(void);			/* -1 if nothing received */
 int hal_usb_peekc(void);		/* the same byte, left in place */
 
-/* USB HID (R10.2, R11.3.1), behind /dev/hidkbd, hidmouse, hidcons
+/* USB HID (R10.2, R11.3.1), behind /dev/hidkbd, hidmouse, hidcons,
+ * hidpad
  * (<minix/hid.h>, kernel/arm/hiddev.c).  hal_hid_state(): the bus bits
  * (HAL_HID_*, the same values as HID_*) | the host's LED byte << 16.
  * hal_hid_send(): one report of n bytes for kind (HAL_HID_KBD...): 0 when
@@ -399,6 +400,7 @@ int hal_usb_peekc(void);		/* the same byte, left in place */
 #define HAL_HID_KBD		0
 #define HAL_HID_MOUSE		1
 #define HAL_HID_CONS		2
+#define HAL_HID_PAD		3
 #define HAL_HID_EV_STATE	1
 #define HAL_HID_EV_LED		2
 uint32_t hal_hid_state(void);
@@ -408,7 +410,8 @@ int hal_hid_line(uint32_t *hash);
 void hal_hid_via(unsigned via);		/* HID_VIA_*: 0 auto, 1 USB, 2 BLE */
 void hid_event(unsigned what);		/* the kernel's; interrupt level */
 /* BLE HID (#540): blehid's report handles and which reports a connected
- * host listens to (bit 0 keyboard, 1 mouse, 2 media); hal_hid_send()
+ * host listens to (bit 0 keyboard, 1 mouse, 2 media,
+ * 3 game pad); hal_hid_send()
  * sends over BLE when the bit is on, else over USB. */
 void hal_ble_hid(unsigned svc, unsigned rep, unsigned on);
 int hal_ble_hid_on(void);

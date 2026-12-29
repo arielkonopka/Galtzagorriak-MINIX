@@ -5,9 +5,9 @@
  * Usage:	usbremote	the app (started by the launcher: "=" in
  *				/etc/apps, its pipes on fd 3 and 4)
  *
- * The Flipper is a keyboard, a mouse and media keys for the computer at
- * its USB port; the app writes reports to the device files of R11.3.1
- * (/dev/hidkbd, /dev/hidmouse, /dev/hidcons) with libhid, and never
+ * The Flipper is a keyboard, a mouse, media keys and a game pad for the
+ * computer at its USB port; the app writes reports to the device files of
+ * R11.3.1 (/dev/hidkbd, hidmouse, hidcons, hidpad) with libhid, and never
  * touches USB itself.  One LIVE window, "main", whose first row is the
  * page (Left/Right):
  *
@@ -24,6 +24,10 @@
  *		  repeat of the desktop), OK clicks left, OK held 0.5 s
  *		  right, Back held with Up/Down turns the wheel; a lone
  *		  Back leaves the pad
+ *	Game pad  "Game pad" opens a pad window: the arrows are the stick
+ *		  (diagonals by holding two), OK button 1, Back held with
+ *		  OK button 2, with Left and Right buttons 3 and 4; a lone
+ *		  Back leaves
  *	Clicker	  rate (1-50 clicks/s) and button; Start/Stop.  The app
  *		  clicks from its own poll() timeout while the page is open
  *	Jiggler	  interval and pattern (tiny, zero, numlock: Num Lock
@@ -84,18 +88,21 @@
 #define P_NUM		1
 #define P_MEDIA		2
 #define P_MOUSE		3
-#define P_CLICK		4
-#define P_JIG		5
-#define P_SLIDE		6
-#define P_PASS		7
-#define P_SCR		8
-static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides|Password|Scripts";
+#define P_PAD		4
+#define P_CLICK		5
+#define P_JIG		6
+#define P_SLIDE		7
+#define P_PASS		8
+#define P_SCR		9
+static const char pages[] = "Keyboard|Numpad|Media|Mouse|Game pad|Clicker|Jiggler|Slides|Password|Scripts";
 
 #define F_KBD		0		/* the device files */
 #define F_MOUSE		1
 #define F_CONS		2
-static const char devs[3][14] = { "/dev/hidkbd", "/dev/hidmouse",
-				  "/dev/hidcons" };
+#define F_PAD		3
+#define NDEV		4
+static const char devs[NDEV][14] = { "/dev/hidkbd", "/dev/hidmouse",
+				     "/dev/hidcons", "/dev/hidpad" };
 
 /* HID keyboard usages that are no character of a layout */
 #define U_ENTER		0x28
@@ -115,10 +122,12 @@ static const char devs[3][14] = { "/dev/hidkbd", "/dev/hidmouse",
 #define W_RUN		2
 
 static struct {
-	signed char fd[3];		/* open device files, -1 */
+	signed char fd[NDEV];		/* open device files, -1 */
 	char page;			/* P_* */
 	char via;			/* HID_VIA_USB or HID_VIA_BLE */
-	char in_pad;			/* a pad window is up: 1 mouse, 2 slides */
+	char in_pad;			/* a pad window is up: 1 mouse, 2 slides,
+					 * 3 game pad */
+	unsigned char pbtn;		/* game pad buttons down */
 	char win;			/* 0 main, W_CONF, W_RUN: scripts */
 	char clicking;			/* the clicker runs */
 	char btn;			/* clicker button: 0 left, 1 right, 2 middle */
@@ -475,8 +484,8 @@ static const char *state(void)
 	int i, st;
 
 	if (note != NULL) return note;
-	for (i = 0; i < 3 && s.fd[i] < 0; i++) ;
-	if (i == 3) {			/* none open yet: the keyboard's */
+	for (i = 0; i < NDEV && s.fd[i] < 0; i++) ;
+	if (i == NDEV) {			/* none open yet: the keyboard's */
 		if (dev(F_KBD) < 0)
 			return errno == EBUSY ? "USB busy: another persona"
 			     : errno == EACCES ? "No access (group usb)"
@@ -539,6 +548,12 @@ static void w_main(void)
 		gm_line("Arrows move, OK click,");
 		gm_line("hold OK: right click,");
 		gm_line("Back+Up/Down: wheel");
+		break;
+	case P_PAD:
+		gm_action("gpad", "Game pad");
+		gm_line("Arrows: stick, OK: 1,");
+		gm_line("Back+OK: 2,");
+		gm_line("Back+Left/Right: 3, 4");
 		break;
 	case P_CLICK:
 		gm_int("rate", "Rate", 1, 50, 1, s.rate, "/s");
@@ -638,10 +653,25 @@ static void w_slides(void)
 	}
 }
 
+static void w_gpad(void)
+{
+	gm_win_pad("gpad", "Game pad", 0);
+	gm_line("Arrows: stick  OK: 1");
+	gm_line("Back + OK: 2");
+	gm_line("Back + Left/Right: 3, 4");
+	gm_line("Back alone: leave");
+	gm_line(state());
+	if (gm_show() < 0) {
+		bye();
+		_exit(0);
+	}
+}
+
 static void redraw(void)
 {
 	if (s.win == W_CONF) sc_confirm(s.via == HID_VIA_BLE);
 	else if (s.win == W_RUN) sc_run_window();
+	else if (s.in_pad == 3) w_gpad();
 	else if (s.in_pad == 2) w_slides();
 	else if (s.in_pad) w_pad();
 	else w_main();
@@ -818,9 +848,10 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 			}
 		}
 	}
-	else if (strcmp(k, "pad") == 0 || strcmp(k, "slides") == 0) {
-		s.in_pad = (char) (k[0] == 's' ? 2 : 1);
-		s.held = 0;
+	else if (strcmp(k, "pad") == 0 || strcmp(k, "slides") == 0
+		 || strcmp(k, "gpad") == 0) {
+		s.in_pad = (char) (k[0] == 's' ? 2 : k[0] == 'g' ? 3 : 1);
+		s.held = s.pbtn = 0;
 		s.back_down = s.ok_down = 0;
 	}
 	redraw();
@@ -1028,12 +1059,55 @@ static void pad(const char *k, const char *what)
 		s.held &= (unsigned char) ~(1 << i);
 }
 
+/* The game pad's report: the stick from the arrows held, the buttons. */
+static void pad_report(void)
+{
+	unsigned char r[HID_PAD_LEN];
+
+	hid_pad(r, s.pbtn,
+		(s.held & 0x08 ? 127 : 0) - (s.held & 0x04 ? 127 : 0),
+		(s.held & 0x02 ? 127 : 0) - (s.held & 0x01 ? 127 : 0));
+	(void) put(F_PAD, r, sizeof r);
+}
+
+/* key KEY press|release|repeat in the game pad window: a report on each
+ * change, none for a repeat.  OK is button 1, with Back held button 2;
+ * Left and Right with Back held are buttons 3 and 4. */
+static void gpad(const char *k, const char *what)
+{
+	static const char names[] = "up\0\0\0\0down\0\0left\0\0right\0";
+	int press = strcmp(what, "press") == 0, rep = strcmp(what, "repeat") == 0;
+	int i;
+
+	if (strcmp(k, "back") == 0) {
+		s.back_down = (char) (press || rep);
+		return;
+	}
+	if (rep) return;
+	if (strcmp(k, "ok") == 0) {
+		if (press) s.pbtn |= s.back_down ? 0x02 : 0x01;
+		else s.pbtn &= (unsigned char) ~0x03;
+	} else {
+		for (i = 0; i < 4 && strcmp(k, names + 6 * i) != 0; i++) ;
+		if (i == 4) return;
+		if (press && s.back_down && i >= 2)
+			s.pbtn |= (unsigned char) (1 << i);	/* 3, 4 */
+		else if (press)
+			s.held |= (unsigned char) (1 << i);
+		else {
+			s.held &= (unsigned char) ~(1 << i);
+			if (i >= 2) s.pbtn &= (unsigned char) ~(1 << i);
+		}
+	}
+	pad_report();
+}
+
 int main(int argc, char **argv)
 {
 	char buf[128], ev[128], *f[GM_FIELDS];
 	unsigned char kl[HID_KL_SIZE];	/* the layout (R11.3.2) */
 
-	s.fd[0] = s.fd[1] = s.fd[2] = -1;
+	s.fd[0] = s.fd[1] = s.fd[2] = s.fd[3] = -1;
 	s.rate = 10;
 	s.every = 30;
 	s.pass_mode = 1;
@@ -1094,7 +1168,9 @@ int main(int argc, char **argv)
 				values(f, kl);
 			break;
 		case GM_KEY:
-			if (s.in_pad == 2 && f[1] != NULL && f[2] != NULL)
+			if (s.in_pad == 3 && f[1] != NULL && f[2] != NULL)
+				gpad(f[1], f[2]);
+			else if (s.in_pad == 2 && f[1] != NULL && f[2] != NULL)
 				slides(f[1], f[2]);
 			else if (s.in_pad && f[1] != NULL && f[2] != NULL)
 				pad(f[1], f[2]);
@@ -1112,6 +1188,10 @@ int main(int argc, char **argv)
 				return 0;
 			}
 			if (s.in_pad) {
+				if (s.in_pad == 3 && (s.held || s.pbtn)) {
+					s.held = s.pbtn = 0;
+					pad_report();
+				}
 				s.in_pad = 0;
 				s.held = 0;
 				if (s.ok_down) mouse(0, 0, 0, 0);
@@ -1125,6 +1205,10 @@ int main(int argc, char **argv)
 		case GM_CLOSE:
 			forget_password();
 			sc_run_stop();
+			if (s.in_pad == 3 && (s.held || s.pbtn)) {
+				s.held = s.pbtn = 0;
+				pad_report();
+			}
 			bye();
 			return 0;
 		}

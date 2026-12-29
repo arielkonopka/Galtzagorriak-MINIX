@@ -11,6 +11,8 @@
  *				wheel), each of dx, dy, wheel -127..127
  *	minor 19  /dev/hidcons	write: 2-byte consumer usages (HID_CC_*,
  *				little endian; 0 releases)
+ *	minor 26  /dev/hidpad	write: 3-byte game pad reports (buttons
+ *				1-8, x, y), x and y -127..127
  *
  * A write may carry several whole reports (at most HID_MAXWRITE bytes);
  * they go out one by one, in order.  It fails with EAGAIN while the host
@@ -37,10 +39,12 @@
 #define HID_KBD_MINOR	17
 #define HID_MOUSE_MINOR	18
 #define HID_CONS_MINOR	19
+#define HID_PAD_MINOR	26
 
 #define HID_KBD_LEN	8		/* report sizes, bytes */
 #define HID_MOUSE_LEN	4
 #define HID_CONS_LEN	2
+#define HID_PAD_LEN	3
 #define HID_MAXWRITE	64		/* bytes per write() */
 
 /* HIDIOCSTATE: bits 0-7 the bus, 8-15 the persona holding it (HIDP_*),

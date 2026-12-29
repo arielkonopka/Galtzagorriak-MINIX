@@ -982,11 +982,11 @@ void hal_hid_via(unsigned via) { (void) via; }	/* no Bluetooth here */
 
 int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 {
-	static const char names[3][6] = { "kbd", "mouse", "cons" };
+	static const char names[4][6] = { "kbd", "mouse", "cons", "pad" };
 	static const char hex[] = "0123456789abcdef";
 	const char *s;
 
-	if (kind > HAL_HID_CONS || (hid_st & (HAL_HID_CONFIGURED |
+	if (kind > HAL_HID_PAD || (hid_st & (HAL_HID_CONFIGURED |
 			HAL_HID_SUSPENDED)) != HAL_HID_CONFIGURED) return -1;
 	hid_hash = 2166136261u;
 	for (s = "hid< "; *s; s++) hid_put(*s);
