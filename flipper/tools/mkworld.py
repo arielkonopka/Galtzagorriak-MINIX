@@ -510,6 +510,12 @@ NEIGHBOURS = """
 1772 1833 1867 1891 1957 2004 2139 2148 2189 2221 2246 2292 2326 2333 2382 2529 2624 2645 2666 2690 2704 2721"""
 
 
+# The letter boxes, in the order of CC_BOX_AT (citycore.h)
+BOXES = """
+259 1219 1139 1515 1646 2108 1571 1537 608 996 474 103 160 52 163 2211 2468 2613 2667 2737 2697 2409 2385 2275
+2182"""
+
+
 def praga(data, elements, south, xy):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
@@ -657,6 +663,10 @@ def praga(data, elements, south, xy):
         p = (old + new)[i]
         assert p.kind in (STREET, PARK) and not p.poi, i
         p.poi = 209
+    for i in map(int, BOXES.split()):
+        p = (old + new)[i]
+        assert p.kind in (STREET, PARK) and not p.poi, i
+        p.poi = 214
     for p in new:
         p.name = short(p.name)
     for p in old + new:

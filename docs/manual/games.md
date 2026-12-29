@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.25.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.26.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -758,6 +758,23 @@ courier sells warm pierogi for a gold coin (all life). The cargo family takes Lo
 pebbles for a doughnut. The path seeker asks the way and gives a pebble for the truth. The bike walker asks about the
 lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
 Machines do not hear it.
+
+### The letter boxes
+
+Twenty-five red **letter boxes** stand where the city is empty, so that a long walk has an aim: fifteen on the left bank,
+ten in Praga. No place is now more than eight steps from somebody or from a thing to walk into.
+
+Each box has one letter for another box on its own side of the river; the game draws which. **Left** takes the letter,
+and the **map** then shows a small envelope where it goes (when it is on the other sheet, Left or Right turns the page).
+Loti carries one letter at a time. A letter delivered pays five pebbles, and the box he brought it to has the next one.
+
+At the box he may put the letter in **sealed**, or **read it first**: a secret gives back all magic, but the box
+notices. The fifth letter decides, once in a game:
+
+| Loti | What follows |
+|---|---|
+| has never opened one | the tube post takes him too: an empty box, or one whose letter he leaves, sends him on to the next, for nothing and one way only |
+| has opened at least one | he knows too much: every further letter also pays a gold coin, for his silence |
 
 ### The Sphinx
 
