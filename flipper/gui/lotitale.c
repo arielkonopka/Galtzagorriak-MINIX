@@ -88,7 +88,8 @@ int main(void)
 	case CCT_DOWN:
 	case CCT_VENOM:
 		L.s.school |= CCN_DOWN;		/* there is a teacher for that */
-		page("Solec", L.s.tale == CCT_DOWN ? SAY_DOWN : SAY_VENOM, SPRITE_BEINGS + CC_RAT);
+		page(CC_HOMED(&L.s) == CCO_DRAWER ? "Nowogrodzka" : "Solec", L.s.tale == CCT_VENOM ? SAY_VENOM :
+			CC_HOMED(&L.s) == CCO_DRAWER ? SAY_DOWN_HOME : SAY_DOWN, SPRITE_BEINGS + CC_RAT);
 		break;
 	default:
 		if (L.s.tale < CCT_PARABLE + CC_PARABLES) parable(L.s.tale - CCT_PARABLE);

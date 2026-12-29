@@ -1307,3 +1307,73 @@ BAL_4        "Two hedgehogs, one blanket:|warm, but who counts the|holes? Beware
 BAL_5        "All roads lead to Rome, but|the bus stops in Radom.|Beware! Beware!"
 BAL_BEER     He drinks it up. Nothing|happens. He gives you the|empty bottle.
 BAL_SENSE    "But that makes no sense,"|says Loti.|"It doesn't, does it?"
+# the needle case from Lerga (texts by Fable): seven lines for each who brings it, in one order
+OLE          A round, sooty man in a beret,|a sack on his back.|"Olentzero. I bring things."
+OLE_SAW      "I come down once a year. Your|calendar has no December. So|I cannot be late."
+OLE_NOST     "You walk two for one. So does|your mother, since you left.|I was not to say."
+OLE_GIVES    "From your mother. The needle|case, five cousins in it. She|has run out of work."
+OLE_WAITS    "They do a thing at once and|ask: and now what? Find one|who has a lot of now."
+OLE_CIDER    "Cider, I hear. I should go|back up the hill. I shall. It|is a year until I must."
+OLE_QUIET    "Quiet cousins. I shall tell|her. She will not believe a|man who brings coal."
+LAMIA        A lady by the water combs her|hair with a golden comb. Her|feet are a duck's. Neat.
+LAMIA_SAW    "A lamia. I came by river. It|is all one water, if one|does not look at maps."
+LAMIA_NOST   "You walk two for one. The|stream at Lerga runs slower|too, since you left."
+LAMIA_GIVES  "From your mother. The needle|case. Five cousins in it.|It hummed all the way."
+LAMIA_WAITS  "They ask: and now what? I|combed my hair 23 times, not|to hear it. Find them work."
+LAMIA_CIDER  "Cider. Good. Tell them to|leave the river out of it.|Water has enough to do."
+LAMIA_QUIET  "A sieve? The old trick. I|knew it. I said nothing. I|combed. One has manners."
+CEL          A cellar, a press, crates of|apples from Grojec. "Celina.|Cider. I am at apple 23."
+CEL_ASKS     "Since autumn. Any hands?"|< give her the needle case|> keep it
+CEL_1        Five red blurs. The press|groans once. The barrel is|full. "And now what?"
+CEL_ASKS2    "Open it to all, or bottle?"|< txotx: open the barrel|> bottle it
+CEL_OPEN     "Open, then. It wants calling.|Zenek in Hoza has planks. He|will know how."
+CEL_FEW      "Bottle it into what? I need|five empty bottles. You have|drunk too little, dear."
+CEL_BOTTLE   Five bottles, five cousins.|Filled, corked, gone. "Marian|at Returns has them now."
+CEL_AFTER    "They ask: and now what? I|say: apples. In Grojec there|are always more apples."
+WIE          A yard, a pump, a caretaker|with a broom. "Wiesia. I had|five sons. All at home."
+WIE_ASKS     "I know work that never ends."|< give her the needle case|> keep it
+WIE_1        Five red blurs sweep the yard|and stand in line. "And now|what?" She does not blink.
+WIE_2        She hands them a sieve. "The|Vistula. Bring it here. In|this. I shall wait."
+WIE_3        At dusk they bring a damp|sieve, climb into the case|and sleep. "Tired. At last."
+WIE_POST     "Send them to mother. Main|Post, window 5. Asleep they|go as a small parcel."
+WIE_KEEP     "You walk as one who misses|home. Post it. Or see Ignacy,|the tailor. He has room."
+WIE_AFTER    "Mine never asked what now. I|always said it first. That|is the whole trick."
+ZEN          Two planks, four sticks.|"Zenek. A txalaparta, you say.|It takes two. I am one."
+ZEN_1        "For years I played my half.|The pauses were the other|man. He was very good."
+ZEN_2        A cousin takes the sticks.|The planks gallop. Windows|open. Someone shouts: txotx.
+ZEN_3        The barrel is open. The cider|comes from far. One holds|the glass low. All do.
+ZEN_4        Home is a barrel now. You can|drink three and stand. Then|you sleep twice as long.
+ZEN_OPEN     The planks gallop: txotx. A|glass finds your hand. "Topa!"|Life and magic are full.
+ZEN_SHUT     "Shut. It opens when the|planks say so. One waits.|That is half of cider."
+MAR          A hatch in a wall: RETURNS.|"Marian. I take bottles back.|Forty years. Only back."
+MAR_1        "Now full ones come. Five|small men carry them. They|ask me: and now what?"
+MAR_2        "So I hand them out. For an|empty one. One in, one out.|The book must balance."
+MAR_ASKS     "An empty for a full one?"|< swap one|> no
+MAR_SWAP     He takes the empty and gives|a full one. He writes down|both. He is moved.
+MAR_NONE     "No empty? Then go and drink|a beer first. I cannot|believe I said that."
+MAR_FULL     "Five full ones is a crate. An|imp carries no more. Drink|one. It is allowed."
+BOZ          The Main Post Office, window|5. "Bozena. I weigh things.|Then they may travel."
+BOZ_ASKS     "To Lerga? 5 euros or a coin."|< post the quiet case|> not yet
+BOZ_POOR     "No five euros and no coin?|Then they sleep here a while|longer. So would I."
+BOZ_1        She weighs it. "23 grams. Five|cousins, asleep. Sleep weighs|nothing. Trousers do."
+BOZ_2        She stamps it five times. It|goes down the chute and does|not ask what now.
+BOZ_3        "Home writes now and then, to|window 5. Come every 115|steps. I weigh letters too."
+BOZ_PAY      From the exchange: "He tired|out five cousins. We add to|his grant: 5 euros."
+BOZ_NONE     "Nothing yet. Home writes|every 115 steps. Navarre is|far. I weighed it."
+IGN          A tailor's shop. A drawer of|needle cases, one slot empty.|"Ignacy. It always was."
+IGN_ASKS     "Is that a case? May I?"|< leave it with him|> not yet
+IGN_1        It fits the slot. From inside:|five small snores, and a|pause about your size.
+IGN_2        "Father kept that slot. He|said: one will come who|lives in one. Tea?"
+IGN_3        Home is a drawer now, a walk|away. The rats are told. You|may sleep in it. Knock.
+IGN_NAP      You climb in among cousins.|It smells of Lerga and of|chalk. Life and magic full.
+IGN_SOON     "They have only just dropped|off again. Come in 23 steps.|I sew quietly till then."
+HOME_GONE    Somebody stood here who had|work to give. The work went|elsewhere. So did she.
+DOWN_HOME    A rat pulls you home by the|hood. Home is a drawer now.|Five cousins move over.
+HOME_END_1   Home is a barrel in Hoza. It|opens when the planks say.|You hold three. Sleep: long.
+HOME_END_2   Home is a bottle. Marian has|it, for an empty one. It|travels. So do you.
+HOME_END_3   Home is a letter to window 5,|every 115 steps. The cousins|sleep in Lerga. All well.
+HOME_END_4   Home is a drawer at a|tailor's. Five cousins, a|slot your size, and tea.
+CASE_HOLD    The needle case from Lerga.|It hums. Five small voices|in it: "And now what?"
+STILL_HOLD   The needle case. No hum. Five|cousins asleep, a first time.|It runs in the family.
+CIDER_DRINK  "Topa!" Apples from Grojec,|pressed by relatives. Life|and magic are full.
+HOME_NAP     You wake up 46 steps later.|Half your magic is gone, and|all the amarena.
