@@ -26,16 +26,18 @@ static void talk(int who)
 {
 	uint16_t say[PARL_SAYS];
 	char text[LOTI_TEXT];
+	const char *name = (char *) 0;	/* a bench has none */
 	int i, ask, answer = 0;
 
+	if (who <= PR_HIPPO) name = loti_met(CCM_TUPTUS + who - PR_TUPTUS);
 	do {
 		ask = parl_talk(&L.s, who, answer, say);
 		parl_view(&L.s, room, view);
 		for (i = 0; i < PARL_SAYS && say[i]; i++) {
 			draw();
 			loti_say(say[i], text);
-			if (ask && (i == PARL_SAYS - 1 || !say[i + 1])) answer = loti_ask(text);
-			else loti_popup((char *) 0, text);
+			if (ask && (i == PARL_SAYS - 1 || !say[i + 1])) answer = loti_asks(name, text);
+			else loti_popup(name, text);
 		}
 	} while (ask && answer);
 }

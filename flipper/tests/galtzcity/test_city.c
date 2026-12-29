@@ -3540,17 +3540,60 @@ static void planes(void)
 	}
 }
 
+/* Everybody has a story: whoever stands in the city and every being, but not
+ * the things and the doors. */
+static void people(int w, int b, int f)
+{
+	static const uint8_t thing[] = { 19, CC_CASTLE, CC_PALACE, CC_BREAD, CC_STOP, CC_BROKEN, CC_JANUSZ,
+		CC_PART, CC_PART + 1, CC_PART + 2, CC_DANDELION, CC_DANDELION + 1, CC_DANDELION + 2,
+		CC_GRATE, CC_GRATE + 1, CC_GRATE + 2, CC_GRATE + 3, CC_GRATE + 4, CC_SPADE, CC_CABINET,
+		CC_READING, CC_MILKBAR, CC_MUSEUM, CC_THESIS, CC_ALIEN, CC_LETTUCE, CC_SHIP, CC_SECRET,
+		CC_CULTURE, CC_SAUCER, CC_TICKETS, CC_BEAMER, CC_TRAPIST, CC_PARL, CC_SLAB, CC_SLAB + 1,
+		CC_SLAB + 2, CC_SPHINX, CC_HOOK };
+	uint8_t index[CC_PEOPLE_AT], seen[256];
+	CcPerson who;
+	CcWorld h;
+	CcPlace p;
+	CcBeing being;
+	const char *c;
+	int i, k, n = 0, lines;
+
+	CHECK(sizeof who == 256 && read(f, index, sizeof index) == (int) sizeof index && cc_world(w, &h));
+	memset(seen, 0, sizeof seen);
+	while (read(f, &who, sizeof who) == (int) sizeof who) {
+		CHECK(who.name[0] && memchr(who.name, 0, sizeof who.name) && memchr(who.where, 0, sizeof who.where) &&
+		      memchr(who.story, 0, sizeof who.story) && who.picture[0] != 0xFFFF);
+		for (c = who.story, lines = 1, k = 0; *c; c++) {
+			if (*c == '|') { lines++; k = 0; } else k++;
+			CHECK(k <= 31);
+		}
+		CHECK(lines <= 5);
+		n++;
+	}
+	for (i = 0; i < CC_PEOPLE_AT; i++) if (index[i] != CC_NOBODY) { CHECK(index[i] < n); seen[index[i]] = 1; }
+	for (i = 0; i < n; i++) CHECK(seen[i]);
+	for (i = 0; i < h.places; i++) {
+		CHECK(cc_place(w, &h, (unsigned) i, &p));
+		if (p.poi < CC_SIREN) continue;
+		for (k = 0; k < (int) sizeof thing && thing[k] != p.poi; k++) ;
+		if ((index[p.poi] != CC_NOBODY) != (k == (int) sizeof thing)) printf("nobody knows %d in %d\n", p.poi, i);
+		CHECK((index[p.poi] != CC_NOBODY) == (k == (int) sizeof thing));
+	}
+	for (i = CC_RAT; cc_being(b, (unsigned) i, &being); i++) if (i != CC_LUCE && i != CC_WAGON) CHECK(index[CCM_BEING + i] != CC_NOBODY);
+	for (i = CCM_KNIGHT; i < CCM_END; i++) CHECK(index[i] != CC_NOBODY);
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
 
-	if (argc != 7) return 2;
+	if (argc != 8) return 2;
 	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
 	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
-	trades(w, t); joyful(w, b, t); pinball(); planes();
+	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

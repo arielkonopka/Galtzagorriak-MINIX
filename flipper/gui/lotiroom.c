@@ -78,6 +78,7 @@ static void castle(void)
 {
 	int dir;
 
+	(void) loti_met(CCM_KNIGHT);
 	draw();
 	say("Zamek Krolewski", SAY_KNIGHT_RULES);
 	for (;;) {
@@ -114,6 +115,7 @@ static void ball(void)
 		case RM_DUMMY: draw(); say("A mannequin", SAY_DUMMY); break;
 		case RM_DANCER: draw(); say("A dancer", SAY_DANCER); break;
 		case RM_WOMAN:
+			(void) loti_met(CCM_DUMMY);
 			draw();
 			if (L.s.quest & (CCQ_GUM | CCQ_FOX)) { say("The woman", SAY_WOMAN_AGAIN); break; }
 			L.s.quest |= CCQ_GUM;
