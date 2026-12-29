@@ -493,6 +493,17 @@ def wilanow(elements, xy):
     return [stop] + [p for p in city if p is not stop]
 
 
+# where a pigeon stands: streets and parks that had nobody and nothing (mkpieces.py)
+PIGEONS = """
+7 24 41 57 75 96 124 151 175 199 215 233 254 269 281 300 317 338 362 382 406 414 427 459 479 500 523 539 560
+576 595 619 646 655 678 693 717 739 757 782 805 830 844 866 882 902 929 948 966 981 1010 1031 1049 1067 1079
+1094 1114 1141 1155 1172 1185 1212 1226 1244 1263 1288 1304 1319 1341 1363 1375 1389 1418 1429 1455 1490 1508
+1529 1542 1558 1572 1602 1618 1637 1649 1664 1682 1696 1708 1726 1748 1758 1783 1820 1830 1852 1882 1908 1938
+1961 1978 2010 2024 2054 2075 2095 2111 2124 2146 2163 2178 2190 2201 2215 2232 2247 2262 2282 2293 2307 2322
+2334 2343 2354 2370 2383 2396 2411 2430 2441 2463 2479 2495 2503 2517 2533 2545 2567 2577 2591 2606 2619 2634
+2644 2658 2680 2693 2708 2720 2741"""
+
+
 def praga(data, elements, south, xy):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
@@ -576,10 +587,30 @@ def praga(data, elements, south, xy):
                                (366, 112, STREET, "Hoza"), (611, 113, STREET, "Wilcza"),
                                (222, 114, STREET, "Plac Konstytucji"), (9, 115, STREET, "Nowowiejska"),
                                # a lesson at home, and who plays for pebbles
-                               (1905, 116, STREET, "Solec"), (1817, 117, STREET, "Plac Krasinskich")):
+                               (1905, 116, STREET, "Solec"), (1817, 117, STREET, "Plac Krasinskich"),
+                               # by the Zoo
+                               (2516, 118, PARK, "Ratuszowa"),
+                               # who signs its acts, who asks, and the kitchens
+                               (784, 121, STREET, "Wronia"), (285, 122, PARK, "Plac Sokratesa Starynkiewicza"),
+                               (543, 123, STREET, "Hoza"), (172, 124, STREET, "Poznanska"),
+                               (2489, 125, STREET, "Zabkowska"), (453, 126, STREET, "Krucza"),
+                               # small certainties, television, the Honest Five, a courtyard, a bear
+                               (1540, 127, STREET, "Krakowskie Przedmiescie"), (1589, 128, STATION, "Centrum Nauki Kopernik"),
+                               (83, 129, STREET, "Stanislawa Noakowskiego"), (425, 130, ROOF, "Roofs"),
+                               (609, 131, STREET, "Hoza"), (158, 132, STREET, "Rondo Czterdziestolatka"),
+                               (116, 133, STREET, "Rondo Czterdziestolatka"), (280, 134, STREET, "Emilii Plater"),
+                               (651, 135, STREET, "Emilii Plater"), (589, 136, STREET, "Emilii Plater"),
+                               (851, 137, STREET, "Zgoda"), (1895, 138, PARK, "Skwer Herberta Clarka Hoovera"),
+                               (1027, 139, STREET, "Szpitalna"), (547, 140, STREET, "Aleje Ujazdowskie"),
+                               (1509, 141, STREET, "Plac Stanislawa Malachowskiego"), (180, 142, STREET, "Wilcza"),
+                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k
+    for n, i in enumerate(map(int, PIGEONS.split())):
+        p = (old + new)[i]
+        assert p.kind in (STREET, PARK) and not p.poi, i
+        p.poi = 119 + n % 2
     for p in new:
         p.name = short(p.name)
     place = old + new

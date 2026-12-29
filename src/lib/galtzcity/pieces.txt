@@ -34,6 +34,8 @@ Encore's silence       SILENCE    1     f      0
 Super Strength         STRENGTH   1     t      0
 Long break             BREAK      1     u      3
 Second throw           THROW      1     t      0
+Rerun                  RERUN      1     u      2
+Homing                 HOMING     1     f      3
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -151,3 +153,29 @@ The Funky Dancer       DANCER     1     ex     0
 George, outside        BEGS       1     ex     0
 Magister Kreda         KREDA      1     ex     0
 Nike                   NIKE       1     ex     0
+Animal Parliament      PARL       1     ex     0
+Pigeon                 PIGEON     1     ex     0
+The Crow President     PRES       1     ex     0
+The Asking Boar        ASKING     1     ex     0
+Cook Bogna             BOGNA      1     ex     0
+Leaf Kuba              KUBA       1     ex     0
+Aunt Bronka            BRONKA     1     ex     0
+Mr Tadek               TADEK      1     ex     0
+Bronze Copernicus      COP        1     ex     0
+Pendulum Keeper        PEND       1     ex     0
+Magister Edek          EDEK       1     ex     0
+Night Astronomer       ASTRO      1     ex     0
+Docent Quint           QUINT      1     ex     0
+Weather Wanda          WANDA      1     ex     0
+Quizmaster Lucjan      QUIZ       1     ex     0
+The Repeat             RPT        1     ex     0
+The Test Card          TEST       1     ex     0
+The Voice-Over         VOICE      1     ex     0
+Ola Opens              OLA        1     ex     0
+Bench Borys            BORYS      1     ex     0
+Stas in the Queue      STAS       1     ex     0
+Lamp Lena              LENA       1     ex     0
+Pigeon Pawel           PAWEL      1     ex     0
+Window Krysia          KRYSIA     1     ex     0
+Heniek of the Roof     HENIEK     1     ex     0
+Mis Uszaczek           BEAR       1     ex     0

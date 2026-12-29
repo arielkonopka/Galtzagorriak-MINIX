@@ -41,12 +41,19 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF,
 	/* only inside the Palace of Culture (palcore.h) */
 	V_LIFT, V_ROOM, V_SAFE,
-	/* in the order of CC_ZOGG to CC_LABDOOR; then what is only in the cab (cabcore.h)
+	/* in the order of CC_ZOGG to CC_SITS; then what is only in the cab (cabcore.h)
 	 * and in the laboratory (labcore.h) */
 	V_ZOGG, V_SAUCER, V_FARE, V_TICKETS, V_BEAMER,
 	V_XMAS, V_UMBRELLAS, V_LITMUS, V_TRAPIST,
-	V_GEORGE, V_PICK, V_DANCER, V_BEGS, V_KREDA, V_NIKE, V_REMOTE, V_SHELTER, V_LABDOOR, V_SAUCER2,
-	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE, V_TILES };
+	V_GEORGE, V_PICK, V_DANCER, V_BEGS, V_KREDA, V_NIKE, V_PARL, V_PIGEON, V_PIGEON2,
+	V_PRES, V_ASKING, V_BOGNA, V_KUBA, V_BRONKA, V_TADEK,
+	V_COP, V_PEND, V_EDEK, V_ASTRO, V_QUINT, V_WANDA, V_QUIZ, V_RPT, V_TEST, V_VOICE,
+	V_OLA, V_BORYS, V_STAS, V_LENA, V_PAWEL, V_KRYSIA, V_HENIEK, V_BEAR,
+	V_REMOTE, V_SHELTER, V_LABDOOR, V_PREMIERE, V_GOODNIGHT, V_LAMPOUT, V_SITS, V_SAUCER2,
+	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE,
+	/* only in the Animal Parliament (parlcore.h) */
+	V_BENCHES, V_FIFTH, V_BOAR, V_BOAR2, V_HIPPO, V_HIPPO2, V_TUPTUS, V_SLOTH, V_AGENDA, V_BEAVER, V_ROSTRUM,
+	V_BASIA, V_CROW, V_TILES };
 
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
 #define V_GUEST(t)	(((t) >= V_APPLE && (t) < V_BOARD && !V_PLAIN(t)) || \

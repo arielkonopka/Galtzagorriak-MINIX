@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.15.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.17.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -614,6 +614,57 @@ Once a rat has carried Loti home, **Magister Kreda** waits there. For an honest 
 gives the skill **Long break**: in a fight, for 3 magic, a bell goes and the fight is over; nobody has won, and Loti
 stays where he is. With it in use he can play with **Nike** at `Plac Krasinskich` for a pebble. Near her everybody
 wins; once she does, he has the skill **Second throw**: the first bad throw of each fight is thrown once more.
+
+### The Animal Parliament and the pigeons
+
+In the green by the Zoo, `Ratuszowa` in Praga, stands a small house with a paw, a hoof and a wing over its door: the
+**Animal Parliament**, sitting since 1928. Walk up from the door to see the front of the chamber. Loti understands
+nobody there, but he can watch where they all look. It takes four of them and one more, a loaf of **stale bread**, and
+an answer to a question he cannot understand; both answers are right. Then he has the floor, and with it **Animal
+speech** for good. It takes none of the five places for skills.
+
+From then on the seven animals of the chamber talk to him, and so does every **pigeon** in the city. Pigeons stand in
+150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
+asked twice may have a loaf of stale bread; then for 115 steps all of them tell only what is useful.
+
+The House has passed seven **acts** since 1928, and none is signed. With Animal speech Loti can carry them: from the
+clerk, Basia, to the **Crow President** in `Wronia`, who wants a pebble for the seal, and back onto the table. **OK**
+among Loti's things reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
+
+At `Plac Sokratesa Starynkiewicza` sits the **Asking Boar**. He has no answers, but while he thinks he digs, and what
+comes up is Loti's.
+
+Four kitchens cook without meat:
+
+| Kitchen | Where | What for | What it does |
+|---|---|---|---|
+| Nobody's Cutlet, Cook Bogna | `Hoza` | a gold coin | all life back |
+| Five Leaves, Leaf Kuba | `Poznanska` | dandelions, a lettuce or three pebbles | venom off, five points of life |
+| The Low Window, Aunt Bronka | `Zabkowska` | two pebbles, or nothing when Loti has none | five points of life, once in 115 steps |
+| The Oat Bar, Mr Tadek | `Krucza` | a gold coin | all magic back |
+
+
+### Small certainties, television, the Honest Five and a bear
+
+Eighteen people who are each sure of something small. Most of them have something to do with somebody else.
+
+**One box a game.** Magister Edek in Noakowskiego lends Loti a shut box, and only one of three can have it: Ola Opens in
+Zgoda opens it (gold and Absurd), The Repeat, a television set in Emilii Plater, shows it for ever (the skill **Rerun**),
+or Edek takes it back shut (Curiosity). Whoever gets it, the other two never do in this game. After that Edek writes
+a footnote, and the ways meet again: Quizmaster Lucjan on Rondo Czterdziestolatka wants an answer with a source.
+
+**The bear.** Mis Uszaczek stands in the street of another bear and should be in Lodz. A ticket takes him there. What
+follows is a good night, a reward from the set with the empty armchair, and the skill **Homing** from Heniek on the roof.
+
+| | |
+|---|---|
+| **Rerun** | in a fight, for 2 magic: the last throw of the die counts once more, for the same choice |
+| **Homing** | on a roof, for 3 magic: press OK on it among Loti's things while it is on, and he is at home by the Vistula |
+
+Also about: the Pendulum Keeper at Centrum Nauki Kopernik, whose news a bronze Copernicus waits for; the Night
+Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands in a queue for doughnuts (OK in the
+things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
+what the weather woman on television cannot see.
 
 ### The Palace of Culture
 

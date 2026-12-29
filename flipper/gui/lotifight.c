@@ -17,6 +17,8 @@ static PieceEnv e;
 static char said[2][GUI_COLS + 1];
 static int sel, hidden, used;		/* used: a skill, this turn */
 static int thrown;			/* Nike's second throw is spent */
+static int last, did;			/* the number Loti threw last, 0: none yet, and for what */
+static void play(int action);
 
 static void draw(void)
 {
@@ -89,9 +91,28 @@ static void skill(void)
 		if (k == KEY_DOWN) at = (at + 1) % n;
 		if (k == KEY_BACK) return;
 	} while (k != KEY_OK);
+	if (list[at] == CC_RERUN) {
+		if (!last) {
+			char text[LOTI_TEXT];
+
+			loti_say(SAY_RERUN_NONE, text);
+			loti_popup("Rerun", text);
+			return;
+		}
+		piece_head(L.f.reg, CC_RERUN, &piece);
+		if (did == CCA_SPARK && L.s.mp < CC_COST(&L.s, piece.h.cost) + CC_COST(&L.s, CC_SPARK_MP)) {
+			loti_popup("Rerun", "Too little magic for|that spark again.");
+			return;
+		}
+	}
 	i = piece_use(&L.f, &piece, &e, list[at]);
 	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
 	used = 1;
+	if (i > 0 && t.rerun) {		/* the same number, for the same choice */
+		t.fixed = (uint8_t) last;
+		play(did);
+		return;
+	}
 	if (i > 0 && t.rest) {		/* the bell: both go, and nobody has won */
 		char text[LOTI_TEXT];
 
@@ -140,6 +161,8 @@ static void play(int action)
 	CcBlow r = cc_fight(&L.s, &b, &t, action);
 
 	if (r.end == CCR_NOMAGIC) { loti_popup("Spark", "Too little magic."); return; }
+	last = r.d20;
+	did = action;
 	if (r.again) {
 		char text[LOTI_TEXT];
 

@@ -133,7 +133,8 @@ void loti_scene(int scene)
 		"/usr/bin/lotiroom", "/usr/bin/lotijanusz",
 		"/usr/bin/lotimap", "/usr/bin/lotipin", "/usr/bin/lotivalutor",
 		"/usr/bin/lotihall", "/usr/bin/lotilocal", "/usr/bin/lotigong",
-		"/usr/bin/loticab", "/usr/bin/lotilab" };
+		"/usr/bin/loticab", "/usr/bin/lotilab",
+		"/usr/bin/lotiparl" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -200,8 +201,15 @@ int loti_wait(int ms)
 
 void loti_say(int n, char *to)
 {
+	char tail[SAY_SIZE + 1];
 	int k = 0;
 
+	if (n > 0 && n & (int) CC_PAIR) {	/* a pigeon's: CC_COO */
+		loti_say(SAY_PIG_OPEN1 + (n >> 8 & 15), to);
+		loti_say(SAY_PIG_SAY1 + (n & 0xFF), tail);
+		if (strlen(to) + strlen(tail) + 2 <= LOTI_TEXT) strcat(strcat(to, "|"), tail);
+		return;
+	}
 	if (n > 0 && lseek(L.says, (off_t) ((long) n * SAY_SIZE), SEEK_SET) >= 0)
 		k = read(L.says, to, SAY_SIZE);
 	to[k > 0 ? k : 0] = 0;

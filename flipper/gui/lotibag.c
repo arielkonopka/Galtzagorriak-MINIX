@@ -58,14 +58,16 @@ static void tell(const char *title, int n)
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
-	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, JOY,
+	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS,
+	BOX, NOTE, LODZ, FEATHER, NUT, JOY,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
-	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device",
+	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech", "Acts of the House",
+	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
 	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
@@ -101,6 +103,10 @@ static int carries(void)
 	if (L.s.weather & CCW_HAS) row[n++] = UMBRELLA;
 	if (L.s.george & CCY_BLASTER) row[n++] = BLASTER;
 	if (L.s.george & CCY_DEVICE) row[n++] = DEVICE;
+	if ((L.s.house & CCP_STATE) == CCP_FLOOR) row[n++] = SPEECH;
+	if (L.s.acts & CCA_HAS) row[n++] = ACTS;
+	for (i = 0; i < 5; i++)			/* the box, and the four from CCB_NOTE on */
+		if (L.s.box & (i ? CCB_NOTE << (i - 1) : CCB_BOX)) row[n++] = BOX + i;
 	if (L.s.joy) row[n++] = JOY;
 	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
 	if (L.s.pierog == 1) row[n++] = PIEROG;
@@ -118,12 +124,18 @@ static int carries(void)
 	return n;
 }
 
+static int homing(void);
+
 static void toggle(int n)
 {
 	int i = slot(n), end;
 	char text[LOTI_TEXT];
 
 	if (i >= 0) {
+		if (n == CC_HOMING && (end = homing()) != 0) {
+			if (end == 1) loti_scene(CCS_WALK);
+			return;
+		}
 		end = L.s.round & CCO_CLINK;
 		cc_wear(&L.s, i, 0);
 		if (!end && L.s.round & CCO_CLINK) tell(WHAT(CAP), SAY_CAP_CLINK);
@@ -202,6 +214,37 @@ static void blast(void)
 	}
 }
 
+static void eat(void)
+{
+	char text[LOTI_TEXT];
+
+	loti_say(SAY_NUT_ASKS, text);
+	if (loti_ask(text) != 1) return;
+	L.s.box &= (uint8_t) ~CCB_NUT;
+	L.s.hp = (uint8_t) (L.s.hp + 5 > L.s.hpmax ? L.s.hpmax : L.s.hp + 5);
+	tell(WHAT(NUT), SAY_NUT_EATS);
+}
+
+/* As the pigeons do it: from any roof to the Vistula, for magic.  1: he is
+ * there, 2: he would rather not, 0: it cannot be done here. */
+static int homing(void)
+{
+	char text[LOTI_TEXT];
+	int cost;
+
+	if (L.p.kind != CC_ROOF || !piece_head(L.f.reg, CC_HOMING, &piece)) return 0;
+	cost = CC_COST(&L.s, piece.h.cost);
+	if (L.s.mp < cost) return 0;
+	loti_say(SAY_HOMING_ASKS, text);
+	if (loti_ask(text) != 1) return 2;	/* he keeps it on */
+	L.s.mp = (uint8_t) (L.s.mp - cost);
+	L.s.place = L.s.from = L.w.home;
+	cc_moved(&L.s);
+	L.s.hx = CC_CENTRE;
+	cc_mark(L.graph, L.w.home, CCG_SEEN);
+	return 1;
+}
+
 /* The end of a world.  The second question has its yes on the other side. */
 static void doom(void)
 {
@@ -237,7 +280,8 @@ static void use(int k)
 		SAY_TRUMPET_HOLD, SAY_FLOWER_HOLD, SAY_LETTUCE_HOLD,
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
 		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
-		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
+		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_SPEECH_HOLD, SAY_ACT_HOLD,
+		SAY_BOX_HOLD, SAY_NOTE_HOLD, SAY_LODZ_HOLD, SAY_FEATHER_HOLD, 0, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
 		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
@@ -253,7 +297,14 @@ static void use(int k)
 		tell(WHAT(k), SAY_ZEAL_JUMP);
 		loti_scene(CCS_WALK);
 	}
+	else if (k == ACTS) {		/* the roll, then an act each time */
+		static int page;
+
+		tell(WHAT(k), page ? SAY_ACT_1 + page - 1 : L.s.acts & CCA_SIGNED ? SAY_ACT_SIGNED : SAY_ACT_HOLD);
+		page = (page + 1) % 8;
+	}
 	else if (k == STAMP) stamp();
+	else if (k == NUT) eat();
 	else if (k == BLASTER) blast();
 	else if (k == DEVICE && L.s.george & CCY_DOOM) tell(WHAT(k), SAY_DOOM_CLOCK);
 	else if (k == DEVICE && L.s.cab & CCX_CRYSTAL) doom();
@@ -378,7 +429,7 @@ int main(void)
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == PIEROG ? "OK eat   Back" :
-			at == ZEAL || at == STAMP || at == BLASTER || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		gui_text(1, 58, hint, 0);
 		gui_flush();

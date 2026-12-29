@@ -7,6 +7,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's request 2026-12-29) **Teklatua runs the Bad USB scripts.** A new **Scripts** page picks a script, asks "Run?" and stops it on Back; the separate Bad USB app is gone, and `badusb` 1.2 takes its launcher line away. The layout is now one for the whole app: any `.kl` file, kept with the default delay in `/etc/flipper/badusb.conf`. Scripts also go over Bluetooth with Via. Teklatua takes about 1.5 KB more RAM while open. Packages `usbrem` 1.3 and `badusb` 1.2: install both. Tested in QEMU, not yet on a Flipper (#109).
+- (the user's request 2026-12-29) **Galtzagorriak 1.17: small certainties, television and a bear.** Eighteen new characters: scientists, five television sets, five honest influencers, two neighbours and a teddy bear who should be in Lodz. The first directed choice: a shut box goes to one of three, and the other two ways are then closed for this game. Two new skills, Rerun and Homing. Saved games go on.
+- (the user's request 2026-12-29) **Galtzagorriak 1.16: the Animal Parliament.** A house by the Zoo where Loti can earn the speech of animals, and 150 pigeons that then tell him gossip, 40 pieces of it useful. Its seven acts wait for the signature of the President of the Crows in Wronia; a boar asks questions, and four kitchens cook without meat (the user's requests). The idea of the parliament comes from #793. Older saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.15: a lesson and a throw.** Who was carried home by a rat finds Magister Kreda there, who gives one lesson: the skill Long break ends a fight that nobody wins. Nike, who has never won herself, plays for a pebble and gives Second throw. With them all eleven ideas of #796 are in the game, written anew. Older saved games go on. Not yet tried on a Flipper (#109).
 - (the user's request 2026-12-29) **Galtzagorriak 1.14: George's laboratory.** A mad scientist who leaves his door only for a Zogg crystal, a lock of five bolts, and behind it the Funky Blaster and the Doomsday Device, whose end of the world is a small one. A Lockpicker knows the lock, a Funky Dancer forgives him. The ideas come from #796, the characters are written anew. Older saved games go on. Not yet tried on a Flipper (#109).
 - (the user's request 2026-12-29) **Galtzagorriak 1.13: the weather.** A Christmas that never happened gives back the last thing Loti left behind, and an Umbrella Maker makes one umbrella out of its rain. Mr Litmus, nobody in a bus shelter or Final Balwan can have it, or Loti keeps it and no gust blows him off a roof. The ideas come from #796, the characters are written anew. Older saved games go on. Not yet tried on a Flipper (#109).
@@ -75,6 +77,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   now, like the Bar Janusz: Valutor stands behind his counter, and Loti chooses what he wants for the
   valentine, asks for today's rates or goes back to the street. What it pays stays the same. On the
   Flipper and on the phone; package `loti` 1.5.5, app 1.5.6.
+- spiflash: dump, program and verify 25xx SPI flash chips on the header, through /dev/spi and /dev/spiprog.
+- rpcd: SPI commands (configure, keep opcode, read, write) through /dev/spi and /dev/spiprog; the phone can read a chip, and program one only when rpcd runs with the spiprog group.
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 

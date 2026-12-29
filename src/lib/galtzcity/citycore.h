@@ -103,13 +103,44 @@
 #define CC_BEGS		115		/* and George where he smelt the crystal */
 #define CC_KREDA	116		/* a teacher at home, for who was carried there */
 #define CC_NIKE		117		/* who has never won herself */
-#define CC_UNIQUE	117		/* the last of them */
-#define CC_REMOTE	118		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	119		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	120		/* nor this: George's door without him */
-#define CC_BISON_OUT	121		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	122		/* nor this: Zbyszek with the comb */
-#define CC_MELT		123		/* nor these: the snowman, less of him each time */
+#define CC_PARL		118		/* the house of the Animal Parliament */
+#define CC_PIGEON	119		/* a pigeon, in many places, */
+#define CC_PIGEON2	120		/* and one that sits */
+#define CC_PRES		121		/* the President of the Crows, */
+#define CC_ASKING	122		/* a boar who only asks, */
+#define CC_BOGNA	123		/* and four kitchens without meat: all life, */
+#define CC_KUBA		124		/* venom off, */
+#define CC_BRONKA	125		/* a plate for whoever is low, */
+#define CC_TADEK	126		/* all magic */
+#define CC_COP		127		/* a bronze Copernicus, who hears no news, */
+#define CC_PEND		128		/* who keeps the pendulum, */
+#define CC_EDEK		129		/* a student with a shut box, */
+#define CC_ASTRO	130		/* who counts the stars, on a roof, */
+#define CC_QUINT	131		/* and whose numbers are all five; */
+#define CC_WANDA	132		/* five television sets: the weather, */
+#define CC_QUIZ		133		/* a quiz, */
+#define CC_RPT		134		/* a repeat of a repeat, */
+#define CC_TEST		135		/* the test card, */
+#define CC_VOICE	136		/* and who reads the bear; */
+#define CC_OLA		137		/* five with followers: opens boxes, */
+#define CC_BORYS	138		/* reviews benches, */
+#define CC_STAS		139		/* stands in queues, */
+#define CC_LENA		140		/* has one lamp, */
+#define CC_PAWEL	141		/* and says it was the pigeon; */
+#define CC_KRYSIA	142		/* at her window in Wilcza, */
+#define CC_HENIEK	143		/* with his pigeons on a roof; */
+#define CC_BEAR		144		/* and a bear who should be in Lodz */
+#define CC_UNIQUE	144		/* the last of them */
+#define CC_REMOTE	145		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	146		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	147		/* nor this: George's door without him */
+#define CC_PREMIERE	148		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	149		/* the bear on another, */
+#define CC_LAMPOUT	150		/* Lena's lamp without light, */
+#define CC_SITS		151		/* and the bear in the broken tram */
+#define CC_BISON_OUT	152		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	153		/* nor this: Zbyszek with the comb */
+#define CC_MELT		154		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -187,6 +218,8 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 /* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
+#define CC_RERUN	29		/* the scenes help these two */
+#define CC_HOMING	30
 #define CC_BAG		64
 #define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
 #define CC_SILENCE	25		/* Kory's: PE_FLY */
@@ -197,7 +230,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -263,6 +296,54 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCN_LESSON	0x02		/* Kreda has given his only lesson */
 #define CCN_CHEAT	0x04		/* Nike knows of the index he had signed for a friend */
 #define CCN_WON		0x08		/* and has won, once */
+#define CCP_STATE	0x03		/* in house: how far the Animal Parliament is, 0 or */
+#define CCP_QUORUM	1		/* Loti is the fifth member, */
+#define CCP_TABLED	2		/* his loaf is on the table, */
+#define CCP_FLOOR	3		/* he has the floor, and understands animals */
+#define CCP_AYE		0x04		/* he nodded for it */
+#define CCP_CEILING	0x08		/* and told the usher that there is a ceiling */
+#define CC_HEARS(s)	(((s)->house & CCP_STATE) == CCP_FLOOR)
+#define CCA_HAS		0x01		/* in acts: Loti carries them to the President */
+#define CCA_SIGNED	0x02		/* and back */
+#define CCA_LAW		0x04		/* they are in force: crumbs are free */
+#define CCB_BOX		0x01		/* in box: Loti carries Edek's box, the only one; */
+#define CCB_EDEK	0x02		/* it went back to him, */
+#define CCB_OLA		0x04		/* to her, who opened it, */
+#define CCB_RPT		0x08		/* on television; */
+#define CCB_TAKERS	(CCB_EDEK | CCB_OLA | CCB_RPT)
+#define CCB_NOTE	0x10		/* he has a footnote, */
+#define CCB_LODZ	0x20		/* a ticket to Lodz, */
+#define CCB_FEATHER	0x40		/* the famous feather, */
+#define CCB_NUT		0x80		/* a doughnut */
+#define CCT_TURNS	0x01		/* in told: that the Earth turns, for Copernicus */
+#define CCT_WANDA	0x02		/* she would like to know the weather, */
+#define CCT_SKY		0x04		/* and Krysia has looked */
+#define CCT_PAWEL	0x08		/* he looks for the pigeon, */
+#define CCT_FAMOUS	0x10		/* and has her feather */
+#define CCT_DARK	0x20		/* Lena's lamp is out */
+#define CCT_BENCH	0x40		/* Bartosh has spoken of his bench */
+#define CCM_MET		0x01		/* in bear: Loti has met him, */
+#define CCM_HOME	0x02		/* he is on his way to Lodz, */
+#define CCM_NIGHT	0x04		/* but says good night first; */
+#define CCM_TRAM	0x08		/* he sits in the broken tram; */
+#define CCM_ASKED	0x10		/* was asked about it, */
+#define CCM_FED		0x20		/* has a doughnut; */
+#define CCM_RADIO	0x40		/* the radio has seen him */
+#define CC_BEAR_IN(s)	(((s)->bear & (CCM_HOME | CCM_NIGHT)) != CCM_HOME)	/* he is in Warsaw */
+/* A mark of the steps, so that 0 is never, and how long ago it was. */
+#define CC_NOW(s)	((uint16_t) ((uint16_t) ((s)->steps + 1) ? (s)->steps + 1 : 1))
+#define CC_SINCE(s, m)	((m) ? (uint16_t) ((s)->steps + 1 - (m)) : 0xFFFFU)
+#define CC_LATER	115
+/* What the pigeon number n says: how it begins, and then the next piece of
+ * gossip, only useful ones while the bread lasts.  loti_say puts the two together. */
+#define CC_OPENS	12
+#define CC_GOSSIP	55
+#define CC_FACTS	40		/* the first 35, and the last five */
+#define CC_PAIR		0x8000U
+#define CC_COO(s, n)	((uint16_t) (CC_PAIR | (n) % CC_OPENS << 8 | (CC_SINCE(s, (s)->fed) < CC_LATER ? \
+			 ((s)->facts = (uint8_t) (((s)->facts + 23) % CC_FACTS), \
+			  (s)->facts < 35 ? (s)->facts : (s)->facts + 15) : \
+			 ((s)->gossip = (uint8_t) (((s)->gossip + 23) % CC_GOSSIP)))))
 #define CC_PAID		4		/* in fare; below: lines the passenger has said */
 #define CC_FARES	5		/* tram tickets at once */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
@@ -368,7 +449,18 @@ typedef struct {
 	uint8_t george;			/* CCY_ */
 	uint8_t lock;			/* his: labcore.h */
 	uint8_t school;			/* CCN_ */
-	uint8_t later[50];		/* 0, as more */
+	uint16_t fed;			/* when a pigeon had bread: CC_NOW */
+	uint16_t speech;		/* and when the hippo gave his speech */
+	uint8_t house;			/* CCP_ */
+	uint8_t heard[4];		/* lines of the eight in it: parlcore.c */
+	uint8_t gossip, facts;		/* CC_COO */
+	uint8_t crumbs;			/* pigeons thanked (0 to 4), and * 8 sent him on (0 to 2) */
+	uint8_t acts;			/* CCA_ */
+	uint8_t box;			/* CCB_ */
+	uint16_t still;			/* when Wanda promised no wind */
+	uint8_t told;			/* CCT_ */
+	uint8_t bear;			/* CCM_ */
+	uint8_t later[32];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */
@@ -580,6 +672,8 @@ typedef struct {
 	uint8_t twice;			/* a blow counts double */
 	uint8_t again;			/* a bad throw is thrown once more */
 	uint8_t rest;			/* the bell: this fight is over */
+	uint8_t rerun;			/* the last throw once more */
+	uint8_t fixed;			/* the number on the die; 0: it is thrown */
 } CcTurn;
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };

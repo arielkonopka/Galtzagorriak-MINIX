@@ -1,0 +1,3 @@
+PB_Spi.KeepOpcode.opcode         max_size:8
+PB_Spi.ReadResponse.data         max_size:512
+PB_Spi.Write.data                max_size:261
