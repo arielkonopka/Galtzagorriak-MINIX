@@ -2910,7 +2910,13 @@ static void bridge(int wfd)
 			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
-	}	CHECK(tunnels == 14);
+	}
+	CHECK(tunnels == 16);		/* Wislostrada, and the W-Z route under the Old Town */
+	CHECK(pl[1995].look == CC_UNDERPASS && pl[1995].out[CC_E] == 2036 && pl[2036].look == CC_UNDERPASS);
+	k = pl[2036].out[CC_V];		/* the escalator */
+	CHECK(k == 1979 && pl[k].out[CC_V] == 2036 && pl[k].look != CC_UNDERPASS);
+	cc_name(wfd, &w, pl[k].name, name);
+	CHECK(!strcmp(name, "Plac Zamkowy"));
 
 	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */

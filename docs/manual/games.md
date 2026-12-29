@@ -719,7 +719,9 @@ in his things.
 
 ### The metro runs
 
-The road tunnel of Wislostrada has brick walls, a road and a pavement.
+Two road tunnels have brick walls, a road and a pavement: Wislostrada by the river, and Aleja Solidarnosci under the Old
+Town. At the east end of that one an escalator goes up to `Plac Zamkowy`: stand on the stairs and press OK.
+
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
 to Zlote Tarasy has no trains.

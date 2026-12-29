@@ -677,6 +677,13 @@ def praga(data, elements, south, xy):
             p.look = RAILWAY
         if p.name == "Tunel Wislostrady":     # the map's data has some of it as a park
             p.look = UNDERPASS
+    # the tunnel of the W-Z route under the Old Town, from one mouth to the other; by the
+    # east one an escalator goes up to Plac Zamkowy
+    west, east, castle = old[1995], old[2036], old[1979]
+    assert west.out[E] is east and east.kind == west.kind == castle.kind == STREET
+    assert castle.name == "Plac Zamkowy" and castle.out[V] is None and east.out[V] is None
+    west.look = east.look = UNDERPASS
+    east.out[V], castle.out[V] = castle, east
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})
