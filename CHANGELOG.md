@@ -6,8 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
-- (the first phone build of 1.19, 2026-12-29) **The game says 1.19 again.** Its number for the title, the phone app and the
-  exchange of saved games (`CS_GAME`) had stayed at 1.18. A test now compares it with the package in `minix.mk`.
+- (the user's wish 2026-12-29) **Galtzagorriak 1.20: Mr. Angel waits in the city.** The opening does not ask his question any
+  more: Loti finds him in Marszalkowska, and he asks it there, once a game. A game that has its answer keeps it.
+- (the first phone build of 1.19, 2026-12-29) **The game says its right number again.** Its number for the title, the phone app and the
+  exchange of saved games (`CS_GAME`) had stayed at 1.18 in 1.19. A test now compares it with the package in `minix.mk`.
 - (the user's request 2026-12-29) **Galtzagorriak 1.19: Home, by post.** Loti's five cousins arrive from Lerga in a needle case and want work. Eight characters, and home in Warsaw becomes one of four things that are not equal: a barrel, a bottle, a letter or, only with Nostalgia, a drawer. Bat Barbara buys empty bottles, five for a gold coin or 25 for five. Saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.18: They say, the metro runs, and a grant in euros.** A story of fifteen characters with five ends that are not equal: the game's seed and what Loti does decide who exists. Trains in wide metro tunnels, Pafnucy the Ex Angel, Wampiurs that nobody beats, Utopce from the Vistula, and Wartosz Balaszek, who makes no sense. Loti is a Basque exchange imp with 100 euros; the Cantore Valutor changes them into gold, and the bottom line shows money, bottles and drink when there are any. Saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.18: Nostalgia and the chase.** Mr. Angel asks one question a game, and the answer changes all of it: with Nostalgia every step takes two and nobody begins a fight; without it cats, people and now and then a squirrel run after Loti, faster than he is, and over the edge into the next place. The end of the game depends on the answer too. Saved games go on; there Mr. Angel asks when Loti meets him.
