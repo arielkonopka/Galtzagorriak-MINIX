@@ -874,6 +874,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case SECRET:			/* there and back; lotiui.c sees that he is elsewhere */
 		if (e->event == PE_ENTER) {
+			if (s->place != CC_WILANOW && !(s->tour & CCU_SECRET)) return 0;	/* no tram yet */
 			if (own[3] != 'W') { own[3] = 'W'; e->say = s->place == CC_WILANOW ? SAY_WILANOW : SAY_SECRET; }
 		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_SECRET_ASKS; }
 		else if (e->arg == 1) {

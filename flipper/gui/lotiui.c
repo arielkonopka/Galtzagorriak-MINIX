@@ -469,7 +469,7 @@ static void poke(int dir)
 	unsigned was = L.s.place;
 	PieceEnv e;
 
-	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN ? 13 : 11)) return;
+	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN && !V_PLAIN(view[0][6]) ? 13 : 11)) return;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -479,9 +479,13 @@ static void poke(int dir)
 		gui_flush();
 		sleep(2);
 	}
+	if (L.s.place != was) {		/* the secret tram: what drove here stays */
+		cc_moved(&L.s);
+		drives = 0;
+	}
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
-	if (L.s.place != was) { arrive(-1); return; }	/* the secret tram */
+	if (L.s.place != was) { arrive(-1); return; }
 	more(&e);
 	given();
 	if (e.what & PW_FIGHT) attack(e.being);
