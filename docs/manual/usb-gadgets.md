@@ -22,7 +22,7 @@ means you can use the files yourself, from C or a script.
 | `/dev/hidkbd` | 660 `usb` | 8-byte keyboard reports: modifiers, 0, six key codes | one byte, the computer's lock LEDs (1 Num, 2 Caps, 4 Scroll), when they change |
 | `/dev/hidmouse` | 660 `usb` | 4-byte reports: buttons (1 left, 2 right, 4 middle), dx, dy, wheel, each −127..127 | |
 | `/dev/hidcons` | 660 `usb` | 2-byte media keys: volume up `e9 00`, down `ea 00`, mute `e2 00`, play/pause `cd 00`, next `b5 00`, previous `b6 00`, brightness `6f 00`/`70 00`; `00 00` releases | |
-| `/dev/hidpad` | 660 `usb` | 3-byte game pad reports: buttons 1-8 (one bit each), x, y, each −127..127 (base 9.3) | |
+| `/dev/hidpad` | 660 `usb` | 3-byte game pad reports: buttons 1-8 (one bit each), x, y, each −127..127 (base 9.4) | |
 
 Only root and the group **`usb`** may open them. Programs that type into another computer
 should run in that group and nobody else should be in it.
@@ -74,7 +74,7 @@ is in; else on `USB`. With Bluetooth on, opening Teklatua starts the Bluetooth k
 | **Numpad** | the same keyboard, but digits, `+ - * / .` and Enter are the number-pad keys |
 | **Media** | Volume +, Volume −, Mute, Play/Pause, Next track, Previous track |
 | **Mouse** | **Mouse pad** opens the pad: the arrows move the pointer (faster the longer you hold them: 1, 2, 4, then 8 pixels a step), **OK** clicks, **OK held** half a second clicks the right button, **Back held with Up/Down** turns the wheel. **Back alone** leaves the pad |
-| **Game pad** | **Game pad** opens the pad: the arrows are the stick (two held: a diagonal), **OK** is button 1, **Back held with OK** button 2, **Back held with Left/Right** buttons 3 and 4. **Back alone** leaves. It needs base 9.3 |
+| **Game pad** | **Game pad** opens the pad: the arrows are the stick (two held: a diagonal), **OK** is button 1, **Back held with OK** button 2, **Back held with Left/Right** buttons 3 and 4. **Back alone** leaves. It needs base 9.4 |
 | **Clicker** | clicks by itself, **Rate** 1–50 clicks a second with the **Button** you choose; **Start**/**Stop**. It clicks only while this page is open |
 | **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Start jiggle** again while one runs restarts it with the new settings (it takes a second or two). **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse; a phone takes that as activity, while **zero** keeps few hosts awake. Started with Via `Bluetooth`, the jiggler keeps the Bluetooth keyboard and that way after Teklatua is closed, until it stops. |
 | **Slides** | **Presenter pad** turns the Flipper into a presentation remote: **Up** the next slide, **Down** the previous one, **Left**/**Right** volume down/up, **OK** starts the show (F5) and then pauses and resumes it (B, black screen), **OK twice** stops it (Esc). Back leaves the pad. The launcher's own **Slides** entry opens the pad at once. |
@@ -210,7 +210,7 @@ keys and the game pad on the same cable, so a computer also sees a keyboard name
 
 **The game pad** is a plain HID game pad. Linux, macOS, Android and Windows list it, but games
 that want an Xbox controller (XInput) may not see it: that is another protocol. Over Bluetooth a
-computer or phone paired **before** base 9.3 remembers the old list of reports: remove the pairing
+computer or phone paired **before** base 9.4 remembers the old list of reports: remove the pairing
 on it and pair again. While no
 computer has set the interface up, the files read "not attached" and writes fail with `EAGAIN`.
 
