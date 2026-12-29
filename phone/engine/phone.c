@@ -9,16 +9,15 @@
 #include "loti.h"
 #include "piece.h"
 
-#define SCENES	19
 int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 	main_bag(void), main_tale(void), main_bar(void), main_room(void),
 	main_janusz(void), main_map(void), main_pin(void),
 	main_valutor(void), main_hall(void), main_local(void), main_gong(void),
-	main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void);
+	main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
 static const struct {
 	const char *name;
 	int (*run)(void);
-} scene[SCENES + 1] = {
+} scene[] = {
 	{ "loti", main_title }, { "lotiwalk", main_walk },
 	{ "lotifight", main_fight }, { "lotitalk", main_talk },
 	{ "lotibag", main_bag }, { "lotitale", main_tale },
@@ -28,7 +27,7 @@ static const struct {
 	{ "lotihall", main_hall }, { "lotilocal", main_local },
 	{ "lotigong", main_gong }, { "loticab", main_cab }, { "lotilab", main_lab },
 	{ "lotiparl", main_parl }, { "lotisphinx", main_sphinx },
-	{ "lotipeople", main_people }, { "lotiplan", main_plan },
+	{ "lotipeople", main_people }, { "lotiplan", main_plan }, { "lotihaunt", main_haunt }, { "lotibooth", main_booth },
 };
 
 /* The pieces are compiled in: the phone cannot run the card's Thumb code. */
@@ -301,7 +300,7 @@ int main(int argc, char **argv)
 
 	signal(SIGPIPE, SIG_IGN);	/* the app gone: the save still happens */
 	name = name ? name + 1 : argc > 0 ? argv[0] : "";
-	for (i = 1; i <= SCENES; i++)
+	for (i = 1; i < (int) (sizeof scene / sizeof scene[0]); i++)
 		if (!strcmp(name, scene[i].name)) return scene[i].run();
 	title = 1;
 	return scene[0].run();
