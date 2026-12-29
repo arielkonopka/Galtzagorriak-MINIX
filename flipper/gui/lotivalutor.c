@@ -41,6 +41,7 @@ int main(void)
 	int sel = 0, k;
 
 	loti_start(LF_ART);
+	(void) loti_met(CCM_VALUTOR);
 	for (;;) {
 		draw(sel);
 		LOTI_TOUCH_LIST(8, 8, ITEMS, 86, &sel, 0, ITEMS, 1, 0);

@@ -10,7 +10,7 @@ CFLAGS	?= -O2 -Wall -Wextra -std=c99 -D_XOPEN_SOURCE=700 \
 	   -fsanitize=address,undefined -g
 MKPIECES = python3 -I $(TOOLS)/mkpieces.py
 PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(CC_DIR)/citycore.h $(TOOLS)/mkpieces.py
-FILES	= beings rats registry pins trades
+FILES	= beings rats registry pins trades people
 
 test: test_city test_keys test_sync $(FILES) sprites
 	@awk '/^#define CS_GAME/ { h = tolower($$3) } match($$0, /loti_[0-9]+\.[0-9]+/) && !v { v = substr($$0, RSTART + 5, RLENGTH - 5) } \
@@ -25,6 +25,9 @@ beings: $(CC_DIR)/beings.txt $(TOOLS)/mkbeings.py
 
 rats: $(CC_DIR)/rats.txt $(TOOLS)/mkrats.py
 	python3 -I $(TOOLS)/mkrats.py $(CC_DIR)/rats.txt $@
+
+people: $(CC_DIR)/people.txt $(CC_DIR)/beings.txt $(CC_DIR)/sprites.txt $(CC_DIR)/citycore.h $(CC_DIR)/view.h $(TOOLS)/mkpeople.py
+	python3 -I $(TOOLS)/mkpeople.py $(CC_DIR) $@
 
 says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(TOOLS)/mkpieces.py
 	$(MKPIECES) says $(CC_DIR) $@ says
@@ -56,7 +59,7 @@ tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 sprites: tiles ;
 
 GUI	= ../../gui
-SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people
 KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
 test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)

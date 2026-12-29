@@ -77,6 +77,7 @@ static void talk(void)
 	static int said;		/* she says two things in turn */
 	int n;
 
+	(void) loti_met(CCM_SPHINX);
 	if (L.s.sphinx & CCR_OVER) {
 		said ^= 1;
 		say(said && L.s.sphinx & CCR_ORANGE ? SAY_SPHX_AFTER : SAY_SPHX_AFTER2);

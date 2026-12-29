@@ -286,6 +286,26 @@ typedef struct {
 
 int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 
+/*---- the people file (flipper/tools/mkpeople.py), and whom he has met ----*/
+/* Who somebody is: a poi, CCM_BEING and a number of the beings file, or one of
+ * those who live inside a scene. */
+#define CCM_BEING	256
+enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
+	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
+	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
+	CCM_WAMPIUR, CCM_SPACE, CCM_END };
+#define CC_NOBODY	255
+#define CC_PEOPLE_AT	512		/* the first record; before it who is which */
+/* The bits of those he has met, in the file of what the rats remember, far
+ * behind the last rat: it goes with the game and to the phone. */
+#define CC_MET_AT	2048
+#define CC_MET		32
+typedef struct {
+	uint16_t picture[2];		/* a tile, or 0x8000 and a sprite; 0xFFFF none */
+	char name[24], where[28];
+	char story[200];		/* '|' parts the lines, five at most */
+} CcPerson;
+
 /*---- the state: one file, two copies written in turn --------------------*/
 /* The file begins with the two copies of the games of 1.0 to 1.2 (128 bytes),
  * then come those of 1.3 to 1.11 (256): read when they are the newest, and
@@ -307,7 +327,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */

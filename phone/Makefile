@@ -13,10 +13,10 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
-	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx
+	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people
 CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore sync
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
-FILES	= world beings rats tiles sprites ctiles csprites says cocoa pins registry \
+FILES	= world beings rats people tiles sprites ctiles csprites says cocoa pins registry \
 	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
@@ -70,6 +70,9 @@ $(B)/data/beings: $(GAME)/beings.txt $(TOOLS)/mkbeings.py
 $(B)/data/rats: $(GAME)/rats.txt $(TOOLS)/mkrats.py
 	@mkdir -p $(@D)
 	python3 -I $(TOOLS)/mkrats.py $< $@
+$(B)/data/people: $(GAME)/people.txt $(GAME)/beings.txt $(GAME)/sprites.txt $(GAME)/citycore.h $(GAME)/view.h $(TOOLS)/mkpeople.py
+	@mkdir -p $(@D)
+	python3 -I $(TOOLS)/mkpeople.py $(GAME) $@
 $(B)/data/tiles: $(GAME)/sprites.txt $(TOOLS)/mktiles.py
 	@mkdir -p $(@D)
 	python3 -I $(TOOLS)/mktiles.py $< $@ $(B)/data/sprites
