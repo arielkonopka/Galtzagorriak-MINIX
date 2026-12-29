@@ -259,6 +259,10 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
 	}
+	if (s->hour == CCH_HUNG && s->hour_at != CC_ROUND115(s)) {	/* the bell, wherever he is */
+		s->hour_at = CC_ROUND115(s);
+		if (s->mp < s->mpmax) s->mp++;
+	}
 	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
 	if (s->straw & CCZ_STEPS && (--s->straw & CCZ_STEPS) == 0) burnt(s);
 	return 1;
@@ -589,8 +593,27 @@ int cc_buy(CcState *s, int local, int item)
 /* Is guest poi in this game, by now?  The seed and what Loti did decide. */
 static int cc_cast(const CcState *s, int poi)
 {
-	int stage = CC_STAGE(s);
+	int stage = CC_STAGE(s), n;
 
+	if (poi >= CC_JUDGE) {
+		n = CC_MISSING(s);
+		switch (poi) {
+		case CC_LAWY: return CC_IN(CC_LAWYED, s->court);
+		case CC_JAIL: return CC_IN(CC_JAILED, s->court);
+		case CC_LIBG: return CC_IN(CC_LIBGED, s->court) && (s->court != CCT_ALOUD || CC_FIFTH(s));
+		case CC_THIEF: return CC_IN(CC_THIEVED, s->court) && (s->court != CCT_GIVING || CC_FIFTH(s));
+		case CC_BONG: return CC_IN(CC_BONGED, s->hour);
+		case CC_BEEK: return CC_IN(CC_BEEKED, s->hour);
+		case CC_QGK: return CC_IN(CC_QUIETED, s->hour);
+		case CC_CHEM: return n != 1 && CC_IN(CC_CHEMED, s->cure);
+		case CC_BAKER: return n != 2 && CC_IN(CC_BAKED, s->cure);
+		case CC_SOUL: return n != 0 && CC_IN(CC_SOULED, s->cure);
+		case CC_ROBOT: return CC_IN(CC_ROBOTED, s->cure);
+		case CC_LOAN: return !CC_GUSTAW(s);
+		case CC_AUCT: return CC_GUSTAW(s);
+		}
+		return 1;
+	}
 	if (poi >= CC_PLUMB) {
 		if (poi == CC_GOAT) return !CC_TWOWAY(s) && s->steps / 23 % 5 < 2;	/* on his way */
 		if (poi == CC_AGENT) return CC_TWOWAY(s);
@@ -622,6 +645,8 @@ static int cc_cast(const CcState *s, int poi)
 int cc_poi(const CcState *s, const CcPlace *p)
 {
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
+	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
+	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;

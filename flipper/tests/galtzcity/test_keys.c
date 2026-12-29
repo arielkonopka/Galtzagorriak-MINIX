@@ -1170,6 +1170,18 @@ static void things(void)
 			CHECK(r->end == QUITS && r->s.pebbles == (i ? 0 : 23) && r->s.hp == (i ? r->s.hpmax : 1));
 		}
 		unlink(path);
+		/* a reader is shown the summons, and the plank bridge ends in Praga */
+		for (i = 0; i < 2; i++) {
+			unlink(path);
+			state(&s, i ? CC_PLANK_IN : 2007, 10, 1, CCS_WALK); s.court = CCT_SUMMONS; s.pebbles = 9;
+			tap(100, KEY_UP);
+			for (j = 0; j < 6; j++) tap(300 + 200 * j, j == (i ? 2 : 1) ? KEY_LEFT : KEY_OK);
+			tap(1900, KEY_BACK);
+			r = play(&s);
+			if (r->s.court != (i ? CCT_SUMMONS : CCT_BOOK) || (i && r->s.place != CC_PLANK_OUT)) printf("plank %d %d %d %d\n", i, r->s.place, r->s.court, r->s.pebbles);
+			CHECK(r->s.court == (i ? CCT_SUMMONS : CCT_BOOK) && r->s.place == (i ? CC_PLANK_OUT : 2007) && r->s.pebbles == (i ? 4 : 9));
+		}
+		unlink(path);
 		/* the bell in a fight: a person steps aside, a robot does not hear */
 		for (i = 0; i < 2; i++) {
 			state(&s, 674, 8, 2, CCS_FIGHT);

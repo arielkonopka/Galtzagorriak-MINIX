@@ -27,7 +27,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
-	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX };
+	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST };
 #endif
 
 #ifndef PIECE_FN
@@ -42,6 +43,28 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 #define HELLO(ch, line)	if (e->event == PE_ENTER) { \
 		if (own[3] != (ch)) { own[0] = own[1] = own[2] = 0; own[3] = (ch); e->say = (line); } \
 		return 0; }
+
+/* A speech of more lines: first a, then b and k that follow it in says.txt.
+ * What is still to come lies in own[0] to own[2]; own[2] also has ONCE. */
+#define TALK(a, b, k)	do { \
+		e->say = (a); own[0] = (uint8_t) (b); own[1] = (uint8_t) ((b) >> 8); \
+		own[2] = (uint8_t) ((own[2] & 0x80) | (k)); e->what |= PW_MORE; } while (0)
+#define SPEAKS	if (e->event == PE_THING && own[3] == 'T' && (own[0] | own[1])) { \
+		n = own[0] | own[1] << 8; \
+		if (own[2] & 0x7F) { TALK(n, n + 1, (own[2] & 0x7F) - 1); } \
+		else { e->say = (uint16_t) n; own[0] = own[1] = 0; } \
+		return 0; }
+/* A line before the others, the first time only. */
+#define ONCE(line)	if (!(own[2] & 0x80)) { \
+		own[2] |= 0x80; e->what |= PW_MORE; e->say = (line); return 0; }
+/* Who has lost his part is gone: one line where he stood, once. */
+#define GONE(line)	do { \
+		if (e->event == PE_ENTER && own[3] != 'G') { own[3] = 'G'; e->say = (line); } \
+		return 0; } while (0)
+#define ASK(line)	do { e->what |= PW_ASK; e->say = (line); return 0; } while (0)
+#define PLAIN(s)	((s)->steps / 23 % 3 == 0)
+#define DUE(at)		((at) != CC_ROUND115(s))
+#define PAY(at)		((at) = CC_ROUND115(s))
 
 int PIECE_FN(PieceEnv *e)
 {
@@ -1983,6 +2006,346 @@ int PIECE_FN(PieceEnv *e)
 	case SPHINX:			/* a door; who is behind it: lotisphinx.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_SPHINX; }
 		else if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPHX_DOOR; }
+		return 0;
+	/*---- the court sits: a summons, whom it names, and where the evidence goes ----*/
+	case JUDGE:
+		SPEAKS
+		if (s->court == CCT_ROSE) {
+			if (e->event == PE_THING || own[3] != 'B') { own[3] = 'B'; e->say = SAY_COURT_BENCH; }
+			return 0;
+		}
+		HELLO('T', SAY_JUDGE)
+		n = s->court;
+		if (n == CCT_COURT) { s->court = CCT_SUMMONS; e->say = SAY_JUDGE_GIVES; }
+		else if (n == CCT_SUMMONS) e->say = SAY_JUDGE_WAITS;
+		else if (n == CCT_SIGNED) {
+			s->court = CCT_ROSE;
+			s->pebbles = (uint16_t) (s->pebbles > 5 ? s->pebbles - 5 : 0);
+			UP(s->hpmax, 250, 1);
+			UP(s->hp, s->hpmax, 1);
+			TALK(SAY_JUDGE_YOU, SAY_COURT_FINE, 1);
+		} else if (n >= CCT_ADJOURNED) e->say = SAY_JUDGE_NEXT;
+		else if (e->arg == 0) ASK(SAY_JUDGE_ASKS);
+		else if (e->arg == 1) {
+			s->court = n == CCT_BOOK ? CCT_ALOUD : CCT_GIVING;
+			s->court_at = (uint8_t) (CC_ROUND115(s) - 1);
+			TALK(n == CCT_BOOK ? SAY_JUDGE_BOOK : SAY_JUDGE_WALLET, SAY_JUDGE_NEXT, 0);
+		}
+		return 0;
+	case LAWY:
+		SPEAKS
+		if (!CC_IN(CC_LAWYED, s->court)) GONE(SAY_COURT_GONE);
+		HELLO('T', SAY_LAWY)
+		n = s->court;
+		if (n == CCT_COURT) e->say = SAY_LAWY;
+		else if (n == CCT_SUMMONS) e->say = SAY_LAWY_HINT;
+		else if (n == CCT_SIGNED) e->say = SAY_LAWY_YOU;
+		else if (n == CCT_ALOUD) e->say = SAY_LAWY_LOST;
+		else if (n == CCT_BOOK) {
+			if (e->arg == 0) ASK(SAY_LAWY_ASKS);
+			if (e->arg != 1) return 0;
+			s->court = CCT_ADJOURNED;
+			PAY(s->court_at);
+			UP(s->coins, 250, 1);
+			TALK(SAY_LAWY_BOOK, SAY_LAWY_PAYS, 0);
+		} else if (DUE(s->court_at)) { PAY(s->court_at); UP(s->coins, 250, 1); e->say = SAY_LAWY_PAYS; }
+		else e->say = SAY_LAWY_SOON;
+		return 0;
+	case JAIL:
+		if (!CC_IN(CC_JAILED, s->court)) GONE(SAY_COURT_GONE);
+		HELLO('T', SAY_JAIL)
+		n = s->court;
+		if (n == CCT_COURT) e->say = SAY_JAIL;
+		else if (n == CCT_SIGNED) e->say = SAY_JAIL_SIGNED;
+		else if (n == CCT_GIVING) e->say = SAY_JAIL_SAD;
+		else if (n == CCT_CELL) e->say = PLAIN(s) ? SAY_JAIL_PLAIN : SAY_JAIL_AFTER;
+		else if (e->arg == 0) ASK(n == CCT_SUMMONS ? SAY_JAIL_ASKS : SAY_JAIL_ASKS2);
+		else if (e->arg == 1 && n == CCT_SUMMONS) { s->court = CCT_SIGNED; e->say = SAY_JAIL_SIGNED; }
+		else if (e->arg == 1) { s->court = CCT_CELL; UP(s->coins, 250, 5); e->say = SAY_JAIL_IN; }
+		return 0;
+	case LIBG:			/* not there before anybody has a summons */
+		SPEAKS
+		n = s->court;
+		if (!CC_IN(CC_LIBGED, n)) { if (n) GONE(SAY_COURT_GONE); return 0; }
+		if (n == CCT_ALOUD && !CC_FIFTH(s)) return 0;
+		HELLO('T', SAY_LIBG)
+		if (n == CCT_BOOK) e->say = SAY_LIBG_WAITS;
+		else if (n == CCT_ADJOURNED) e->say = SAY_LIBG_ADJ;
+		else if (n == CCT_ALOUD) {
+			if (DUE(s->court_at)) { PAY(s->court_at); s->mp = s->mpmax; e->say = SAY_LIBG_READS; }
+			else e->say = SAY_LIBG_LATER;
+		} else if (e->arg == 0) ASK(SAY_LIBG_ASKS);
+		else if (e->arg == 1) { s->court = CCT_BOOK; TALK(SAY_LIBG_TAKES, SAY_LIBG_GIVES, 0); }
+		return 0;
+	case THIEF:
+		SPEAKS
+		n = s->court;
+		if (!CC_IN(CC_THIEVED, n)) { if (n && n != CCT_CELL) GONE(SAY_COURT_GONE); return 0; }
+		if (n == CCT_GIVING && !CC_FIFTH(s)) return 0;
+		HELLO('T', SAY_THIEF)
+		if (n == CCT_WALLET) e->say = SAY_THIEF_WAITS;
+		else if (n == CCT_GIVING) {
+			if (DUE(s->court_at)) {
+				PAY(s->court_at);
+				if (s->pebbles < 0xFFFE) s->pebbles = (uint16_t) (s->pebbles + 2);
+				e->say = SAY_THIEF_BACK;
+			} else e->say = SAY_THIEF_LATER;
+		} else if (e->arg == 0) { ONCE(SAY_THIEF_1) ASK(SAY_THIEF_ASKS); }
+		else if (e->arg == 1) { s->court = CCT_WALLET; TALK(SAY_THIEF_TAKES, SAY_THIEF_GIVES, 0); }
+		return 0;
+	case WRIT:			/* she types what Loti has done */
+		n = s->court;
+		n = n == CCT_COURT ? SAY_WRIT_0 : n < CCT_ADJOURNED ? SAY_WRIT_S : SAY_WRIT_1 + n - CCT_ADJOURNED;
+		HELLO('T', (uint16_t) n)
+		e->say = (uint16_t) n;
+		return 0;
+	/*---- who tells the hour: a bell, and three who have a use for it ----*/
+	case BONG:
+		SPEAKS
+		if (s->hour == CCH_QUIET) return 0;	/* he went home in front of Loti */
+		HELLO('T', SAY_BONG)
+		n = s->hour;
+		if (n == CCH_HOUR) { s->hour = CCH_BELL; e->say = SAY_BONG_GIVES; }
+		else if (n == CCH_HONEY || n == CCH_HUSH) {
+			if (e->arg == 0) ASK(n == CCH_HONEY ? SAY_BONG_ASKS : SAY_BONG_ASKS2);
+			if (e->arg != 1) return 0;
+			if (n == CCH_HONEY) {
+				s->hour = CCH_BONG;
+				PAY(s->hour_at);
+				UP(s->coins, 250, 1);
+				TALK(SAY_BONG_HONEY, SAY_BONG_PAYS, 0);
+			} else {
+				s->hour = CCH_QUIET;
+				s->hour_at = (uint8_t) (CC_ROUND115(s) - 1);
+				TALK(SAY_HUSH_OPEN1, SAY_HUSH_OPEN2, 0);
+			}
+		} else if (n == CCH_BONG && DUE(s->hour_at)) { PAY(s->hour_at); UP(s->coins, 250, 1); e->say = SAY_BONG_PAYS; }
+		else e->say = PLAIN(s) ? SAY_BONG_PLAIN : n == CCH_BELL ? SAY_BONG_GIVES : n == CCH_HUNG ? SAY_BONG_BELL : SAY_BONG;
+		return 0;
+	case BEEK:
+		SPEAKS
+		if (!CC_IN(CC_BEEKED, s->hour)) GONE(SAY_HOUR_GONE);
+		HELLO('T', SAY_BEEK)
+		n = s->hour;
+		if (n == CCH_BELL && e->arg == 0) { ONCE(SAY_BEEK_SWARM) ASK(SAY_BEEK_ASKS); }
+		if (n == CCH_BELL) {
+			if (e->arg == 1) { s->hour = CCH_HONEY; TALK(SAY_BEEK_RINGS, SAY_BEEK_GIVES, 0); }
+		} else if (PLAIN(s)) e->say = SAY_BEEK_PLAIN;
+		else e->say = n == CCH_HONEY ? SAY_BEEK_WAITS : n < CCH_BONG ? SAY_BEEK_SWARM : SAY_BEEK_AFTER;
+		return 0;
+	case QGK:
+		SPEAKS
+		if (!CC_IN(CC_QUIETED, s->hour)) GONE(SAY_HOUR_GONE);
+		HELLO('T', SAY_QGK)
+		n = s->hour;
+		if (n == CCH_HOUR) { ONCE(SAY_QGK_1) e->say = SAY_QGK_LIST; }
+		else if (n == CCH_HUSH) e->say = SAY_QGK_GIVES;
+		else if (n == CCH_BED2) e->say = SAY_QGK_LIST;
+		else if (n == CCH_BELL) {
+			if (e->arg == 0) ASK(SAY_QGK_ASKS);
+			if (e->arg == 1) { s->hour = CCH_HUSH; TALK(SAY_QGK_TAKES, SAY_QGK_GIVES, 0); }
+		} else if (DUE(s->hour_at)) {
+			PAY(s->hour_at);
+			s->hp = s->hpmax; s->venom = 0; s->mp = 0;
+			e->say = SAY_QGK_REST;
+		} else e->say = SAY_QGK_SOON;
+		return 0;
+	case LABEL:			/* the bed is beside him, and he shows it */
+		HELLO('T', SAY_LABEL)
+		n = s->hour;
+		if (n == CCH_HONEY || n == CCH_HUSH) {
+			if (e->arg == 0) ASK(n == CCH_HONEY ? SAY_LABEL_ASKS : SAY_LABEL_ASKS2);
+			if (e->arg != 1) return 0;
+			s->hour = n == CCH_HONEY ? CCH_BED : CCH_BED2;
+			s->hour_at = (uint8_t) (CC_ROUND115(s) - 1);
+			e->say = SAY_LABEL_PLANTS;
+		} else if (n == CCH_BED || n == CCH_BED2) {
+			if (CC_FIFTH(s) && DUE(s->hour_at)) { PAY(s->hour_at); s->hp = s->hpmax; e->say = SAY_LABEL_BED; }
+			else { own[2] ^= 1; e->say = own[2] & 1 ? SAY_LABEL_SHUT : SAY_LABEL_CLOCK; }
+		} else { ONCE(SAY_LABEL_1) e->say = SAY_LABEL_CLOCK; }
+		return 0;
+	case GAZE:			/* a telescope in a coat of bees, or he */
+		SPEAKS
+		n = s->hour;
+		if (!CC_IN(CC_GAZED, n)) {
+			if (e->event == PE_THING || own[3] != 'B') { own[3] = 'B'; e->say = SAY_GAZE_BEES; }
+			return 0;
+		}
+		HELLO('T', SAY_GAZE)
+		if (n == CCH_STAR) e->say = SAY_GAZE_AFTER;
+		else if (n != CCH_HONEY) { own[2] ^= 1; e->say = own[2] & 1 ? SAY_GAZE_1 : SAY_GAZE_BEE; }
+		else if (e->arg == 0) ASK(SAY_GAZE_ASKS);
+		else if (e->arg == 1) {
+			s->hour = CCH_STAR;
+			UP(s->mpmax, 250, 2);
+			s->mp = s->mpmax;
+			TALK(SAY_GAZE_STAR, SAY_GAZE_GIVES, 0);
+		}
+		return 0;
+	case HOOK:
+		n = s->hour;
+		HELLO('T', n == CCH_HUNG ? SAY_HOOK_BELL : SAY_HOOK_EMPTY)
+		if (n == CCH_HUNG) e->say = SAY_HOOK_BELL;
+		else if (n != CCH_BELL) e->say = SAY_HOOK_EMPTY;
+		else if (e->arg == 0) ASK(SAY_HOOK_ASKS);
+		else if (e->arg == 1) { s->hour = CCH_HUNG; PAY(s->hour_at); e->say = SAY_HOOK_HUNG; }
+		return 0;
+	/*---- the prescription: each reads in it what he sells ----*/
+	case DOC:
+		SPEAKS
+		HELLO('T', SAY_DOC)
+		n = s->cure;
+		if (n == CCX_WELL) { s->cure = CCX_SCRIPT; TALK(SAY_DOC_LOOKS, SAY_DOC_GIVES, 0); }
+		else {				/* no table: a piece has no data */
+			if (n >= CCX_TAKEN) n--;	/* the tailor did one or the other */
+			e->say = (uint16_t) (n < CCX_OILED ? SAY_DOC_WAITS : SAY_DOC_E1 + n - CCX_OILED);
+		}
+		return 0;
+	case CHEM:
+		SPEAKS
+		if (CC_MISSING(s) == 1) return 0;
+		if (!CC_IN(CC_CHEMED, s->cure)) GONE(SAY_CURE_GONE);
+		HELLO('T', SAY_CHEM)
+		n = s->cure;
+		if (n == CCX_SCRIPT && e->arg == 0) ASK(SAY_CHEM_ASKS);
+		if (n == CCX_SCRIPT) {
+			if (e->arg == 1) { s->cure = CCX_DROPS; TALK(SAY_CHEM_READS, SAY_CHEM_GIVES, 0); }
+		} else e->say = PLAIN(s) ? SAY_CHEM_PLAIN : n == CCX_DROPS ? SAY_CHEM_WAITS : n == CCX_OILED ? SAY_CHEM_AFTER : SAY_CHEM;
+		return 0;
+	case BAKER:
+		SPEAKS
+		if (CC_MISSING(s) == 2) return 0;
+		if (!CC_IN(CC_BAKED, s->cure)) GONE(SAY_CURE_GONE);
+		HELLO('T', SAY_BAKER)
+		n = s->cure;
+		if (n == CCX_SCRIPT && e->arg == 0) ASK(SAY_BAKER_ASKS);
+		if (n == CCX_SCRIPT) {
+			if (e->arg != 1) return 0;
+			s->cure = CCX_ROLLS;
+			s->cure_at = (uint8_t) (CC_ROUND115(s) - 1);
+			TALK(SAY_BAKER_READS, SAY_BAKER_GIVES, 0);
+		} else if (n == CCX_ROLLS && DUE(s->cure_at)) {
+			if (!CC_PUT(s, CCI_BREAD)) { e->say = SAY_PACK_FULL; return 0; }
+			PAY(s->cure_at);
+			e->say = SAY_BAKER_BREAD;
+		} else e->say = PLAIN(s) ? SAY_BAKER_PLAIN : n == CCX_ROLLS ? SAY_BAKER_SOON : SAY_BAKER;
+		return 0;
+	case SOUL:			/* own[2] & 1: he has measured, and Loti must say which */
+		SPEAKS
+		if (CC_MISSING(s) == 0) return 0;
+		if (!CC_IN(CC_SOULED, s->cure)) GONE(SAY_CURE_GONE);
+		HELLO('T', SAY_SOUL)
+		n = s->cure;
+		if (n == CCX_OUTLET || n == CCX_TAKEN) e->say = SAY_SOUL_AFTER;
+		else if (n != CCX_SCRIPT) e->say = SAY_SOUL_1;
+		else if (!(own[2] & 1)) {
+			if (e->arg == 0) ASK(SAY_SOUL_ASKS);
+			if (e->arg == 1) { own[2] |= 1; e->what |= PW_MORE; e->say = SAY_SOUL_READS; }
+		} else if (e->arg == 0) ASK(SAY_SOUL_ASKS2);
+		else if (e->arg == 1) { s->cure = CCX_OUTLET; UP(s->hpmax, 250, 2); UP(s->hp, s->hpmax, 2); e->say = SAY_SOUL_OUT; }
+		else { s->cure = CCX_TAKEN; e->say = SAY_SOUL_IN; }
+		return 0;
+	case NURSE:
+		SPEAKS
+		HELLO('T', SAY_NURSE)
+		n = s->cure;
+		if (n == CCX_WELL) e->say = SAY_NURSE;
+		else if (n == CCX_SCRIPT) {
+			if (e->arg == 0) ASK(SAY_NURSE_ASKS);
+			if (e->arg != 1) return 0;
+			s->cure = CCX_MAYBE;
+			PAY(s->cure_at);
+			s->hp = s->hpmax;
+			TALK(SAY_NURSE_READS, SAY_NURSE_TEA, 1);
+		} else if (n != CCX_MAYBE) e->say = SAY_NURSE_KNOWS;
+		else if (DUE(s->cure_at)) { PAY(s->cure_at); s->hp = s->hpmax; e->say = SAY_NURSE_CUP; }
+		else e->say = SAY_NURSE_SOON;
+		return 0;
+	case ROBOT:
+		SPEAKS
+		if (s->cure == CCX_OILED) GONE(SAY_ROBOT_GONE);
+		if (!CC_IN(CC_ROBOTED, s->cure)) return 0;
+		HELLO('T', SAY_ROBOT)
+		if (e->arg == 0) { ONCE(SAY_ROBOT_1) ASK(SAY_ROBOT_ASKS); }
+		if (e->arg == 1) { s->cure = CCX_OILED; UP(s->coins, 250, 5); TALK(SAY_ROBOT_OILED, SAY_ROBOT_PAYS, 0); }
+		return 0;
+	/*---- alone, or bridges ----*/
+	case PLANK:			/* the same man on both banks */
+		HELLO('T', SAY_BRIDGE)
+		if (e->arg == 0 && !(own[2] & 1)) {
+			own[2] |= 1;
+			e->what |= PW_MORE;
+			e->say = PLAIN(s) ? SAY_BRIDGE_PLAIN : s->steps / 23 & 1 ? SAY_BRIDGE_1 : SAY_BRIDGE_2;
+			return 0;
+		}
+		if (e->arg == 0) ASK(SAY_BRIDGE_ASKS);
+		own[2] = 0;
+		if (e->arg != 1) return 0;
+		if (s->pebbles < 5) { e->say = SAY_BRIDGE_POOR; return 0; }
+		s->pebbles = (uint16_t) (s->pebbles - 5);
+		s->from = s->place;
+		s->place = s->place == CC_PLANK_OUT ? CC_PLANK_IN : CC_PLANK_OUT;
+		s->stands = 0;
+		s->steps += 46;
+		e->say = SAY_BRIDGE_GO;
+		return 0;
+	case CLOCK:
+		SPEAKS
+		HELLO('T', SAY_CLOCK)
+		n = (int) (s->steps / 23 % 5);
+		TALK(n == 0 ? SAY_CLOCK_NOW : n == 4 ? SAY_CLOCK_NEXT : SAY_CLOCK_FAR,
+			s->hour == CCH_HUNG ? SAY_CLOCK_BELL : s->hour == CCH_QUIET ? SAY_CLOCK_HUSH : SAY_CLOCK_1, 0);
+		return 0;
+	case SHADOW:
+		SPEAKS
+		HELLO('T', SAY_SHADOW)
+		if (s->alone & CCA_WAGES) { e->say = SAY_SHADOW_AFTER; return 0; }
+		s->alone |= CCA_WAGES;
+		if (s->pebbles < 0xFFFA) s->pebbles = (uint16_t) (s->pebbles + 5);
+		TALK(SAY_SHADOW_1, SAY_SHADOW_YOURS, 1);
+		return 0;
+	case LOAN:			/* nobody ever comes after Loti */
+		if (CC_GUSTAW(s)) return 0;
+		HELLO('T', SAY_LOAN)
+		n = (int) (CC_ROUND115(s) & 0x7F);
+		if (!(s->loan & 0x80)) {
+			if (e->arg == 0) ASK(SAY_LOAN_ASKS);
+			if (e->arg != 1) return 0;
+			s->loan = (uint8_t) (0x80 | n);
+			if (s->pebbles < 0xFFFA) s->pebbles = (uint16_t) (s->pebbles + 5);
+			e->say = SAY_LOAN_GIVES;
+		} else if ((s->loan & 0x7F) == n) e->say = SAY_LOAN_WAIT;
+		else if (e->arg == 0) ASK(SAY_LOAN_DUE);
+		else if (e->arg != 1 || s->pebbles < 6) e->say = SAY_LOAN_LATE;
+		else { s->pebbles = (uint16_t) (s->pebbles - 5); s->loan = 0; e->say = SAY_LOAN_PAID; }
+		return 0;
+	case AUCT:
+		SPEAKS
+		if (!CC_GUSTAW(s)) return 0;
+		HELLO('T', SAY_AUCT)
+		if (s->alone & CCA_CHAIR) { e->say = SAY_AUCT_AFTER; return 0; }
+		if (e->arg == 0) { ONCE(SAY_AUCT_1) ASK(SAY_AUCT_ASKS); }
+		if (e->arg != 1) return 0;
+		if (!s->pebbles) { e->say = SAY_AUCT_POOR; return 0; }
+		s->pebbles--;
+		s->alone |= CCA_CHAIR;
+		s->hp = s->hpmax;
+		TALK(SAY_AUCT_BID, SAY_AUCT_SOLD, 0);
+		return 0;
+	case DET:			/* he reads the stage of the court */
+		n = s->court;
+		n = n <= CCT_SUMMONS ? SAY_DET_0 : n == CCT_WALLET ? SAY_DET_WARM : n == CCT_CELL ? SAY_DET_CELL :
+			n == CCT_GIVING ? SAY_DET_BACK : SAY_DET_NONE;
+		HELLO('T', (uint16_t) n)
+		e->say = (uint16_t) (n == SAY_DET_0 ? SAY_DET_1 : n);
+		return 0;
+	case LAST:
+		SPEAKS
+		HELLO('T', SAY_LAST)
+		n = (s->court >= CCT_ADJOURNED) + (s->hour >= CCH_HUNG) + (s->cure >= CCX_OILED);
+		if (s->alone & CCA_LAST) e->say = SAY_LAST_AFTER;
+		else if (n < 3) e->say = n ? SAY_LAST_SOME : SAY_LAST_1;
+		else { s->alone |= CCA_LAST; UP(s->coins, 250, 5); TALK(SAY_LAST_ALL, SAY_LAST_GIVES, 0); }
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

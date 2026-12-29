@@ -166,17 +166,44 @@
 #define CC_MIETEK	181		/* and a small Fiat */
 #define CC_WOOD		182		/* in the Mrozek alley: a woodchuck */
 #define CC_SPHINX	183		/* by Plac Pieciu Rogow: a restaurant, lotisphinx.c */
-#define CC_UNIQUE	183		/* the last of them */
-#define CC_REMOTE	184		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	185		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	186		/* nor this: George's door without him */
-#define CC_PREMIERE	187		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	188		/* the bear on another, */
-#define CC_LAMPOUT	189		/* Lena's lamp without light, */
-#define CC_SITS		190		/* and the bear in the broken tram */
-#define CC_BISON_OUT	191		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	192		/* nor this: Zbyszek with the comb */
-#define CC_MELT		193		/* nor these: the snowman, less of him each time */
+#define CC_JUDGE	184		/* the court under an old house, since 1931: a judge, */
+#define CC_LAWY		185		/* the defence, */
+#define CC_JAIL		186		/* and a cell; */
+#define CC_LIBG		187		/* two who might be the accused: one reads, */
+#define CC_THIEF	188		/* one is sorry; */
+#define CC_WRIT		189		/* and who keeps the record */
+#define CC_BONG		190		/* who tells the hour: a ringer, */
+#define CC_BEEK		191		/* bees, on a roof, */
+#define CC_QGK		192		/* a quiet garden, */
+#define CC_LABEL	193		/* a bed of flowers, */
+#define CC_GAZE		194		/* a star by day, */
+#define CC_HOOK		195		/* or a hook under a roof */
+#define CC_DOC		196		/* a prescription nobody can read: */
+#define CC_CHEM		197		/* two of these three read it, drops, */
+#define CC_BAKER	198		/* rolls, */
+#define CC_SOUL		199		/* or measurements; */
+#define CC_NURSE	200		/* and one really can */
+#define CC_ROBOT	201		/* who needed the drops */
+#define CC_PLANK	202		/* one plank, on both banks */
+#define CC_CLOCK	203		/* five clocks that vote */
+#define CC_SHADOW	204		/* who gives shadows back */
+#define CC_LOAN		205		/* a pike who lends, or in other games */
+#define CC_AUCT		206		/* a man who cannot say sold */
+#define CC_DET		207		/* one case, his grandfather's */
+#define CC_LAST		208		/* where the map ends */
+#define CC_UNIQUE	208		/* the last of them */
+#define CC_BEES		209		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	210		/* and for the court when it has risen */
+#define CC_REMOTE	211		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	212		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	213		/* nor this: George's door without him */
+#define CC_PREMIERE	214		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	215		/* the bear on another, */
+#define CC_LAMPOUT	216		/* Lena's lamp without light, */
+#define CC_SITS		217		/* and the bear in the broken tram */
+#define CC_BISON_OUT	218		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	219		/* nor this: Zbyszek with the comb */
+#define CC_MELT		220		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -413,6 +440,37 @@ enum { CCO_NOT, CCO_CASE, CCO_PRESSED, CCO_OPEN, CCO_BARREL, CCO_BOTTLE, CCO_STI
 #define CC_POST(s)	((s)->cast >> 6 & 1)	/* Olentzero or the lamia */
 #define CC_HOMED(s)	((s)->home & 15)
 #define CC_CIDERS	5
+/* Three stories, each a stage that only grows (their tables: docs/manual/games.md
+ * tells the ends).  Nothing is taken back, and who has lost his part is gone. */
+enum { CCT_COURT, CCT_SUMMONS, CCT_BOOK, CCT_WALLET, CCT_SIGNED,
+	CCT_ADJOURNED, CCT_ALOUD, CCT_CELL, CCT_GIVING, CCT_ROSE };
+enum { CCH_HOUR, CCH_BELL, CCH_HONEY, CCH_HUSH,
+	CCH_HUNG, CCH_BONG, CCH_STAR, CCH_BED, CCH_BED2, CCH_QUIET };
+enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TAKEN, CCX_MAYBE };
+#define CC_ROUND115(s)	((uint8_t) ((s)->steps / 115))
+#define CC_FIFTH(s)	((s)->steps / 23 % 5 == 0)	/* a stretch in five, one in each 115 */
+/* Which of the stages have him: a bit for each. */
+#define CC_IN(set, stage)	((set) >> (stage) & 1)
+#define CC_JUDGED	0x1FF
+#define CC_LAWYED	0x077
+#define CC_JAILED	0x19B
+#define CC_LIBGED	0x066
+#define CC_THIEVED	0x10A
+#define CC_BONGED	0x1FF
+#define CC_BEEKED	0x0F7
+#define CC_QUIETED	0x30B
+#define CC_GAZED	0x0E4
+#define CC_CHEMED	0x08F
+#define CC_BAKED	0x093
+#define CC_SOULED	0x0E3
+#define CC_ROBOTED	0x004
+#define CC_MISSING(s)	((s)->cast / 3 % 3)	/* no tailor, no chemist or no baker */
+#define CC_GUSTAW(s)	((s)->cast >> 2 & 1)	/* he, or the pike */
+#define CCA_WAGES	0x01		/* in alone: Loti's shadow has paid, */
+#define CCA_CHAIR	0x02		/* lot 23 is sold, */
+#define CCA_LAST	0x04		/* and the Last One has paid */
+#define CC_PLANK_IN	2136		/* the places of CC_BRIDGE, on this bank */
+#define CC_PLANK_OUT	2314		/* and in Praga */
 #define CCJ_PASS	0x01		/* in yard: Loti has heard the agent's password, */
 #define CCJ_SIGN	0x02		/* and Krysia has told him the rest; */
 #define CCJ_FUNDS	0x04		/* the agent has paid; */
@@ -579,7 +637,12 @@ typedef struct {
 	uint8_t bikes;			/* CCJ_MET1 and so on */
 	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
 	uint8_t sphinx;			/* CCR_: the riddle of this game */
-	uint8_t later[15];		/* 0, as more */
+	uint8_t court, court_at;	/* a stage of the court, and steps / 115 when it last paid */
+	uint8_t hour, hour_at;		/* the same of who tells the hour, */
+	uint8_t cure, cure_at;		/* and of the prescription */
+	uint8_t loan;			/* 0x80: five pebbles are out, since steps / 115 */
+	uint8_t alone;			/* CCA_WAGES and so on */
+	uint8_t later[7];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

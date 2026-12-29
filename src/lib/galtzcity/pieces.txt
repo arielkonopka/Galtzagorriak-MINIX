@@ -216,3 +216,28 @@ Mr One More Hole       HOLE       1     ex     0
 Mietek and Fiat        MIETEK     1     ex     0
 Woodchuck              WOODCHUCK  1     ex     0
 The Sphinx             SPHINX     1     ex     0
+The Late Judge         JUDGE      1     ex     0
+Counsel Later          LAWY       1     ex     0
+Warder of Cell 5       JAIL       1     ex     0
+Ghost on Page 412      LIBG       1     ex     0
+The Sorry Thief        THIEF      1     ex     0
+The Ghost Writer       WRIT       1     ex     0
+Bong Bonifacy          BONG       1     ex     0
+Beekeeper Roman        BEEK       1     ex     0
+The Quiet Keeper       QGK        1     ex     0
+Label Gardener         LABEL      1     ex     0
+Daytime Stargazer      GAZE       1     ex     0
+Hook in the tower      HOOK       1     ex     0
+Doctor Maybe           DOC        1     ex     0
+Chemist Pelagia        CHEM       1     ex     0
+Baker Bolek            BAKER      1     ex     0
+The Soul Tailor        SOUL       1     ex     0
+Night Nurse Wera       NURSE      1     ex     0
+Robot of 1974          ROBOT      1     ex     0
+Mr One Plank           PLANK      1     ex     0
+Keeper of 5 Clocks     CLOCK      1     ex     0
+Lost Shadow Office     SHADOW     1     ex     0
+The Loan Pike          LOAN       1     ex     0
+Going Twice Gustaw     AUCT       1     ex     0
+Detective Junior       DET        1     ex     0
+The Last One           LAST       1     ex     0

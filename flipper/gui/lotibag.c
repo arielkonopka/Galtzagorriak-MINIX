@@ -68,6 +68,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS,
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
+	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
@@ -80,7 +81,12 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"You are a fact", "You are denied", "You are a legend", "You are a joke", "You are a secret",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Mr. Angel's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
-	"Key to the meters", "Sparks", "Pita bread", "Crystal orange", "Absurd", "Formality", "Curiosity" };
+	"Key to the meters", "Sparks", "Pita bread", "Crystal orange",
+	"Blank summons", "Overdue book", "Wallet of 1931", "Small bell", "Roof honey", "Jar of hush", "Prescription", "Night drops",
+	"Case: adjourned", "Case: read aloud", "Case: cell 5", "Case: giving back", "Case closed",
+	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
+	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
+	"Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 static int row[ROWS_MORE];
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
@@ -140,6 +146,16 @@ static int carries(void)
 	if ((L.s.sparks & 15) > L.s.sparks >> 4) row[n++] = SPARKS;
 	if (L.s.sphinx & CCR_PITA) row[n++] = PITA;
 	if (L.s.sphinx & CCR_ORANGE) row[n++] = ORANGE;
+	i = L.s.court;
+	if (i >= CCT_ADJOURNED) row[n++] = COURT_END + i - CCT_ADJOURNED;
+	else if (i && i != CCT_SIGNED) row[n++] = CARRIES + i - 1;
+	i = L.s.hour;
+	if (i >= CCH_HUNG) row[n++] = HOUR_END + i - CCH_HUNG - (i >= CCH_BED2);
+	else if (i) row[n++] = CARRIES + 3 + i - 1;
+	i = L.s.cure;
+	if (i >= CCX_OILED) row[n++] = CURE_END + i - CCX_OILED;
+	else if (i) row[n++] = CARRIES + 6 + i - 1;
+	if (L.s.loan & 0x80) row[n++] = LOANED;
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
 	if (L.s.curious) row[n++] = CURIOUS;
@@ -308,6 +324,11 @@ static void use(int k)
 		SAY_LIFTW_HOLD, SAY_LOCKW_HOLD, SAY_PEBW_HOLD, SAY_TALL_HOLD, SAY_COUSIN_HOLD, SAY_OLD_HOLD, SAY_LINER_HOLD,
 		SAY_WAY_END_1, SAY_WAY_END_2, SAY_WAY_END_3, SAY_WAY_END_4, SAY_WAY_END_5, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
 		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD, SAY_PITA_EATS, SAY_ORANGE_HOLD,
+		SAY_SUMMONS_HOLD, SAY_BOOK_HOLD, SAY_WALLET_HOLD, SAY_SBELL_HOLD, SAY_HONEY_HOLD, SAY_HUSH_HOLD, SAY_SCRIPT_HOLD, SAY_DROPS_HOLD,
+		SAY_COURT_END_1, SAY_COURT_END_2, SAY_COURT_END_3, SAY_COURT_END_4, SAY_COURT_END_5,
+		SAY_HOUR_END_1, SAY_HOUR_END_2, SAY_HOUR_END_3, SAY_HOUR_END_4, SAY_HOUR_END_5,
+		SAY_CURE_END_1, SAY_CURE_END_2, SAY_CURE_END_3, SAY_CURE_END_4, SAY_CURE_END_5,
+		SAY_LOAN_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
