@@ -45,7 +45,7 @@ static void list(int sel, int top)
 	int i;
 
 	gui_clear();
-	sprintf(line, "People met: %d of %d", count, all);
+	sprintf(line, "People met: %d", count);	/* not how many there are */
 	gui_title(line);
 	if (count == 0) {
 		gui_center(24, "Nobody yet.", 0);
