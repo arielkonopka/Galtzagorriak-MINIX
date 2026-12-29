@@ -445,7 +445,7 @@ there are three bars with a tap at the end of each, and guests walk along them t
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same and
-goes with the things he carries; OK on it there drinks it.
+goes with the things he carries; OK on it there drinks it. Barbara also **buys empty bottles**: five for a gold coin, or 25 for five.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a

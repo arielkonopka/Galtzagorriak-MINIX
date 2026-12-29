@@ -153,6 +153,9 @@ HILARY_DRY   "No beer? Then all has been|said that can be said."
 HILARY_ASKED You ask for a winch. "I had|one. A beer would help me|remember where."
 HILARY_DRINKS One gulp and it is gone.|"Much obliged. You would not|have another?"
 HILARY_WINCH He drinks. "The winch? I sit|on it. Four bison? And I|thought I dreamt them."
+BAR_EMPTIES  "How many empties, dear?"|< 5 for 1 gold coin|> 25 for 5 gold coins
+BAR_FEW      "That is not enough, dear.|Drink something. For your|purse, of course."
+BAR_BOUGHT   She counts them twice. "Here|you are, dear. Mind the glass|and come again."
 BEER_TAKEN   Bat Barbara puts a lid on it.|"To go, dear. Do not run."
 PACK_FULL    Ten things are all that an|imp can carry. This has to|stay here.
 DIPLOMA_HOLD Ballroom dancing, passed. It|is signed by a hoof.
