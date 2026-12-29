@@ -2116,6 +2116,12 @@ POST_MORE    OK the plan  v more ways  Back
 POST_GO      OK go there   Back
 THING_HAUNT  A haunted house
 THING_BOOTH  A phone booth
+THING_BATPIT Bat Pit
+# Who sits in the Bat Pit (lotibar.c)
+PUB_1        "Three taps and one Barbara. I|have counted them twice."
+PUB_2        "John? He was here. Or it was|a coat stand. It did not move|either."
+PUB_3        "My mug slid past me and fell.|Since then I sit by the wall."
+PUB_4        "The bat over the door? The|landlord. It never asks for|the rent."
 # The haunted house (lotihaunt.c).  What the ghost says runs along the bottom line
 HAUNT_DOOR   An empty house by the stock|exchange. Behind the shutters|somebody gives a speech.
 HAUNT_1      Everyone is the smith of|their own fate! Adam Smith.|It is in the name.
