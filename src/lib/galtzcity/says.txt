@@ -990,3 +990,148 @@ OAT_ASKS     "Rice in oat milk. One coin."|< eat|> no
 OAT_EATS     Warm, sweet, with cinnamon.|It tastes like being five.|All your magic is back.
 OAT_BROKE    "No coin? Then read her cards.|That is free. She likes to|be read."
 OAT_REPLY    "We wrote that the oats do|her work now. She wrote back:|about time."
+# The Society of Small Certainties, five television sets, the Honest Five,
+# two of a courtyard, and a bear
+COP          A bronze man sits with the sky|in his lap. "Copernicus. I|moved the Earth."
+COP_ASKS     "I set it going, and nobody|reports back. Does it still|turn? Ask at the pendulum."
+COP_REPORT   "Still turning? Good. One|starts a thing, and then one|is a monument."
+COP_GIVES    He lets a little Sun out of|the rings. All your life and|magic are back.
+COP_QUINT    "Quint says it turns five|times a day. He is wrong by|four, and very happy."
+COP_AFTER    "I stopped the Sun. The 175|bus I never could."
+PEND         A pendulum swings. A woman|watches. "It proves the Earth|turns. If somebody looks."
+PEND_ASKS    "I have not looked away since|nine. Lunch is with a|courier. He cannot find me."
+PEND_TELLS   "Tell the bronze one: it|turns. Fifteen degrees an|hour, a bit less in Warsaw."
+PEND_NUT     "Is that a doughnut?"|< watch it while she eats|> no
+PEND_EATS    You watch. It turns by one|crumb. She gives you the lunch|money: two gold coins.
+PEND_AFTER   "It knocked a pin down while|you looked. So you were a|scientist for a minute."
+EDEK         "Magister Edek. My thesis is|this box. Is the cat in?|One cannot know. Year nine."
+EDEK_LEND    "It needs air. Walk it?"|< take the box|> no
+EDEK_WARN    "Shut, mind. The day it opens|I have a result, and then|they make me graduate."
+EDEK_BACK    "Back so soon? And shut?"|< give it back|> keep it a while
+EDEK_SHUT    "Back, and shut! You did not|look?" You did not. You|wonder more: Curiosity +1.
+EDEK_OPEN    "Opened? A cat? Asleep?" He|sits down. "Doctor Edek. I|shall need a bigger box."
+EDEK_TV      "My box is on television?|Shut?" He combs his hair.|"That is peer review."
+EDEK_NOTE    "Cite me. Anywhere. On a|wall." He writes you a|footnote. It says: ibid.
+EDEK_AFTER   "The new box is bigger. I|have not asked what is in|it. One learns."
+ASTRO        A woman at a telescope. "Five|stars over Warsaw tonight. I|counted twice."
+ASTRO_ASKS   "The sixth is behind that|street lamp. One cannot ask a|lamp to step aside."
+ASTRO_BIRDS  "And the pigeons sit on the|lens. I have discovered the|same pigeon five times."
+ASTRO_DARK   You kill the lamp's circuit.|"There! The sixth! I call it|Loti. Small, rather red."
+ASTRO_GIVES  "It sends you a spark. It set|out before you were born.|Stars plan ahead."
+ASTRO_AFTER  "Six. The catalogue has more,|but the catalogue was not|here."
+QUINT        "Docent Quint. I proved that|every number is five. The|others are five in a hurry."
+QUINT_ASKS   "Show me your pebbles?"|< show them|> no
+QUINT_ROUND  He counts them in fives. One|five is short. He looks at it|until it is not.
+QUINT_FIVES  "Fives already. You see? It|proves itself while I am at|lunch."
+QUINT_NONE   "No pebbles? Zero is a five|that has not begun."
+QUINT_QUIZ   "I was on the quiz. I said|five each time. All correct.|They asked me to leave."
+QUINT_AFTER  "Twenty-three? Two and three.|Must I say it?"
+WANDA        A television set. In it a|woman points at a map. "And|now the weather. Wanda."
+WANDA_ASKS   "The studio has no window.|Is there weather outside? A|lady in Wilcza would know."
+WANDA_S1     "For Chaos: some of|everything, at once. Take a|coat and leave it at home."
+WANDA_S2     "For Discord: wind from two|sides. They are not on|speaking terms."
+WANDA_S3     "For Confusion: sunny, or it|is the lamps. We shall know|tomorrow, or not."
+WANDA_S4     "For Bureaucracy: forms,|heavy in places. Rain only|on application."
+WANDA_S5     "For the Aftermath: calm. It|has all happened. Clearing|up towards evening."
+WANDA_TOLD   "Krysia looked out? Then it|is true. On the roofs: no|wind for a while. I say so."
+QUIZ         A set with a quiz in it. "One|of Twenty-Three! I am Lucjan.|You are the one."
+QUIZ_Q1      "Fingers on one hand?"|< five|> it depends
+QUIZ_Q2      "Seasons in a year?"|< five|> four
+QUIZ_Q3      "Days in a week?"|< five|> seven
+QUIZ_WRONG   "It is never that. This is a|quiz." The audience sighs. It|sighed in 1974, on tape.
+QUIZ_SOURCE  "Correct! And your source?|No source, no prize. We are a|serious programme."
+QUIZ_WIN     "A footnote! It says ibid.|That will do for television.|You win a ticket to Lodz!"
+QUIZ_COINS   "Three gold coins. The ticket|to Lodz has been won. We are|as surprised as you."
+RPT          A set shows a repeat of a|repeat. "First shown before|it was made."
+RPT_1        "You have seen this. So have|I. We both know how you walk|away."
+RPT_2        "As I said before: you have|seen this. So have I."
+RPT_BIRD     "The pigeon film? Four|seconds. I showed it two|million times. Ask Pawel."
+RPT_ASKS     "A box nobody opened. Mine?"|< give it, shut|> no
+RPT_GIVES    "I show it shut, for ever. My|first premiere. Take this:|how to do a thing twice."
+RPT_AFTER    On the screen: a shut box.|Nothing happens. The ratings|were never better.
+TEST         A set shows a circle, bars|and a grid. Nothing moves. It|is very well made.
+TEST_1       "I am on when nothing is on.|I am what nothing looks|like, tidied up."
+TEST_2       "The only programme without|a mistake. Nobody has|written in to say so."
+TEST_3       "The quiz shouts, the weather|guesses. I am right all|night."
+TEST_FIX     "Stand still. You are a|little blurred. There." Your|head is clear again.
+TEST_AFTER   "Sharp. Do not move, ever,|and it will last."
+VOICE        A set with an empty chair in|it. A calm man reads all the|parts in one voice.
+VOICE_1      "Good night, children, says|the bear. The bear is not|here. I read him."
+VOICE_2      "We apologise for the bear.|The film will follow. It has|been following since noon."
+VOICE_3      "I love you, says she. No,|says he. Rain, says Wanda. I|read them all alike."
+VOICE_SEEN   "You saw him? One ear down?|Tell him that his chair is|kept warm. Says the voice."
+VOICE_BACK   On the screen a bear with one|ear down says good night.|Nobody reads him.
+VOICE_PAYS   "For the bear: your licence|fee back, five gold coins.|Never paid? Then a prize."
+VOICE_AFTER  "Good night, he said. I did|not read it. I listened. It|was better."
+OLA          "Ola, @ola_opens. I open|boxes. I never keep what is|inside. Only the opening."
+OLA_1        "Twelve followers. I know|them all. One is my mother,|under two names."
+OLA_2        "Stas queues for my boxes. He|never asks what is in them.|Nor do I. We get on."
+OLA_ASKS     "A box never opened! May I?"|< let her open it|> no
+OLA_OPENS    She opens it, live. "A cat.|Asleep. It was fine before I|looked. I checked nothing."
+OLA_GIVES    The cat walks off. Twelve|likes and three gold coins.|You feel absurd.
+OLA_AFTER    "I told them: I do not know|what it means. They liked|that best."
+BORYS        "Borys, @sat_on_the_left. I|review benches. Only the left|end. I say so."
+BORYS_ASKS   "The right end. Would you?"|< sit down|> no
+BORYS_SAT    You sit. It is a bench. "A|full review at last: four|stars." All life is back.
+BORYS_1      "Minus one star: it plays|Chopin when pressed. I came|to sit, not to attend."
+BORYS_PRAGA  "In Praga a master sits on a|bench. They say it is empty|while he does. Is it?"
+BORYS_TOLD   "He says so himself? Empty|and taken: five stars. Your|fare: two gold coins."
+BORYS_AFTER  "I reviewed Stas's queue: no|seats, no stars. Nothing|personal. He agreed."
+STAS         "Stas, @fifth_in_line. I|stand in queues, live. This|one is for doughnuts."
+STAS_1       "I am fifth. I was fifth at|nine. The queue grows at the|front. I say so."
+STAS_ASKS    "Hold my place a moment?"|< stand in for him|> no
+STAS_STOOD   You stand. 23 steps go by|without you. You are fourth.|He is moved: a doughnut.
+STAS_LATER   "Not yet. A place held too|often is a place given|away."
+STAS_AFTER   "Nine followers. They wait|with me. One brought a|chair. Borys came at once."
+LENA         "Lena, @still_there_lamp. One|lamp, one photo, every day.|Day 2301: still there."
+LENA_1       "Seven followers. They ask:|and tomorrow? I say: I do|not know. It is true."
+LENA_2       "Pawel shot the pigeon film|under my lamp. He says so.|So do I."
+LENA_3       "In Praga a man lights them|by hand. He has no account.|That is the best account."
+LENA_DARK    "Day 2302: dark. Still|there." She posts it. "Ten|followers. It is the dark."
+LENA_AFTER   "The lady on the roof says|thank you. To the lamp, I|think."
+PAWEL        "Pawel, @it_was_the_pigeon.|Two million saw my film. It|was the pigeon. I say so."
+PAWEL_1      "Four seconds. She walks|left, then thinks better of|it. I only held the phone."
+PAWEL_ASKS   "Half of it is hers. I cannot|find her. From below all|roofs are one roof."
+PAWEL_GETS   "Her feather! She saw it? She|did not like the ending?|Fair. Nor did I."
+PAWEL_GIVES  "My followers will mind you."|For 23 steps no passer-by|comes near. They watch.
+PAWEL_AFTER  "I post nothing now. Two|million wait. I tell them:|ask the pigeon."
+KRYSIA       A window, a cushion, two|elbows. "Krysia. I do not go|down. I do not have to."
+KRYSIA_SKY   "Weather? I am looking at|it. Grey, with some pigeon.|Tell the television."
+KRYSIA_BEAR  "A bear, one ear down, in the|street of the other bear. He|wants a ticket, I say."
+KRYSIA_QUIZ  "The quiz gives a ticket to|Lodz. The answer is five.|Take something written."
+KRYSIA_BOX   "I know it all. Not what is|in that student's box. It|keeps me at this window."
+KRYSIA_CAT   "A cat, asleep? I knew it. I|did not. But from now on I|always did."
+KRYSIA_BIKE  "The one on the bike went|left. He will be back. It is|a dead end. I told him."
+HENIEK       A roof, a loft, a man among|pigeons. "Heniek. They fly to|Lodz and back."
+HENIEK_1     "They say Lodz is still|there. They would. They like|the trip."
+HENIEK_LENS  "The star lady says they sit|on her lens. They like to be|discovered."
+HENIEK_STAR  "The one in the film? She|eats like the rest. Half of|what? She cannot spend it."
+HENIEK_GIVES "Take a feather. Tell him she|saw the film. She did not|like the ending."
+HENIEK_HOME  "You sent a bear home? They|told me. So you know why.|Here is how THEY do it."
+HENIEK_AFTER "Home is where you come down|without thinking. So do not|think. Come down."
+BEAR         A teddy bear with one ear|down reads a street sign.|Then he reads it again.
+BEAR_1       "What am I doing here?" He|looks at his paws. "WHAT am|I doing here?"
+BEAR_2       "I should be somewhere else.|Best of all in Lodz. They|made me there, by hand."
+BEAR_EAR     "The ear? It is down from|listening. Children say the|most just before sleep."
+BEAR_EVE     "It is nearly evening. In|Lodz somebody is waiting to|be told good night."
+BEAR_SIGN    "This street is named after|a bear. Another bear. I|asked. He is not in."
+BEAR_TICKET  "Lodz Fabryczna. One bear,|one way." He reads it twice.|"Somebody expected me."
+BEAR_NIGHT   "You overslept? Then nobody|said it properly. Good|night, Loti." You sleep.
+BEAR_GONE    You wake 23 steps later, all|mended. He went as he was|taught: frame by frame.
+BEAR_ASKS    "A tram? Does it go there?"|< it broke down for good|> no
+BEAR_TRAM    "It stands? In the films I|stand too. They move the|street. I can wait."
+BEAR_WAITS   He sits in the broken tram,|paws on knees, and waits for|the street to be moved.
+BEAR_NUT     He holds the doughnut in two|paws. "In the films food is|painted on. This is heavy."
+BEAR_KEEPS   "I shall keep it for Lodz."|The driver kicks a wheel.|"Any minute now."
+BEAR_RADIO   ...a bear, one ear down,|passed Skierniewice. He|waved. Over.
+BOX_HOLD     Property of the Faculty. May|contain cat. It purrs, or|else the tram does.
+NOTE_HOLD    A footnote. It says: ibid.|It does not say what came|before. Nobody asks.
+LODZ_HOLD    Warsaw to Lodz Fabryczna, one|way. For one who should be|somewhere else.
+FEATHER_HOLD Grey, off a pigeon that two|million have seen. She is|not proud. Nor is it.
+RERUN_HOLD   In a fight: your last throw|of the die once more, as it|fell. For 2 magic.
+HOMING_HOLD  On a roof, for 3 magic, you|are at home by the Vistula.|Do not think. Come down.
+NUT_ASKS     A doughnut with rose jam.|< eat it: five life|> keep it
+NUT_EATS     Somebody stood for it, and|somebody else ate it. Five|points of life.
+STAS_PALE    "You are pale. Who kissed|you? See a doctor first.|This queue is a long one."
+RERUN_NONE   Nothing was thrown in this|fight. One cannot repeat a|first performance.
+HOMING_ASKS  Home, by the Vistula?|< do not think, come down|> no

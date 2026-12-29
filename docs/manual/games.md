@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.16.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.17.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -642,6 +642,29 @@ Four kitchens cook without meat:
 | Five Leaves, Leaf Kuba | `Poznanska` | dandelions, a lettuce or three pebbles | venom off, five points of life |
 | The Low Window, Aunt Bronka | `Zabkowska` | two pebbles, or nothing when Loti has none | five points of life, once in 115 steps |
 | The Oat Bar, Mr Tadek | `Krucza` | a gold coin | all magic back |
+
+
+### Small certainties, television, the Honest Five and a bear
+
+Eighteen people who are each sure of something small. Most of them have something to do with somebody else.
+
+**One box a game.** Magister Edek in Noakowskiego lends Loti a shut box, and only one of three can have it: Ola Opens in
+Zgoda opens it (gold and Absurd), The Repeat, a television set in Emilii Plater, shows it for ever (the skill **Rerun**),
+or Edek takes it back shut (Curiosity). Whoever gets it, the other two never do in this game. After that Edek writes
+a footnote, and the ways meet again: Quizmaster Lucjan on Rondo Czterdziestolatka wants an answer with a source.
+
+**The bear.** Mis Uszaczek stands in the street of another bear and should be in Lodz. A ticket takes him there. What
+follows is a good night, a reward from the set with the empty armchair, and the skill **Homing** from Heniek on the roof.
+
+| | |
+|---|---|
+| **Rerun** | in a fight, for 2 magic: the last throw of the die counts once more, for the same choice |
+| **Homing** | on a roof, for 3 magic: press OK on it among Loti's things while it is on, and he is at home by the Vistula |
+
+Also about: the Pendulum Keeper at Centrum Nauki Kopernik, whose news a bronze Copernicus waits for; the Night
+Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands in a queue for doughnuts (OK in the
+things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
+what the weather woman on television cannot see.
 
 ### The Palace of Culture
 

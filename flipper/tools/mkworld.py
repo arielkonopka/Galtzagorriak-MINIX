@@ -593,7 +593,17 @@ def praga(data, elements, south, xy):
                                # who signs its acts, who asks, and the kitchens
                                (784, 121, STREET, "Wronia"), (285, 122, PARK, "Plac Sokratesa Starynkiewicza"),
                                (543, 123, STREET, "Hoza"), (172, 124, STREET, "Poznanska"),
-                               (2489, 125, STREET, "Zabkowska"), (453, 126, STREET, "Krucza")):
+                               (2489, 125, STREET, "Zabkowska"), (453, 126, STREET, "Krucza"),
+                               # small certainties, television, the Honest Five, a courtyard, a bear
+                               (1540, 127, STREET, "Krakowskie Przedmiescie"), (1589, 128, STATION, "Centrum Nauki Kopernik"),
+                               (83, 129, STREET, "Stanislawa Noakowskiego"), (425, 130, ROOF, "Roofs"),
+                               (609, 131, STREET, "Hoza"), (158, 132, STREET, "Rondo Czterdziestolatka"),
+                               (116, 133, STREET, "Rondo Czterdziestolatka"), (280, 134, STREET, "Emilii Plater"),
+                               (651, 135, STREET, "Emilii Plater"), (589, 136, STREET, "Emilii Plater"),
+                               (851, 137, STREET, "Zgoda"), (1895, 138, PARK, "Skwer Herberta Clarka Hoovera"),
+                               (1027, 139, STREET, "Szpitalna"), (547, 140, STREET, "Aleje Ujazdowskie"),
+                               (1509, 141, STREET, "Plac Stanislawa Malachowskiego"), (180, 142, STREET, "Wilcza"),
+                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

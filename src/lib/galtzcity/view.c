@@ -127,7 +127,7 @@ lives:	/* who or what stands at 5, 0 */
 	else return;
 	v[0][5] = (uint8_t) x;
 	if (x == V_ANATOL) v[0][6] = V_HORSE;
-	if (x == V_TRAM) v[0][6] = V_TRAM2;
+	if (x == V_TRAM || x == V_SITS) v[0][6] = V_TRAM2;
 	if (x == V_SAUCER) v[0][6] = V_SAUCER2;
 	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
