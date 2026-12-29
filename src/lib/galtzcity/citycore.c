@@ -710,7 +710,9 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 
 	if (marks & CCG_CLEAR || p->poi == CC_HOLE) return -1;	/* nobody likes the drill */
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
-	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
+	/* in a street more of those who come only pass by */
+	n = p->kind == CC_STREET ? 6 : 0;
+	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 + n / 3 : 25 + n)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
 		if (b.where & where) all += b.weight;
 	if (all == 0) return -1;
