@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-29) **Galtzagorriak 1.21: Cyclists, and between two sequels.** Nine more characters, among them a plumber with a way under the river and a woodchuck with a talk of five floors, and four kinds of cyclists with a skill to learn. The game draws the goat or the agent, and the famous feather decides whether Gerald or Pawel stays. Saved games go on. Not yet tried on a Flipper.
 - (the user's wish 2026-12-29) **Galtzagorriak 1.20: Mr. Angel waits in the city.** The opening does not ask his question any
   more: Loti finds him in Marszalkowska, and he asks it there, once a game. A game that has its answer keeps it.
 - (the first phone build of 1.19, 2026-12-29) **The game says its right number again.** Its number for the title, the phone app and the

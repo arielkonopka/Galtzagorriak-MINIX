@@ -619,7 +619,15 @@ def praga(data, elements, south, xy):
                                (1264, 166, STREET, "Chlodna"), (2129, 167, STREET, "Bulwary Wislane"),
                                (610, 168, STREET, "Wilcza"), (675, 169, STREET, "Wilcza"),
                                (267, 170, STREET, "Hoza"), (197, 171, STREET, "Poznanska"),
-                               (1356, 172, STREET, "Swietokrzyska"), (195, 173, STREET, "Nowogrodzka")):
+                               (1356, 172, STREET, "Swietokrzyska"), (195, 173, STREET, "Nowogrodzka"),
+                               # between two sequels: a plumber on both banks, dots, a goat, an agent, a hunter
+                               (390, 174, SEWER, "Sewer"), (2795, 174, SEWER, "Sewer"), (597, 175, TUNNEL, "Metro tunnel"),
+                               (1939, 176, STREET, "Kozia"), (2259, 177, STREET, "Rondo Mariana Kociniaka"),
+                               (2150, 178, STREET, "Wybrzeze Gdanskie"),
+                               # and the neighbours: a carpet, a drill, a Fiat
+                               (674, 179, STREET, "Wilcza"), (181, 180, STREET, "Wilcza"), (823, 181, STREET, "Wilcza"),
+                               # and who is asked about wood
+                               (1215, 182, PARK, "Aleja Slawomira Mrozka")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

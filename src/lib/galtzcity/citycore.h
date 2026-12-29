@@ -156,17 +156,26 @@
 #define CC_MAR		171		/* a bottle, */
 #define CC_BOZ		172		/* a letter, */
 #define CC_IGN		173		/* or a drawer */
-#define CC_UNIQUE	173		/* the last of them */
-#define CC_REMOTE	174		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	175		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	176		/* nor this: George's door without him */
-#define CC_PREMIERE	177		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	178		/* the bear on another, */
-#define CC_LAMPOUT	179		/* Lena's lamp without light, */
-#define CC_SITS		180		/* and the bear in the broken tram */
-#define CC_BISON_OUT	181		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	182		/* nor this: Zbyszek with the comb */
-#define CC_MELT		183		/* nor these: the snowman, less of him each time */
+#define CC_PLUMB	174		/* between two sequels: a plumber, on both banks, */
+#define CC_CHOMP	175		/* an eater of dots, */
+#define CC_GOAT		176		/* a goat, or in other games */
+#define CC_AGENT	177		/* an agent, */
+#define CC_GERALD	178		/* and a hunter of monsters; */
+#define CC_ZENON	179		/* neighbours: a carpet, */
+#define CC_HOLE		180		/* a drill, */
+#define CC_MIETEK	181		/* and a small Fiat */
+#define CC_WOOD		182		/* in the Mrozek alley: a woodchuck */
+#define CC_UNIQUE	182		/* the last of them */
+#define CC_REMOTE	183		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	184		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	185		/* nor this: George's door without him */
+#define CC_PREMIERE	186		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	187		/* the bear on another, */
+#define CC_LAMPOUT	188		/* Lena's lamp without light, */
+#define CC_SITS		189		/* and the bear in the broken tram */
+#define CC_BISON_OUT	190		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	191		/* nor this: Zbyszek with the comb */
+#define CC_MELT		192		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -232,6 +241,9 @@ enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 #define CC_WAGON	14
 #define CC_UTOPIEC	15		/* out of the Vistula */
 #define CC_LOST		16		/* and one who does not find it again */
+/* Traffic with a word to say (lotitalk.c). */
+enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
+#define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
 	char name[14];
@@ -254,6 +266,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_HIDES	22		/* Unseen I, and II and III */
 #define CC_RERUN	29		/* the scenes help these two */
 #define CC_HOMING	30
+#define CC_BELL		31
 #define CC_BAG		64
 #define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
 #define CC_SILENCE	25		/* Kory's: PE_FLY */
@@ -395,6 +408,22 @@ enum { CCO_NOT, CCO_CASE, CCO_PRESSED, CCO_OPEN, CCO_BARREL, CCO_BOTTLE, CCO_STI
 #define CC_POST(s)	((s)->cast >> 6 & 1)	/* Olentzero or the lamia */
 #define CC_HOMED(s)	((s)->home & 15)
 #define CC_CIDERS	5
+#define CCJ_PASS	0x01		/* in yard: Loti has heard the agent's password, */
+#define CCJ_SIGN	0x02		/* and Krysia has told him the rest; */
+#define CCJ_FUNDS	0x04		/* the agent has paid; */
+#define CCJ_TROPHY	0x08		/* the famous feather went to Gerald: no Pawel now */
+#define CCJ_MET1	0x01		/* in bikes: Loti has met the courier; */
+#define CCJ_MET2	0x02		/* << 1: the family, << 2: the seeker, << 3: the walker */
+#define CCJ_BACK	0x10		/* the next cyclist is the seeker again */
+#define CCJ_BELL	0x20		/* the walker has given his bell, */
+#define CCJ_RUNG	0x40		/* and said what it does */
+#define CC_TWOWAY(s)	((s)->cast >> 7 & 1)	/* the goat or the agent */
+#define CC_STRETCH(s)	((uint8_t) ((s)->steps / 23 | 0x80))	/* never 0 */
+/* The bulb of the bicycle by the river: he has it, or the hipster has. */
+#define CC_LAMPLESS(s)	((s)->pack[CCI_BULB] || (s)->hipster & 8)
+#define CC_PLUMB_IN	390		/* the places of CC_PLUMB, on this bank */
+#define CC_PLUMB_OUT	2795		/* and in Praga */
+#define CC_DOWNHILL	1770		/* in Solec: there the Fiat stops */
 #define CC_TAILOR	195		/* the place of CC_IGN: there the rat takes him */
 #define CC_SLAB_AT(k)	((k) == 0 ? 1388 : (k) == 1 ? 1947 : 272)	/* the places of CC_SLAB, */
 #define CC_PAF_AT(k)	((k) ? 863 : 347)	/* and of CC_PAF */
@@ -541,7 +570,10 @@ typedef struct {
 	uint8_t home;			/* CCH_: the needle case from Lerga */
 	uint8_t home_at;		/* when home gave last: steps / 115 or / 23 */
 	uint8_t cider;			/* bottles of it, at most CC_CIDERS; they take no room */
-	uint8_t later[19];		/* 0, as more */
+	uint8_t yard;			/* CCJ_ */
+	uint8_t bikes;			/* CCJ_MET1 and so on */
+	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
+	uint8_t later[16];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

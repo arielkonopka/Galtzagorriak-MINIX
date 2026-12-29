@@ -32,6 +32,7 @@ static int under;			/* the tile where a being waits (L.s.stands) */
 #define DRIVE_MS	100
 #define TRAINS		3		/* while nobody touches a key */
 static int drives, drive_x, drive_y, drive_dir;
+static int turned;			/* the path seeker has: no path there */
 static long drive_due;
 static int trains, lights;		/* of the metro: still to come, and in sight */
 static long train_due;
@@ -276,6 +277,7 @@ static int drive(int being)
 		drive_dir = (d + i) % 4;
 		if (!road(drive_dir)) continue;
 		drives = being;
+		turned = 0;
 		drive_due = 0;
 		return 1;
 	}
@@ -369,13 +371,13 @@ static void more(PieceEnv *e)
 {
 	int n;
 
-	/* five verses: on a card that forgets he would begin for ever */
-	for (n = 0; e->what & PW_MORE && n < 4; n++) {
+	/* five verses, or five floors and the end: on a card that forgets he would
+	 * begin for ever */
+	for (n = 0; e->what & PW_MORE && n < 5; n++) {
 		e->event = PE_THING;
 		e->what = e->arg = 0;
 		e->say = 0;
-		piece_place(&L.f, &piece, e, L.s.place);
-		take(e);
+		happen(e);			/* he may ask again */
 		if (e->say) say(e->say, -1);
 	}
 }
@@ -649,7 +651,7 @@ static int crash(int dir)
 	if (n == CC_WAGON) { hit(); return 1; }
 	drives = 0;
 	L.s.being = (uint8_t) n;
-	L.s.foe_hp = b.hp;
+	L.s.foe_hp = (uint8_t) (CC_CYCLES(n) ? drive_dir + 1 : b.hp);	/* which way they ride */
 	meet(n | cc_pass(&L.s, &b));
 	return 1;
 }
@@ -724,7 +726,7 @@ static void leave(int dir)
 	/* not down a ladder, not to where it never is, not home */
 	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
-	    b.where >> q.kind & 1) {
+	    b.where >> q.kind & 1 && q.poi != CC_HOLE) {
 		L.s.hunt = (uint8_t) (left_on - 1);
 		L.s.being = (uint8_t) who;
 		L.s.hunt_at = CC_BEHIND;
@@ -753,7 +755,7 @@ static int guard(int dir)
 static int key(void)
 {
 	struct tms t;
-	long now;
+	long now, pace;
 	int k, x, y;
 
 again:
@@ -794,21 +796,29 @@ again:
 			k = run_over(x, y, hx, hy) || run_over(drive_x, drive_y, hx, hy);
 		} else if (run_over(x, y, hx, hy)) break;
 		else k = 0;
+		if (drives == CC_COURIER) {	/* twice as fast, and brakes as well */
+			roll_on(drive_dir, 4, &x, &y);
+			if (run_over(x, y, hx, hy)) roll_on(drive_dir, -4, &x, &y);
+		}
+		pace = drives == CC_CARGO || drives == CC_WALKER ? 2 * DRIVE_MS : DRIVE_MS;
 		now = (long) times(&t);
-		if (drive_due == 0) drive_due = now + DRIVE_MS * CLK_TCK / 1000;
+		if (drive_due == 0) drive_due = now + pace * CLK_TCK / 1000;
 		if (now < drive_due) {
 			k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT,
 				      (int) ((drive_due - now) * 1000 / CLK_TCK) + 1);
 			if (k) return k;
 			continue;
 		}
-		drive_due = now + DRIVE_MS * CLK_TCK / 1000;
+		drive_due = now + pace * CLK_TCK / 1000;
 		drive_x = x; drive_y = y;
 		if (drives == CC_WAGON) {
 			if (k) { hit(); continue; }
 			tail(&x, &y);
 		}
-		if (!in_view(x, y) && !in_view(drive_x, drive_y)) drives = 0;
+		if (!in_view(x, y) && !in_view(drive_x, drive_y)) {
+			if (drives == CC_SEEKER && !turned && L.p.out[drive_dir ^ 2] != CC_NONE) { turned = 1; drive_dir ^= 2; }
+			else drives = 0;
+		}
 		draw(-1);
 	}
 	while (blinks) {

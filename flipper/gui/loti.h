@@ -79,13 +79,13 @@ void loti_figure(const unsigned char *b, int x, int y);	/* one of those */
 void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
-#define SPRITE_FRONT	19		/* the train, from before */
-#define SPRITE_WAMPIUR	20		/* and one in a space suit after it */
-#define SPRITE_KNIGHT	22		/* and a mannequin after him */
-#define SPRITE_MIREK	24
-#define SPRITE_VALUTOR	25
-#define SPRITE_LOCAL	26
-#define SPRITE_GONG	27
-#define SPRITE_JAGNA	28
-#define SPRITE_DEVIL	29
+#define SPRITE_FRONT	23		/* the train, from before */
+#define SPRITE_WAMPIUR	24		/* and one in a space suit after it */
+#define SPRITE_KNIGHT	26		/* and a mannequin after him */
+#define SPRITE_MIREK	28
+#define SPRITE_VALUTOR	29
+#define SPRITE_LOCAL	30
+#define SPRITE_GONG	31
+#define SPRITE_JAGNA	32
+#define SPRITE_DEVIL	33
 #endif

@@ -36,6 +36,7 @@ Long break             BREAK      1     u      3
 Second throw           THROW      1     t      0
 Rerun                  RERUN      1     u      2
 Homing                 HOMING     1     f      3
+Bike bell              BELL       1     u      1
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -205,3 +206,12 @@ Plank Zenek            ZENEK      1     ex     0
 Marian, Returns        MARIAN     1     ex     0
 Bozena, window 5       BOZENA     1     ex     0
 Tailor Ignacy          IGNACY     1     ex     0
+Mariusz, plumber       PLUMB      1     ex     0
+Yellow Chomp           CHOMP      1     ex     0
+Goat Matolko           GOAT       1     ex     0
+Agent J-24             AGENT      1     ex     0
+Gerald of Zoliborz     GERALD     1     ex     0
+Mr Zenon               ZENON      1     ex     0
+Mr One More Hole       HOLE       1     ex     0
+Mietek and Fiat        MIETEK     1     ex     0
+Woodchuck              WOODCHUCK  1     ex     0

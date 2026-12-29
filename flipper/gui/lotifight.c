@@ -118,8 +118,8 @@ static void skill(void)
 
 		L.s.stands = 0;
 		L.s.foe_hp = 0;
-		loti_say(SAY_BREAK_USE, text);
-		loti_popup("Long break", text);
+		loti_say(list[at] == CC_BELL ? SAY_BELL_USE : SAY_BREAK_USE, text);
+		loti_popup(list[at] == CC_BELL ? "Bike bell" : "Long break", text);
 		loti_scene(CCS_WALK);
 	}
 	if (t.hidden) hidden = t.hidden - 1;
