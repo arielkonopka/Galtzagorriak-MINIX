@@ -629,7 +629,17 @@ def praga(data, elements, south, xy):
                                # and who is asked about wood
                                (1215, 182, PARK, "Aleja Slawomira Mrozka"),
                                # a restaurant with a riddle in it
-                               (862, 183, STREET, "Krucza")):
+                               (862, 183, STREET, "Krucza"),
+                               # a court, an hour, a prescription, and seven alone
+                               (1923, 184, STREET, "Kapitulna"), (1873, 185, STREET, "Kapitulna"), (1872, 186, STREET, "Podwale"),
+                               (2007, 187, PARK, "Dobra"), (1606, 188, STREET, "Plac marszalka Jozefa Pilsudskiego"), (1921, 189, STREET, "Podwale"),
+                               (820, 190, STREET, "Plac Trzech Krzyzy"), (749, 191, ROOF, "Roofs"), (839, 192, PARK, "Jazdow"),
+                               (682, 193, PARK, "Agrykola"), (759, 194, PARK, "Aleja Szpitala Ujazdowskiego"), (914, 195, ROOF, "Roofs"),
+                               (288, 196, STREET, "Swietej Barbary"), (488, 197, STREET, "Swietej Teresy"), (2471, 198, STREET, "Zabkowska"),
+                               (2123, 199, STREET, "Nowomiejska"), (290, 200, STREET, "Swietej Barbary"), (2583, 201, STREET, "Inzynierska"),
+                               (2136, 202, STREET, "Bulwary Wislane"), (2314, 202, STREET, "Wybrzeze Szczecinskie"), (1876, 203, STREET, "Plac Krasinskich"),
+                               (1303, 204, PARK, "Krolewska"), (2492, 205, STREET, "Brzeska"), (2663, 206, STREET, "Stalowa"),
+                               (2581, 207, STREET, "Stalowa"), (1344, 208, STREET, "Jaktorowska")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k
