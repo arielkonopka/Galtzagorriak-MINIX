@@ -35,3 +35,11 @@ test $b = yes || {
 	echo 'Tools/Slides:usbremote:@usb:=/usr/bin/usbremote slides' >> /etc/apps
 	echo "usbremote: the launcher now has Slides (presentation remote)"
 }
+# The layout and default delay (K.7): written by the app only when the
+# user changes one; an empty file is the defaults (en-US, no delay).  It
+# belongs to usbremote, which may not make files in /etc/flipper.  A file
+# of the Bad USB app of before keeps its values.
+test -d /etc/flipper || mkdir /etc/flipper
+test -f /etc/flipper/badusb.conf || >/etc/flipper/badusb.conf
+chown usbremote /etc/flipper/badusb.conf
+chmod 644 /etc/flipper/badusb.conf

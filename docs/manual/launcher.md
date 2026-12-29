@@ -126,7 +126,7 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Kernel | the region the kernel applies now |
 | | Transmit | `region rules`, or `off (rx only)` when no region is set |
 | | Country | OK opens the list of the countries that have a table on the card; choosing one sets the region (as `region set -y CC`, no console needed). **Kernel** and **Transmit** follow at once (if a frame is on the air at that moment, at the next start). |
-| Bluetooth | Bluetooth | `off` (default) or `on`: whether Bluetooth LE runs. `on` starts the stack at once and at every boot (`/etc/rc` runs `ble boot`) without advertising; an app that types (Teklatua, Slides, Bad USB) makes the Flipper a Bluetooth keyboard while it is open, and other apps (the S&B remote) can scan and connect ([Radio](radio.md)). `off` stops it all. **Advertising uses the battery** (about 4.6 mA on battery at the default 1 s interval; measured 2026-11-30). Needs a BLE stack on CPU2 (see [Radio stacks](radio.md)); without one nothing happens. |
+| Bluetooth | Bluetooth | `off` (default) or `on`: whether Bluetooth LE runs. `on` starts the stack at once and at every boot (`/etc/rc` runs `ble boot`) without advertising; an app that types (Teklatua, Slides) makes the Flipper a Bluetooth keyboard while it is open, and other apps (the S&B remote) can scan and connect ([Radio](radio.md)). `off` stops it all. **Advertising uses the battery** (about 4.6 mA on battery at the default 1 s interval; measured 2026-11-30). Needs a BLE stack on CPU2 (see [Radio stacks](radio.md)); without one nothing happens. |
 | | Bluetooth: leash | the choice `leash` advertises all the time and watches the paired phone: an alarm rings when it goes out of reach ([Phone leash](radio.md)). Written as `leash=yes` in `/etc/ble.conf` |
 | | Name | the name phones see, 1 to 26 characters (OK opens the keyboard), default `Galtzagorriak MINIX`. Both lines are kept in `/etc/ble.conf` (`name=`, `start=yes`), written when you leave the screen and only if something changed. |
 | About | Base | the version of the base package |
@@ -390,7 +390,7 @@ A line `[Label:icon]` starts a **folder** and the app lines after it are inside 
 End the last folder with `[]`: an app that a package adds later is put at the end of the file, and
 lands on the top level then. A package can name the folder its app belongs to: a label written
 `Tools/Teklatua` puts the app into the folder `Tools` wherever the line stands (the packages
-Teklatua, Slides, Bad USB, U2F, Passport, Self test, Tag canary and S&B remote use `Tools/`, Dice uses `Games/`).
+Teklatua, Slides, U2F, Passport, Self test, Tag canary and S&B remote use `Tools/`, Dice uses `Games/`).
 The folder may be defined anywhere in the file; if the file has no such folder, the app shows on the
 top level under the name after the slash. A folder is known by the first 15 characters of its name. A `[]` before the next `[Folder]` is not needed: the
 next folder line ends the one before.

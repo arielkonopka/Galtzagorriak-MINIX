@@ -8,8 +8,8 @@ grows with each part:
 | Part | What | State |
 |---|---|---|
 | The device files | `/dev/hidkbd`, `/dev/hidmouse`, `/dev/hidcons`, `libhid` | **in QEMU** (T28a) and **on the Flipper** (T28b): a HID interface next to the console on the same cable |
-| `badusb` and the **Bad USB** app | run DuckyScript files from `/ext/badusb/` | **in QEMU** (T28c) and on the Flipper |
-| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides, password pages | **in QEMU** (T28d) and on the Flipper, package `usbrem` |
+| `badusb` | run DuckyScript files from `/ext/badusb/`, also from Teklatua's **Scripts** page | **in QEMU** (T28c) and on the Flipper |
+| **Teklatua** | keyboard, numpad, media keys, mouse, clicker, jiggler, slides, password, scripts pages | **in QEMU** (T28d) and on the Flipper, package `usbrem` |
 | `jiggle` | keeps a computer awake, runs without a window | **in QEMU** (T28e) and on the Flipper |
 
 The apps never touch the USB hardware; they write reports to the device files below. That also
@@ -57,8 +57,8 @@ The tests (`M2`, and `nattest` for the apps to come) check these lines.
 ## Teklatua: the Flipper as keyboard and mouse
 
 **Teklatua** (Basque for keyboard) is on the launcher once the `usbrem` package is installed
-(`pkg install /lib/pkg/usbrem_1.2.tar`). It is a window app, so the desktop draws it and it
-takes about 3 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
+(`pkg install /lib/pkg/usbrem_1.3.tar`). It is a window app, so the desktop draws it and it
+takes about 4.5 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
 one user in group `usb` that may write the HID files.
 
 The first row of every page is **Page**: Left/Right turn the pages. The second is **Via**: `USB`
@@ -69,7 +69,7 @@ is in; else on `USB`. With Bluetooth on, opening Teklatua starts the Bluetooth k
 
 | Page | What it does |
 |---|---|
-| **Keyboard** | **Type** opens the keyboard. Each key you press goes to the computer at once; **Del** sends Backspace. After 48 characters the row starts empty again (the keyboard closes; OK opens it). The rows below send **Enter**, **Backspace**, **Tab** and **Esc**. **Layout** is the computer's layout: `en-US` (built in) or `de-DE` (needs `de-DE.kl` in `/usr/share/hid/layouts/` or `/ext/badusb/assets/layouts/`) |
+| **Keyboard** | **Type** opens the keyboard. Each key you press goes to the computer at once; **Del** sends Backspace. After 48 characters the row starts empty again (the keyboard closes; OK opens it). The rows below send **Enter**, **Backspace**, **Tab** and **Esc**. **Layout** is the computer's layout: OK picks a `.kl` file ([Keyboard layouts](#keyboard-layouts)), **Layout en-US** goes back to the built-in one |
 | **Numpad** | the same keyboard, but digits, `+ - * / .` and Enter are the number-pad keys |
 | **Media** | Volume +, Volume −, Mute, Play/Pause, Next track, Previous track |
 | **Mouse** | **Mouse pad** opens the pad: the arrows move the pointer (faster the longer you hold them: 1, 2, 4, then 8 pixels a step), **OK** clicks, **OK held** half a second clicks the right button, **Back held with Up/Down** turns the wheel. **Back alone** leaves the pad |
@@ -77,12 +77,14 @@ is in; else on `USB`. With Bluetooth on, opening Teklatua starts the Bluetooth k
 | **Jiggler** | **Start jiggle** runs the `jiggle` command in the background with the **Interval** and **Pattern** set here; it goes on after you close Teklatua and shows `J` on the desktop. **Start jiggle** again while one runs restarts it with the new settings (it takes a second or two). **Stop jiggle** ends it. Pattern **numlock** presses Num Lock twice instead of moving the mouse; a phone takes that as activity, while **zero** keeps few hosts awake. Started with Via `Bluetooth`, the jiggler keeps the Bluetooth keyboard and that way after Teklatua is closed, until it stops. |
 | **Slides** | **Presenter pad** turns the Flipper into a presentation remote: **Up** the next slide, **Down** the previous one, **Left**/**Right** volume down/up, **OK** starts the show (F5) and then pauses and resumes it (B, black screen), **OK twice** stops it (Esc). Back leaves the pad. The launcher's own **Slides** entry opens the pad at once. |
 | **Password** | a password generator (#587): **Length** `Fixed` or `Random` (4-24 characters, default random 12-24), the character classes **Uppercase**, **Lowercase**, **Digits**, **Specials** (88 characters in total; the specials are `!@#$%^&*()_+-=[]{}|;:,.<>?`, without `'` and `"`), and **No look-alikes** to leave out `0 O o 1 l I |`. **Generate** makes a password with the hardware random generator and shows it in groups of 4 with its entropy estimate, above the **Generate** row so it stays visible; **Type it** types it on the computer through the same way as the other pages (if a character has no key in the layout, nothing is typed). The password stays on the screen until the next **Generate**, a settings change or leaving the page, and is never saved. |
+| **Scripts** | run DuckyScript files, what the stock firmware calls Bad USB ([Scripts](#scripts-bad-usb)) |
 
 The last line of each page tells what the chosen way is doing: `USB: ready`, `USB: no cable`,
 `USB: waiting for the host`, `USB: host asleep`, `USB busy: another persona` (the canary or a
 reader mode holds the port) or `No access (group usb)`; for Bluetooth `Bluetooth: ready` (a
-host is connected and listens), `Bluetooth: waiting for the host` or `Bluetooth: off (Settings)`. Settings are not saved: Teklatua starts
-with the defaults (en-US, 10 clicks/s, 30 s, password random 12-24 with all classes) every time, and writes nothing to the card or flash.
+host is connected and listens), `Bluetooth: waiting for the host` or `Bluetooth: off (Settings)`. Only the layout and the default delay of
+scripts are saved, when you change one. Everything else starts with the defaults (10 clicks/s,
+30 s, password random 12-24 with all classes) every time.
 
 ## `jiggle`: keep the computer awake
 
@@ -116,41 +118,45 @@ files from the stock SD card work unchanged). US is built in; the others are loo
 `/usr/share/hid/layouts/NAME.kl`, then `/ext/badusb/assets/layouts/NAME.kl` (the stock card's
 place; on MINIX `/ext` is `/home/flipper`, so that is `/home/flipper/badusb/assets/layouts/`).
 The `badusb` package brings `de-DE`. A file that is not exactly 256 bytes is refused. Only ASCII characters have keys in a
-`.kl` file; other characters (`ñ`, `€`) are left out (Bad USB's `ALTSTRING` types them as Alt
+`.kl` file; other characters (`ñ`, `€`) are left out (a script's `ALTSTRING` types them as Alt
 codes, below). On a German layout `^` and `` ` `` are dead keys: the computer waits for
 the next key before it shows them.
 
-## Bad USB
+## Scripts (Bad USB)
 
-Bad USB types a prepared script into the computer the Flipper is plugged into, as if someone typed
-it on a keyboard. **Run scripts only on computers you own or may use.** Install it with
+Teklatua's **Scripts** page types a prepared script into the computer, as if someone typed it on
+a keyboard. The stock firmware calls this Bad USB, and until base 9.1 it was an app of its own
+here too. **Run scripts only on computers you own or may use.** Install both packages:
 
-    pkg install /lib/pkg/badusb_1.1.tar
+    pkg install /lib/pkg/usbrem_1.3.tar
+    pkg install /lib/pkg/badusb_1.2.tar
 
-It adds the **Bad USB** app to the launcher, the `badusb` command, the German layout and four
-example scripts in `/ext/badusb` (`/home/flipper/badusb`): `windows`, `macos` and `linux` open an
-editor or a terminal and type a greeting; `keys` waits for OK, then types every letter, digit and
-sign, to check that the layout matches the computer's. The examples belong to the package (an
-upgrade puts them back): change a copy. Put your own scripts there as `.txt` files (names of at
-most 14 characters with the `.txt`, as for every file on the card).
+`badusb` brings the `badusb` command (which runs the scripts), the German layout and four example
+scripts in `/ext/badusb` (`/home/flipper/badusb`): `windows`, `macos` and `linux` open an editor or
+a terminal and type a greeting; `keys` waits for OK, then types every letter, digit and sign, to
+check that the layout matches the computer's. The examples belong to the package (an upgrade puts
+them back): change a copy. Put your own scripts there as `.txt` files (names of at most 14
+characters with the `.txt`, as for every file on the card). Installing `badusb` 1.2 over an older
+one removes the old **Bad USB** app and its launcher line; your scripts and settings stay.
 
-### The app
-
-- **The list**: *Scripts* and *Settings*. *Scripts* is the [folder picker](apps.md#the-folder-picker): it starts in `/ext/badusb` (`/home/flipper/badusb`) or the folder of the last script, and goes into any folder the app may read, so scripts copied over USB to another folder run too. Back from the question returns to the picker.
+- **Run a script** opens the [folder picker](apps.md#the-folder-picker): it starts in
+  `/ext/badusb` or the folder of the last script, and goes into any folder the app may read, so
+  scripts copied over USB to another folder run too.
 - **OK on a script** asks first: the script, the layout, "Connect the USB cable to the target.
-  Run?". OK runs it, Back does not. Nothing ever runs without this question.
+  Run?" (with Via `Bluetooth`: "Over Bluetooth. Run?"). OK runs it, Back does not. Nothing ever
+  runs without this question.
 - **While it runs** the window shows the state (*Waiting for the host* until the computer has set
   the Flipper up, *Running*, *Press OK to go on* at a `WAIT_FOR_BUTTON_PRESS`: OK on *Continue*),
   and `Line n / total`. At the end: *Done* (with the number of characters the layout had no key
   for, if any), *Error at line N* with the reason, or *Stopped*.
 - **Back stops the script** at once (within 100 ms): every key and mouse button is let go, so no
-  key stays pressed on the computer, and the list comes back.
-- **Settings**: *Layout* (the picker over the `.kl` files, starting in `/usr/share/hid/layouts`; a file in one of the two layout folders is kept by its name, any other by its path; *Layout en-US* goes back to the built-in one) and *Default
-  delay* (0–1000 ms after every line). They are saved in `/etc/flipper/badusb.conf`, only when
-  you change a value (an empty file means the defaults).
+  key stays pressed on the computer, and the picker comes back.
+- **Layout** is the one layout of the whole app, the Keyboard page's too. **Default delay**
+  (0-1000 ms after every line) is for scripts. Both are kept in `/etc/flipper/badusb.conf`,
+  written only when you change one (an empty file means the defaults).
 
-The app runs as the user `badusb` in the group `usb` and costs about 3.3 KB of RAM while it is
-open, the running script about 1–3 KB more, nothing when it is closed.
+A script goes the way **Via** says, so it can also run over Bluetooth. A running script takes
+about 1-3 KB of RAM on top of Teklatua.
 
 ### The `badusb` command
 
@@ -189,7 +195,7 @@ nothing.
 | `GLOBE key` | the Fn/Globe key held with the key (Apple) |
 | `MOUSEMOVE x y`, `MOUSESCROLL n` | moves the mouse, turns the wheel (`MOUSE_MOVE`, `MOUSE_SCROLL`) |
 | `LEFTCLICK`, `RIGHTCLICK`, `MIDDLECLICK` | a click (also `LEFT_CLICK` ..., `WHEELCLICK`), with modifiers before it if wanted |
-| `WAIT_FOR_BUTTON_PRESS` | waits for OK in the app (Enter at the shell) |
+| `WAIT_FOR_BUTTON_PRESS` | waits for OK in Teklatua (Enter at the shell) |
 | `ID VID:PID ...` | checked, but the USB ids are not changed (planned: `usbmode`) |
 
 A line longer than 256 bytes is an error (it is not cut and typed in part), and so are numbers out

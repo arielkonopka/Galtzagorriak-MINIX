@@ -5065,18 +5065,19 @@ The apps never touch USB registers; they write reports to device files.
   file in RAM), sleeps in `nanosleep`/`poll()` between keys, and stops on `SIGTERM` or `SIGINT`
   within 100 ms with every key released (AC11.R). `ID` (VID/PID/strings) is honoured only for
   the strings, VID/PID through a re-enumeration that `usbmode` does (one place for it).
-- **R11.3.4 Bad USB window app** (`badusb-gui`, launcher name **Bad USB**, `Type: window`):
-  - list of scripts in `/ext/badusb/` (paged, `.txt`), then a `confirm` window: script name,
-    layout, "Connect the USB cable to the target. Run?"; then a `text` window with the running
-    line, `n / total` lines and the host state (waiting for host, running, done, error at line N).
+- **R11.3.4 Scripts page** (of Teklatua, R11.3.5; until 2026-12-29 the app `badusb-gui`,
+  **Bad USB**, removed at the user's request so that one app emulates the input devices):
+  - the shared picker over `.txt` files (from `/ext/badusb/`), then a `confirm` window: script
+    name, layout, "Connect the USB cable to the target. Run?"; then a `text` window with the
+    running line, `n / total` lines and the host state.
   - It runs `badusb` as a child and shows its progress; Back sends `SIGTERM` (≤ 100 ms).
-  - Settings: layout (`enum` from the layout files), default delay; saved in
+  - Layout (of every page: any `.kl` file) and default delay, kept in
     `/etc/flipper/badusb.conf` only on change (K.7 rule).
   - Never runs a script without the confirm step; nothing runs at boot unless the user adds a
     `badusb` line to a timer or to `/etc/rc.local`.
 - **R11.3.5 USB Remote window app** (`usbremote`, launcher name **Teklatua**, Basque for keyboard):
   pages (Left/Right on the first row) **Keyboard**, **Numpad**, **Media**, **Mouse**, **Clicker**,
-  **Jiggler**.
+  **Jiggler**, later **Slides**, **Password**, **Scripts**.
   - Keyboard/Numpad: the desktop's on-screen keyboard (K.8 `input`) in a LIVE window: each key is
     one `submit`, the app writes one report and its key-up. Holding OK sends Enter.
     *(T28d as built: the submit carries the row's whole text and the app types the difference,
