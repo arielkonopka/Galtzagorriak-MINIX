@@ -130,17 +130,82 @@
 #define CC_KRYSIA	142		/* at her window in Wilcza, */
 #define CC_HENIEK	143		/* with his pigeons on a roof; */
 #define CC_BEAR		144		/* and a bear who should be in Lodz */
-#define CC_UNIQUE	144		/* the last of them */
-#define CC_REMOTE	145		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	146		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	147		/* nor this: George's door without him */
-#define CC_PREMIERE	148		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	149		/* the bear on another, */
-#define CC_LAMPOUT	150		/* Lena's lamp without light, */
-#define CC_SITS		151		/* and the bear in the broken tram */
-#define CC_BISON_OUT	152		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	153		/* nor this: Zbyszek with the comb */
-#define CC_MELT		154		/* nor these: the snowman, less of him each time */
+#define CC_WAL		145		/* somebody noticed Loti: one of three in a game, */
+#define CC_HAL		146
+#define CC_KIO		147
+#define CC_JOLA		148		/* and whom he may tell: one of these two, */
+#define CC_ZYG		149
+#define CC_LEO		150		/* one who only talks to Nostalgia, */
+#define CC_FEL		151		/* one who only talks without it; */
+#define CC_SLIP		152		/* where a word needs a sender, */
+#define CC_PASTE	153		/* and what becomes of it: a fact, */
+#define CC_SPOKE	154		/* a denial, */
+#define CC_ENGR		155		/* a legend, */
+#define CC_GUC		156		/* a joke, */
+#define CC_CLOAK	157		/* a secret; */
+#define CC_FAF		158		/* one of two who saw it all */
+#define CC_KAZ		159
+#define CC_SLAB		160		/* to 162: where the legend has a slab */
+#define CC_PAF		163		/* an Ex Angel who wants beer, in one of two places */
+#define CC_BAL		165		/* So, so */
+#define CC_OLE		166		/* who brings the needle case from Lerga: one of two, */
+#define CC_LAMIA	167
+#define CC_CEL		168		/* and to whom it may go: work that ends, */
+#define CC_WIE		169		/* or work that does not; */
+#define CC_ZEN		170		/* and what home becomes: a barrel, */
+#define CC_MAR		171		/* a bottle, */
+#define CC_BOZ		172		/* a letter, */
+#define CC_IGN		173		/* or a drawer */
+#define CC_PLUMB	174		/* between two sequels: a plumber, on both banks, */
+#define CC_CHOMP	175		/* an eater of dots, */
+#define CC_GOAT		176		/* a goat, or in other games */
+#define CC_AGENT	177		/* an agent, */
+#define CC_GERALD	178		/* and a hunter of monsters; */
+#define CC_ZENON	179		/* neighbours: a carpet, */
+#define CC_HOLE		180		/* a drill, */
+#define CC_MIETEK	181		/* and a small Fiat */
+#define CC_WOOD		182		/* in the Mrozek alley: a woodchuck */
+#define CC_SPHINX	183		/* by Plac Pieciu Rogow: a restaurant, lotisphinx.c */
+#define CC_JUDGE	184		/* the court under an old house, since 1931: a judge, */
+#define CC_LAWY		185		/* the defence, */
+#define CC_JAIL		186		/* and a cell; */
+#define CC_LIBG		187		/* two who might be the accused: one reads, */
+#define CC_THIEF	188		/* one is sorry; */
+#define CC_WRIT		189		/* and who keeps the record */
+#define CC_BONG		190		/* who tells the hour: a ringer, */
+#define CC_BEEK		191		/* bees, on a roof, */
+#define CC_QGK		192		/* a quiet garden, */
+#define CC_LABEL	193		/* a bed of flowers, */
+#define CC_GAZE		194		/* a star by day, */
+#define CC_HOOK		195		/* or a hook under a roof */
+#define CC_DOC		196		/* a prescription nobody can read: */
+#define CC_CHEM		197		/* two of these three read it, drops, */
+#define CC_BAKER	198		/* rolls, */
+#define CC_SOUL		199		/* or measurements; */
+#define CC_NURSE	200		/* and one really can */
+#define CC_ROBOT	201		/* who needed the drops */
+#define CC_PLANK	202		/* one plank, on both banks */
+#define CC_CLOCK	203		/* five clocks that vote */
+#define CC_SHADOW	204		/* who gives shadows back */
+#define CC_LOAN		205		/* a pike who lends, or in other games */
+#define CC_AUCT		206		/* a man who cannot say sold */
+#define CC_DET		207		/* one case, his grandfather's */
+#define CC_LAST		208		/* where the map ends */
+#define CC_NEIGH	209		/* somebody from round here, in many places; which of the
+					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
+#define CC_UNIQUE	209		/* the last in the file */
+#define CC_BEES		214		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	215		/* and for the court when it has risen */
+#define CC_REMOTE	216		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	217		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	218		/* nor this: George's door without him */
+#define CC_PREMIERE	219		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	220		/* the bear on another, */
+#define CC_LAMPOUT	221		/* Lena's lamp without light, */
+#define CC_SITS		222		/* and the bear in the broken tram */
+#define CC_BISON_OUT	223		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	224		/* nor this: Zbyszek with the comb */
+#define CC_MELT		225		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -168,6 +233,7 @@ typedef struct {
 #define CC_QUAY		2		/* a path, and the river to the east */
 #define CC_BORDER	3		/* a barrier: east only with the passport */
 #define CC_ALIKE	4		/* Wilanow, where every street looks like the others */
+#define CC_RAILWAY	5		/* a wide tunnel: trains in the middle, ways beside */
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
@@ -193,16 +259,25 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_COMES	0x40		/* a cat or a person: comes up to Loti.  The
 					 * others wait until he walks into them */
 
+#define CCB_SPRINGS	0x80		/* waits, but now and then it comes too */
+
 /* A car, a taxi, a robot: goes somewhere, two times of three. */
 #define CC_DRIVES(flags)	((flags) & (CCB_MACHINE | CCB_BLIND))
 
 /* The friends' numbers in the file. */
 enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 	CC_LUCE };			/* only by his piece: he has no weight */
+#define CC_PAFNUCY	13		/* no die brings these two */
+#define CC_WAGON	14
+#define CC_UTOPIEC	15		/* out of the Vistula */
+#define CC_LOST		16		/* and one who does not find it again */
+/* Traffic with a word to say (lotitalk.c). */
+enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
+#define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
 	char name[14];
-	uint8_t where;			/* bit k: lives in places of kind k */
+	uint8_t where;			/* bit k: lives in places of kind k; 7: by the river */
 	uint8_t flags;
 	uint8_t hp, def, hit, die;	/* hit: added to d20; die: its damage */
 	uint8_t weight;			/* how often it is met */
@@ -218,8 +293,10 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 /* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
+#define CC_HIDES	22		/* Unseen I, and II and III */
 #define CC_RERUN	29		/* the scenes help these two */
 #define CC_HOMING	30
+#define CC_BELL		31
 #define CC_BAG		64
 #define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
 #define CC_SILENCE	25		/* Kory's: PE_FLY */
@@ -230,11 +307,15 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
+#define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
+#define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
+#define CCR_OVER	0x40		/* he has answered */
+#define CCR_PITA	0x80		/* and has not eaten the bread yet */
 #define CCK_JOHN	0x01		/* met Bat John */
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
@@ -330,6 +411,89 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCM_FED		0x20		/* has a doughnut; */
 #define CCM_RADIO	0x40		/* the radio has seen him */
 #define CC_BEAR_IN(s)	(((s)->bear & (CCM_HOME | CCM_NIGHT)) != CCM_HOME)	/* he is in Warsaw */
+#define CCG_SLEPT	1		/* in angel: Loti has told Mr Angel that he overslept, */
+#define CCG_NOSTALGIA	2		/* or that he misses his home: two steps for one, and
+					 * nobody comes up to him */
+#define CC_CHASE	4		/* in hunt: three places on, and then it gives up */
+#define CC_BEHIND	0xFF		/* in hunt_at: it is not in this place yet */
+/* The word about Loti (way): nothing in it is ever taken back, so there is no
+ * loop.  0: nothing yet, 1: he has it, 2: he told one of two, 3: said whether it
+ * is about him, 4: it has come to one of five ends. */
+#define CC_STAGE(s)	((s)->way & 7)
+#define CC_TOLD(s)	((s)->way >> 3 & 3)	/* whom: Jola, Zygmunt, Leokadia, Felek */
+#define CCV_ME		0x20
+#define CC_OPENER(s)	((s)->cast % 3)
+#define CC_TALKER(s)	((s)->cast >> 3 & 1)	/* Jola or Zygmunt */
+#define CC_WITNESS(s)	((s)->cast >> 4 & 1)
+#define CC_MAY_TELL(s, k)	((k) < 2 ? (k) == CC_TALKER(s) : ((k) == 2) == ((s)->angel == CCG_NOSTALGIA))
+#define CC_FATE(s)	((s)->way & CCV_ME ? CC_TOLD(s) < 2 ? 1 : CC_TOLD(s) + 1 : CC_TOLD(s) < 3 ? 2 : 5)
+#define CC_END(s)	(CC_STAGE(s) == 4 ? CC_FATE(s) : 0)
+/* The same, told by the bits (pieces.c). */
+#define CC_IS_FACT(s)	(((s)->way & 0x37) == (4 | CCV_ME))
+#define CC_IS_LEGEND(s)	(((s)->way & 0x3F) == (4 | 2 << 3 | CCV_ME))
+#define CC_IS_DENIAL(s)	(((s)->way & 0x27) == 4 && ((s)->way & 0x18) != 0x18)
+#define CC_IS_JOKE(s)	(((s)->way & 0x3F) == (4 | 3 << 3 | CCV_ME))
+enum { CCE_FACT = 1, CCE_DENIAL, CCE_LEGEND, CCE_JOKE, CCE_SECRET };
+#define CC_HIDDEN	0x80
+/* The needle case (home), as the word about Loti: nothing comes back.  2 and what
+ * follows is Celina's way, 6 and what follows Wiesia's; four ends. */
+enum { CCO_NOT, CCO_CASE, CCO_PRESSED, CCO_OPEN, CCO_BARREL, CCO_BOTTLE, CCO_STILL, CCO_LETTER, CCO_DRAWER };
+#define CCO_NOST	0x10		/* Wiesia gave it back to one who misses home */
+#define CC_POST(s)	((s)->cast >> 6 & 1)	/* Olentzero or the lamia */
+#define CC_HOMED(s)	((s)->home & 15)
+#define CC_CIDERS	5
+/* Three stories, each a stage that only grows (their tables: docs/manual/games.md
+ * tells the ends).  Nothing is taken back, and who has lost his part is gone. */
+enum { CCT_COURT, CCT_SUMMONS, CCT_BOOK, CCT_WALLET, CCT_SIGNED,
+	CCT_ADJOURNED, CCT_ALOUD, CCT_CELL, CCT_GIVING, CCT_ROSE };
+enum { CCH_HOUR, CCH_BELL, CCH_HONEY, CCH_HUSH,
+	CCH_HUNG, CCH_BONG, CCH_STAR, CCH_BED, CCH_BED2, CCH_QUIET };
+enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TAKEN, CCX_MAYBE };
+#define CC_ROUND115(s)	((uint8_t) ((s)->steps / 115))
+#define CC_FIFTH(s)	((s)->steps / 23 % 5 == 0)	/* a stretch in five, one in each 115 */
+/* Which of the stages have him: a bit for each. */
+#define CC_IN(set, stage)	((set) >> (stage) & 1)
+#define CC_JUDGED	0x1FF
+#define CC_LAWYED	0x077
+#define CC_JAILED	0x19B
+#define CC_LIBGED	0x066
+#define CC_THIEVED	0x10A
+#define CC_BONGED	0x1FF
+#define CC_BEEKED	0x0F7
+#define CC_QUIETED	0x30B
+#define CC_GAZED	0x0E4
+#define CC_CHEMED	0x08F
+#define CC_BAKED	0x093
+#define CC_SOULED	0x0E3
+#define CC_ROBOTED	0x004
+#define CC_MISSING(s)	((s)->cast / 3 % 3)	/* no tailor, no chemist or no baker */
+#define CC_GUSTAW(s)	((s)->cast >> 2 & 1)	/* he, or the pike */
+#define CCA_WAGES	0x01		/* in alone: Loti's shadow has paid, */
+#define CCA_CHAIR	0x02		/* lot 23 is sold, */
+#define CCA_LAST	0x04		/* and the Last One has paid */
+#define CCA_MARCH	0x08		/* Bierut's devil went to the May Day march, into the sun */
+#define CC_PLANK_IN	2136		/* the places of CC_BRIDGE, on this bank */
+#define CC_PLANK_OUT	2314		/* and in Praga */
+#define CCJ_PASS	0x01		/* in yard: Loti has heard the agent's password, */
+#define CCJ_SIGN	0x02		/* and Krysia has told him the rest; */
+#define CCJ_FUNDS	0x04		/* the agent has paid; */
+#define CCJ_TROPHY	0x08		/* the famous feather went to Gerald: no Pawel now */
+#define CCJ_MET1	0x01		/* in bikes: Loti has met the courier; */
+#define CCJ_MET2	0x02		/* << 1: the family, << 2: the seeker, << 3: the walker */
+#define CCJ_BACK	0x10		/* the next cyclist is the seeker again */
+#define CCJ_BELL	0x20		/* the walker has given his bell, */
+#define CCJ_RUNG	0x40		/* and said what it does */
+#define CC_TWOWAY(s)	((s)->cast >> 7 & 1)	/* the goat or the agent */
+#define CC_STRETCH(s)	((uint8_t) ((s)->steps / 23 | 0x80))	/* never 0 */
+/* The bulb of the bicycle by the river: he has it, or the hipster has. */
+#define CC_LAMPLESS(s)	((s)->pack[CCI_BULB] || (s)->hipster & 8)
+#define CC_PLUMB_IN	390		/* the places of CC_PLUMB, on this bank */
+#define CC_PLUMB_OUT	2795		/* and in Praga */
+#define CC_DOWNHILL	1770		/* in Solec: there the Fiat stops */
+#define CC_TAILOR	195		/* the place of CC_IGN: there the rat takes him */
+#define CC_SLAB_AT(k)	((k) == 0 ? 1388 : (k) == 1 ? 1947 : 272)	/* the places of CC_SLAB, */
+#define CC_PAF_AT(k)	((k) ? 863 : 347)	/* and of CC_PAF */
+#define CC_PAF_AWAY(s)	((s)->paf && (uint16_t) ((s)->paf - (uint16_t) (s)->steps) - 1U < 0x7FFF)
 /* A mark of the steps, so that 0 is never, and how long ago it was. */
 #define CC_NOW(s)	((uint16_t) ((uint16_t) ((s)->steps + 1) ? (s)->steps + 1 : 1))
 #define CC_SINCE(s, m)	((m) ? (uint16_t) ((s)->steps + 1 - (m)) : 0xFFFFU)
@@ -340,6 +504,11 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CC_GOSSIP	55
 #define CC_FACTS	40		/* the first 35, and the last five */
 #define CC_PAIR		0x8000U
+/* Who lives round here: one of twenty, four of each look; the game draws them anew. */
+#define CC_WHO(s)	(((s)->place * 7U + (s)->cast) % 20)
+/* There are 25 pigeons, and in 115 steps each has flown on to other places. */
+#define CC_BIRDS	25
+#define CC_BIRD(s)	((unsigned) ((s)->place * 7U + (s)->cast + (s)->steps / 115 * 3U) % CC_BIRDS)
 #define CC_COO(s, n)	((uint16_t) (CC_PAIR | (n) % CC_OPENS << 8 | (CC_SINCE(s, (s)->fed) < CC_LATER ? \
 			 ((s)->facts = (uint8_t) (((s)->facts + 23) % CC_FACTS), \
 			  (s)->facts < 35 ? (s)->facts : (s)->facts + 15) : \
@@ -460,7 +629,30 @@ typedef struct {
 	uint16_t still;			/* when Wanda promised no wind */
 	uint8_t told;			/* CCT_ */
 	uint8_t bear;			/* CCM_ */
-	uint8_t later[32];		/* 0, as more */
+	uint8_t angel;			/* CCG_ */
+	uint8_t hunt;			/* being runs after Loti: places to go, + 1 */
+	uint8_t hunt_at;		/* where it is, as hx + 16 * hy, or CC_BEHIND */
+	uint8_t cast;			/* who is in this game, drawn once: CC_OPENER */
+	uint16_t paf;			/* the step when Pafnucy is back; 0: he is there */
+	uint8_t way;			/* CCV_: the word about Loti */
+	uint8_t wampiurs;		/* here now, 1 to 3; CC_HIDDEN: they do not see him */
+	uint8_t euros;			/* the grant, in coins: only the Cantore Valutor takes them */
+	uint8_t empties;		/* beer bottles, empty: they take no room */
+	uint8_t home;			/* CCH_: the needle case from Lerga */
+	uint8_t home_at;		/* when home gave last: steps / 115 or / 23 */
+	uint8_t cider;			/* bottles of it, at most CC_CIDERS; they take no room */
+	uint8_t yard;			/* CCJ_ */
+	uint8_t bikes;			/* CCJ_MET1 and so on */
+	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
+	uint8_t sphinx;			/* CCR_: the riddle of this game */
+	uint8_t court, court_at;	/* a stage of the court, and steps / 115 when it last paid */
+	uint8_t hour, hour_at;		/* the same of who tells the hour, */
+	uint8_t cure, cure_at;		/* and of the prescription */
+	uint8_t loan;			/* 0x80: five pebbles are out, since steps / 115 */
+	uint8_t alone;			/* CCA_WAGES and so on */
+	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
+	uint8_t bird;			/* and who last, + 1 */
+	uint8_t later[2];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */
@@ -641,9 +833,14 @@ int cc_kebab(CcState *s);
 /* The Cantore Valutor takes the valentine, for two pebbles or, cash, for three
  * Canadian dollars; 0: Loti has none. */
 int cc_valentine(CcState *s, int cash);
+/* The grant he came with, and there: CC_CHANGE euros for a gold coin; 0: too few. */
+#define CC_GRANT	100
+#define CC_CHANGE	5
+int cc_change(CcState *s, int coins);
 
 /* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
 int cc_cocoa(CcState *s);
+int cc_cider(CcState *s);		/* Marian's: life and magic, and no empty bottle */
 int cc_takeaway(CcState *s);		/* one he carries */
 /* Something in a place of Wilanow, for CC_PRICE pebbles. */
 #define CC_PRICE	5
@@ -674,6 +871,7 @@ typedef struct {
 	uint8_t rest;			/* the bell: this fight is over */
 	uint8_t rerun;			/* the last throw once more */
 	uint8_t fixed;			/* the number on the die; 0: it is thrown */
+	uint8_t denied;			/* this blow has never happened */
 } CcTurn;
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };

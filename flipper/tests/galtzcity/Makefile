@@ -13,6 +13,9 @@ PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(CC_DIR)/cityc
 FILES	= beings rats registry pins trades
 
 test: test_city test_keys test_sync $(FILES) sprites
+	@awk '/^#define CS_GAME/ { h = tolower($$3) } match($$0, /loti_[0-9]+\.[0-9]+/) && !v { v = substr($$0, RSTART + 5, RLENGTH - 5) } \
+	  END { split(v, n, "."); w = sprintf("0x%02x%02x", n[1], n[2]); if (h != w) { print "CS_GAME in sync.h is " h ", loti " v " needs " w; exit 1 } }' \
+	  $(CC_DIR)/sync.h ../../minix.mk
 	./test_sync
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
 	./test_keys $(CC_DIR)
@@ -40,8 +43,8 @@ registry: $(PSRC) says.h
 
 SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
 	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c $(CC_DIR)/hallcore.c \
-	  $(CC_DIR)/pincore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c
-test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h
+	  $(CC_DIR)/pincore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c $(CC_DIR)/sphinxcore.c
+test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
 	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
 
 test_sync: test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/sync.h $(CC_DIR)/citycore.c $(CC_DIR)/citycore.h
@@ -53,11 +56,11 @@ tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 sprites: tiles ;
 
 GUI	= ../../gui
-SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx
 KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
 test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
-	rm -rf keys.o && mkdir keys.o
+	mkdir -p keys.o
 	for s in $(SCENES); do $(CC) $(KFLAGS) -include fakedev.h -Dmain=main_$${s#*=} \
 		-c $(GUI)/loti$${s%=*}.c -o keys.o/$${s#*=}.o || exit 1; done
 	$(CC) $(KFLAGS) -include fakedev.h -c $(GUI)/loti.c -o keys.o/loti.o

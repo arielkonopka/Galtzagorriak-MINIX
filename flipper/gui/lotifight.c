@@ -28,7 +28,7 @@ static void draw(void)
 
 	gui_clear();
 	gui_title(b.name);
-	loti_sprite(SPRITE_BEINGS + L.s.being, 88, 8, 2, 0);
+	loti_being(L.s.being, 88, 8, 2, 0);
 	if (!(b.flags & CCB_NOFIGHT)) {
 		w = 32 * L.s.foe_hp / (b.hp ? b.hp : 1);
 		gui_frame(87, 41, 121, 44);
@@ -118,8 +118,8 @@ static void skill(void)
 
 		L.s.stands = 0;
 		L.s.foe_hp = 0;
-		loti_say(SAY_BREAK_USE, text);
-		loti_popup("Long break", text);
+		loti_say(list[at] == CC_BELL ? SAY_BELL_USE : SAY_BREAK_USE, text);
+		loti_popup(list[at] == CC_BELL ? "Bike bell" : "Long break", text);
 		loti_scene(CCS_WALK);
 	}
 	if (t.hidden) hidden = t.hidden - 1;
@@ -193,6 +193,11 @@ int main(void)
 	e.s = &L.s; e.t = &t; e.roll = cc_roll; e.being = b.flags;
 	if (b.flags & CCB_NOFIGHT) sel = CCA_FLEE;
 	turn();
+	if (L.s.foe_hp == b.hp) {	/* what they say of him changes the first blow */
+		if (CC_IS_JOKE(&L.s)) { t.stun = 1; strcpy(said[0], "It laughs. Go on."); }
+		else if (L.s.cure == CCX_TAKEN) { t.stun = 1; strcpy(said[0], "A snug soul. Go on."); }
+		if (CC_IS_DENIAL(&L.s)) { t.denied = 1; strcpy(said[0], "Your first blow is denied."); }
+	}
 	for (;;) {
 		draw();
 		LOTI_TOUCH_LIST(8, 7, ROWS, 86, &sel, 0, ROWS, 1, 0);

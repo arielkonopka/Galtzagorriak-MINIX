@@ -101,6 +101,7 @@ int piece_run(const Piece *g, PieceEnv *e);
 
 /*---- pins ----------------------------------------------------------------*/
 #define PINS		4		/* pieces a place can have */
+#define PIN_PIECE(p)	((p).piece | ((p).events & 0x80) << 1)	/* there are more than 255 */
 typedef struct { uint8_t piece, events; } Pin;	/* events: a copy of the
 					 * mask, so silence costs one read */
 

@@ -97,9 +97,11 @@ void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
 	s->place = s->from = w->home;
 	s->hp = s->hpmax = 20;
 	s->mp = s->mpmax = 12;
+	s->euros = CC_GRANT;
 	s->scene = CCS_TALE;
 	s->hx = CC_CENTRE;
 	s->fate = (uint8_t) (s->seed ^ s->seed >> 7);
+	s->cast = (uint8_t) (s->seed >> 9 ^ s->seed >> 17);
 }
 
 int cc_load(int fd, CcState *s)
@@ -237,6 +239,8 @@ void cc_mirror(CcState *s)
 void cc_moved(CcState *s)
 {
 	s->stands = 0;			/* whoever waited there stays behind */
+	s->hunt = 0;			/* lotiui.c lets it follow */
+	s->wampiurs = 0;		/* they give up, here */
 	s->round &= (uint8_t) ~CCO_CORE;
 	if (!(s->round & CCO_TURNED)) return;
 	cc_mirror(s);
@@ -255,6 +259,10 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
 	}
+	if (s->hour == CCH_HUNG && s->hour_at != CC_ROUND115(s)) {	/* the bell, wherever he is */
+		s->hour_at = CC_ROUND115(s);
+		if (s->mp < s->mpmax) s->mp++;
+	}
 	if (s->favour_left && --s->favour_left == 0) s->favour = CCF_NONE;
 	if (s->straw & CCZ_STEPS && (--s->straw & CCZ_STEPS) == 0) burnt(s);
 	return 1;
@@ -262,7 +270,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 
 void cc_home(CcState *s, const CcWorld *w)
 {
-	s->place = s->from = w->home;
+	s->place = s->from = CC_HOMED(s) == CCO_DRAWER ? CC_TAILOR : w->home;
 	cc_moved(s);
 	s->hx = CC_CENTRE;
 	s->hp = (uint8_t) (s->hpmax / 2);
@@ -284,20 +292,20 @@ int cc_venom(CcState *s)
 
 static int sip(CcState *s)
 {
-	int i, life;
+	int i, life, barrel = CC_HOMED(s) == CCO_BARREL, nap = CC_NAP << barrel;
 
 	s->tipsy += CC_SIP;
-	if (s->tipsy <= CC_SIP) return CCD_FINE;
-	if (s->tipsy <= 2 * CC_SIP) return CCD_TIPSY;
+	if (s->tipsy <= (1 + barrel) * CC_SIP) return CCD_FINE;	/* one more with the barrel, */
+	if (s->tipsy <= (2 + barrel) * CC_SIP) return CCD_TIPSY;
 	s->mp /= 2;
-	s->steps += CC_NAP;
+	s->steps += nap;		/* and twice the sleep */
 	s->tipsy = s->immortal = 0;
 	s->packed = (uint8_t) (s->packed - s->pack[CCI_WINE]);
 	s->pack[CCI_WINE] = 0;
 	s->favour = CCF_NONE;
 	s->favour_left = 0;
 	if (s->venom) {
-		for (i = 0; i < CC_NAP; i++) if (cc_venom(s)) return CCD_DEAD;
+		for (i = 0; i < nap; i++) if (cc_venom(s)) return CCD_DEAD;
 	} else {
 		life = s->hp + CC_NAP / 5;
 		s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
@@ -308,6 +316,15 @@ static int sip(CcState *s)
 int cc_drink(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_WINE)) return CCD_NONE;
+	s->mp = s->mpmax;
+	return sip(s);
+}
+
+int cc_cider(CcState *s)
+{
+	if (!s->cider) return CCD_NONE;
+	s->cider--;
+	s->hp = s->hpmax;
 	s->mp = s->mpmax;
 	return sip(s);
 }
@@ -508,6 +525,14 @@ int cc_valentine(CcState *s, int cash)
 	return 1;
 }
 
+int cc_change(CcState *s, int coins)
+{
+	if (s->euros < CC_CHANGE * coins || s->coins + coins > 255) return 0;
+	s->euros = (uint8_t) (s->euros - CC_CHANGE * coins);
+	s->coins = (uint8_t) (s->coins + coins);
+	return 1;
+}
+
 int cc_cocoa(CcState *s)
 {
 	if (s->coins == 0) return 0;
@@ -521,6 +546,7 @@ int cc_cocoa(CcState *s)
 int cc_takeaway(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
+	if (s->empties < 255) s->empties++;
 	s->hp = s->hpmax;
 	return sip(s);
 }
@@ -564,9 +590,65 @@ int cc_buy(CcState *s, int local, int item)
 	return CCY_SOLD;
 }
 
+/* Is guest poi in this game, by now?  The seed and what Loti did decide. */
+static int cc_cast(const CcState *s, int poi)
+{
+	int stage = CC_STAGE(s), n;
+
+	if (poi >= CC_JUDGE) {
+		n = CC_MISSING(s);
+		switch (poi) {
+		case CC_LAWY: return CC_IN(CC_LAWYED, s->court);
+		case CC_JAIL: return CC_IN(CC_JAILED, s->court);
+		case CC_LIBG: return CC_IN(CC_LIBGED, s->court) && (s->court != CCT_ALOUD || CC_FIFTH(s));
+		case CC_THIEF: return CC_IN(CC_THIEVED, s->court) && (s->court != CCT_GIVING || CC_FIFTH(s));
+		case CC_BONG: return CC_IN(CC_BONGED, s->hour);
+		case CC_BEEK: return CC_IN(CC_BEEKED, s->hour);
+		case CC_QGK: return CC_IN(CC_QUIETED, s->hour);
+		case CC_CHEM: return n != 1 && CC_IN(CC_CHEMED, s->cure);
+		case CC_BAKER: return n != 2 && CC_IN(CC_BAKED, s->cure);
+		case CC_SOUL: return n != 0 && CC_IN(CC_SOULED, s->cure);
+		case CC_ROBOT: return CC_IN(CC_ROBOTED, s->cure);
+		case CC_LOAN: return !CC_GUSTAW(s);
+		case CC_AUCT: return CC_GUSTAW(s);
+		}
+		return 1;
+	}
+	if (poi >= CC_PLUMB) {
+		if (poi == CC_GOAT) return !CC_TWOWAY(s) && s->steps / 23 % 5 < 2;	/* on his way */
+		if (poi == CC_AGENT) return CC_TWOWAY(s);
+		return poi != CC_GERALD || !(s->told & CCT_FAMOUS);	/* no trophy, no Gerald */
+	}
+	if (poi >= CC_OLE) {
+		stage = CC_HOMED(s);
+		switch (poi) {
+		case CC_CEL: return stage <= CCO_BOTTLE;
+		case CC_WIE: return stage <= CCO_CASE || stage >= CCO_STILL;
+		case CC_ZEN: return stage == CCO_OPEN || stage == CCO_BARREL;
+		case CC_MAR: return stage == CCO_BOTTLE;
+		case CC_BOZ: return stage == CCO_STILL || stage == CCO_LETTER;
+		case CC_IGN: return stage == CCO_DRAWER || s->home == (CCO_STILL | CCO_NOST);
+		}
+		return poi - CC_OLE == CC_POST(s);
+	}
+	if (poi == CC_BAL) return 1;
+	if (poi >= CC_PAF) return poi - CC_PAF == (s->cast >> 5 & 1) && !CC_PAF_AWAY(s);
+	if (poi >= CC_SLAB) return CC_END(s) == CCE_LEGEND && poi - CC_SLAB == CC_OPENER(s);
+	if (poi >= CC_FAF) return poi - CC_FAF == CC_WITNESS(s);
+	if (poi >= CC_PASTE) return stage >= 3 && poi - CC_PASTE + 1 == CC_FATE(s);
+	if (poi == CC_SLIP) return stage >= 2;
+	poi -= CC_JOLA;
+	if (poi >= 0) return stage >= 2 ? poi == CC_TOLD(s) : CC_MAY_TELL(s, poi);
+	return poi + CC_JOLA - CC_WAL == CC_OPENER(s);
+}
+
 int cc_poi(const CcState *s, const CcPlace *p)
 {
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
+	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
+	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
+	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
+	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
 	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
@@ -575,6 +657,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	    p->poi - CC_MOLE != (int) CC_ROUND(s->steps))) return 0;
 	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
+	if (p->poi == CC_PAWEL && s->yard & CCJ_TROPHY) return 0;
 	if (p->poi == CC_BROKEN && s->bear & CCM_TRAM && CC_BEAR_IN(s)) return CC_SITS;
 	if (p->poi == CC_BEAR && (s->bear & CCM_TRAM || !CC_BEAR_IN(s))) return 0;
 	if (p->poi == CC_VOICE && !CC_BEAR_IN(s)) return CC_GOODNIGHT;
@@ -601,7 +684,7 @@ int cc_pebble(CcState *s, const CcPlace *p)
 {
 	int n;
 
-	if (p->kind == CC_VAULT) return 0;
+	if (p->kind == CC_VAULT || CC_END(s) == CCE_SECRET) return 0;
 	n = cc_roll(s, p->kind == CC_PARK ? 10 : 23);
 	if (n < 5 || n > 5 + (s->curious + 1) / 2) return 0;
 	if (s->pebbles < 0xFFFF) s->pebbles++;
@@ -622,17 +705,21 @@ int cc_pass(CcState *s, const CcBeing *b)
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;
-	int n, all = 0, pick, kind = p->look == CC_QUAY ? CC_PARK : p->kind;	/* no cars there */
+	int n, all = 0, pick, where = p->look == CC_QUAY ? 1 << CC_PARK | 0x80 : 1 << p->kind;	/* no cars there */
 
-	if (marks & CCG_CLEAR) return -1;
+	if (marks & CCG_CLEAR || p->poi == CC_HOLE) return -1;	/* nobody likes the drill */
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
 	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> kind & 1) all += b.weight;
+		if (b.where & where) all += b.weight;
 	if (all == 0) return -1;
 	pick = cc_roll(s, all);
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> kind & 1 && (pick -= b.weight) <= 0) {
+		if (b.where & where && (pick -= b.weight) <= 0) {
+			if (CC_CYCLES(n) && s->bikes & CCJ_BACK) {	/* it was a staircase */
+				s->bikes ^= CCJ_BACK;
+				n = CC_SEEKER;
+			}
 			s->being = (uint8_t) n;
 			s->foe_hp = b.hp;
 			return b.flags & CCB_COMES ? n | cc_pass(s, &b) : n | CC_WAITS;
@@ -679,6 +766,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	}
 	if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
 	done = r.d20 == 20 || (r.d20 != 1 && r.d20 >= r.need);
+	if (t->denied && action <= CCA_SPARK) done = 0;
 	if (done && action == CCA_FLEE) { r.end = CCR_AWAY; return r; }
 	if (done && action == CCA_TRICK) stun = 1;
 	if (done && action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {

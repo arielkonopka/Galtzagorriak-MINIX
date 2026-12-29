@@ -18,6 +18,7 @@
 enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RAILS, V_NICHE, V_WALK, V_GRAVEL, V_GRAVEL2,
 	V_STAIRS, V_MANHOLE, V_PIPE, V_LADDER,
+	V_TRACK_W, V_TRACK_E,		/* the metro, the same way */
 	V_LANE_W, V_LANE_E, V_CROSS,	/* a street from top to bottom, two tiles wide */
 	V_SOLID,			/* from here on: not to be walked on */
 	V_HOUSE = V_SOLID, V_TOWER, V_FRONT, V_SHOP, V_TREE, V_BUSH, V_LAMP,
@@ -49,15 +50,30 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_PRES, V_ASKING, V_BOGNA, V_KUBA, V_BRONKA, V_TADEK,
 	V_COP, V_PEND, V_EDEK, V_ASTRO, V_QUINT, V_WANDA, V_QUIZ, V_RPT, V_TEST, V_VOICE,
 	V_OLA, V_BORYS, V_STAS, V_LENA, V_PAWEL, V_KRYSIA, V_HENIEK, V_BEAR,
+	V_WAL, V_HAL, V_KIO, V_JOLA, V_ZYG, V_LEO, V_FEL, V_SLIP,
+	V_PASTE, V_SPOKE, V_ENGR, V_GUC, V_CLOAK, V_FAF, V_KAZ, V_SLAB, V_PAF, V_BAL,
+	V_OLE, V_LAMIA, V_CEL, V_WIE, V_ZEN, V_MAR, V_BOZ, V_IGN,
+	V_PLUMB, V_CHOMP, V_GOAT, V_AGENT, V_GERALD, V_ZENON, V_HOLE, V_MIETEK, V_WOOD,
 	V_REMOTE, V_SHELTER, V_LABDOOR, V_PREMIERE, V_GOODNIGHT, V_LAMPOUT, V_SITS, V_SAUCER2,
 	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE,
 	/* only in the Animal Parliament (parlcore.h) */
 	V_BENCHES, V_FIFTH, V_BOAR, V_BOAR2, V_HIPPO, V_HIPPO2, V_TUPTUS, V_SLOTH, V_AGENDA, V_BEAVER, V_ROSTRUM,
-	V_BASIA, V_CROW, V_TILES };
+	V_BASIA, V_CROW,
+	V_HERE,		/* in a View: who lives here, V_FAR(poi) of the second lot */
+	V_NOTHING,	/* 255 is V_WAITS */
+	/* The second lot does not fit a View's byte.  First those of V_HERE, from
+	 * CC_SPHINX on; then what is only in the restaurant (sphinxcore.h). */
+	V_SPHINX,
+	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
+	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
+	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_BEES, V_RISEN,
+	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM, V_TILES };
+#define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
 #define V_GUEST(t)	(((t) >= V_APPLE && (t) < V_BOARD && !V_PLAIN(t)) || \
-			 ((t) >= V_ZOGG && (t) <= V_SAUCER2))
+			 ((t) >= V_ZOGG && (t) <= V_SAUCER2) || (t) == V_HERE)
 /* A tile from V_APPLE on is somebody, or a thing to touch; not these two, the
  * plain house and the closed way of Wilanow. */
 #define V_PLAIN(t)	((t) == V_BLOCK || (t) == V_GATE)
@@ -74,6 +90,10 @@ void view_enter(int dir, int *hx, int *hy);
 int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
 /* Is he at the door to another level? */
 int view_door(const CcPlace *p, int hx, int hy);
+/* A step of who is at x, y towards hx, hy: 0 when no way leads there. */
+int view_hunt(View v, int *x, int *y, int hx, int hy);
+/* Do two who stand there touch? */
+int view_near(int x, int y, int hx, int hy);
 
 /* Where a being can wait for Loti, who stands at hx, hy: 1 + column + VIEW_W *
  * row, or 0.  Off the ways through, so that he can walk around it to all he

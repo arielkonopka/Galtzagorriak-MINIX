@@ -49,6 +49,15 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_GATE;
 		goto lives;
 	}
+	if (p->look == CC_RAILWAY) {	/* room to step aside on both sides of the train */
+		t = p->out[CC_E] == CC_NONE && p->out[CC_W] == CC_NONE;
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
+			v[y][x] = (uint8_t) (!t ? y == 1 ? V_RAILS : V_NICHE : x == 3 ? V_TRACK_W : x == 4 ? V_TRACK_E :
+				x == 2 || x == 5 ? V_NICHE : V_BRICK);
+		if (!t && p->out[CC_W] == CC_NONE) v[0][0] = v[1][0] = v[2][0] = V_BRICK;
+		if (!t && p->out[CC_E] == CC_NONE) v[0][VIEW_W - 1] = v[1][VIEW_W - 1] = v[2][VIEW_W - 1] = V_BRICK;
+		goto lives;
+	}
 	next(&r);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++) {
@@ -103,6 +112,11 @@ lives:	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
+	else if (p->poi >= CC_REMOTE) x = V_REMOTE + p->poi - CC_REMOTE;
+	else if (p->poi >= CC_SPHINX) x = V_HERE;
+	else if (p->poi >= CC_BAL) x = V_BAL + p->poi - CC_BAL;
+	else if (p->poi >= CC_PAF) x = V_PAF;
+	else if (p->poi >= CC_SLAB) x = V_SLAB;
 	else if (p->poi >= CC_ZOGG) x = V_ZOGG + p->poi - CC_ZOGG;
 	else if (p->poi == CC_CULTURE) x = V_CULTURE;
 	else if (p->poi == CC_SECRET) x = V_TRAM;
@@ -162,6 +176,40 @@ int view_door(const CcPlace *p, int hx, int hy)
 {
 	return p->out[CC_V] != CC_NONE && (hy + 1) / 2 == 1 &&
 	       hx >= 2 * VIEW_DOOR - 1 && hx <= 2 * VIEW_DOOR + 1;
+}
+
+int view_near(int x, int y, int hx, int hy)
+{
+	int a = x < hx ? hx - x : x - hx, b = y < hy ? hy - y : y - hy;
+
+	return (a <= 2 && b <= 1) || (a <= 1 && b <= 2);
+}
+
+/* The ground is flooded from Loti on, a step at a time, until it gets there. */
+int view_hunt(View v, int *x, int *y, int hx, int hy)
+{
+	uint16_t on[2 * VIEW_H - 1], was[2 * VIEW_H - 1];
+	int i, j, d, more = 1;
+
+	memset(on, 0, sizeof on);
+	on[hy] = (uint16_t) (1 << hx);
+	while (more) {
+		for (d = 0; d < 4; d++) {
+			i = *x + (d == CC_E) - (d == CC_W); j = *y + (d == CC_S) - (d == CC_N);
+			if (i < 0 || j < 0 || i > 2 * VIEW_W - 2 || j > 2 * VIEW_H - 2 || !(on[j] >> i & 1)) continue;
+			*x = i; *y = j;
+			return 1;
+		}
+		memcpy(was, on, sizeof was);
+		for (more = j = 0; j < 2 * VIEW_H - 1; j++) for (i = 0; i < 2 * VIEW_W - 1; i++) {
+			if (on[j] >> i & 1 || !view_free(v, i, j)) continue;
+			if (!((i && was[j] >> (i - 1) & 1) || was[j] >> (i + 1) & 1 || (j && was[j - 1] >> i & 1) ||
+			      (j < 2 * VIEW_H - 2 && was[j + 1] >> i & 1))) continue;
+			on[j] |= (uint16_t) (1 << i);
+			more = 1;
+		}
+	}
+	return 0;
 }
 
 int view_touch(int cell, int hx, int hy, int dir)

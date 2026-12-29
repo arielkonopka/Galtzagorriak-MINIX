@@ -67,7 +67,7 @@ void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
 int loti_ask(const char *text);		/* Left 1, Right 2, Back 0; Up 3 with a ^ in it */
-void loti_status(void);			/* the bottom line: life, magic */
+void loti_status(void);			/* the bottom line: life, magic, money, bottles */
 /* What a drink did (CCD_): say has a line for each up to CCD_ASLEEP. */
 void loti_drunk(const char *what, int how, const unsigned short *say);
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
@@ -77,13 +77,17 @@ void loti_tile(int n, int x, int y);
 int loti_picture(int n, unsigned char *b);	/* 64 bytes: ink, then cover */
 void loti_figure(const unsigned char *b, int x, int y);	/* one of those */
 void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
+void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or both */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
-#define SPRITE_KNIGHT	15		/* and a mannequin after him */
-#define SPRITE_MIREK	17
-#define SPRITE_VALUTOR	18
-#define SPRITE_LOCAL	19
-#define SPRITE_GONG	20
-#define SPRITE_JAGNA	21
-#define SPRITE_DEVIL	22
+#define SPRITE_FRONT	23		/* the train, from before */
+#define SPRITE_WAMPIUR	24		/* and one in a space suit after it */
+#define SPRITE_KNIGHT	26		/* and a mannequin after him */
+#define SPRITE_MIREK	28
+#define SPRITE_VALUTOR	29
+#define SPRITE_LOCAL	30
+#define SPRITE_GONG	31
+#define SPRITE_JAGNA	32
+#define SPRITE_DEVIL	33
+#define SPRITE_FORK	34		/* the front half of the path seeker's bicycle */
 #endif

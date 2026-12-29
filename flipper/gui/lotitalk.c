@@ -12,7 +12,7 @@ static void tell(const char *who, const char *text)
 	gui_clear();
 	gui_title(who);
 	loti_sprite(0, 12, 8, 2, 0);
-	loti_sprite(SPRITE_BEINGS + L.s.being, 84, 8, 2, 0);
+	loti_being(L.s.being, 84, 8, 2, 0);
 	loti_popup((char *) 0, text);
 }
 
@@ -49,6 +49,121 @@ static void rat(void)
 	rest(5, 2);
 }
 
+/* The same picture, and a question. */
+static int asks(const char *who, int n)
+{
+	char text[LOTI_TEXT];
+
+	gui_clear();
+	gui_title(who);
+	loti_sprite(0, 12, 8, 2, 0);
+	loti_being(L.s.being, 84, 8, 2, 0);
+	loti_say(n, text);
+	return loti_ask(text);
+}
+
+static void says(const char *who, int n)
+{
+	char text[LOTI_TEXT];
+
+	loti_say(n, text);
+	tell(who, text);
+}
+
+static void pebbles(int n)
+{
+	L.s.pebbles = (uint16_t) (L.s.pebbles > 0xFFFF - n ? 0xFFFF : L.s.pebbles + n);
+}
+
+/* One pebble in a stretch of 23 steps, from whichever cyclist. */
+static int pebble(void)
+{
+	if (L.s.bike_at == CC_STRETCH(&L.s)) return 0;
+	L.s.bike_at = CC_STRETCH(&L.s);
+	pebbles(1);
+	return 1;
+}
+
+/* To the end of this street, the way they were riding (lotiui.c, foe_hp). */
+static void ride(void)
+{
+	unsigned at = L.s.place, name;
+	int dir = L.s.foe_hp - 1, n;
+	CcPlace p;
+
+	loti_place();
+	p = L.p;
+	name = p.name;
+	if (dir < 0 || dir > CC_W) for (dir = 0; dir < CC_W && p.out[dir] == CC_NONE; dir++) ;
+	for (n = 0; n < 23 && p.out[dir] != CC_NONE; n++) {
+		unsigned next = p.out[dir];
+
+		if (!cc_place(L.world, &L.w, next, &p) || p.name != name || p.kind != CC_STREET ||
+		    CC_ON_BRIDGE(&p)) break;
+		at = next;
+	}
+	if (at == L.s.place) return;
+	L.s.from = L.s.place;
+	L.s.place = (uint16_t) at;
+	L.s.hx = CC_CENTRE;
+	L.s.stands = 0;
+	cc_moved(&L.s);
+}
+
+static void cyclist(void)
+{
+	static const char *const name[] = { "A courier", "A cargo bike", "The path seeker", "A bike walker" };
+	int k = L.s.being - CC_COURIER, met = L.s.bikes >> k & 1, n;
+	const char *who = name[k];
+
+	L.s.bikes |= (uint8_t) (CCJ_MET1 << k);
+	switch (L.s.being) {
+	case CC_COURIER:
+		says(who, met ? SAY_COUR_AGAIN : SAY_COUR);
+		if (asks(who, SAY_COUR_ASKS) != 1) { says(who, SAY_COUR_NO); break; }
+		if (!L.s.coins) { says(who, SAY_COUR_BROKE); break; }
+		L.s.coins--;
+		L.s.hp = L.s.hpmax;
+		says(who, SAY_COUR_FOOD);
+		break;
+	case CC_CARGO:
+		says(who, SAY_CARGO);
+		says(who, SAY_CARGO_WHY);
+		if (L.s.box & CCB_NUT && asks(who, SAY_CARGO_NUT) == 1) {
+			L.s.box &= (uint8_t) ~CCB_NUT;
+			pebbles(5);
+			says(who, SAY_CARGO_FIVE);
+			break;
+		}
+		if (asks(who, SAY_CARGO_ASKS) == 1) {
+			ride();
+			says(who, pebble() ? SAY_CARGO_RIDE : SAY_CARGO_AGAIN);
+		}
+		says(who, SAY_CARGO_AFTER);
+		break;
+	case CC_SEEKER:
+		says(who, met ? SAY_PATH_1 + (int) (L.s.steps % 3) : SAY_PATH);
+		n = asks(who, SAY_PATH_ASKS);
+		if (n == 1) { L.s.bikes |= CCJ_BACK; says(who, SAY_PATH_WAY); }
+		else if (n == 2) says(who, pebble() ? SAY_PATH_NONE : SAY_PATH_TRUE);
+		break;
+	default:
+		if (L.s.bikes & CCJ_BELL) {
+			says(who, L.s.bikes & CCJ_RUNG ? SAY_WALK_AFTER : SAY_BELL_HOLD);
+			L.s.bikes |= CCJ_RUNG;
+			break;
+		}
+		if (!CC_LAMPLESS(&L.s)) { says(who, met ? SAY_WALK_1 : SAY_WALK); break; }
+		says(who, SAY_WALK_LAMP);
+		if (asks(who, SAY_WALK_ASKS) != 1) { says(who, SAY_WALK_SILENT); break; }
+		L.s.bikes |= CCJ_BELL;
+		cc_give(&L.s, CC_BELL);
+		says(who, SAY_WALK_TOLD);
+		says(who, SAY_WALK_BELL);
+		loti_given(CC_BELL);
+	}
+}
+
 int main(void)
 {
 	char text[LOTI_TEXT];
@@ -69,6 +184,12 @@ int main(void)
 			tell("Gulik", text);
 		}
 		rest(2, 1);
+		break;
+	case CC_COURIER:
+	case CC_CARGO:
+	case CC_SEEKER:
+	case CC_WALKER:
+		cyclist();
 		break;
 	case CC_TURTLE:
 	case CC_CYBORG:

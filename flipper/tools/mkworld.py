@@ -169,7 +169,7 @@ def ascii_(s):
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY, BORDER, ALIKE = 1, 2, 3, 4         # CcPlace.look
+BRIDGE, QUAY, BORDER, ALIKE, RAILWAY = 1, 2, 3, 4, 5         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -504,6 +504,12 @@ PIGEONS = """
 2644 2658 2680 2693 2708 2720 2741"""
 
 
+# and where a neighbour is about
+NEIGHBOURS = """
+13 71 261 301 351 356 430 535 811 925 974 1015 1040 1072 1204 1282 1370 1385 1658 1691 1695 1732 1753 1761
+1772 1833 1867 1891 1957 2004 2139 2148 2189 2221 2246 2292 2326 2333 2382 2529 2624 2645 2666 2690 2704 2721"""
+
+
 def praga(data, elements, south, xy):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
@@ -603,7 +609,43 @@ def praga(data, elements, south, xy):
                                (851, 137, STREET, "Zgoda"), (1895, 138, PARK, "Skwer Herberta Clarka Hoovera"),
                                (1027, 139, STREET, "Szpitalna"), (547, 140, STREET, "Aleje Ujazdowskie"),
                                (1509, 141, STREET, "Plac Stanislawa Malachowskiego"), (180, 142, STREET, "Wilcza"),
-                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka")):
+                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka"),
+                               # they say: who noticed Loti, whom he tells, five ends, two witnesses, slabs
+                               (1316, 145, STREET, "Graniczna"), (1976, 146, STREET, "Dobra"), (270, 147, STREET, "Marszalkowska"),
+                               (1530, 148, STREET, "Nowolipki"), (521, 149, STREET, "Emilii Plater"),
+                               (2451, 150, STREET, "Brzeska"), (1377, 151, STREET, "Swietokrzyska"),
+                               (370, 152, STREET, "Mokotowska"), (564, 153, STREET, "Towarowa"),
+                               (1685, 154, STREET, "Nowolipki"), (1755, 155, STREET, "Dluga"),
+                               (954, 156, STREET, "Nowy Swiat"), (1672, 157, STREET, "Senatorska"),
+                               (1374, 158, PARK, "Krolewska"), (1482, 159, STREET, "Dluga"),
+                               (1388, 160, STREET, "Graniczna"), (1947, 161, STREET, "Dobra"), (272, 162, STREET, "Marszalkowska"),
+                               # an Ex Angel, in one of two streets
+                               (347, 163, STREET, "Chmielna"), (863, 164, STREET, "Nowy Swiat"), (231, 165, STREET, "Mokotowska"),
+                               # the needle case from Lerga: who brings it, who has work for it, four ends
+                               (1264, 166, STREET, "Chlodna"), (2129, 167, STREET, "Bulwary Wislane"),
+                               (610, 168, STREET, "Wilcza"), (675, 169, STREET, "Wilcza"),
+                               (267, 170, STREET, "Hoza"), (197, 171, STREET, "Poznanska"),
+                               (1356, 172, STREET, "Swietokrzyska"), (195, 173, STREET, "Nowogrodzka"),
+                               # between two sequels: a plumber on both banks, dots, a goat, an agent, a hunter
+                               (390, 174, SEWER, "Sewer"), (2795, 174, SEWER, "Sewer"), (597, 175, TUNNEL, "Metro tunnel"),
+                               (1939, 176, STREET, "Kozia"), (2259, 177, STREET, "Rondo Mariana Kociniaka"),
+                               (2150, 178, STREET, "Wybrzeze Gdanskie"),
+                               # and the neighbours: a carpet, a drill, a Fiat
+                               (674, 179, STREET, "Wilcza"), (181, 180, STREET, "Wilcza"), (823, 181, STREET, "Wilcza"),
+                               # and who is asked about wood
+                               (1215, 182, PARK, "Aleja Slawomira Mrozka"),
+                               # a restaurant with a riddle in it
+                               (862, 183, STREET, "Krucza"),
+                               # a court, an hour, a prescription, and seven alone
+                               (1923, 184, STREET, "Kapitulna"), (1873, 185, STREET, "Kapitulna"), (1872, 186, STREET, "Podwale"),
+                               (2007, 187, PARK, "Dobra"), (1606, 188, STREET, "Plac marszalka Jozefa Pilsudskiego"), (1921, 189, STREET, "Podwale"),
+                               (820, 190, STREET, "Plac Trzech Krzyzy"), (749, 191, ROOF, "Roofs"), (839, 192, PARK, "Jazdow"),
+                               (682, 193, PARK, "Agrykola"), (759, 194, PARK, "Aleja Szpitala Ujazdowskiego"), (914, 195, ROOF, "Roofs"),
+                               (288, 196, STREET, "Swietej Barbary"), (488, 197, STREET, "Swietej Teresy"), (2471, 198, STREET, "Zabkowska"),
+                               (2123, 199, STREET, "Nowomiejska"), (290, 200, STREET, "Swietej Barbary"), (2583, 201, STREET, "Inzynierska"),
+                               (2136, 202, STREET, "Bulwary Wislane"), (2314, 202, STREET, "Wybrzeze Szczecinskie"), (1876, 203, STREET, "Plac Krasinskich"),
+                               (1303, 204, PARK, "Krolewska"), (2492, 205, STREET, "Brzeska"), (2663, 206, STREET, "Stalowa"),
+                               (2581, 207, STREET, "Stalowa"), (1344, 208, STREET, "Jaktorowska")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k
@@ -611,8 +653,15 @@ def praga(data, elements, south, xy):
         p = (old + new)[i]
         assert p.kind in (STREET, PARK) and not p.poi, i
         p.poi = 119 + n % 2
+    for i in map(int, NEIGHBOURS.split()):
+        p = (old + new)[i]
+        assert p.kind in (STREET, PARK) and not p.poi, i
+        p.poi = 209
     for p in new:
         p.name = short(p.name)
+    for p in old + new:
+        if p.kind == TUNNEL and p.name == "Metro tunnel":
+            p.look = RAILWAY
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})

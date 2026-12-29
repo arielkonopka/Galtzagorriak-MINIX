@@ -53,7 +53,7 @@ int main(void)
 	loti_start(LF_ART);
 	switch (L.s.tale) {
 	case CCT_START:
-		page("The Gnome Exchange", SAY_EXCHANGE1, 0);
+		page("A Basque Imp", SAY_EXCHANGE1, 0);
 		page("Gnome International", SAY_EXCHANGE2, 1);
 		for (i = 0; i < 5; i++) page(discord_week(i), SAY_DAY1 + i, i < 4 ? SPRITE_BEINGS + 9 : 0);
 		break;
@@ -62,12 +62,13 @@ int main(void)
 		page("Under Zlote Tarasy", SAY_APPLE, 0);
 		break;
 	case CCT_END:
-		for (i = 0; i < 3; i++) page("The forge", SAY_END1 + i, i == 2 ? 0 : 1);
+		for (i = 0; i < 3; i++) page("The forge", i == 2 && L.s.angel == CCG_NOSTALGIA ? SAY_END_LERGA : SAY_END1 + i, i == 2 ? 0 : 1);
 		break;
 	case CCT_DOWN:
 	case CCT_VENOM:
 		L.s.school |= CCN_DOWN;		/* there is a teacher for that */
-		page("Solec", L.s.tale == CCT_DOWN ? SAY_DOWN : SAY_VENOM, SPRITE_BEINGS + CC_RAT);
+		page(CC_HOMED(&L.s) == CCO_DRAWER ? "Nowogrodzka" : "Solec", L.s.tale == CCT_VENOM ? SAY_VENOM :
+			CC_HOMED(&L.s) == CCO_DRAWER ? SAY_DOWN_HOME : SAY_DOWN, SPRITE_BEINGS + CC_RAT);
 		break;
 	default:
 		if (L.s.tale < CCT_PARABLE + CC_PARABLES) parable(L.s.tale - CCT_PARABLE);

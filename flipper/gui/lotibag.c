@@ -47,6 +47,13 @@ static void beer(void)
 	loti_drunk("Beer", cc_takeaway(&L.s), say);
 }
 
+static void cider(void)
+{
+	static const unsigned short say[] = { 0, SAY_CIDER_DRINK, SAY_CIDER_DRINK, SAY_DRINK_NAP };
+
+	loti_drunk("SAGARDOA (cider)", cc_cider(&L.s), say);
+}
+
 static void tell(const char *title, int n)
 {
 	char text[LOTI_TEXT];
@@ -57,20 +64,29 @@ static void tell(const char *title, int n)
 
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
-enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
+enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
 	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS,
-	BOX, NOTE, LODZ, FEATHER, NUT, JOY,
-	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
+	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
+	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
+	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
-static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
+static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
 	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech", "Acts of the House",
-	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut",
+	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut", "Nostalgia",
+	"The needle case", "A quiet case", "Home is a barrel", "Home is a bottle", "Home is a letter", "Home is a drawer",
+	"Word of the lift", "Word of locker 23", "Word of pebbles", "A tall story", "A cousin's word", "An old story", "A one-liner",
+	"You are a fact", "You are denied", "You are a legend", "You are a joke", "You are a secret",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
-	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
-	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
+	"Mr. Angel's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
+	"Key to the meters", "Sparks", "Pita bread", "Crystal orange",
+	"Blank summons", "Overdue book", "Wallet of 1931", "Small bell", "Roof honey", "Jar of hush", "Prescription", "Night drops",
+	"Case: adjourned", "Case: read aloud", "Case: cell 5", "Case: giving back", "Case closed",
+	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
+	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
+	"Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 static int row[ROWS_MORE];
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
@@ -82,6 +98,9 @@ static int carries(void)
 	for (i = 0; i < CCI_KINDS; i++) if (L.s.pack[i]) row[n++] = i;
 	if (L.s.pebbles) row[n++] = PEBBLES;
 	if (L.s.dollars) row[n++] = DOLLARS;
+	if (L.s.euros) row[n++] = EUROS;
+	if (L.s.empties) row[n++] = EMPTIES;
+	if (L.s.cider) row[n++] = CIDER;
 	if (L.s.known & CCK_VALENTINE) row[n++] = VALENTINE;
 	if (L.s.quest & CCQ_DIPLOMA) row[n++] = DIPLOMA;
 	if (L.s.quest & CCQ_GUM) row[n++] = GUM;
@@ -107,6 +126,13 @@ static int carries(void)
 	if (L.s.acts & CCA_HAS) row[n++] = ACTS;
 	for (i = 0; i < 5; i++)			/* the box, and the four from CCB_NOTE on */
 		if (L.s.box & (i ? CCB_NOTE << (i - 1) : CCB_BOX)) row[n++] = BOX + i;
+	if (L.s.angel == CCG_NOSTALGIA) row[n++] = NOSTALGIA;
+	i = CC_HOMED(&L.s);
+	if (i == CCO_CASE || i == CCO_STILL) row[n++] = i == CCO_CASE ? CASE : STILL;
+	else if (i >= CCO_BARREL) row[n++] = HOMED + (i >= CCO_LETTER ? i - CCO_LETTER + 2 : i - CCO_BARREL);
+	i = CC_STAGE(&L.s);
+	if (i == 4) row[n++] = BECAME + CC_END(&L.s) - 1;
+	else if (i) row[n++] = WORD + (i == 1 ? CC_OPENER(&L.s) : 3 + CC_TOLD(&L.s));
 	if (L.s.joy) row[n++] = JOY;
 	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
 	if (L.s.pierog == 1) row[n++] = PIEROG;
@@ -118,6 +144,18 @@ static int carries(void)
 	if (L.s.round & CCO_REVIEW) row[n++] = REVIEW;
 	if (L.s.round & CCO_METERS) row[n++] = METERS;
 	if ((L.s.sparks & 15) > L.s.sparks >> 4) row[n++] = SPARKS;
+	if (L.s.sphinx & CCR_PITA) row[n++] = PITA;
+	if (L.s.sphinx & CCR_ORANGE) row[n++] = ORANGE;
+	i = L.s.court;
+	if (i >= CCT_ADJOURNED) row[n++] = COURT_END + i - CCT_ADJOURNED;
+	else if (i && i != CCT_SIGNED) row[n++] = CARRIES + i - 1;
+	i = L.s.hour;
+	if (i >= CCH_HUNG) row[n++] = HOUR_END + i - CCH_HUNG - (i >= CCH_BED2);
+	else if (i) row[n++] = CARRIES + 3 + i - 1;
+	i = L.s.cure;
+	if (i >= CCX_OILED) row[n++] = CURE_END + i - CCX_OILED;
+	else if (i) row[n++] = CARRIES + 6 + i - 1;
+	if (L.s.loan & 0x80) row[n++] = LOANED;
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
 	if (L.s.curious) row[n++] = CURIOUS;
@@ -275,14 +313,22 @@ static void use(int k)
 	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
 		SAY_CAMERA_HOLD, SAY_HOLD_CLIP, SAY_HOLD_WIRE, SAY_HOLD_BULB,
 		SAY_HOLD_REACTOR, SAY_DANDELION_HOLD, SAY_HOLD_SPADE, SAY_HOLD_JAR, SAY_HOLD_FORM,
-		SAY_HOLD_KEY, SAY_HOLD_MEGA, SAY_HOLD_PASS, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD,
+		SAY_HOLD_KEY, SAY_HOLD_MEGA, SAY_HOLD_PASS, SAY_PEBBLE_HOLD, SAY_DOLLARS_HOLD, SAY_EUROS_HOLD, SAY_EMPTIES_HOLD, 0,
 		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0, SAY_TORCH_HOLD,
 		SAY_TRUMPET_HOLD, SAY_FLOWER_HOLD, SAY_LETTUCE_HOLD,
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
 		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
 		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_SPEECH_HOLD, SAY_ACT_HOLD,
-		SAY_BOX_HOLD, SAY_NOTE_HOLD, SAY_LODZ_HOLD, SAY_FEATHER_HOLD, 0, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
-		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
+		SAY_BOX_HOLD, SAY_NOTE_HOLD, SAY_LODZ_HOLD, SAY_FEATHER_HOLD, 0, SAY_NOSTALGIA_HOLD,
+		SAY_CASE_HOLD, SAY_STILL_HOLD, SAY_HOME_END_1, SAY_HOME_END_2, SAY_HOME_END_3, SAY_HOME_END_4,
+		SAY_LIFTW_HOLD, SAY_LOCKW_HOLD, SAY_PEBW_HOLD, SAY_TALL_HOLD, SAY_COUSIN_HOLD, SAY_OLD_HOLD, SAY_LINER_HOLD,
+		SAY_WAY_END_1, SAY_WAY_END_2, SAY_WAY_END_3, SAY_WAY_END_4, SAY_WAY_END_5, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
+		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD, SAY_PITA_EATS, SAY_ORANGE_HOLD,
+		SAY_SUMMONS_HOLD, SAY_BOOK_HOLD, SAY_WALLET_HOLD, SAY_SBELL_HOLD, SAY_HONEY_HOLD, SAY_HUSH_HOLD, SAY_SCRIPT_HOLD, SAY_DROPS_HOLD,
+		SAY_COURT_END_1, SAY_COURT_END_2, SAY_COURT_END_3, SAY_COURT_END_4, SAY_COURT_END_5,
+		SAY_HOUR_END_1, SAY_HOUR_END_2, SAY_HOUR_END_3, SAY_HOUR_END_4, SAY_HOUR_END_5,
+		SAY_CURE_END_1, SAY_CURE_END_2, SAY_CURE_END_3, SAY_CURE_END_4, SAY_CURE_END_5,
+		SAY_LOAN_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
@@ -290,6 +336,7 @@ static void use(int k)
 	else if (k == CCI_REACTOR && L.s.reactor) tell(WHAT(k), SAY_HOLD_FEET + L.s.reactor - 1);
 	else if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
+	else if (k == CIDER) cider();
 	else if (k == COMB) tell(WHAT(k), tune[cc_comb(&L.s)]);
 	else if (k == CCI_JAR) { dusty = 1; tell(WHAT(k), SAY_DUST_WHICH); }
 	else if (k == CCI_PASSPORT && L.p.kind == CC_ROOF && cc_zeal(&L.s)) tell("Straw Zeal", SAY_ZEAL_GET);
@@ -319,6 +366,7 @@ static void use(int k)
 	else if (k == APPLE && cc_gaze(&L.s)) tell(WHAT(k), SAY_APPLE_MOSS);
 	else {
 		if (k == PIEROG) cc_pierog(&L.s);
+		if (k == PITA) { L.s.sphinx &= (uint8_t) ~CCR_PITA; L.s.hp = L.s.hpmax; }
 		tell(WHAT(k), say[k]);
 	}
 }
@@ -387,9 +435,10 @@ int main(void)
 		for (i = 0; i < ROWS && top + i < count; i++) {
 			at = top + i > things ? row[top + i - 1 - things] : -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
-			else if (at == PEBBLES || at == DOLLARS)
-				sprintf(line, "  %-10s%4u", WHAT(at), at == PEBBLES ?
-					(unsigned) L.s.pebbles : (unsigned) L.s.dollars);
+			else if (at == PEBBLES || at == DOLLARS || at == EUROS || at == EMPTIES || at == CIDER)
+				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
+					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros :
+					at == EMPTIES ? (unsigned) L.s.empties : at == CIDER ? (unsigned) L.s.cider : (unsigned) L.s.dollars);
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
@@ -428,7 +477,7 @@ int main(void)
 		at = sel > things ? row[sel - 1 - things] : -1;
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
-			"OK play   < comb hair   Back" : at == PIEROG ? "OK eat   Back" :
+			"OK play   < comb hair   Back" : at == CIDER ? "OK drink   Back" : at == PIEROG || at == PITA ? "OK eat   Back" :
 			at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		gui_text(1, 58, hint, 0);

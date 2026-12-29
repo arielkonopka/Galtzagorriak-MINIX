@@ -326,8 +326,9 @@ presses OK repairs 3000 generated ships).
 
 ## Galtzagorriak
 
-Loti, a small imp in a red cap, is in Warsaw on the international exchange of gnomes and works in
-the forge, the inter-gnome workshop of the Gnome International. Today he has overslept. Somewhere in
+Loti is a *galtzagorri*, an imp of the Basque tales who lives in a needle case. His is in Lerga, in Navarre; the
+international exchange of gnomes has sent him to Warsaw, to the forge, the inter-gnome workshop of the Gnome
+International. He comes with a grant of **100 euros in coins** and says *Topa!* when he drinks. Today he has overslept. Somewhere in
 the city lies a golden apple, and the forge needs it before the morning shift. But an imp's time is not our time, so wander as long as
 you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
 with sewers and roofs that no map shows.
@@ -347,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.17.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.24.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -360,7 +361,14 @@ It is a package of its own, about 300 KB on the card:
 
 Questions and messages wait for a new press: the arrow Loti was walking with answers nothing.
 
-**Life and magic** stand on the bottom line. Every fifth step gives a little of both back, and
+**The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
+is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
+more than two he falls asleep). Money, bottles and the glass are only there when there is more than none of them.
+
+**Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
+for five gold coins. A game saved before 1.18 has no grant.
+
+Every fifth step gives a little of both back, and
 friends give more. When life runs out nothing is lost: a rat pulls Loti home by the hood.
 
 **Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
@@ -437,7 +445,7 @@ there are three bars with a tap at the end of each, and guests walk along them t
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same and
-goes with the things he carries; OK on it there drinks it.
+goes with the things he carries; OK on it there drinks it. Barbara also **buys empty bottles**: five for a gold coin, or 25 for five.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
@@ -455,7 +463,7 @@ take a picture of the bat family, for which he needs the **bat camera**. Bat Joh
 only ask for it once Bat-Matti has told him that there is such a thing. Walk into Bat John for the
 camera, then into Bat-Matti: he gives Loti a **valentine** for the 7th of March. The **Cantore
 Valutor** in Chmielna, an exchange, buys it: walk in and choose two pebbles or three Canadian dollars.
-He buys nothing else, but anybody may come in and ask for today's rates.
+He buys no other paper, but he changes euro coins into gold, and anybody may ask for the rate.
 
 **Sebastian** prowls along `Zelazna` in his tracksuit, 23 steps in one place, and asks whether Loti has a problem. Without a
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
@@ -627,6 +635,9 @@ From then on the seven animals of the chamber talk to him, and so does every **p
 150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
 asked twice may have a loaf of stale bread; then for 115 steps all of them tell only what is useful.
 
+There are **25 pigeons**, and in 115 steps each flies on to other places. Their names have to do with Eris: Kallisti, Fnord,
+Hodge, Podge and so on. Each remembers whether it has seen Loti, and knows which of them saw him last.
+
 The House has passed seven **acts** since 1928, and none is signed. With Animal speech Loti can carry them: from the
 clerk, Basia, to the **Crow President** in `Wronia`, who wants a pebble for the seal, and back onto the table. **OK**
 among Loti's things reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
@@ -666,6 +677,160 @@ Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands i
 things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
 what the weather woman on television cannot see.
 
+### Mr. Angel's question, and who runs after Loti
+
+Loti may meet **Mr. Angel** in the city, in `Marszalkowska`. The first time he asks one question: *What happened?*
+It is asked once a game and the answer stays. Until then it is as if Loti had overslept.
+
+| Answer | What comes of it |
+|---|---|
+| I overslept | nothing at all: Loti walks as before, and cats and people run after him |
+| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. The end of the game is another one too |
+
+**The chase.** A cat or a person comes from the edge of the picture and runs towards Loti; a squirrel in a park does so
+now and then. They are faster than he is, but stop for breath. When one touches him, the fight opens. Loti may
+run, also to the next place: it comes in behind him, for three places at most. It does not follow him down a
+ladder, onto a roof, into a house or home. Loti's things do not shake it off: it waits until he closes them.
+
+### They say
+
+Somebody in Warsaw has noticed a small one in red trousers and gives Loti a **word** to carry: in every game another of
+three, in `Graniczna`, `Dobra` or `Marszalkowska`. It goes to one who lives off talking; two wait for it, and who is not
+chosen is gone for good. Then the Slipper Post asks for the sender. That answer decides who is waiting at the end, and what
+Loti becomes. Nothing can be taken back, and nobody sees more than one end in a game:
+
+| Loti is | What it changes |
+|---|---|
+| a fact | trams take him without a ticket; less magic |
+| a denial | cameras do not see him; officially nobody struck, so his own first blow in a fight does nothing |
+| a legend | a slab with his name in the street, more magic, dearer lunches |
+| a joke | the other side begins a fight by laughing; every squirrel wants it explained |
+| a secret | cats leave him alone, and so do pebbles |
+
+Who is about depends on the game, on Mr. Angel's question and on what Loti did. The word, and later what he has become, is a row
+in his things.
+
+### The metro runs
+
+Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
+It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
+to Zlote Tarasy has no trains.
+
+### Home, by post
+
+Loti's mother in Lerga has run out of work, so she sends him the needle case with his five cousins in it. They do any job
+at once and ask "And now what?" The story can be played one way in a game; nothing in it is taken back.
+
+- **Olentzero** in `Chlodna` or **a lamia** on `Bulwary Wislane` brings the case. The game draws which of them is there.
+- The case goes to **Press Celina** (`Wilcza`), whose work ends, or to **Caretaker Wiesia** (also `Wilcza`), whose work does
+  not. The other one is gone for good.
+
+| Home becomes | How | From then on |
+|---|---|---|
+| a barrel | Celina, *txotx*; then Plank Zenek in `Hoza` | in one of every five stretches of 23 steps a free glass there fills life and magic; Loti can take one drink more before he falls asleep, but then he sleeps 46 steps |
+| a bottle | Celina, for five empty bottles; then Marian in `Poznanska` | Marian swaps an empty bottle for a **cellar cider** (life and magic), up to five at a time |
+| a letter | Wiesia, then Bozena at the post in `Swietokrzyska` (5 euros or a coin) | five euros there, once in every 115 steps |
+| a drawer | Wiesia, then Tailor Ignacy in `Nowogrodzka`; only with Nostalgia | who runs out of life wakes there, and a nap with him fills life and magic, once in every 23 steps |
+
+### Between two sequels, and more neighbours
+
+| Who | Where | What for |
+|---|---|---|
+| **Mariusz**, a plumber | the sewer next to the Bat Hole, and one in Praga | a way under the river, for a gold coin each time; no passport |
+| **Yellow Chomp** | the metro tunnel next to Skarbnik | five pebbles: for 23 steps the living do not see Loti |
+| **Goat Matolko** *or* **Agent J-24** | `Kozia`, two stretches of 23 steps in five; `Rondo Mariana Kociniaka` | the game draws which of the two is there. The agent waits for the rest of his password, which Krysia in `Wilcza` knows, and pays a Canadian dollar |
+| **Gerald of Zoliborz** | the north end of `Wybrzeze Gdanskie` | buys the famous feather for five gold coins |
+| **Mr Zenon** | `Wilcza` | a jar of dust for two points of life, once in 115 steps |
+| **Mr One More Hole** | `Wilcza` | nobody comes up to Loti where he drills, and nobody follows him there |
+| **Mietek and Fiat** | the east end of `Wilcza` | a ride down to `Solec` for two points of life, once in 115 steps |
+| **A woodchuck** | `Aleja Slawomira Mrozka` | a talk of five floors about wood, once in a game; how it ends depends on what Loti asks |
+
+There is one famous feather in a game. When Gerald has it, Pigeon Pawel is gone; when Pawel has it, Gerald is.
+
+**Cyclists** ride through the streets like the cars, but they brake, and walking into one starts a talk, not a fight. The
+courier sells warm pierogi for a gold coin (all life). The cargo family takes Loti to the end of the street and pays five
+pebbles for a doughnut. The path seeker asks the way and gives a pebble for the truth. The bike walker asks about the
+lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
+Machines do not hear it.
+
+### The Sphinx
+
+In `Krucza`, next to `Plac Pieciu Rogow`, there is a restaurant one can walk into, and a real Sphinx sits in it. She
+knows twenty riddles and asks one of them, once in a game; the game draws which. **Up/Down** choose one of three answers,
+**OK** says it, **Back** goes away to think: the riddle stays the same. There is no second try.
+
+Who is right gets a warm **pita bread** (eaten from Loti's things it gives back all life) and the **crystal orange**: an
+ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
+version will tell.
+
+### The court, the hour and a prescription
+
+Three stories, each begun by one person who gives Loti one thing. He can give it away only once. Whoever does
+not get it is gone from this game, so one game shows only a part of them. What he carries, and later how each
+story ended, stands in the bag.
+
+**The court** has sat in a cellar in Kapitulna since 1931 and has nobody to accuse. The Late Judge gives Loti a
+blank summons. A ghost who reads in Dobra may get it, or a sorry thief in Plac Pilsudskiego, or Loti signs it
+himself in Podwale. Then there is evidence to hand over.
+
+| End | What lasts |
+|---|---|
+| adjourned | a gold coin from Counsel Later every 115 steps |
+| read aloud | all magic from the reader, in the fifth stretch |
+| cell 5 | five gold coins, once |
+| giving back | two pebbles from the thief, in the fifth stretch |
+| case closed | greatest life one more; it costs up to five pebbles, and the court is gone |
+
+**The hour.** Bong Bonifacy in Plac Trzech Krzyzy stood in for a bell, and now has the bell. It can hang on its
+hook on the roofs near by, go to a beekeeper on a roof by the Ujazdowski park, or to the keeper of a quiet garden
+in Jazdow. The last two give something for it, which again has more than one taker.
+
+| End | What lasts |
+|---|---|
+| the bell | one magic every 115 steps, wherever Loti is |
+| the bong | a gold coin from Bonifacy every 115 steps |
+| a day star | all magic, and greatest magic two more |
+| the flowers | all life at the gardener's in Agrykola, in the fifth stretch |
+| the hush | a rest every 115 steps: all life, no venom, but no magic either |
+
+**The prescription** of Doctor Maybe in Swietej Barbary cannot be read, so each reads in it what he sells. Of the
+chemist, the baker and the soul tailor a game has two. The night nurse next door is always there.
+
+| End | What lasts |
+|---|---|
+| drops | five gold coins from a robot in Praga |
+| rolls | bread from Baker Bolek in Praga every 115 steps, if there is room in the bag |
+| let out | greatest life two more |
+| taken in | a first blow in every fight that is not answered |
+| maybe | tea every 115 steps: all life |
+
+The **fifth stretch** is 23 steps out of every 115. The Keeper of 5 Clocks in Plac Krasinskich says when it is.
+
+Some stand alone. Mr One Plank takes Loti over the river for five pebbles and 46 steps, without a passport. The
+Lost Shadow Office in the Saxon Garden pays once. In Brzeska a pike lends five pebbles, or in other games an
+auctioneer in Stalowa sells a chair. Detective Junior in Stalowa has one case. The Last One sits where the map
+ends in the west, and pays whoever has ended all three stories.
+
+### Neighbours
+
+In 46 streets and parks somebody from round here is about: a woman with a small dog, a man with two bags, a caretaker,
+a child with a ball, a street seller. Every game puts other people in the same places. Walk into one again and again:
+first comes a name, then small talk, once in 115 steps a small favour for a pebble, and then by turns a tip and more
+small talk. The tips are true, and most lead to somebody in this book. The weather is only the weather.
+
+### Who else is about
+
+- **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to
+  look for some, for a while. Who gives nothing is beaten: he cannot be hurt, only tricked or escaped.
+- **Wampiurs** (*Wampiurius patologicus monopedes*, one leg each) come two or three at a time in the sewers, and one in a space
+  suit on the roofs. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
+  They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
+  amarena for each of them. With Nostalgia they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
+- **Wartosz Balaszek** in `Mokotowska` answers one of two questions, drawn from five. It makes no sense and earns nothing. He drinks as many beers as he is given, and nothing happens, but
+  for the empty bottle. Loti's own carried beer leaves one too; empties take no room.
+- **Utopce** come out of the Vistula along the river and can be fought. Now and then one is met far from any water: he is
+  lost, does no harm, and asks for the river.
+
 ### The Palace of Culture
 
 Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. In the hall one stair goes up, thirty
@@ -675,6 +840,7 @@ floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** an
 The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
 comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
 five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+He has one weakness: tell him (**Left**) that the May Day march has begun, and he runs out into the sun and is gone for good.
 
 On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
 Walk into them to talk.
@@ -745,8 +911,8 @@ so no swap spoils the game. These work in his bag:
 - **Megaphone:** cracked. When Loti climbs onto a roof with it, it wastes the magic of one skill.
 - **Golden pierog**, with kutia and cheese, from Masda Gebbler: it doubles Loti's life for good, once in a game.
 
-Walk into **Caretaker Angel** in `Marszalkowska` and he hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
-chairman sign it when they swap something; with three signatures it is worth the **caretaker's stamp**.
+Walk into **Mr. Angel** in `Marszalkowska` again, after his question, and he hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
+chairman sign it when they swap something; with three signatures it is worth **Mr. Angel's stamp**.
 Used in a metro station, the stamp keeps walkers out of it and opens a service corridor, where Loti may leave
 his Joy for all of his magic (Romek has more).
 
@@ -758,7 +924,7 @@ his Joy for all of his magic (Romek has more).
 | Miron, a poet of small rubbish | `Poznanska` | an **orangeade cap** | Joy |
 | Zofia, who writes down faces | the roof over `Marszalkowska`, up the pipe between Hoza and Wspolna | a **scratched mirror** | news of Kory or of Miron |
 | Furmanek | `Chmielna` | a **review stamp** | the same, when he has no swap for Loti |
-| the caretaker's ghost | the old service tunnel to Zlote Tarasy | the **key to the meters** | the mirror, the review stamp or the caretaker's stamp |
+| the caretaker's ghost | the old service tunnel to Zlote Tarasy | the **key to the meters** | the mirror, the review stamp or Mr. Angel's stamp |
 
 - **Encore's silence** takes one of the five places. While it is in use nobody meets Loti on the roofs, and a megaphone
   wakes nothing there.

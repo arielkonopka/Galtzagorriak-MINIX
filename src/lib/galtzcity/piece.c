@@ -77,14 +77,14 @@ int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place)
 	if (!at(f->pins, (long) place * (long) sizeof pin, pin, sizeof pin)) return 0;
 	/* most places have nothing to say to most events: no more reads */
 	for (i = 0; i < PINS; i++)
-		if (pin[i].piece && pin[i].events >> e->event & 1) break;
+		if (PIN_PIECE(pin[i]) && pin[i].events >> e->event & 1) break;
 	if (i == PINS) return 0;
 	if (!at(f->own, (long) place * (long) sizeof own, own, sizeof own))
 		memset(own, 0, sizeof own);
 	for (; i < PINS; i++) {
-		if (!pin[i].piece || !(pin[i].events >> e->event & 1)) continue;
+		if (!PIN_PIECE(pin[i]) || !(pin[i].events >> e->event & 1)) continue;
 		memcpy(old, own[i], PIECE_OWN);
-		ran += one(f, g, e, pin[i].piece, own[i]);
+		ran += one(f, g, e, PIN_PIECE(pin[i]), own[i]);
 		if (memcmp(old, own[i], PIECE_OWN) == 0) continue;
 		/* a card that is full or pulled out: it is forgotten, that is all */
 		if (lseek(f->own, (off_t) ((long) place * (long) sizeof own), SEEK_SET) < 0 ||
