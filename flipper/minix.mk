@@ -1206,7 +1206,7 @@ $(MB)/cmd/port/subghz.o: cmds/subghz.c $(SUBGHZ_HDR) $(MROOT)/include/minix/subg
 	@mkdir -p $(dir $@)
 	@$(CC) $(SUBGHZ_CFLAGS) -MMD -MP -c $< -o $@
 OBJS_subghz = $(MB)/cmd/port/subghz.o $(SUBGHZ_OBJ)
-# Its own package (subghz_1.1.tar, Flash: required): 130 KB of text runs in
+# Its own package (subghz_1.2.tar, Flash: required): 130 KB of text runs in
 # place from the installed region, never from RAM.
 SGPROGS	:= subghz
 # libmodem (spec section P, src/lib/modem): the link layer, the RFID line
@@ -1921,7 +1921,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
-	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.1.tar \
+	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.36.tar
@@ -1988,8 +1988,8 @@ $(PKGDIR)/badusb_1.2.tar: $(MB)/bin/badusb tools/mkpkg.py \
 # Sub-GHz (spec Phase 9, issue #302): the subghz command with every
 # Unleashed protocol (libsubghz), in place in flash; the user's keystore
 # goes to /home/flipper/subghz/assets (D.3: none shipped).
-$(PKGDIR)/subghz_1.1.tar: $(MB)/bin/subghz tools/mkpkg.py
-	python3 -I tools/mkpkg.py -n subghz -v 1.1 -o $(PKGDIR) --flash-required \
+$(PKGDIR)/subghz_1.2.tar: $(MB)/bin/subghz tools/mkpkg.py
+	python3 -I tools/mkpkg.py -n subghz -v 1.2 -o $(PKGDIR) --flash-required \
 	   -D "Sub-GHz remotes: rx, decode, tx, tx_from_file, chat (Unleashed protocols)" \
 	   /usr/bin/subghz=$(MB)/bin/subghz
 # U2F (issue #420): the app as the user u2f (group usb), its folder
