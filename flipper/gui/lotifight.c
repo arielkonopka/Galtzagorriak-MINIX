@@ -4,7 +4,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "loti.h"
-#include "says.h"
 
 #define ROWS	5
 enum { M_SKILL = CCA_FLEE + 1 };
@@ -16,7 +15,6 @@ static CcTurn t;
 static PieceEnv e;
 static char said[2][GUI_COLS + 1];
 static int sel, hidden, used;		/* used: a skill, this turn */
-static int thrown;			/* Nike's second throw is spent */
 
 static void draw(void)
 {
@@ -58,7 +56,6 @@ static void turn(void)
 	e.event = PE_TURN;
 	piece_place(&L.f, &piece, &e, L.s.place);
 	piece_loti(&L.f, &piece, &e);
-	if (thrown) t.again = 0;
 }
 
 static void skill(void)
@@ -92,15 +89,6 @@ static void skill(void)
 	i = piece_use(&L.f, &piece, &e, list[at]);
 	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
 	used = 1;
-	if (i > 0 && t.rest) {		/* the bell: both go, and nobody has won */
-		char text[LOTI_TEXT];
-
-		L.s.stands = 0;
-		L.s.foe_hp = 0;
-		loti_say(SAY_BREAK_USE, text);
-		loti_popup("Long break", text);
-		loti_scene(CCS_WALK);
-	}
 	if (t.hidden) hidden = t.hidden - 1;
 	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun ? "It stands still." : "You are hard to see.");
 	said[1][0] = 0;
@@ -140,13 +128,6 @@ static void play(int action)
 	CcBlow r = cc_fight(&L.s, &b, &t, action);
 
 	if (r.end == CCR_NOMAGIC) { loti_popup("Spark", "Too little magic."); return; }
-	if (r.again) {
-		char text[LOTI_TEXT];
-
-		thrown = 1;
-		loti_say(SAY_THROW_USE, text);
-		loti_popup("Second throw", text);
-	}
 	sprintf(said[0], "You: %d of %d%s", r.d20, r.need, r.eris ? ", hail Eris!" : "");
 	if (r.dealt) sprintf(said[0] + strlen(said[0]), ", hit for %d", r.dealt);
 	else if (!r.eris) strcat(said[0], r.d20 >= r.need && r.d20 != 1 ? ", done" : ", missed");

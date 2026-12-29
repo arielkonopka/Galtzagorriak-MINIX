@@ -568,15 +568,7 @@ def praga(data, elements, south, xy):
                                (502, 106, STREET, "Marszalkowska"), (1320, 106, STREET, "Plac Bankowy"),
                                (885, 106, STREET, "Rondo Ignacego Daszynskiego"),
                                (192, 106, STREET, "Aleje Jerozolimskie"), (1229, 107, STREET, "Swietokrzyska"),
-                               (2380, 107, STREET, "Targowa"),
-                               # the weather: Christmas just before Plac Zamkowy, umbrellas, a gateway, a shelter
-                               (1941, 108, STREET, "Krakowskie Przedmiescie"), (703, 109, STREET, "Bracka"),
-                               (450, 110, STREET, "Zurawia"), (575, 111, STREET, "Krucza"),
-                               # George's door, his guard, the first he hit, and George outside
-                               (366, 112, STREET, "Hoza"), (611, 113, STREET, "Wilcza"),
-                               (222, 114, STREET, "Plac Konstytucji"), (9, 115, STREET, "Nowowiejska"),
-                               # a lesson at home, and who plays for pebbles
-                               (1905, 116, STREET, "Solec"), (1817, 117, STREET, "Plac Krasinskich")):
+                               (2380, 107, STREET, "Targowa")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

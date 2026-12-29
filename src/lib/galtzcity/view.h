@@ -41,12 +41,9 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF,
 	/* only inside the Palace of Culture (palcore.h) */
 	V_LIFT, V_ROOM, V_SAFE,
-	/* in the order of CC_ZOGG to CC_LABDOOR; then what is only in the cab (cabcore.h)
-	 * and in the laboratory (labcore.h) */
-	V_ZOGG, V_SAUCER, V_FARE, V_TICKETS, V_BEAMER,
-	V_XMAS, V_UMBRELLAS, V_LITMUS, V_TRAPIST,
-	V_GEORGE, V_PICK, V_DANCER, V_BEGS, V_KREDA, V_NIKE, V_REMOTE, V_SHELTER, V_LABDOOR, V_SAUCER2,
-	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE, V_TILES };
+	/* in the order of CC_ZOGG to CC_REMOTE; then what is only in the cab (cabcore.h) */
+	V_ZOGG, V_SAUCER, V_FARE, V_TICKETS, V_BEAMER, V_REMOTE, V_SAUCER2,
+	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_TILES };
 
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
 #define V_GUEST(t)	(((t) >= V_APPLE && (t) < V_BOARD && !V_PLAIN(t)) || \

@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.15.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.12.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -579,41 +579,6 @@ and round again. **Up** buys another one, five at most.
 
 The **booth** in `Swietokrzyska` takes two points of magic and puts Loti together again in `Targowa`, in Praga, without
 a passport. The booth there does the way back.
-
-### The weather
-
-What Loti leaves behind (**Left** among his things) is not always gone. At the end of `Krakowskie Przedmiescie`, just
-before the castle, stands the **Christmas That Was Not**. It gives back the last thing he left, once, and then tells how
-it rained. With his ears full of rain Loti can go to the **Umbrella Maker** in `Bracka`, who makes one umbrella of it,
-and only one. He can keep it: no gust then blows him off a roof. Or he gives it away:
-
-| To whom | Where | What for |
-|---|---|---|
-| Mr Litmus | a gateway in `Zurawia` | all magic back, and he says which of the two sirens is the kind one |
-| nobody | an empty bus shelter in `Krucza` | five gold coins |
-| Final Balwan | his park | nothing, but he melts no more |
-
-### George's laboratory
-
-**Mad Scientist George** stands in his door in `Hoza` and leaves it only when he smells a Zogg crystal, that is, after
-Zogg has given Loti one. Then the door shows its lock: five bolts, all of them have to be out. **Left/Right** choose a
-bolt, **Up** pulls it out, **Down** pushes it in, **OK** tries the handle. **Back** leaves, and the bolts stay as they
-are. Which bolt moves when is known to the **Lockpicker** in `Wilcza`. He tells it once he hears from the **Funky
-Dancer** that he is forgiven. The Dancer is at `Plac Konstytucji` some of the time; a dance with him takes 23 steps and
-gives back all life and magic.
-
-Behind the door lie two things, used with **OK** among Loti's things:
-
-- The **Funky Blaster**: whoever just waits in this place dances away, friends too. Then it rests for 23 steps.
-- The **Doomsday Device** wants the crystal, which is then not there for the cab. The end it brings is a small one: Loti
-  wakes up at home with all his other things. It asks twice, and the second time the yes is on the other side.
-
-### A lesson and a throw
-
-Once a rat has carried Loti home, **Magister Kreda** waits there. For an honest answer and a loaf of stale bread he
-gives the skill **Long break**: in a fight, for 3 magic, a bell goes and the fight is over; nobody has won, and Loti
-stays where he is. With it in use he can play with **Nike** at `Plac Krasinskich` for a pebble. Near her everybody
-wins; once she does, he has the skill **Second throw**: the first bad throw of each fight is thrown once more.
 
 ### The Palace of Culture
 
