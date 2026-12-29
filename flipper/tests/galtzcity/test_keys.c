@@ -1083,6 +1083,24 @@ static void posts(void)
 		tap(60, i & 1 ? KEY_BACK : KEY_LEFT);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == i);
 	}
+	/* from the post Down goes farther once and not off the plan; from the map Up goes
+	 * nearer twice, and Down the same way back to the map: roofs, tunnels and all */
+	for (i = 0; i < world.places; i += 67) {
+		state(&s, i, 10, 2, CCS_PLAN);
+		tap(60, KEY_DOWN); tap(120, KEY_DOWN); tap(180, KEY_UP); tap(240, KEY_UP);
+		r = play(&s); CHECK(r->end == WAITS);
+		state(&s, i, 10, 2, CCS_MAP); s.mapped = 1;
+		tap(700, KEY_UP);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.tale == CCT_ZOOM);
+		for (key = 0; key < 3; key++) {
+			state(&s, i, 10, 2, CCS_PLAN); s.mapped = 1; s.tale = CCT_ZOOM;
+			if (key) { tap(60, KEY_UP); tap(120, KEY_UP); }
+			tap(180, key == 2 ? KEY_BACK : KEY_DOWN);
+			if (key == 1) { r = play(&s); CHECK(r->end == WAITS); state(&s, i, 10, 2, CCS_PLAN); s.tale = CCT_ZOOM; tap(60, KEY_UP); tap(180, KEY_DOWN); tap(240, KEY_DOWN); }
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_MAP && r->s.tale != CCT_ZOOM && r->s.place == i && r->s.steps == s.steps);
+		}
+	}
 }
 
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
