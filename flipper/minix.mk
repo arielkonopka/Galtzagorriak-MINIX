@@ -1631,18 +1631,19 @@ CHMEM_alarm  := 2560	# K.8 (ACK8.3: 4352 B open, <= 4.5 KB): 1008 B
 # no malloc, no stdio, no signal handler, so no MM gap (K.8, #251): the
 # stack holds the 256 B layout and the record and event buffers.
 OBJS_usbremote = $(MB)/cmd/win/usbremote/usbremote.o \
+		 $(MB)/cmd/win/usbremote/scripts.o \
 		 $(GM_WIN_O) $(MB)/cmd/win/lib/hid.o
-$(MB)/cmd/win/usbremote/usbremote.o: $(HID_DIR)/libhid.h
-CHMEM_usbremote := 2048	# K.8 / R11.3.5: 2816 B open (nattest, <= 4.5 KB);
-			# 968 B never used (memuse, after typing, Media, pad)
+$(MB)/cmd/win/usbremote/usbremote.o $(MB)/cmd/win/usbremote/scripts.o: \
+		$(HID_DIR)/libhid.h apps/usbremote/scripts.h
+CHMEM_usbremote := 3072	# K.8 / R11.3.5 (<= 4.5 KB open, nattest); the
+			# Scripts page's pickers go deeper than the pages
 
-# Bad USB (spec R11.3.3, R11.3.4, T28c): the badusb command (the script
-# engine ducky.c, libhid) and the Bad USB window app (libgm), both built
-# like the window apps (WIN_CFLAGS: one GOT word per object's sections),
-# with their own copy of libhid in those flags.  Package badusb.
+# Bad USB (spec R11.3.3, T28c): the badusb command (the script engine
+# ducky.c, libhid), built like the window apps (WIN_CFLAGS: one GOT word
+# per object's sections), with its own copy of libhid in those flags.
+# Package badusb.  Teklatua's Scripts page runs it (R11.3.4).
 BU_DIR	:= apps/badusb
 BUPROGS	:= badusb
-WINAPPS	+= badusb-gui
 $(MB)/cmd/bu/%.o: $(BU_DIR)/%.c $(BU_DIR)/ducky.h $(HID_DIR)/libhid.h \
 		$(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
@@ -1655,10 +1656,6 @@ CHMEM_badusb := 2048	# R11.3.3 (<= 3 KB running): the layout (256 B)
 			# and the line (257 B) on the stack, no heap, no
 			# handler (the stop signals are blocked and looked
 			# at), so no MM gap (nattest memuse)
-OBJS_badusb-gui = $(MB)/cmd/bu/badusbgui.o $(GM_WIN_O) \
-	$(MB)/cmd/bu/hid.o
-CHMEM_badusb-gui := 2304	# K.8 (<= 4.5 KB open): no heap, no
-			# handler, so no MM gap (nattest memuse)
 # The Music Player and the small utilities (issue #420): window apps like
 # the ones above (WIN_CFLAGS), libgm only.  Packages music and utils.
 WINAPPS	+= music clock dice passport
@@ -1912,8 +1909,8 @@ PKGDIR	:= $(MB)/pkgs
 PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
-	   $(PKGDIR)/badusb_1.1.tar \
-	   $(PKGDIR)/usbrem_1.2.tar $(PKGDIR)/subghz_1.1.tar \
+	   $(PKGDIR)/badusb_1.2.tar \
+	   $(PKGDIR)/usbrem_1.3.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.24.tar
@@ -1956,27 +1953,25 @@ $(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
 # (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.2.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+$(PKGDIR)/usbrem_1.3.tar: $(MB)/bin/usbremote tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.2 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.3 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
-	   -D "Teklatua: USB keyboard, numpad, media keys, mouse (window app)" \
+	   -D "Teklatua: USB keyboard, mouse, media keys, scripts (window app)" \
 	   /usr/bin/usbremote=$<
 
-# Bad USB (spec R11.3.3, R11.3.4): badusb, the window app, the example
+# Bad USB (spec R11.3.3): the badusb command, the example
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
 # upgrade puts them back) and the German layout (libhid has US built in).
 BU_EX	:= $(wildcard $(BU_DIR)/examples/*.txt)
-$(PKGDIR)/badusb_1.1.tar: $(MB)/bin/badusb $(MB)/bin/badusb-gui tools/mkpkg.py \
-		rootfs/badusb.postinst rootfs/badusb.prerm $(BU_EX) \
+$(PKGDIR)/badusb_1.2.tar: $(MB)/bin/badusb tools/mkpkg.py \
+		rootfs/badusb.postinst $(BU_EX) \
 		$(HID_DIR)/layouts/de-DE.kl
-	python3 -I tools/mkpkg.py -n badusb -v 1.1 -o $(PKGDIR) --flash \
-	   --window --background exit -i @usb \
-	   --postinst rootfs/badusb.postinst --prerm rootfs/badusb.prerm \
-	   -D "Bad USB: DuckyScript as a USB keyboard (badusb, window app)" \
+	python3 -I tools/mkpkg.py -n badusb -v 1.2 -o $(PKGDIR) --flash \
+	   --postinst rootfs/badusb.postinst \
+	   -D "DuckyScript as a USB keyboard: the badusb command" \
 	   /usr/bin/badusb=$(MB)/bin/badusb \
-	   /usr/bin/badusb-gui=$(MB)/bin/badusb-gui \
 	   /usr/share/hid/layouts/de-DE.kl=$(HID_DIR)/layouts/de-DE.kl$(COMMA)644 \
 	   $(foreach e,$(BU_EX),/home/flipper/badusb/$(notdir $(e))=$(e)$(COMMA)644)
 # Sub-GHz (spec Phase 9, issue #302): the subghz command with every
