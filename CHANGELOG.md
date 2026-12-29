@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-29) **Galtzagorriak 1.12: the cab in the sewers.** A flying saucer has stood in a sewer for thousands of years; its remote lies in another sewer in every game. Zogg the student, his index, his crystal and a passenger who still waits for the driver belong to it. Ticket machines at five tram stops, and a booth to Praga and back. The names of Zogg and the saucer come from #796; the new texts were written with the Fable model. The saved game grows from 128 to 192 bytes a copy, for what comes next; older games go on. Not yet tried on a Flipper (#109).
 - (the user's decision 2026-12-28) **Galtzagorriak 1.11: the Palace of Culture.** A hall, stairs and a lift to thirty floors (the user's request 2026-12-29); down in the cellar lives Bierut's devil, with a safe. On the last floor King Gong keeps small planes off Jagna (her name is the user's choice, 2026-12-29); a game of catching 23 of them earns Super Strength: double damage, and two steps in one. The idea comes from #797. Older saved games go on. Not yet tried on a Flipper (#109).
 - (review of 1.10, 2026-12-29) **Galtzagorriak 1.10: four small faults in Wilanow and its tram.** The south end of
   Marszalkowska told of a tram that is not there yet, and then said nothing when it came. The plain house

@@ -591,6 +591,63 @@ LOCAL_WAY2   "The same shop is around the|corner. And around the other|corner."
 LOCAL_WAY3   "I live in the white block.|Yesterday I had dinner at a|stranger's. Very nice."
 LOCAL_WAY4   "There is a palace. You cannot|miss it: it looks different.|People complain."
 LOCAL_WAY5   "A tram? We have waited for it|for years. How did you say you|came?"
+# Zogg of Trapist 54, his cab under the car park, and the one who still waits in it.
+ZOGG         "Zogg, of Trapist 54. First|year. For the five thousandth|time."
+ZOGG_ASKS    "He wants an index. I have|one, and no answer."|< take it   > no
+ZOGG_INDEX   "Do not say it is mine. He|knows me. Say it is a|friend's. It is."
+ZOGG_WAITS   "Load, clock, and something|squared. It is always the|squared that I lose."
+ZOGG_CRYSTAL "Signed! Here: a crystal. I|grew it in the lectures.|They were long."
+ZOGG_CAB     "At night I drive a cab. I|parked it. The remote fell|down a drain. It blips."
+ZOGG_FOUND   "My remote! No, keep it. I|only have to find where I|parked. It was a forest."
+ZOGG_WHEEL   "My cab! Under the car park.|Of course. I always park|there."
+ZOGG_PARKED  "No crystal, no flying. But a|parked cab is still a cab.|Sit. The radio works."
+ALIEN_INDEX  "An index! Zogg's? My best|student since the ice. Also|the only one." He signs it.
+HIP_CRYSTAL  "Power without end? I said:|up to 1 MW. Without end is|what they all want now."
+SAUCER       Something round fills the|tunnel, smooth as an egg. No|door. It ticks.
+SAUCER_SHUT  You knock. "Occupied," says a|polite voice. Far off in the|drains something blips.
+SAUCER_OPENS Blip. A door is where no|door was. Light comes out,|and a smell of pine.
+REMOTE       In the mud lies a remote with|one button. It blips, as if|it had been waiting.
+FARE         "Good evening. You are not|the driver. He went to get|change. It was snowing."
+FARE_WHY     "I said: Warsaw, please. We|were on time. It was the|city that was late."
+FARE_PARKED  "Crashed? We parked. Then|they built on top. One|cannot blame the driver."
+FARE_STAYS   "I cannot get out. I have|not paid. One does not walk|away from a meter."
+FARE_ASKS    "It takes notes with a bird."|< pay his fare: one dollar|> no
+FARE_BROKE   "It wants a note with a bird|that swims. I have a coin|with a mammoth. So close."
+FARE_PAID    The meter stops. It is very|quiet. "So that is quiet,"|he says. "I had it wrong."
+FARE_AFTER   "So this is Warsaw. Worth the|wait. Where is the Old Town?|I mean the new one."
+FARE_TOWN    "They tell me it is older|than it looks, and newer. We|shall get on."
+CAB_PINE     A small paper pine hangs on|a string. Thousands of years,|and it still smells.
+CAB_CASE     A suitcase, packed for a|weekend. On top: a guide to|Warsaw. The pages are blank.
+CAB_METER    The meter ticks. It ran out|of digits long ago and went|on in letters.
+CAB_BIRD     The meter is still. It shows|one small bird. The bird|looks satisfied.
+CAB_SEAT     The driver's seat, pushed|far back. Somebody with long|legs meant to return.
+CAB_TIP      He takes his case. "The tip|is for the driver. You will|see him first." Five coins.
+CAB_FUEL_ASKS "It would fly her for ever."|< put the crystal in|> keep it
+CAB_FUEL     It clicks in where the|ashtray was. The pine swings.|She hums.
+CAB_WHERE    "Where to?"|< the forge|> the Politechnika
+CAB_RIDE     Up through the car park and|over the roofs. Nobody looks|up. It is only a cab.
+INDEX_HOLD   Zogg's index. Five thousand|years of pages. All of them|are page one.
+INDEX_SIGNED Signed, in grey ink. Mark:|3+. The plus is for the five|thousand years.
+CRYSTAL_HOLD It never runs out. It is|warm, and it has sat|through many lectures.
+REMOTE_HOLD  One button. It says: OPEN.|There was never a button|for CLOSE.
+BLIP_HOLD    Blip. It comes up through|the drains. It says how far,|and never which way down.
+# The ticket machine at five stops, and the booth to Praga.
+TICKETS      A ticket machine. "Touch the|screen." There is a glove on|a string for that.
+TICKETS_ASKS "One ticket, one gold coin."|< buy|> no
+TICKETS_SOLD Your ticket is printed. The|receipt is longer. The|receipt has a receipt.
+TICKETS_POOR "Card, coin or phone?" You|have pebbles. It thinks. It|goes out of order.
+TICKETS_RIDE A tram stands here. Get on?|< to the next stop   > no|^ buy another ticket
+TICKETS_GO   You punch the ticket. It is a|flower-shaped hole. The next|stop comes to you.
+TICKETS_GO2  "Next stop." Nobody gets on.|The inspector does. You have|a ticket. He is hurt.
+TICKETS_FULL "Five at a time. The sixth is|a season ticket. There are no|seasons left."
+TICKET_HOLD  Valid for 23 minutes. It does|not say which. For the stops|with a machine.
+BEAMER       A booth. PRAGA, 0 MIN. Small|print: all parts travel. Not|always in this order.
+BEAMER_IN    A booth. CENTRE, 0 MIN. Below|in pencil: and what for?
+BEAMER_ASKS  "Two of magic, please."|< step in|> no
+BEAMER_TIRED It weighs you and sighs. Not|enough magic to take you|apart and mean it.
+BEAMER_1     You are read aloud here and|written down there. There are|no spelling mistakes.
+BEAMER_2     You arrive, and one part is|left over. It is a pebble.|You feel complete.
+BEAMER_3     Zero minutes. You look at the|clock: it is a little|offended.
 # The Palace of Culture and Science, floor by floor; King Gong and Jagna on the last.
 CULTURE      The Palace of Culture. High up|something holds on to the|spire and hums like a gong.
 FLOOR_HALL   "Up: the lift, or the stairs.|Down: better not. He lives|there."

@@ -56,13 +56,14 @@ static void tell(const char *title, int n)
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
-	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, JOY,
+	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, JOY,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
+	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
 	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
@@ -89,6 +90,11 @@ static int carries(void)
 	if (L.s.tour & CCU_SPIKE) row[n++] = SPIKE;
 	if (L.s.tour & CCU_THORN) row[n++] = THORN;
 	if (L.s.tour & CCU_CARD) row[n++] = CARD;
+	if (L.s.zogg == CCO_INDEX || L.s.zogg == CCO_SIGNED) row[n++] = INDEX;
+	if (L.s.cab & CCX_CRYSTAL) row[n++] = CRYSTAL;
+	if (L.s.cab & CCX_REMOTE) row[n++] = REMOTE;
+	else if (L.s.cab & CCX_BLIP && L.s.remote) row[n++] = BLIP;
+	if (L.s.tickets) row[n++] = TICKET;
 	if (L.s.joy) row[n++] = JOY;
 	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
 	if (L.s.pierog == 1) row[n++] = PIEROG;
@@ -179,7 +185,8 @@ static void use(int k)
 		SAY_VALENTINE_HOLD, SAY_DIPLOMA_HOLD, SAY_GUM_HOLD, 0, SAY_TORCH_HOLD,
 		SAY_TRUMPET_HOLD, SAY_FLOWER_HOLD, SAY_LETTUCE_HOLD,
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
-		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
+		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
+		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
 		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
@@ -196,6 +203,7 @@ static void use(int k)
 		loti_scene(CCS_WALK);
 	}
 	else if (k == STAMP) stamp();
+	else if (k == INDEX && L.s.zogg == CCO_SIGNED) tell(WHAT(k), SAY_INDEX_SIGNED);
 	else if (k == MIRROR) {
 		cc_mirror(&L.s);
 		tell(WHAT(k), L.s.round & CCO_TURNED ? SAY_MIRROR_TURN : SAY_MIRROR_BACK);
@@ -210,26 +218,30 @@ static void use(int k)
 	}
 }
 
-/* "Gold: 900 m NW": magic feels it. */
-static void pull(char *to)
+/* "Gold calls: 900 m NW": how far it is to a place. */
+static void away(char *to, const char *what, unsigned goal)
 {
 	CcPlace q;
-	long x, y, d;
-	int goal = L.s.quest & CCQ_APPLE ? L.w.forge : L.w.vault;
+	long x, y, d, r = 0, bit;
 
 	to[0] = 0;
-	if (L.s.quest & CCQ_DONE || !cc_place(L.world, &L.w, goal, &q)) return;
+	if (!cc_place(L.world, &L.w, goal, &q)) return;
 	x = (long) q.x - L.p.x; y = (long) q.y - L.p.y;
 	d = x * x + y * y;
-	{	/* the root, to the metre */
-		long r = 0, bit = 1L << 15;
-		for (; bit; bit >>= 1) if ((r + bit) * (r + bit) <= d) r += bit;
-		d = r;
-	}
-	sprintf(to, "%s: %ld m ", goal == L.w.vault ? "Gold calls" : "The forge", d / 10 * 10);
+	for (bit = 1L << 15; bit; bit >>= 1) if ((r + bit) * (r + bit) <= d) r += bit;	/* the root */
+	sprintf(to, "%s: %ld m ", what, r / 10 * 10);
 	/* a side counts when it is more than about a third of the other */
 	if (3 * (y < 0 ? -y : y) > (x < 0 ? -x : x)) strcat(to, y < 0 ? "N" : "S");
 	if (3 * (x < 0 ? -x : x) > (y < 0 ? -y : y)) strcat(to, x < 0 ? "W" : "E");
+}
+
+/* Magic feels it. */
+static void pull(char *to)
+{
+	to[0] = 0;
+	if (L.s.quest & CCQ_DONE) return;
+	if (L.s.quest & CCQ_APPLE) away(to, "The forge", L.w.forge);
+	else away(to, "Gold calls", L.w.vault);
 }
 
 int main(void)
@@ -276,6 +288,11 @@ int main(void)
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
+			else if (at == BLIP) {
+				strcpy(line, "  ");
+				away(line + 2, WHAT(at), L.s.remote);
+			}
+			else if (at == TICKET) sprintf(line, "  %-12s%2d", WHAT(at), L.s.tickets);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
 				(L.s.sparks & 15) - (L.s.sparks >> 4));

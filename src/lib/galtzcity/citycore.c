@@ -69,18 +69,21 @@ static uint32_t sum(const void *s, unsigned n)
 }
 
 #define SUMMED	(sizeof(CcState) - 4)
-#define COPY(i)	(2L * (CC_OLD + 4) + (long) (i) * (long) sizeof(CcState))
+#define COPY(i)	(2L * (CC_OLD + 4) + 2L * (CC_MID + 4) + (long) (i) * (long) sizeof(CcState))
 
-/* A copy as 1.0 to 1.2 wrote it, made into a new one. */
+/* A copy as 1.0 to 1.2 (i 0, 1) or 1.3 to 1.11 (2, 3) wrote it, made into a
+ * new one. */
 static int old(int fd, int i, CcState *t)
 {
+	int n = i < 2 ? CC_OLD : CC_MID;
 	uint32_t s;
 
 	memset(t, 0, sizeof *t);
-	if (!at(fd, (long) i * (CC_OLD + 4), t, CC_OLD) ||
+	if (!at(fd, i < 2 ? (long) i * (CC_OLD + 4) : 2L * (CC_OLD + 4) + (i - 2L) * (CC_MID + 4), t, n) ||
 	    read(fd, (char *) &s, sizeof s) != (int) sizeof s ||
-	    t->magic != CC_MAGIC1 || s != sum(t, CC_OLD)) return 0;
+	    t->magic != (i < 2 ? CC_MAGIC1 : CC_MAGIC2) || s != sum(t, (unsigned) n)) return 0;
 	t->magic = CC_MAGIC;
+	if (i > 1) return 1;
 	t->packed = t->pack[CCI_WINE] = t->bottles;
 	t->bottles = 0;
 	return 1;
@@ -104,7 +107,7 @@ int cc_load(int fd, CcState *s)
 	CcState t;
 	int i, ok = 0;
 
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < 6; i++) {
 		if (i < 2 ? !at(fd, COPY(i), &t, sizeof t) || t.magic != CC_MAGIC ||
 		    t.sum != sum(&t, SUMMED) : !old(fd, i - 2, &t)) continue;
 		if (t.seed == 0) continue;
@@ -120,6 +123,32 @@ int cc_save(int fd, CcState *s)
 	s->sum = sum(s, SUMMED);
 	return lseek(fd, (off_t) COPY(s->turn & 1), SEEK_SET) >= 0 &&
 	       write(fd, (char *) s, sizeof *s) == (int) sizeof *s;
+}
+
+void cc_hide(CcState *s, int fd, const CcWorld *w)
+{
+	CcPlace p;
+	int i, n;
+
+	/* one place in eight there is such a sewer */
+	for (i = 0; s->remote == 0 && i < 500; i++) {
+		n = cc_roll(s, CC_PRAGA) - 1;
+		if (n < w->places && cc_place(fd, w, (unsigned) n, &p) && p.kind == CC_SEWER && !p.poi)
+			s->remote = (uint16_t) n;
+	}
+}
+
+void cc_cab(CcState *s, int fd, const CcWorld *w, int forge)
+{
+	CcPlace p;
+	int d, to = CC_POLI;
+
+	if (forge && cc_place(fd, w, w->forge, &p))
+		for (d = 0; d < 5; d++) if (p.out[d] != CC_NONE) { to = p.out[d]; break; }
+	s->from = s->place;
+	s->place = (uint16_t) to;
+	s->stands = 0;
+	s->hx = CC_CENTRE;
 }
 
 int cc_gulik(CcState *s)
@@ -547,6 +576,8 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
+	if (p->kind == CC_SEWER && s->remote && s->place == s->remote && !(s->cab & CCX_REMOTE)) return CC_REMOTE;
+	if (p->poi == (s->fare == CC_PAID ? CC_ZOGG : CC_FARE)) return 0;
 	if (p->poi == CC_MOOSE && s->tour & CCU_BOLD) return 0;
 	if (p->poi == CC_SECRET && p->look != CC_ALIKE && !(s->tour & CCU_SECRET)) return 0;
 	if (p->poi == CC_BALWAN && CC_MELTED(s)) return CC_MELT + CC_MELTED(s) - 1;

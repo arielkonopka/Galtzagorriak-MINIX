@@ -470,6 +470,12 @@ static void poke(int dir)
 	PieceEnv e;
 
 	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN && !V_PLAIN(view[0][6]) ? 13 : 11)) return;
+	if (L.p.poi == CC_REMOTE) {	/* no piece knows where it lies */
+		L.s.cab |= CCX_BLIP | CCX_REMOTE;
+		look();
+		say(SAY_REMOTE, -1);
+		return;
+	}
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -485,7 +491,7 @@ static void poke(int dir)
 	}
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
-	if (L.s.place != was) { arrive(-1); return; }
+	if (L.s.place != was) { arrive(-1); return; }	/* the secret tram, the others, the booth */
 	more(&e);
 	given();
 	if (e.what & PW_FIGHT) attack(e.being);
@@ -563,6 +569,7 @@ int main(void)
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
 	piece.code = (uint8_t *) room;
 	piece.room = sizeof room;
+	cc_hide(&L.s, L.world, &L.w);
 	look();
 	hx = L.s.hx; hy = L.s.hy;
 	if (!view_free(view, hx, hy)) view_enter(-1, &hx, &hy);

@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.11.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.12.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -555,6 +555,30 @@ over its door. Walk into it to go in. Everything costs **five pebbles**:
 
 Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
 The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
+
+### The cab in the sewers
+
+**Zogg** of Trapist 54 stands in `Nowowiejska`, east of the Main Building, and has been a student for five thousand
+years. He lends Loti his index. The grey examiner in the cellar next door signs it for a right answer; for that Zogg
+gives the **Zogg Crystal**.
+
+Something round fills a **sewer** by the Palace of Culture. It has been there longer than Warsaw, and only its **remote**
+opens it. The remote lies in some sewer of the left bank, **another one in every game**. Once Loti has walked into the
+round thing, or Zogg has told him, Loti's things show a **blip**: how far it is, and which way. Walk into the remote to
+take it.
+
+Inside sits a passenger who will not leave before he has paid; the meter takes a Canadian dollar. Then Zogg is
+back at the wheel. With the crystal in the ashtray the cab flies, as often as Loti likes: **Left** to the forge,
+**Right** to the Politechnika.
+
+### Tickets, and the booth to Praga
+
+**Ticket machines** stand at five tram stops: `Plac Politechniki`, `Marszalkowska`, `Plac Bankowy`, `Rondo Ignacego
+Daszynskiego` and `Aleje Jerozolimskie`. A ticket costs one gold coin and takes Loti to the next of them, in this order
+and round again. **Up** buys another one, five at most.
+
+The **booth** in `Swietokrzyska` takes two points of magic and puts Loti together again in `Targowa`, in Praga, without
+a passport. The booth there does the way back.
 
 ### The Palace of Culture
 

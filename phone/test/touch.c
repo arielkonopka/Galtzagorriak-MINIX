@@ -319,7 +319,7 @@ int main(int argc, char **argv)
 			CHECK(how == 0 && view_touch(cell, hx, hy, dir_of(k)));
 			met++;
 		}
-		if (v[0][5] >= V_APPLE && !V_PLAIN(v[0][5]) && v[0][5] < V_BOARD) {	/* who lives here */
+		if (V_GUEST(v[0][5])) {	/* who lives here */
 			tx = 88; ty = 15;
 			k = go(&how, &steps);
 			CHECK(how == 0 && view_touch(1 + 5, hx, hy, dir_of(k)));
@@ -328,7 +328,7 @@ int main(int argc, char **argv)
 				tx = 104;
 				k = go(&how, &steps);
 				CHECK(k == 0 || how != 0);
-			} else if (v[0][6] >= V_SIREN && v[0][6] < V_BOARD) {
+			} else if (V_GUEST(v[0][6]) && v[0][6] >= V_SIREN) {
 				tx = 104;
 				k = go(&how, &steps);
 				CHECK(k == 0 || (how == 0 && view_touch(1 + 6, hx, hy, dir_of(k)) &&

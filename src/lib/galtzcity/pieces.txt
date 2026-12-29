@@ -134,3 +134,8 @@ Irek from Rakowiec     IREK       1     ex     0
 Same door              LOCAL      1     x      0
 Secret tram            SECRET     1     ex     0
 Palace of Culture      CULTURE    1     ex     0
+Zogg                   ZOGG       1     ex     0
+Something round        SAUCER     1     ex     0
+The Passenger          FARE       1     ex     0
+Ticket machine         TICKETS    1     ex     0
+Booth to Praga         BEAMER     1     ex     0
