@@ -1,0 +1,139 @@
+# folk - the people of the crowds (flipper/tools/mkfolk.py): where the city is
+# full, where it is silent, and the groups that stand in the streets.
+#
+#   crowd / silence   numbers of places; the silence fills when Loti shouts there
+#   = name look, name look, name look     three who know each other (names: 13)
+#   1 text            five things they say in turn, by the first, second or third:
+#                     three lines of 30 letters at most, '|' parts them
+#
+# look: scarf cap hat hair bald . apron coat bag stick
+# With 23 places and 18 groups there is always a street corner that is free.
+
+crowd 873 962 792 1036 1037 1038 716 1108 1109 652 793 1181 1182 590 874 794 875
+silence 1253 1322 1392 1459 1393 1460
+
+= Potatoes scarf.apron, Onions scarf.apron, A customer hair.bag
+1 "Best potatoes in the hall!"
+2 "She says that every day. She|has said it since 1987."
+3 "I only want a carrot."
+1 "A carrot? In this economy of|friendship?"
+2 "Give him the carrot, Halina."
+
+= Mr Czesio cap.stick, Mr Kazio hat.stick, Mr Wiesio bald.coat
+1 "The number 13 tram used to|stop here."
+2 "It was the 26."
+3 "It was a bus."
+1 "It was a Tuesday, that much|is certain."
+2 "Whatever it was, it was|late."
+
+= Mother hair.bag, Son cap.coat, Aunt scarf.bag
+1 "Say good day to the little|gentleman."
+2 "Good day. Why is he red?"
+3 "He is from abroad, dear."
+2 "Is everybody red there?"
+1 "Eat your roll."
+
+= Flower lady scarf.apron, Bride hair.coat, Best man bald.coat
+2 "White ones, please. For|three o'clock."
+1 "It is ten past three, love."
+3 "I have the rings. I had the|rings. Nobody move."
+2 "Take your time. He is late|too."
+1 "Here. No charge. Run."
+
+= Tofu seller hair.apron, Butcher bald.apron, A lady scarf.bag
+1 "Smoked tofu! Nobody was hurt|in the making of it."
+2 "I was. She took half of my|customers."
+3 "The other half came along|with me."
+2 "I tried it once. At night. It|was good. Tell nobody."
+1 "He buys two every Friday."
+
+= The first cap.bag, The second hair.coat, The third hat.bag
+1 "This is the queue."
+2 "What is it for?"
+1 "Nobody knows yet. But I am|the first."
+3 "My grandfather stood in this|queue. He spoke well of it."
+2 "Then I am staying."
+
+= Chess player hat.coat, His friend cap.coat, A watcher bald.bag
+1 "Do not tell me. I see it."
+3 "The bishop."
+1 "I said, do not tell me."
+2 "We have no board with us. He|plays from memory."
+3 "And he is still losing."
+
+= Pickles scarf.apron, Student hair.bag, Room-mate cap.bag
+2 "Two gherkins, please."
+1 "For two people? Take three.|One will be needed."
+3 "We share everything. Also the|rent, the bread and a coat."
+2 "Today it is his turn with the|coat."
+1 "Then the third one is free."
+
+= Phone man bald.coat, A dog walker cap.stick, Passer-by hair.coat
+1 "I am at the market. At the|market! No, THE MARKET!"
+2 "He has nobody on the line. It|calms him down."
+3 "We all know where he is now."
+1 "Hello? Yes. Still the|market."
+2 "On Sundays he is at home. You|hear it from the street."
+
+= Locksmith cap.apron, Client hat.coat, Neighbour scarf.coat
+2 "I am locked out. The key is|inside. So is the soup."
+1 "Is the soup on?"
+2 "It was on when I left."
+3 "I turned it off. I have a|key. Nobody asks me."
+1 "That will be one coin for the|walk."
+
+= Mushrooms scarf.apron, Doubter hat.bag, Forager bald.stick
+1 "Fresh from the forest!"
+2 "Which forest?"
+3 "I never tell. Not even her."
+1 "He goes out at four with a|basket. He comes back wet."
+2 "I will take the ones with a|label."
+
+= Two brothers cap.coat, The other one cap.coat, Their sister hair.coat
+1 "We do not talk to each|other."
+2 "Tell him that it is his turn|to call Mum."
+3 "I called her. She asked after|you both."
+1 "Tell him he can come on|Sunday."
+2 "Tell him I will bring cake."
+
+= Newspaper hat.apron, Reader bald.coat, Crossword scarf.bag
+3 "River in Spain, four|letters."
+2 "Ebro."
+1 "Are you buying it, or only|reading it?"
+3 "Imp in red trousers, five|letters. No. It must be six."
+2 "It looks like rain. Page|two."
+
+= Baker cap.apron, First roll hair.bag, Second roll hat.bag
+1 "They came out of the oven a|minute ago."
+2 "I can hear mine crackle."
+3 "I burn my fingers every day.|It is worth it."
+1 "Twelve minutes. Not eleven.|My father wrote it down."
+2 "Good morning, by the way."
+
+= Porter cap.apron, Fridge owner hair.coat, Adviser hat.stick
+1 "Left a bit. Your left."
+2 "It does not fit the door."
+3 "In my day fridges were|smaller, and the food knew."
+1 "We could take the door off."
+2 "It is not our door."
+
+= Music teacher hair.stick, Pupil cap.bag, Listener scarf.coat
+1 "Once more, from the second|bar."
+2 "I have left the violin on the|tram."
+3 "It was lovely. So quiet. I|listened to all of it."
+1 "He practises like this since|September."
+2 "The violin knows the way|back."
+
+= Lost tourist hat.bag, His wife hair.bag, A local cap.coat
+1 "Excuse me, where is the|hall?"
+3 "You are standing in front of|it."
+2 "I told him twice. He wanted|to hear it from a local."
+1 "It is smaller on the map."
+3 "Everything is. That is what|it is for."
+
+= Gate keeper bald.stick, Widow scarf.coat, Parrot man hat.apron
+2 "Five zloty for parking a|bicycle? It is a small one."
+1 "It is a small fee."
+3 "He says a word when he likes|somebody. He has not said it."
+2 "What word?"
+3 "I do not know. I am waiting|too."

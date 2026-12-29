@@ -300,7 +300,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -430,7 +430,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -1920,6 +1920,27 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			} else { CHECK(!e.what); POKE(POSTBOX, 1); CHECK(s.place == CC_BOX_AT(at)); }
 		}
 #undef BOX
+		/* the bench of the silence: kept or over, once a game, and a letter is no
+		 * business of his */
+		for (k = 1; k < 3; k++) {
+			FRESH(); s.letter = 7; s.coins = 3;
+			here(&f, &e, AT(HUSH), PE_ENTER, 0); CHECK(e.say == SAY_HUSH_SEE);
+			for (i = 0; i < 2; i++) { POKE(HUSH, 0); CHECK(e.say == SAY_HUSH_ASK && e.what == PW_ASK && s.letter == 7); }
+			POKE(HUSH, k);
+			CHECK(s.letter == (7 | (k == 1 ? CCL_KEPT : CCL_SHOUTED)) && s.coins == (k == 1 ? 3 : 8));
+			CHECK(e.say == (k == 1 ? SAY_HUSH_SAT : SAY_HUSH_SHOUT) && s.hp == (k == 1 ? 30 : 3) && s.mp == (k == 1 ? 20 : 3));
+			here(&f, &e, AT(HUSH), PE_ENTER, 0); CHECK(!e.say);
+			s.hp = s.mp = 1; n = s.letter;
+			for (i = 1; i < 3; i++) { POKE(HUSH, i); CHECK(!e.say && s.letter == n && s.hp == 1); }
+			POKE(HUSH, 0); CHECK(!e.what && s.letter == n && s.coins == (k == 1 ? 3 : 8));
+			CHECK(k == 1 ? e.say >= SAY_HUSH_REST1 && e.say <= SAY_HUSH_REST3 && s.hp == 30 && s.mp == 20 : e.say == SAY_HUSH_FULL && s.hp == 1);
+			/* a letter box works with it, and does not forget it */
+			CHECK(!ftruncate(f.own, 0)); s.place = CC_BOX_AT(0); s.letter = (uint8_t) (n & ~CCL_LETTER);
+			here(&f, &e, AT(POSTBOX), PE_ENTER, 0); POKE(POSTBOX, 0); CHECK(e.what == PW_ASK); POKE(POSTBOX, 1);
+			CHECK(s.letter == ((n & ~CCL_LETTER) | (CC_BOX_NEXT(&s, 0) + 1)));
+			s.place = (uint16_t) CC_BOX_AT(CC_BOX_NEXT(&s, 0)); POKE(POSTBOX, 0); POKE(POSTBOX, 1);
+			CHECK(s.letter == (n & ~CCL_LETTER) && s.posted == 1);
+		}
 #undef STAGE
 #undef FRESH
 #undef LIVES
@@ -3668,7 +3689,7 @@ static void people(int w, int b, int f)
 		CC_GRATE, CC_GRATE + 1, CC_GRATE + 2, CC_GRATE + 3, CC_GRATE + 4, CC_SPADE, CC_CABINET,
 		CC_READING, CC_MILKBAR, CC_MUSEUM, CC_THESIS, CC_ALIEN, CC_LETTUCE, CC_SHIP, CC_SECRET,
 		CC_CULTURE, CC_SAUCER, CC_TICKETS, CC_BEAMER, CC_TRAPIST, CC_PARL, CC_SLAB, CC_SLAB + 1,
-		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX };
+		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH };
 	uint8_t index[CC_PEOPLE_AT], seen[256];
 	CcPerson who;
 	CcWorld h;
@@ -3702,17 +3723,94 @@ static void people(int w, int b, int f)
 	for (i = CCM_KNIGHT; i < CCM_END; i++) CHECK(index[i] != CC_NOBODY);
 }
 
+/* The crowd and the silence behind it: how full they are, where the groups stand,
+ * and the bench where the silence is kept or ends. */
+static void folk(int w, int fd)
+{
+	static CcFolkLine line;
+	CcFolkHead h;
+	CcFolk who;
+	CcPlace p, q;
+	CcWorld world_;
+	CcState s;
+	View v, bare;
+	int i, k, t, c, x, y, d, a, b, group, full, all, cast, n, border = 0, hx, hy;
+	unsigned seen, ever = 0, moved = 0;
+
+	CHECK(cc_world(w, &world_) && pread(fd, &h, sizeof h, 0) == (int) sizeof h);
+	all = h.crowds + h.silences;
+	CHECK(all <= CC_FOLK_AREA && h.groups < all && h.groups <= 32);
+	CHECK(lseek(fd, 0, SEEK_END) == (long) (sizeof h + h.groups * (sizeof who + CC_FOLK_LINES * sizeof line)));
+	for (i = 0; i < h.groups; i++) {
+		CHECK(cc_folk(fd, i, &who));
+		for (k = 0; k < 3; k++) CHECK(who.look[k] <= V_FOLK20 - V_FOLK && who.name[k][0] && memchr(who.name[k], 0, 14));
+		for (k = t = 0; k < CC_FOLK_LINES; k++) {
+			CHECK(cc_folk_line(fd, i, k, &line) && line.who < 3 && line.text[0] && memchr(line.text, 0, 85));
+			t |= 1 << line.who;
+		}
+		CHECK(t == 7);			/* each of the three says something */
+	}
+	cc_new(&s, &world_, 5);
+	CHECK(cc_area(fd, &s, world_.home, &group) == CCA_NOWHERE && group == -1);
+	for (cast = 0; cast < 8; cast += 2) for (t = 0; t < 2 * all; t++) {
+		s.cast = (uint8_t) cast; s.steps = (uint16_t) (t / 2 * CC_FOLK_STEPS + (t & 1 ? CC_FOLK_STEPS - 1 : 0));
+		s.letter = 0;
+		for (i = full = 0, seen = 0; i < all; i++) {
+			k = cc_area(fd, &s, h.place[i], &group);
+			CHECK(k == (i < h.crowds ? CCA_CROWD : CCA_SILENT) && group < h.groups);
+			if (group < 0) continue;
+			CHECK(i < h.crowds && !(seen >> group & 1));	/* nobody is in two places */
+			seen |= 1u << group; full++;
+		}
+		CHECK(100 * full >= 60 * h.crowds && 100 * full <= 90 * h.crowds);
+		ever |= seen; moved += (seen & 1);
+		/* and when he has shouted they are all there */
+		s.letter = CCL_SHOUTED;
+		for (i = 0, seen = 0; i < all; i++) {
+			CHECK(cc_area(fd, &s, h.place[i], &group) == CCA_CROWD);
+			if (group >= 0) seen |= 1u << group;
+		}
+		CHECK(seen == (1u << h.groups) - 1);
+	}
+	CHECK(ever == (1u << h.groups) - 1 && moved && moved < 8u * (unsigned) all);
+	/* the corners: three beside each other, two at least to be walked up to, every
+	 * way out as free as before, and nobody stands on the one who lives there */
+	for (i = 0; i < all; i++) {
+		CHECK(cc_place(w, &world_, h.place[i], &p) && p.kind <= CC_PARK);
+		if (i >= h.crowds) CHECK(!p.poi == (h.place[i] != 1460));
+		for (d = 0; d < CC_V; d++) for (k = 0; i >= h.crowds && k < h.crowds; k++) border += p.out[d] == h.place[k];
+		view_make(&p, h.place[i], p.out[CC_V] != CC_NONE && cc_place(w, &world_, p.out[CC_V], &q) ? q.kind : 0, v);
+		memcpy(bare, v, sizeof v);
+		c = view_folk(&p, h.place[i], v);
+		CHECK(c && (c - 1) % VIEW_W <= 5 && (c - 1) / VIEW_W != 1);
+		for (y = n = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) {
+			if (y * VIEW_W + x >= c - 1 && y * VIEW_W + x < c + 2) { CHECK(v[y][x] == V_WAITS && bare[y][x] < V_APPLE); continue; }
+			CHECK(v[y][x] == bare[y][x]);
+		}
+		for (k = 0; k < 3; k++) for (hx = 0, a = 1; a && hx <= 14; hx++) for (hy = 0; a && hy <= 4; hy++)
+			if (view_free(v, hx, hy))
+				for (d = 0; a && d < CC_V; d++) if (view_touch(c + k, hx, hy, d)) { n++; a = 0; }
+		CHECK(n >= 2);
+		for (d = -1; d <= CC_V; d++) {
+			if (d >= 0 && p.out[d == CC_V ? CC_V : d ^ 2] == CC_NONE) continue;
+			view_enter(d, &hx, &hy); a = view_free(bare, hx, hy); b = view_free(v, hx, hy);
+			CHECK(a && b);
+		}
+	}
+	CHECK(border == 1);			/* one turn, and nobody is there */
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
 
-	if (argc != 8) return 2;
+	if (argc != 9) return 2;
 	w = open(argv[1], O_RDONLY); b = open(argv[2], O_RDONLY);
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
 	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
-	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY));
+	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

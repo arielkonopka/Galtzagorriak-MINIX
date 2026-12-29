@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.27.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.28.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -770,6 +770,19 @@ it asks once in a game which way the scooters went:
 | the other way | takes a gold coin | offers him the lift | no patrol follows the scooters |
 
 There is also **a policeman**. He walks, and he is.
+
+### The crowd and the silence
+
+Around **Plac Mirowski**, from the market halls to Elektoralna, the city is crowded: at most corners three people stand who
+know each other. Walk into any of them and the next thing in their talk is said; walk again and it goes on. It is mostly
+quite ordinary talk. They do not stand there for ever: after a while each three moves to another corner, and in the next
+game they begin somewhere else.
+
+One turn off Elektoralna the crowd ends, all at once. In six places nobody comes, nothing drives, and whoever ran after
+Loti stops at the corner. At the end stands a bench, and there he chooses, once a game:
+
+- **sit down and keep it**: all his life and magic are back, and the bench does the same each time he returns;
+- **shout, just to see**: five gold coins fall out of the echo, and the crowd comes in. The silence is over for this game.
 
 ### The letter boxes
 

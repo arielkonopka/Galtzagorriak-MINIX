@@ -1855,7 +1855,7 @@ OBJS_lotisphinx += $(LOTI_GEN)/sphinxcore.o $(LOTI_GEN)/view.o
 OBJS_lotilab += $(LOTI_GEN)/labcore.o $(LOTI_GEN)/view.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
-LOTI_DATA := world beings rats people tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
+LOTI_DATA := world beings rats people folk tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 $(LOTI_GEN)/world: $(LOTI_DIR)/warsaw.world
 	@mkdir -p $(dir $@)
 	cp $< $@
@@ -1875,6 +1875,9 @@ $(LOTI_GEN)/rats: $(LOTI_DIR)/rats.txt tools/mkrats.py
 $(LOTI_GEN)/people: $(LOTI_DIR)/people.txt $(LOTI_DIR)/beings.txt $(LOTI_DIR)/sprites.txt $(LOTI_DIR)/citycore.h $(LOTI_DIR)/view.h tools/mkpeople.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkpeople.py $(LOTI_DIR) $@
+$(LOTI_GEN)/folk: $(LOTI_DIR)/folk.txt tools/mkfolk.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mkfolk.py $< $@
 $(LOTI_GEN)/tiles: $(LOTI_DIR)/sprites.txt tools/mktiles.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mktiles.py $< $@ $(LOTI_GEN)/sprites

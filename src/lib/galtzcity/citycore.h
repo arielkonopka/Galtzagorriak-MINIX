@@ -194,19 +194,20 @@
 #define CC_NEIGH	209		/* somebody from round here, in many places; which of the
 					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
 #define CC_POSTBOX	214		/* a letter box, where the city is empty (CC_BOX_AT) */
-#define CC_UNIQUE	214		/* the last in the file */
-#define CC_BEES		215		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	216		/* and for the court when it has risen */
-#define CC_REMOTE	217		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	218		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	219		/* nor this: George's door without him */
-#define CC_PREMIERE	220		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	221		/* the bear on another, */
-#define CC_LAMPOUT	222		/* Lena's lamp without light, */
-#define CC_SITS		223		/* and the bear in the broken tram */
-#define CC_BISON_OUT	224		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	225		/* nor this: Zbyszek with the comb */
-#define CC_MELT		226		/* nor these: the snowman, less of him each time */
+#define CC_HUSH		215		/* the bench at the end of the silence */
+#define CC_UNIQUE	215		/* the last in the file */
+#define CC_BEES		216		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	217		/* and for the court when it has risen */
+#define CC_REMOTE	218		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	219		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	220		/* nor this: George's door without him */
+#define CC_PREMIERE	221		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	222		/* the bear on another, */
+#define CC_LAMPOUT	223		/* Lena's lamp without light, */
+#define CC_SITS		224		/* and the bear in the broken tram */
+#define CC_BISON_OUT	225		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	226		/* nor this: Zbyszek with the comb */
+#define CC_MELT		227		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -296,7 +297,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -308,6 +309,26 @@ typedef struct {
 	char name[24], where[28];
 	char story[200];		/* '|' parts the lines, five at most */
 } CcPerson;
+
+/*---- the folk file (flipper/tools/mkfolk.py): crowds and silences --------*/
+/* A crowded place has a group of three who know each other, a silent one has
+ * nobody at all, until Loti shouts there. */
+#define CC_FOLK_AREA	32		/* places in the file */
+#define CC_FOLK_LINES	5
+#define CC_FOLK_STEPS	230		/* then the groups go on to other places */
+enum { CCA_NOWHERE, CCA_CROWD, CCA_SILENT };
+typedef struct {
+	uint8_t crowds, silences, groups, spare;
+	uint16_t place[CC_FOLK_AREA];
+} CcFolkHead;
+typedef struct {
+	uint8_t look[3], spare;		/* tiles from V_FOLK on */
+	char name[3][14];
+} CcFolk;
+typedef struct {
+	uint8_t who;			/* 0 to 2 */
+	char text[85];
+} CcFolkLine;
 
 /*---- the state: one file, two copies written in turn --------------------*/
 /* The file begins with the two copies of the games of 1.0 to 1.2 (128 bytes),
@@ -544,6 +565,9 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_BOX_NEXT(s, n)	((n) < CC_BOXES_L ? ((n) + CC_BOX_HOP(s, CC_BOXES_L)) % CC_BOXES_L : \
 	CC_BOXES_L + ((n) - CC_BOXES_L + CC_BOX_HOP(s, CC_BOXES - CC_BOXES_L)) % (CC_BOXES - CC_BOXES_L))
 #define CCL_BOX		0x1F		/* in letter: the box it is for, + 1; 0: he has none */
+#define CCL_KEPT	0x40		/* the silence (folk.txt): he has kept it, */
+#define CCL_SHOUTED	0x80		/* or it is over; one of the two, once a game */
+#define CCL_LETTER	0x3F		/* 0: no letter */
 #define CCL_READ	0x20		/* he has read it */
 #define CCL_COUNT	0x07		/* in posted: letters delivered, up to 5 */
 #define CCL_PRIED	0x08		/* he has opened one, before the fifth */
@@ -711,6 +735,10 @@ void cc_hide(CcState *s, int fd, const CcWorld *w);
 /* The cab sets Loti down before the forge (1), or before the Main Building. */
 void cc_cab(CcState *s, int fd, const CcWorld *w, int forge);
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
+/* What kind of area is the place in now, and which group is there (-1: none)? */
+int cc_area(int fd, const CcState *s, unsigned place, int *group);
+int cc_folk(int fd, int group, CcFolk *f);
+int cc_folk_line(int fd, int group, int n, CcFolkLine *l);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
 int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
 

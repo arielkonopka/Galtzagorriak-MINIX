@@ -260,12 +260,28 @@ int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
 		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));
 		x = c % VIEW_W; y = c / VIEW_W * 2;	/* the upper or the lower row */
 		if (x == 3 || x == 4 || ((t = v[y][x]) >= V_SOLID) != (i >= VIEW_W * 2)) continue;
-		if (y == 0 && p->poi >= CC_SIREN && (x == 5 || x == 6)) continue;
+		if (t == V_WAITS || (y == 0 && p->poi >= CC_SIREN && (x == 5 || x == 6))) continue;
 		if (p->look == CC_QUAY && x == VIEW_W - 1) continue;	/* the river */
 		v[y][x] = V_WAITS;
 		got = view_free(v, hx, hy) ? reach(p, v, hx, hy, 1 + x + VIEW_W * y) : 0;
 		v[y][x] = (uint8_t) t;
 		if (got == (all | 64)) return 1 + x + VIEW_W * y;
+	}
+	return 0;
+}
+
+int view_folk(const CcPlace *p, unsigned n, View v)
+{
+	int i, c, east, y;
+
+	for (i = 0; i < 4; i++) {
+		c = (int) ((n * 7 / 3 + (unsigned) i) & 3);
+		east = c & 1; y = c & 2;
+		if (east && y == 0 && p->poi >= CC_SIREN) continue;	/* somebody lives there */
+		if (p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
+		c = (east ? 5 : 0) + VIEW_W * y;
+		memset(&v[y][c % VIEW_W], V_WAITS, 3);
+		return c + 1;
 	}
 	return 0;
 }
