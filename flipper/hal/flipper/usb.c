@@ -1,7 +1,8 @@
 /* USB CDC-ACM serial port ("virtual COM port"), a HID keyboard, mouse
  * and media keys (interface 2, T28b, R10.2, R11.3.1) and an MTP interface
  * for files (interface 3, T29b, R10.4) for the Flipper Zero,
- * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).
+ * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).  Or,
+ * instead of all of them, a mass storage device alone (R10.3, usbdrive).
  *
  * The device appears on the host as /dev/ttyACM*.  Output is buffered in a
  * ring and sent once the host has opened the port (DTR set); what is
@@ -303,6 +304,66 @@ static const struct cdc_config config_desc =
 static const struct cdc_config config_nomtp =
 	CDC_CONFIG(offsetof(struct cdc_config, mtp), 3);
 
+/* "USB drive" (R10.3): mass storage and nothing else, as a BIOS wants it,
+ * under another product id (a PC keeps what it learnt of one).  Bulk-Only
+ * Transport of SCSI, served by usbdrive over /dev/mtpline: the packets go
+ * through MTP's two endpoints and its framing. */
+static const struct usb_device_descriptor msc_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,	/* ST "Mass Storage", as */
+	.idProduct		= 0x5720,	/* the stock firmware's */
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+static const struct {
+	struct usb_config_descriptor		config;
+	struct usb_interface_descriptor		msc;
+	struct usb_endpoint_descriptor		out;
+	struct usb_endpoint_descriptor		in;
+} __attribute__((packed)) msc_config = {
+	.config = {
+		.bLength		= sizeof(struct usb_config_descriptor),
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
+		.wTotalLength		= sizeof(msc_config),
+		.bNumInterfaces		= 1,
+		.bConfigurationValue	= 1,
+		.iConfiguration		= NO_DESCRIPTOR,
+		.bmAttributes		= USB_CFG_ATTR_RESERVED
+					| USB_CFG_ATTR_SELFPOWERED,
+		.bMaxPower		= USB_CFG_POWER_MA(100),
+	},
+	.msc = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bNumEndpoints		= 2,
+		.bInterfaceClass	= 0x08,		/* mass storage */
+		.bInterfaceSubClass	= 0x06,		/* SCSI */
+		.bInterfaceProtocol	= 0x50,		/* bulk only */
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.out = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_OUT_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+	.in = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_IN_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+};
+
 static const struct usb_string_descriptor lang_desc =
 	USB_ARRAY_DESC(USB_LANGID_ENG_US);
 static const struct usb_string_descriptor manuf_desc =
@@ -336,7 +397,14 @@ static struct usb_cdc_line_coding line = {
 /* bytes, not ints: the kernel's static RAM is at its budget, and the HID
  * state (T28b) had to fit in what these gave back */
 static volatile uint8_t configured, dtr, tx_busy, last_full;
-static uint8_t mtp_files;		/* #572: the MTP interface is offered */
+/* what the Flipper enumerates as, in one byte (the kernel's RAM is at its
+ * budget): the MTP interface is offered (#572); mass storage instead of it
+ * all (R10.3) */
+#define AS_FILES	1
+#define AS_DRIVE	2
+static uint8_t persona;
+#define mtp_files	(persona & AS_FILES)
+#define drive		(persona & AS_DRIVE)
 static volatile uint8_t rx_paused;	/* a packet waits in the endpoint */
 static volatile uint8_t hid_busy;	/* a report is in the HID endpoint */
 static volatile uint8_t hid_led;	/* the host's LED byte (output report) */
@@ -561,10 +629,13 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 
 	switch (dtype) {
 	case USB_DTYPE_DEVICE:
-		desc = &device_desc;
+		desc = drive ? &msc_device_desc : &device_desc;
 		break;
 	case USB_DTYPE_CONFIGURATION:
-		if (mtp_files) {
+		if (drive) {
+			desc = &msc_config;
+			len = sizeof(msc_config);
+		} else if (mtp_files) {
 			desc = &config_desc;
 			len = sizeof(config_desc);
 		} else {			/* #572: MTP on demand */
@@ -574,7 +645,7 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 		break;
 	case USB_DTYPE_STRING:
 		if (dnumber == 0xEE) {			/* Microsoft OS string */
-			if (!mtp_files) return usbd_fail;
+			if (!mtp_files || drive) return usbd_fail;
 			desc = &os_desc;
 			break;
 		}
@@ -641,6 +712,24 @@ static usbd_respond hid_control(usbd_device *dev, usbd_ctlreq *req)
 	}
 }
 
+/* Mass storage's class requests (BOT 3): Get Max LUN (one unit) and the
+ * reset, which usbdrive sees as a gone host: it forgets the command. */
+static usbd_respond msc_control(usbd_device *dev, usbd_ctlreq *req)
+{
+	static const uint8_t lun0[1];
+
+	if ((req->bmRequestType & USB_REQ_TYPE) != USB_REQ_CLASS
+	    || req->wIndex != 0) return usbd_fail;
+	if (req->bRequest == 0xFE) {
+		dev->status.data_ptr = (void *) lun0;
+		dev->status.data_count = req->wLength < 1 ? 0 : 1;
+		return usbd_ack;
+	}
+	if (req->bRequest != 0xFF) return usbd_fail;
+	mtp_gone();
+	return usbd_ack;
+}
+
 static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 					usbd_rqc_callback *callback)
 {
@@ -667,10 +756,14 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 		line_event();
 		return usbd_ack;
 	}
+	if (drive && (req->bmRequestType & USB_REQ_RECIPIENT)
+						== USB_REQ_INTERFACE)
+		return msc_control(dev, req);
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)
-	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files) {
+	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files
+	    && !drive) {
 		dev->status.data_ptr = (void *) compat_id;	/* extended compat ID */
 		dev->status.data_count = sizeof compat_id;
 		return usbd_ack;
@@ -727,6 +820,15 @@ static usbd_respond cdc_setconf(usbd_device *dev, uint8_t cfg)
 		hid_event(HAL_HID_EV_STATE);
 		return usbd_ack;
 	case 1:
+		if (drive) {
+			usbd_ep_config(dev, MTP_OUT_EP, USB_EPTYPE_BULK, MTP_SZ);
+			usbd_ep_config(dev, MTP_IN_EP, USB_EPTYPE_BULK, MTP_SZ);
+			usbd_reg_endpoint(dev, MTP_OUT_EP, mtp_bulk);
+			configured = 1;
+			mtp_gone();
+			hid_event(HAL_HID_EV_STATE);
+			return usbd_ack;
+		}
 		usbd_ep_config(dev, RXD_EP, USB_EPTYPE_BULK, DATA_SZ);
 		usbd_ep_config(dev, TXD_EP, USB_EPTYPE_BULK, DATA_SZ);
 		usbd_ep_config(dev, NTF_EP, USB_EPTYPE_INTERRUPT, NTF_SZ);
@@ -810,18 +912,33 @@ static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
  * is a disconnect of the pull-up for 20 ms (a hub sees it in microseconds)
  * and a new enumeration with or without the interface; the console drops
  * for that moment too.  mtpd, if it runs, gets its hangup as on unplug. */
-int hal_usb_files(int on)
+/* Off the bus for a moment and on again as another device; what was
+ * configured is gone, and nobody has the console's port open. */
+static void usb_again(uint8_t next)
 {
-	if (on < 0 || (on != 0) == mtp_files || !started) {
-		if (on >= 0) mtp_files = on != 0;	/* before hal_usb_init */
-		return mtp_files;
-	}
-	usbd_connect(&udev, false);
-	mtp_files = on != 0;
+	if (started) usbd_connect(&udev, false);
+	persona = next;
+	configured = dtr = tx_busy = last_full = rx_paused = hid_busy = 0;
 	mtp_gone();
+	if (!started) return;
 	hal_delay_ms(20);
 	usbd_connect(&udev, true);
-	return mtp_files;
+	hid_event(HAL_HID_EV_STATE);
+}
+
+int hal_usb_files(int on)
+{
+	if (on >= 0 && (on != 0) != (mtp_files != 0)) {
+		if (drive) persona ^= AS_FILES;		/* for afterwards */
+		else usb_again(persona ^ AS_FILES);
+	}
+	return mtp_files != 0;
+}
+
+int hal_usb_drive(int on)
+{
+	if (on >= 0 && (on != 0) != (drive != 0)) usb_again(persona ^ AS_DRIVE);
+	return drive != 0;
 }
 
 int hal_usb_awake(void)
@@ -942,7 +1059,7 @@ uint32_t hal_hid_state(void)
 			| (uint32_t) hid_led << 16;
 	if (hid_via == 2) return 0;		/* only Bluetooth: none */
 	if (started) st |= HAL_HID_ATTACHED;
-	if (configured) st |= HAL_HID_CONFIGURED;
+	if (configured && !drive) st |= HAL_HID_CONFIGURED;
 	if (started == 2) st |= HAL_HID_SUSPENDED;
 	return st | (uint32_t) hid_led << 16;
 }
@@ -955,7 +1072,7 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	if (hid_via != 1 && hal_ble_hid_send(kind, rep, n) == 0)
 		return 0;				/* #540 */
 	if (hid_via == 2) return -1;		/* only Bluetooth */
-	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured
+	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured || drive
 						|| started != 1) return -1;
 	pkt[0] = (uint8_t) (kind + RID_KBD);
 	memcpy(pkt + 1, rep, n);

@@ -12,7 +12,7 @@ CFLAGS	:= -O1 -g -Wall -Wno-unused-function $(SAN)
 B	:= build
 
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
-	   spectest pmstattest tztest
+	   spectest pmstattest tztest msctest
 
 all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
@@ -300,6 +300,12 @@ $(B)/stocktest: stocktest.c $(MROOT)/flipper/gui/gui.c $(MROOT)/flipper/gui/laun
 $(B)/spectest: spectest.c $(MROOT)/flipper/gui/specmath.c $(MROOT)/flipper/gui/specmath.h
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -Wextra spectest.c $(MROOT)/flipper/gui/specmath.c -o $@
+
+# usbdrive's protocol (R10.3): SCSI over Bulk-Only Transport, hostile host.
+$(B)/msctest: msctest.c $(MROOT)/flipper/cmds/msc.c $(MROOT)/flipper/cmds/msc.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -Wextra -I$(MROOT)/flipper/cmds msctest.c \
+	    $(MROOT)/flipper/cmds/msc.c -o $@
 
 # winrec.c and libgm: the window records of spec K.8 (T23b).
 $(B)/wintest: wintest.c $(MROOT)/flipper/gui/winrec.c $(MROOT)/flipper/gui/winrec.h \

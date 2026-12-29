@@ -22,6 +22,7 @@ that brings them.
     the radio region, rolling codes and your own key file.
 14a. [Rescue and an encrypted /home](encrypted-home.md): the card's partitions, the key and its backup, the /home locked screen, `dckey`.
 14. [Files to a PC over USB](usb-files.md): MTP, Windows and Linux copy files with their own drivers (`mtpd` and the USB side).
+14d. [A USB drive from an image file](usb-drive.md): the Flipper as a USB stick or CD-ROM drive (`usbdrive`), also for booting a PC.
 14b. [NFC](nfc.md): reading, saving and emulating contactless cards, the MIFARE Classic dictionary, `mfkey` (the radio parts planned, spec Phase 14).
 14c. [Card detect](carddet.md): `Card detect` in Tools: is it an RFID tag, an NFC card or a dual-frequency fob? Reads and saves both, writes the pair.
 15. [Desktop and modules](desktop.md): the desktop's pages (HOME, NOTES, RUNNING), notifications, writing a module in shell or C.
