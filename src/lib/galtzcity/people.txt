@@ -1,0 +1,191 @@
+# Whom Loti has met: the People page (flipper/gui/lotipeople.c), made into the
+# people file by flipper/tools/mkpeople.py.  One line each:
+#
+#   who | picture | name | where | story
+#
+# who: the CC_ names in citycore.h of the places' guests (NAME+n: n of them in a
+# row, or a bare number), b:NAME a being of beings.txt, m:NAME one met inside a scene (CCM_ in
+# citycore.h).  The first who that Loti meets puts the person on his page.
+# picture: V_ tiles of view.h (NAME:n is the n-th after it), or s and the number of a sprite; two with a +.
+# The story: two sentences, at most five lines of 31 letters.  It tells who they
+# are and what they want, never how it ends.
+#
+# A line's number is its bit in saved games: add new people AT THE END ONLY.
+SIREN+2|SIREN|The two Sirens|By the river, the Old Town|They are sisters, and each has a kiss for Loti. One of the kisses does him good.
+KLOBUK|KLOBUK|Klobuk|Ogrod Saski|A wet black hen who is really a spirit from Warmia. It steals for whoever takes it in.
+GIEWONT|GIEWONT|Giewont|A sewer in the centre|A knight asleep on his sword, who wakes only to give advice. It is good, but meant for another universe.
+16|SKARBNIK|Skarbnik|The metro, Swietokrzyska|A mine's ghost who turned down the wrong gallery and got into the metro. He shares his bread.
+17|TWARDOWSKI|Pan Twardowski|A roof in Moniuszki|He came from the Moon on a rooster and has a mirror with him. Not everything in it is the right way round.
+18|LUCE|Luce Brie|Plac Grzybowski|A fighter from the other side of the disc, who fell into Warsaw and took to Amarena. He teaches for a bottle.
+24|FOX|The fox|Plac Pieciu Rogow|It has stars in its fur and chews nothing at all. It thinks that side quests are the road.
+m:KNIGHT|s26|The mad knight|Zamek Krolewski|A chess piece that jumps about the castle floor. Whoever is still there at the end gets a bow.
+m:DUMMY|s27|The mannequin|Palac Prezydencki|At the ball everybody dances, and one mannequin blinks. It has gum that glows.
+20|BAT|Bat John|The Bat Hole|He hangs in the dark, does nothing and looks dangerous. He remembers every visit.
+21|BARBARA|Bat Barbara|The Bat Pit, Tamka|John's wife, who runs a bar with three taps. She pays for a shift, and for empty bottles too.
+MATTI|MATTI|Bat Mateusz|Foksal|He wants a photo of the whole bat family. The camera, of course, is with John.
+ANATOL+3|ANATOL+HORSE|Mr Anatol and his horse|Mariensztat and about|They walk together and ask for stale bread. The horse is a philosopher and pays in parables.
+BISON BISON_OUT|BISON|Four bison|Ogrod Saski|They are stuck in the mud and take it calmly. Without a winch they are not going anywhere.
+30|HILARY|Mr Hilary|Barbakan|He accepts any beer, with a reason or without. After it he remembers what is in his shed.
+32 m:VALUTOR|s29|Cantore Valutor|Chmielna|Five euros for a gold coin, or twenty-five for five: he calls that an offer. He also collects one kind of valentine.
+SEBASTIAN+3|SEBASTIAN|Sebastian|Zelazna|He walks up and down in a tracksuit and asks if Loti has a problem. A Canadian dollar solves it.
+m:MIREK|s28|Mirek Zacier|Bar Janusz, Nowolipie|He knows a hundred tips on how to make cocoa. Now and then he has to borrow a coin.
+HIPSTER|HIPSTER|The last hipster|Plac Zbawiciela|His universe left without him, and he liked it before it left. To follow it he needs a few small parts.
+FRANCIS|FRANCIS|Franciszek|Plac Zamkowy|A tortoise with a magic comb, the only one there is. He eats dandelions, for lettuce is bad for him.
+ZBYSZEK HAIRY|ZBYSZEK|Bald Zbyszek|Plac Trzech Krzyzy|He dreams of a comb that makes hair grow. He also has a torch that cuts iron.
+TOLEK|TOLEK|Tolek Banan|Andersa|He says his name and adds that he may be from another story. There he had a gang.
+STEELMAN|STEELMAN|The man of steel|Ogrodowa 18|A sculpture, all triangles. Loti may look at him from close by.
+MOLE+3|MOLE|The mole|Three parks in turn|He has to dig to Buenos Aires today and has lost his spade. He says little, but clearly.
+ROMEK|ROMEK|Merry Romek|Nowowiejska|He plays the ukulele and sings about his house, with light and gas. The song has five verses, and joy in it.
+ANGEL|ANGEL|Mr. Angel|Marszalkowska|He asks what happened, once, and it matters what Loti says. He keeps an attendance list.
+IREK|IREK|Irek from Rakowiec|The end of Grojecka|He drives a tram, but today is Boomtime, in Chaos at that, so he is off. He knows about one line without a number.
+BAL|BAL|Wartosz Balaszek|Mokotowska|So, so, he says, which is fantastic. He is wise, it makes no sense, and he agrees.
+PAF+2 b:Pafnucy|PAF|Pafnucy, Ex Angel|Chmielna or Nowy Swiat|He wants beer and cigarettes, and he is truly dangerous. A coin sends him looking for them.
+WOOD|WOOD|The woodchuck|Aleja Mrozka|Loti may ask how much wood it would chuck, five floors deep. Or simply whether it has eaten.
+m:SPHINX|LION+LION:1|The Sphinx|A restaurant in Krucza|She used to eat those who guessed wrong, but now there is a menu. She knows twenty riddles and asks one.
+FURMAN|FURMAN|Dr Furmanek|Chmielna|He studies dust, for dust is what is left of every meeting. He has a jar of a very precise kind.
+CLERK|CLERK|Hochwonder|Senatorska|Without a form nobody is here at all. He has a key without teeth, as there was no money for teeth.
+GUIDE|GUIDE|The tour guide|Krakowskie Przedmiescie|He lost the key to a coach that left an hour ago. Any key would do.
+CHAIRMAN|CHAIRMAN|Chairman Rysiek|Mokotowska|The head of a club that is never here. He can arrange papers for those who bring something.
+MASDA|MASDA|Masda Gebbler|Krucza|A famous cook who finds the whole street badly seasoned. She is looking for proper dust.
+KORY|KORY|Kory|Piekna|She used to sing here, and the gateway still rings. She knows the quiet after the encore.
+MIRON|MIRON|Miron|Poznanska|A poet of small rubbish, who collects whatever creaks. He would give a bottle cap for some joy.
+ZOFIA|ZOFIA|Zofia|A roof, Marszalkowska|She writes down the faces people make. She likes to hear what the others are doing.
+GHOST|GHOST|The caretaker's ghost|A tunnel, Zlote Tarasy|No draught without a key, and no key without papers. He cannot stand joy.
+m:ALIEN|ALIEN|The grey examiner|The Main Building|He has big eyes and asks what the power of a CMOS circuit depends on. He likes detail.
+ZOGG m:ZOGG|ZOGG|Zogg|Nowowiejska|A first-year student from Trapist 54, for the five thousandth time. He needs somebody to sit his exam.
+FARE m:FARE|FARE|The Passenger|A saucer in the sewers|He sits in a space cab that has been here longer than Warsaw. One does not walk away from a meter.
+GEORGE BEGS|GEORGE|Mad George|Hoza|Mad is his degree. He lives behind a door with five bolts and has inventions he is proud of.
+PICK|PICK|The Lockpicker|Wilcza|He guarded one lock of George's for so long that he learned it. Something weighs on him.
+DANCER|DANCER|The Funky Dancer|Plac Konstytucji|The first man hit by George's blaster, dancing ever since. He is not even angry.
+KREDA|KREDA|Magister Kreda|Loti's home in Solec|She teaches one lesson, the one after giving up. She comes when Loti was carried home.
+NIKE|NIKE|Nike|Plac Krasinskich|With her everybody wins, so she never has, and she is bored. She plays for a pebble.
+XMAS|XMAS|Xmas That Was Not|Krakowskie Przedmiescie|The ghost of a Christmas on which it only rained. It looks after things that were left behind.
+UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|He makes umbrellas out of stories about rain, and he makes only one. Three people could use it.
+LITMUS|LITMUS|Mr Litmus|Zurawia|He stood in a rain of seven colours and now has stripes. Without an umbrella he stays in.
+m:GONG|s31|King Gong|The top of the Palace|He defends Jagna from small shiny planes and has only two paws for it. He could use some help.
+m:JAGNA|s32|Jagna|The top of the Palace|They drove her out of her village on a cart of dung, so planes do not scare her. She knows what they really are.
+m:DEVIL|s33|Bierut's devil|Under the Palace|Below the ground everything is his, and whom he catches he nationalises. He is fond of parades.
+SINDBAD|SINDBAD|Sindbad|The Vistula boulevards|A sailor who is a tourist this week. After seven voyages he has not one souvenir.
+ERNEST|ERNEST|Ernest and his Cactus|Rondo de Gaulle'a|He is welding a huge steel cactus in the middle of a crossing. One spike is missing.
+TRAINBOT|TRAINBOT|Train Bot|Kijowska|A metro train that got up and became a robot. It guards the rails and worries about a moose.
+MOOSE|MOOSE|The Mad Moose|A park by Zieleniecka|It sits in the bushes and eats the tracks, screw by screw. Greens might calm it.
+JOHNNY|JOHNNY|Johnny the Brave|Stalowa|He fears nothing, for storms and planes are only weather to him. A moose is just a big cow.
+ANDREW|ANDREW|Andrew the Manager|Rondo ONZ|He manages people, though he is not sure which. He would like to know how Loti measures his KPIs.
+UBU|UBU|King Ubu|Plac Hallera|The king of whatever street Loti stands in, and he taxes it at once. A flower improves his mood.
+FLORA|FLORA|The flower seller|Plac Hallera|She sells flowers for the king, as she did for the last one and will for the next. One costs a gold coin.
+BALDY|BALDY|Baldy the pit pony|A metro tunnel in Praga|An old bald pony who knows every sleeper by name. He gives a ride for stale bread.
+BONEH|BONEH|Bohdan Boneh|Brzeska|Exorcisms and renovations, best without a bill. If there is nothing to drive out, he paints.
+BARTOSH|BARTOSH|Master Bartosh|A park by Solidarnosci|He looks at nothing, and nothing looks back. He says one calm sentence at a time.
+ADMIRAL|ADMIRAL|The Fleet Admiral|Wybrzeze Szczecinskie|He waits for ships that have been late since 1918. He still has one order left to give.
+83|WES|Wes Golden Hands|Zabkowska|He can mend anything, a ladder for instance. But not before his tea.
+84|LAMPLIGHTER|The lamplighter|Florianska|The last one looks at a dark lamp, and the lamp looks at him. His ladder is with Wes.
+85|MAPMAKER|The Map Maker|Miedzynarodowa|She draws a map of the city as large as the city, and it is dark under it. She waits for light.
+86|TEAMASTER|The Tea Master|A park by Zieleniecka|He pours nothing into a cup, with great care. Tea needs a quiet place, and the map of those is not ready.
+BALWAN MELT+3|BALWAN|Final Balwan|Leniuszkow alley, a park|The only snow in the whole city. He wants nothing and gives nothing, he just is, for now.
+BRONKA|BRONKA|Aunt Bronka|Zabkowska|She has one window for people and one at knee height. A sparrow has owed her since March.
+m:TUPTUS|TUPTUS|Usher Tuptus|The Animal Parliament|A hedgehog, at the door for thirty years, as no sharp things may be brought in. He wonders about the ceiling.
+m:SLOTH|SLOTH|The Sloth in the Chair|The Animal Parliament|He runs the sittings so slowly that his last word may still be going on. There is no hurry.
+m:BASIA|BASIA|Clerk Basia|The Animal Parliament|A squirrel who writes the minutes and buries them for the winter. She has acts nobody has signed.
+m:BOAR|BOAR|The boar with a motion|The Animal Parliament|He rose on a point of order in 1961 and still stands. It was about one crumb.
+m:HIPPO|HIPPO+HIPPO2|The hippo|The Animal Parliament|That was no yawn but a speech of 1957. He counts as one vote and has appealed.
+m:BEAVER|BEAVER|The beaver|The Animal Parliament|He is the whole committee on building. By day he makes the rostrum, by night he eats it.
+m:CROW|CROW|The crow of the rules|The Animal Parliament|She keeps the rule book in her nest, as a rule should be warm and a bit shiny. She speaks with footnotes.
+PRES|PRES|The Crow President|Wronia|He signs the acts of the Parliament, but since 1928 nobody has brought him one. The pen is his own.
+ASKING|ASKING|The Asking Boar|Plac Starynkiewicza|The sign says Socrates, so he asks, for example who is a guest here. When he thinks, he digs.
+PIGEON+2|PIGEON|The pigeons|All over the city|There are twenty-five, and they know who saw Loti last. Until he learns their speech it is only coo.
+BOGNA|BOGNA|Cook Bogna|Nobody's Cutlet, Hoza|She pounds a cutlet out of celery that had no plans. Who was it? Nobody, she says.
+KUBA|KUBA|Leaf Kuba|Five Leaves, Poznanska|He counts the salad and then counts it again, as a sixth leaf would be soup. Venom cannot stand it.
+TADEK|TADEK|Mr Tadek|The Oat Bar, Krucza|His milk bar has no cow, for she has retired. She sends him postcards from the meadow.
+COP|COP|Bronze Copernicus|Krakowskie Przedmiescie|He set the Earth moving, and nobody tells him whether it still turns. He would like news.
+PEND|PEND|The Pendulum Keeper|Kopernik Science Centre|The pendulum proves that the Earth turns, but only if somebody looks. She has not looked away since nine.
+EDEK|EDEK|Edek, a student|Noakowskiego|He has a shut box and lends it out. What is in it depends on who asks.
+ASTRO|ASTRO|The Night Astronomer|A roof|She can see five stars above Warsaw. A street lamp is in the way of the sixth.
+QUINT|QUINT|Dr Quint|Hoza|He has proved that every number is five, and the others are fives in a hurry. Twenty-three is two and three.
+KRYSIA|KRYSIA|Window Krysia|Wilcza|A cushion, two elbows, and the whole street under control. She knows everything but one thing.
+HENIEK|HENIEK|Heniek of the Roof|A roof with a pigeon loft|His pigeons fly to Lodz and back, so Lodz still exists. He knows how to get home quickly.
+BEAR|BEAR|Mis Uszaczek|Kubusia Puchatka|He stands in the street of another bear and asks what he is doing here. He should be in Lodz.
+WANDA|WANDA|Weather Wanda|Rondo Czterdziestolatka|Her studio has no window, so she cannot tell if there is any weather. Somebody in Wilcza could.
+QUIZ|QUIZ|Quizmaster Lucjan|Rondo Czterdziestolatka|He hosts One out of Twenty-three, where the answer is always five. Without a source there is no prize.
+RPT|RPT|The Repeat|Emilii Plater|The repeat of a repeat, first shown before it was made. It knows how to do a thing twice.
+TEST|TEST|The Test Card|Emilii Plater|It is on when nothing is, and it alone has never made a mistake. It likes those who stand still.
+VOICE|VOICE|The Voice-Over|Emilii Plater|He reads all the parts in one calm voice, the bear's too. The bear's chair is empty.
+OLA|OLA|Ola Opens|Zgoda|She has twelve followers, two of them her mum, and opens boxes live. She has no idea why, and says so.
+BORYS|BORYS|Bench Borys|Skwer Hoovera|He reviews benches, but only the left end, and he says so honestly. For a full review he needs company.
+STAS|STAS|Stas in the Queue|Szpitalna|He goes live from queues and has been fifth since nine. He would love somebody to keep his place.
+LENA|LENA|Lamp Lena|Aleje Ujazdowskie|Every day she posts one photo of the same lamp. Today is day 2301.
+PAWEL|PAWEL|Pigeon Pawel|Plac Malachowskiego|Two million people saw his film, but it was all the pigeon's doing. He wants to give her half.
+WAL|WAL|Waldek of the Lift|Graniczna|Somebody small in red trousers mended his lift at night. He cannot say so himself.
+HAL|HAL|Halina, Locker 23|Dobra|Somebody slept in the bubble wrap in her parcel locker. Now she orders small things in large boxes.
+KIO|KIO|Kiosk Danuta|Marszalkowska|One morning there were three pebbles by the till for a paper, and a fourth as a tip. She keeps it for change.
+JOLA|JOLA|Salon Jola|Nowolipki|She cuts hair and passes things on. Both leave her with more volume.
+ZYG|ZYG|Zygmunt, cab 5|Emilii Plater|He knows it already, as he has a cousin in every trade. Rumours travel in his cab.
+LEO|LEO|Mrs Leokadia|Brzeska|She takes only old news and talks only to those who miss something. She remembers 1962 well.
+FEL|FEL|One-Line Felek|Swietokrzyska|He edits a free paper and has room for one line. He thinks it is truer that way.
+SLIP|SLIP|The Slipper Post|Mokotowska|Mrs Jadzia carries messages in her slippers, by word of mouth only. She always asks who sent it.
+PASTE|PASTE|Zdzich with Paste|Towarowa|What he pastes up is true. He has a brush, a bucket and a free wall.
+SPOKE|SPOKE|Spokesman Wacek|Nowolipki|He denies things for the housing co-op, warmly and with skill. He was never here.
+ENGR|ENGR|Engraver Teofil|Dluga|He works only in the past tense, and in stone. He has a slab left over.
+GUC|GUC|Compere Gucio|Nowy Swiat|He has a cellar, six chairs and a show from 1987. He is always short of a new joke.
+CLOAK|CLOAK|Cloakroom Lucyna|Senatorska|She looks after everything and never asks what it is. Hook 23 is free.
+FAF|FAF|The lady with Fafik|Krolewska|Fafik barks at knee height, though she tells him that nobody is there. The dog knows better.
+KAZ|KAZ|Crossword Kazik|Dluga|Small, in red trousers, four letters: he has _O_I. He is waiting for the rest.
+OLE|OLE|Olentzero|Chlodna|A round sooty Basque with a sack, who comes down from the hills once a year. He has something from Loti's mum.
+LAMIA|LAMIA|The lamia|The Vistula boulevards|She combs her hair with a golden comb and has duck's feet, well kept. She has a parcel from home.
+CEL|CEL|Press Celina|Wilcza|She has been pressing apples from Grojec since autumn and is at the twenty-third. She could use hands.
+WIE|WIE|Caretaker Wiesia|Wilcza|She brought up five sons, so nobody small scares her. She always finds work for idle hands.
+ZEN|ZEN|Plank Zenek|Hoza|He plays the txalaparta, which is made for two, alone. The pauses are the other one's.
+MAR|MAR|Marian, Returns|Poznanska|For forty years he took bottles back, only back. The book has to balance.
+BOZ|BOZ|Bozena, window 5|The Main Post Office|She weighs things, and only then may they travel. Sleep, she says, weighs nothing.
+IGN|IGN|Tailor Ignacy|Nowogrodzka|He has a drawer of needle cases with one place empty. His father told him to leave it so.
+PLUMB|PLUMB|Mariusz the plumber|Sewers, on both banks|The princess is always in another pipe, so for now he mends this one. He knows a way under the river.
+CHOMP|CHOMP|Yellow Chomp|A metro tunnel|Four ghosts used to chase him, and now he finds that he likes to walk left. He eats pebbles.
+GOAT|GOAT|Goat Matolko|Kozia|He has been looking for the town where they shoe goats since before the trams. This is not it.
+AGENT|AGENT|Agent J-24|Rondo Kociniaka|He knows the first half of the password, the one about chestnuts. For nine years nobody has said the rest.
+GERALD|GERALD|Gerald of Zoliborz|Wybrzeze Gdanskie|White hair, two swords and jobs on monsters. The basilisk has a restaurant now, so times are hard.
+ZENON|ZENON|Mr Zenon|Wilcza|He has been beating a carpet since Saturday, and there is more dust in it than carpet. Help yourself.
+HOLE|HOLE|Mr One More Hole|Wilcza|He has been hanging a small picture since March and has forty holes. While he drills, nobody talks.
+MIETEK|MIETEK|Mietek and his Fiat|Wilcza|The Fiat does not run, so it is clean, and he takes care not to mend it. Downhill it goes well.
+b:Courier|s19|The courier|The streets|He runs with order number 23, for the lady at the pendulum, who cannot come out. It is pierogi.
+b:Cargo_family|s20|The cargo family|The streets|One dad, five children, a dog and a cello, and there is still room. The box asks why Loti is small.
+b:Path_seeker|s21+s34|The path seeker|The streets|He looks for the cycle path, which begins here and ends here. On Tuesday he found forty metres.
+b:Bike_walker|s22|The bike walker|The streets|He carries his bicycle, for it has one wheel and is tired. Somebody took the lamp off it.
+JUDGE|JUDGE|The Late Judge|A cellar in Kapitulna|He has not been able to go home since 1931, as nobody was accused. He is not choosy.
+LAWY|LAWY|Counsel Later|A cellar in Kapitulna|He never lost a case, for none of them has ended. He is in favour of adjourning.
+JAIL|JAIL|The Warder of Cell 5|Podwale|He has kept the cell ready since 1931 and is sorry that it is only a room. It has a good bed.
+LIBG|LIBG|The Ghost on Page 412|Dobra|In 1931 he took a book out for two weeks, and he reads slowly. Nobody told him when it is due.
+THIEF|THIEF|The Sorry Thief|Plac Pilsudskiego|He stole one wallet in 1931 and has been trying to give it back since. He wants to be caught properly.
+WRIT|WRIT|The Ghost Writer|Podwale|Her record has had one sentence since 1931, and she copies it out every day. She dreams of a second.
+BONG|BONG|Bong Bonifacy|Plac Trzech Krzyzy|While the bell was being mended he did it with his voice, and rather well. He has a small bell to give.
+BEEK|BEEK|Beekeeper Roman|A roof, Park Ujazdowski|Half his bees sat down on a telescope and will not come back. They might listen to a bell.
+QGK|QGK|The Quiet Keeper|Jazdow|Quiet is what is left when he has carted off the rest. He would rather have a bell where he can see it.
+LABEL|LABEL|The Label Gardener|Agrykola|What has a label stays, so he labels everything, in ink. His flowers open at different hours.
+GAZE|GAZE|The Daytime Stargazer|Szpitala Ujazdowskiego|He watches the stars by day, as they are there then too. It is less crowded.
+DOC|DOC|Doctor Maybe|Swietej Barbary|He was never wrong, for he never said what it was. Nobody can read what he writes.
+CHEM|CHEM|Chemist Pelagia|Swietej Teresy|She hands out exactly what is written and never asks. To her every prescription says drops.
+BAKER|BAKER|Baker Bolek|Zabkowska|To a baker every paper is an order. He finds a doctor's hand the easiest to read.
+SOUL|SOUL|The Soul Tailor|Nowomiejska|He makes no clothes for souls, he alters the soul to fit the clothes. It is cheaper.
+NURSE|NURSE|Night Nurse Wera|Swietej Barbary|She has worked with the doctor for years and can read him. She likes people to sit down for a while.
+ROBOT|ROBOT|The Robot of 1974|Inzynierska|It took a prescription to the wrong shop in 1974 and has gathered moss since. It is waiting for drops.
+PLANK|PLANK|Mr One Plank|Both banks of the river|The river is four hundred planks wide, and he has one. So he builds the bridge four hundred times.
+CLOCK|CLOCK|The Keeper of 5 Clocks|Plac Krasinskich|Each of his clocks says something else, so he holds a meeting and they vote. Sometimes it is five.
+SHADOW|SHADOW|The Lost Shadow Office|Ogrod Saski|At noon shadows shrink and people lose them. He gives them back at dusk, against a signature.
+LOAN|LOAN|The Loan Pike|Brzeska|They call him a shark, but this river has only pike. He lends five pebbles and worries.
+AUCT|AUCT|Going Twice Gustaw|Stalowa|He has been selling one chair since Tuesday. He cannot say the third time, for that ends it.
+DET|DET|Detective Junior|Stalowa|He has his grandfather's coat and his grandfather's one case, a wallet of 1931. The suspect is not tall.
+LAST|LAST|The Last One|Where the map ends|He sits on the edge with his feet in the white and keeps places for those who did not come this time.
+NEIGH+5|NEIGH|The neighbours|Here and there|Ordinary people with ordinary days, dogs and shopping. Now and then one of them knows something.
+b:cat|s2|The cats|Streets, parks, roofs|Most have a street and a temper of their own. They remember how Loti treated them.
+b:rat|s10|The rats|Sewers and tunnels|Each has a name, friends and a memory. When Loti falls, a rat takes him home by the hood.
+b:cockroach|s11|Gulik|Sewers and tunnels|Every cockroach in Warsaw is Gulik. He is on good terms with machines.
+b:squirrel|s3|The squirrels|Parks|They do not want a fight, they want magic. Sometimes one comes for it, and it is faster than Loti.
+b:goshawk|s4|The goshawk|Parks and roofs|It sits high up and waits for something small. It is the reason why pigeons hold no meetings.
+b:turtle|s12|The turtle|Parks|Rarely seen, and a friend. It has no comb, for there is only one.
+b:cyborg|s13|The cyborg|Stations and roofs|A rare guest. Whatever it looks like, it is on Loti's side.
+b:passer-by|s5|The passer-by|Streets and stations|Nobody small can beat him, only run. He soon loses interest.
+b:Utopiec|s17|The utopiec|By the Vistula|It comes out of the river, wet and in a bad mood. It never goes far from the water, at least not on purpose.
+b:Lost_utopiec|s18|The lost utopiec|Far from any water|It looks for the Vistula in a timetable and is very sorry. There is nothing here to pull Loti under.
+m:WAMPIUR|s24|The Wampiurs|The sewers|Wampiurius patologicus monopedes, one leg and a big boot. They come in twos and threes, and they cannot be beaten.
+m:SPACE|s25|The Wampiur in space|Roofs|One leg, three feelers and a helmet. It is best met from the next roof.
+b:food_robot|s6|The food robot|The streets|It carries somebody's dinner and is in a hurry. It hears no trumpet, but it does hear Gulik.
+b:sweeper_robot|s9|The sweeper robot|Stations and tunnels|It sweeps the platforms, and somebody small in red looks to it like something to sweep up.
+LOCAL+5|s30|The same person|Wilanow|Keeps a bar, a restaurant, a cafe, a shop and a pharmacy, all at once. In Wilanow everything looks alike.

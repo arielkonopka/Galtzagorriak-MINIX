@@ -79,6 +79,7 @@ int main(void)
 
 	loti_start(LF_ART);
 	fd = open(loti_data("cocoa"), O_RDONLY);
+	(void) loti_met(CCM_MIREK);
 	new = L.s.tips == 0;
 	for (;;) {
 		draw(sel, 1);

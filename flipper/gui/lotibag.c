@@ -88,6 +88,7 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
+#define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
 
@@ -415,7 +416,7 @@ int main(void)
 	pull(gold);
 	while (thing(things)) things++;
 	for (;;) {
-		count = 1 + things + carries();
+		count = FIRST + things + carries();
 		if (sel >= count) sel = count - 1;
 		gui_clear();
 		gui_title(title);
@@ -431,10 +432,11 @@ int main(void)
 		}
 		if (sel < top) top = sel;
 		if (sel >= top + ROWS) top = sel - ROWS + 1;
-		if (count == 1) gui_center(36, "Nothing else yet. Ask a rat.", 0);
+		if (count == FIRST) gui_center(43, "Nothing else yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
-			at = top + i > things ? row[top + i - 1 - things] : -1;
+			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
+			else if (top + i == 1) strcpy(line, "  People he has met");
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS || at == EMPTIES || at == CIDER)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
 					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros :
@@ -466,7 +468,7 @@ int main(void)
 				else if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
 			}
 			else {
-				n = thing(top + i - 1);
+				n = thing(top + i - FIRST);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
 				sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
 					n > CC_SKILLS ? "clothes" : "");
@@ -474,8 +476,8 @@ int main(void)
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
 		}
-		at = sel > things ? row[sel - 1 - things] : -1;
-		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
+		at = sel >= FIRST + things ? row[sel - FIRST - things] : -1;
+		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel < FIRST ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == CIDER ? "OK drink   Back" : at == PIEROG || at == PITA ? "OK eat   Back" :
 			at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
@@ -500,9 +502,9 @@ int main(void)
 		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS && CC_TAKE(&L.s, at)) L.s.left = (uint8_t) (at + 1);
 		if (k == KEY_LEFT && at == COMB) tell(WHAT(COMB), SAY_COMB_HAIR);
 		if (k == KEY_OK) {
-			if (sel == 0) loti_scene(CCS_MAP);
+			if (sel < FIRST) loti_scene(sel ? CCS_PEOPLE : CCS_MAP);
 			if (at >= 0) use(at);
-			else toggle(thing(sel - 1));
+			else toggle(thing(sel - FIRST));
 		}
 	}
 }

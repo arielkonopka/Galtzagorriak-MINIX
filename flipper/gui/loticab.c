@@ -43,6 +43,7 @@ static int asks(int n)
 
 static void passenger(void)
 {
+	(void) loti_met(CCM_FARE);
 	if (L.s.fare < CC_PAID - 1) { say(SAY_FARE + L.s.fare++); return; }
 	if (L.s.dollars == 0) { say(SAY_FARE_BROKE); return; }
 	if (asks(SAY_FARE_ASKS) != 1) { say(SAY_FARE_STAYS); return; }
@@ -60,6 +61,7 @@ static void wheel(void)
 	int k;
 
 	if (L.s.fare != CC_PAID) { say(SAY_CAB_SEAT); return; }
+	(void) loti_met(CCM_ZOGG);
 	if (!(L.s.cab & CCX_WHEEL)) { L.s.cab |= CCX_WHEEL; say(SAY_ZOGG_WHEEL); }
 	if (L.s.zogg == CCO_NEW) {
 		if (asks(SAY_ZOGG_ASKS) == 1) { L.s.zogg = CCO_INDEX; say(SAY_ZOGG_INDEX); }

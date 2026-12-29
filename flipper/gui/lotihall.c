@@ -46,6 +46,7 @@ static void desk(int event)
 	char text[LOTI_TEXT];
 	PieceEnv e;
 
+	(void) loti_met(CCM_ALIEN);
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll;
 	e.event = (uint8_t) event; e.thing = PT_DESK;

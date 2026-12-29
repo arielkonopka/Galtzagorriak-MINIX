@@ -134,7 +134,8 @@ void loti_scene(int scene)
 		"/usr/bin/lotimap", "/usr/bin/lotipin", "/usr/bin/lotivalutor",
 		"/usr/bin/lotihall", "/usr/bin/lotilocal", "/usr/bin/lotigong",
 		"/usr/bin/loticab", "/usr/bin/lotilab",
-		"/usr/bin/lotiparl", "/usr/bin/lotisphinx" };
+		"/usr/bin/lotiparl", "/usr/bin/lotisphinx",
+		"/usr/bin/lotipeople" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -229,6 +230,35 @@ void loti_lines(int y, const char *t)
 	}
 }
 
+const char *loti_met(int who)
+{
+	static char name[sizeof ((CcPerson *) 0)->name + 1];
+	static int last = -1;
+	uint8_t n = CC_NOBODY, bits = 0;
+	int fd;
+
+	if (who == last) return name[0] ? name : (char *) 0;
+	last = who;
+	name[0] = 0;
+	if ((fd = open(loti_data("people"), O_RDONLY)) < 0) return (char *) 0;
+	if (lseek(fd, (off_t) who, SEEK_SET) >= 0 && read(fd, (char *) &n, 1) == 1 && n != CC_NOBODY &&
+	    lseek(fd, (off_t) (CC_PEOPLE_AT + (long) sizeof(CcPerson) * n + 4), SEEK_SET) >= 0)
+		(void) read(fd, name, sizeof name - 1);
+	close(fd);
+	if (!name[0]) return (char *) 0;
+	if ((fd = own(loti_home("rats"))) < 0) return name;
+	if (lseek(fd, (off_t) (CC_MET_AT + n / 8), SEEK_SET) >= 0) {
+		(void) read(fd, (char *) &bits, 1);
+		if (!(bits >> n % 8 & 1)) {	/* the card is written once for each */
+			bits |= (uint8_t) (1 << n % 8);
+			if (lseek(fd, (off_t) (CC_MET_AT + n / 8), SEEK_SET) >= 0)
+				(void) write(fd, (char *) &bits, 1);
+		}
+	}
+	close(fd);
+	return name;
+}
+
 static void box(const char *title, const char *text)
 {
 	int n = 1, y;
@@ -258,11 +288,13 @@ void loti_popup(const char *title, const char *text)
 	LOTI_TOUCH(TOUCH_BEFORE);
 }
 
-int loti_ask(const char *text)
+int loti_ask(const char *text) { return loti_asks((char *) 0, text); }
+
+int loti_asks(const char *title, const char *text)
 {
 	int k, up = strchr(text, '^') ? KEY_UP : 0;
 
-	box((char *) 0, text);
+	box(title, text);
 	LOTI_TOUCH_ANSWER(text);
 	for (;;) {
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
