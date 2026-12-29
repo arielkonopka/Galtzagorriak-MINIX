@@ -9,7 +9,6 @@
 #include "loti.h"
 #include "piece.h"
 
-#define SCENES	19
 int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 	main_bag(void), main_tale(void), main_bar(void), main_room(void),
 	main_janusz(void), main_map(void), main_pin(void),
@@ -18,7 +17,7 @@ int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 static const struct {
 	const char *name;
 	int (*run)(void);
-} scene[SCENES + 1] = {
+} scene[] = {
 	{ "loti", main_title }, { "lotiwalk", main_walk },
 	{ "lotifight", main_fight }, { "lotitalk", main_talk },
 	{ "lotibag", main_bag }, { "lotitale", main_tale },
@@ -301,7 +300,7 @@ int main(int argc, char **argv)
 
 	signal(SIGPIPE, SIG_IGN);	/* the app gone: the save still happens */
 	name = name ? name + 1 : argc > 0 ? argv[0] : "";
-	for (i = 1; i <= SCENES; i++)
+	for (i = 1; i < (int) (sizeof scene / sizeof scene[0]); i++)
 		if (!strcmp(name, scene[i].name)) return scene[i].run();
 	title = 1;
 	return scene[0].run();
