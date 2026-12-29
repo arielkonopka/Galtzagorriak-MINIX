@@ -134,7 +134,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotimap", "/usr/bin/lotipin", "/usr/bin/lotivalutor",
 		"/usr/bin/lotihall", "/usr/bin/lotilocal", "/usr/bin/lotigong",
 		"/usr/bin/loticab", "/usr/bin/lotilab",
-		"/usr/bin/lotiparl" };
+		"/usr/bin/lotiparl", "/usr/bin/lotisphinx" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;

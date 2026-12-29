@@ -165,17 +165,18 @@
 #define CC_HOLE		180		/* a drill, */
 #define CC_MIETEK	181		/* and a small Fiat */
 #define CC_WOOD		182		/* in the Mrozek alley: a woodchuck */
-#define CC_UNIQUE	182		/* the last of them */
-#define CC_REMOTE	183		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	184		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	185		/* nor this: George's door without him */
-#define CC_PREMIERE	186		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	187		/* the bear on another, */
-#define CC_LAMPOUT	188		/* Lena's lamp without light, */
-#define CC_SITS		189		/* and the bear in the broken tram */
-#define CC_BISON_OUT	190		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	191		/* nor this: Zbyszek with the comb */
-#define CC_MELT		192		/* nor these: the snowman, less of him each time */
+#define CC_SPHINX	183		/* by Plac Pieciu Rogow: a restaurant, lotisphinx.c */
+#define CC_UNIQUE	183		/* the last of them */
+#define CC_REMOTE	184		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	185		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	186		/* nor this: George's door without him */
+#define CC_PREMIERE	187		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	188		/* the bear on another, */
+#define CC_LAMPOUT	189		/* Lena's lamp without light, */
+#define CC_SITS		190		/* and the bear in the broken tram */
+#define CC_BISON_OUT	191		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	192		/* nor this: Zbyszek with the comb */
+#define CC_MELT		193		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -277,11 +278,15 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
+#define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
+#define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
+#define CCR_OVER	0x40		/* he has answered */
+#define CCR_PITA	0x80		/* and has not eaten the bread yet */
 #define CCK_JOHN	0x01		/* met Bat John */
 #define CCK_POKED	0x02		/* and poked him */
 #define CCK_BARBARA	0x04		/* met his wife */
@@ -573,7 +578,8 @@ typedef struct {
 	uint8_t yard;			/* CCJ_ */
 	uint8_t bikes;			/* CCJ_MET1 and so on */
 	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
-	uint8_t later[16];		/* 0, as more */
+	uint8_t sphinx;			/* CCR_: the riddle of this game */
+	uint8_t later[15];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

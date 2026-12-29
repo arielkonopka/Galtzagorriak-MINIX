@@ -627,7 +627,9 @@ def praga(data, elements, south, xy):
                                # and the neighbours: a carpet, a drill, a Fiat
                                (674, 179, STREET, "Wilcza"), (181, 180, STREET, "Wilcza"), (823, 181, STREET, "Wilcza"),
                                # and who is asked about wood
-                               (1215, 182, PARK, "Aleja Slawomira Mrozka")):
+                               (1215, 182, PARK, "Aleja Slawomira Mrozka"),
+                               # a restaurant with a riddle in it
+                               (862, 183, STREET, "Krucza")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

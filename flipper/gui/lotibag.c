@@ -67,7 +67,7 @@ static void tell(const char *title, int n)
 enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
 	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS,
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
-	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
+	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
@@ -80,7 +80,7 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"You are a fact", "You are denied", "You are a legend", "You are a joke", "You are a secret",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Mr. Angel's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
-	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
+	"Key to the meters", "Sparks", "Pita bread", "Crystal orange", "Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 static int row[ROWS_MORE];
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
@@ -138,6 +138,8 @@ static int carries(void)
 	if (L.s.round & CCO_REVIEW) row[n++] = REVIEW;
 	if (L.s.round & CCO_METERS) row[n++] = METERS;
 	if ((L.s.sparks & 15) > L.s.sparks >> 4) row[n++] = SPARKS;
+	if (L.s.sphinx & CCR_PITA) row[n++] = PITA;
+	if (L.s.sphinx & CCR_ORANGE) row[n++] = ORANGE;
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
 	if (L.s.curious) row[n++] = CURIOUS;
@@ -305,7 +307,7 @@ static void use(int k)
 		SAY_CASE_HOLD, SAY_STILL_HOLD, SAY_HOME_END_1, SAY_HOME_END_2, SAY_HOME_END_3, SAY_HOME_END_4,
 		SAY_LIFTW_HOLD, SAY_LOCKW_HOLD, SAY_PEBW_HOLD, SAY_TALL_HOLD, SAY_COUSIN_HOLD, SAY_OLD_HOLD, SAY_LINER_HOLD,
 		SAY_WAY_END_1, SAY_WAY_END_2, SAY_WAY_END_3, SAY_WAY_END_4, SAY_WAY_END_5, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
-		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
+		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD, SAY_PITA_EATS, SAY_ORANGE_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
@@ -343,6 +345,7 @@ static void use(int k)
 	else if (k == APPLE && cc_gaze(&L.s)) tell(WHAT(k), SAY_APPLE_MOSS);
 	else {
 		if (k == PIEROG) cc_pierog(&L.s);
+		if (k == PITA) { L.s.sphinx &= (uint8_t) ~CCR_PITA; L.s.hp = L.s.hpmax; }
 		tell(WHAT(k), say[k]);
 	}
 }
@@ -453,7 +456,7 @@ int main(void)
 		at = sel > things ? row[sel - 1 - things] : -1;
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
-			"OK play   < comb hair   Back" : at == CIDER ? "OK drink   Back" : at == PIEROG ? "OK eat   Back" :
+			"OK play   < comb hair   Back" : at == CIDER ? "OK drink   Back" : at == PIEROG || at == PITA ? "OK eat   Back" :
 			at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		gui_text(1, 58, hint, 0);

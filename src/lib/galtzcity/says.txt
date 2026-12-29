@@ -1470,19 +1470,96 @@ WOOD         A woodchuck sits on a log.|"Go on, then. Ask me. They|all do."
 WOOD_1       "Well? What is it?"|< the thing about the wood|> how are you?
 WOOD_1L      "How much wood would a wood-|chuck chuck, if a woodchuck|would chuck wood?"
 WOOD_1R      "Fine, thank you. A bit|tired. It was a long week.|And you?"
-WOOD_2       "Now, about this wood."|< how much would he chuck?|> is it good wood?
+WOOD_2       "Now, about this wood."|< how much would one chuck?|> is it good wood?
 WOOD_2L      "As much wood would a wood-|chuck chuck, as a woodchuck|would if a woodchuck could."
 WOOD_2R      "Pine. It burns too fast. For|a stove you want beech, two|years dry."
-WOOD_3       "It has to go over there."|< if he did, if he could?|> do you need a hand?
-WOOD_3L      "How much would he chuck, if|he did chuck, if he could|chuck?" He counts on a paw.
-WOOD_3R      "Kind of you. Take that end."|You carry the log together.|He says thank you.
-WOOD_4       He sits down on it again.|< who chucks the woodchuck?|> have you eaten?
-WOOD_4L      "Another woodchuck. And him,|another. It goes five floors|down. This is the fourth."
+WOOD_3       "It has to go over there."|< if it did, if it could?|> do you need a hand?
+WOOD_3L      "How much would it chuck, if|it did chuck, if it could|chuck?" The woodchuck counts.
+WOOD_3R      "Kind of you. Take that end."|You carry the log together.|"Thank you," it says.
+WOOD_4       The woodchuck sits down.|< who chucks the woodchuck?|> have you eaten?
+WOOD_4L      "Another woodchuck. And that|one, another. Five floors|down. This is the fourth."
 WOOD_4R      "I have bread and cheese. It|is enough for two." You eat.|It is good bread.
 WOOD_5       "Anything else?"|< so how much wood?|> do you live near here?
-WOOD_5L      "All he could, if he could.|If he could not, then none.|Somewhere in between."
-WOOD_5R      "Two streets away. My wife|works at the library. We|like it here. It is quiet."
-WOOD_PLAIN   "It was nice to just talk,"|he says. You are rested: all|life and magic are back.
-WOOD_TWIST   "Forty-two cubic metres," he|says at last. You get 23|pebbles for asking.
-WOOD_PLAIN2  "Hello again. Mind the step,|it is wet." He goes on with|his work.
+WOOD_5L      "All it could, if it could.|If it could not, then none.|Somewhere in between."
+WOOD_5R      "Two streets away. My sister|works at the library. We|like it here. It is quiet."
+WOOD_PLAIN   "It was nice to just talk."|You are rested: all life|and magic are back.
+WOOD_TWIST   "Forty-two cubic metres,"|says the woodchuck. You get|23 pebbles for asking.
+WOOD_PLAIN2  "Hello again. Mind the step,|it is wet." The woodchuck|goes on with the work.
 WOOD_TWIST2  "Would a woodchuck? You would|think so, would you not? But|would you?"
+# The Sphinx (lotisphinx.c)
+SPHX_DOOR    A restaurant. In the window:|"Pita, falafel, one riddle."
+SPHX_HELLO   "I am the Sphinx. I used to|eat those who failed. Now we|have a menu."
+SPHX_ONE     "I know twenty riddles. You|get one. Not one a day. One."
+SPHX_THINK   "Go and think. I sat in sand|for four thousand years. I|can wait."
+SPHX_WRONG   "No." She is not angry. "It|happened to better ones. They|had no menu, though."
+SPHX_RIGHT   "Yes." It takes a while. "I|always hoped somebody would.|Wait here."
+SPHX_GIFT    You get a warm pita bread and|an orange of rock crystal.
+SPHX_WEIGHT  "The orange weighs nothing.|What it is for, you will|hear. Not from me."
+SPHX_AFTER   "How is the orange? Still|nothing? Good. That is how|it should be."
+SPHX_AFTER2  "The falafel is good today,"|says the Sphinx. "The bus is|late, they say."
+SPHX_TABLE   Hummus, falafel, aubergine.|Nobody at this table was|ever eaten.
+SPHX_PALM    A palm in a pot. The palm is|plastic. The sand is real.
+PITA_EATS    Still warm, and nobody knows|how. All your life is back.
+ORANGE_HOLD  Rock crystal: rough as an|orange, clear as a window. It|weighs nothing at all.
+# her riddles, three lines each: what is so, what she asks, and three answers of
+# at most 28 letters, the right one first (sphinxcore.c shuffles them)
+RIDDLE1      Two sisters stand at a fork.|One always lies, one always|tells the truth.
+RIDDLE1_ASKS You may ask one question.|Whose way do you ask for, and|which way do you take?
+RIDDLE1_ANSWERS Her sister's, then the other|Her sister's, and that one|Her own, and that one
+RIDDLE2      Three boxes: apples, pears,|both. Every label is wrong.|You may take out one fruit.
+RIDDLE2_ASKS From which box do you take it|to know what is in all three?
+RIDDLE2_ANSWERS The one marked "both"|The one marked "apples"|It cannot be done
+RIDDLE3      A drawer in the dark: ten|black socks and ten white.
+RIDDLE3_ASKS How many must you take to be|sure of a pair?
+RIDDLE3_ANSWERS Three|Two|Eleven
+RIDDLE4      A wolf, a goat and a cabbage|must cross. The boat takes|you and one of them.
+RIDDLE4_ASKS Whom do you take first?
+RIDDLE4_ANSWERS The goat|The wolf|The cabbage
+RIDDLE5      A snail in a well ten metres|deep. By day it climbs three,|by night it slips two.
+RIDDLE5_ASKS On which day is it out?
+RIDDLE5_ANSWERS The eighth|The tenth|The ninth
+RIDDLE6      A beer and its bottle cost|eleven coins. The beer costs|ten more than the bottle.
+RIDDLE6_ASKS What does the bottle cost?
+RIDDLE6_ANSWERS Half a coin|One coin|Two coins
+RIDDLE7      Duckweed doubles every day.|On the thirtieth day it|covers the whole pond.
+RIDDLE7_ASKS When did it cover half of it?
+RIDDLE7_ANSWERS The twenty-ninth|The fifteenth|The twentieth
+RIDDLE8      Of two gnomes each always lies|or never does. One says: "We|are both liars."
+RIDDLE8_ASKS What are they?
+RIDDLE8_ANSWERS He lies, the other does not|They both lie|Neither of them lies
+RIDDLE9      Five friends meet. Each shakes|hands once with each of the|others.
+RIDDLE9_ASKS How many handshakes is that?
+RIDDLE9_ANSWERS Ten|Twenty|Twenty-five
+RIDDLE10     Two ropes. Each burns for an|hour, but unevenly. You need|forty-five minutes.
+RIDDLE10_ASKS How many ends do you light at|the beginning?
+RIDDLE10_ANSWERS Three|Two|Four
+RIDDLE11     Nine coins, one is lighter.|You have scales with two pans|and no weights.
+RIDDLE11_ASKS How few weighings are always|enough to find it?
+RIDDLE11_ANSWERS Two|Three|Four
+RIDDLE12     Three switches down here, one|lamp upstairs. You may go up|only once.
+RIDDLE12_ASKS What tells you more than the|light does?
+RIDDLE12_ANSWERS How warm the bulb is|What colour the bulb is|Nothing, it is hopeless
+RIDDLE13     A clock takes five seconds to|strike six.
+RIDDLE13_ASKS How long does it take to|strike twelve?
+RIDDLE13_ANSWERS Eleven seconds|Ten seconds|Twelve seconds
+RIDDLE14     Three doors, one prize. You|choose one. The host, who|knows, opens an empty one.
+RIDDLE14_ASKS Do you change your door?
+RIDDLE14_ANSWERS Yes, that doubles my chance|No, it is all the same|No, the first is better
+RIDDLE15     Two trams 100 km apart meet,|each at 50 km an hour. A fly|goes to and fro at 75.
+RIDDLE15_ASKS How far has the fly flown when|they meet?
+RIDDLE15_ANSWERS 75 km|100 km|150 km
+RIDDLE16     Each of four brothers has one|sister.
+RIDDLE16_ASKS How many children are there?
+RIDDLE16_ANSWERS Five|Eight|Four
+RIDDLE17     In a race you overtake the|one who is second.
+RIDDLE17_ASKS In which place are you now?
+RIDDLE17_ANSWERS Second|First|Third
+RIDDLE18     Equal cups, wine and water. A|spoon of wine goes to the|water, a spoon of that back.
+RIDDLE18_ASKS Is there more wine in the|water, or water in the wine?
+RIDDLE18_ANSWERS Just as much|More wine in the water|More water in the wine
+RIDDLE19     Five bakers bake five pitas|in five minutes.
+RIDDLE19_ASKS How many bakers bake a hundred|pitas in a hundred minutes?
+RIDDLE19_ANSWERS Five|A hundred|Twenty
+RIDDLE20     Four legs in the morning, two|at noon, three in the evening.
+RIDDLE20_ASKS What is it? Take your time. It|is an old one.
+RIDDLE20_ANSWERS A person|A table|A tram

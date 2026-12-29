@@ -27,7 +27,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
-	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK };
+	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX };
 #endif
 
 #ifndef PIECE_FN
@@ -1979,6 +1979,10 @@ int PIECE_FN(PieceEnv *e)
 			own[1] = (uint8_t) (own[1] + e->arg - 1);
 			e->what |= PW_MORE;
 		}
+		return 0;
+	case SPHINX:			/* a door; who is behind it: lotisphinx.c */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_SPHINX; }
+		else if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPHX_DOOR; }
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {
