@@ -69,7 +69,7 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech", "Acts of the House",
 	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut", "Nostalgia",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
-	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
+	"Mr. Angel's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
 	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 static int row[ROWS_MORE];

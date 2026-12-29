@@ -2818,7 +2818,7 @@ static void joyful(int wfd, int bfd, int tfd)
 		n = s.mpmax;
 		CHECK(cc_sparks(&s) == 5 && s.mpmax == n + 5 && cc_sparks(&s) == 0 && s.mpmax == n + 5);
 	}
-	/* the short cuts: no Joy, no bail; the caretaker's stamp; a megaphone for Kory */
+	/* the short cuts: no Joy, no bail; Mr. Angel's stamp; a megaphone for Kory */
 	cc_new(&s, &w, 8); s.list = CCL_STAMP; memset(ghost, 0, 4);
 	cc_give(&s, 1); CHECK(poked(&e, GHOST, ghost, 1) == SAY_GHOST_KEY && s.worn[0] == 1);
 	(void) CC_PUT(&s, CCI_MEGAPHONE);

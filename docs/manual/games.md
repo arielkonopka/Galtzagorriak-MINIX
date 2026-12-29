@@ -666,16 +666,16 @@ Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands i
 things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
 what the weather woman on television cannot see.
 
-### Mr Angel's question, and who runs after Loti
+### Mr. Angel's question, and who runs after Loti
 
-A new game begins with a question of Caretaker Angel: *What happened?* It is asked once a game and the answer stays.
+A new game begins with a question of Mr. Angel: *What happened?* It is asked once a game and the answer stays.
 
 | Answer | What comes of it |
 |---|---|
 | I overslept | nothing at all: Loti walks as before, and cats and people run after him |
 | I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. The end of the game is another one too |
 
-A game that was begun earlier is asked by Mr Angel himself, in Marszalkowska.
+A game that was begun earlier is asked by Mr. Angel himself, in Marszalkowska.
 
 **The chase.** A cat or a person comes from the edge of the picture and runs towards Loti; a squirrel in a park does so
 now and then. They are faster than he is, but stop for breath. When one touches him, the fight opens. Loti may
@@ -761,8 +761,8 @@ so no swap spoils the game. These work in his bag:
 - **Megaphone:** cracked. When Loti climbs onto a roof with it, it wastes the magic of one skill.
 - **Golden pierog**, with kutia and cheese, from Masda Gebbler: it doubles Loti's life for good, once in a game.
 
-Walk into **Caretaker Angel** in `Marszalkowska` and he hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
-chairman sign it when they swap something; with three signatures it is worth the **caretaker's stamp**.
+Walk into **Mr. Angel** in `Marszalkowska` and he hands Loti an **attendance list**. Furmanek, the clerk, the guide and the
+chairman sign it when they swap something; with three signatures it is worth **Mr. Angel's stamp**.
 Used in a metro station, the stamp keeps walkers out of it and opens a service corridor, where Loti may leave
 his Joy for all of his magic (Romek has more).
 
@@ -774,7 +774,7 @@ his Joy for all of his magic (Romek has more).
 | Miron, a poet of small rubbish | `Poznanska` | an **orangeade cap** | Joy |
 | Zofia, who writes down faces | the roof over `Marszalkowska`, up the pipe between Hoza and Wspolna | a **scratched mirror** | news of Kory or of Miron |
 | Furmanek | `Chmielna` | a **review stamp** | the same, when he has no swap for Loti |
-| the caretaker's ghost | the old service tunnel to Zlote Tarasy | the **key to the meters** | the mirror, the review stamp or the caretaker's stamp |
+| the caretaker's ghost | the old service tunnel to Zlote Tarasy | the **key to the meters** | the mirror, the review stamp or Mr. Angel's stamp |
 
 - **Encore's silence** takes one of the five places. While it is in use nobody meets Loti on the roofs, and a megaphone
   wakes nothing there.

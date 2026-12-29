@@ -347,9 +347,9 @@ MUSEUM       The Pinball Museum. It rings|and blinks behind the glass.
 MUSEUM_KEY   The key without teeth fits an|old coin box. Three gold|coins!
 MUSEUM_HORN  You shout TILT! Forty machines|answer. You feel absurd.
 MUSEUM_DUST  They dust the machines with|it. It suits them. One gold|coin.
-ANGEL        "Caretaker Angel. Sign the|attendance list. No: let|OTHERS sign it."
+ANGEL        "I am Mr. Angel. Sign the|attendance list. No: let|OTHERS sign it."
 ANGEL_WAITS  "Three signatures! The dust|man, the clerk, the guide or|the chairman."
-ANGEL_STAMP  "Three! I am moved." You get|the caretaker's stamp. It|opens and shuts.
+ANGEL_STAMP  "Three! I am moved." You get|Mr. Angel's own stamp. It|opens and shuts.
 ANGEL_AFTER  "I see everything. You walked|on the grass on Tuesday."
 HOLD_JAR     Furmanek's dust. Shake it on a|thing, and that becomes a|form.
 DUST_WHICH   Which thing shall become a|form? Choose it, then OK.|Back: none.
@@ -363,8 +363,8 @@ ZEAL_GET     You wave the passport at the|sky. The sky lets you in:|Straw Zeal!
 ZEAL_HOLD    On a roof it takes you in|through a skylight. For 2|magic. It burns out.
 ZEAL_JUMP    Whoosh, through the skylight!|Two scenes from now it will|cost a skill.
 ZEAL_OUT     The straw has burnt out. One|of your skills goes back into|the bag.
-LIST_HOLD    The attendance list. Three|signatures, says the|caretaker.
-STAMP_HOLD   The caretaker's stamp. Use it|in a metro station.
+LIST_HOLD    The attendance list. Three|signatures, says|Mr. Angel.
+STAMP_HOLD   Mr. Angel's stamp. Use it|in a metro station.
 STAMP_ASKS   Closed to walkers! A service|corridor. < leave your Joy for|magic   > no
 STAMP_SHUT   Closed to walkers! Nobody will|bother you in this station.
 STAMP_JOY    You hang your Joy on a hook.|All your magic is back. Ask|Romek for more.
@@ -1135,7 +1135,7 @@ NUT_EATS     Somebody stood for it, and|somebody else ate it. Five|points of lif
 STAS_PALE    "You are pale. Who kissed|you? See a doctor first.|This queue is a long one."
 RERUN_NONE   Nothing was thrown in this|fight. One cannot repeat a|first performance.
 HOMING_ASKS  Home, by the Vistula?|< do not think, come down|> no
-# Mr Angel's one question, and what comes of it
+# Mr. Angel's one question, and what comes of it
 ANGEL_ASKS   "What happened?"|< today is no day. I overslept|> I miss my home in Lerga
 ANGEL_SLEPT  "Overslept. On a day that is|not one. I write it down."|He gives you nothing.
 ANGEL_NOSTALGIA "Lerga... I had a stairway|once." He gives you Nostalgia:|two steps now make one.
