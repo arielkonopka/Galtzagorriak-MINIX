@@ -89,6 +89,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   Flipper and on the phone; package `loti` 1.5.5, app 1.5.6.
 - spiflash: dump, program and verify 25xx SPI flash chips on the header, through /dev/spi and /dev/spiprog.
 - rpcd: SPI commands (configure, keep opcode, read, write) through /dev/spi and /dev/spiprog; the phone can read a chip, and program one only when rpcd runs with the spiprog group.
+- Sub-GHz: the iDo 117/111 protocol is now a table protocol (sgtab) like the 27 simple ones; its C file stays in `reference/` for the host tests.
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 
