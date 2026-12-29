@@ -144,6 +144,23 @@ void fake_exit(int code) { over(code ? 99 : QUITS); }
 /*--------------------------------------------------------------------------*/
 static CcWorld world;
 
+/* Is the place a crossing, with twice the rows?  Then the hy of a script, 0 beside
+ * who lives here, 1 under them, 2 on the road, 4 at the lower edge, is another. */
+static int deep(int place)
+{
+	char path[200];
+	CcPlace p;
+	Street v;
+	int fd;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	CHECK(cc_place(fd, &world, (unsigned) place, &p));
+	(close)(fd);
+	view_make(&p, (unsigned) place, 0, v);
+	return view_h > VIEW_H;
+}
+
 static void state(CcState *s, int place, int hx, int hy, int now_playing)
 {
 	cc_new(s, &world, 9);
@@ -151,6 +168,7 @@ static void state(CcState *s, int place, int hx, int hy, int now_playing)
 	s->hx = (uint8_t) hx; s->hy = (uint8_t) hy;
 	s->scene = (uint8_t) now_playing;
 	s->remote = 1;			/* no sewer: the dice are for the rest */
+	if (now_playing == CCS_WALK && hy < 5 && deep(place)) s->hy = "\2\3\5\10\12"[hy];
 }
 
 /* Play the saved scene with the script, as a program of its own; then the
@@ -526,12 +544,19 @@ static void begins(void)
 static int dark(const Run *r, int x, int y) { return r->lcd[y / 8 * GUI_W + x] >> (y % 8) & 1; }
 
 /* The ground at x, y of the picture, from the tiles. */
+static unsigned round_at;		/* the place */
 static int ground(View v, int x, int y)
 {
 	unsigned char b[32];
+	int top = view_top(VIEW_MID), t, col = x / 16, row;
+
+	y += top; row = (y - 7) / 16;
+	t = v[row][col];
+	if (view_h > VIEW_H && t == V_ROAD) t = V_ROAD_N + (row == VIEW_WAY);
+	if (view_h > VIEW_H && view_round(round_at) && col > 1 && col < 6 && row > 0 && row < 5) t = V_ROUND + 4 * (row - 1) + col - 2;
 	int fd = open("tiles", O_RDONLY);
 
-	CHECK(fd >= 0 && lseek(fd, 32L * v[(y - 7) / 16][x / 16], SEEK_SET) >= 0 && read(fd, b, 32) == 32);
+	CHECK(fd >= 0 && lseek(fd, 32L * t, SEEK_SET) >= 0 && read(fd, b, 32) == 32);
 	close(fd);
 	return b[(y - 7) % 16 * 2 + x / 8 % 2] >> (7 - x % 8) & 1;
 }
@@ -559,7 +584,7 @@ static void ways_out(void)
 	CcPlace p, q;
 	CcState s;
 	Run plain;
-	View v;
+	Street v;
 	const Run *r;
 	char path[200];
 	int fd, i, d, seen[CC_KINDS], bad = 0;
@@ -575,7 +600,7 @@ static void ways_out(void)
 		q.kind = 0;
 		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
 		view_make(&p, (unsigned) i, q.kind, v);
-		for (d = CC_N; d <= CC_W; d++) bad += marked(r, v, d) != (p.out[d] != CC_NONE);
+		for (d = CC_N; d <= CC_W; d++) round_at = (unsigned) i, bad += marked(r, v, d) != (p.out[d] != CC_NONE);
 	}
 	close(fd);
 	CHECK(bad == 0);
@@ -625,6 +650,7 @@ static void traffic(void)
 			state(&s, from, dir == CC_E ? 14 : dir == CC_W ? 0 : 7,
 			      dir == CC_S ? 4 : dir == CC_N ? 0 : 2, CCS_WALK);
 			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k);
 			r = play(&s);
 			if (r->end != WAITS || r->s.place != i || r->s.being == 0xFF ||
@@ -674,6 +700,7 @@ static void chase(void)
 			unlink(graph);
 			state(&s, p.out[dir ^ 2], x, y, CCS_WALK);
 			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k); tap(106, KEY_BACK);	/* look who is there, at once */
 			r = play(&s);
 			if (r->end != QUITS || r->s.being == 0xFF || !cc_being(beings, r->s.being, &b)) continue;
@@ -842,9 +869,9 @@ static void waiting(void)
 	CcPlace p, q;
 	CcState s;
 	const Run *r;
-	View v;
+	Street v;
 	char path[200];
-	int fd, i, k, hx, hy, dir, cell, found = 0;
+	int fd, i, k, hx = 0, hy = 0, dir = 0, cell, found = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	fd = open(path, O_RDONLY);
@@ -853,16 +880,16 @@ static void waiting(void)
 		q.kind = 0;
 		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
 		view_make(&p, (unsigned) i, q.kind, v);
-		if ((cell = view_spot(&p, v, 8, 2, (unsigned) i)) == 0) continue;
+		if ((cell = view_spot(&p, v, 8, VIEW_MID, (unsigned) i)) == 0) continue;
 		v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
 		/* a place next to it from which one step touches it */
-		for (k = 0; k < 15 * 5 * 4; k++) {
+		for (k = 0; k < 15 * (2 * view_h - 1) * 4; k++) {
 			hx = k / 4 % 15; hy = k / 60; dir = k % 4;
 			if (view_free(v, hx, hy) && view_touch(cell, hx, hy, dir)) break;
 		}
-		if (k == 15 * 5 * 4) { CHECK(0); continue; }
+		if (k == 15 * (2 * view_h - 1) * 4) { CHECK(0); continue; }
 		found++;
-		state(&s, i, hx, hy, CCS_WALK);
+		state(&s, i, hx, hy, CCS_WALK); s.hy = (uint8_t) hy;
 		s.being = who[found % 5]; s.stands = (uint8_t) cell;
 		/* it waits: also after the bag was open, and the game shut */
 		r = play(&s); CHECK(r->end == WAITS && r->s.stands == cell);
@@ -898,6 +925,7 @@ static void waiting(void)
 			unlink(path);			/* he has not seen Loti yet */
 			state(&s, p.out[(k == KEY_UP ? CC_S : k == KEY_RIGHT ? CC_W : k == KEY_DOWN ? CC_N : CC_E)], hx, hy, CCS_WALK);
 			s.seed = (uint32_t) (cell + 1) * 7919;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k);
 			for (fd = 0; fd < dir; fd++) tap(300 + 60 * fd, KEY_OK);
 			r = play(&s);
@@ -1059,7 +1087,7 @@ static void bar(void)
 	state(&s, 1563, 9, 1, CCS_WALK); tap(200, KEY_UP);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAR && !(r->s.known & CCK_BARBARA));
 	s = r->s; tap(200, KEY_DOWN);
-	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1563 && r->s.hx == 9 && r->s.hy == 1);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1563 && r->s.hx == s.hx && r->s.hy == s.hy);
 	/* the other end of the floor: nobody walks behind the counter, or into a table */
 	state(&s, 1563, 8, 2, CCS_BAR);
 	for (k = 200, i = 0; i < 9; i++) tap(k += 20, KEY_LEFT);
@@ -1261,7 +1289,7 @@ static void booths(void)
 	close(fd);
 	CHECK(n > 0);
 	for (i = 0; i < 4; i++) {	/* no row: the plan; the row: there; and Up again; Back */
-		state(&s, from, 10, 2, CCS_WALK); s.angel = CCG_SLEPT;
+		state(&s, from, 10, 2, CCS_WALK); s.angel = CCG_SLEPT; s.hy = (uint8_t) (s.hy + (s.hy == 5));
 		tap(100, KEY_DOWN);
 		if (i) tap(200, KEY_DOWN);
 		if (i == 2) tap(250, KEY_UP);
@@ -1283,7 +1311,7 @@ static void folk(void)
 	CcState s;
 	const Run *r;
 	Run one, two;
-	View v;
+	Street v;
 	char path[200], graph[200];
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
@@ -1299,9 +1327,9 @@ static void folk(void)
 		k = cc_area(fd, &s, (unsigned) n, &group);
 		c = view_folk(&p, (unsigned) n, v);
 		for (x = k = 0; c && !k && x <= 14; x++) for (d = 0; !k && d < CC_V; d += 2)
-			if ((y = d == CC_N ? 1 : 2) && view_free(v, x, y) && (view_touch(c, x, y, d) || view_touch(c + 1, x, y, d))) k = 1 + 8 * x + d;
+			if ((y = d == CC_N ? VIEW_MID - 1 - VIEW_UP : VIEW_MID + VIEW_UP) && view_free(v, x, y) && (view_touch(c, x, y, d) || view_touch(c + 1, x, y, d))) k = 1 + 8 * x + d;
 		CHECK(k); k--;
-		s.hx = (uint8_t) (k / 8); s.hy = k % 8 == CC_N ? 1 : 2; d = k % 8 == CC_N ? KEY_UP : KEY_DOWN;
+		s.hx = (uint8_t) (k / 8); s.hy = (uint8_t) (k % 8 == CC_N ? VIEW_MID - 1 - VIEW_UP : VIEW_MID + VIEW_UP); d = k % 8 == CC_N ? KEY_UP : KEY_DOWN;
 		if (group < 0) { alone++; r = play(&s); CHECK(r->end == WAITS && !r->s.stands && !r->s.hunt); continue; }
 		one = *(r = play(&s)); CHECK(r->end == WAITS);
 		for (k = 0; k < 7; k++) {	/* open and closed, all five and round again */

@@ -19,7 +19,7 @@
 
 static uint32_t room[PIECE_MOST / 4];	/* the one buffer for pieces */
 static Piece piece;
-static View view;
+static Street view;
 static char name[LOTI_WHOSE], text[LOTI_TEXT], who[20];
 static int hx, hy, left, step;
 #define BLINKS	10		/* an even number of */
@@ -76,29 +76,46 @@ static void arrow(int d, int x, int y)
 		else gui_vline(d == CC_W ? x + j : x - j, y - j, y + j, 1);
 }
 
+/* The picture of the cell x, y. */
+static int picture(int x, int y)
+{
+	int t = view[y][x];
+
+	if (t == V_HERE) return V_FAR(L.p.poi);
+	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
+	if (view_h == VIEW_H) return t;
+	if (view_round(L.s.place) && x > 1 && x < 6 && y > 0 && y < 5 && (t == V_ROAD || t == V_GRASS))
+		return V_ROUND + 4 * (y - 1) + x - 2;
+	return t == V_ROAD ? V_ROAD_N + (y == VIEW_WAY) : t;
+}
+
 /* A small triangle at each edge that leads out of the place: much ground at the
  * edges looks open and is not.  It is dark on light ground and light on dark,
  * with a rim; on 0 puts the ground back.  Loti covers the one he stands at. */
 static void ways(int on)
 {
 	unsigned char b[2][32];
-	int d, j, w, x, y, ty, pass, ink, dark;
+	int d, j, w, x, y, pass, ink, dark, two, top = view_top(hy), mid = 8 * VIEW_MID + 8 - top;
 
 	for (d = CC_N; d <= CC_W; d++) {
 		if (L.p.out[d] == CC_NONE) continue;
-		ty = d == CC_N ? 0 : d == CC_S ? VIEW_H - 1 : 1;
-		if (ty != 1) {			/* in the middle of two tiles */
-			if (hy == 2 * ty && hx >= 6 && hx <= 8) continue;
-			if (!loti_bits(view[ty][3], b[1]) || !loti_bits(view[ty][4], b[0])) continue;
-		} else {
-			if (hx == (d == CC_W ? 0 : 2 * VIEW_W - 2) && hy >= 1 && hy <= 3) continue;
-			if (!loti_bits(view[1][d == CC_W ? 0 : VIEW_W - 1], b[d == CC_E])) continue;
+		if (d == CC_N || d == CC_S) {	/* in the middle of two tiles */
+			if (8 * hy - top == (d == CC_N ? 0 : 16 * VIEW_H - 16) && hx >= 6 && hx <= 8) continue;
+			y = (top + (d == CC_N ? 0 : 16 * VIEW_H - 1)) / 16;
+			if (!loti_bits(picture(3, y), b[1]) || !loti_bits(picture(4, y), b[0])) continue;
+			two = 0;
+		} else {			/* of one, or of two in a wide road */
+			if (hx == (d == CC_W ? 0 : 2 * VIEW_W - 2) && hy >= VIEW_MID - 1 && hy <= VIEW_MID + 1) continue;
+			if (mid < 5 || mid > 16 * VIEW_H - 6) continue;		/* not on the screen */
+			x = d == CC_W ? 0 : VIEW_W - 1;
+			if (!loti_bits(picture(x, VIEW_WAY), b[1]) || !loti_bits(picture(x, view_h / 2 - view_h / VIEW_TALL), b[0])) continue;
+			two = 1;
 		}
 		for (dark = pass = 0; pass < 2; pass++)
 			for (j = 0; j < 6; j++) for (w = -j; w <= j; w++) {
 				x = d == CC_W ? j : d == CC_E ? GUI_W - 1 - j : 64 + w;
-				y = d == CC_N ? j : d == CC_S ? 16 * VIEW_H - 1 - j : 24 + w;
-				ink = b[x >> 4 & 1][y % 16 * 2 + (x >> 3 & 1)] >> (7 - (x & 7)) & 1;
+				y = d == CC_N ? j : d == CC_S ? 16 * VIEW_H - 1 - j : mid + w;
+				ink = b[two ? (y + top) / 16 == VIEW_WAY : x >> 4 & 1][(y + top) % 16 * 2 + (x >> 3 & 1)] >> (7 - (x & 7)) & 1;
 				if (pass == 0) { dark += ink ? 1 : -1; continue; }
 				if (on) ink = (dark > 0) ^ (j > 0 && j < 5 && w > -j && w < j);
 				gui_pixel(x, 7 + y, ink);
@@ -188,7 +205,7 @@ static void title(void)
 {
 	int best = 0, far = 99, i, x, y, n;
 
-	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 10, 0, &best, &far);
+	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 10, 2 * VIEW_UP, &best, &far);
 	if (L.s.stands) closer(CCM_BEING + L.s.being, 2 * ((L.s.stands - 1) % VIEW_W), 2 * ((L.s.stands - 1) / VIEW_W), &best, &far);
 	if (L.s.hunt && L.s.hunt_at != CC_BEHIND) closer(CCM_BEING + L.s.being, L.s.hunt_at & 15, L.s.hunt_at >> 4, &best, &far);
 	for (i = 0; (n = convoy(i, &x, &y)) != 0; i++) closer(CCM_BEING + n, x / 8, y / 8, &best, &far);
@@ -206,31 +223,30 @@ static void title(void)
 
 static void draw(int being)
 {
-	int x, y, n;
+	int x, y, n, sky;
 
 	title();
+	sky = 7 - view_top(hy);		/* where the first row is */
 	gui_clear();
 	gui_title(name);
-	for (y = 0; y < VIEW_H; y++)
-		for (x = 0; x < VIEW_W; x++)
-			loti_tile(view[y][x] == V_HERE ? V_FAR(L.p.poi) : view[y][x] != V_WAITS ? view[y][x] :
-				  under < V_SOLID ? under : view_ground(&L.p), 16 * x, 7 + 16 * y);
-	if (CC_POSTED(&L.p)) loti_tile(V_POST, 16 * ((VIEW_POST - 1) % VIEW_W), 7 + 16 * ((VIEW_POST - 1) / VIEW_W));
+	for (y = 0; y < view_h; y++)
+		for (x = 0; x < VIEW_W && sky + 16 * y > -9 && sky + 16 * y < 56; x++)
+			loti_tile(picture(x, y), 16 * x, sky + 16 * y);
+	if (CC_POSTED(&L.p)) loti_tile(V_POST, 16 * ((VIEW_POST - 1) % VIEW_W), sky + 16 * ((VIEW_POST - 1) / VIEW_W));
 	for (x = 0; corner && x < 3; x++)
-		loti_tile(V_FOLK + folk.look[x], 16 * ((corner - 1) % VIEW_W + x), 7 + 16 * ((corner - 1) / VIEW_W));
+		loti_tile(V_FOLK + folk.look[x], 16 * ((corner - 1) % VIEW_W + x), sky + 16 * ((corner - 1) / VIEW_W));
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
-		loti_being(L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
+		loti_being(L.s.being, 16 * x, sky + 16 * y, 1, 2 * x > hx);
 	}
 	if (drives == CC_WAGON) {
 		n = drive_dir == CC_E || drive_dir == CC_W ? SPRITE_BEINGS + CC_WAGON : SPRITE_FRONT;
 		tail(&x, &y);
-		loti_sprite(n, x, 7 + y, 1, 0);
-		loti_sprite(n, drive_x, 7 + drive_y, 1, 0);
+		loti_sprite(n, x, sky + y, 1, 0);
+		loti_sprite(n, drive_x, sky + drive_y, 1, 0);
 	} else if (drives)
-		for (n = 0; convoy(n, &x, &y); n++) loti_being(convoy(n, &x, &y), x, 7 + y, 1, drive_dir == CC_W);
-	if (drives) gui_title(name);	/* they come in under it */
-	else if (lights) {		/* it comes from there */
+		for (n = 0; convoy(n, &x, &y); n++) loti_being(convoy(n, &x, &y), x, sky + y, 1, drive_dir == CC_W);
+	if (lights && !drives) {		/* it comes from there */
 		x = drive_dir == CC_E ? 0 : drive_dir == CC_W ? GUI_W - 3 : 58;
 		y = drive_dir == CC_S ? 7 : drive_dir == CC_N ? 52 : 26;
 		n = drive_dir == CC_E || drive_dir == CC_W;
@@ -238,16 +254,18 @@ static void draw(int being)
 		gui_fill(x + (n ? 0 : 9), y + (n ? 9 : 0), x + (n ? 2 : 11), y + (n ? 11 : 2), 1);
 	}
 	if (L.s.hunt && L.s.hunt_at != CC_BEHIND)
-		loti_being(L.s.being, 8 * (L.s.hunt_at & 15), 7 + 8 * (L.s.hunt_at >> 4), 1,
+		loti_being(L.s.being, 8 * (L.s.hunt_at & 15), sky + 8 * (L.s.hunt_at >> 4), 1,
 			    (L.s.hunt_at & 15) > hx);
 	for (n = 0; n < (L.s.wampiurs & 3); n++)
-		loti_sprite(SPRITE_WAMPIUR + (L.p.kind == CC_ROOF), 8 * wamp_x[n], 7 + 8 * wamp_y[n], 1, wamp_x[n] < hx);
+		loti_sprite(SPRITE_WAMPIUR + (L.p.kind == CC_ROOF), 8 * wamp_x[n], sky + 8 * wamp_y[n], 1, wamp_x[n] < hx);
 	/* before the barrier, not in it */
 	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
-	y = 24;
-	if (face != CC_BEHIND) { x = 8 * (face & 15); y = 7 + 8 * (face >> 4); }
+	y = view_h == VIEW_H ? 24 : sky + 8 * hy;
+	if (face != CC_BEHIND) { x = 8 * (face & 15); y = sky + 8 * (face >> 4); }
 	if (being >= 0) loti_being(being, x, y, 1, face != CC_BEHIND ? x > 8 * hx : hx >= 7);
-	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
+	loti_sprite(step, 8 * hx, sky + 8 * hy, 1, left);
+	if (drives || view_h > VIEW_H) gui_title(name);	/* they come in under it */
+	if (view_h > VIEW_H) gui_fill(0, 7 + 16 * VIEW_H, GUI_W - 1, 7 + 16 * VIEW_H, 0);
 	ways(1);
 	blinks += blinks & 1;		/* the last blink leaves them on */
 	loti_status();
@@ -334,8 +352,8 @@ static void waits(void)
 	uint8_t *t;
 
 	if (!L.s.stands) return;
-	t = &view[(L.s.stands - 1) / VIEW_W % VIEW_H][(L.s.stands - 1) % VIEW_W];
-	if (L.s.stands > VIEW_W * VIEW_H) { L.s.stands = 0; return; }
+	if (L.s.stands > VIEW_W * view_h) { L.s.stands = 0; return; }
+	t = &view[(L.s.stands - 1) / VIEW_W][(L.s.stands - 1) % VIEW_W];
 	under = *t;
 	*t = V_WAITS;
 }
@@ -360,7 +378,7 @@ static int blocked(int n)
 
 static int in_view(int x, int y)
 {
-	return x > -16 && x < GUI_W && y > -16 && y < 16 * VIEW_H;
+	return x > -16 && x < GUI_W && y > -16 && y < 16 * view_h;
 }
 
 /* May something drive out the way dir?  It comes in at the other end; when that
@@ -369,17 +387,17 @@ static int road(int dir)
 {
 	int along = dir == CC_E || dir == CC_W, x, y;
 
-	if (L.p.out[dir] == CC_NONE) return 0;
-	drive_x = 56; drive_y = 16;
-	if (along ? (hy + 1) / 2 == 1 : hx > 5 && hx < 9) {
-		drive_x = along ? 8 * hx : 56; drive_y = along ? 16 : 8 * hy;
+	if (L.p.out[dir] == CC_NONE || (view_h > VIEW_H && view_round(L.s.place))) return 0;
+	drive_x = 56; drive_y = 8 * VIEW_MID;
+	if (along ? hy >= VIEW_MID - 1 - (view_h > VIEW_H) && hy <= VIEW_MID + (view_h > VIEW_H) : hx > 5 && hx < 9) {
+		drive_x = along ? 8 * hx : 56; drive_y = along ? 8 * VIEW_MID : 8 * hy;
 		roll_on(dir, 24, &drive_x, &drive_y);
 		if (!in_view(drive_x, drive_y)) return 0;
 	} else if (L.p.out[dir ^ 2] != CC_NONE)
-		roll_on(dir ^ 2, along ? 72 : 32, &drive_x, &drive_y);
+		roll_on(dir ^ 2, along ? 72 : 16 * view_h - 8 * VIEW_MID, &drive_x, &drive_y);
 	/* all of its way has to be free */
 	for (x = drive_x, y = drive_y; in_view(x, y); roll_on(dir, 8, &x, &y))
-		if (x >= 0 && x <= GUI_W - 16 && y >= 0 && y <= 16 * (VIEW_H - 1) &&
+		if (x >= 0 && x <= GUI_W - 16 && y >= 0 && y <= 16 * (view_h - 1) &&
 		    (view[y / 16][x / 16] >= V_SOLID || view[(y + 15) / 16][(x + 15) / 16] >= V_SOLID))
 			return 0;
 	return 1;
@@ -552,9 +570,9 @@ static void attack(int n)
 	L.s.being = (uint8_t) n;
 	L.s.stands = 0;
 	L.s.foe_hp = b.hp;
-	if (n == CC_PAFNUCY && !view_near(10, 0, hx, hy)) {	/* Loti has a chance to run */
+	if (n == CC_PAFNUCY && !view_near(10, 2 * VIEW_UP, hx, hy)) {	/* Loti has a chance to run */
 		L.s.hunt = CC_CHASE;
-		L.s.hunt_at = 10;
+		L.s.hunt_at = (uint8_t) (10 | 2 * VIEW_UP << 4);
 		hunt_run = 0; hunt_due = 0; hunt_wait = 600; hunt_dir = -1;
 		look();				/* his corner is empty */
 		draw(-1);
@@ -849,8 +867,8 @@ static int bump(int dir)
 	return 1;
 }
 
-/* Loti walks into the one who lives here (view_make puts them at 5, 0, and
- * those who need more room at 6, 0 too). */
+/* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
+ * and those who need more room right of it too). */
 static void poke(int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);
@@ -858,7 +876,7 @@ static void poke(int dir)
 	unsigned was = L.s.place;
 	PieceEnv e;
 
-	if (L.p.poi < CC_SIREN || y != 0 || x < 9 || x > (view[0][6] >= V_SIREN && !V_PLAIN(view[0][6]) ? 13 : 11)) return;
+	if (L.p.poi < CC_SIREN || y < 0 || (y + 1) / 2 != VIEW_UP || x < 9 || x > (view[VIEW_UP][6] >= V_SIREN && !V_PLAIN(view[VIEW_UP][6]) ? 13 : 11)) return;
 	if (L.p.poi == CC_REMOTE) {	/* no piece knows where it lies */
 		L.s.cab |= CCX_BLIP | CCX_REMOTE;
 		look();
