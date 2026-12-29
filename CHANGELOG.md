@@ -76,6 +76,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   now, like the Bar Janusz: Valutor stands behind his counter, and Loti chooses what he wants for the
   valentine, asks for today's rates or goes back to the street. What it pays stays the same. On the
   Flipper and on the phone; package `loti` 1.5.5, app 1.5.6.
+- spiflash: dump, program and verify 25xx SPI flash chips on the header, through /dev/spi and /dev/spiprog.
+- rpcd: SPI commands (configure, keep opcode, read, write) through /dev/spi and /dev/spiprog; the phone can read a chip, and program one only when rpcd runs with the spiprog group.
 
 ## 0.1.6 (2026-12-28): a city game, also for the phone, updates from a file, several Bluetooth programs at once
 

@@ -31,6 +31,7 @@ that brings them.
 19. [iButton keys](ibutton.md): the iButton app (read, saved, add manually, write, emulate), stock `.ibtn` files.
 19b. [Encrypting files to your OpenPGP key](pgpenc.md): `pgpenc`, your public key on the card, `gpg -d` on the PC.
 20. [The GPIO header](gpio.md): the GPIO app (pin levels and modes).
+20b. [SPI flash chips](spiflash.md): `spiflash` (dump, program and verify 25xx chips), the RPC SPI commands.
 21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport (the galtzagorri pet); U2F (the USB part planned) and its key files.
 22. [Games](games.md): Harriak, Leizea, Kaosa, Hegan, Meatzari, Biltegia, Muinoa, Espaziontzia, Xake and Snake.
 23. [Zarata](zarata.md): radio noise as a delay portrait, the ZRS1 RSSI log, the Bluetooth service for a phone or a PC.

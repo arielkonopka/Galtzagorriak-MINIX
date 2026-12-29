@@ -4,6 +4,7 @@ import "system.proto";
 import "application.proto";
 import "gui.proto";
 import "gpio.proto";
+import "spi.proto";
 import "property.proto";
 import "desktop.proto";
 
@@ -46,6 +47,11 @@ enum CommandStatus {
     /**< GPIO Errors */
     ERROR_GPIO_MODE_INCORRECT = 58;
     ERROR_GPIO_UNKNOWN_PIN_MODE = 59;
+
+    /**< SPI Errors */
+    ERROR_SPI_BUSY = 60; /**< Another process holds the SPI pins */
+    ERROR_SPI_OPCODE = 61; /**< Opcode not on the kernel's safe list */
+    ERROR_SPI_LENGTH = 62; /**< Wrong length for the opcode */
 }
 
 /* There are Server commands (e.g. Storage_write), which have no body message
@@ -127,6 +133,11 @@ message Main {
         .PB_Gpio.GetOtgMode gpio_get_otg_mode = 72;
         .PB_Gpio.GetOtgModeResponse gpio_get_otg_mode_response = 73;
         .PB_Gpio.SetOtgMode gpio_set_otg_mode = 74;
+        .PB_Spi.Configure spi_configure = 76;
+        .PB_Spi.KeepOpcode spi_keep_opcode = 77;
+        .PB_Spi.Read spi_read = 78;
+        .PB_Spi.ReadResponse spi_read_response = 79;
+        .PB_Spi.Write spi_write = 80;
         .PB_App.AppStateResponse app_state_response = 58;
         .PB_Property.GetRequest property_get_request = 61;
         .PB_Property.GetResponse property_get_response = 62;

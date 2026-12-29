@@ -55,6 +55,12 @@ struct rpc_ops {
   /* read up to n bytes at off: bytes read (0: end) or -status */
   long (*fs_read)(void *ctx, const char *path, uint32_t off,
 		  unsigned char *b, unsigned n);
+  /* SPI on the header pins (<minix/spi.h>): the platform opens
+   * /dev/spi and /dev/spiprog and keeps them for the session. */
+  int (*spi_conf)(void *ctx, unsigned long hz, int mode);
+  int (*spi_keep)(void *ctx, const unsigned char *op, unsigned n);
+  long (*spi_read)(void *ctx, unsigned char *b, unsigned n);
+  int (*spi_write)(void *ctx, const unsigned char *b, unsigned n);
 };
 
 struct rpc_state;			/* rpcd.c: the decoder's buffers */
