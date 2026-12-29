@@ -143,3 +143,7 @@ Xmas That Was Not      XMAS       1     ex     0
 The Umbrella Maker     UMBRELLAS  1     ex     0
 Mr Litmus              LITMUS     1     ex     0
 A bus shelter          TRAPIST    1     ex     0
+Mad George             GEORGE     1     ex     0
+The Lockpicker         PICK       1     ex     0
+The Funky Dancer       DANCER     1     ex     0
+George, outside        BEGS       1     ex     0

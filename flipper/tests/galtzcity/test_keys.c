@@ -4,6 +4,7 @@
  * what was on the screen before must not act on what is there now.
  */
 #define FAKEDEV_ITSELF
+#include "labcore.h"
 #include "fakedev.h"
 #include <sys/mman.h>
 #include <sys/wait.h>
@@ -23,10 +24,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab };
+	main_hall, main_local, main_gong, main_cab, main_lab };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -219,10 +220,10 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
-		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE;
+		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB;
 		for (i = 0; i < 3; i++) (void) CC_PUT(&s, CCI_WINE);
 		plain = *play(&s);
 		CHECK(plain.end == WAITS);
@@ -340,6 +341,50 @@ static void begins(void)
 		r = play(&s);
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.fare == CC_PAID && r->s.coins == 6 && !r->s.dollars);
 		CHECK(r->s.cab == (CCX_REMOTE | CCX_OPEN | CCX_FUEL | CCX_WHEEL) && r->s.place != 439 && r->s.from == 439);
+	}
+	/* George's lock: 21 moves of its bolts, then the blaster and the device */
+	{
+		static const char way[] = "131215121312141213121";
+		long at = 500;
+		int cur = 0, in[6] = { 0, 1, 1, 1, 1, 1 }, moves = 0;
+
+		state(&s, 366, 10, 1, CCS_LAB); s.george = CCY_OUT; s.zogg = CCO_GROWN; s.lock = 0;
+		tap(200, KEY_OK); tap(300, KEY_OK);		/* what is written there; and it is shut */
+		tap(400, KEY_OK);
+		for (i = 0; way[i]; i++) {
+			n = LAB_BOLTS - (way[i] - '0');		/* where it is from the left */
+			for (; cur < n; cur++) tap(at += 20, KEY_RIGHT);
+			for (; cur > n; cur--) tap(at += 20, KEY_LEFT);
+			tap(at += 20, in[way[i] - '0'] ? KEY_UP : KEY_DOWN);
+			in[way[i] - '0'] ^= 1;
+			moves++;
+		}
+		CHECK(moves == 21);
+		tap(at += 40, KEY_OK); tap(at += 60, KEY_OK);	/* open; the first look */
+		tap(at += 60, KEY_OK);
+		for (n = 0; n < 6; n++) tap(at += 20, KEY_LEFT);
+		tap(at += 20, KEY_DOWN); tap(at += 20, KEY_DOWN); tap(at += 20, KEY_LEFT);
+		tap(at += 60, KEY_OK); tap(at += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && (r->s.lock & LAB_OUT) == LAB_OUT);
+		CHECK(r->s.george == (CCY_OUT | CCY_LAB | CCY_BLASTER));
+		/* Back leaves the bolts as they are */
+		state(&s, 366, 10, 1, CCS_LAB); s.george = CCY_OUT; s.lock = 4 << 5;
+		tap(200, KEY_UP); tap(300, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.lock == (4 << 5 | 1) && r->s.george == CCY_OUT);
+	}
+	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
+	for (i = 0; i < 4; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.george = CCY_DEVICE; s.cab = i == 3 ? 0 : CCX_CRYSTAL | CCX_REMOTE;
+		s.joy = 0; s.hp = 7; s.coins = 9; s.immortal = 0;
+		for (n = 0; n < (i == 3 ? 1 : 3); n++) tap(100 + 30 * n, KEY_DOWN);
+		tap(300, KEY_OK);
+		if (i < 3) { tap(400, i ? KEY_LEFT : KEY_RIGHT); if (i) tap(500, i == 1 ? KEY_LEFT : KEY_RIGHT); }
+		for (n = 0; n < 5; n++) tap(700 + 100 * n, KEY_OK);
+		r = play(&s);
+		if (i == 2) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.george == (CCY_DEVICE | CCY_DOOM) &&
+				  r->s.cab == CCX_REMOTE && r->s.place == 1905 && r->s.hp == 7 && r->s.coins == 9);
+		else CHECK(!(r->s.george & CCY_DOOM) && r->s.place == 799 && r->s.cab == s.cab);
 	}
 	/* a thing left behind is remembered */
 	state(&s, 799, 8, 2, CCS_BAG); s.left = 0; (void) CC_PUT(&s, CCI_CAMERA);

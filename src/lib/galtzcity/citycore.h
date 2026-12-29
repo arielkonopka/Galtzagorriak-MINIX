@@ -97,12 +97,17 @@
 #define CC_UMBRELLAS	109		/* who makes umbrellas */
 #define CC_LITMUS	110		/* striped by the rain, stays in a gateway */
 #define CC_TRAPIST	111		/* a bus shelter with nobody in it */
-#define CC_UNIQUE	111		/* the last of them */
-#define CC_REMOTE	112		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	113		/* nor this: nobody has an umbrella */
-#define CC_BISON_OUT	114		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	115		/* nor this: Zbyszek with the comb */
-#define CC_MELT		116		/* nor these: the snowman, less of him each time */
+#define CC_GEORGE	112		/* a mad scientist in his door, */
+#define CC_PICK		113		/* who was his guard, */
+#define CC_DANCER	114		/* the first his blaster hit, some of the time, */
+#define CC_BEGS		115		/* and George where he smelt the crystal */
+#define CC_UNIQUE	115		/* the last of them */
+#define CC_REMOTE	116		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	117		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	118		/* nor this: George's door without him */
+#define CC_BISON_OUT	119		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	120		/* nor this: Zbyszek with the comb */
+#define CC_MELT		121		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -188,7 +193,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -242,6 +247,14 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCW_LITMUS	0x10		/* or Mr Litmus has it */
 #define CCW_NOBODY	0x20		/* or nobody, in the shelter */
 #define CCW_RAIN	0x40		/* he has heard how it rained */
+#define CCY_OUT	0x01		/* in george: he has run after the crystal */
+#define CCY_LAB	0x02		/* the lock is open for good */
+#define CCY_BLASTER	0x04		/* Loti has the Funky Blaster */
+#define CCY_DEVICE	0x08		/* and the Doomsday Device */
+#define CCY_DOOM	0x10		/* which has gone off */
+#define CCY_GUILT	0x20		/* he has heard what the guard is sorry for */
+#define CCY_FORGIVEN	0x40		/* and that nobody minds */
+#define CCY_LED	0x80		/* people have thrown coins at a dance */
 #define CC_PAID		4		/* in fare; below: lines the passenger has said */
 #define CC_FARES	5		/* tram tickets at once */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
@@ -340,10 +353,13 @@ typedef struct {
 	uint8_t tickets;		/* for the tram */
 	uint16_t remote;		/* the sewer where it lies, another in each game;
 					 * 0: not hidden yet (cc_hide) */
+	uint16_t funk;			/* the steps when the blaster was used, and 1; 0: never */
 	uint8_t weather;		/* CCW_ */
 	uint8_t left;			/* the last thing left behind: its CCI_ and 1 */
 	uint8_t shade;			/* the snowman has the umbrella: CC_MELTED then, and 1 */
-	uint8_t later[55];		/* 0, as more */
+	uint8_t george;			/* CCY_ */
+	uint8_t lock;			/* his: labcore.h */
+	uint8_t later[51];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

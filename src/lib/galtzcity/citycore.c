@@ -578,6 +578,9 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
 	if (p->kind == CC_SEWER && s->remote && s->place == s->remote && !(s->cab & CCX_REMOTE)) return CC_REMOTE;
 	if (p->poi == (s->fare == CC_PAID ? CC_ZOGG : CC_FARE)) return 0;
+	if (p->poi == CC_GEORGE && s->george & CCY_OUT) return CC_LABDOOR;
+	if (p->poi == CC_BEGS && !(s->george & CCY_OUT)) return 0;
+	if (p->poi == CC_DANCER && !(s->steps / CC_STAY % 5 & 1)) return 0;	/* two stays in five */
 	if (p->poi == CC_TRAPIST && s->weather & CCW_NOBODY) return CC_SHELTER;
 	if (p->poi == CC_MOOSE && s->tour & CCU_BOLD) return 0;
 	if (p->poi == CC_SECRET && p->look != CC_ALIKE && !(s->tour & CCU_SECRET)) return 0;

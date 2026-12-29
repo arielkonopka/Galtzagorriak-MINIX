@@ -705,3 +705,49 @@ BALWAN_UMB   "I want nothing. Now I have|an umbrella. This is|awkward." He melts
 BALWAN_SHADED A snowman under an umbrella.|He gives nothing. He has|begun to hum, though.
 UMBRELLA_HOLD It opens when it wants to.|So far it has not wanted|to.
 EARS_HOLD    A whole Christmas of rain in|your ears. Drip. Drop. Who|has a use for that?
+GEORGE       "Mad Scientist George. Mad is|the degree. I made a Doomsday|Device once. Small."
+GEORGE_ASKS  "The next one is the same,|but bigger. It lacks only a|crystal that never runs out."
+GEORGE_HOME  "I do not go out. Out there|is the control group."
+GEORGE_RUNS  "You smell of Zogg crystal!|Where is he? Do not touch|the lock." He runs.
+GEORGE_BEGS  "He took five hundred years|to grow one. I asked for|another. He said: enrol."
+GEORGE_WORKS "It went off? And a world|ended? Its own? Then it|WORKS. Write that down."
+GEORGE_ZAP   George dances. "It works on|me too. Note that." He notes|it, dancing.
+LOCK         Five bolts, all in. A plate|says: DEVICE I INSIDE. KNOCK.|Nobody is in to hear it.
+LOCK_RATTLE  It rattles and stays. This|bolt is waiting for another|bolt.
+LOCK_SHUT    The handle does not move.|Not all five are out.
+LOCK_OPEN    Five bolts out. The door|opens by itself, as if it|had only been shy.
+PICK         "I was George's guard. I|guarded one lock. You learn|a lock that way."
+PICK_ASKS    "I held the door when he|tried the blaster on a man.|Would he forgive me? Ask."
+PICK_WAITS   "He dances in a square. I|cannot go. I would have to|watch."
+PICK_HINT    "Not angry? In the hips?"|He breathes out. "Listen:|five bolts. All out."
+PICK_RULE    "A bolt moves only if its|right neighbour is in, and|all beyond that are out."
+PICK_BEGIN   "Begin at the far right: 21|moves. Begin with the second|and it is 23. George does."
+PICK_AFTER   "I opened it each morning,|to see that nobody else|could. Now somebody has."
+FUNK         A man dances under a lamp.|"I was the first the blaster|hit. I have not sat since."
+FUNK_ASKS    "Alone it is only exercise."|< dance with him|> watch
+FUNK_DANCE   You dance 23 steps. They|count. Life and magic are|back, and the knees are new.
+FUNK_LEADS   "A diploma! Then you lead."|23 steps. All is back. People|throw five gold coins.
+FUNK_WATCH   He dances. You watch. "That|is dancing too," he says. It|is not.
+FUNK_FORGIVES "The guard? I am not angry.|I was never so fit. Tell|him it is in the hips."
+FUNK_ZAP     Nothing. He is as funky as|a man can get. It is a|known limit.
+LAB          The laboratory. Everything|has a label. One label says:|LABEL.
+LAB_BOARD    The blackboard: DEVICE II.|Like the first, but bigger.|Underlined five times.
+LAB_KETTLE   A kettle, labelled: NOT A|DEVICE. Somebody was not|sure once.
+LAB_GULIK    "I am Gulik. I am the|control group. Nothing|happens to me. On purpose."
+LAB_BLASTER  On the table, in a ring of|chalk footprints: a blaster.|You take it. It hums.
+LAB_DEVICE   Under a tea cosy: Doomsday|Device I. It is the size of|an alarm clock. You take it.
+LAB_BARE     A clean square in the dust.|Something stood here, and|meant it.
+BLASTER_HOLD OK: all who stand about|dance away, friends too.|Then it rests 23 steps.
+BLAST_USE    They all dance away, friends|too. The street is yours,|and a little lonely.
+BLAST_REST   It hums a tune to itself.|It needs 23 steps.
+BLAST_NONE   Nobody here to dance. It|plays four bars anyway.
+BALWAN_ZAP   Final Balwan does not dance.|He sways, once. "It is no|trouble."
+DOOM_HOLD    Doomsday Device I. It ticks|like an alarm clock. It|wants a crystal.
+DOOM_ASKS    Crystal in, and set it off?|< set it off|> not today
+DOOM_SURE    This cannot be undone.|< then do not|> the end
+DOOM_OFF     It ticks on, a little hurt.
+DOOM_COUNT   Five. Four. Three. Two. It|asks if anybody minds.|Nobody was asked.
+DOOM_CLICK   One. A click. A world has|ended: the one inside the|device. It was not big.
+DOOM_REST    The crystal is dust. All the|rest has not even noticed.|Range: nought metres.
+DOOM_END     Loti overslept.
+DOOM_CLOCK   It shows the time now. It is|wrong, but only by one|world.
