@@ -193,11 +193,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.later[31] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.later[21] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.later[31] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.later[21] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -245,7 +245,11 @@ static void fights(int wfd, int bfd)
 		}
 		printf("\n");
 	}
-	CHECK(n == 13);
+	CHECK(n == CC_LOST + 1);
+	CHECK(cc_being(bfd, CC_PAFNUCY, &b) && !strcmp(b.name, "Pafnucy") && !b.weight && CC_PERSON(b.flags) && b.flags & CCB_COMES);
+	CHECK(cc_being(bfd, CC_WAGON, &b) && !b.weight && CC_DRIVES(b.flags) && b.flags & CCB_NOFIGHT);
+	CHECK(cc_being(bfd, CC_UTOPIEC, &b) && b.where == 0x80 && b.flags == CCB_COMES);
+	CHECK(cc_being(bfd, CC_LOST, &b) && b.flags == CCB_FRIEND);
 	CHECK(cc_being(bfd, CC_RAT, &b) && strcmp(b.name, "rat") == 0);
 	CHECK(cc_being(bfd, CC_CYBORG, &b) && strcmp(b.name, "cyborg") == 0);
 	CHECK((seen & 0x3F) == 0x3F);	/* somebody lives in every kind */
@@ -291,7 +295,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
-		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR };
+		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
+		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -400,7 +405,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(pin[0].piece == (pl[i].poi == CC_BAL ? BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -467,7 +472,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		if (e.what & PW_FIGHT) { CHECK(e.being == CC_LUCE); n++; }
 	}
 	CHECK(n > 150 && n < 250 && !s.known);
-	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie") && !cc_being(bfd, CC_LUCE + 1, &b));
+	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie"));
 	for (i = 0; i < 1100; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_THING, 0);
 	CHECK(s.pack[CCI_WINE] == CC_PACK && s.packed == CC_PACK && e.say == SAY_PACK_FULL);
 	/* pebbles: some, not many, more in a park, never in the way of the ten things */
@@ -790,8 +795,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		s.mp = CC_TOOT; CHECK(cc_trumpet(&s) && s.mp == 0 && s.coins == 1);
 		CHECK(!cc_trumpet(&s) && s.coins == 1);
 		for (k = 0; cc_being(bfd, (unsigned) k, &b); k++)
-			if (CC_PERSON(b.flags)) { people++; CHECK(strcmp(b.name, "passer-by") == 0); }
-		CHECK(people == 1);
+			if (CC_PERSON(b.flags)) { people++; CHECK(!strcmp(b.name, "passer-by") || k == CC_PAFNUCY); }
+		CHECK(people == 2);
 		s = was;
 	}
 	/* Merry Romek: his song goes round, with numbers over 255 */
@@ -1322,6 +1327,156 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		}
 		s = was; e.arg = 0;
 	}
+	{	/* they say: every way through it, with the pieces themselves.  Nothing comes
+		 * back, nobody is stuck, and five ends are not one */
+		CcState was = s;
+		int cast, angel, way, next, ends, all_ends = 0, ways = 0, steps = 0, there, p, a, j, paths[64];
+		static const uint8_t may[3] = { 0, 1 << 1 | 1 << 2 | 1 << 4 | 1 << 5, 1 << 1 | 1 << 2 | 1 << 3 };
+
+		for (cast = 0; cast < 64; cast++) for (angel = CCG_SLEPT; angel <= CCG_NOSTALGIA; angel++) {
+			memset(paths, 0, sizeof paths);
+			paths[0] = 1; ends = 0;
+			for (j = 0; j < 5 * 64; j++) {	/* by stages: 0 before 1 and so on */
+				way = j % 64;
+				if ((way & 7) != j / 64 || !paths[way]) continue;
+				s = was; s.cast = (uint8_t) cast; s.angel = (uint8_t) angel; s.way = (uint8_t) way;
+				/* who is there */
+				for (n = there = 0; n < 15; n++) {
+					CcPlace q;
+					memset(&q, 0, sizeof q); q.poi = (uint8_t) (CC_WAL + n);
+					if (cc_poi(&s, &q)) there |= 1 << n;
+				}
+#define COUNT(from, to) __builtin_popcount((unsigned) there >> (from) & ((1U << ((to) - (from) + 1)) - 1))
+				CHECK(COUNT(0, 2) == 1 && COUNT(3, 6) == ((way & 7) < 2 ? 2 : 1) && COUNT(7, 7) == ((way & 7) >= 2) &&
+				      COUNT(8, 12) == ((way & 7) >= 3) && COUNT(13, 14) == 1);
+				for (n = CC_SLAB, a = 0; n < CC_PAF; n++) {
+					CcPlace q;
+					memset(&q, 0, sizeof q); q.poi = (uint8_t) n; a += cc_poi(&s, &q) != 0;
+				}
+				CHECK(a == (CC_END(&s) == CCE_LEGEND));
+				if (CC_STAGE(&s) == 4) {
+					ends |= 1 << CC_END(&s); ways += paths[way];
+				}
+				for (next = p = 0; p < 15; p++) for (a = 0; a < 3; a++) {
+					CHECK(!ftruncate(f.own, 0));
+					s = was; s.cast = (uint8_t) cast; s.angel = (uint8_t) angel; s.way = (uint8_t) way;
+					s.hp = s.mp = 5; s.mpmax = 12;
+					e.arg = 0; here(&f, &e, AT(WAYO + p), PE_ENTER, 0);
+					CHECK(s.way == way && (there >> p & 1 ? e.say != 0 : !e.say || (e.say == SAY_WAY_GONE && (way & 7) >= 2)));
+					for (i = 0; i < 4 && s.way == way; i++) {
+						POKE(WAYO + p, 0);
+						CHECK(there >> p & 1 ? e.say != 0 : !e.say);
+						if (e.what & PW_ASK) {
+							CHECK(s.way == way && !(e.what & ~PW_ASK));
+							if (a) POKE(WAYO + p, a);
+							break;
+						}
+					}
+					if (s.way == way) continue;
+					steps++;
+					CHECK(there >> p & 1 && CC_STAGE(&s) == (way & 7) + 1);	/* so there is no loop */
+					next++;
+					if (a == 0 || !(e.arg == 0)) paths[s.way] += a == 0 ? 0 : paths[way];
+					if (a == 0) paths[s.way] = paths[way];
+				}
+				CHECK((next > 0) == ((way & 7) < 4));		/* and nobody is stuck */
+			}
+			CHECK((ends & ~may[angel]) == 0 && (ends & (1 << CCE_DENIAL)) && __builtin_popcount((unsigned) ends) >= 3);
+			all_ends |= ends;
+		}
+		CHECK(all_ends == 62);
+		printf("ways: %d steps between the stages, %d ways to an end\n", steps, ways);
+		/* each end leaves its own mark, once; telling is for good */
+		for (k = 1; k <= 5; k++) {
+			static const uint8_t told[6] = { 0, 0, 1, 2, 3, 3 };
+
+			CHECK(!ftruncate(f.own, 0));
+			s = was; s.cast = 0; s.mpmax = 12; s.mp = 12; s.coins = 1; s.pebbles = 9; s.lettuce = 0; s.tickets = 0; s.acts = 0;
+			memset(s.pack, 0, sizeof s.pack);
+			s.way = (uint8_t) (3 | told[k] << 3 | (k == 1 || k == 3 || k == 4 ? CCV_ME : 0));
+			CHECK(CC_FATE(&s) == k && !CC_END(&s));
+			here(&f, &e, AT(WAYE + k - 1), PE_ENTER, 0); CHECK(e.say == SAY_PASTE + 6 * (k - 1));
+			POKE(WAYE + k - 1, 0); CHECK(e.say == SAY_PASTE_ASKS + 6 * (k - 1) && e.what == PW_ASK);
+			POKE(WAYE + k - 1, 2); CHECK(!e.say && !CC_END(&s));
+			for (n = 0; n < 5; n++) {
+				POKE(WAYE + k - 1, n == 0);
+				CHECK(e.say == SAY_PASTE_1 + 6 * (k - 1) + (n < 3 ? n : 3) && e.what == (n < 2 ? PW_MORE : 0));
+				CHECK(CC_END(&s) == k && s.mpmax == (k == 1 ? 7 : k == 3 ? 17 : 12) && s.mp == (k == 1 ? 7 : 12));
+				CHECK(CC_IS_FACT(&s) == (k == 1) && CC_IS_DENIAL(&s) == (k == 2) && CC_IS_LEGEND(&s) == (k == 3));
+			}
+			n = s.mp; e.arg = 0; here(&f, &e, AT(CAMERA), PE_ENTER, 0); CHECK(s.mp == (k == 2 ? n : n - 1));
+			for (n = i = 0; i < 2000; i++) n += cc_pebble(&s, &pl[w.home]) != 0;
+			CHECK((n == 0) == (k == 5));
+			s.pebbles = 9;
+			here(&f, &e, AT(BOGNA), PE_ENTER, 0); POKE(BOGNA, 0); CHECK(e.say == (k == 3 ? SAY_CUTLET_BROKE : SAY_CUTLET_ASKS));
+			s.coins = 2; POKE(BOGNA, 0); CHECK(e.say == (k == 3 ? SAY_CUTLET_ASKS2 : SAY_CUTLET_ASKS));
+			POKE(BOGNA, 1); CHECK(s.coins == (k == 3 ? 0 : 1));
+			here(&f, &e, AT(KUBA), PE_ENTER, 0); POKE(KUBA, 0); POKE(KUBA, 1); CHECK(s.pebbles == (k == 3 ? 5 : 6));
+			s.coins = 0; s.place = 43; here(&f, &e, AT(TICKETS), PE_ENTER, 0); POKE(TICKETS, 0);
+			CHECK(k == 1 ? e.say == SAY_TICKETS_FACT && e.what == PW_ASK : e.say == SAY_TICKETS_POOR);
+			if (k == 1) {
+				POKE(TICKETS, 2); CHECK(s.place == 43 && !e.say);
+				POKE(TICKETS, 1); CHECK(s.place == CC_NEXT_STOP(43) && e.say == SAY_TICKETS_FREE && !s.tickets);
+			}
+			if (k == 3) for (n = 0; n < 3; n++) {
+				s.cast = (uint8_t) n; s.place = (uint16_t) CC_SLAB_AT(n);
+				CHECK(pl[s.place].poi == CC_SLAB + n);
+				CHECK(!ftruncate(f.own, 0));
+				here(&f, &e, AT(SLAB), PE_ENTER, 0); CHECK(e.say == SAY_ENGR_2);
+				POKE(SLAB, 0); CHECK(e.say == SAY_WAY_SLAB); POKE(SLAB, 0); CHECK(e.say == SAY_ENGR_2);
+			}
+		}
+		/* Pafnucy: a coin, a beer, or fists; and he does not begin with Nostalgia */
+		for (k = 0; k < 2; k++) {
+			CcPlace q;
+			CHECK(!ftruncate(f.own, 0));
+			memset(&q, 0, sizeof q); q.poi = (uint8_t) (CC_PAF + k);
+			s = was; s.cast = (uint8_t) (k << 5); s.place = (uint16_t) CC_PAF_AT(k); s.paf = 0; s.steps = k ? 65500 : 1000;
+			s.angel = CCG_SLEPT; s.coins = 1; s.hp = 5; memset(s.pack, 0, sizeof s.pack); s.packed = 0; s.frozen = 0;
+			CHECK(pl[s.place].poi == CC_PAF + k && cc_poi(&s, &q));
+			e.arg = 0; here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_ASKS && e.what == PW_ASK);
+			e.arg = 1; here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_COIN && !e.what && !s.coins && !cc_poi(&s, &q));
+			for (n = 0; !cc_poi(&s, &q) && n < 200; n++) { POKE(PAF, 0); CHECK(!e.say); s.steps++; }
+			CHECK(n == 46);
+			POKE(PAF, 0); CHECK(e.say == SAY_PAF_POOR && e.what == PW_FIGHT && e.being == CC_PAFNUCY && !cc_poi(&s, &q));
+			s.steps += 23; CHECK(cc_poi(&s, &q)); CC_PUT(&s, CCI_BEER);
+			POKE(PAF, 0); CHECK(e.say == SAY_PAF_BEER_ONLY && e.what == PW_ASK);
+			s.coins = 1; POKE(PAF, 0); CHECK(e.say == SAY_PAF_BEER_ASKS);
+			POKE(PAF, 2); CHECK(e.say == SAY_PAF_ANGRY && e.what == PW_FIGHT && s.coins == 1 && s.pack[CCI_BEER] == 1);
+			s.steps += 23; POKE(PAF, 0); POKE(PAF, 3);
+			CHECK(e.say == SAY_PAF_BEER && s.hp == 10 && !s.pack[CCI_BEER] && !s.packed && s.coins == 1 && !e.what);
+			s.steps += 114; CHECK(!cc_poi(&s, &q)); s.steps++; CHECK(cc_poi(&s, &q));
+			s.angel = CCG_NOSTALGIA; e.arg = 0;
+			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_QUIET && !e.what);
+			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(!e.say && !e.what);
+			POKE(PAF, 0); CHECK(e.what == PW_ASK);
+			s.cast ^= 32; CHECK(!cc_poi(&s, &q));
+		}
+		{	/* Wartosz Balaszek: each question gets its answer, no sense and no reward */
+			CcState was;
+			int heard = 0, pair;
+
+			s.place = 231;
+			e.arg = 0; here(&f, &e, AT(BAL), PE_ENTER, 0); CHECK(e.say == SAY_BAL && !e.what);
+			here(&f, &e, AT(BAL), PE_ENTER, 0); CHECK(!e.say && !e.what);
+			for (n = 0; n < 60; n++) {
+				POKE(BAL, 0); CHECK(e.what == PW_ASK && e.say >= SAY_BAL_ASKS_1 && e.say < SAY_BAL_ASKS_1 + 5);
+				pair = e.say - SAY_BAL_ASKS_1;
+				was = s;
+				POKE(BAL, 1 + n % 2); CHECK(e.what == PW_MORE && e.say == SAY_BAL_1 + (pair + n % 2) % 5);
+				heard |= 1 << (e.say - SAY_BAL_1);
+				POKE(BAL, 0); CHECK(!e.what && e.say == SAY_BAL_SENSE);
+				CHECK(!memcmp(&s, &was, sizeof s));
+			}
+			CHECK(heard == 31);
+			s.pack[CCI_BEER] = 1; s.packed++; was = s;	/* the beer, and nothing */
+			POKE(BAL, 0); CHECK(e.what == PW_ASK && e.say >= SAY_BAL_ASKS_1 + 5 && e.say < SAY_BAL_ASKS_1 + 10);
+			POKE(BAL, 3); CHECK(!e.what && e.say == SAY_BAL_BEER && !s.pack[CCI_BEER]);
+			CHECK(s.empties == was.empties + 1); was.empties++; was.pack[CCI_BEER]--; was.packed--; was.seed = s.seed; CHECK(!memcmp(&s, &was, sizeof s));
+			POKE(BAL, 0); CHECK(e.what == PW_ASK && e.say < SAY_BAL_ASKS_1 + 5);
+		}
+		s = was; e.arg = 0; e.what = 0;
+	}
 	{	/* small certainties, television, the Honest Five, a courtyard, a bear */
 		CcState was = s;
 		CcPlace q;
@@ -1733,7 +1888,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	CHECK(cc_cocoa(&s) && s.hp == s.hpmax && s.mp == s.mpmax && !s.tipsy && !s.coins);
 	e.arg = 0;
 	cc_new(&s, &w, 9); CHECK(CC_PUT(&s, CCI_BEER)); s.hp = 1;		/* or he drinks it himself */
-	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && cc_takeaway(&s) == CCD_NONE);
+	CHECK(cc_takeaway(&s) == CCD_FINE && s.hp == s.hpmax && !s.packed && s.empties == 1 && cc_takeaway(&s) == CCD_NONE);
 	cc_new(&s, &w, 9); s.coins = 3; s.hp = 2; s.mp = 4;
 	CHECK(cc_beer(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == 4 && s.coins == 2);
 	CHECK(cc_beer(&s) == CCD_TIPSY && cc_beer(&s) == CCD_ASLEEP && !s.coins && s.mp == 2);
@@ -1931,7 +2086,7 @@ static void friends(int wfd, int bfd, int rfd)
 			if (n < 0) continue;
 			CHECK(cc_being(bfd, n & 0xFF, &b));
 			/* only cats and people come up to Loti */
-			CHECK(!(n & CC_WAITS) == (CC_PERSON(b.flags) || !strcmp(b.name, "cat")));
+			CHECK(!(n & CC_WAITS) == (CC_PERSON(b.flags) || !strcmp(b.name, "cat")) && !(b.flags & CCB_SPRINGS) == !!strcmp(b.name, "squirrel"));
 			if (n & CC_WAITS) { CHECK(!(n & CC_PASSED)); waited++; n |= cc_pass(&s, &b); }
 			else came++;
 			if (!(n & CC_PASSED)) continue;
@@ -2134,7 +2289,7 @@ static void bridge(int wfd)
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_ALIKE && (!p->look || p->kind == CC_STREET));
+		CHECK(p->look <= CC_RAILWAY && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
 			over++;
@@ -2667,6 +2822,13 @@ static void trades(int wfd, int tfd)
 		cc_new(&s, &w, 5);
 		memset(angel, 0, sizeof angel);
 		e.own = angel; e.event = PE_THING; e.say = 0;
+		for (i = 2; i > 0; i--) {	/* a game of 1.17: he asks now, once */
+			s.angel = 0; e.arg = 0; e.what = 0;
+			native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_ASKS && e.what == PW_ASK && !s.angel);
+			e.arg = (uint8_t) i; e.what = 0;
+			native[GREY - 8](&e); CHECK(e.say == (i == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT) && s.angel == i && !e.what && !s.list);
+		}
+		e.arg = 0; e.say = 0;
 		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
 		(void) CC_PUT(&s, CCI_BREAD); (void) CC_PUT(&s, CCI_BREAD);
 		memset(own, 0, sizeof own);
@@ -2811,7 +2973,7 @@ static void joyful(int wfd, int bfd, int tfd)
 		n = s.mpmax;
 		CHECK(cc_sparks(&s) == 5 && s.mpmax == n + 5 && cc_sparks(&s) == 0 && s.mpmax == n + 5);
 	}
-	/* the short cuts: no Joy, no bail; the caretaker's stamp; a megaphone for Kory */
+	/* the short cuts: no Joy, no bail; Mr. Angel's stamp; a megaphone for Kory */
 	cc_new(&s, &w, 8); s.list = CCL_STAMP; memset(ghost, 0, 4);
 	cc_give(&s, 1); CHECK(poked(&e, GHOST, ghost, 1) == SAY_GHOST_KEY && s.worn[0] == 1);
 	(void) CC_PUT(&s, CCI_MEGAPHONE);

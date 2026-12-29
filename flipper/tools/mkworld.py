@@ -169,7 +169,7 @@ def ascii_(s):
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY, BORDER, ALIKE = 1, 2, 3, 4         # CcPlace.look
+BRIDGE, QUAY, BORDER, ALIKE, RAILWAY = 1, 2, 3, 4, 5         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -603,7 +603,18 @@ def praga(data, elements, south, xy):
                                (851, 137, STREET, "Zgoda"), (1895, 138, PARK, "Skwer Herberta Clarka Hoovera"),
                                (1027, 139, STREET, "Szpitalna"), (547, 140, STREET, "Aleje Ujazdowskie"),
                                (1509, 141, STREET, "Plac Stanislawa Malachowskiego"), (180, 142, STREET, "Wilcza"),
-                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka")):
+                               (223, 143, ROOF, "Roofs"), (1287, 144, STREET, "Kubusia Puchatka"),
+                               # they say: who noticed Loti, whom he tells, five ends, two witnesses, slabs
+                               (1316, 145, STREET, "Graniczna"), (1976, 146, STREET, "Dobra"), (270, 147, STREET, "Marszalkowska"),
+                               (1530, 148, STREET, "Nowolipki"), (521, 149, STREET, "Emilii Plater"),
+                               (2451, 150, STREET, "Brzeska"), (1377, 151, STREET, "Swietokrzyska"),
+                               (370, 152, STREET, "Mokotowska"), (564, 153, STREET, "Towarowa"),
+                               (1685, 154, STREET, "Nowolipki"), (1755, 155, STREET, "Dluga"),
+                               (954, 156, STREET, "Nowy Swiat"), (1672, 157, STREET, "Senatorska"),
+                               (1374, 158, PARK, "Krolewska"), (1482, 159, STREET, "Dluga"),
+                               (1388, 160, STREET, "Graniczna"), (1947, 161, STREET, "Dobra"), (272, 162, STREET, "Marszalkowska"),
+                               # an Ex Angel, in one of two streets
+                               (347, 163, STREET, "Chmielna"), (863, 164, STREET, "Nowy Swiat"), (231, 165, STREET, "Mokotowska")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k
@@ -613,6 +624,9 @@ def praga(data, elements, south, xy):
         p.poi = 119 + n % 2
     for p in new:
         p.name = short(p.name)
+    for p in old + new:
+        if p.kind == TUNNEL and p.name == "Metro tunnel":
+            p.look = RAILWAY
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})

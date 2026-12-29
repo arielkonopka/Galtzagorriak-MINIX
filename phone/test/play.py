@@ -90,7 +90,7 @@ def main():
     with open(os.path.join(home, "version")) as f:
         check(f.read().startswith("1."), "version file")
     for _ in range(20):                         # New game, prologue, map
-        f = g.tap(OK)
+        f = g.tap(OK) or g.tap(LEFT)            # Mr Angel's question takes no OK
         if f and len(set(f[6:])) > 12:          # the street
             break
     check(os.path.exists(os.path.join(home, "lock")), "no lock while playing")

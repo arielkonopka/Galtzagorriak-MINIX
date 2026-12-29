@@ -97,9 +97,11 @@ void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
 	s->place = s->from = w->home;
 	s->hp = s->hpmax = 20;
 	s->mp = s->mpmax = 12;
+	s->euros = CC_GRANT;
 	s->scene = CCS_TALE;
 	s->hx = CC_CENTRE;
 	s->fate = (uint8_t) (s->seed ^ s->seed >> 7);
+	s->cast = (uint8_t) (s->seed >> 9 ^ s->seed >> 17);
 }
 
 int cc_load(int fd, CcState *s)
@@ -237,6 +239,8 @@ void cc_mirror(CcState *s)
 void cc_moved(CcState *s)
 {
 	s->stands = 0;			/* whoever waited there stays behind */
+	s->hunt = 0;			/* lotiui.c lets it follow */
+	s->wampiurs = 0;		/* they give up, here */
 	s->round &= (uint8_t) ~CCO_CORE;
 	if (!(s->round & CCO_TURNED)) return;
 	cc_mirror(s);
@@ -508,6 +512,14 @@ int cc_valentine(CcState *s, int cash)
 	return 1;
 }
 
+int cc_change(CcState *s, int coins)
+{
+	if (s->euros < CC_CHANGE * coins || s->coins + coins > 255) return 0;
+	s->euros = (uint8_t) (s->euros - CC_CHANGE * coins);
+	s->coins = (uint8_t) (s->coins + coins);
+	return 1;
+}
+
 int cc_cocoa(CcState *s)
 {
 	if (s->coins == 0) return 0;
@@ -521,6 +533,7 @@ int cc_cocoa(CcState *s)
 int cc_takeaway(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
+	if (s->empties < 255) s->empties++;
 	s->hp = s->hpmax;
 	return sip(s);
 }
@@ -564,9 +577,26 @@ int cc_buy(CcState *s, int local, int item)
 	return CCY_SOLD;
 }
 
+/* Is guest poi in this game, by now?  The seed and what Loti did decide. */
+static int cc_cast(const CcState *s, int poi)
+{
+	int stage = CC_STAGE(s);
+
+	if (poi == CC_BAL) return 1;
+	if (poi >= CC_PAF) return poi - CC_PAF == (s->cast >> 5 & 1) && !CC_PAF_AWAY(s);
+	if (poi >= CC_SLAB) return CC_END(s) == CCE_LEGEND && poi - CC_SLAB == CC_OPENER(s);
+	if (poi >= CC_FAF) return poi - CC_FAF == CC_WITNESS(s);
+	if (poi >= CC_PASTE) return stage >= 3 && poi - CC_PASTE + 1 == CC_FATE(s);
+	if (poi == CC_SLIP) return stage >= 2;
+	poi -= CC_JOLA;
+	if (poi >= 0) return stage >= 2 ? poi == CC_TOLD(s) : CC_MAY_TELL(s, poi);
+	return poi + CC_JOLA - CC_WAL == CC_OPENER(s);
+}
+
 int cc_poi(const CcState *s, const CcPlace *p)
 {
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
+	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
 	    p->poi - CC_ANATOL != (int) CC_ROUND(s->steps)) return 0;
 	if (p->poi >= CC_SEBASTIAN && p->poi < CC_STOP &&
@@ -601,7 +631,7 @@ int cc_pebble(CcState *s, const CcPlace *p)
 {
 	int n;
 
-	if (p->kind == CC_VAULT) return 0;
+	if (p->kind == CC_VAULT || CC_END(s) == CCE_SECRET) return 0;
 	n = cc_roll(s, p->kind == CC_PARK ? 10 : 23);
 	if (n < 5 || n > 5 + (s->curious + 1) / 2) return 0;
 	if (s->pebbles < 0xFFFF) s->pebbles++;
@@ -622,17 +652,17 @@ int cc_pass(CcState *s, const CcBeing *b)
 int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 {
 	CcBeing b;
-	int n, all = 0, pick, kind = p->look == CC_QUAY ? CC_PARK : p->kind;	/* no cars there */
+	int n, all = 0, pick, where = p->look == CC_QUAY ? 1 << CC_PARK | 0x80 : 1 << p->kind;	/* no cars there */
 
 	if (marks & CCG_CLEAR) return -1;
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
 	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> kind & 1) all += b.weight;
+		if (b.where & where) all += b.weight;
 	if (all == 0) return -1;
 	pick = cc_roll(s, all);
 	for (n = 0; cc_being(fd, n, &b); n++)
-		if (b.where >> kind & 1 && (pick -= b.weight) <= 0) {
+		if (b.where & where && (pick -= b.weight) <= 0) {
 			s->being = (uint8_t) n;
 			s->foe_hp = b.hp;
 			return b.flags & CCB_COMES ? n | cc_pass(s, &b) : n | CC_WAITS;
@@ -679,6 +709,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	}
 	if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
 	done = r.d20 == 20 || (r.d20 != 1 && r.d20 >= r.need);
+	if (t->denied && action <= CCA_SPARK) done = 0;
 	if (done && action == CCA_FLEE) { r.end = CCR_AWAY; return r; }
 	if (done && action == CCA_TRICK) stun = 1;
 	if (done && action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {

@@ -43,7 +43,7 @@ def pave(t, x, y):
 
 # What stands on the street in one colour: tile name -> hue.
 HUES = {"bush": GREEN, "gravel": OCHRE, "gravel2": OCHRE, "path": OCHRE, "floor": OCHRE,
-        "rails": BROWN, "pipe": GREY, "brick": RED, "niche": RED, "pond": BLUE,
+        "rails": BROWN, "track_w": BROWN, "track_e": BROWN, "pipe": GREY, "brick": RED, "niche": RED, "pond": BLUE,
         "front": GOLD, "castle": RED, "palace": GOLD, "metro": BLUE, "stairs": GREY,
         "manhole": GREY, "ladder": BROWN, "chimney": RED, "skylight": BLUE,
         "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE, "tram": RED,

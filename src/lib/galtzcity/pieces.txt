@@ -106,7 +106,7 @@ The mole III           MOLE       3     ex     0
 The mole's spade       SPADE      1     ex     0
 Merry Romek            ROMEK      1     ex     0
 Trader                 TRADER     1     ex     0
-Caretaker              ANGEL      1     x      0
+Mr. Angel              ANGEL      1     x      0
 Pinball Museum         TRADER     2     ex     0
 Under review           REVIEW     1     x      0
 Kory                   KORY       1     ex     0
@@ -179,3 +179,21 @@ Pigeon Pawel           PAWEL      1     ex     0
 Window Krysia          KRYSIA     1     ex     0
 Heniek of the Roof     HENIEK     1     ex     0
 Mis Uszaczek           BEAR       1     ex     0
+Waldek of the Lift     WAYO       1     ex     0
+Halina, Locker 23      WAYO       2     ex     0
+Kiosk Danuta           WAYO       3     ex     0
+Salon Jola             WAYM       1     ex     0
+Zygmunt, cab 5         WAYM       2     ex     0
+Mrs Leokadia           WAYM       3     ex     0
+One-Line Felek         WAYM       4     ex     0
+The Slipper Post       SLIP       1     ex     0
+Zdzich with Paste      WAYE       1     ex     0
+Spokesman Wacek        WAYE       2     ex     0
+Engraver Teofil        WAYE       3     ex     0
+Compere Gucio          WAYE       4     ex     0
+Cloakroom Lucyna       WAYE       5     ex     0
+Lady with Fafik        WAYW       1     ex     0
+Crossword Kazik        WAYW       2     ex     0
+A slab                 SLAB       1     ex     0
+Pafnucy, Ex Angel      PAF        1     ex     0
+Wartosz Balaszek       BAL        1     ex     0

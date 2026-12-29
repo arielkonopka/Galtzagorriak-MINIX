@@ -389,7 +389,7 @@ static void begins(void)
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.george = CCY_DEVICE; s.cab = i == 3 ? 0 : CCX_CRYSTAL | CCX_REMOTE;
-		s.joy = 0; s.hp = 7; s.coins = 9; s.immortal = 0;
+		s.joy = 0; s.hp = 7; s.coins = 9; s.immortal = 0; s.euros = 0;
 		for (n = 0; n < (i == 3 ? 1 : 3); n++) tap(100 + 30 * n, KEY_DOWN);
 		tap(300, KEY_OK);
 		if (i < 3) { tap(400, i ? KEY_LEFT : KEY_RIGHT); if (i) tap(500, i == 1 ? KEY_LEFT : KEY_RIGHT); }
@@ -511,7 +511,7 @@ static void ways_out(void)
 	memset(seen, 0, sizeof seen);
 	for (i = 0; i < world.places; i++) {
 		if (!cc_place(fd, &world, (unsigned) i, &p) || seen[p.kind]++ >= 12) continue;
-		state(&s, i, 4, 2, CCS_WALK);
+		state(&s, i, 4, p.look == CC_RAILWAY && p.out[CC_E] != CC_NONE ? 0 : 2, CCS_WALK);	/* no train there */
 		r = play(&s);
 		if (r->end != WAITS) { bad++; continue; }
 		q.kind = 0;
@@ -586,6 +586,184 @@ static void traffic(void)
 	CHECK(drove + stood >= 400 && drove > stood * 3 / 2 && drove < stood * 3);
 	CHECK(hit > 0);
 	printf("keys: %d vehicles drove on, %d stood, Loti caught %d\n", drove, stood, hit);
+}
+
+/*---- who runs after Loti ------------------------------------------------*/
+static void chase(void)
+{
+	CcPlace p, q;
+	CcState s;
+	CcBeing b;
+	const Run *r;
+	char path[200], graph[200];
+	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	snprintf(graph, sizeof graph, "%s/graph", home);
+	fd = open(path, O_RDONLY);
+	beings = open("beings", O_RDONLY);
+	for (n = 0; n < 2 * world.places; n++) {	/* streets, then parks */
+		i = n % world.places;
+		if (runs >= (n < world.places ? 100 : 200)) continue;
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.kind != (n < world.places ? CC_STREET : CC_PARK) || p.look || p.poi) continue;
+		dir = i % 4;
+		if (p.out[dir ^ 2] == CC_NONE || !cc_place(fd, &world, p.out[dir ^ 2], &q) || q.poi || q.kind > CC_PARK ||
+		    q.out[dir] != i || i == world.home || i == world.forge) continue;
+		k = dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT;
+		x = dir == CC_E ? 14 : dir == CC_W ? 0 : 7; y = dir == CC_S ? 4 : dir == CC_N ? 0 : 2;
+		for (seed = 1; seed < 30; seed++) {
+			unlink(graph);
+			state(&s, p.out[dir ^ 2], x, y, CCS_WALK);
+			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			tap(100, k); tap(106, KEY_BACK);	/* look who is there, at once */
+			r = play(&s);
+			if (r->end != QUITS || r->s.being == 0xFF || !cc_being(beings, r->s.being, &b)) continue;
+			if (!r->s.hunt) { sat += (b.flags & CCB_SPRINGS) != 0; continue; }
+			CHECK(b.flags & (CCB_COMES | CCB_SPRINGS) && !r->s.stands && r->s.hunt == CC_CHASE);
+			sprang += (b.flags & CCB_SPRINGS) != 0;
+			runs++;
+			/* Loti stands still: it comes, and then there is a fight, or it lets him go */
+			unlink(graph); tap(100, k); tap(9000, KEY_OK); tap(9060, KEY_OK);
+			r = play(&s);
+			CHECK(!r->s.hunt);
+			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { got_him++; CHECK(r->s.foe_hp == b.hp); }
+			/* with Nostalgia the same one stays where it is */
+			unlink(graph); s.angel = CCG_NOSTALGIA; tap(100, k); event(9000, NOTHING, 0);
+			r = play(&s);
+			CHECK(r->end == WAITS && !r->s.hunt);
+			still += r->s.stands != 0;
+		}
+	}
+	/* it follows him over an edge, three places at most, and never on its own */
+	for (n = 0; n < 200; n++) {
+		i = (n * 131 + 7) % world.places;
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.kind != CC_STREET || p.out[CC_E] == CC_NONE || p.out[CC_W] == CC_NONE || p.poi ||
+		    !cc_place(fd, &world, p.out[CC_E], &q) || q.poi || q.kind != CC_STREET || p.out[CC_E] == world.home ||
+		    p.out[CC_E] == world.forge) continue;
+		for (k = 1; k <= CC_CHASE; k++) {
+			state(&s, i, 14, 2, CCS_WALK);
+			s.hunt = (uint8_t) k; s.being = 0; s.hunt_at = 0 | 2 << 4;
+			tap(60, KEY_RIGHT); tap(80, KEY_BACK);
+			r = play(&s);
+			if (r->s.place != p.out[CC_E] || r->end != QUITS) continue;	/* a pebble there takes the key */
+			CHECK(r->s.hunt == (k > 1 ? k - 1 : r->s.hunt));
+			if (k > 1) { CHECK(r->s.being == 0 && r->s.hunt_at == CC_BEHIND); followed++; }
+			else lost++;
+		}
+		/* the bag does not shake it off */
+		state(&s, i, 7, 2, CCS_WALK); s.hunt = 3; s.being = 0; s.hunt_at = 0 | 2 << 4;
+		tap(60, KEY_OK); r = play(&s);
+		if (r->end == BECOMES && r->s.scene == CCS_BAG) CHECK(r->s.hunt == 3);
+	}
+	close(fd); close(beings); unlink(graph);
+	CHECK(runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
+	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat\n", runs, got_him, followed, sprang, sat);
+	/* with Nostalgia each step takes two */
+	for (k = 1; k < 7; k++) {
+		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;
+		for (n = 0; n < k; n++) tap(100 + 40 * n, KEY_RIGHT);
+		r = play(&s);
+		x = r->s.hx;
+		state(&s, 799, 8, 2, CCS_WALK);
+		for (n = 0; n < k / 2; n++) tap(100 + 40 * n, KEY_RIGHT);
+		r = play(&s); CHECK(r->s.hx == x && (k < 2 || x > 8));
+	}
+}
+
+/*---- the metro, and the Wampiurs ---------------------------------------*/
+static void below(void)
+{
+	CcPlace p, q;
+	CcState s;
+	const Run *r;
+	char path[200], graph[200];
+	int fd, i, k, n = 0, m = 0, came = 0, tries = 0, d;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	snprintf(graph, sizeof graph, "%s/graph", home);
+	fd = open(path, O_RDONLY);
+	for (i = 0; i < world.places; i++) {
+		int along;
+
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.look != CC_RAILWAY || p.poi) continue;
+		along = p.out[CC_E] != CC_NONE;
+		n++;
+		/* on the rails, and on either side of them, for half a minute */
+		for (k = 0; k < 3; k++) {
+			state(&s, i, along ? 7 : k == 1 ? 4 : k == 2 ? 10 : 7, along ? 2 * k * (k == 2 ? 1 : 0) + 2 * (k == 0) : 2, CCS_WALK);
+			s.hp = 20; s.seed = (uint32_t) (i * 7919 + k);
+			if (k == 0) tap(2000, KEY_OK);	/* what hit him */
+			for (m = 0; m < 6; m++) event(5000 * (m + 1), NOTHING, 0);
+			tap(30100, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && (k == 0 ? r->s.hp >= 10 && r->s.hp < 16 : r->s.hp == 20));
+			if (k == 0) CHECK(along ? r->s.hy == 4 || r->s.hy == 0 : r->s.hx == 4 || r->s.hx == 10);
+		}
+		/* there is time to step aside when the lights are there */
+		state(&s, i, 7, 2, CCS_WALK); s.hp = 20;
+		for (m = 0; m < 3; m++) tap(310 + 12 * m, along ? KEY_DOWN : KEY_LEFT);
+		tap(6000, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.hp == 20);
+		/* no life left: he wakes at home */
+		if (n % 8 == 0) {
+			state(&s, i, 7, 2, CCS_WALK); s.hp = 3;
+			event(9000, NOTHING, 0);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.place == world.home && r->s.tale == CCT_DOWN);
+		}
+	}
+	CHECK(n > 40);
+	/* Wampiurs: in a sewer two or three, one on a roof */
+	for (i = n = 0; i < world.places; i++) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || (p.kind != CC_SEWER && p.kind != CC_ROOF) || p.poi) continue;
+		for (d = 0; d < CC_V && p.out[d] == CC_NONE; d++) ;
+		if (d == CC_V || !cc_place(fd, &world, p.out[d], &q) || q.kind != p.kind || q.poi) continue;
+		k = d == CC_N ? KEY_UP : d == CC_E ? KEY_RIGHT : d == CC_S ? KEY_DOWN : KEY_LEFT;
+		if (n++ < 24) for (m = 0; m < 9; m++) {
+			int many = p.kind == CC_ROOF ? 1 : 2 + (n & 1);
+
+			state(&s, i, 7, 2, CCS_WALK);
+			s.wampiurs = (uint8_t) many; s.hp = 20; s.mp = 4; s.mpmax = 12; s.angel = CCG_SLEPT;
+			s.favour = 0; s.immortal = 0; memset(s.worn, 0, sizeof s.worn); s.joy = 0;
+			s.pack[CCI_WINE] = (uint8_t) (m == 1 ? many : m == 2 ? many - 1 : 0); s.packed = s.pack[CCI_WINE];
+			if (m == 3) s.immortal = 5;
+			if (m == 4) { s.favour = CCF_UNSEEN; s.favour_left = 9; }
+			if (m == 5) s.angel = CCG_NOSTALGIA;
+			if (m >= 6) { s.worn[1] = (uint8_t) (CC_HIDES + m - 6); if (m == 8) s.mp = 3; }
+			tap(12000, KEY_OK);	/* what they say */
+			tap(12100, KEY_BACK);
+			r = play(&s);
+			if (m == 0 || m == 2 || m == 8) {	/* nobody beats them */
+				CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.place == world.home && !r->s.wampiurs);
+				continue;
+			}
+			CHECK(r->s.place == i && r->s.hp == 20);
+			if (m == 1) CHECK(!r->s.wampiurs && !r->s.pack[CCI_WINE] && !r->s.packed);
+			if (m == 3) CHECK(!r->s.wampiurs);
+			if (m == 4 || m >= 6) CHECK(r->s.wampiurs == (many | CC_HIDDEN) && r->s.mp == (m == 4 ? 4 : 0));
+			if (m == 5) CHECK(r->s.wampiurs == many);
+		}
+		/* he runs, and they are not in the next place */
+		if (n % 5 == 0) {
+			state(&s, i, d == CC_E ? 11 : d == CC_W ? 3 : 7, d == CC_N ? 1 : d == CC_S ? 3 : 2, CCS_WALK);
+			s.wampiurs = 1; s.angel = CCG_SLEPT; s.steps = 10; s.being = 0;
+			for (m = 0; m < 5; m++) tap(100 + 60 * m, k);
+			tap(440, KEY_BACK);
+			r = play(&s);
+			if (r->s.place != i) CHECK(!r->s.wampiurs);
+		}
+		/* how often they are there */
+		state(&s, i, d == CC_E ? 14 : d == CC_W ? 0 : 7, d == CC_N ? 0 : d == CC_S ? 4 : 2, CCS_WALK);
+		s.steps = 500; s.angel = CCG_SLEPT; s.seed = (uint32_t) i * 7919 + 1;
+		unlink(graph);
+		tap(60, k); tap(80, KEY_BACK);
+		r = play(&s);
+		if (r->s.place == i) continue;
+		tries++;
+		if (r->s.wampiurs) { came++; CHECK((r->s.wampiurs & 3) == (q.kind == CC_ROOF ? 1 : r->s.wampiurs & 3) && (q.kind == CC_ROOF || (r->s.wampiurs & 3) >= 2)); }
+	}
+	close(fd); unlink(graph);
+	printf("keys: Wampiurs in %d of %d places below and above\n", came, tries);
+	CHECK(tries > 200 && came > tries / 60 && came < tries / 8);
 }
 
 /*---- who waits, and who does not ----------------------------------------*/
@@ -850,12 +1028,16 @@ static void things(void)
 		r = play(&s); CHECK(r->end == WAITS);
 	}
 	/* the prologue: two pages about the exchange, five days, then the map */
-	for (i = 6; i <= 7; i++) {
+	for (i = 6; i <= 11; i++) {
 		int k;
 
 		state(&s, world.home, 8, 2, CCS_TALE); s.tale = CCT_START;
-		for (k = 0; k < i; k++) tap(100 + 60 * k, KEY_OK);
-		r = play(&s); CHECK(i < 7 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+		if (i == 11) s.angel = CCG_SLEPT;	/* he has asked already */
+		for (k = 0; k < (i < 7 ? i : 7); k++) tap(100 + 60 * k, KEY_OK);
+		if (i > 7 && i < 11) tap(600, i == 8 ? KEY_LEFT : i == 9 ? KEY_RIGHT : KEY_BACK);
+		if (i == 8 || i == 9) tap(700, KEY_OK);
+		r = play(&s); CHECK(i < 8 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+		CHECK(r->s.angel == (i == 8 || i == 11 ? CCG_SLEPT : i == 9 ? CCG_NOSTALGIA : 0));
 	}
 	/* the Cantore Valutor: in through his door, a row, and out again */
 	for (i = 0; i < 4; i++) {
@@ -866,7 +1048,7 @@ static void things(void)
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_VALUTOR);
 		state(&s, valutor, 10, 1, CCS_VALUTOR);
 		if (had) s.known |= CCK_VALENTINE;
-		for (k = 0; k < i % 3; k++) tap(100 + 20 * k, KEY_DOWN);
+		for (k = 0; k < i % 3 + 2; k++) tap(100 + 20 * k, KEY_DOWN);
 		tap(200, KEY_OK); tap(300, KEY_OK); tap(400, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.pebbles == (i == 0 ? 2 : 0) && r->s.dollars == (i == 1 ? 3 : 0));
@@ -875,6 +1057,13 @@ static void things(void)
 		tap(100, KEY_UP); tap(200, KEY_OK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 	}
+	/* the grant: twenty gold coins, and then no more */
+	state(&s, valutor, 10, 1, CCS_VALUTOR); s.euros = CC_GRANT;
+	for (i = 0; i < 10; i++) tap(100 + 100 * i, KEY_OK);	/* five by one */
+	tap(1100, KEY_DOWN);
+	for (i = 0; i < 8; i++) tap(1200 + 100 * i, KEY_OK);	/* three by five, and once in vain */
+	tap(2100, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.euros == 0 && r->s.coins == 20);
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
@@ -894,6 +1083,7 @@ int main(int argc, char **argv)
 	run = mmap(0, sizeof *run, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
+	chase(); below();
 	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);

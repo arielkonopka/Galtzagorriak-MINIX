@@ -1,11 +1,11 @@
 # The beings Loti meets (flipper/tools/mkbeings.py makes the file for the card).
-# where: s street, p park, t station, u tunnel, w sewer, r roof, v vault
+# where: s street, p park, t station, u tunnel, w sewer, r roof, v vault, q by the river
 # flags: F friend, T thief, M machine, N cannot be beaten,
 #        B no favour keeps it off, C has the temper pinned to its place,
-#        A comes up to Loti; all others stand and wait until he walks into them
+#        A comes up to Loti, S does so now and then; all others stand and wait until he walks into them
 # name          where flags hp def hit die weight
 cat             spr   CA     9  12   3   4   6
-squirrel        p     T      5  14   4   3   5
+squirrel        p     TS     5  14   4   3   5
 goshawk         pr    -     12  13   4   6   4
 passer-by       st    NA    20  13   0   3   5
 food robot      s     M     14  11   2   4   5
@@ -17,3 +17,7 @@ cockroach       wut   F      1  10   0   1   5
 turtle          p     F      1  10   0   1   1
 cyborg          tr    F      1  10   0   1   1
 Luce Brie       s     -     14  13   3   5   0
+Pafnucy         sp    NA    46  13   5   8   0
+metro train     u     MNB   40  17   5  10   0
+Utopiec         q     A     14  12   3   4  15
+Lost utopiec    sp    F      1  10   0   1   1

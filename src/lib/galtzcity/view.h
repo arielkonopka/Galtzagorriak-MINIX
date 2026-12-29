@@ -18,6 +18,7 @@
 enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RAILS, V_NICHE, V_WALK, V_GRAVEL, V_GRAVEL2,
 	V_STAIRS, V_MANHOLE, V_PIPE, V_LADDER,
+	V_TRACK_W, V_TRACK_E,		/* the metro, the same way */
 	V_LANE_W, V_LANE_E, V_CROSS,	/* a street from top to bottom, two tiles wide */
 	V_SOLID,			/* from here on: not to be walked on */
 	V_HOUSE = V_SOLID, V_TOWER, V_FRONT, V_SHOP, V_TREE, V_BUSH, V_LAMP,
@@ -49,6 +50,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_PRES, V_ASKING, V_BOGNA, V_KUBA, V_BRONKA, V_TADEK,
 	V_COP, V_PEND, V_EDEK, V_ASTRO, V_QUINT, V_WANDA, V_QUIZ, V_RPT, V_TEST, V_VOICE,
 	V_OLA, V_BORYS, V_STAS, V_LENA, V_PAWEL, V_KRYSIA, V_HENIEK, V_BEAR,
+	V_WAL, V_HAL, V_KIO, V_JOLA, V_ZYG, V_LEO, V_FEL, V_SLIP,
+	V_PASTE, V_SPOKE, V_ENGR, V_GUC, V_CLOAK, V_FAF, V_KAZ, V_SLAB, V_PAF, V_BAL,
 	V_REMOTE, V_SHELTER, V_LABDOOR, V_PREMIERE, V_GOODNIGHT, V_LAMPOUT, V_SITS, V_SAUCER2,
 	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE,
 	/* only in the Animal Parliament (parlcore.h) */
@@ -74,6 +77,10 @@ void view_enter(int dir, int *hx, int *hy);
 int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
 /* Is he at the door to another level? */
 int view_door(const CcPlace *p, int hx, int hy);
+/* A step of who is at x, y towards hx, hy: 0 when no way leads there. */
+int view_hunt(View v, int *x, int *y, int hx, int hy);
+/* Do two who stand there touch? */
+int view_near(int x, int y, int hx, int hy);
 
 /* Where a being can wait for Loti, who stands at hx, hy: 1 + column + VIEW_W *
  * row, or 0.  Off the ways through, so that he can walk around it to all he

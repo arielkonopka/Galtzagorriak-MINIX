@@ -322,6 +322,10 @@ int main(int argc, char **argv)
 		if (V_GUEST(v[0][5])) {	/* who lives here */
 			tx = 88; ty = 15;
 			k = go(&how, &steps);
+			/* unless the one who waits has him in a corner */
+			for (n = d = 0; d < 4; d++) for (steps = 0; steps < 75; steps++)
+				n |= far[steps / 15][steps % 15] >= 0 && view_touch(1 + 5, steps % 15, steps / 15, d);
+			if (!n && cell) { CHECK(k == 0); continue; }
 			CHECK(how == 0 && view_touch(1 + 5, hx, hy, dir_of(k)));
 			CHECK(!cell || !view_touch(cell, hx, hy, dir_of(k)));	/* he comes first */
 			if (V_PLAIN(v[0][6])) {		/* only a house beside the door */
