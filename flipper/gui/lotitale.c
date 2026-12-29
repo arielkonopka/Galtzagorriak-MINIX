@@ -19,6 +19,26 @@ static void page(const char *title, int say, int sprite)
 	loti_popup((char *) 0, text);
 }
 
+/* The caretaker's one question.  Who does not answer is asked where he lives. */
+static void angel(void)
+{
+	char text[LOTI_TEXT];
+	int k;
+
+	gui_clear();
+	gui_title("Caretaker Angel");
+	loti_tile(V_ANGEL, 56, 12);
+	loti_say(SAY_ANGEL_ASKS, text);
+	k = loti_ask(text);
+	if (k != 1 && k != 2) return;
+	L.s.angel = (uint8_t) k;
+	gui_clear();
+	gui_title("Caretaker Angel");
+	loti_tile(V_ANGEL, 56, 12);
+	loti_say(k == CCG_NOSTALGIA ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT, text);
+	loti_popup((char *) 0, text);
+}
+
 static void apple(void)
 {
 	loti_paint(loti_data("apple.pbm"));
@@ -56,13 +76,14 @@ int main(void)
 		page("The Gnome Exchange", SAY_EXCHANGE1, 0);
 		page("Gnome International", SAY_EXCHANGE2, 1);
 		for (i = 0; i < 5; i++) page(discord_week(i), SAY_DAY1 + i, i < 4 ? SPRITE_BEINGS + 9 : 0);
+		if (!L.s.angel) angel();
 		break;
 	case CCT_APPLE:
 		apple();
 		page("Under Zlote Tarasy", SAY_APPLE, 0);
 		break;
 	case CCT_END:
-		for (i = 0; i < 3; i++) page("The forge", SAY_END1 + i, i == 2 ? 0 : 1);
+		for (i = 0; i < 3; i++) page("The forge", i == 2 && L.s.angel == CCG_NOSTALGIA ? SAY_END_LERGA : SAY_END1 + i, i == 2 ? 0 : 1);
 		break;
 	case CCT_DOWN:
 	case CCT_VENOM:

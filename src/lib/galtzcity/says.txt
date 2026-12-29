@@ -1135,3 +1135,9 @@ NUT_EATS     Somebody stood for it, and|somebody else ate it. Five|points of lif
 STAS_PALE    "You are pale. Who kissed|you? See a doctor first.|This queue is a long one."
 RERUN_NONE   Nothing was thrown in this|fight. One cannot repeat a|first performance.
 HOMING_ASKS  Home, by the Vistula?|< do not think, come down|> no
+# Mr Angel's one question, and what comes of it
+ANGEL_ASKS   "What happened?"|< today is no day. I overslept|> I miss my home in Lerga
+ANGEL_SLEPT  "Overslept. On a day that is|not one. I write it down."|He gives you nothing.
+ANGEL_NOSTALGIA "Lerga... I had a stairway|once." He gives you Nostalgia:|two steps now make one.
+NOSTALGIA_HOLD Every step is two: one goes|to Lerga. Those who see it|step aside. Few touch it.
+END_LERGA    You take the long way, two|steps for one. In Lerga the|light is on. Hail Eris.

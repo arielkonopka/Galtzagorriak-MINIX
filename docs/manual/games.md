@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.17.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.18.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -665,6 +665,22 @@ Also about: the Pendulum Keeper at Centrum Nauki Kopernik, whose news a bronze C
 Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands in a queue for doughnuts (OK in the
 things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
 what the weather woman on television cannot see.
+
+### Mr Angel's question, and who runs after Loti
+
+A new game begins with a question of Caretaker Angel: *What happened?* It is asked once a game and the answer stays.
+
+| Answer | What comes of it |
+|---|---|
+| I overslept | nothing at all: Loti walks as before, and cats and people run after him |
+| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. The end of the game is another one too |
+
+A game that was begun earlier is asked by Mr Angel himself, in Marszalkowska.
+
+**The chase.** A cat or a person comes from the edge of the picture and runs towards Loti; a squirrel in a park does so
+now and then. They are faster than he is, but stop for breath. When one touches him, the fight opens. Loti may
+run, also to the next place: it comes in behind him, for three places at most. It does not follow him down a
+ladder, onto a roof, into a house or home. Loti's things do not shake it off: it waits until he closes them.
 
 ### The Palace of Culture
 

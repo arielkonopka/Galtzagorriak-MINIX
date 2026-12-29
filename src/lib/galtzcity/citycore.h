@@ -193,6 +193,8 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
 #define CCB_COMES	0x40		/* a cat or a person: comes up to Loti.  The
 					 * others wait until he walks into them */
 
+#define CCB_SPRINGS	0x80		/* waits, but now and then it comes too */
+
 /* A car, a taxi, a robot: goes somewhere, two times of three. */
 #define CC_DRIVES(flags)	((flags) & (CCB_MACHINE | CCB_BLIND))
 
@@ -330,6 +332,11 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCM_FED		0x20		/* has a doughnut; */
 #define CCM_RADIO	0x40		/* the radio has seen him */
 #define CC_BEAR_IN(s)	(((s)->bear & (CCM_HOME | CCM_NIGHT)) != CCM_HOME)	/* he is in Warsaw */
+#define CCG_SLEPT	1		/* in angel: Loti has told Mr Angel that he overslept, */
+#define CCG_NOSTALGIA	2		/* or that he misses his home: two steps for one, and
+					 * nobody comes up to him */
+#define CC_CHASE	4		/* in hunt: three places on, and then it gives up */
+#define CC_BEHIND	0xFF		/* in hunt_at: it is not in this place yet */
 /* A mark of the steps, so that 0 is never, and how long ago it was. */
 #define CC_NOW(s)	((uint16_t) ((uint16_t) ((s)->steps + 1) ? (s)->steps + 1 : 1))
 #define CC_SINCE(s, m)	((m) ? (uint16_t) ((s)->steps + 1 - (m)) : 0xFFFFU)
@@ -460,7 +467,10 @@ typedef struct {
 	uint16_t still;			/* when Wanda promised no wind */
 	uint8_t told;			/* CCT_ */
 	uint8_t bear;			/* CCM_ */
-	uint8_t later[32];		/* 0, as more */
+	uint8_t angel;			/* CCG_ */
+	uint8_t hunt;			/* being runs after Loti: places to go, + 1 */
+	uint8_t hunt_at;		/* where it is, as hx + 16 * hy, or CC_BEHIND */
+	uint8_t later[29];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

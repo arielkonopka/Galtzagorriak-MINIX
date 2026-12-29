@@ -685,7 +685,11 @@ int PIECE_FN(PieceEnv *e)
 		}
 		return 0;
 	case ANGEL:			/* a list for others to sign, and then his stamp */
-		if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
+		if (!s->angel) {	/* games that began before he asked at once */
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ANGEL_ASKS; return 0; }
+			s->angel = e->arg == 2 ? CCG_NOSTALGIA : CCG_SLEPT;
+			e->say = e->arg == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT;
+		} else if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
 		else if (s->list & CCL_STAMP) e->say = SAY_ANGEL_AFTER;
 		else if (CCL_SIGNS(s->list) < CCL_ENOUGH) e->say = SAY_ANGEL_WAITS;
 		else { s->list |= CCL_STAMP; e->say = SAY_ANGEL_STAMP; }

@@ -32,6 +32,14 @@ static int under;			/* the tile where a being waits (L.s.stands) */
 #define DRIVE_MS	100
 static int drives, drive_x, drive_y, drive_dir;
 static long drive_due;
+/* Who runs after Loti (L.s.hunt, L.s.being): faster than he is, but it has to
+ * get its breath now and then. */
+#define HUNT_MS		75
+#define HUNT_RUN	8		/* steps, and then a rest */
+#define HUNT_REST	700
+static int hunt_wait, hunt_run, hunt_dir = -1;	/* hunt_dir: the way it comes in */
+static long hunt_due;
+static int face = CC_BEHIND;		/* where the one stands who has caught him */
 static CcTrade trade[CC_TRADES];	/* of the one who lives here */
 static int trades;
 
@@ -39,6 +47,7 @@ static int trades;
 static void scene(int n)
 {
 	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
+	if (n != CCS_BAG) L.s.hunt = 0;	/* indoors nobody follows him */
 	loti_scene(n);
 }
 
@@ -87,9 +96,14 @@ static void draw(int being)
 		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
 	}
 	if (drives) loti_sprite(SPRITE_BEINGS + drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
+	if (L.s.hunt && L.s.hunt_at != CC_BEHIND)
+		loti_sprite(SPRITE_BEINGS + L.s.being, 8 * (L.s.hunt_at & 15), 7 + 8 * (L.s.hunt_at >> 4), 1,
+			    (L.s.hunt_at & 15) > hx);
 	/* before the barrier, not in it */
 	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
-	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, x, 24, 1, hx >= 7);
+	y = 24;
+	if (face != CC_BEHIND) { x = 8 * (face & 15); y = 7 + 8 * (face >> 4); }
+	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, x, y, 1, face != CC_BEHIND ? x > 8 * hx : hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	ways(1);
 	blinks += blinks & 1;		/* the last blink leaves them on */
@@ -366,6 +380,49 @@ static int hush(void)
 	return e.what & PW_PASS;
 }
 
+/* Being n runs after Loti, who came the way dir: from another side when there is
+ * one, else from behind. */
+static void hunt(int n, int dir)
+{
+	int i, d, x, y;
+
+	L.s.being = (uint8_t) n;
+	L.s.hunt = CC_CHASE;
+	L.s.hunt_at = CC_BEHIND;
+	hunt_run = 0; hunt_due = 0; hunt_wait = 1200; hunt_dir = dir;
+	d = cc_roll(&L.s, 4);
+	for (i = 0; i < 4; i++, d++) {
+		d &= 3;
+		if (L.p.out[d] == CC_NONE || (dir >= 0 && dir < CC_V && d == (dir ^ 2))) continue;
+		view_enter(d ^ 2, &x, &y);
+		if (!view_free(view, x, y) || view_near(x, y, hx, hy)) continue;
+		L.s.hunt_at = (uint8_t) (x | y << 4);
+		hunt_wait = 600;
+		return;
+	}
+}
+
+/* It takes a step, or comes in where Loti did. */
+static void prowl(void)
+{
+	int x = L.s.hunt_at & 15, y = L.s.hunt_at >> 4, d = hunt_dir;
+
+	hunt_wait = HUNT_MS;
+	if (L.s.hunt_at == CC_BEHIND) {
+		if (d < 0) for (d = 0; d < CC_V && L.p.out[d ^ 2] == CC_NONE; d++) ;
+		view_enter(d, &x, &y);
+		if (!view_free(view, x, y)) { L.s.hunt = 0; return; }
+		hunt_wait = 2 * HUNT_MS;
+	} else if (!view_hunt(view, &x, &y, hx, hy)) { L.s.hunt = 0; return; }
+	else if (++hunt_run >= HUNT_RUN) { hunt_run = 0; hunt_wait = HUNT_REST; }
+	L.s.hunt_at = (uint8_t) (x | y << 4);
+}
+
+static int caught(void)
+{
+	return L.s.hunt && L.s.hunt_at != CC_BEHIND && view_near(L.s.hunt_at & 15, L.s.hunt_at >> 4, hx, hy);
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
@@ -421,9 +478,19 @@ static void arrive(int dir)
 		loti_popup("A pebble!", text);
 	}
 	if (L.s.place != L.w.home && L.s.place != L.w.forge && !quiet) {
+		CcBeing b;
+
+		if (L.s.hunt) { draw(-1); return; }	/* one at a time */
 		n = cc_meet(&L.s, L.beings, &L.p, marks);
-		if (n >= 0 && n & CC_WAITS) {
+		if (n >= 0 && !(n & CC_PASSED) && cc_being(L.beings, n & 0xFF, &b)) {
 			if (drive(n & 0xFF)) { draw(-1); return; }
+			/* with Nostalgia nobody begins */
+			if (L.s.angel != CCG_NOSTALGIA && (b.flags & CCB_COMES ||
+			    (b.flags & CCB_SPRINGS && cc_roll(&L.s, 3) == 1))) {
+				hunt(n & 0xFF, dir);
+				draw(-1);
+				return;
+			}
 			L.s.stands = (uint8_t) view_spot(&L.p, view, hx, hy, (unsigned) cc_roll(&L.s, 2 * VIEW_W));
 			waits();
 		} else meet(n);
@@ -504,8 +571,27 @@ static void poke(int dir)
 
 static void leave(int dir)
 {
+	int who = L.s.being, left_on = L.s.hunt, far = 0;
+	CcBeing b;
+	CcPlace q;
+
+	if (left_on && L.s.hunt_at != CC_BEHIND) {
+		far = (L.s.hunt_at & 15) - hx;
+		if (far < 0) far = -far;
+	}
 	cc_mark(L.graph, L.s.place, 1U << dir);
-	if (cc_go(&L.s, &L.p, dir)) arrive(dir);
+	if (!cc_go(&L.s, &L.p, dir)) return;
+	/* not down a ladder, not to where it never is, not home */
+	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
+	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
+	    b.where >> q.kind & 1) {
+		L.s.hunt = (uint8_t) (left_on - 1);
+		L.s.being = (uint8_t) who;
+		L.s.hunt_at = CC_BEHIND;
+		hunt_run = 0; hunt_due = 0; hunt_dir = dir;
+		hunt_wait = 300 + far * HUNT_MS;
+	}
+	arrive(dir);
 }
 
 /* The guard on the bridge: 1 when Loti walks into his booth or his barrier.
@@ -530,6 +616,20 @@ static int key(void)
 	long now;
 	int k, x, y;
 
+	while (L.s.hunt) {
+		if (caught()) return 0;
+		now = (long) times(&t);
+		if (hunt_due == 0) hunt_due = now + (long) hunt_wait * CLK_TCK / 1000;
+		if (now < hunt_due) {
+			k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT,
+				      (int) ((hunt_due - now) * 1000 / CLK_TCK) + 1);
+			if (k) return k;
+			continue;
+		}
+		prowl();
+		hunt_due = now + (long) hunt_wait * CLK_TCK / 1000;
+		draw(-1);
+	}
 	while (drives) {
 		x = drive_x; y = drive_y;
 		roll_on(drive_dir, 4, &x, &y);
@@ -567,7 +667,7 @@ static int strong(void)
 
 int main(void)
 {
-	int k, dir;
+	int k, dir, half = 0;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
 	piece.code = (uint8_t *) room;
@@ -585,6 +685,19 @@ int main(void)
 	for (;;) {
 		L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 		k = key();
+		if (k == 0) {			/* it has him */
+			CcBeing b;
+
+			face = L.s.hunt_at;
+			L.s.hunt = 0;
+			if (cc_being(L.beings, L.s.being, &b)) {
+				L.s.foe_hp = b.hp;
+				meet(L.s.being | cc_pass(&L.s, &b));
+			}
+			face = CC_BEHIND;
+			draw(-1);
+			continue;
+		}
 		if (k == KEY_BACK) loti_quit();
 		if (k == KEY_OK) {
 			if (view_door(&L.p, hx, hy)) leave(CC_V);
@@ -598,6 +711,11 @@ int main(void)
 		if (dir == CC_E) left = 0;
 		if (crash(dir)) { draw(-1); continue; }
 		step ^= 1;
+		if (L.s.angel == CCG_NOSTALGIA) {	/* his thoughts are in Lerga: two for one */
+			int x = hx, y = hy;
+
+			if (view_step(&L.p, view, &x, &y, dir) == 1 && (half ^= 1)) { draw(-1); continue; }
+		}
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
 		if (k == 1 && strong() && !LOTI_TOUCH_WALKS()) {	/* two steps in one, but not out of the place */

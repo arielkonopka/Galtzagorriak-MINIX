@@ -193,11 +193,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.later[31] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.later[28] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.later[31] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.later[28] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -1931,7 +1931,7 @@ static void friends(int wfd, int bfd, int rfd)
 			if (n < 0) continue;
 			CHECK(cc_being(bfd, n & 0xFF, &b));
 			/* only cats and people come up to Loti */
-			CHECK(!(n & CC_WAITS) == (CC_PERSON(b.flags) || !strcmp(b.name, "cat")));
+			CHECK(!(n & CC_WAITS) == (CC_PERSON(b.flags) || !strcmp(b.name, "cat")) && !(b.flags & CCB_SPRINGS) == !!strcmp(b.name, "squirrel"));
 			if (n & CC_WAITS) { CHECK(!(n & CC_PASSED)); waited++; n |= cc_pass(&s, &b); }
 			else came++;
 			if (!(n & CC_PASSED)) continue;
@@ -2667,6 +2667,13 @@ static void trades(int wfd, int tfd)
 		cc_new(&s, &w, 5);
 		memset(angel, 0, sizeof angel);
 		e.own = angel; e.event = PE_THING; e.say = 0;
+		for (i = 2; i > 0; i--) {	/* a game of 1.17: he asks now, once */
+			s.angel = 0; e.arg = 0; e.what = 0;
+			native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_ASKS && e.what == PW_ASK && !s.angel);
+			e.arg = (uint8_t) i; e.what = 0;
+			native[GREY - 8](&e); CHECK(e.say == (i == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT) && s.angel == i && !e.what && !s.list);
+		}
+		e.arg = 0; e.say = 0;
 		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);
 		(void) CC_PUT(&s, CCI_BREAD); (void) CC_PUT(&s, CCI_BREAD);
 		memset(own, 0, sizeof own);

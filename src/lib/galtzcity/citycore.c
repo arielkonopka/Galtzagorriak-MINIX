@@ -237,6 +237,7 @@ void cc_mirror(CcState *s)
 void cc_moved(CcState *s)
 {
 	s->stands = 0;			/* whoever waited there stays behind */
+	s->hunt = 0;			/* lotiui.c lets it follow */
 	s->round &= (uint8_t) ~CCO_CORE;
 	if (!(s->round & CCO_TURNED)) return;
 	cc_mirror(s);

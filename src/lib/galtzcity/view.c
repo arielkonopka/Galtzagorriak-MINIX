@@ -164,6 +164,40 @@ int view_door(const CcPlace *p, int hx, int hy)
 	       hx >= 2 * VIEW_DOOR - 1 && hx <= 2 * VIEW_DOOR + 1;
 }
 
+int view_near(int x, int y, int hx, int hy)
+{
+	int a = x < hx ? hx - x : x - hx, b = y < hy ? hy - y : y - hy;
+
+	return (a <= 2 && b <= 1) || (a <= 1 && b <= 2);
+}
+
+/* The ground is flooded from Loti on, a step at a time, until it gets there. */
+int view_hunt(View v, int *x, int *y, int hx, int hy)
+{
+	uint16_t on[2 * VIEW_H - 1], was[2 * VIEW_H - 1];
+	int i, j, d, more = 1;
+
+	memset(on, 0, sizeof on);
+	on[hy] = (uint16_t) (1 << hx);
+	while (more) {
+		for (d = 0; d < 4; d++) {
+			i = *x + (d == CC_E) - (d == CC_W); j = *y + (d == CC_S) - (d == CC_N);
+			if (i < 0 || j < 0 || i > 2 * VIEW_W - 2 || j > 2 * VIEW_H - 2 || !(on[j] >> i & 1)) continue;
+			*x = i; *y = j;
+			return 1;
+		}
+		memcpy(was, on, sizeof was);
+		for (more = j = 0; j < 2 * VIEW_H - 1; j++) for (i = 0; i < 2 * VIEW_W - 1; i++) {
+			if (on[j] >> i & 1 || !view_free(v, i, j)) continue;
+			if (!((i && was[j] >> (i - 1) & 1) || was[j] >> (i + 1) & 1 || (j && was[j - 1] >> i & 1) ||
+			      (j < 2 * VIEW_H - 2 && was[j + 1] >> i & 1))) continue;
+			on[j] |= (uint16_t) (1 << i);
+			more = 1;
+		}
+	}
+	return 0;
+}
+
 int view_touch(int cell, int hx, int hy, int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);

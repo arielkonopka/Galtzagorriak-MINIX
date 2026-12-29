@@ -74,6 +74,10 @@ void view_enter(int dir, int *hx, int *hy);
 int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir);
 /* Is he at the door to another level? */
 int view_door(const CcPlace *p, int hx, int hy);
+/* A step of who is at x, y towards hx, hy: 0 when no way leads there. */
+int view_hunt(View v, int *x, int *y, int hx, int hy);
+/* Do two who stand there touch? */
+int view_near(int x, int y, int hx, int hy);
 
 /* Where a being can wait for Loti, who stands at hx, hy: 1 + column + VIEW_W *
  * row, or 0.  Off the ways through, so that he can walk around it to all he
