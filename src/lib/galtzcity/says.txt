@@ -771,7 +771,7 @@ BREAK_USE    A bell rings from nowhere.|The fight stops. Both sit|down and unwra
 THROW_HOLD   In each fight your first bad|throw is thrown once more.|Nike has no use for it.
 THROW_USE    The die lands badly, thinks|it over, and rolls on.
 # The Animal Parliament (lotiparl.c), and the pigeons: loti_say joins an opening
-# (PIG_OPEN) and a piece of gossip (PIG_SAY); the first 35 of these are useful
+# (PIG_OPEN) and a piece of gossip (PIG_SAY); the first 35 of these and the last 5 are useful
 PARL_DOOR    A small house by the Zoo.|Over the door: a paw, a hoof|and a wing. It is open.
 PARL_DOOR_KNOWN The Animal Parliament. It is|sitting. It has been sitting|since 1928.
 PARL_BENCH   The fifth bench. A brass|tortoise on it, and dust.|Four members look at it.
@@ -909,6 +909,11 @@ PIG_SAY47    The metro is a hole where|people keep the wind."
 PIG_SAY48    Bread once is news. Bread|twice is a custom."
 PIG_SAY49    Nobody owns a crumb. That is|its beauty. Step back."
 PIG_SAY50    The Vistula flows north. We|said south. It knows best."
+PIG_SAY51    A crow in Wronia signs acts.|Nobody ever brings him one."
+PIG_SAY52    Plac Sokratesa Starynkiewicza:|a boar asks. Answer anyway."
+PIG_SAY53    Five Leaves, in Poznanska.|Take green. Venom hates it."
+PIG_SAY54    In Zabkowska there is a hatch|at knee height. For the low."
+PIG_SAY55    In Hoza a cutlet was nobody.|In Krucza rice has no cow."
 PIG_FED1     "Stale. Perfect. For this I|talk plainly. No wisdom.|Only facts."
 PIG_FED2     It eats. "Hard as a ledge.|My compliments to the bag."
 PIG_FED3     "A loaf! I must tell them|all. I shall. With my mouth|full."
@@ -917,3 +922,71 @@ PIG_FED5     "We have a word for you now.|It is a good word. It|sounds like coo.
 PIG_AGAIN1   "I told you. Now it is old|news. Find another pigeon."
 PIG_AGAIN2   "You again. I have said my|piece. It was a good piece."
 PIG_AGAIN3   "Coo." This time it means|only that.
+# Its acts, the President of the Crows, a boar who asks, and four kitchens
+BASIA_ACT    "Seven acts since 1928. All|unsigned. Pigeons read them|aloud on the way. You go."
+BASIA_GO     "To Wronia. He signs. Then|back, and onto the table.|Do not read them to pigeons."
+BASIA_LAW    "In force. I minuted it,|and for once I did not bury|it. It is on the wall."
+ACT_HOLD     The Acts of the House, seven|in one roll. Unsigned. So|far they are wishes.
+ACT_SIGNED   Signed seven times, sealed|with a pebble. It wants to|lie on a table.
+ACT_1        Act 1. A crumb is not a|loaf. Who gives a crumb|keeps the loaf.
+ACT_2        Act 2. Nobody is a pest. One|may be early, or many, or|in the wrong kitchen.
+ACT_3        Act 3. The pavement belongs|to whoever is slowest on it.|See: tortoise.
+ACT_4        Act 4. Everyone has the right|not to be a symbol. Moved by|a dove. She is tired.
+ACT_5        Act 5. Nobody shall be called|dinner to their face. Or|behind their back.
+ACT_6        Act 6. The goshawk has to|eat. The House regrets it,|and asks him to be quick.
+ACT_7        Act 7. Humans are animals|too. The House has seen no|proof. It is being polite.
+ROSTRUM_UNSIGNED You hold the roll over the|table. The crow coughs.|Unsigned, it is a letter.
+ROSTRUM_ACT_ASKS They look at the signed roll.|< lay it on the table|> keep it
+ROSTRUM_LAW  The roll lies on the table.|The gavel lands at once. The|pigeons fly out to tell it.
+PARL_LAW     In force. A crumb is not a|loaf now: feed a pigeon, and|the loaf stays in your bag.
+ACTS_WALL    The Acts, on the wall, under|glass. The seal is a pebble.|You know that pebble.
+CROW_PRES    "The President signs. He is|a crow. I am a crow. We do|not discuss it at home."
+BOAR_COUSIN  "My cousin sits on a square|and asks. I stood for one|answer. Mother is proud."
+PRES_NOISE   "Kraa." He looks at you as|at a paper with nothing to|sign on it. "Kra."
+PRES         "The President of the Crows.|Of Wronia. It is on the|sign. I am on the sign."
+PRES_WAITS   "I sign the acts of the House.|None has come since 1928. I|was ready every day."
+PRES_BIRDS   "They sent a pigeon once. It|arrived with the gist. One|cannot sign a gist."
+PRES_READS   He reads all seven, standing.|At Act 5 he stops, and looks|at the sky, and goes on.
+PRES_SEAL_ASKS "The seal is a pebble."|< give him one|> keep it
+PRES_NOSEAL  "No seal, no act. I do not|sign a wish. The city is full|of seals. They lie about."
+PRES_SIGNS   He pulls a feather from his|own wing, winces with dignity,|and signs. Seven times.
+PRES_GIVES   "Signed. Now lay it on the|table of the House. Until|then it is only true."
+PRES_LAW     "In force? I felt it. The|crumbs fell a little more|lawfully this morning."
+PRES_FIVE    "Act 5 is mine. Nobody ever|called me dinner. It is|still good to have it signed."
+SOK_NOISE    "Hronk?" It is a question.|You can tell by the|eyebrow.
+SOK          A boar sits by a hole in the|lawn. "The sign says Sokrates.|So I ask."
+SOK_ASKS     "Who is the guest here?"|< the boar, in the city|> the city, in the forest
+SOK_GUEST    "Then I should have brought|something." He digs. Up come|dandelions, roots and all.
+SOK_HOST     "Then it may stay. It is|untidy, but it tries." You|wonder. Curiosity: one more.
+SOK_Q1       "If I dig up a lawn, and it|is better dug: which of us|is the gardener?"
+SOK_Q2       "A menu blew here from Hoza.|Nobody on it that I know.|Is that manners, or luck?"
+SOK_Q3       "They say: wild boar. Wild|next to what? I have seen|the trams at eight."
+SOK_Q4       "Sokrates knew that he knew|nothing. I know acorns. So|which of us is ahead?"
+SOK_Q5       "My cousin stood for a crumb|since 1961. Was he right, or|was he only standing?"
+SOK_DIGS     He digs while he thinks. Two|pebbles come up. "Take them.|I only wanted the hole."
+SOK_THINKS   "Not yet. I am still on the|last one. A question wants|its 115 steps."
+CUTLET       "Nobody's Cutlet", in Hoza.|Cook Bogna beats something|flat. It does not mind.
+CUTLET_ASKS  "One cutlet, one gold coin."|< eat|> no
+CUTLET_EATS  Crisp, with potatoes. It was|a celery root. It had no|plans. All your life is back.
+CUTLET_BROKE "No coin? Smell it, then.|The smell is on the house.|It leaves by the window."
+CUTLET_WHO   "People ask who it was. It|was nobody. I knew it well,|as nobody."
+CUTLET_BOAR  "A boar looks in at night.|He reads the whole menu,|nods, and goes. Best review."
+LEAVES       "Five Leaves", in Poznanska.|Kuba counts a salad. Then he|counts it again.
+LEAVES_ASKS  "Five leaves, three pebbles."|< eat|> no
+LEAVES_GREEN_ASKS "Is that your own green?"|< give it to him|> keep it
+LEAVES_GREEN "From a park? Sit." He picks|five. "The rest goes back. I|can taste which park."
+LEAVES_EATS  Bitter, green, exact. The|venom leaves: it hates to be|outnumbered. Five life.
+LEAVES_POOR  "Three pebbles, or your own|green. A sixth leaf I cannot|do. Six is soup."
+LOW          "The Low Window", Zabkowska.|One hatch for people, one at|knee height. Aunt Bronka.
+LOW_1        "The low one is for whoever|is low. I never ask what|they are. They never ask me."
+LOW_ASKS     "Five pierogi, two pebbles."|< eat|> no
+LOW_EATS     Five pierogi on a saucer. The|hedgehog beside you has the|same. Five points of life.
+LOW_POOR     "No pebbles? The hedgehog|pays in leaves. The sparrow|owes since March. Eat."
+LOW_LAW      "Act 2, they tell me. Nobody|is a pest. Then nobody pays|at this height. Eat."
+LOW_LATER    "The dough is resting. So|should you. Come back in a|while."
+OAT          "The Oat Bar", in Krucza. A|milk bar. A notice says: the|cow has retired.
+OAT_CARD     Mr Tadek shows a postcard: a|meadow. On the back, by hoof:|"Still grass. Regards."
+OAT_ASKS     "Rice in oat milk. One coin."|< eat|> no
+OAT_EATS     Warm, sweet, with cinnamon.|It tastes like being five.|All your magic is back.
+OAT_BROKE    "No coin? Then read her cards.|That is free. She likes to|be read."
+OAT_REPLY    "We wrote that the oats do|her work now. She wrote back:|about time."

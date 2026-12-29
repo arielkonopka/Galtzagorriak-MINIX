@@ -106,13 +106,19 @@
 #define CC_PARL		118		/* the house of the Animal Parliament */
 #define CC_PIGEON	119		/* a pigeon, in many places, */
 #define CC_PIGEON2	120		/* and one that sits */
-#define CC_UNIQUE	120		/* the last of them */
-#define CC_REMOTE	121		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	122		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	123		/* nor this: George's door without him */
-#define CC_BISON_OUT	124		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	125		/* nor this: Zbyszek with the comb */
-#define CC_MELT		126		/* nor these: the snowman, less of him each time */
+#define CC_PRES		121		/* the President of the Crows, */
+#define CC_ASKING	122		/* a boar who only asks, */
+#define CC_BOGNA	123		/* and four kitchens without meat: all life, */
+#define CC_KUBA		124		/* venom off, */
+#define CC_BRONKA	125		/* a plate for whoever is low, */
+#define CC_TADEK	126		/* all magic */
+#define CC_UNIQUE	126		/* the last of them */
+#define CC_REMOTE	127		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	128		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	129		/* nor this: George's door without him */
+#define CC_BISON_OUT	130		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	131		/* nor this: Zbyszek with the comb */
+#define CC_MELT		132		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -272,6 +278,10 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCP_FLOOR	3		/* he has the floor, and understands animals */
 #define CCP_AYE		0x04		/* he nodded for it */
 #define CCP_CEILING	0x08		/* and told the usher that there is a ceiling */
+#define CC_HEARS(s)	(((s)->house & CCP_STATE) == CCP_FLOOR)
+#define CCA_HAS		0x01		/* in acts: Loti carries them to the President */
+#define CCA_SIGNED	0x02		/* and back */
+#define CCA_LAW		0x04		/* they are in force: crumbs are free */
 /* A mark of the steps, so that 0 is never, and how long ago it was. */
 #define CC_NOW(s)	((uint16_t) ((uint16_t) ((s)->steps + 1) ? (s)->steps + 1 : 1))
 #define CC_SINCE(s, m)	((m) ? (uint16_t) ((s)->steps + 1 - (m)) : 0xFFFFU)
@@ -279,11 +289,12 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 /* What the pigeon number n says: how it begins, and then the next piece of
  * gossip, only useful ones while the bread lasts.  loti_say puts the two together. */
 #define CC_OPENS	12
-#define CC_GOSSIP	50
-#define CC_FACTS	35
+#define CC_GOSSIP	55
+#define CC_FACTS	40		/* the first 35, and the last five */
 #define CC_PAIR		0x8000U
 #define CC_COO(s, n)	((uint16_t) (CC_PAIR | (n) % CC_OPENS << 8 | (CC_SINCE(s, (s)->fed) < CC_LATER ? \
-			 ((s)->facts = (uint8_t) (((s)->facts + 23) % CC_FACTS)) : \
+			 ((s)->facts = (uint8_t) (((s)->facts + 23) % CC_FACTS), \
+			  (s)->facts < 35 ? (s)->facts : (s)->facts + 15) : \
 			 ((s)->gossip = (uint8_t) (((s)->gossip + 23) % CC_GOSSIP)))))
 #define CC_PAID		4		/* in fare; below: lines the passenger has said */
 #define CC_FARES	5		/* tram tickets at once */
@@ -396,7 +407,8 @@ typedef struct {
 	uint8_t heard[4];		/* lines of the eight in it: parlcore.c */
 	uint8_t gossip, facts;		/* CC_COO */
 	uint8_t crumbs;			/* pigeons thanked (0 to 4), and * 8 sent him on (0 to 2) */
-	uint8_t later[38];		/* 0, as more */
+	uint8_t acts;			/* CCA_ */
+	uint8_t later[37];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

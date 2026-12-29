@@ -627,6 +627,22 @@ From then on the seven animals of the chamber talk to him, and so does every **p
 150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
 asked twice may have a loaf of stale bread; then for 115 steps all of them tell only what is useful.
 
+The House has passed seven **acts** since 1928, and none is signed. With Animal speech Loti can carry them: from the
+clerk, Basia, to the **Crow President** in `Wronia`, who wants a pebble for the seal, and back onto the table. **OK**
+among Loti's things reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
+
+At `Plac Sokratesa Starynkiewicza` sits the **Asking Boar**. He has no answers, but while he thinks he digs, and what
+comes up is Loti's.
+
+Four kitchens cook without meat:
+
+| Kitchen | Where | What for | What it does |
+|---|---|---|---|
+| Nobody's Cutlet, Cook Bogna | `Hoza` | a gold coin | all life back |
+| Five Leaves, Leaf Kuba | `Poznanska` | dandelions, a lettuce or three pebbles | venom off, five points of life |
+| The Low Window, Aunt Bronka | `Zabkowska` | two pebbles, or nothing when Loti has none | five points of life, once in 115 steps |
+| The Oat Bar, Mr Tadek | `Krucza` | a gold coin | all magic back |
+
 ### The Palace of Culture
 
 Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. In the hall one stair goes up, thirty

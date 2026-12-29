@@ -58,14 +58,14 @@ static void tell(const char *title, int n)
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
-	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, JOY,
+	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS, JOY,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
-	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech",
+	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech", "Acts of the House",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
 	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
@@ -102,6 +102,7 @@ static int carries(void)
 	if (L.s.george & CCY_BLASTER) row[n++] = BLASTER;
 	if (L.s.george & CCY_DEVICE) row[n++] = DEVICE;
 	if ((L.s.house & CCP_STATE) == CCP_FLOOR) row[n++] = SPEECH;
+	if (L.s.acts & CCA_HAS) row[n++] = ACTS;
 	if (L.s.joy) row[n++] = JOY;
 	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
 	if (L.s.pierog == 1) row[n++] = PIEROG;
@@ -238,7 +239,7 @@ static void use(int k)
 		SAY_TRUMPET_HOLD, SAY_FLOWER_HOLD, SAY_LETTUCE_HOLD,
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
 		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
-		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_SPEECH_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
+		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_SPEECH_HOLD, SAY_ACT_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
 		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
@@ -253,6 +254,12 @@ static void use(int k)
 	else if (k == ZEAL && cc_jump(&L.s, L.world, &L.w, &L.p)) {
 		tell(WHAT(k), SAY_ZEAL_JUMP);
 		loti_scene(CCS_WALK);
+	}
+	else if (k == ACTS) {		/* the roll, then an act each time */
+		static int page;
+
+		tell(WHAT(k), page ? SAY_ACT_1 + page - 1 : L.s.acts & CCA_SIGNED ? SAY_ACT_SIGNED : SAY_ACT_HOLD);
+		page = (page + 1) % 8;
 	}
 	else if (k == STAMP) stamp();
 	else if (k == BLASTER) blast();

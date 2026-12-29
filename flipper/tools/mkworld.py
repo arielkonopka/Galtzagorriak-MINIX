@@ -589,7 +589,11 @@ def praga(data, elements, south, xy):
                                # a lesson at home, and who plays for pebbles
                                (1905, 116, STREET, "Solec"), (1817, 117, STREET, "Plac Krasinskich"),
                                # by the Zoo
-                               (2516, 118, PARK, "Ratuszowa")):
+                               (2516, 118, PARK, "Ratuszowa"),
+                               # who signs its acts, who asks, and the kitchens
+                               (784, 121, STREET, "Wronia"), (285, 122, PARK, "Plac Sokratesa Starynkiewicza"),
+                               (543, 123, STREET, "Hoza"), (172, 124, STREET, "Poznanska"),
+                               (2489, 125, STREET, "Zabkowska"), (453, 126, STREET, "Krucza")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

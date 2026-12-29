@@ -153,3 +153,9 @@ Magister Kreda         KREDA      1     ex     0
 Nike                   NIKE       1     ex     0
 Animal Parliament      PARL       1     ex     0
 Pigeon                 PIGEON     1     ex     0
+The Crow President     PRES       1     ex     0
+The Asking Boar        ASKING     1     ex     0
+Cook Bogna             BOGNA      1     ex     0
+Leaf Kuba              KUBA       1     ex     0
+Aunt Bronka            BRONKA     1     ex     0
+Mr Tadek               TADEK      1     ex     0

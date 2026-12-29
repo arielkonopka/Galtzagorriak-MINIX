@@ -100,10 +100,10 @@ int parl_talk(CcState *s, int who, int answer, uint16_t say[PARL_SAYS])
 	static const uint16_t noise[] = { SAY_TUP_NOISE, SAY_SLOTH_NOISE, SAY_BASIA_NOISE, SAY_BOAR_NOISE,
 		SAY_CROW_NOISE, SAY_BEAVER_NOISE, SAY_HIPPO_NOISE, SAY_AGENDA_DUMB };
 	static const uint16_t crow[] = { SAY_CROW, SAY_CROW_SEAT, SAY_CROW_1928, SAY_CROW_HAWK,
-		SAY_CROW_GALLERY, SAY_CROW_BREAD };
+		SAY_CROW_GALLERY, SAY_CROW_BREAD, SAY_CROW_PRES };
 	static const uint16_t beaver[] = { SAY_BEAVER, SAY_BEAVER_1, SAY_BEAVER_2, SAY_BEAVER_MOLE, SAY_BEAVER_PONY };
-	static const uint16_t clerk[] = { SAY_BASIA, SAY_BASIA_NAY, SAY_BASIA_GIVES, SAY_BASIA_1, SAY_BASIA_RATS };
-	static const uint16_t boar[] = { SAY_BOAR, SAY_BOAR_GIVES, SAY_BOAR_1, SAY_BOAR_BISON };
+	static const uint16_t clerk[] = { SAY_BASIA, SAY_BASIA_NAY, SAY_BASIA_GIVES, SAY_BASIA_GO, SAY_BASIA_1, SAY_BASIA_RATS };
+	static const uint16_t boar[] = { SAY_BOAR, SAY_BOAR_GIVES, SAY_BOAR_1, SAY_BOAR_BISON, SAY_BOAR_COUSIN };
 	static const uint16_t chair[] = { SAY_SLOTH_1, SAY_SLOTH_2, SAY_SLOTH_3, SAY_SLOTH_4 };
 	int at = s->house & CCP_STATE, n;
 
@@ -117,7 +117,16 @@ int parl_talk(CcState *s, int who, int answer, uint16_t say[PARL_SAYS])
 	if (who == PR_ROSTRUM) {
 		if (at == 0) say[0] = SAY_ROSTRUM;
 		else if (at == CCP_TABLED) say[0] = SAY_ROSTRUM_WAITS;
-		else if (at == CCP_FLOOR) say[0] = SAY_ROSTRUM_AFTER;
+		else if (at == CCP_FLOOR) {
+			if (!(s->acts & CCA_HAS)) say[0] = SAY_ROSTRUM_AFTER;
+			else if (!(s->acts & CCA_SIGNED)) say[0] = SAY_ROSTRUM_UNSIGNED;
+			else if (answer == 0) { say[0] = SAY_ROSTRUM_ACT_ASKS; return 1; }
+			else if (answer == 1) {
+				s->acts = CCA_LAW;
+				say[0] = SAY_ROSTRUM_LAW;
+				say[1] = SAY_PARL_LAW;
+			}
+		}
 		else if (!s->pack[CCI_BREAD] || CC_FROZEN(s, CCI_BREAD)) say[0] = SAY_ROSTRUM_PLATE;
 		else if (answer == 0) { say[0] = SAY_ROSTRUM_ASKS; return 1; }
 		else if (answer == 1 && CC_TAKE(s, CCI_BREAD)) {
@@ -154,16 +163,27 @@ int parl_talk(CcState *s, int who, int answer, uint16_t say[PARL_SAYS])
 		}
 		break;
 	case PR_CHAIR: say[0] = chair[next(s, who, 2, 4)]; break;
-	case PR_CROW: say[0] = crow[next(s, who, 1, 6)]; break;
+	case PR_CROW: say[0] = crow[next(s, who, 1, 7)]; break;
 	case PR_BEAVER: say[0] = beaver[next(s, who, 1, 5)]; break;
-	case PR_AGENDA: say[0] = next(s, who, 0, 2) ? SAY_AGENDA_2 : SAY_AGENDA_1; break;
+	case PR_AGENDA:			/* and then the acts, once they hang there */
+		n = next(s, who, 0, s->acts & CCA_LAW ? 10 : 2);
+		say[0] = n == 0 ? SAY_AGENDA_1 : n == 1 ? SAY_AGENDA_2 :
+			 n == 2 ? SAY_ACTS_WALL : (uint16_t) (SAY_ACT_1 + n - 3);
+		break;
 	case PR_CLERK:
-		n = next(s, who, 3, 5);
-		say[0] = n == 1 && s->house & CCP_AYE ? SAY_BASIA_AYE : clerk[n];
+		if (heard(s, who) > 2 && !s->acts) {	/* somebody has to carry them */
+			s->acts = CCA_HAS;
+			say[0] = SAY_BASIA_ACT;
+			hears(s, who, 3);
+			break;
+		}
+		n = next(s, who, 3, 6);
+		say[0] = n == 1 && s->house & CCP_AYE ? SAY_BASIA_AYE :
+			 n == 3 && s->acts & CCA_LAW ? SAY_BASIA_LAW : clerk[n];
 		if (n == 2) s->pebbles = (uint16_t) (s->pebbles > 0xFFFF - 5 ? 0xFFFF : s->pebbles + 5);
 		break;
 	case PR_BOAR:
-		n = next(s, who, 2, 4);
+		n = next(s, who, 2, 5);
 		say[0] = boar[n];
 		if (n == 1) s->coins = (uint8_t) (s->coins > 252 ? 255 : s->coins + 3);
 		break;
