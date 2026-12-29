@@ -34,6 +34,9 @@ static int under;			/* the tile where a being waits (L.s.stands) */
 static int drives, drive_x, drive_y, drive_dir;
 static int turned;			/* the path seeker has: no path there */
 static long drive_due;
+/* Behind a scooter: more of the gang, and the patrol after them. */
+#define GANG_GAP	20
+static int gang, police;
 static int trains, lights;		/* of the metro: still to come, and in sight */
 static long train_due;
 /* The Wampiurs of this place (L.s.wampiurs), as hx, hy: they fly, over anything. */
@@ -104,6 +107,16 @@ static void tail(int *x, int *y)
 	roll_on(drive_dir, -16, x, y);
 }
 
+/* Where number i of those who drive here is: 0 leads, then the gang, then the
+ * patrol.  Its being; 0: there are not so many. */
+static int convoy(int i, int *x, int *y)
+{
+	if (!drives || i > gang + police) return 0;
+	*x = drive_x; *y = drive_y;
+	roll_on(drive_dir, -GANG_GAP * i - (police && i > gang ? 8 : 0), x, y);
+	return police && i > gang ? CC_PATROL : drives;
+}
+
 static void draw(int being)
 {
 	int x, y, n;
@@ -123,7 +136,9 @@ static void draw(int being)
 		tail(&x, &y);
 		loti_sprite(n, x, 7 + y, 1, 0);
 		loti_sprite(n, drive_x, 7 + drive_y, 1, 0);
-	} else if (drives) loti_being(drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
+	} else if (drives)
+		for (n = 0; convoy(n, &x, &y); n++) loti_being(convoy(n, &x, &y), x, 7 + y, 1, drive_dir == CC_W);
+	if (drives) gui_title(name);	/* they come in under it */
 	else if (lights) {		/* it comes from there */
 		x = drive_dir == CC_E ? 0 : drive_dir == CC_W ? GUI_W - 3 : 58;
 		y = drive_dir == CC_S ? 7 : drive_dir == CC_N ? 52 : 26;
@@ -239,6 +254,18 @@ static int run_over(int vx, int vy, int x, int y)
 	return 8 * x < vx + 16 && vx < 8 * x + 16 && 8 * y + 8 < vy + 16 && vy < 8 * y + 16;
 }
 
+/* Would any of those who drive here be there, n pixels on? */
+static int blocked(int n)
+{
+	int i, x, y;
+
+	for (i = 0; convoy(i, &x, &y); i++) {
+		roll_on(drive_dir, n, &x, &y);
+		if (run_over(x, y, hx, hy)) return 1;
+	}
+	return 0;
+}
+
 static int in_view(int x, int y)
 {
 	return x > -16 && x < GUI_W && y > -16 && y < 16 * VIEW_H;
@@ -280,6 +307,12 @@ static int drive(int being)
 		drive_dir = (d + i) % 4;
 		if (!road(drive_dir)) continue;
 		drives = being;
+		gang = police = 0;
+		/* a gang needs room behind it: only on a road that goes through */
+		if (being == CC_SCOOTER && !in_view(drive_x, drive_y)) {
+			gang = cc_roll(&L.s, 3) - 1;
+			police = L.s.posted & CCL_TOLD || (!(L.s.posted & CCL_LIED) && cc_roll(&L.s, 2) == 1);
+		}
 		turned = 0;
 		drive_due = 0;
 		return 1;
@@ -613,7 +646,7 @@ static void arrive(int dir)
 			if (drive(n & 0xFF)) { draw(-1); return; }
 			/* with Nostalgia nobody begins, and no cat troubles a secret */
 			if (L.s.angel != CCG_NOSTALGIA && (b.flags & CCB_COMES ?
-			    CC_PERSON(b.flags) || CC_END(&L.s) != CCE_SECRET :
+			    CC_PERSON(b.flags) ? !(L.s.posted & CCL_TOLD) : CC_END(&L.s) != CCE_SECRET :
 			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || cc_roll(&L.s, 3) == 1))) {
 				hunt(n & 0xFF, dir);
 				draw(-1);
@@ -644,9 +677,11 @@ static void hit(void)
 static int crash(int dir)
 {
 	CcBeing b;
-	int n = drives, x, y;
+	int n = drives, x, y, i;
 
 	x = drive_x; y = drive_y;
+	for (i = 1; i <= gang + police && !run_over(x, y, hx + (dir == CC_E) - (dir == CC_W),
+						    hy + (dir == CC_S) - (dir == CC_N)); i++) n = convoy(i, &x, &y);
 	if (n == CC_WAGON && !run_over(x, y, hx + (dir == CC_E) - (dir == CC_W),
 				       hy + (dir == CC_S) - (dir == CC_N))) tail(&x, &y);
 	if (!n || !run_over(x, y, hx + (dir == CC_E) - (dir == CC_W),
@@ -655,7 +690,7 @@ static int crash(int dir)
 	if (n == CC_WAGON) { hit(); return 1; }
 	drives = 0;
 	L.s.being = (uint8_t) n;
-	L.s.foe_hp = (uint8_t) (CC_CYCLES(n) ? drive_dir + 1 : b.hp);	/* which way they ride */
+	L.s.foe_hp = (uint8_t) (CC_RIDES(n) ? drive_dir + 1 : b.hp);	/* which way they ride */
 	meet(n | cc_pass(&L.s, &b));
 	return 1;
 }
@@ -801,13 +836,15 @@ again:
 		if (drives == CC_WAGON) {
 			roll_on(drive_dir, 4, &x, &y);
 			k = run_over(x, y, hx, hy) || run_over(drive_x, drive_y, hx, hy);
-		} else if (run_over(x, y, hx, hy)) break;
+		} else if (blocked(4)) break;
 		else k = 0;
-		if (drives == CC_COURIER) {	/* twice as fast, and brakes as well */
+		if (drives == CC_SCOOTER) {
+			if (!blocked(8)) roll_on(drive_dir, 4, &x, &y);
+		} else if (drives == CC_COURIER) {	/* twice as fast, and brakes as well */
 			roll_on(drive_dir, 4, &x, &y);
 			if (run_over(x, y, hx, hy)) roll_on(drive_dir, -4, &x, &y);
 		}
-		pace = drives == CC_CARGO || drives == CC_WALKER ? 2 * DRIVE_MS : DRIVE_MS;
+		pace = drives == CC_CARGO || drives == CC_WALKER || drives == CC_OFFICER ? 2 * DRIVE_MS : DRIVE_MS;
 		now = (long) times(&t);
 		if (drive_due == 0) drive_due = now + pace * CLK_TCK / 1000;
 		if (now < drive_due) {
@@ -821,6 +858,10 @@ again:
 		if (drives == CC_WAGON) {
 			if (k) { hit(); continue; }
 			tail(&x, &y);
+		}
+		if (gang + police) {		/* the last one has to be through */
+			convoy(gang + police, &x, &y);
+			if (drive_dir == CC_E ? x < 0 : drive_dir == CC_W ? x > 0 : drive_dir == CC_S ? y < 0 : y > 0) x = y = 0;
 		}
 		if (!in_view(x, y) && !in_view(drive_x, drive_y)) {
 			if (drives == CC_SEEKER && !turned && L.p.out[drive_dir ^ 2] != CC_NONE) { turned = 1; drive_dir ^= 2; }
@@ -854,6 +895,7 @@ again:
 		trains--;
 		train_due = now + 6L * CLK_TCK;
 		drives = CC_WAGON;
+		gang = police = 0;
 		drive_due = 0;
 		drive_x = drive_dir == CC_E ? -8 : drive_dir == CC_W ? GUI_W - 8 : 56;
 		drive_y = drive_dir == CC_S ? -8 : drive_dir == CC_N ? 16 * VIEW_H - 8 : 16;

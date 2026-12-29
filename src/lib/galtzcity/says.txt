@@ -1987,3 +1987,32 @@ LETTER_22    We found your glove. We are|looking for the other one of|us who has
 LETTER_23    Dear Hania, the plum tree has|plums. That is all. I wanted|to tell somebody.
 LETTER_24    If you read this, you are not|Janek. Please close it, and|have a nice day.
 LETTER_25    I am writing to say that I|have nothing to say. It took|me the whole evening.
+
+# The scooter gang, the patrol after it, and a policeman (lotitalk.c)
+SCOOT        "Nice hat. Is it a limited|edition? Mine is limited to|me."
+SCOOT_1      "The scooter? Dad bought the|company. I only wanted a new|bell."
+SCOOT_2      "Mum has a boat, a horse and|a street. She has not got the|time."
+SCOOT_3      "We have everything. That is|why we ride round in circles."
+SCOOT_4      "My room has a room. I do not|go there. My brother may be|in it."
+SCOOT_5      "Is it cold? I never noticed.|The jacket has its own|weather."
+SCOOT_LIFT   "You sent them the wrong way!|Respect. Hop on."|< hop on  > no, thank you
+SCOOT_RODE   Wind in the ears. "That is|the end of my street. All of|it is ours."
+SCOOT_NO     "Fine. It is more fun with|two, though. Do not tell|anybody I said it."
+SCOOT_TOLD   "You told. Dad was so cross|that he bought the police a|new car. A pebble, please."
+SCOOT_POOR   "You told. And you have not|even a pebble." They look|worried. "Is that legal?"
+PATROL       A patrol. "Good day. We are|looking for scooters. They|are faster than the budget."
+PATROL_ASKS  "Did you see which way?"|< that way, over there|> the other way
+PATROL_TRUE  "Much obliged. If anybody in|the street bothers you, say|that you know us."
+PATROL_LIE   "Much obliged." They turn|round with all the lights on.|Somewhere a bell laughs.
+PATROL_LATER "Think about it. We drive|here all day. We have been|round five times."
+PATROL_LIFT  "Our witness! Shall we take|you up the street?"|< yes, please  > I will walk
+PATROL_RODE  "Here we are. We are not|allowed the siren. But we did|hum it."
+PATROL_WALK  "Very healthy. Mind the|scooters."
+PATROL_FINE  "The other way was a wall. We|remember you. One gold coin,|and here is the receipt."
+PATROL_BROKE "The other way was a wall. No|coins? Then we shake our|heads." They do, both.
+OFFICER      A policeman. He walks. He is.
+OFFICER_1    "Good day."
+OFFICER_2    "I walk as far as the corner,|and then I walk back."
+OFFICER_3    "Quiet today." He listens to|it for a while.
+OFFICER_4    "My shift ends at six. Then I|walk home."
+OFFICER_5    "New shoes. They are good|shoes." He looks at them, and|goes on.

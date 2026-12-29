@@ -590,7 +590,7 @@ static void traffic(void)
 	CcBeing b;
 	const Run *r;
 	char path[200], graph[200];
-	int fd, beings, i, k, d, dir, from, seed, open_ways, drove = 0, stood = 0, hit = 0;
+	int fd, beings, i, k, d, dir, from, seed, open_ways, drove = 0, stood = 0, hit = 0, after = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	snprintf(graph, sizeof graph, "%s/graph", home);
@@ -620,7 +620,7 @@ static void traffic(void)
 			event(100, k, 1); event(160, k, 0);
 			tap(400, KEY_OK);
 			r = play(&s);
-			if (r->end == BECOMES && r->s.scene == CCS_TALK && CC_CYCLES(r->s.being)) { CHECK(!r->s.stands && r->s.foe_hp >= 1 && r->s.foe_hp <= 4); hit++; }
+			if (r->end == BECOMES && r->s.scene == CCS_TALK && CC_RIDES(r->s.being)) { if (r->s.being == CC_PATROL && b.name[0] == 'K') after++; CHECK(!r->s.stands && r->s.foe_hp >= 1 && r->s.foe_hp <= 4); hit++; }
 			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { CHECK(!r->s.stands && CC_DRIVES(b.flags)); hit++; }
 		}
 	}
@@ -628,7 +628,7 @@ static void traffic(void)
 	unlink(graph);
 	CHECK(drove + stood >= 400 && drove > stood * 3 / 2 && drove < stood * 3);
 	CHECK(hit > 0);
-	printf("keys: %d vehicles drove on, %d stood, Loti caught %d\n", drove, stood, hit);
+	printf("keys: %d vehicles drove on, %d stood, Loti caught %d, %d times the patrol after a scooter\n", drove, stood, hit, after);
 }
 
 /*---- who runs after Loti ------------------------------------------------*/
@@ -1188,8 +1188,34 @@ static void things(void)
 			{ CC_WALKER, 0, 0, 1, 8, "olooo", 0, 0, 0, 8 | CCJ_BELL, 1 },
 			{ CC_WALKER, 0, 0, 1, 8 | CCJ_BELL, "o", 0, 0, 0, 8 | CCJ_BELL | CCJ_RUNG, 0 },
 		};
+		static const struct { int being, steps, posted; const char *keys; int coins, pebbles, posted2, rides; } g[] = {
+			{ CC_SCOOTER, 1150, 0, "o", 1, 1, 0, 0 },
+			{ CC_PATROL, 1150, 0, "olo", 1, 1, CCL_TOLD, 0 },
+			{ CC_PATROL, 1150, 5, "oro", 1, 1, CCL_LIED | 5, 0 },
+			{ CC_PATROL, 1150, 0, "obo", 1, 1, 0, 0 },
+			{ CC_SCOOTER, 1151, CCL_TOLD, "o", 1, 0, CCL_TOLD, 0 },
+			{ CC_SCOOTER, 1152, CCL_LIED, "lo", 1, 1, CCL_LIED, 1 },
+			{ CC_SCOOTER, 1152, CCL_LIED, "ro", 1, 1, CCL_LIED, 0 },
+			{ CC_PATROL, 1152, CCL_TOLD, "lo", 1, 1, CCL_TOLD, 1 },
+			{ CC_PATROL, 1152, CCL_TOLD, "ro", 1, 1, CCL_TOLD, 0 },
+			{ CC_PATROL, 1152, CCL_LIED, "o", 0, 1, CCL_LIED, 0 },
+			{ CC_OFFICER, 1153, 0, "o", 1, 1, 0, 0 },
+			{ CC_OFFICER, 1154, CCL_LIED, "o", 1, 1, CCL_LIED, 0 },
+		};
 		CcPlace p, q;
 		int fd, j, d, at, rode = 0;
+
+		/* the gang, the patrol and the policeman */
+		for (i = 0; i < (int) (sizeof g / sizeof *g); i++) {
+			state(&s, 674, 8, 2, CCS_TALK);
+			s.being = (uint8_t) g[i].being; s.foe_hp = CC_E + 1; s.coins = 1; s.pebbles = 1;
+			s.steps = (uint16_t) g[i].steps; s.posted = (uint8_t) g[i].posted;
+			for (j = 0; g[i].keys[j]; j++)
+				tap(100 + 100 * j, g[i].keys[j] == 'o' ? KEY_OK : g[i].keys[j] == 'l' ? KEY_LEFT : g[i].keys[j] == 'r' ? KEY_RIGHT : KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == g[i].coins && r->s.pebbles == g[i].pebbles &&
+			      r->s.posted == g[i].posted2 && (r->s.place != 674) == g[i].rides);
+		}
 
 		for (i = 0; i < (int) (sizeof c / sizeof *c); i++) {
 			state(&s, 674, 8, 2, CCS_TALK);

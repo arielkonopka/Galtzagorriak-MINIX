@@ -274,6 +274,8 @@ enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 #define CC_LOST		16		/* and one who does not find it again */
 /* Traffic with a word to say (lotitalk.c). */
 enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
+enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER };
+#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_OFFICER)	/* have a word to say */
 #define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
@@ -547,6 +549,8 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CCL_PRIED	0x08		/* he has opened one, before the fifth */
 #define CCL_POSTMAN	0x10		/* five, and none opened: the tube takes him too */
 #define CCL_READER	0x20		/* five, and he knows too much: they pay him */
+#define CCL_TOLD	0x40		/* also here: he has told the patrol where the scooters went, */
+#define CCL_LIED	0x80		/* or the other way; one of the two, once a game */
 /* There are 25 pigeons, and in 115 steps each has flown on to other places. */
 #define CC_BIRDS	25
 #define CC_BIRD(s)	((unsigned) ((s)->place * 7U + (s)->cast + (s)->steps / 115 * 3U) % CC_BIRDS)

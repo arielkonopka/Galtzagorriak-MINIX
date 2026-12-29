@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.26.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.27.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -758,6 +758,17 @@ courier sells warm pierogi for a gold coin (all life). The cargo family takes Lo
 pebbles for a doughnut. The path seeker asks the way and gives a pebble for the truth. The bike walker asks about the
 lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
 Machines do not hear it.
+
+**The kukiriniarze** are a gang of teenagers on electric scooters, up to three in a row, whose parents have everything. A
+**police patrol** drives about the city too, and when it sees a scooter it drives after it. Walk into the patrol, and
+it asks once in a game which way the scooters went:
+
+| Loti says | The patrol | The gang | The streets |
+|---|---|---|---|
+| the truth | offers him a lift to the end of the street | takes a pebble | the patrol is always behind the scooters, and passers-by no longer run after Loti |
+| the other way | takes a gold coin | offers him the lift | no patrol follows the scooters |
+
+There is also **a policeman**. He walks, and he is.
 
 ### The letter boxes
 
