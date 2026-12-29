@@ -9,6 +9,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's device update 2026-12-29) **Sub-GHz starts again after an update: its package is 1.2.** The program changed (iDo), but its
   package kept the number 1.1, so an update left the old program on the card. That one does not fit the new firmware and had
   no memory to start.
+- (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
+  the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.
 - (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in
   two steps, down to the plan of the streets about him; Down goes back. Left and Right change the sheet as before.
 - (the user's request 2026-12-29) **Galtzagorriak 1.35: the Hudu doll.** A straw doll from the old world, at the last stall
