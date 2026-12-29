@@ -27,19 +27,12 @@ static void buzz(void)			/* Vibro on: a short buzz to feel */
 	close(fd);
 }
 
-static void notes(const unsigned short *n, int k)
+static void notes(const unsigned short *n, int k)	/* low byte first, as here */
 {
-	unsigned char b[4 * 4];
-	int fd, i;
+	int fd;
 
-	for (i = 0; i < k; i++) {
-		b[4 * i] = (unsigned char) (n[2 * i] & 0xFF);
-		b[4 * i + 1] = (unsigned char) (n[2 * i] >> 8);
-		b[4 * i + 2] = (unsigned char) (n[2 * i + 1] & 0xFF);
-		b[4 * i + 3] = (unsigned char) (n[2 * i + 1] >> 8);
-	}
 	if ((fd = open("/dev/speaker", O_WRONLY)) < 0) return;
-	(void) write(fd, (char *) b, 4 * k);
+	(void) write(fd, (const char *) n, 4 * k);
 	close(fd);
 }
 
@@ -49,8 +42,8 @@ static void apply(int row)
 
 	n[0] = 0xFFFE;			/* the default volume, then a sound */
 	n[1] = (unsigned short) sg_val[0];
-	if (row == R_VIBRO || row == R_GAME) {	/* a game needs both on */
-		if (sg_val[row] == 0 && sg_val[R_VIBRO] == 0) buzz();
+	if (row == R_VIBRO) {
+		if (sg_val[R_VIBRO] == 0) buzz();
 		return;
 	}
 	if (row == R_VOL) {		/* a short tick at the new level */
@@ -67,12 +60,13 @@ static void apply(int row)
 
 int sound_fn(int op, int row, void *buf)
 {
+	int i;
+
 	(void) buf;
 	if (op == SG_LOAD) {		/* the file's value (read before), or
 					 * 100 (sg_val[] starts at -1) */
 		if (sg_val[R_VOL] < 0) sg_val[R_VOL] = 100;
-		if (sg_val[R_VIBRO] < 0) sg_val[R_VIBRO] = 0;
-		if (sg_val[R_GAME] < 0) sg_val[R_GAME] = 0;
+		for (i = R_VIBRO; i <= R_GAME; i++) if (sg_val[i] < 0) sg_val[i] = 0;
 	} else if (op == SG_APPLY) apply(row);
 	return 0;
 }
