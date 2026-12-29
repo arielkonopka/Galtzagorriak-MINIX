@@ -678,6 +678,39 @@ STRENGTH_HOLD Your blows count twice, and|you cross a street in half the|steps.
 CELLAR_ASKS  Smells of sulphur and of ink.|< go down|> better not
 DEVIL        "Citizen!" Bierut's devil gets|up. "Below the ground all is|mine. You too."
 DEVIL_HAS    "Nationalised!" He keeps half|your life and five gold|coins. You are in the hall.
+DEVIL_ASKS   He comes nearer.|< "The May Day march began!"|> say nothing
+DEVIL_GOES   "Without me?!" He grabs a red|flag and runs up the stairs,|out into the bright sun.
+DEVIL_SUN    No march, only sun. He is made|of cellar, and fades like an|old poster. It is quiet.
+DEVIL_GONE   A small red flag lies on the|stairs. Nobody owns the|cellar now.
+DESK_HINT    "He never missed a May Day|march, you know. Now he sits|down there and listens."
+DESK_GONE    "Down? It is quiet there now.|He went out to march. Such|lovely sun, and no march."
+PIG_NAME1    "Coo. Discordia. I started|nothing. I was only there."
+PIG_NAME2    "Coo. Kallisti. It means|to the prettiest. I agree."
+PIG_NAME3    "Coo. Aneris. The quiet|sister. Nobody asks for me."
+PIG_NAME4    "Coo. Enyo. I fight for|crumbs. I win some."
+PIG_NAME5    "Coo. Strife. The nest|calls me Strifey. Do not."
+PIG_NAME6    "Coo. Ponos. It means|hard work. I sit a lot."
+PIG_NAME7    "Coo. Lethe. We have met?|I would not know. Coo."
+PIG_NAME8    "Coo. Limos. It means|hunger. Is that bread?"
+PIG_NAME9    "Coo. Ate. As in ruin,|not as in lunch. Also lunch."
+PIG_NAME10   "Coo. Dysnomia. I am a|moon as well. Part time."
+PIG_NAME11   "Coo. Peleus. They forgot|one guest at my wedding."
+PIG_NAME12   "Coo. Thetis. A lovely|wedding, until the fruit."
+PIG_NAME13   "Coo. Paris. I had to|choose once. Never again."
+PIG_NAME14   "Coo. Hesper. I guard an|apple tree. It is a lime."
+PIG_NAME15   "Coo. Pippin. Small, round|and a little sour."
+PIG_NAME16   "Coo. Malaclypse. The|younger. My father is older."
+PIG_NAME17   "Coo. Omar. I have five|laws. I forgot the fifth."
+PIG_NAME18   "Coo. Zarathud. I found|it under a stone. A crumb."
+PIG_NAME19   "Coo. Fnord. You did not|hear that. Good."
+PIG_NAME20   "Coo. Greyface. It is only|the feathers. I like jokes."
+PIG_NAME21   "Coo. Hodge. If you see|Podge, we are not speaking."
+PIG_NAME22   "Coo. Podge. Hodge will|say we do not speak. True."
+PIG_NAME23   "Coo. Pineal. I sit on|heads. One hears more there."
+PIG_NAME24   "Coo. Mojo. I had it|yesterday. I lost it here."
+PIG_NAME25   "Coo. Pentabarf. Named|after a rule. I broke it."
+PIG_FIRST    "Nobody has seen you yet. So|I am the first. I shall tell|the other twenty-four."
+PIG_SAME     "And I saw you last. Nobody|else since. I would have|heard."
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
 SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.
 XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
@@ -867,6 +900,8 @@ PIG_OPEN9    "Still hungry. However:
 PIG_OPEN10   "Where was I. Ah, yes:
 PIG_OPEN11   "I saw it from above:
 PIG_OPEN12   "Everybody knows this:
+PIG_OPEN13   "I never saw you before. But
+PIG_OPEN14   "I have seen you before. But
 PIG_SAY1     By Mariensztat a horse eats|stale bread, and thinks."
 PIG_SAY2     Mr Hilary sits under the|Barbican. Ask him on what."
 PIG_SAY3     Four bison stand in mud in|the Saxon Garden. No winch."
@@ -922,6 +957,31 @@ PIG_SAY52    Plac Sokratesa Starynkiewicza:|a boar asks. Answer anyway."
 PIG_SAY53    Five Leaves, in Poznanska.|Take green. Venom hates it."
 PIG_SAY54    In Zabkowska there is a hatch|at knee height. For the low."
 PIG_SAY55    In Hoza a cutlet was nobody.|In Krucza rice has no cow."
+PIG_SAY56    Discordia saw you|last. We talk, up there."
+PIG_SAY57    Kallisti saw you|last. We talk, up there."
+PIG_SAY58    Aneris saw you|last. We talk, up there."
+PIG_SAY59    Enyo saw you|last. We talk, up there."
+PIG_SAY60    Strife saw you|last. We talk, up there."
+PIG_SAY61    Ponos saw you|last. We talk, up there."
+PIG_SAY62    Lethe saw you|last. We talk, up there."
+PIG_SAY63    Limos saw you|last. We talk, up there."
+PIG_SAY64    Ate saw you|last. We talk, up there."
+PIG_SAY65    Dysnomia saw you|last. We talk, up there."
+PIG_SAY66    Peleus saw you|last. We talk, up there."
+PIG_SAY67    Thetis saw you|last. We talk, up there."
+PIG_SAY68    Paris saw you|last. We talk, up there."
+PIG_SAY69    Hesper saw you|last. We talk, up there."
+PIG_SAY70    Pippin saw you|last. We talk, up there."
+PIG_SAY71    Malaclypse saw you|last. We talk, up there."
+PIG_SAY72    Omar saw you|last. We talk, up there."
+PIG_SAY73    Zarathud saw you|last. We talk, up there."
+PIG_SAY74    Fnord saw you|last. We talk, up there."
+PIG_SAY75    Greyface saw you|last. We talk, up there."
+PIG_SAY76    Hodge saw you|last. We talk, up there."
+PIG_SAY77    Podge saw you|last. We talk, up there."
+PIG_SAY78    Pineal saw you|last. We talk, up there."
+PIG_SAY79    Mojo saw you|last. We talk, up there."
+PIG_SAY80    Pentabarf saw you|last. We talk, up there."
 PIG_FED1     "Stale. Perfect. For this I|talk plainly. No wisdom.|Only facts."
 PIG_FED2     It eats. "Hard as a ledge.|My compliments to the bag."
 PIG_FED3     "A loaf! I must tell them|all. I shall. With my mouth|full."
@@ -1433,11 +1493,11 @@ MIETEK_BIKES "The cyclists lean on it. It|leans back. It is good with|people."
 MIETEK_ASKS  "It goes downhill. Push?"|< push, and ride|> no
 MIETEK_RIDE  You push: two points of life.|It rolls all the way down to|Solec. He waves.
 MIETEK_BACK  He has pushed it back up,|alone. "That is the best|part," he says.
-COUR         A courier with a square bag|brakes. "Order 23! For a lady|with a pendulum."
+COUR         A courier with a box runs up|and stops. "Order 23! For a|lady with a pendulum."
 COUR_ASKS    "She cannot come out. You?"|< take it, for one coin|> no
 COUR_FOOD    Pierogi, still warm. Nobody|ordered them, everybody eats|them. All life is back.
 COUR_NO      "Then it stays warm for|somebody." He is gone before|the full stop
-COUR_BROKE   "No coin? I would give it to|you. But the bag counts."
+COUR_BROKE   "No coin? I would give it to|you. But the box counts."
 COUR_AGAIN   "Order 23 again. It is always|23. I think it is one order,|going round."
 CARGO        A cargo bike: one father,|five children, a dog, a|cello. "There is room."
 CARGO_WHY    "Why are you small? Why is|the cap red? Why?" asks the|box, in five voices.
@@ -1775,3 +1835,79 @@ LAST_ALL     "Three stories, each ended|one way. The other ways are|out here. Th
 LAST_GIVES   "They left you something, for|not taking them. Five gold|coins. No hard feelings."
 LAST_AFTER   "Somebody has to be last. I|asked who was before me.|He did not know either."
 LOAN_HOLD    You owe a pike six pebbles.|He is in Brzeska, in Praga,|and he worries.
+# Neighbours, put together: who, small talk, a tip, a favour, thanks, never mind
+NBW_1        Good day. I am Renata. The|dog walks me at five, sharp.|I only hold the lead.
+NBW_2        Irena, from number 23. The|dog is shy, so I say hello|for both of us. Hello. Hello.
+NBW_3        Urszula. We go round the block|three times. The dog counts.|I lost count in March.
+NBW_4        I am Jadwiga. I knit the dog|a coat every winter. It|grows out of none of them.
+NBW_5        Zdzislaw. Two bags, so that I|walk straight. One is|potatoes. So is the other.
+NBW_6        Call me Leszek. I went out|for bread in the morning.|I have everything but bread.
+NBW_7        Ryszard. I read every label|in the shop. That is why|I am late. Since Tuesday.
+NBW_8        Good day. Czeslaw. I carry|my neighbour's shopping too.|She is 91 and likes plums.
+NBW_9        Stefan, caretaker. I sweep|this yard since 1987. The|leaves know me by name.
+NBW_10       I am Grazyna. I look after|the stairs. Fourth floor|squeaks; that is not me.
+NBW_11       Kazimierz. I know who lives|where, and I tell nobody.|Ask me about brooms.
+NBW_12       Genowefa, from the gate. I|water the yard's one tree.|It is a lilac. We are proud.
+NBW_13       I am Franek. I am seven and|a half. This ball has been|on three roofs.
+NBW_14       Zosia. I play goal against|the wall. The wall is good.|It is two nil for the wall.
+NBW_15       Antek. Are you small or far|away? I am allowed out|until the lamps come on.
+NBW_16       My name is Hania. I can|count to a hundred in|bounces. Then I start again.
+NBW_17       Flowers. I am Teresa. I tell|you which will last. The|tulips will not. Sorry.
+NBW_18       Pretzels, warm. Bogdan. I|give the broken ones to|whoever looks hungry.
+NBW_19       Umbrellas. Marek. I sell|most when it is too late.|I do not mind. I am dry.
+NBW_20       Books by the kilo. Ela. I|have read them all, so I|know which are heavy.
+NBS_1        It will rain by the evening.|You can smell it. Do you|have far to go?
+NBS_2        Cold in the shade, warm in|the sun. Walk on the sunny|side; it costs the same.
+NBS_3        My feet hurt today. New|shoes. They said two weeks.|It has been three.
+NBS_4        Soup tonight. Barley, with|a bit of dill. It is better|on the second day.
+NBS_5        The bus was late again.|Twelve minutes. I walked,|and it passed me anyway.
+NBS_6        Have you eaten today?|You look as if you had not.|Eat something warm.
+NBS_7        It gets dark early now. I|like it. The windows light|up and the street is kind.
+NBS_8        Are you lost? You do not|look lost. But one may|ask. So I ask.
+NBS_9        Mind the kerb here. It is|higher than it looks. I|learn it again every year.
+NBS_10       Potatoes for supper, and an|egg on top. Nothing fancy.|It never lets me down.
+NBS_11       Windy today. Do up your|collar. A cold begins at|the neck, they say.
+NBS_12       How are you, really? No,|take your time. I am in|no hurry today.
+NBS_13       They mended the pavement|here last week. It is a|pleasure to walk on.
+NBS_14       I slept well, for once.|The window open a little,|that is all it takes.
+NBS_15       The tram is quicker, but|from the bus you see more.|I take the bus.
+NBS_16       You walk a lot, I see.|Sit down now and then.|Benches are for everybody.
+NBS_17       It was foggy this morning.|You could not see the|Palace. It was still there.
+NBS_18       Fresh bread comes at six.|By eight the good rolls|are gone. Now you know.
+NBS_19       Is somebody waiting for you|at home? Good. Then do|not be too late.
+NBS_20       Take a scarf tomorrow. The|radio said frost at night.|The radio is often right.
+NBG_1        A court sits in a cellar in|Kapitulna. Since 1931. It|has nobody to accuse.
+NBG_2        In Plac Trzech Krzyzy stands|Bonifacy. He stood in for a|bell, by mouth. Quite well.
+NBG_3        Doctor Maybe, in Swietej|Barbary, writes a note no|one can read. Take it.
+NBG_4        No passport? On Bulwary|Wislane Mr One Plank takes|you over. Five pebbles.
+NBG_5        The Keeper of 5 Clocks, Plac|Krasinskich, tells you when|the fifth stretch is.
+NBG_6        A restaurant in Krucza, by|Plac Pieciu Rogow. A Sphinx|sits in it. One riddle.
+NBG_7        A woodchuck in Aleja|Slawomira Mrozka talks about|wood. Five floors of it.
+NBG_8        Mr. Angel is in Marszalkowska.|He asks one question, once.|The answer stays.
+NBG_9        Keep your empty bottles. Bat|Barbara in Tamka pays a gold|coin for five.
+NBG_10       Euros buy nothing here. The|Cantore Valutor in Chmielna|gives a gold coin for five.
+NBG_11       The Lost Shadow Office is in|the Saxon Garden. It pays|once. Once is still money.
+NBG_12       Where the map ends in the|west sits The Last One. End|three stories first.
+NBG_13       In the metro tunnel by|Swietokrzyska a ghost of the|mines shares his bread.
+NBG_14       The booth in Swietokrzyska|takes two magic and puts you|together again in Targowa.
+NBG_15       Bar Janusz, in Nowolipie.|Cocoa, one gold coin. The|first visit costs a dollar.
+NBG_16       The Umbrella Maker in Bracka|makes one umbrella. Come|with ears full of rain.
+NBG_17       A ticket machine stands in|Plac Bankowy. One gold coin,|and you are at the next one.
+NBG_18       A sorcerer sits on a roof by|Moniuszki. His mirror swaps|life and magic.
+NBG_19       The Pinball Museum is in|Kolejowa. A game is one gold|coin. Hit the letters.
+NBG_20       Mietek and Fiat wait at the|east end of Wilcza. A ride|to Solec, for 2 life.
+NBA_1        Would you hold the dog a bit?|< Give me the lead|> I cannot now
+NBA_2        Could you carry one bag?|< Yes, the heavy one|> No, sorry
+NBA_3        Help me move the bins?|< Yes, I push|> Not today
+NBA_4        Will you throw the ball back?|< Here it comes|> I am in a hurry
+NBA_5        Watch the cart for a minute?|< Yes, go|> I must go on
+NBT_1        Thank you. The dog likes you,|and it is hard to please.|One pebble for you. Round.
+NBT_2        Thank you. My arms are their|old length again. One|pebble for you. Take it.
+NBT_3        Thanks. The bins stand right.|I found this pebble while|sweeping. It is yours.
+NBT_4        Good throw. Thanks. You can|have my pebble. One. I|have another at home.
+NBT_5        Thank you. Nothing is gone,|so here is one pebble. I|keep them for honest folk.
+NBN_1        That is all right. The dog|will wait. It is good at|waiting. Have a nice day.
+NBN_2        No matter. I have carried|them this far, I can carry|them home. Mind how you go.
+NBN_3        Of course. The bins are not|going anywhere. Go well,|and keep your feet dry.
+NBN_4        OK. I will get it myself.|I am fast. Bye. I like|your trousers.
+NBN_5        Quite right, you have your|own way to go. Good luck|with it. Come by again.

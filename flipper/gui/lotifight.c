@@ -28,7 +28,7 @@ static void draw(void)
 
 	gui_clear();
 	gui_title(b.name);
-	loti_sprite(SPRITE_BEINGS + L.s.being, 88, 8, 2, 0);
+	loti_being(L.s.being, 88, 8, 2, 0);
 	if (!(b.flags & CCB_NOFIGHT)) {
 		w = 32 * L.s.foe_hp / (b.hp ? b.hp : 1);
 		gui_frame(87, 41, 121, 44);

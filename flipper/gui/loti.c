@@ -409,3 +409,11 @@ void loti_sprite(int n, int x, int y, int k, int flip)
 	LOTI_SPRITE_HOOK(n, x, y, k, flip);
 #endif
 }
+
+void loti_being(int being, int x, int y, int k, int flip)
+{
+	if (being != CC_SEEKER) { loti_sprite(SPRITE_BEINGS + being, x, y, k, flip); return; }
+	/* a whole bicycle is wider: two pictures, half of one over on each side */
+	loti_sprite(flip ? SPRITE_FORK : SPRITE_BEINGS + being, x - 8 * k, y, k, flip);
+	loti_sprite(flip ? SPRITE_BEINGS + being : SPRITE_FORK, x + 8 * k, y, k, flip);
+}

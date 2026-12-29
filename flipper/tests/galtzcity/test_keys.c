@@ -318,11 +318,26 @@ static void begins(void)
 		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
 		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
 		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i ? KEY_LEFT : KEY_RIGHT);
-		if (i) tap(400, KEY_OK);
+		if (i) { tap(400, KEY_OK); tap(450, KEY_RIGHT); }
 		for (n = 0; i && n < 22; n++) tap(500 + 20 * n, KEY_RIGHT);
 		if (i) tap(1000, KEY_OK);
 		tap(1100, KEY_BACK);
-		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7));
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7) && !r->s.alone);
+	}
+	/* or he hears of the May Day march: gone for good, and the safe is safe */
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20; s.alone = i ? CCA_MARCH : 0;
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+		tap(220, KEY_UP); tap(240, KEY_UP);
+		if (i == 0) { tap(300, KEY_LEFT); tap(400, KEY_OK); tap(450, KEY_LEFT); tap(500, KEY_OK); }
+		tap(600, KEY_OK);			/* the sun; or the flag on the stairs */
+		for (n = 0; n < 3; n++) tap(700 + 20 * n, KEY_DOWN);
+		for (n = 0; n < 22; n++) tap(800 + 20 * n, KEY_RIGHT);
+		tap(1300, KEY_UP); tap(1320, KEY_UP);
+		for (n = 0; n < 3; n++) tap(1340 + 20 * n, KEY_RIGHT);
+		tap(1500, KEY_OK); tap(1600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == 20 && r->s.coins == 12 && r->s.alone == CCA_MARCH && r->s.tour & CCU_SAFE);
 	}
 	/* the cab: pay the fare, put the crystal in and fly to the forge */
 	for (i = 0; i < 2; i++) {
@@ -449,7 +464,7 @@ static void begins(void)
 		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
 		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
 		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i == 2 ? KEY_LEFT : KEY_RIGHT);
-		if (i == 2) tap(400, KEY_OK);
+		if (i == 2) { tap(400, KEY_OK); tap(450, KEY_RIGHT); }
 		if (i) tap(500, KEY_UP);
 		if (i == 1) { plain = *play(&s); CHECK(memcmp(plain.lcd, a.lcd, sizeof a.lcd));	/* he is asked */
 			state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;

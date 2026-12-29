@@ -116,14 +116,14 @@ static void draw(int being)
 				  under < V_SOLID ? under : view_ground(&L.p), 16 * x, 7 + 16 * y);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
-		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
+		loti_being(L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
 	}
 	if (drives == CC_WAGON) {
 		n = drive_dir == CC_E || drive_dir == CC_W ? SPRITE_BEINGS + CC_WAGON : SPRITE_FRONT;
 		tail(&x, &y);
 		loti_sprite(n, x, 7 + y, 1, 0);
 		loti_sprite(n, drive_x, 7 + drive_y, 1, 0);
-	} else if (drives) loti_sprite(SPRITE_BEINGS + drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
+	} else if (drives) loti_being(drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
 	else if (lights) {		/* it comes from there */
 		x = drive_dir == CC_E ? 0 : drive_dir == CC_W ? GUI_W - 3 : 58;
 		y = drive_dir == CC_S ? 7 : drive_dir == CC_N ? 52 : 26;
@@ -132,7 +132,7 @@ static void draw(int being)
 		gui_fill(x + (n ? 0 : 9), y + (n ? 9 : 0), x + (n ? 2 : 11), y + (n ? 11 : 2), 1);
 	}
 	if (L.s.hunt && L.s.hunt_at != CC_BEHIND)
-		loti_sprite(SPRITE_BEINGS + L.s.being, 8 * (L.s.hunt_at & 15), 7 + 8 * (L.s.hunt_at >> 4), 1,
+		loti_being(L.s.being, 8 * (L.s.hunt_at & 15), 7 + 8 * (L.s.hunt_at >> 4), 1,
 			    (L.s.hunt_at & 15) > hx);
 	for (n = 0; n < (L.s.wampiurs & 3); n++)
 		loti_sprite(SPRITE_WAMPIUR + (L.p.kind == CC_ROOF), 8 * wamp_x[n], 7 + 8 * wamp_y[n], 1, wamp_x[n] < hx);
@@ -140,7 +140,7 @@ static void draw(int being)
 	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
 	y = 24;
 	if (face != CC_BEHIND) { x = 8 * (face & 15); y = 7 + 8 * (face >> 4); }
-	if (being >= 0) loti_sprite(SPRITE_BEINGS + being, x, y, 1, face != CC_BEHIND ? x > 8 * hx : hx >= 7);
+	if (being >= 0) loti_being(being, x, y, 1, face != CC_BEHIND ? x > 8 * hx : hx >= 7);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	ways(1);
 	blinks += blinks & 1;		/* the last blink leaves them on */
