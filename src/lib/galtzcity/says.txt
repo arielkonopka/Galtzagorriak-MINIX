@@ -672,3 +672,36 @@ DEVIL        "Citizen!" Bierut's devil gets|up. "Below the ground all is|mine. Y
 DEVIL_HAS    "Nationalised!" He keeps half|your life and five gold|coins. You are in the hall.
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
 SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.
+XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
+XMAS_ASKS    "One kind act, and I happened|a little. I return things.|Have you lost one?"
+XMAS_NONE    "Never left a thing behind?|Then leave one somewhere. I|can wait. It is all I do."
+XMAS_FULL    "A present needs room. Your|bag has none. I will hold it|a little longer."
+XMAS_GIVES   Out of the sack, in paper|with stars: the thing you left|behind. "It missed you."
+XMAS_RAIN    Then he tells you how it|rained. Drop by drop. Your|ears are full of rain now.
+XMAS_AFTER   "Now I am a Christmas that|happened a little. Mind the|puddles. They are mine."
+UMB          The Umbrella Maker. Her shop|is all frames. "I have no|cloth that knows rain."
+UMB_WHY      "A new umbrella knows nothing.|At the first drop it panics|and turns inside out."
+UMB_ASKS     "Bring me a memory of rain.|Not water. Somebody has to|have minded it."
+UMB_EARS     "Hold still. Your ears are|full of rain. A whole|Christmas. That will do."
+UMB_GIVES    She shakes the rain out onto|the cloth, and sews. "It|opens. Probably."
+UMB_AFTER    "One memory, one umbrella.|Think who stands under it."
+UMBRELLA_GUST A gust of wind! The umbrella|opens, this once. You stay|on the roof.
+LITMUS       A man stands in a gateway,|striped in seven colours.|"Mr Litmus. I stay in."
+LITMUS_RAIN  "It rained in seven colours.|I stood in it. Now I know|the weather of all the week."
+LITMUS_STUCK "Any way I go, I walk into|some of it. Standing still|has no forecast."
+LITMUS_ASKS  "My umbrella! May I?"|< give it to him|> keep it
+LITMUS_RIVER "The siren by the river is|the kind one. On the other|it drizzles copper."
+LITMUS_TOWN  "The siren in the Old Town is|the kind one. On the other|it drizzles copper."
+LITMUS_AFTER "No rain today. I knew that.|I brought it for the|knowing."
+TRAP         A bus shelter. Nobody is in|it. Nobody says: "Good day.|Please do not look."
+TRAP_WHY     "I am of Trapist 54. I|observe, unseen. Nobody has|seen me. It is my whole work."
+TRAP_DRY     "Rain would draw my outline.|A thousand years, undone by|one shower. So I wait."
+TRAP_ASKS    "That umbrella. May I?"|< give it to nobody|> keep it
+TRAP_GIVES   Five gold coins slide along|the bench. An umbrella opens|over nobody.
+TRAP_NO      Nobody sighs. The bench|creaks where nobody sits.
+TRAP_AFTER   An umbrella stands in the|shelter, as high as a tall|man. You saw nothing.
+BALWAN_UMB_ASKS Leave him the umbrella?|< stick it in beside him|> keep it
+BALWAN_UMB   "I want nothing. Now I have|an umbrella. This is|awkward." He melts no more.
+BALWAN_SHADED A snowman under an umbrella.|He gives nothing. He has|begun to hum, though.
+UMBRELLA_HOLD It opens when it wants to.|So far it has not wanted|to.
+EARS_HOLD    A whole Christmas of rain in|your ears. Drip. Drop. Who|has a use for that?

@@ -341,6 +341,10 @@ static void begins(void)
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.fare == CC_PAID && r->s.coins == 6 && !r->s.dollars);
 		CHECK(r->s.cab == (CCX_REMOTE | CCX_OPEN | CCX_FUEL | CCX_WHEEL) && r->s.place != 439 && r->s.from == 439);
 	}
+	/* a thing left behind is remembered */
+	state(&s, 799, 8, 2, CCS_BAG); s.left = 0; (void) CC_PUT(&s, CCI_CAMERA);
+	tap(100, KEY_DOWN); tap(200, KEY_LEFT); tap(300, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.packed == s.packed - 1 && r->s.left == CCI_CAMERA + 1);
 	/* the remote in the mud: walked into, and it is his */
 	state(&s, 388, 8, 1, CCS_WALK); s.remote = 388;
 	tap(100, KEY_UP); tap(120, KEY_RIGHT); tap(140, KEY_UP); tap(200, KEY_OK); tap(300, KEY_BACK);

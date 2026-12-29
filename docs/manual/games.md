@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.12.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.13.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -579,6 +579,19 @@ and round again. **Up** buys another one, five at most.
 
 The **booth** in `Swietokrzyska` takes two points of magic and puts Loti together again in `Targowa`, in Praga, without
 a passport. The booth there does the way back.
+
+### The weather
+
+What Loti leaves behind (**Left** among his things) is not always gone. At the end of `Krakowskie Przedmiescie`, just
+before the castle, stands the **Christmas That Was Not**. It gives back the last thing he left, once, and then tells how
+it rained. With his ears full of rain Loti can go to the **Umbrella Maker** in `Bracka`, who makes one umbrella of it,
+and only one. He can keep it: no gust then blows him off a roof. Or he gives it away:
+
+| To whom | Where | What for |
+|---|---|---|
+| Mr Litmus | a gateway in `Zurawia` | all magic back, and he says which of the two sirens is the kind one |
+| nobody | an empty bus shelter in `Krucza` | five gold coins |
+| Final Balwan | his park | nothing, but he melts no more |
 
 ### The Palace of Culture
 

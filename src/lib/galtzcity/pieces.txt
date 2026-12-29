@@ -139,3 +139,7 @@ Something round        SAUCER     1     ex     0
 The Passenger          FARE       1     ex     0
 Ticket machine         TICKETS    1     ex     0
 Booth to Praga         BEAMER     1     ex     0
+Xmas That Was Not      XMAS       1     ex     0
+The Umbrella Maker     UMBRELLAS  1     ex     0
+Mr Litmus              LITMUS     1     ex     0
+A bus shelter          TRAPIST    1     ex     0
