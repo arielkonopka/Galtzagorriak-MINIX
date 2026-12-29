@@ -414,10 +414,27 @@ BAT = ("   #        #   ", "   ##      ##   ", "   ##########   ", "   #########
        "   #  ####  #   ", "   ##########   ", "    ###  ###    ", "  ############  ",
        " ############## ", " ############## ", " ############## ", " ############## ",
        " #### #### #### ", " ###  #  #  ### ", " ##  ##  ##  ## ", " ############## ")
+# The Bat Pit from the street; then Bat Barbara and what is inside with her.
+BATPIT = ("################", "#              #", "#  #   ##   #  #", "# ### #### ### #",
+          "# ############ #", "# #  # ## #  # #", "#      ##      #", "################",
+          "#              #", "# ######  ###  #", "# #    # ##### #", "# # ## # ##### #",
+          "# # ## # ### # #", "# ###### ##### #", "#        ##### #", "################")
 BARBARA = ("   #        #   ", "   ##      ##   ", "   ##########   ", "  ############  ",
            "  ##  ####  ##  ", "  ############  ", " #### #  # #### ", " ##  ######  ## ",
            " # ########## # ", "  ####    ####  ", "   ####  ####  #", "   ########## ##",
-           " ############## ", " #            # ", " # #  #  #  # # ", " ############## ")
+           "################", "                ", "# #  #  #  #  # ", "################")
+COUNTER = (" #   #    #   # ", " #   #    #   # ", "### ###  ### ###", "### # #  ### # #",
+           "### ###  ### ###", "################", "                ", "                ",
+           "         ####   ", "         #  ##  ", "         #  # # ", "         ####   ",
+           "################", "                ", "# #  #  #  #  # ", "################")
+TAPS = ("                ", "  ##   ##   ##  ", "  ##   ##   ##  ", "  ##   ##   ##  ",
+        "  #    #    #   ", " ############## ", " ############## ", "  #    #    #   ",
+        "  #    #    #   ", "       ##       ", "       ##       ", "       ##       ",
+        "################", "                ", "# #  #  #  #  # ", "################")
+CRATES = ("                ", "   #  #  #  #   ", "   #  #  #  #   ", "  ############  ",
+          " ############## ", " #            # ", " #  ########  # ", " #            # ",
+          " ############## ", " ############## ", " #            # ", " #  ########  # ",
+          " #            # ", " ############## ", "  #          #  ", "                ")
 CASTLE = ("#  ##  ##  ##  #", "################", "##  ########  ##", "##### ## #######",
           "####      ######", "###  #     #####", "##         #####", "##  ##     #####",
           "#####     ######", "####      ######", "###       ######", "###        #####",
@@ -3782,7 +3799,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
          brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk,
          art(GIEWONT), art(SKARBNIK), art(TWARDOWSKI), art(LUCE), art(BOTTLE),
-         art(BAT), art(BARBARA), art(CASTLE), art(PALACE), art(FOX),
+         art(BAT), art(BATPIT), art(CASTLE), art(PALACE), art(FOX),
          art(ANATOL), art(HORSE), art(BREAD),
          art(BISON), art(HILARY), art(MATTI), art(VALUTOR),
          art(SEBASTIAN), art(TRAM), art(TRAM2), art(JANUSZ), art(HIPSTER), art(CLIPS), art(WIRE),
@@ -3813,7 +3830,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(t) for t in (POST_, SPOOK_, SPOOK2_, BED_, BED2_)]
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(t) for t in (POST_, SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)]
 
 
 def pack(rows):

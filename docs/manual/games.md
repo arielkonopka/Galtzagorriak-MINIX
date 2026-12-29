@@ -448,7 +448,7 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 | Twardowski, the sorcerer from the Moon | on a roof by Stanislawa Moniuszki | his mirror swaps life and magic |
 | Luce Brie, a master from the other side of the disc | Plac Grzybowski | see below |
 | Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walking into him pokes him |
-| Bat Barbara, his wife | her bar, the Bat Pit in Tamka | see below; whoever met her John gets a bottle of amarena on his tab |
+| Bat Barbara, his wife | behind the bar of the Bat Pit, in Tamka | see below; whoever met her John gets a bottle of amarena on his tab |
 
 **Luce Brie** wants *amarena*, a cheap cherry wine. Walk into him with a bottle and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
@@ -459,7 +459,11 @@ He can also drink it himself: it is in a row below his skills and clothes. A bot
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
-**The Bat Pit.** Walk into Bat Barbara to go in (once Loti has met her John and has room for it, she first gives him a bottle). A **beer** costs one gold coin and fills Loti's
+**The Bat Pit** is a pub in `Tamka`, with a bat over the door. Walk into it to go in. Bat Barbara stands
+behind the bar: walk up to her, and she sells beer, buys empties and has work. (She asks for her John; once Loti
+has met him and has room for it, she first gives him a bottle.) The taps on the bar start the work at once, and the
+crates on the left take the empties. The guests at the tables say a word when Loti walks into them. The way out is
+below, or **Back**. A **beer** costs one gold coin and fills Loti's
 **life**; it counts with amarena, so the third drink in a row is sleep. Gold coins come from **work**:
 there are three bars with a tap at the end of each, and guests walk along them towards the taps.
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.

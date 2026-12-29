@@ -314,6 +314,14 @@ static int here(const PieceFiles *f, PieceEnv *e, int place, int event, int bein
 	return piece_place(f, &g, e, (unsigned) place);
 }
 
+/* Bat Barbara, as the counter of the Bat Pit calls her. */
+static void pub(const PieceFiles *f, PieceEnv *e, int place)
+{
+	e->thing = PT_PUB;
+	here(f, e, place, PE_THING, 0);
+	e->thing = 0;
+}
+
 static void pieces(int wfd, int bfd, int real, int pins)
 {
 	uint8_t own[2];
@@ -548,9 +556,10 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	CHECK(s.packed == 0 && SAY_PEBBLE6 == SAY_PEBBLE1 + CC_PEBBLES);
 	/* Bat John does nothing, whatever is done to him */
 	cc_new(&s, &w, 9);
-	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == SAY_BARBARA && s.known == CCK_BARBARA);
-	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0);
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_SCENE && e.arg == CCS_BAR);
+	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(e.say == 0 && e.what == 0);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_SCENE && e.arg == CCS_BAR && s.known == 0);
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_BARBARA && e.what == 0 && s.known == CCK_BARBARA);
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == 0 && e.what == 0);
 	was = s; was.known = CCK_JOHN | CCK_POKED | CCK_BARBARA;
 	for (i = 0; i < 6; i++) {
 		here(&f, &e, AT(BATJOHN), PE_ENTER, 0); CHECK(e.say == (i ? 0 : SAY_BAT));
@@ -564,11 +573,12 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	}
 	/* his wife has heard of it */
 	while (CC_PUT(&s, CCI_BEER)) ;
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && e.what == PW_SCENE && s.packed == CC_PACK);
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_PACK_FULL && !e.what && s.packed == CC_PACK);
 	while (CC_TAKE(&s, CCI_BEER)) ;
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(!e.say && !s.packed);
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == SAY_BARBARA_KNOWS && !e.what && s.pack[CCI_WINE] == 1);
-	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(e.say == 0 && e.what == PW_SCENE && s.pack[CCI_WINE] == 1);
+	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && !s.packed);
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_BARBARA_KNOWS && !e.what && s.pack[CCI_WINE] == 1);
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == 0 && !e.what && s.pack[CCI_WINE] == 1);
 	was.steps = s.steps; was.packed = s.packed; memcpy(was.pack, s.pack, sizeof was.pack);
 		CHECK(!memcmp(&was, &s, sizeof s));
 	/* Loti drinks too: magic, magic, sleep */
@@ -2709,12 +2719,13 @@ static void old_places(int wfd, int real, int pins)
 	cc_new(&s, &w, 9); cc_give(&s, 10); wine(&s, 1);
 	CHECK(says(&f, &e, LUCE, PE_THING, 0, 1) == SAY_LUCE_DRINKS);
 	/* Bat Barbara: a radio counted, she has not asked yet */
+	e.thing = PT_PUB;
 	for (i = 0; i <= SAY_RADIOS; i++) {
 		cc_new(&s, &w, 9);
-		CHECK(says(&f, &e, BARBARA, PE_ENTER, i, 0) == SAY_BARBARA);
-		here(&f, &e, BARBARA, PE_ENTER, 0); CHECK(e.say == 0);
+		CHECK(says(&f, &e, BARBARA, PE_THING, i, 0) == SAY_BARBARA);
+		here(&f, &e, BARBARA, PE_THING, 0); CHECK(e.say == 0);
 		s.known = CCK_BARBARA;		/* met, but she never could ask */
-		CHECK(says(&f, &e, BARBARA, PE_ENTER, i, 0) == (i == 1 ? 0 : SAY_BARBARA));
+		CHECK(says(&f, &e, BARBARA, PE_THING, i, 0) == (i == 1 ? 0 : SAY_BARBARA));
 	}
 	/* and one bottle on John's tab is all, whatever the radio had said */
 	for (i = 0; i <= SAY_RADIOS; i++) {
@@ -2724,6 +2735,7 @@ static void old_places(int wfd, int real, int pins)
 		CHECK(says(&f, &e, BARBARA, PE_THING, i, 0) == SAY_BARBARA_KNOWS && s.packed == 1);
 		here(&f, &e, BARBARA, PE_THING, 0); CHECK(e.say == 0 && s.packed == 1);
 	}
+	e.thing = 0;
 	/* the knight: only a cat counted meetings */
 	for (met = 0; met < 256; met++) for (beaten = 0; beaten < 2; beaten++) {
 		cc_new(&s, &w, 9);

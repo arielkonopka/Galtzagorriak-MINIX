@@ -133,7 +133,7 @@ static int convoy(int i, int *x, int *y)
 /* What to call the things that are no people; in both orders the same. */
 #define THING(n)	SAY_THING_##n - SAY_THING_BOTTLE
 static const unsigned char things[][3] = {
-	{ 19, 19, THING(BOTTLE) }, { 22, 22, THING(CASTLE) }, { 23, 23, THING(PALACE) }, { 28, 28,
+	{ 19, 19, THING(BOTTLE) }, { 21, 21, THING(BATPIT) }, { 22, 22, THING(CASTLE) }, { 23, 23, THING(PALACE) }, { 28, 28,
 	THING(BREAD) }, { 36, 37, THING(TRAM) }, { 38, 38, THING(JANUSZ) }, { 40, 40, THING(CLIPS)
 	}, { 41, 41, THING(WIRE) }, { 42, 42, THING(BULB) }, { 44, 46, THING(DANDELION) }, { 48, 52,
 	THING(GRATE) }, { 58, 58, THING(SPADE) }, { 66, 66, THING(CABINET) }, { 67, 67,
@@ -865,7 +865,7 @@ static void poke(int dir)
 		say(SAY_REMOTE, -1);
 		return;
 	}
-	whom = loti_met(L.p.poi);
+	whom = L.p.poi == CC_BATPIT ? (char *) 0 : loti_met(L.p.poi);	/* she is inside */
 	/* a pigeon says its own name, and the neighbours have too many */
 	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK)) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
