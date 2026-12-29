@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.24.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.25.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -379,6 +379,12 @@ places are taken, whatever he finds stays where it is until he has room.
 
 **Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
 a park, and is so glad that a point of magic comes back. They are a row in his things.
+
+**People he has met** is the second row, under the map. It lists whom Loti has walked into and
+counts them, but does not tell how many are still to be met. OK opens a page with a picture, the place and a short story, **Left** and **Right** go to the next
+one. The stories tell who somebody is and what they want, not how it ends. People in the street also have their
+name above their words. A new game begins with an empty page, and so does a game saved before 1.25: walk into
+somebody once more and they are there.
 
 **Fights** go by turns with a 20-sided die, and each choice shows its chance.
 

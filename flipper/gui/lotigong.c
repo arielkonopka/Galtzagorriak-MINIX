@@ -203,6 +203,7 @@ static void gong(void)
 	static int met;
 	int won, n;
 
+	(void) loti_met(CCM_GONG);
 	if (!met) { met = 1; tell("King Gong", SAY_GONG); }
 	if (!asks(SAY_GONG_ASKS)) return;
 	tell("The planes", SAY_GONG_RULES);
@@ -226,10 +227,10 @@ static void downstairs(void)
 	if (!asks(SAY_CELLAR_ASKS)) return;
 	go(PAL_CELLAR, PA_DOWN);
 	pal_devil(&devil);
-	tell((char *) 0, SAY_DEVIL);
+	tell(loti_met(CCM_DEVIL), SAY_DEVIL);
 	if (!asks(SAY_DEVIL_ASKS)) return;
 	L.s.alone |= CCA_MARCH;
-	tell((char *) 0, SAY_DEVIL_GOES);
+	tell(loti_met(CCM_DEVIL), SAY_DEVIL_GOES);
 	say((char *) 0, SAY_DEVIL_SUN);
 }
 
@@ -285,7 +286,7 @@ int main(void)
 		else if (k == PA_ROOM) tell(what(deck), deck == PAL_FIVE ? SAY_FLOOR_FIVE : deck == PAL_TOUR ? SAY_FLOOR_LOST :
 					    deck == PAL_LAW ? SAY_FLOOR_LAW : SAY_FLOOR_OFFICE);
 		else if (k == PA_GONG) gong();
-		else if (k == PA_JAGNA) { tell("Jagna", SAY_JAGNA_1 + asked); asked = (asked + 1) % 4; }
+		else if (k == PA_JAGNA) { (void) loti_met(CCM_JAGNA); tell("Jagna", SAY_JAGNA_1 + asked); asked = (asked + 1) % 4; }
 		else if (k == PA_SAFE) safe();
 		if (deck == PAL_CELLAR && !(L.s.alone & CCA_MARCH) && pal_comes(&devil, hx, hy)) caught();
 	}

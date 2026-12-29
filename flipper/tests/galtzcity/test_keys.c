@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -432,7 +432,7 @@ static void begins(void)
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.george = CCY_DEVICE; s.cab = i == 3 ? 0 : CCX_CRYSTAL | CCX_REMOTE;
 		s.joy = 0; s.hp = 7; s.coins = 9; s.immortal = 0; s.euros = 0;
-		for (n = 0; n < (i == 3 ? 1 : 3); n++) tap(100 + 30 * n, KEY_DOWN);
+		for (n = 0; n < (i == 3 ? 2 : 4); n++) tap(100 + 30 * n, KEY_DOWN);
 		tap(300, KEY_OK);
 		if (i < 3) { tap(400, i ? KEY_LEFT : KEY_RIGHT); if (i) tap(500, i == 1 ? KEY_LEFT : KEY_RIGHT); }
 		for (n = 0; n < 5; n++) tap(700 + 100 * n, KEY_OK);
@@ -451,7 +451,7 @@ static void begins(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.school == CCN_DOWN);
 	/* a thing left behind is remembered */
 	state(&s, 799, 8, 2, CCS_BAG); s.left = 0; (void) CC_PUT(&s, CCI_CAMERA);
-	tap(100, KEY_DOWN); tap(200, KEY_LEFT); tap(300, KEY_BACK);
+	tap(80, KEY_DOWN); tap(100, KEY_DOWN); tap(200, KEY_LEFT); tap(300, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.packed == s.packed - 1 && r->s.left == CCI_CAMERA + 1);
 	/* the remote in the mud: walked into, and it is his */
 	state(&s, 388, 8, 1, CCS_WALK); s.remote = 388;
@@ -1049,6 +1049,60 @@ static void bar(void)
 }
 
 /*---- the bag, the exchange and the forge ---------------------------------*/
+/* Whom he walks into is on the People page, with a story, until a new game. */
+static void people(void)
+{
+	static const char *const old = "rats";
+	unsigned char bits[CC_MET], index[CC_PEOPLE_AT];
+	char path[200];
+	CcState s;
+	const Run *r;
+	Run none, one, page, two;
+	int i, n, fd, file = open("people", O_RDONLY), all;
+
+	CHECK(file >= 0 && read(file, index, sizeof index) == (int) sizeof index);
+	all = (int) ((lseek(file, 0, SEEK_END) - CC_PEOPLE_AT) / (long) sizeof(CcPerson));
+	snprintf(path, sizeof path, "%s/%s", home, old);
+	unlink(path);
+	state(&s, 799, 8, 2, CCS_PEOPLE);
+	tap(100, KEY_OK); tap(200, KEY_DOWN); tap(300, KEY_UP);	/* nobody yet */
+	none = *play(&s); CHECK(none.end == WAITS);
+	for (i = 0; i < 2; i++) {		/* Mr. Angel, twice; he counts once */
+		state(&s, 394, 8, 1, CCS_WALK);
+		tap(100, KEY_UP); tap(120, KEY_RIGHT); tap(140, KEY_UP); tap(300, KEY_LEFT);
+		(void) play(&s);
+		fd = open(path, O_RDONLY); memset(bits, 0, sizeof bits);
+		CHECK(fd >= 0 && lseek(fd, CC_MET_AT, SEEK_SET) == CC_MET_AT && read(fd, bits, sizeof bits) > 0);
+		close(fd);
+		for (n = 0; n < 8 * CC_MET; n++) CHECK((bits[n / 8] >> n % 8 & 1) == (n == index[CC_ANGEL]));
+	}
+	state(&s, 799, 8, 2, CCS_PEOPLE); one = *play(&s);
+	CHECK(one.end == WAITS && memcmp(one.lcd, none.lcd, sizeof one.lcd));
+	state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_OK); page = *play(&s);
+	CHECK(page.end == WAITS && memcmp(one.lcd, page.lcd, sizeof one.lcd));
+	state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_OK); tap(200, KEY_BACK);
+	r = play(&s); CHECK(!memcmp(one.lcd, r->lcd, sizeof one.lcd));
+	/* from his things and back */
+	state(&s, 799, 8, 2, CCS_BAG); tap(100, KEY_DOWN); tap(200, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PEOPLE);
+	state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAG);
+	/* everybody: every page can be drawn, Right goes round, Left back */
+	fd = open(path, O_RDWR); memset(bits, 0xFF, sizeof bits);
+	CHECK(lseek(fd, CC_MET_AT, SEEK_SET) == CC_MET_AT && write(fd, bits, sizeof bits) == (int) sizeof bits);
+	close(fd);
+	state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_OK); page = *play(&s);
+	for (n = 1; n <= all; n += n < all - 2 ? 19 : 1) {
+		state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_OK);
+		for (i = 0; i < n; i++) tap(200 + 10 * i, KEY_RIGHT);
+		two = *play(&s); CHECK(two.end == WAITS && (memcmp(page.lcd, two.lcd, sizeof page.lcd) == 0) == (n == all));
+	}
+	state(&s, 799, 8, 2, CCS_PEOPLE); tap(100, KEY_OK); tap(200, KEY_LEFT); tap(300, KEY_RIGHT);
+	r = play(&s); CHECK(!memcmp(page.lcd, r->lcd, sizeof page.lcd));
+	close(file);
+	unlink(path);
+}
+
 static void things(void)
 {
 	CcState s;
@@ -1227,7 +1281,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

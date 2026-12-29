@@ -148,11 +148,13 @@ static void draw(int being)
 	gui_flush();
 }
 
+static const char *whom;		/* who is talking to him, or 0 */
+
 static void say(int n, int being)
 {
 	draw(being);
 	loti_say(n, text);
-	if (text[0]) loti_popup((char *) 0, text);
+	if (text[0]) loti_popup(whom, text);
 	draw(being);
 }
 
@@ -166,6 +168,7 @@ static void meet(int n)
 
 	if (n < 0 || !cc_being(L.beings, n & 0xFF, &b)) return;
 	strcat(strcpy(who, b.name[0] >= 'a' ? "A " : ""), b.name);
+	(void) loti_met(CCM_BEING + (n & 0xFF));
 	if (n & CC_PASSED) {
 		if (n & CC_LURED) { say(SAY_CAP_LURED, n & 0xFF); return; }
 		draw(n & 0xFF);
@@ -360,7 +363,7 @@ static void happen(PieceEnv *e)
 	if (trades && trade[e->thing].take < CCI_KINDS)
 		sprintf(text, "Give this away: %s?|< yes|> no", loti_things[trade[e->thing].take]);
 	else loti_say(e->say, text);
-	e->arg = (uint8_t) loti_ask(text);
+	e->arg = (uint8_t) loti_asks(whom, text);
 	e->what = e->say = 0;
 	if (e->arg) piece_place(&L.f, &piece, e, L.s.place);
 	take(e);
@@ -591,6 +594,7 @@ static void arrive(int dir)
 	    L.s.steps >= 100 && cc_roll(&L.s, 23) == 1) {
 		L.s.wampiurs = (uint8_t) (L.p.kind == CC_ROOF ? 1 : 1 + cc_roll(&L.s, 2));
 		flock();
+		(void) loti_met(L.p.kind == CC_ROOF ? CCM_SPACE : CCM_WAMPIUR);
 		say(L.s.wampiurs & CC_HIDDEN ? SAY_WAMP_BLIND : L.s.angel == CCG_NOSTALGIA ? SAY_WAMP_CALM :
 		    L.p.kind == CC_ROOF ? SAY_WAMP_ROOF : SAY_WAMP_SEWER, -1);
 		return;
@@ -685,6 +689,9 @@ static void poke(int dir)
 		say(SAY_REMOTE, -1);
 		return;
 	}
+	whom = loti_met(L.p.poi);
+	/* a pigeon says its own name, and the neighbours have too many */
+	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || L.p.poi >= CC_NEIGH) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -929,7 +936,7 @@ int main(void)
 		}
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir)) poke(dir);
+			if (!bump(dir) && !guard(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}
