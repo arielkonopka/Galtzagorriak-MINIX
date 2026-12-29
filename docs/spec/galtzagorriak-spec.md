@@ -5075,6 +5075,9 @@ The apps never touch USB registers; they write reports to device files.
     `/etc/flipper/badusb.conf` only on change (K.7 rule).
   - Never runs a script without the confirm step; nothing runs at boot unless the user adds a
     `badusb` line to a timer or to `/etc/rc.local`.
+- **Game pad** (2026-12-29, the user's request): a fourth HID report (id 4: eight buttons, X, Y,
+  -127..127) in the USB and Bluetooth report maps, `/dev/hidpad` (major 6, minor 26), and
+  Teklatua's **Game pad** page. Not XInput.
 - **R11.3.5 USB Remote window app** (`usbremote`, launcher name **Teklatua**, Basque for keyboard):
   pages (Left/Right on the first row) **Keyboard**, **Numpad**, **Media**, **Mouse**, **Clicker**,
   **Jiggler**, later **Slides**, **Password**, **Scripts**.

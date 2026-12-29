@@ -5155,7 +5155,8 @@ int hal_ble_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	uint8_t p[6 + 16], st = 0xFF;
 	unsigned c = cpu2.bh_rep + 4u * kind, i;
 
-	if (kind > 2 || n > 16 || !(cpu2.ble_up & (0x100u << kind))) return -1;
+	if (kind > HAL_HID_PAD || n > 16 || !(cpu2.ble_up & (0x100u << kind)))
+		return -1;
 	p[0] = (uint8_t) cpu2.bh_svc; p[1] = (uint8_t) (cpu2.bh_svc >> 8);
 	p[2] = (uint8_t) c; p[3] = (uint8_t) (c >> 8);
 	p[4] = 0; p[5] = (uint8_t) n;

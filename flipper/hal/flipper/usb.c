@@ -39,10 +39,12 @@
 #define MTP_SZ		0x40
 #define MTP_INT_SZ	0x10
 #define MTP_VENDOR	0x4D		/* bMS_VendorCode of the OS string */
-/* HID report ids: keyboard (also the LED output report), mouse, media */
+/* HID report ids: keyboard (also the LED output report), mouse, media,
+ * game pad; each is its HAL_HID_* kind + 1 */
 #define RID_KBD		1
 #define RID_MOUSE	2
 #define RID_CONS	3
+#define RID_PAD		4
 
 #define TX_RING		512	/* power of 2 */
 #define RX_RING		256	/* power of 2 */
@@ -78,8 +80,9 @@ struct cdc_config {
  * the report protocol with a report descriptor).  Keyboard: modifiers, a
  * reserved byte, six keys, and the LED output report (Num, Caps, Scroll,
  * Compose, Kana); mouse: three buttons, X, Y, wheel, each -127..127;
- * consumer control: one 16-bit usage.  The device files' sizes (8, 4, 2,
- * <minix/hid.h>) are these reports without the id byte. */
+ * consumer control: one 16-bit usage; game pad: eight buttons, X and Y,
+ * each -127..127.  The device files' sizes (8, 4, 2, 3, <minix/hid.h>)
+ * are these reports without the id byte. */
 static const uint8_t report_desc[] = {
 	0x05, 0x01, 0x09, 0x06, 0xA1, 0x01,	/* Generic Desktop, Keyboard */
 	0x85, RID_KBD,
@@ -104,6 +107,13 @@ static const uint8_t report_desc[] = {
 	0x85, RID_CONS,
 	0x15, 0x00, 0x26, 0xFF, 0x03, 0x19, 0x00, 0x2A, 0xFF, 0x03,
 	0x75, 0x10, 0x95, 0x01, 0x81, 0x00,
+	0xC0,
+	0x05, 0x01, 0x09, 0x05, 0xA1, 0x01,	/* Game Pad */
+	0x85, RID_PAD,
+	0x05, 0x09, 0x19, 0x01, 0x29, 0x08,	/* buttons */
+	0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+	0x05, 0x01, 0x09, 0x30, 0x09, 0x31,	/* X, Y */
+	0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x02, 0x81, 0x02,
 	0xC0,
 };
 
@@ -945,10 +955,9 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	if (hid_via != 1 && hal_ble_hid_send(kind, rep, n) == 0)
 		return 0;				/* #540 */
 	if (hid_via == 2) return -1;		/* only Bluetooth */
-	if (kind > HAL_HID_CONS || n + 1 > HID_SZ || !configured
+	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured
 						|| started != 1) return -1;
-	pkt[0] = (uint8_t) (kind == HAL_HID_KBD ? RID_KBD
-			  : kind == HAL_HID_MOUSE ? RID_MOUSE : RID_CONS);
+	pkt[0] = (uint8_t) (kind + RID_KBD);
 	memcpy(pkt + 1, rep, n);
 	for (spin = 0; hid_busy; spin++)	/* the last one still waits */
 		if (spin > 400000u || !configured || started != 1) return -1;

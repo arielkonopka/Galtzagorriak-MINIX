@@ -138,6 +138,13 @@ void hid_mouse(unsigned char r[4], unsigned buttons, int dx, int dy,
 	r[3] = clamp(wheel);
 }
 
+void hid_pad(unsigned char r[3], unsigned buttons, int x, int y)
+{
+	r[0] = (unsigned char) buttons;
+	r[1] = clamp(x);
+	r[2] = clamp(y);
+}
+
 void hid_cons(unsigned char r[2], unsigned usage)
 {
 	r[0] = (unsigned char) (usage & 0xFF);

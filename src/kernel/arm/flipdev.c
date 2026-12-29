@@ -35,7 +35,7 @@
  *	minors 24, 25		/dev/spi, /dev/spiprog: 25xx flash chips on header
  *				pins 0-3 (<minix/spi.h>): read, and erase/program;
  *				/dev/gpio refuses those pins while a process holds them
- *	minors 17-19		/dev/hidkbd, /dev/hidmouse, /dev/hidcons:
+ *	minors 17-19, 26	/dev/hidkbd, hidmouse, hidcons, hidpad:
  *				USB HID reports (hiddev.c, <minix/hid.h>)
  *	minor 7  /dev/ir	infrared, "raw" timings: 32-bit little endian
  *				durations in microseconds, mark first, then
