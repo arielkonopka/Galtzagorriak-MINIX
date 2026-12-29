@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH };
 #endif
 
 #ifndef PIECE_FN
@@ -1187,9 +1187,24 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_PARL; }
 		else if (own[3] != n) { own[3] = (uint8_t) n; e->say = n == 'F' ? SAY_PARL_DOOR_KNOWN : SAY_PARL_DOOR; }
 		return 0;
-	case PIGEON:			/* own: has spoken since Loti came, has more to say */
-		n = CC_HEARS(s);
-		if (e->event == PE_ENTER) own[0] = own[1] = 0;
+	case PIGEON:			/* own: has spoken since Loti came, has more to say, */
+		n = CC_HEARS(s);	/* which bird (and had it seen him), who saw him last */
+		if (e->event == PE_ENTER) {
+			n = (int) CC_BIRD(s);
+			own[0] = own[1] = 0;
+			own[2] = (uint8_t) (n | (s->birds[n >> 3] >> (n & 7) & 1) << 7);
+			own[3] = s->bird;
+			s->birds[n >> 3] |= (uint8_t) (1 << (n & 7));
+			s->bird = (uint8_t) (n + 1);
+		} else if (n && !e->arg && !own[0]) {
+			own[0] = 2;
+			e->say = (uint16_t) (SAY_PIG_NAME1 + (own[2] & 31));
+			e->what |= PW_MORE;
+		} else if (n && !e->arg && own[0] == 2) {
+			own[0] = 3;
+			e->say = !own[3] ? SAY_PIG_FIRST : own[3] == (own[2] & 31) + 1 ? SAY_PIG_SAME :
+				(uint16_t) (CC_PAIR | (own[2] & 128 ? 13 : 12) << 8 | (CC_GOSSIP + own[3] - 1));
+		}
 		else if (e->arg == 1) {
 			if (!(s->acts & CCA_LAW) && !CC_TAKE(s, CCI_BREAD)) return 0;
 			s->fed = CC_NOW(s);
@@ -1199,11 +1214,11 @@ int PIECE_FN(PieceEnv *e)
 			s->crumbs = (uint8_t) ((s->crumbs & ~7) | ((s->crumbs & 7) + 1) % 5);
 			own[1] = 1;
 			e->what |= PW_MORE;
-		} else if (e->arg == 0 && own[0] && !own[1] && s->pack[CCI_BREAD] && !CC_FROZEN(s, CCI_BREAD)) {
+		} else if (e->arg == 0 && own[0] == 1 && !own[1] && s->pack[CCI_BREAD] && !CC_FROZEN(s, CCI_BREAD)) {
 			e->what |= PW_ASK;
 			e->say = SAY_PIG_ASKS;
 		} else if (!n) { own[0] = 1; e->say = (uint16_t) (SAY_PIG_NOISE1 + s->place % 6); }
-		else if (!own[0] || own[1]) {
+		else if (own[0] == 3 || own[1]) {
 			own[0] = 1; own[1] = 0;
 			e->say = CC_COO(s, s->place);
 		} else {
@@ -2346,6 +2361,22 @@ int PIECE_FN(PieceEnv *e)
 		if (s->alone & CCA_LAST) e->say = SAY_LAST_AFTER;
 		else if (n < 3) e->say = n ? SAY_LAST_SOME : SAY_LAST_1;
 		else { s->alone |= CCA_LAST; UP(s->coins, 250, 5); TALK(SAY_LAST_ALL, SAY_LAST_GIVES, 0); }
+		return 0;
+	case NEIGH:			/* own[0]: how often he was asked; own[3]: helped, this round */
+		if (e->event == PE_ENTER) { own[0] = 0; return 0; }
+		if (e->arg == 1 || e->arg == 2) {
+			own[3] = CC_ROUND115(s);
+			if (e->arg == 1 && s->pebbles < 0xFFFF) s->pebbles++;
+			e->say = (uint16_t) ((e->arg == 1 ? SAY_NBT_1 : SAY_NBN_1) + CC_WHO(s) / 4);
+			return 0;
+		}
+		if (e->arg) return 0;
+		n = own[0];
+		own[0] = (uint8_t) (n < 250 ? n + 1 : 3);
+		if (n == 0) { e->say = (uint16_t) (SAY_NBW_1 + CC_WHO(s)); return 0; }
+		if (n == 2 && DUE(own[3])) ASK((uint16_t) (SAY_NBA_1 + CC_WHO(s) / 4));
+		/* small talk, then by turns a tip and more of it */
+		e->say = (uint16_t) ((n > 2 && n & 1 ? SAY_NBG_1 : SAY_NBS_1) + (s->place * 3 + CC_ROUND115(s) + n / 2) % 20);
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

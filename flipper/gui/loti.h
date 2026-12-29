@@ -77,6 +77,7 @@ void loti_tile(int n, int x, int y);
 int loti_picture(int n, unsigned char *b);	/* 64 bytes: ink, then cover */
 void loti_figure(const unsigned char *b, int x, int y);	/* one of those */
 void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
+void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or both */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
 #define SPRITE_FRONT	23		/* the train, from before */
@@ -88,4 +89,5 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 #define SPRITE_GONG	31
 #define SPRITE_JAGNA	32
 #define SPRITE_DEVIL	33
+#define SPRITE_FORK	34		/* the front half of the path seeker's bicycle */
 #endif

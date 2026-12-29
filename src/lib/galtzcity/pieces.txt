@@ -241,3 +241,4 @@ The Loan Pike          LOAN       1     ex     0
 Going Twice Gustaw     AUCT       1     ex     0
 Detective Junior       DET        1     ex     0
 The Last One           LAST       1     ex     0
+Neighbour              NEIGH      1     ex     0

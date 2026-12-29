@@ -504,6 +504,12 @@ PIGEONS = """
 2644 2658 2680 2693 2708 2720 2741"""
 
 
+# and where a neighbour is about
+NEIGHBOURS = """
+13 71 261 301 351 356 430 535 811 925 974 1015 1040 1072 1204 1282 1370 1385 1658 1691 1695 1732 1753 1761
+1772 1833 1867 1891 1957 2004 2139 2148 2189 2221 2246 2292 2326 2333 2382 2529 2624 2645 2666 2690 2704 2721"""
+
+
 def praga(data, elements, south, xy):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
@@ -647,6 +653,10 @@ def praga(data, elements, south, xy):
         p = (old + new)[i]
         assert p.kind in (STREET, PARK) and not p.poi, i
         p.poi = 119 + n % 2
+    for i in map(int, NEIGHBOURS.split()):
+        p = (old + new)[i]
+        assert p.kind in (STREET, PARK) and not p.poi, i
+        p.poi = 209
     for p in new:
         p.name = short(p.name)
     for p in old + new:
