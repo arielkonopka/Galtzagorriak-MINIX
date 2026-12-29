@@ -1470,11 +1470,11 @@ WOOD         A woodchuck sits on a log.|"Go on, then. Ask me. They|all do."
 WOOD_1       "Well? What is it?"|< the thing about the wood|> how are you?
 WOOD_1L      "How much wood would a wood-|chuck chuck, if a woodchuck|would chuck wood?"
 WOOD_1R      "Fine, thank you. A bit|tired. It was a long week.|And you?"
-WOOD_2       "Now, about this wood."|< would he, if he could?|> is it good wood?
-WOOD_2L      "He would if he could. But|could he, if he would? Ask|Chuck. He is my cousin."
+WOOD_2       "Now, about this wood."|< how much would he chuck?|> is it good wood?
+WOOD_2L      "As much wood would a wood-|chuck chuck, as a woodchuck|would if a woodchuck could."
 WOOD_2R      "Pine. It burns too fast. For|a stove you want beech, two|years dry."
-WOOD_3       "It has to go over there."|< how much is much?|> do you need a hand?
-WOOD_3L      "As much as a woodchuck would|if a woodchuck could. It is|a unit. Shops use it."
+WOOD_3       "It has to go over there."|< if he did, if he could?|> do you need a hand?
+WOOD_3L      "How much would he chuck, if|he did chuck, if he could|chuck?" He counts on a paw.
 WOOD_3R      "Kind of you. Take that end."|You carry the log together.|He says thank you.
 WOOD_4       He sits down on it again.|< who chucks the woodchuck?|> have you eaten?
 WOOD_4L      "Another woodchuck. And him,|another. It goes five floors|down. This is the fourth."
@@ -1483,6 +1483,6 @@ WOOD_5       "Anything else?"|< so how much wood?|> do you live near here?
 WOOD_5L      "All he could, if he could.|If he could not, then none.|Somewhere in between."
 WOOD_5R      "Two streets away. My wife|works at the library. We|like it here. It is quiet."
 WOOD_PLAIN   "It was nice to just talk,"|he says. You are rested: all|life and magic are back.
-WOOD_TWIST   "Twenty-three," he says at|last. "Of what, I may not|say." You get 23 pebbles.
+WOOD_TWIST   "Forty-two cubic metres," he|says at last. You get 23|pebbles for asking.
 WOOD_PLAIN2  "Hello again. Mind the step,|it is wet." He goes on with|his work.
 WOOD_TWIST2  "Would a woodchuck? You would|think so, would you not? But|would you?"

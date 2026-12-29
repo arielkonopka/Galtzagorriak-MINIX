@@ -692,7 +692,7 @@ int PIECE_FN(PieceEnv *e)
 		}
 		return 0;
 	case ANGEL:			/* a list for others to sign, and then his stamp */
-		if (!s->angel) {	/* games that began before he asked at once */
+		if (!s->angel) {	/* his one question, asked nowhere else */
 			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ANGEL_ASKS; return 0; }
 			s->angel = e->arg == 2 ? CCG_NOSTALGIA : CCG_SLEPT;
 			e->say = e->arg == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT;

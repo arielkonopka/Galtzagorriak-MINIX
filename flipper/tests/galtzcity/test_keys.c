@@ -1029,16 +1029,13 @@ static void things(void)
 		r = play(&s); CHECK(r->end == WAITS);
 	}
 	/* the prologue: two pages about the exchange, five days, then the map */
-	for (i = 6; i <= 11; i++) {
+	for (i = 6; i <= 7; i++) {
 		int k;
 
 		state(&s, world.home, 8, 2, CCS_TALE); s.tale = CCT_START;
-		if (i == 11) s.angel = CCG_SLEPT;	/* he has asked already */
-		for (k = 0; k < (i < 7 ? i : 7); k++) tap(100 + 60 * k, KEY_OK);
-		if (i > 7 && i < 11) tap(600, i == 8 ? KEY_LEFT : i == 9 ? KEY_RIGHT : KEY_BACK);
-		if (i == 8 || i == 9) tap(700, KEY_OK);
-		r = play(&s); CHECK(i < 8 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
-		CHECK(r->s.angel == (i == 8 || i == 11 ? CCG_SLEPT : i == 9 ? CCG_NOSTALGIA : 0));
+		for (k = 0; k < i; k++) tap(100 + 60 * k, KEY_OK);
+		r = play(&s); CHECK(i < 7 ? r->end == WAITS : r->end == BECOMES && r->s.scene == CCS_MAP);
+		CHECK(!r->s.angel);		/* Mr. Angel asks in the city, not here */
 	}
 	/* the Cantore Valutor: in through his door, a row, and out again */
 	for (i = 0; i < 4; i++) {

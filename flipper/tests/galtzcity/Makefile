@@ -13,6 +13,9 @@ PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(CC_DIR)/cityc
 FILES	= beings rats registry pins trades
 
 test: test_city test_keys test_sync $(FILES) sprites
+	@awk '/^#define CS_GAME/ { h = tolower($$3) } match($$0, /loti_[0-9]+\.[0-9]+/) && !v { v = substr($$0, RSTART + 5, RLENGTH - 5) } \
+	  END { split(v, n, "."); w = sprintf("0x%02x%02x", n[1], n[2]); if (h != w) { print "CS_GAME in sync.h is " h ", loti " v " needs " w; exit 1 } }' \
+	  $(CC_DIR)/sync.h ../../minix.mk
 	./test_sync
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
 	./test_keys $(CC_DIR)
