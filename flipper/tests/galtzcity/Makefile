@@ -57,7 +57,7 @@ SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janus
 KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
 test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
-	rm -rf keys.o && mkdir keys.o
+	mkdir -p keys.o
 	for s in $(SCENES); do $(CC) $(KFLAGS) -include fakedev.h -Dmain=main_$${s#*=} \
 		-c $(GUI)/loti$${s%=*}.c -o keys.o/$${s#*=}.o || exit 1; done
 	$(CC) $(KFLAGS) -include fakedev.h -c $(GUI)/loti.c -o keys.o/loti.o

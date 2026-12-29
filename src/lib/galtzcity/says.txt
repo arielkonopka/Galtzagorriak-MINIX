@@ -29,8 +29,8 @@ BORDER       "No passport, no bridge.|The metro? Not my office."|The barrier sta
 BORDER_MOSS  "A stamp of moss. Lovely.|Praga is mossy too."|The barrier goes up.
 # The prologue: who Loti is, then five days, shown under the names of the
 # Discordian week.
-EXCHANGE1    Loti is in Warsaw on the|international exchange|of gnomes.
-EXCHANGE2    He works in the inter-gnome|workshop of the Gnome|International: the forge.
+EXCHANGE1    Loti is a galtzagorri, a|Basque imp. Home: a needle|case in Lerga, Navarre.
+EXCHANGE2    Its exchange sent him to the|forge in Warsaw. The grant:|100 euros, all in coins.
 DAY1         The forge cast a worm|of pure gold.
 DAY2         The worm asked for a house.|Worms never ask.
 DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
@@ -88,8 +88,8 @@ LUCE_THIRST  "I fell through the whole disc|and you bring NO AMARENA?"|Luce Brie
 LUCE_HELPS   Luce Brie drops off a roof.|"Mind the edge," he says. The|way is free.
 BOTTLE       Amarena, almost full.|Somebody thirsty would do|a lot for it.
 BOTTLE_NONE  Empty. Somebody will leave a|new one here.
-DRINK        Cherries, sugar and a spark.|All your magic is back.
-DRINK_MORE   The street sways a little.|Magic full. One more and you|will fall asleep.
+DRINK        "Topa!" Cherries, sugar and a|spark. Magic is full again.
+DRINK_MORE   The street sways like a boat|in Bermeo. One more and you|will fall asleep.
 DRINK_NAP    You wake up 23 steps later.|Half your magic is gone, and|all the amarena.
 BAT          Bat John. Big, dark, silent.|He looks deadly. Nobody has|dared to poke him yet.
 BAT_AVE      You poke Bat John.|He turns his head slowly:|"Ave Ozzy!"
@@ -98,8 +98,8 @@ BARBARA      Bat Barbara, most elegant.|"Have you seen my John? Big,|dark, does 
 BARBARA_KNOWS "You met John! Did he do the|grate? No? Have an amarena.|It goes on his tab."
 BARBARA_POKE "Poke my John, dear, not me.|He is somewhere below the|Palace."
 BARBARA_POKED "So it is you who pokes my|John! Do go on. He likes it.|Ave Ozzy!"
-BEER         Cold, with a hat of foam.|All your life is back.
-BEER_MORE    The bar sways a little. Life|is full. One more and you|will fall asleep.
+BEER         "Topa!" Cold, with a hat of|foam. Life is full again.
+BEER_MORE    At home they sing by now.|Life is full. One more and|you will fall asleep.
 BEER_NONE    "No gold coin, no beer, dear.|There is always work here."
 BAR_RULES    Up, down: jump to a bar.|OK: fill a mug and slide it.|All must drink, none break.
 BAR_DONE     Every guest served, not a|mug broken. "You are hired,|dear. Again."
@@ -175,12 +175,17 @@ MATTI_PHOTO  Flash! "Here, a valentine.|It is for the 7th of March,|so do not be
 MATTI_AFTER  "Look, the bat family bat|photo! John is the dark one.|So is all the rest."
 BAT_CAMERA   You ask for the bat camera.|Bat John does nothing, and|now you have it. "Ave Ozzy!"
 VALUTOR      Cantore Valutor. "We change|what nobody else will."
-VALUTOR_RATE "Today: valentines for the 7th|of March. We buy. No other|paper, please."
+VALUTOR_RATE "5e for one golden coin, or|even better: 25 euros for 5|golden coins!"
+VALUTOR_NONE "Today: valentines for the 7th|of March. We buy. No other|paper, please."
 VALUTOR_STONES He weighs two pebbles, twice.|"Finest grey. A pleasure."
 VALUTOR_CASH Three Canadian dollars. They|smell of maple. "Do not ask|where they are good."
+VALUTOR_EURO "Coins, not paper? For a|gnome, gladly." One gold|coin for every five euros.
+VALUTOR_BROKE "Too few euros. A grant|comes once. Life is long."
 CAMERA_HOLD  It sees best in the dark.
 VALENTINE_HOLD "Be my bat." Good on the 7th|of March only.
 DOLLARS_HOLD A bird swims on one side. No|shop in Warsaw has seen such|money.
+EUROS_HOLD   Your grant. Here they take|gold. The Cantore Valutor|in Chmielna changes it.
+EMPTIES_HOLD Empty. You blow over the neck|and a ship answers from the|Vistula. Or from Bermeo.
 
 # Sebastian, who wears a tracksuit and worries about the problems of others.
 SEBA_ASKS    "Oi. You got a problem?"|< give him a Canadian dollar|> say you have none
@@ -976,7 +981,7 @@ LEAVES_ASKS  "Five leaves, three pebbles."|< eat|> no
 LEAVES_GREEN_ASKS "Is that your own green?"|< give it to him|> keep it
 LEAVES_GREEN "From a park? Sit." He picks|five. "The rest goes back. I|can taste which park."
 LEAVES_EATS  Bitter, green, exact. The|venom leaves: it hates to be|outnumbered. Five life.
-LEAVES_POOR  "Three pebbles, or your own|green. A sixth leaf I cannot|do. Six is soup."
+LEAVES_POOR  "Pebbles enough, or your own|green. A sixth leaf I cannot|do. Six is soup."
 LOW          "The Low Window", Zabkowska.|One hatch for people, one at|knee height. Aunt Bronka.
 LOW_1        "The low one is for whoever|is low. I never ask what|they are. They never ask me."
 LOW_ASKS     "Five pierogi, two pebbles."|< eat|> no
@@ -1141,3 +1146,161 @@ ANGEL_SLEPT  "Overslept. On a day that is|not one. I write it down."|He gives yo
 ANGEL_NOSTALGIA "Lerga... I had a stairway|once." He gives you Nostalgia:|two steps now make one.
 NOSTALGIA_HOLD Every step is two: one goes|to Lerga. Those who see it|step aside. Few touch it.
 END_LERGA    You take the long way, two|steps for one. In Lerga the|light is on. Hail Eris.
+# They say: a word about Loti, whom he tells, and what becomes of it (written by Fable)
+WAL          A man sits by a lift, a shut|toolbox on his knees.|"Waldek. Lift man. It works."
+WAL_SAW      "Someone came by night. Small.|Red trousers. Your size. Not|you: you come by day."
+WAL_GIVES    "They say he mends lifts. I|cannot say it. I am the lift|man. You take it."
+WAL_WAITS    "Take it to one who lives off|talking. Hair, cabs, old|ladies, the paper. Not me."
+WAL_AFTER    "It still works. I come at|eight and sit by it. One of|us should be seen here."
+HAL          A woman at a parcel locker,|a kettle under her arm.|"Halina. It was warm."
+HAL_SAW      "Box 23. My kettle, and a dent|in the bubble wrap. The size|of a small sleeper."
+HAL_GIVES    "They say one in red trousers|sleeps in there. I only|collect. You carry it."
+HAL_WAITS    "Tell one who talks for a|living. I told the locker.|It asked for my code."
+HAL_AFTER    "I order small things now, in|big boxes. One should leave|some room."
+KIO          A kiosk. In it Mrs Danuta and|a till. On the till: three|pebbles, in a row.
+KIO_SAW      "One paper gone at dawn. Three|pebbles for it. And a fourth,|set apart. A tip."
+KIO_GIVES    "They say one in red trousers|pays in pebbles. The till|must not hear. You take it."
+KIO_WAITS    "Take it where they talk. A|salon, a cab, a gateway. A|kiosk only has it printed."
+KIO_AFTER    "I keep the fourth pebble by|the till. For his change,|if he comes. One is ready."
+JOLA         "Salon Jola. I cut hair and I|pass things on. Both go out|with more volume."
+JOLA_ASKS    "You have heard something."|< tell her|> keep it
+JOLA_T1      "Mends a lift? By Friday he|mends the whole block. With|a spoon. I add very little."
+JOLA_T2      "Sleeps in a locker? Then he|has two. Knocked through.|With a balcony."
+JOLA_T3      "Pays in pebbles? I heard he|bought the kiosk. In cash.|It took a wheelbarrow."
+JOLA_GIVES   "There. Styled. Take it to|the Slipper Post. I do the|volume. She delivers."
+JOLA_AFTER   "Mrs Zosia was under the|dryer. She heard half. That|half is in Radom by now."
+ZYG          A cab at the rank, meter off.|"Zygmunt. I know it already.|Go on. What is it?"
+ZYG_ASKS     "So what do they say?"|< tell him|> keep it
+ZYG_T1       "Lifts. My cousin has a lift.|He says: yes, at night. He|was asleep. So he knows."
+ZYG_T2       "Lockers. My cousin delivers.|He says 23 was shut from|the inside. Politely."
+ZYG_T3       "Pebbles. My cousin has a|till. It balanced, he says.|First time since May."
+ZYG_GIVES    "Now it has a cousin. With a|cousin it can travel. Take|it to the Slipper Post."
+ZYG_AFTER    "I told a fare. He knew it|already. From my cousin. It|is a small city."
+LEO          A lady on a folding chair in|a gateway. "Leokadia. You|walk the way they used to."
+LEO_ASKS     "Any news? I only take old."|< tell her|> keep it
+LEO_T1       "Lifts? In 1962 ours went by|itself, on Sundays. Red|trousers. I waved."
+LEO_T2       "Lockers? He slept in our|letter box then. We wrote|less, not to wake him."
+LEO_T3       "Pebbles? He paid my mother|in pebbles, for a bun. She|kept them. They kept."
+LEO_GIVES    "Now it is old. Old things|last. Take it to Jadzia, at|the Slipper Post."
+LEO_AFTER    "You are missed here. You|were, before you came. That|is how I knew you."
+FEL          A man with a free paper and|a pencil. "Felek. Editor.|I have room for one line."
+FEL_ASKS     "Is it short?"|< tell him|> keep it
+FEL_T1       "Too long." He cuts. It now|says: "Trousers mend lift."|"Tighter. Truer, even."
+FEL_T2       "Too long." He cuts. It now|says: "Trousers asleep, 23."|"Nobody can argue."
+FEL_T3       "Too long." He cuts. It now|says: "Pebbles accepted."|"That is a whole economy."
+FEL_GIVES    "One line. One says it aloud|or not at all. The Slipper|Post will know which."
+FEL_AFTER    "We print on Thursday, if|there is room. There never|is. It keeps us brief."
+SLIP         A landing. A woman in slippers|at the letter boxes. "Slipper|Post. By mouth only."
+SLIP_ASKS    "A word needs a sender. You?"|< it is me, in the trousers|> I only carry it
+SLIP_FACT    "Sender known. That goes|registered. Zdzich, at the|tram stop. He pastes."
+SLIP_DENY    "No sender? Then the co-op|must answer it. Spokesman|Wacek. He answers no."
+SLIP_STONE   "Old, and signed for. That|goes to stone. Teofil, the|engraver. Mind the dust."
+SLIP_ALOUD   "One line, with its owner.|That is said aloud. Gucio,|in the cellar. He needs it."
+SLIP_KEEP    "One line, and nobody's?|Cloakroom. Lucyna. She does|not ask what it is."
+PASTE        A man with a bucket and a|brush at a tram stop.|"Zdzich. What I paste is so."
+PASTE_ASKS   "Registered? Then up it goes."|< give it to him|> not yet
+PASTE_1      He pastes it over an advert|for windows. He smooths it|twice. It does not bubble.
+PASTE_2      NOTICE. One in red trousers:|exists. Carried free on all|lines, as hand luggage.
+PASTE_3      You feel it set. You are a|fact. Facts have less magic:|five less. Trams are free.
+PASTE_AFTER  "Still up. Somebody drew a|moustache on you. That is|how one knows it is read."
+SPOKE        A man at a small lectern in|a gateway. "Wacek. Spokesman|of the co-op. I deny."
+SPOKE_ASKS   "Nobody's word? Hand it up."|< give it to him|> not yet
+SPOKE_1      He reads it, and coughs. "The|co-op states: there is no|one in red trousers."
+SPOKE_2      "None was seen. None stands|here." He looks just past|your ear, with care.
+SPOKE_3      It holds. Cameras turn away.|And your first blow in a|fight has never happened.
+SPOKE_AFTER  "I deny that we spoke. I do|it warmly. You were very|good at not being here."
+ENGR         A workshop full of slabs. A|man with a chisel. "Teofil.|I only do the past tense."
+ENGR_ASKS    "Old, and it is you? Sit."|< give it to him|> not yet
+ENGR_1       He cuts for a long time and|blows off the dust. He never|asks how you are spelt.
+ENGR_2       HERE, THEY SAY, ONE IN RED|TROUSERS PASSED. HE WAS LATE|FOR WORK. IT WAS LONG AGO.
+ENGR_3       You are a legend: five more|magic. A slab draws people:|the kitchens ask one more.
+ENGR_AFTER   "You look well, for the past|tense. Do not stand by the|slab. It confuses them."
+GUC          A cellar, six chairs, a lamp.|"Gucio. Compere. The|programme is from 1987."
+GUC_ASKS     "A new line? With its owner?"|< give it to him|> not yet
+GUC_1        He taps the lamp. "A small|one in red trousers walks|into a lift." He waits.
+GUC_2        He points. Six chairs look at|your trousers. One laughs.|Then five. It is you.
+GUC_3        You are a joke now. Foes|laugh: one more first blow.|Squirrels follow, to get it.
+GUC_AFTER    "They ask for it twice a|night. I say: he walks about|by day. Go and look."
+CLOAK        A cloakroom. Hooks, a counter,|Mrs Lucyna. "I keep it. I|never ask what it is."
+CLOAK_ASKS   "One line, nobody's? Hook 23."|< hand it in|> not yet
+CLOAK_1      She hangs it on hook 23,|between a coat from 1994|and an umbrella. It fits.
+CLOAK_2      She gives you a tag. Then|she takes it back. "Safer.|Now you cannot ask for it."
+CLOAK_3      You are a secret. Cats nod:|they keep theirs too. And|pebbles now hide from you.
+CLOAK_AFTER  "Hook 23? Empty, as far as|anybody knows. I dust|around it."
+FAF_0        "Fafik barks at knee height|all week. I tell him there|is nobody. Excuse us."
+FAF_1        "Fafik read the notice at the|stop. Well: he sniffed it.|He greets you now."
+FAF_2        "They say there is no such|one. Fafik sat and looked at|me. As if I had said it."
+FAF_3        "Fafik will not pass the|slab. He sits. I have read|it to him four times."
+FAF_4        "I told Fafik the one with|the lift. He did not laugh.|He went to find the lift."
+FAF_5        "Fafik knows something. He|will not say. He never did,|but now it is on purpose."
+KAZ_0        A man with a crossword. "Small|one, red trousers, four|letters. I have _O_I."
+KAZ_1        "LOTI. It fits. It was on a|notice. I do not like to|be helped. But it fits."
+KAZ_2        "Four letters: NONE. The|co-op says so. It fits. It|is a poor crossword."
+KAZ_3        "Four letters: MYTH. It is|on a slab. So I wrote it|in ink."
+KAZ_4        "Four letters: JOKE. From|the cellar. It fits, and|now 7 across is funny too."
+KAZ_5        "Four letters. I have them.|I am not saying." He lays|a hand on the squares.
+WAY_GONE     Somebody waited here to be|told something. You told it|elsewhere. The spot is free.
+WAY_SLAB     Below, in pencil: "I saw|him. He was not that late."|Nobody has signed it.
+LIFTW_HOLD   They say one in red trousers|mends lifts at night. Heavy,|for a thing only said.
+LOCKW_HOLD   They say one in red trousers|sleeps in locker 23. You|yawn. It proves nothing.
+PEBW_HOLD    They say one in red trousers|pays in pebbles. You count|yours. It is about somebody.
+TALL_HOLD    The word, styled by Jola. It|is about a taller one than|you. He has a balcony.
+COUSIN_HOLD  The word, and a cousin who|swears to it. The cousin|was asleep. That is why.
+OLD_HOLD     The word, as it was in 1962.|It smells of floor polish.|It was always so, from now.
+LINER_HOLD   One line: a subject, and|trousers. The rest was cut.|It weighs almost nothing.
+WAY_END_1    You are a fact. It says so at|the stop. Trams take you as|hand luggage. Less magic.
+WAY_END_2    Officially there is no you.|The cameras agree. So does|your first blow. Restful.
+WAY_END_3    You are a legend, in the past|tense, with a slab. More|magic. Lunch costs more.
+WAY_END_4    You are a joke with a lift in|it. Foes laugh first. The|squirrels want it explained.
+WAY_END_5    You are a secret, on hook 23.|Cats nod to you. Pebbles|keep out of your way.
+# what the ends change elsewhere
+TICKETS_FACT "Hand luggage rides free. It|says so at the stop."|< to the next stop  > no
+TICKETS_FREE Nobody asks for a ticket. You|are put on the rack. The next|stop comes to you.
+CUTLET_ASKS2 "For a legend: two coins."|< eat|> no
+LEAVES_ASKS2 "A legend? Four pebbles."|< eat|> no
+LOW_ASKS2    "A slab? Three pebbles, then."|< eat|> no
+OAT_ASKS2    "Rice for a legend. Two."|< eat|> no
+# the metro
+METRO_HIT    The train to Kabaty brakes for|nobody. You find yourself by|the wall, thinner.
+# Pafnucy, who was an angel once
+PAF_ASKS     "Ex Angel. Beer. Cigarettes."|< a coin, for beer|> nothing
+PAF_BEER_ASKS "Ex Angel. Is that a beer?"|< a coin     ^ the beer|> nothing
+PAF_BEER_ONLY "Ex Angel. Is that a beer?"|< the beer|> nothing
+PAF_POOR     "Ex Angel. Beer. Cigarettes.|You have nothing?" He rolls|up a sleeve. Then a wing.
+PAF_ANGRY    "Nothing. I was thrown out|by better ones than you."|He comes for you.
+PAF_COIN     "Good." He goes to look for|beer. The whole street|breathes out.
+PAF_BEER     He drinks it standing. "And|cigarettes?" You have none.|"Nor do I. I just ask."
+PAF_QUIET    "Lerga? They threw me out of|somewhere too. Go on, before|I remember what I wanted."
+# a bow to the Wampiurs of the Polish comic: one leg, no mercy
+WAMP_SEWER   Wampiurs! One leg each, and|wings. They have seen you.|Nobody beats them. Run.
+WAMP_ROOF    A Wampiur in a space suit.|One leg, three feelers. It|has seen you. Run.
+WAMP_BLIND   Wampiurs, one leg each. They|look straight through you.|Do not hum.
+WAMP_CALM    Wampiurs. They hang there and|let you pass. One has tears|in its eyes. Do not touch.
+WAMP_DEAD    Wampiurius patologicus|monopedes. It is over, in|good Latin.
+WAMP_WINE    Amarena! A bottle for each.|They stand in a ring, on one|leg each, and forget you.
+WAMP_IMMORTAL It bites. You do not die. It|is embarrassed, and flies|off to see a dentist.
+# a drowner far from any water
+LOST_1       He drips. He looks for the|river on a timetable. It is|not listed.
+LOST_2       "Is this the Vistula? The|driver said two stops. That|was in 1974."
+LOST_3       He holds a puddle by the edge,|like a blanket. "It was|bigger this morning."
+LOST_4       "I ought to drag you under."|He looks round. "Under|what?" He apologises.
+LOST_5       He asks you to hold his weed.|He goes left, then right. He|gives you a wet pebble.
+# five questions, two of them offered: number n and the next one
+BAL          Wartosz Balaszek. "What's up?"|"So, so, which is fantastic!"
+BAL_ASKS_1   What to ask him about?|< the wind|> tomorrow
+BAL_ASKS_2   What to ask him about?|< tomorrow|> money
+BAL_ASKS_3   What to ask him about?|< money|> love
+BAL_ASKS_4   What to ask him about?|< love|> the way
+BAL_ASKS_5   What to ask him about?|< the way|> the wind
+BAL_ASKS_6   What to ask him about?|< the wind     ^ give a beer|> tomorrow
+BAL_ASKS_7   What to ask him about?|< tomorrow     ^ give a beer|> money
+BAL_ASKS_8   What to ask him about?|< money        ^ give a beer|> love
+BAL_ASKS_9   What to ask him about?|< love         ^ give a beer|> the way
+BAL_ASKS_10  What to ask him about?|< the way      ^ give a beer|> the wind
+BAL_1        "Strong wind breaks the|hardest trees, the reed only|sways. Beware! Beware!"
+BAL_2        "Who looks far ahead steps in|what lies near. Tomorrow is|slippery. Beware! Beware!"
+BAL_3        "Gold sinks, a cork floats.|Yet nobody is paid in corks.|Beware! Beware!"
+BAL_4        "Two hedgehogs, one blanket:|warm, but who counts the|holes? Beware! Beware!"
+BAL_5        "All roads lead to Rome, but|the bus stops in Radom.|Beware! Beware!"
+BAL_BEER     He drinks it up. Nothing|happens. He gives you the|empty bottle.
+BAL_SENSE    "But that makes no sense,"|says Loti.|"It doesn't, does it?"

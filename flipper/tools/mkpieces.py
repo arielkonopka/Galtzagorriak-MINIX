@@ -72,7 +72,9 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           141: "Pigeon Pawel",
           142: "Window Krysia",
           143: "Heniek of the Roof",
-          144: "Mis Uszaczek"}    # by the place's poi
+          144: "Mis Uszaczek",
+          145: "Waldek of the Lift", 146: "Halina, Locker 23", 147: "Kiosk Danuta", 148: "Salon Jola", 149: "Zygmunt, cab 5", 150: "Mrs Leokadia", 151: "One-Line Felek", 152: "The Slipper Post", 153: "Zdzich with Paste", 154: "Spokesman Wacek", 155: "Engraver Teofil", 156: "Compere Gucio", 157: "Cloakroom Lucyna", 158: "Lady with Fafik", 159: "Crossword Kazik",
+          160: "A slab", 161: "A slab", 162: "A slab", 163: "Pafnucy, Ex Angel", 164: "Pafnucy, Ex Angel", 165: "Wartosz Balaszek"}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],

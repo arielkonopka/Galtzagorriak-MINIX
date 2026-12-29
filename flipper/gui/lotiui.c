@@ -30,8 +30,16 @@ static int under;			/* the tile where a being waits (L.s.stands) */
  * corner in pixels, the way, and when it moves on.  It is not saved:
  * while Loti looks at his things it is gone. */
 #define DRIVE_MS	100
+#define TRAINS		3		/* while nobody touches a key */
 static int drives, drive_x, drive_y, drive_dir;
 static long drive_due;
+static int trains, lights;		/* of the metro: still to come, and in sight */
+static long train_due;
+/* The Wampiurs of this place (L.s.wampiurs), as hx, hy: they fly, over anything. */
+#define WAMP_MS		260
+static int wamp_x[3], wamp_y[3];
+static long wamp_due;
+static void hit(void);
 /* Who runs after Loti (L.s.hunt, L.s.being): faster than he is, but it has to
  * get its breath now and then. */
 #define HUNT_MS		75
@@ -81,9 +89,23 @@ static void ways(int on)
 	}
 }
 
+/* A step of n pixels the way dir. */
+static void roll_on(int dir, int n, int *x, int *y)
+{
+	*x += dir == CC_E ? n : dir == CC_W ? -n : 0;
+	*y += dir == CC_S ? n : dir == CC_N ? -n : 0;
+}
+
+/* Where the second car of the train is. */
+static void tail(int *x, int *y)
+{
+	*x = drive_x; *y = drive_y;
+	roll_on(drive_dir, -16, x, y);
+}
+
 static void draw(int being)
 {
-	int x, y;
+	int x, y, n;
 
 	gui_clear();
 	gui_title(name);
@@ -95,10 +117,24 @@ static void draw(int being)
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
 		loti_sprite(SPRITE_BEINGS + L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
 	}
-	if (drives) loti_sprite(SPRITE_BEINGS + drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
+	if (drives == CC_WAGON) {
+		n = drive_dir == CC_E || drive_dir == CC_W ? SPRITE_BEINGS + CC_WAGON : SPRITE_FRONT;
+		tail(&x, &y);
+		loti_sprite(n, x, 7 + y, 1, 0);
+		loti_sprite(n, drive_x, 7 + drive_y, 1, 0);
+	} else if (drives) loti_sprite(SPRITE_BEINGS + drives, drive_x, 7 + drive_y, 1, drive_dir == CC_W);
+	else if (lights) {		/* it comes from there */
+		x = drive_dir == CC_E ? 0 : drive_dir == CC_W ? GUI_W - 3 : 58;
+		y = drive_dir == CC_S ? 7 : drive_dir == CC_N ? 52 : 26;
+		n = drive_dir == CC_E || drive_dir == CC_W;
+		gui_fill(x, y, x + 2, y + 2, 1);
+		gui_fill(x + (n ? 0 : 9), y + (n ? 9 : 0), x + (n ? 2 : 11), y + (n ? 11 : 2), 1);
+	}
 	if (L.s.hunt && L.s.hunt_at != CC_BEHIND)
 		loti_sprite(SPRITE_BEINGS + L.s.being, 8 * (L.s.hunt_at & 15), 7 + 8 * (L.s.hunt_at >> 4), 1,
 			    (L.s.hunt_at & 15) > hx);
+	for (n = 0; n < (L.s.wampiurs & 3); n++)
+		loti_sprite(SPRITE_WAMPIUR + (L.p.kind == CC_ROOF), 8 * wamp_x[n], 7 + 8 * wamp_y[n], 1, wamp_x[n] < hx);
 	/* before the barrier, not in it */
 	x = hx >= 7 ? 32 : L.p.look == CC_BORDER ? 48 : 80;
 	y = 24;
@@ -125,14 +161,21 @@ static void meet(int n)
 {
 	CcBeing b;
 	PieceEnv e;
+	int k;
 
 	if (n < 0 || !cc_being(L.beings, n & 0xFF, &b)) return;
-	strcat(strcpy(who, "A "), b.name);
+	strcat(strcpy(who, b.name[0] >= 'a' ? "A " : ""), b.name);
 	if (n & CC_PASSED) {
 		if (n & CC_LURED) { say(SAY_CAP_LURED, n & 0xFF); return; }
 		draw(n & 0xFF);
 		loti_popup(who, L.s.favour == CCF_UNSEEN ? "It looks right through you." :
 			"Sparks! It turns away.");
+		return;
+	}
+	if ((n & 0xFF) == CC_LOST) {		/* he does not know where he is */
+		k = cc_roll(&L.s, 5);
+		if (k == 5 && L.s.pebbles < 0xFFFF) L.s.pebbles++;
+		say(SAY_LOST_1 + k - 1, CC_LOST);
 		return;
 	}
 	if (b.flags & CCB_FRIEND) {
@@ -192,13 +235,6 @@ static int run_over(int vx, int vy, int x, int y)
 	return 8 * x < vx + 16 && vx < 8 * x + 16 && 8 * y + 8 < vy + 16 && vy < 8 * y + 16;
 }
 
-/* A step of n pixels the way dir. */
-static void roll_on(int dir, int n, int *x, int *y)
-{
-	*x += dir == CC_E ? n : dir == CC_W ? -n : 0;
-	*y += dir == CC_S ? n : dir == CC_N ? -n : 0;
-}
-
 static int in_view(int x, int y)
 {
 	return x > -16 && x < GUI_W && y > -16 && y < 16 * VIEW_H;
@@ -252,7 +288,9 @@ static void look(void)
 	int below = 0;
 
 	blinks = BLINKS;
+	lights = 0; train_due = 0;
 	loti_place();
+	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;
 	L.p.poi = (uint8_t) cc_poi(&L.s, &L.p);
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
@@ -350,6 +388,14 @@ static void attack(int n)
 	L.s.being = (uint8_t) n;
 	L.s.stands = 0;
 	L.s.foe_hp = b.hp;
+	if (n == CC_PAFNUCY && !view_near(10, 0, hx, hy)) {	/* Loti has a chance to run */
+		L.s.hunt = CC_CHASE;
+		L.s.hunt_at = 10;
+		hunt_run = 0; hunt_due = 0; hunt_wait = 600; hunt_dir = -1;
+		look();				/* his corner is empty */
+		draw(-1);
+		return;
+	}
 	scene(CCS_FIGHT);
 }
 
@@ -390,6 +436,11 @@ static void hunt(int n, int dir)
 	L.s.hunt = CC_CHASE;
 	L.s.hunt_at = CC_BEHIND;
 	hunt_run = 0; hunt_due = 0; hunt_wait = 1200; hunt_dir = dir;
+	if (n == CC_UTOPIEC) {			/* out of the water */
+		L.s.hunt_at = 12 | 2 << 4;
+		if (!view_near(12, 2, hx, hy) && view_free(view, 12, 2)) { hunt_wait = 900; return; }
+		L.s.hunt_at = CC_BEHIND;
+	}
 	d = cc_roll(&L.s, 4);
 	for (i = 0; i < 4; i++, d++) {
 		d &= 3;
@@ -421,6 +472,68 @@ static void prowl(void)
 static int caught(void)
 {
 	return L.s.hunt && L.s.hunt_at != CC_BEHIND && view_near(L.s.hunt_at & 15, L.s.hunt_at >> 4, hx, hy);
+}
+
+/* The Wampiurs take their places, away from Loti.  Who is unseen by the living
+ * or can pay for a skill that hides him is not noticed. */
+static void flock(void)
+{
+	int i;
+
+	for (i = 0; i < 3; i++) {
+		wamp_x[i] = hx < 8 ? 14 - i % 2 : i % 2;
+		wamp_y[i] = i == 0 ? 0 : i == 1 ? 4 : 2;
+	}
+	wamp_due = 0;
+	if (L.s.favour == CCF_UNSEEN) L.s.wampiurs |= CC_HIDDEN;
+	for (i = 0; i < CC_USED && !(L.s.wampiurs & CC_HIDDEN); i++) {
+		int n = L.s.worn[i], cost;
+
+		if (n < CC_HIDES || n >= CC_HIDES + 3 || !piece_head(L.f.reg, n, &piece)) continue;
+		cost = CC_COST(&L.s, piece.h.cost);
+		if (cost > L.s.mp) continue;
+		L.s.mp = (uint8_t) (L.s.mp - cost);
+		L.s.wampiurs |= CC_HIDDEN;
+	}
+}
+
+/* One of them has him.  Nobody beats a Wampiur. */
+static void bitten(void)
+{
+	int n = L.s.wampiurs & 3, i;
+
+	L.s.wampiurs = 0;
+	if (L.s.immortal) { say(SAY_WAMP_IMMORTAL, -1); return; }
+	if (L.s.pack[CCI_WINE] >= n && !CC_FROZEN(&L.s, CCI_WINE)) {
+		for (i = 0; i < n; i++) (void) CC_TAKE(&L.s, CCI_WINE);
+		say(SAY_WAMP_WINE, -1);
+		return;
+	}
+	L.s.wampiurs = (uint8_t) n;		/* the phone may end at the message */
+	say(SAY_WAMP_DEAD, -1);
+	L.s.wampiurs = 0;
+	home(CCT_DOWN);
+}
+
+/* Each comes nearer by a step; 1: one of them touches Loti. */
+static int swoop(int move)
+{
+	int i, j, x, y, dx, dy, got_him = 0;
+
+	for (i = 0; i < (L.s.wampiurs & 3); i++) {
+		x = wamp_x[i]; y = wamp_y[i];
+		dx = hx - x; dy = hy - y;
+		if (move) {
+			if ((dx < 0 ? -dx : dx) >= (dy < 0 ? -dy : dy)) x += dx > 0 ? 1 : -1;
+			else y += dy > 0 ? 1 : -1;
+			for (j = 0; j < (L.s.wampiurs & 3); j++)
+				if (j != i && wamp_x[j] == x && wamp_y[j] == y) break;
+			if (j == (L.s.wampiurs & 3)) { wamp_x[i] = x; wamp_y[i] = y; }
+			dx = hx - wamp_x[i]; dy = hy - wamp_y[i];
+		}
+		if (dx >= -1 && dx <= 1 && dy >= -1 && dy <= 1) got_him = 1;
+	}
+	return got_him;
 }
 
 /* Loti has come to a place, the way dir. */
@@ -472,6 +585,14 @@ static void arrive(int dir)
 		L.s.tale = CCT_END;
 		scene(CCS_TALE);
 	}
+	if ((L.p.kind == CC_SEWER || L.p.kind == CC_ROOF) && !L.p.poi && !L.s.hunt &&
+	    L.s.steps >= 100 && cc_roll(&L.s, 23) == 1) {
+		L.s.wampiurs = (uint8_t) (L.p.kind == CC_ROOF ? 1 : 1 + cc_roll(&L.s, 2));
+		flock();
+		say(L.s.wampiurs & CC_HIDDEN ? SAY_WAMP_BLIND : L.s.angel == CCG_NOSTALGIA ? SAY_WAMP_CALM :
+		    L.p.kind == CC_ROOF ? SAY_WAMP_ROOF : SAY_WAMP_SEWER, -1);
+		return;
+	}
 	if (e.say == 0 && (n = cc_pebble(&L.s, &L.p)) != 0) {
 		draw(-1);
 		loti_say(SAY_PEBBLE1 + n - 1, text);
@@ -484,9 +605,10 @@ static void arrive(int dir)
 		n = cc_meet(&L.s, L.beings, &L.p, marks);
 		if (n >= 0 && !(n & CC_PASSED) && cc_being(L.beings, n & 0xFF, &b)) {
 			if (drive(n & 0xFF)) { draw(-1); return; }
-			/* with Nostalgia nobody begins */
-			if (L.s.angel != CCG_NOSTALGIA && (b.flags & CCB_COMES ||
-			    (b.flags & CCB_SPRINGS && cc_roll(&L.s, 3) == 1))) {
+			/* with Nostalgia nobody begins, and no cat troubles a secret */
+			if (L.s.angel != CCG_NOSTALGIA && (b.flags & CCB_COMES ?
+			    CC_PERSON(b.flags) || CC_END(&L.s) != CCE_SECRET :
+			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || cc_roll(&L.s, 3) == 1))) {
 				hunt(n & 0xFF, dir);
 				draw(-1);
 				return;
@@ -498,15 +620,33 @@ static void arrive(int dir)
 	draw(-1);
 }
 
+/* The train has Loti: it does not fight, it goes on, and he is by the wall. */
+static void hit(void)
+{
+	int n = 4 + cc_roll(&L.s, 6);
+
+	drives = 0;
+	if (L.s.hp <= n && !L.s.immortal) home(CCT_DOWN);
+	L.s.hp = (uint8_t) (L.s.hp > n ? L.s.hp - n : 1);
+	if (drive_dir == CC_E || drive_dir == CC_W) hy = view_free(view, hx, 4) ? 4 : 0;
+	else hx = view_free(view, 4, hy) ? 4 : 10;
+	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
+	say(SAY_METRO_HIT, -1);
+}
+
 /* Loti walks into what drives here: 1, and it is gone after that. */
 static int crash(int dir)
 {
 	CcBeing b;
-	int n = drives;
+	int n = drives, x, y;
 
-	if (!n || !run_over(drive_x, drive_y, hx + (dir == CC_E) - (dir == CC_W),
+	x = drive_x; y = drive_y;
+	if (n == CC_WAGON && !run_over(x, y, hx + (dir == CC_E) - (dir == CC_W),
+				       hy + (dir == CC_S) - (dir == CC_N))) tail(&x, &y);
+	if (!n || !run_over(x, y, hx + (dir == CC_E) - (dir == CC_W),
 			    hy + (dir == CC_S) - (dir == CC_N)) ||
 	    !cc_being(L.beings, (unsigned) n, &b)) return 0;
+	if (n == CC_WAGON) { hit(); return 1; }
 	drives = 0;
 	L.s.being = (uint8_t) n;
 	L.s.foe_hp = b.hp;
@@ -616,6 +756,22 @@ static int key(void)
 	long now;
 	int k, x, y;
 
+again:
+	while (L.s.wampiurs && !(L.s.wampiurs & CC_HIDDEN)) {
+		if (swoop(0)) { bitten(); continue; }
+		if (L.s.angel == CCG_NOSTALGIA) break;	/* they do not begin */
+		now = (long) times(&t);
+		if (wamp_due == 0) wamp_due = now + CLK_TCK;
+		if (now < wamp_due) {
+			k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT,
+				      (int) ((wamp_due - now) * 1000 / CLK_TCK) + 1);
+			if (k) return k;
+			continue;
+		}
+		swoop(1);
+		wamp_due = now + WAMP_MS * CLK_TCK / 1000;
+		draw(-1);
+	}
 	while (L.s.hunt) {
 		if (caught()) return 0;
 		now = (long) times(&t);
@@ -633,7 +789,11 @@ static int key(void)
 	while (drives) {
 		x = drive_x; y = drive_y;
 		roll_on(drive_dir, 4, &x, &y);
-		if (run_over(x, y, hx, hy)) break;
+		if (drives == CC_WAGON) {
+			roll_on(drive_dir, 4, &x, &y);
+			k = run_over(x, y, hx, hy) || run_over(drive_x, drive_y, hx, hy);
+		} else if (run_over(x, y, hx, hy)) break;
+		else k = 0;
 		now = (long) times(&t);
 		if (drive_due == 0) drive_due = now + DRIVE_MS * CLK_TCK / 1000;
 		if (now < drive_due) {
@@ -644,7 +804,11 @@ static int key(void)
 		}
 		drive_due = now + DRIVE_MS * CLK_TCK / 1000;
 		drive_x = x; drive_y = y;
-		if (!in_view(x, y)) drives = 0;
+		if (drives == CC_WAGON) {
+			if (k) { hit(); continue; }
+			tail(&x, &y);
+		}
+		if (!in_view(x, y) && !in_view(drive_x, drive_y)) drives = 0;
 		draw(-1);
 	}
 	while (blinks) {
@@ -652,6 +816,32 @@ static int key(void)
 		if (k) return k;
 		ways(!(--blinks & 1));
 		gui_flush();
+	}
+	while (trains) {			/* the metro; after three it is night, until a key */
+		now = (long) times(&t);
+		if (train_due == 0) train_due = now + CLK_TCK;
+		if (now < train_due) {
+			k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT,
+				      (int) ((train_due - now) * 1000 / CLK_TCK) + 1);
+			if (k) return k;
+			continue;
+		}
+		if (!lights) {
+			lights = 1;
+			drive_dir = (L.p.out[CC_E] != CC_NONE || L.p.out[CC_W] != CC_NONE) + 2 * (cc_roll(&L.s, 2) - 1);
+			train_due = now + CLK_TCK;
+			draw(-1);
+			continue;
+		}
+		lights = 0;
+		trains--;
+		train_due = now + 6L * CLK_TCK;
+		drives = CC_WAGON;
+		drive_due = 0;
+		drive_x = drive_dir == CC_E ? -8 : drive_dir == CC_W ? GUI_W - 8 : 56;
+		drive_y = drive_dir == CC_S ? -8 : drive_dir == CC_N ? 16 * VIEW_H - 8 : 16;
+		draw(-1);
+		goto again;
 	}
 	return loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 }
@@ -676,6 +866,7 @@ int main(void)
 	look();
 	hx = L.s.hx; hy = L.s.hy;
 	if (!view_free(view, hx, hy)) view_enter(-1, &hx, &hy);
+	if (L.s.wampiurs) flock();		/* he only looked at his things */
 #ifdef LOTI_TOUCH_STREET
 	LOTI_TOUCH_STREET(&L.p, view, &hx, &hy, &drives, &drive_x, &drive_y, run_over);
 #endif
@@ -685,6 +876,7 @@ int main(void)
 	for (;;) {
 		L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 		k = key();
+		if (L.p.look == CC_RAILWAY) trains = TRAINS;
 		if (k == 0) {			/* it has him */
 			CcBeing b;
 

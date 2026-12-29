@@ -49,6 +49,15 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		if (p->out[CC_E] == CC_NONE) v[1][VIEW_W - 1] = V_GATE;
 		goto lives;
 	}
+	if (p->look == CC_RAILWAY) {	/* room to step aside on both sides of the train */
+		t = p->out[CC_E] == CC_NONE && p->out[CC_W] == CC_NONE;
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
+			v[y][x] = (uint8_t) (!t ? y == 1 ? V_RAILS : V_NICHE : x == 3 ? V_TRACK_W : x == 4 ? V_TRACK_E :
+				x == 2 || x == 5 ? V_NICHE : V_BRICK);
+		if (!t && p->out[CC_W] == CC_NONE) v[0][0] = v[1][0] = v[2][0] = V_BRICK;
+		if (!t && p->out[CC_E] == CC_NONE) v[0][VIEW_W - 1] = v[1][VIEW_W - 1] = v[2][VIEW_W - 1] = V_BRICK;
+		goto lives;
+	}
 	next(&r);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++) {
@@ -103,6 +112,10 @@ lives:	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
+	else if (p->poi >= CC_REMOTE) x = V_REMOTE + p->poi - CC_REMOTE;
+	else if (p->poi == CC_BAL) x = V_BAL;
+	else if (p->poi >= CC_PAF) x = V_PAF;
+	else if (p->poi >= CC_SLAB) x = V_SLAB;
 	else if (p->poi >= CC_ZOGG) x = V_ZOGG + p->poi - CC_ZOGG;
 	else if (p->poi == CC_CULTURE) x = V_CULTURE;
 	else if (p->poi == CC_SECRET) x = V_TRAM;

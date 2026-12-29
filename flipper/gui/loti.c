@@ -274,20 +274,44 @@ int loti_ask(const char *text)
 	}
 }
 
+/* Life and magic; gold, euros, bottles and what he has drunk only when there is any.  A
+ * picture and a number each, and at the end of the line what works on him. */
 void loti_status(void)
 {
-	char t[40];
+	static const unsigned char pic[6][5] = {	/* rows of 5, the left is bit 4 */
+		{ 0x0A, 0x1F, 0x1F, 0x0E, 0x04 },	/* a heart */
+		{ 0x04, 0x0E, 0x1F, 0x0E, 0x04 },	/* a spark */
+		{ 0x0E, 0x11, 0x15, 0x11, 0x0E },	/* a coin */
+		{ 0x07, 0x1E, 0x08, 0x1E, 0x07 },	/* a euro */
+		{ 0x04, 0x04, 0x0E, 0x0E, 0x0E },	/* a bottle */
+		{ 0x1F, 0x11, 0x0E, 0x04, 0x0E },	/* a glass */
+	};
+	char t[12];
+	int i, k, n, x = 1, end = GUI_W;
 
-	sprintf(t, "Life %d/%d  Magic %d/%d", L.s.hp, L.s.hpmax, L.s.mp, L.s.mpmax);
 	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
-	gui_text(1, 57, t, 0);
-	if (L.s.venom || L.s.immortal) {
-		if (L.s.venom) strcpy(t, "venom");
-		else sprintf(t, "safe %d", L.s.immortal);
-		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, L.s.venom != 0);
-	} else if (L.s.favour) {
-		sprintf(t, "%s %d", L.s.favour == CCF_UNSEEN ? "eye" : "zap", L.s.favour_left);
-		gui_text(GUI_W - 4 * (int) strlen(t), 57, t, 0);
+	t[0] = 0;
+	if (L.s.venom) strcpy(t, "venom");
+	else if (L.s.immortal) sprintf(t, "safe %d", L.s.immortal);
+	else if (L.s.favour) sprintf(t, "%s %d", L.s.favour == CCF_UNSEEN ? "eye" : "zap", L.s.favour_left);
+	if (t[0]) {
+		end -= 4 * (int) strlen(t);
+		gui_text(end, 57, t, L.s.venom != 0);
+	}
+	for (i = 0; i < 6; i++) {
+		if (i < 2) sprintf(t, "%d/%d", i ? L.s.mp : L.s.hp, i ? L.s.mpmax : L.s.hpmax);
+		else if (i < 5) {
+			n = i == 2 ? L.s.coins : i == 3 ? L.s.euros : L.s.pack[CCI_WINE] + L.s.pack[CCI_BEER];
+			if (n == 0) continue;
+			sprintf(t, "%d", n);
+			if (x + 7 + 4 * (int) strlen(t) > end) continue;
+		}
+		else sprintf(t, "%d.%d", L.s.tipsy / CC_SIP, L.s.tipsy % CC_SIP * 10 / CC_SIP);
+		if (i == 5 && (!L.s.tipsy || x + 19 > end)) break;
+		for (k = 0; k < 25; k++)
+			if (pic[i][k / 5] >> (4 - k % 5) & 1) gui_pixel(x + k % 5, 57 + k / 5, 1);
+		gui_text(x + 7, 57, t, 0);
+		x += 4 * (int) strlen(t) + 9;
 	}
 }
 

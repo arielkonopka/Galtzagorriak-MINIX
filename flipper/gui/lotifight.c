@@ -193,6 +193,10 @@ int main(void)
 	e.s = &L.s; e.t = &t; e.roll = cc_roll; e.being = b.flags;
 	if (b.flags & CCB_NOFIGHT) sel = CCA_FLEE;
 	turn();
+	if (L.s.foe_hp == b.hp) {	/* what they say of him changes the first blow */
+		if (CC_IS_JOKE(&L.s)) { t.stun = 1; strcpy(said[0], "It laughs. Go on."); }
+		if (CC_IS_DENIAL(&L.s)) { t.denied = 1; strcpy(said[0], "Your first blow is denied."); }
+	}
 	for (;;) {
 		draw();
 		LOTI_TOUCH_LIST(8, 7, ROWS, 86, &sel, 0, ROWS, 1, 0);
