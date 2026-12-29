@@ -770,3 +770,150 @@ BREAK_HOLD   In a fight: the bell goes,|and both go and eat their|sandwich. 3 ma
 BREAK_USE    A bell rings from nowhere.|The fight stops. Both sit|down and unwrap something.
 THROW_HOLD   In each fight your first bad|throw is thrown once more.|Nike has no use for it.
 THROW_USE    The die lands badly, thinks|it over, and rolls on.
+# The Animal Parliament (lotiparl.c), and the pigeons: loti_say joins an opening
+# (PIG_OPEN) and a piece of gossip (PIG_SAY); the first 35 of these are useful
+PARL_DOOR    A small house by the Zoo.|Over the door: a paw, a hoof|and a wing. It is open.
+PARL_DOOR_KNOWN The Animal Parliament. It is|sitting. It has been sitting|since 1928.
+PARL_BENCH   The fifth bench. A brass|tortoise on it, and dust.|Four members look at it.
+PARL_BENCH_ASKS Then they look at you.|< sit on the fifth bench|> stay on your feet
+PARL_QUORUM  Five! The crow counts you|twice, to be sure. High up, a|gavel begins to come down.
+PARL_BENCH_KEPT Your bench. The dust has your|shape now, next to the shape|of a tortoise.
+ROSTRUM      The rostrum, gnawed. On it a|plate: three crumbs, under|glass. Nobody may speak yet.
+ROSTRUM_PLATE Four members look at the|plate, then at your bag,|then at the plate.
+ROSTRUM_ASKS They look at your loaf.|< lay it on the table|> keep it
+ROSTRUM_TABLED The loaf is tabled. They all|speak at once, for an hour.|Then all look at the Chair.
+ROSTRUM_WAITS The loaf lies on the table.|They look at the Chair. The|Chair looks at you. Slowly.
+ROSTRUM_AFTER The loaf is under the glass|now. A card says: Exhibit A.|Do not feed the exhibit.
+PARL_SKILL   Whoever has the floor is|understood, and understands.|It is a rule. Even pigeons.
+SPEECH_HOLD  You have the floor. Animals|make sense now, pigeons too.|Nobody can move to undo it.
+AGENDA_DUMB  The agenda, in pictures:|crumb, crumb, hawk, crumb.|The hawk is crossed out.
+AGENDA_1     "1. Crumbs. 2. Crumbs, cont.|3. The goshawk (he will|attend). 4. See 3."
+AGENDA_2     "5. Whether to reach 3.|6. Any other crumbs." Below,|in claw: lunch?
+PARL_GALLERY Up on a rail: three pigeons.|They hear it all, and coo it|out of the window.
+TUP_NOISE    "Fff. Tup, tup." He sniffs at|your boots. They are blunt.|You may go in.
+TUP          "Usher Tuptus. No sharp|objects in the chamber. That|is why I stand out here."
+TUP_1        "Thirty years at this door.|They say it is a fine room.|With benches, I am told."
+TUP_ASKS     "Is there a ceiling in there?"|< yes|> no
+TUP_YES      "A ceiling. I knew it. One|feels such a thing in the|spines."
+TUP_NO       "No ceiling. Then it is the|sky that I keep the door of.|That is more."
+TUP_GULIK    "Gulik asked to come in. I|said: which one? He said:|Gulik. It is in committee."
+SLOTH_NOISE  "Hhhh..." It may be a word.|It is not finished yet.
+SLOTH_ASKS   "Hhhm... hhhm?" They all wait.|< nod|> shake your head
+SLOTH_AYE    You nod. The gavel lands.|The clerk writes: carried,|by a nod. You feel formal.
+SLOTH_NAY    You shake your head. The gavel|lands. The clerk writes:|against. You feel absurd.
+SLOTH_FLOOR  "You... have... the floor."|It is the first thing in|here that you understand.
+SLOTH_1      "I declare... the sitting...|of 1928..." She breathes in.|The House waits.
+SLOTH_2      "...open." The benches cheer.|It took a while. It was|said well.
+SLOTH_3      "Hurry... is a point of|order... that I do not|allow."
+SLOTH_4      "Any... other... business?"|Somebody says: lunch. She|begins to consider it.
+BASIA_NOISE  "Tk-tk-tk." She writes that|down. Then she writes down|that you looked.
+BASIA        "Clerk Basia. I take the|minutes. Then I bury them,|for the winter."
+BASIA_AYE    "You nodded. So a crumb under|a bench is the House's. The|birds will thank you."
+BASIA_NAY    "You shook your head. So the|crumb is the boar's. He won't|eat it. It is evidence."
+BASIA_GIVES  "I dug for 1931 and found|these. They are not minutes.|Take them." Five pebbles.
+BASIA_1      "They are under an oak. I|wrote down which oak. It is|in the minutes."
+BASIA_RATS   "The rats remember all of it.|But a rat is not a record.|A rat can walk out."
+BOAR_NOISE   "Hronk." He is on his feet.|By the look of his knees, he|has been for years.
+BOAR         "I rose on a point of order|in 1961. One does not sit|until it is ruled on."
+BOAR_GIVES   "Ruled! I sit." The bench|says a word. "What fell since|1961 is yours." Three coins.
+BOAR_1       "It was one crumb. I never|touched it. I would stand|again. It was the principle."
+BOAR_BISON   "Four bison wrote to us from|a pit of mud. They are one|short of a quorum too."
+CROW_NOISE   "Kraa. Kra. Kraa." Three|paragraphs, by the sound.|The second was a footnote.
+CROW         "I keep the Rules. They are|in my nest. A rule should be|warm, and a little shiny."
+CROW_SEAT    "You sit in the seat of|Franciszek, a tortoise.|Kindly sit slower."
+CROW_1928    "Until she had opened the|sitting, nothing was said.|We said it for years."
+CROW_HAWK    "Item three: the goshawk. We|asked him in to explain. He|accepted. So: item two."
+CROW_GALLERY "The pigeons are the gallery.|They take the minutes to|town. It arrives as gossip."
+CROW_BREAD   "A pigeon with bread in it|keeps to the facts. For a|while. That is Rule 23."
+BEAVER_NOISE Krrt, krrt. He gnaws at the|rostrum, steps back, and|looks at it like a builder.
+BEAVER       "Committee of Works. I am all|of it. By day I build the|rostrum."
+BEAVER_1     "By night I eat it. The|budget balances. Nobody has|ever asked how."
+BEAVER_2     "When is it ready? It is a|rostrum. It is ready when|somebody stops talking."
+BEAVER_MOLE  "The mole sends apologies.|He is due in Buenos Aires,|as soon as he has a spade."
+BEAVER_PONY  "Baldy, the pit pony, sends|apologies too. He does not|come up for meetings."
+HIPPO_NOISE  "Aaaaaa-" The mouth opens|like a suitcase. It stays|open. Nobody packs.
+HIPPO        "That was no yawn. That was|my speech of 1957. You came|in at the vowel."
+HIPPO_1      "I count as one member. I|appealed. A committee met.|I am most of it."
+HIPPO_ASKS   "Shall I go on with it?"|< hear him out|> another time
+HIPPO_SPEECH "Aaaaaa." It is long and warm,|like a bath. All your magic|is back.
+HIPPO_NO     "Another time. It keeps. It|has kept since 1957."
+HIPPO_LATER  "I am resting the vowel. Come|back later. The consonant|is due any year now."
+FRANCIS_SEAT "My seat by the Zoo? Keep it|warm. I set out in 1930. I|am making very good time."
+PIG_NOISE1   "Coo?" It waits for an answer.|You say: coo. It is appalled.
+PIG_NOISE2   It walks round you once.|You have been inspected.
+PIG_NOISE3   "Coo, coo. Coo." A long|story. You catch only the|commas.
+PIG_NOISE4   It looks at you with one eye,|then with the other. The two|do not agree.
+PIG_NOISE5   "Rrroo." It bows to the east,|twice. East is the river,|and then the Zoo.
+PIG_NOISE6   It tells you something|urgent. It sounds like a|wet hinge.
+PIG_ASKS     It eyes the loaf in your bag.|< crumble it for the pigeon|> keep it
+PIG_FED_DUMB It eats the lot, coos a long|thank-you, and points a wing|east, over the river.
+PIG_OPEN1    "Coo. Off the record:
+PIG_OPEN2    "Do not quote me, but:
+PIG_OPEN3    "I do not gossip. But:
+PIG_OPEN4    "From a reliable roof:
+PIG_OPEN5    "Third-hand, so, true:
+PIG_OPEN6    "Is the hawk about? No:
+PIG_OPEN7    "Hm? Awake. I am awake:
+PIG_OPEN8    "For the minutes, coo:
+PIG_OPEN9    "Still hungry. However:
+PIG_OPEN10   "Where was I. Ah, yes:
+PIG_OPEN11   "I saw it from above:
+PIG_OPEN12   "Everybody knows this:
+PIG_SAY1     By Mariensztat a horse eats|stale bread, and thinks."
+PIG_SAY2     Mr Hilary sits under the|Barbican. Ask him on what."
+PIG_SAY3     Four bison stand in mud in|the Saxon Garden. No winch."
+PIG_SAY4     A tortoise would give a comb|for dandelions. Park ones."
+PIG_SAY5     Lettuce: bad for a tortoise.|A mad moose calms down on it."
+PIG_SAY6     Bald Zbyszek dreams of a comb.|He has a torch for steel."
+PIG_SAY7     Masda Gebbler makes salad of|dandelions. Bread flies out."
+PIG_SAY8     One mannequin at the dance|blinks. She has glowing gum."
+PIG_SAY9     A mole misses his spade. One|leans on a wall. I saw it."
+PIG_SAY10    Merry Romek's song has an end.|Who gets there pays half."
+PIG_SAY11    Kory in Piekna hears if you|are out of tune. Bring Joy."
+PIG_SAY12    Miron in Poznanska: two songs|of Romek's first, then talk."
+PIG_SAY13    A tram with no number, south|end of Marszalkowska. Hush."
+PIG_SAY14    In Wilanow the shops take|pebbles. Five. Small ones."
+PIG_SAY15    Sebastian has one question.|A Canadian dollar answers it."
+PIG_SAY16    Cantore Valutor buys only bat|valentines. For the 7th."
+PIG_SAY17    Bat John hangs below the|Palace. Poke him. Do."
+PIG_SAY18    The bat camera? With the bat|who does nothing. Ask him."
+PIG_SAY19    Two sirens, sisters. One is|kind. One tastes of copper."
+PIG_SAY20    Mr Litmus knows which siren is|kind. He needs an umbrella."
+PIG_SAY21    Venom? Find a Gulik. They eat|poison. I have watched."
+PIG_SAY22    A black hen sits soaked. Warm|it, and it steals for you."
+PIG_SAY23    Luce Brie fell through the|disc. Take him an amarena."
+PIG_SAY24    The last hipster wants paper|clips. Try the town hall."
+PIG_SAY25    In Koszykowa a man sleeps by|a fuse cabinet. Since 1974."
+PIG_SAY26    Under the Main Building a grey|one sets exams. Say it long."
+PIG_SAY27    Zogg parked a cab in a forest.|Look under a car park."
+PIG_SAY28    King Ubu taxes his street.|One flower, and he forgets."
+PIG_SAY29    No bread, no ride. So says a|bald pony in the dark."
+PIG_SAY30    Wes mends nothing before tea.|An Admiral's order, though."
+PIG_SAY31    A ghost with a sack returns|what you left. Leave a thing."
+PIG_SAY32    George's door has five bolts.|His old guard knows how."
+PIG_SAY33    Nike, plac Krasinskich, can|not lose. Bring one pebble."
+PIG_SAY34    A fox sits where five corners|meet. It chews air. It waits."
+PIG_SAY35    The bridge guard wants a|passport. Moss will do."
+PIG_SAY36    We nod as we walk so that|the street knows we agree."
+PIG_SAY37    Every statue is a bench.|Some are only taller."
+PIG_SAY38    A tram is a big slow pigeon|that never lands. Sad."
+PIG_SAY39    We can fly. We walk because|the crumbs are down here."
+PIG_SAY40    The Old Town was built from|paintings. We are in them."
+PIG_SAY41    Praga is the same city,|stood on the other foot."
+PIG_SAY42    People feed us, then say we|are too many. Which is it."
+PIG_SAY43    Rain is crumbs that the sky|did not need."
+PIG_SAY44    Five of us is a flock. Four|is four pigeons. I counted."
+PIG_SAY45    The goshawk comes to every|meeting. So we hold none."
+PIG_SAY46    There are two kinds of ledge:|mine, and too low."
+PIG_SAY47    The metro is a hole where|people keep the wind."
+PIG_SAY48    Bread once is news. Bread|twice is a custom."
+PIG_SAY49    Nobody owns a crumb. That is|its beauty. Step back."
+PIG_SAY50    The Vistula flows north. We|said south. It knows best."
+PIG_FED1     "Stale. Perfect. For this I|talk plainly. No wisdom.|Only facts."
+PIG_FED2     It eats. "Hard as a ledge.|My compliments to the bag."
+PIG_FED3     "A loaf! I must tell them|all. I shall. With my mouth|full."
+PIG_FED4     "Bread. The whole city will|know in 115 steps. We have|a system. It is shouting."
+PIG_FED5     "We have a word for you now.|It is a good word. It|sounds like coo."
+PIG_AGAIN1   "I told you. Now it is old|news. Find another pigeon."
+PIG_AGAIN2   "You again. I have said my|piece. It was a good piece."
+PIG_AGAIN3   "Coo." This time it means|only that.

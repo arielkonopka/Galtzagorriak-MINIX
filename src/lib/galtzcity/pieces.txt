@@ -151,3 +151,5 @@ The Funky Dancer       DANCER     1     ex     0
 George, outside        BEGS       1     ex     0
 Magister Kreda         KREDA      1     ex     0
 Nike                   NIKE       1     ex     0
+Animal Parliament      PARL       1     ex     0
+Pigeon                 PIGEON     1     ex     0

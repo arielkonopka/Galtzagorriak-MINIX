@@ -21,7 +21,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
 	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
 	XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS,
-	BREAK, THROW, KREDA, NIKE };
+	BREAK, THROW, KREDA, NIKE, PARL, PIGEON };
 #endif
 
 #ifndef PIECE_FN
@@ -480,7 +480,9 @@ int PIECE_FN(PieceEnv *e)
 			if (own[3] != 'F') { own[3] = 'F'; e->say = SAY_FRANCIS; }
 		} else if (s->lettuce && !s->pack[CCI_DANDELION] && (own[2] ^= 1)) {
 			e->say = SAY_FRANCIS_LETTUCE;	/* every other time, and Loti keeps it */
-		} else if (s->comb) e->say = SAY_FRANCIS_AFTER;
+		} else if (s->comb) {
+			e->say = (s->house & CCP_STATE) == CCP_FLOOR && (own[1] ^= 1) ? SAY_FRANCIS_SEAT : SAY_FRANCIS_AFTER;
+		}
 		else if (!CC_TAKE(s, CCI_DANDELION)) e->say = SAY_FRANCIS_ASKS;
 		else { s->comb = 1; e->say = SAY_FRANCIS_SWAP; }
 		return 0;
@@ -1077,6 +1079,35 @@ int PIECE_FN(PieceEnv *e)
 			e->what |= PW_GIFT;
 			e->arg = CC_THROW;
 			e->say = SAY_NIKE_WINS;
+		}
+		return 0;
+	case PARL:			/* a door; what is behind it: lotiparl.c */
+		n = (s->house & CCP_STATE) == CCP_FLOOR ? 'F' : 'P';
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_PARL; }
+		else if (own[3] != n) { own[3] = (uint8_t) n; e->say = n == 'F' ? SAY_PARL_DOOR_KNOWN : SAY_PARL_DOOR; }
+		return 0;
+	case PIGEON:			/* own: has spoken since Loti came, has more to say */
+		n = (s->house & CCP_STATE) == CCP_FLOOR;
+		if (e->event == PE_ENTER) own[0] = own[1] = 0;
+		else if (e->arg == 1) {
+			if (!CC_TAKE(s, CCI_BREAD)) return 0;
+			s->fed = CC_NOW(s);
+			own[0] = 1;
+			if (!n) { e->say = SAY_PIG_FED_DUMB; return 0; }
+			e->say = (uint16_t) (SAY_PIG_FED1 + (s->crumbs & 7) % 5);
+			s->crumbs = (uint8_t) ((s->crumbs & ~7) | ((s->crumbs & 7) + 1) % 5);
+			own[1] = 1;
+			e->what |= PW_MORE;
+		} else if (e->arg == 0 && own[0] && !own[1] && s->pack[CCI_BREAD] && !CC_FROZEN(s, CCI_BREAD)) {
+			e->what |= PW_ASK;
+			e->say = SAY_PIG_ASKS;
+		} else if (!n) { own[0] = 1; e->say = (uint16_t) (SAY_PIG_NOISE1 + s->place % 6); }
+		else if (!own[0] || own[1]) {
+			own[0] = 1; own[1] = 0;
+			e->say = CC_COO(s, s->place);
+		} else {
+			e->say = (uint16_t) (SAY_PIG_AGAIN1 + (s->crumbs >> 3) % 3);
+			s->crumbs = (uint8_t) ((s->crumbs & 7) | ((s->crumbs >> 3) + 1) % 3 << 3);
 		}
 		return 0;
 	case ZOGG:			/* waits outside the door; lotihall's desk signs */

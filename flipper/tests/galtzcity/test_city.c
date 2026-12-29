@@ -17,6 +17,7 @@
 #include "hallcore.h"
 #include "says.h"
 #include "labcore.h"
+#include "parlcore.h"
 #include "view.h"
 #include "rats.h"
 
@@ -192,11 +193,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.later[49] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.later[37] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.later[49] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.later[37] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -289,7 +290,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
-		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE };
+		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -399,7 +400,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
 		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
-				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_PIGEON2 ? PIGEON : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
 		if (pl[i].poi < CC_LOCAL) n += pl[i].poi - CC_SIREN + 1;
@@ -1174,6 +1175,58 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		s.george |= CCY_DOOM; POKE(BEGS, 0); CHECK(e.say == SAY_GEORGE_WORKS);
 		s.george |= CCY_LAB;
 		for (k = 0; k < 9; k++) { POKE(PICK, 0); CHECK(e.say >= SAY_PICK_HINT && e.say <= SAY_PICK_AFTER); }
+		s = was; e.arg = 0;
+	}
+	{	/* pigeons: noises, then gossip, and what a loaf does */
+		CcState was = s;
+		uint8_t told[CC_GOSSIP];
+		int round;
+
+		CHECK(!ftruncate(f.own, 0));
+		memset(s.pack, 0, sizeof s.pack); s.packed = 0; e.arg = 0;
+		s.house = s.gossip = s.facts = s.crumbs = 0; s.fed = 0; s.steps = 1000; s.place = 2010;	/* the sixth noise at 5 */
+		here(&f, &e, AT(PARL), PE_ENTER, 0); CHECK(e.say == SAY_PARL_DOOR && !e.what);
+		here(&f, &e, AT(PARL), PE_ENTER, 0); CHECK(!e.say);
+		POKE(PARL, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_PARL && !e.say);
+		for (k = 0; k < 6; k++) {
+			s.place = (uint16_t) (2010 + k);
+			here(&f, &e, AT(PIGEON), PE_ENTER, 0); CHECK(!e.say && !e.what);
+			for (n = 0; n < 2; n++) { POKE(PIGEON, 0); CHECK(e.say == SAY_PIG_NOISE1 + s.place % 6 && !e.what); }
+		}
+		CHECK(CC_PUT(&s, CCI_BREAD));
+		POKE(PIGEON, 0); CHECK(e.say == SAY_PIG_ASKS && e.what == PW_ASK);
+		POKE(PIGEON, 2); CHECK(e.say == SAY_PIG_NOISE1 + s.place % 6 && s.packed == 1 && !e.what);
+		s.frozen = CCI_BREAD + 1; POKE(PIGEON, 0); CHECK(!e.what); s.frozen = 0;
+		POKE(PIGEON, 1); CHECK(e.say == SAY_PIG_FED_DUMB && !s.packed && !e.what && s.fed == 1001);
+		s.house = CCP_FLOOR; s.fed = 0;
+		here(&f, &e, AT(PARL), PE_ENTER, 0); CHECK(e.say == SAY_PARL_DOOR_KNOWN);
+		here(&f, &e, AT(PARL), PE_ENTER, 0); CHECK(!e.say);
+		/* every piece once before one comes again, in both walks */
+		for (round = 0; round < 2; round++) {
+			int all = round ? CC_FACTS : CC_GOSSIP;
+
+			memset(told, 0, sizeof told);
+			s.fed = round ? CC_NOW(&s) : 0;
+			for (k = 0; k < all; k++) {
+				s.place = (uint16_t) (7 * k);
+				here(&f, &e, AT(PIGEON), PE_ENTER, 0);
+				POKE(PIGEON, 0);
+				CHECK(e.say >= CC_PAIR && (e.say >> 8 & 15) == s.place % 12 && (e.say & 0xFF) < all && !e.what);
+				told[e.say & 0xFF]++;
+				POKE(PIGEON, 0); CHECK(e.say >= SAY_PIG_AGAIN1 && e.say <= SAY_PIG_AGAIN3);
+			}
+			for (k = 0; k < all; k++) CHECK(told[k] == 1);
+		}
+		s.steps += CC_LATER - 1; CHECK(CC_SINCE(&s, s.fed) < CC_LATER);
+		s.steps++; CHECK(CC_SINCE(&s, s.fed) >= CC_LATER);
+		for (k = 0; k < 11; k++) {
+			CHECK(CC_PUT(&s, CCI_BREAD)); s.steps += 200;
+			POKE(PIGEON, 0); CHECK(e.what == PW_ASK);
+			POKE(PIGEON, 1); CHECK(e.what == PW_MORE && e.say == SAY_PIG_FED1 + k % 5 && !s.packed);
+			POKE(PIGEON, 0); CHECK(!e.what && e.say >= CC_PAIR && (e.say & 0xFF) < CC_FACTS);
+			POKE(PIGEON, 0); CHECK(e.say >= SAY_PIG_AGAIN1 && e.say <= SAY_PIG_AGAIN3 && !e.what);
+		}
+		s.steps = 0xFFFF; CHECK(CC_NOW(&s) == 1); s.steps += 5; s.fed = 1; CHECK(CC_SINCE(&s, s.fed) == 4);	/* one step lost */
 		s = was; e.arg = 0;
 	}
 	{	/* a lesson for a loaf, and a game that Loti has to lose */
@@ -2113,6 +2166,96 @@ static void lab(void)
 	CHECK(got == (1 << (LA_DEVICE + 1)) - 1);
 }
 
+/* The Animal Parliament: all who sit there can be reached, and the way to the
+ * floor, with a nod and without. */
+static void parliament(void)
+{
+	static uint8_t seen[PARL_VIEWS][2 * VIEW_H][2 * VIEW_W];
+	uint16_t say[PARL_SAYS];
+	int got = 0, more = 1, room, x, y, hx, hy, d, r, nod, i;
+	CcState s;
+	View v;
+
+	memset(&s, 0, sizeof s);
+	seen[PARL_BACK][2 * VIEW_H - 2][7] = 1;
+	while (more) for (more = room = 0; room < PARL_VIEWS; room++)
+		for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+			if (seen[room][y][x] != 1) continue;
+			seen[room][y][x] = 2; more = 1;
+			for (d = 0; d < 4; d++) {
+				int to = room;
+
+				parl_view(&s, room, v); CHECK(view_free(v, x, y));
+				hx = x; hy = y;
+				r = parl_step(room, v, &hx, &hy, d);
+				got |= 1 << r;
+				if (r == PR_FRONT || r == PR_BACK) {
+					to = r == PR_FRONT ? PARL_FRONT : PARL_BACK;
+					CHECK(to != room);
+					parl_view(&s, to, v);
+					parl_enter((const uint8_t (*)[VIEW_W]) v, to, &hx, &hy);
+				}
+				CHECK(view_free(v, hx, hy));
+				if (!seen[to][hy][hx]) seen[to][hy][hx] = 1;
+			}
+		}
+	CHECK(got == (1 << (PR_GALLERY + 1)) - 1);
+#define TALK(w, a) (r = parl_talk(&s, w, a, say))
+	for (nod = 0; nod < 2; nod++) {
+		memset(&s, 0, sizeof s);
+		s.mpmax = 9; s.steps = 500; s.coins = 254; s.pebbles = 0xFFFD;
+		for (i = PR_TUPTUS; i <= PR_AGENDA; i++) { TALK(i, 0); CHECK(!r && say[0] && !say[1]); }
+		TALK(PR_ROSTRUM, 0); CHECK(!r && say[0] == SAY_ROSTRUM);
+		TALK(PR_GALLERY, 0); CHECK(!r && say[0] == SAY_PARL_GALLERY);
+		TALK(PR_BENCH, 0); CHECK(r && say[0] == SAY_PARL_BENCH && say[1] == SAY_PARL_BENCH_ASKS && !say[2]);
+		TALK(PR_BENCH, 2); CHECK(!r && !say[0] && s.house == 0);
+		TALK(PR_BENCH, 1); CHECK(!r && say[0] == SAY_PARL_QUORUM && s.house == CCP_QUORUM);
+		TALK(PR_BENCH, 0); CHECK(!r && say[0] == SAY_PARL_BENCH_KEPT);
+		TALK(PR_ROSTRUM, 0); CHECK(!r && say[0] == SAY_ROSTRUM_PLATE);
+		CHECK(CC_PUT(&s, CCI_BREAD));
+		TALK(PR_CHAIR, 0); CHECK(!r && say[0] == SAY_SLOTH_NOISE);
+		TALK(PR_ROSTRUM, 0); CHECK(r && say[0] == SAY_ROSTRUM_ASKS);
+		TALK(PR_ROSTRUM, 2); CHECK(!r && !say[0] && s.packed == 1);
+		TALK(PR_ROSTRUM, 1); CHECK(!r && say[0] == SAY_ROSTRUM_TABLED && !s.packed && s.house == CCP_TABLED);
+		TALK(PR_ROSTRUM, 0); CHECK(say[0] == SAY_ROSTRUM_WAITS);
+		TALK(PR_CROW, 0); CHECK(say[0] == SAY_CROW_NOISE);
+		TALK(PR_CHAIR, 0); CHECK(r && say[0] == SAY_SLOTH_ASKS);
+		TALK(PR_CHAIR, nod ? 1 : 2);
+		CHECK(!r && say[0] == (nod ? SAY_SLOTH_AYE : SAY_SLOTH_NAY) && say[1] == SAY_SLOTH_FLOOR && say[2] == SAY_PARL_SKILL);
+		CHECK(s.house == (CCP_FLOOR | (nod ? CCP_AYE : 0)) && s.formal == nod && s.absurd == !nod);
+		TALK(PR_ROSTRUM, 0); CHECK(say[0] == SAY_ROSTRUM_AFTER);
+		TALK(PR_GALLERY, 0); CHECK(say[0] >= CC_PAIR && !r);
+		for (i = 0; i < 9; i++) {
+			TALK(PR_CHAIR, 0); CHECK(!r && say[0] == (i < 2 ? SAY_SLOTH_1 + i : SAY_SLOTH_3 + (i & 1)));
+			TALK(PR_CROW, 0); CHECK(!r && say[0] == (i ? SAY_CROW_SEAT + (i - 1) % 5 : SAY_CROW));
+			TALK(PR_BEAVER, 0); CHECK(!r && say[0] == (i ? SAY_BEAVER_1 + (i - 1) % 4 : SAY_BEAVER));
+			TALK(PR_AGENDA, 0); CHECK(!r && say[0] == SAY_AGENDA_1 + (i & 1));
+			TALK(PR_CLERK, 0); CHECK(!r && say[0] == (i == 0 ? SAY_BASIA : i == 1 ? (nod ? SAY_BASIA_AYE : SAY_BASIA_NAY) :
+				i == 2 ? SAY_BASIA_GIVES : i & 1 ? SAY_BASIA_1 : SAY_BASIA_RATS));
+			parl_view(&s, PARL_BACK, v); CHECK(v[0][0] == (i < 2 ? V_BOAR : V_BOAR2));
+			TALK(PR_BOAR, 0); CHECK(!r && say[0] == (i == 0 ? SAY_BOAR : i == 1 ? SAY_BOAR_GIVES : i & 1 ? SAY_BOAR_BISON : SAY_BOAR_1));
+		}
+		CHECK(s.coins == 255 && s.pebbles == 0xFFFF);
+		TALK(PR_TUPTUS, 0); CHECK(say[0] == SAY_TUP);
+		TALK(PR_TUPTUS, 0); CHECK(say[0] == SAY_TUP_1);
+		TALK(PR_TUPTUS, 0); CHECK(r && say[0] == SAY_TUP_ASKS);
+		TALK(PR_TUPTUS, nod ? 1 : 2); CHECK(!r && say[0] == (nod ? SAY_TUP_YES : SAY_TUP_NO));
+		for (i = 0; i < 4; i++) { TALK(PR_TUPTUS, 0); CHECK(!r && say[0] == (!(i & 1) ? SAY_TUP_GULIK : nod ? SAY_TUP_YES : SAY_TUP_NO)); }
+		TALK(PR_HIPPO, 0); CHECK(say[0] == SAY_HIPPO);
+		TALK(PR_HIPPO, 0); CHECK(say[0] == SAY_HIPPO_1);
+		for (i = 0; i < 2; i++) {
+			s.mp = 1;
+			TALK(PR_HIPPO, 0); CHECK(r && say[0] == SAY_HIPPO_ASKS);
+			TALK(PR_HIPPO, 2); CHECK(!r && say[0] == SAY_HIPPO_NO && s.mp == 1);
+			TALK(PR_HIPPO, 1); CHECK(!r && say[0] == SAY_HIPPO_SPEECH && s.mp == 9);
+			s.steps += CC_LATER - 1;
+			TALK(PR_HIPPO, 0); CHECK(!r && say[0] == SAY_HIPPO_LATER);
+			s.steps++;
+		}
+	}
+#undef TALK
+}
+
 /* The palace: all of its floors by the stairs, and what is on each. */
 static void palace(void)
 {
@@ -2517,7 +2660,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

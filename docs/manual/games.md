@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.15.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.16.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -614,6 +614,18 @@ Once a rat has carried Loti home, **Magister Kreda** waits there. For an honest 
 gives the skill **Long break**: in a fight, for 3 magic, a bell goes and the fight is over; nobody has won, and Loti
 stays where he is. With it in use he can play with **Nike** at `Plac Krasinskich` for a pebble. Near her everybody
 wins; once she does, he has the skill **Second throw**: the first bad throw of each fight is thrown once more.
+
+### The Animal Parliament and the pigeons
+
+In the green by the Zoo, `Ratuszowa` in Praga, stands a small house with a paw, a hoof and a wing over its door: the
+**Animal Parliament**, sitting since 1928. Walk up from the door to see the front of the chamber. Loti understands
+nobody there, but he can watch where they all look. It takes four of them and one more, a loaf of **stale bread**, and
+an answer to a question he cannot understand; both answers are right. Then he has the floor, and with it **Animal
+speech** for good. It takes none of the five places for skills.
+
+From then on the seven animals of the chamber talk to him, and so does every **pigeon** in the city. Pigeons stand in
+150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
+asked twice may have a loaf of stale bread; then for 115 steps all of them tell only what is useful.
 
 ### The Palace of Culture
 
