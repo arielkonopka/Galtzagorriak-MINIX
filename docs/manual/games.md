@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.36.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.37.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -382,6 +382,8 @@ for five gold coins. A game saved before 1.18 has no grant.
 
 Every fifth step gives a little of both back, and
 friends give more. When life runs out nothing is lost: a rat pulls Loti home by the hood.
+The Flipper vibrates each time he loses life, the more the longer (half a second at most); `Game vibro` in
+Settings > Sound turns it off.
 
 **Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
 and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
