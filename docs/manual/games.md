@@ -719,6 +719,11 @@ in his things.
 
 ### The metro runs
 
+Two road tunnels have brick walls, a road and a pavement: Wislostrada by the river, and Aleja Solidarnosci under the Old
+Town. At the east end of that one an escalator goes up to `Plac Zamkowy`: stand on the stairs and press OK.
+At Wislostrada the road (`Wybrzeze Kosciuszkowskie`) leads into the tunnel by a mouth of brick. To go over the top, turn east just before the
+north end, or west just before the south end, and follow the street past `Most Swietokrzyski`.
+
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
 to Zlote Tarasy has no trains.

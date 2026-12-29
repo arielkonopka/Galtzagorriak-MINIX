@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's device test 2026-12-29) **Galtzagorriak 1.30: tunnels for cars, and the escalator to the Old Town.** The map's data has
+  some of the Wislostrada tunnel as a park, so grass and ponds lay in it and squirrels ran about. It has brick walls now, a
+  road with traffic, and a pavement. The road leads into its brick mouth, and the street beside the road goes over the top and meets it
+  again at the other end. The W-Z route runs in such a tunnel under the Old Town, and an escalator at its east end goes up
+  to `Plac Zamkowy`.
 - (the user's device test 2026-12-29) **Galtzagorriak 1.29: a peaceful cat sits.** A sleepy cat ran after Loti, caught him
   and closed its eye again: no fight, and no reason why. A cat that wants no fight does not run now; Loti may walk up
   to it for a piece of advice. Every cat that runs also fights.
