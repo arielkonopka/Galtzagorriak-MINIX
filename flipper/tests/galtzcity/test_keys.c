@@ -1070,9 +1070,10 @@ static void folk(void)
 	const Run *r;
 	Run one, two;
 	View v;
-	char path[200];
+	char path[200], graph[200];
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	snprintf(graph, sizeof graph, "%s/graph", home);
 	wfd = open(path, O_RDONLY);
 	CHECK(wfd >= 0);
 	CHECK(fd >= 0);
@@ -1098,17 +1099,32 @@ static void folk(void)
 	}
 	CHECK(talked > 8 && alone > 5);
 	/* he who runs after Loti stays outside the silence, and nobody meets him there */
-	for (i = n = 0; i < 40; i++) {
-		state(&s, 1181, 0, 2, CCS_WALK); s.seed = 77u + 13u * (unsigned) i; s.letter = i & 1 ? CCL_SHOUTED : 0;
+	for (i = n = 0; i < 60; i++) {
+		unlink(graph);
+		state(&s, 1181, 0, 2, CCS_WALK); s.seed = 7919u * (unsigned) (i + 1); s.being = 0xFF; s.letter = i & 1 ? CCL_SHOUTED : 0;
 		if (i < 8) { s.being = 0; s.hunt = CC_CHASE; s.hunt_at = CC_BEHIND; }
-		tap(50, KEY_LEFT); tap(150, KEY_OK); tap(250, KEY_OK); tap(350, KEY_OK);
+		tap(100, KEY_LEFT); tap(106, KEY_BACK);
 		r = play(&s);
 		if (r->s.place != 1253) continue;
-		if (i & 1) { n += r->s.stands || r->s.hunt || r->s.scene != CCS_WALK; continue; }
-		CHECK(!r->s.hunt && !r->s.stands);
+		if (i & 1) { n += r->s.being != 0xFF; continue; }
+		CHECK(!r->s.hunt && !r->s.stands && (i < 8 || r->s.being == 0xFF));
 	}
 	CHECK(n > 0);
-	close(fd); close(wfd);
+	/* and what Radek teaches: the same walk with and without it */
+	for (i = n = k = 0; i < 60; i++) for (d = 0; d < 2; d++) {
+		unlink(graph);
+		state(&s, 873, 0, 2, CCS_WALK); s.seed = 7919u * (unsigned) (i + 1); s.steps = 40; s.being = 0xFF;
+		CHECK(cc_place(wfd, &world, 873, &p));
+		s.radek = (uint8_t) (d ? CCK_DEAF | (i & 1 ? 1 : 9) : 0);
+		tap(100, KEY_LEFT); tap(106, KEY_BACK);
+		r = play(&s);
+		if (r->s.place == 873) continue;
+		if (!d) { n += r->s.being != 0xFF; continue; }
+		k++;
+		CHECK(!r->s.hunt && !r->s.stands && r->s.being == 0xFF && r->s.pebbles == s.pebbles && r->s.radek == (CCK_DEAF | (i & 1 ? 0 : 8)));
+	}
+	CHECK(n > 5 && k == 60);
+	unlink(graph); close(fd); close(wfd);
 }
 
 /* Whom he walks into is on the People page, with a story, until a new game. */

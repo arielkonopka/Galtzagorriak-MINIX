@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK };
 #endif
 
 #ifndef PIECE_FN
@@ -2451,6 +2451,41 @@ int PIECE_FN(PieceEnv *e)
 		else e->say = (uint16_t) (SAY_HUSH_REST1 + s->steps % 3);
 		if (s->hp < s->hpmax) s->hp = s->hpmax;
 		if (s->mp < s->mpmax) s->mp = s->mpmax;
+		return 0;
+	case RADEK:			/* to know nothing, or to know the neighbour */
+		if (e->event == PE_ENTER) {
+			if (!own[1]) { own[1] = 1; e->say = SAY_RADEK_SEE; }
+			return 0;
+		}
+		if (s->radek & CCK_DEAF) {
+			if (e->arg) return 0;
+			own[1] ^= 2;
+			e->say = own[1] & 2 ? SAY_RADEK_ART1 : SAY_RADEK_ART2;
+		} else if (s->radek & CCK_COUNCIL) {
+			if (e->arg) return 0;
+			if (DUE(s->radek_at)) { PAY(s->radek_at); UP(s->coins, 250, 1); e->say = SAY_RADEK_PAYS; return 0; }
+			e->say = (uint16_t) (SAY_RADEK_ROW1 + own[0]);
+			own[0] = (uint8_t) ((own[0] + 1) % 3);
+			return 0;
+		} else {
+			if (own[0] < 4) { if (!e->arg) e->say = (uint16_t) (SAY_RADEK_1 + own[0]++); return 0; }
+			if (e->arg == 0) ASK(SAY_RADEK_ASK);
+			if (e->arg == 2) {
+				own[0] = 0;
+				s->radek |= CCK_COUNCIL;
+				PAY(s->radek_at);
+				UP(s->coins, 250, 3);
+				e->say = SAY_RADEK_RING;
+				return 0;
+			}
+			if (e->arg != 1) return 0;
+			if (s->pebbles < 2) { own[0] = 2; e->say = SAY_RADEK_POOR; return 0; }
+			s->pebbles -= 2;
+			s->radek |= CCK_DEAF;
+			e->say = SAY_RADEK_DEAF;
+		}
+		s->hunt = 0;
+		s->radek = (uint8_t) ((s->radek & ~CCK_STEPS) | CCK_ART);
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

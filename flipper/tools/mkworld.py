@@ -671,6 +671,9 @@ def praga(data, elements, south, xy):
     p = old[1460]		# the end of the silence (folk.txt)
     assert p.kind == STREET and not p.poi
     p.poi = 215
+    p = (old + new)[2960]
+    assert p.name.startswith("Prymasa") and not p.poi	# two streets from the tram
+    p.poi = 216
     for p in new:
         p.name = short(p.name)
     for p in old + new:

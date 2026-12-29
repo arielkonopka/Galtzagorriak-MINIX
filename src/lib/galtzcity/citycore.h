@@ -195,19 +195,21 @@
 					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
 #define CC_POSTBOX	214		/* a letter box, where the city is empty (CC_BOX_AT) */
 #define CC_HUSH		215		/* the bench at the end of the silence */
-#define CC_UNIQUE	215		/* the last in the file */
-#define CC_BEES		216		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	217		/* and for the court when it has risen */
-#define CC_REMOTE	218		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	219		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	220		/* nor this: George's door without him */
-#define CC_PREMIERE	221		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	222		/* the bear on another, */
-#define CC_LAMPOUT	223		/* Lena's lamp without light, */
-#define CC_SITS		224		/* and the bear in the broken tram */
-#define CC_BISON_OUT	225		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	226		/* nor this: Zbyszek with the comb */
-#define CC_MELT		227		/* nor these: the snowman, less of him each time */
+#define CC_RADEK	216		/* Lemming Radek, in Wilanow */
+#define CC_UNIQUE	216		/* the last in the file */
+#define CC_BEES		217		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	218		/* and for the court when it has risen */
+#define CC_LEMMINGS	219		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	220		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	221		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	222		/* nor this: George's door without him */
+#define CC_PREMIERE	223		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	224		/* the bear on another, */
+#define CC_LAMPOUT	225		/* Lena's lamp without light, */
+#define CC_SITS		226		/* and the bear in the broken tram */
+#define CC_BISON_OUT	227		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	228		/* nor this: Zbyszek with the comb */
+#define CC_MELT		229		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -573,6 +575,11 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CCL_KEPT	0x40		/* the silence (folk.txt): he has kept it, */
 #define CCL_SHOUTED	0x80		/* or it is over; one of the two, once a game */
 #define CCL_LETTER	0x3F		/* 0: no letter */
+#define CCK_DEAF	0x80		/* in radek: he has a pebble in each ear, */
+#define CCK_COUNCIL	0x40		/* or he has met his neighbour; one of the two */
+#define CCK_STEPS	0x1F		/* so long Loti knows nothing of others: nobody
+					 * comes up to him, and he sees no pebbles */
+#define CCK_ART		23
 #define CCL_READ	0x20		/* he has read it */
 #define CCL_COUNT	0x07		/* in posted: letters delivered, up to 5 */
 #define CCL_PRIED	0x08		/* he has opened one, before the fifth */
@@ -675,7 +682,9 @@ typedef struct {
 	uint8_t ring;			/* CCR_: who began it, and is it closed */
 	uint16_t snow;			/* when Loti met the snowman: steps / 23 + 1 */
 	uint8_t tour;			/* the tourists: CCU_ */
-	uint8_t more[6];		/* 0: for what comes next.  New fields must take 0
+	uint8_t radek;			/* CCK_: Lemming Radek, and what he teaches */
+	uint8_t radek_at;		/* CC_ROUND115 when his council last paid */
+	uint8_t more[4];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	/* So far as games of 1.3 to 1.11 have it, CC_MID bytes and their sum. */
