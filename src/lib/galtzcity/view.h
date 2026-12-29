@@ -64,6 +64,9 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	/* The second lot does not fit a View's byte.  First those of V_HERE, from
 	 * CC_SPHINX on; then what is only in the restaurant (sphinxcore.h). */
 	V_SPHINX,
+	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
+	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
+	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST, V_BEES, V_RISEN,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM, V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 

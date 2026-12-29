@@ -195,6 +195,7 @@ int main(void)
 	turn();
 	if (L.s.foe_hp == b.hp) {	/* what they say of him changes the first blow */
 		if (CC_IS_JOKE(&L.s)) { t.stun = 1; strcpy(said[0], "It laughs. Go on."); }
+		else if (L.s.cure == CCX_TAKEN) { t.stun = 1; strcpy(said[0], "A snug soul. Go on."); }
 		if (CC_IS_DENIAL(&L.s)) { t.denied = 1; strcpy(said[0], "Your first blow is denied."); }
 	}
 	for (;;) {

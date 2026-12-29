@@ -1563,3 +1563,215 @@ RIDDLE19_ANSWERS Five|A hundred|Twenty
 RIDDLE20     Four legs in the morning, two|at noon, three in the evening.
 RIDDLE20_ASKS What is it? Take your time. It|is an old one.
 RIDDLE20_ANSWERS A person|A table|A tram
+# the court sits, who tells the hour, the prescription, and seven alone
+JUDGE        A cellar. Three ghosts, one|bench. "The court sits. Since|1931. It cannot rise."
+JUDGE_GIVES  "We have no accused. A ghost|cannot serve paper. You can.|The name is left blank."
+JUDGE_WAITS  "The law wants an accused. It|does not say which. Show it|to a ghost with a past."
+JUDGE_ASKS   "Evidence? Then I sentence."|< hand it up|> not yet
+JUDGE_BOOK   "Late since 1931. But he read|it. Sentence: to read aloud,|to whoever sits down."
+JUDGE_WALLET "Taken in 1931, and minded|since. Sentence: to give|things back. To everybody."
+JUDGE_YOU    "Your own name? Charge: late|for a shift. How late?" You|say: since the prologue.
+COURT_FINE   "Guilty. The lateness is|confiscated. It goes in the|safe. Costs: five pebbles."
+COURT_ROSE   "Case closed. Our first." The|court rises, through the|ceiling. You: one life more.
+JUDGE_NEXT   "Next case." He looks at the|door. "We have time. It is|the one thing we were left."
+SUMMONS_HOLD A summons of 1931. Where the|name goes there is a line.|It is a patient line.
+BOOK_HOLD    A library book, due in 1931.|It weighs nothing. The fine|would not fit in the bag.
+WALLET_HOLD  A wallet of 1931. Empty, and|warm from being held out.|It wants a cell or a judge.
+SBELL_HOLD   The parish bell, small as a|pear. The tower flattered|it. A hook would do. Or bees.
+HONEY_HOLD   Honey off the roofs. Lime|tree, and a little tram. It|is owed to somebody. Not you.
+HUSH_HOLD    A jar of hush. You shake it.|Nothing, clearly. Do not|open it near a tram.
+SCRIPT_HOLD  A prescription. A hedge in a|wind, and a stamp. It means|something to somebody.
+DROPS_HOLD   Night drops. Three, in the|left one. The label does not|say left what. Nor do you.
+LAWY         "Counsel Later, for the|defence. I never lost a case.|None of mine has ended."
+LAWY_HINT    "Find me one who reads. A|reader can wait. It is all|a reader does."
+LAWY_ASKS    "A reader? And the book?"|< give him the book|> not yet
+LAWY_BOOK    "My client is on page 412. I|ask that he may finish."|Adjourned, to the last page.
+LAWY_PAYS    "A witness has expenses. One|gold coin. Come every 115|steps. It will not end."
+LAWY_SOON    "Nothing yet. Justice is|slow. That is what I am|for."
+LAWY_LOST    "Sentenced. So it ended. My|first. I shall appeal, when|I have got over it."
+LAWY_YOU     "You signed it yourself. That|waives counsel. I would|have got you till 2090."
+JAIL         A ghost with keys. "Cell 5,|aired since 1931. Nobody in|it. So it is only a room."
+JAIL_ASKS    "A blank? It could say you."|< sign it yourself|> no
+JAIL_SIGNED  You sign. He goes pale, for a|ghost. "An accused. Up to|the bench. Mind the step."
+JAIL_ASKS2   "A thief? And the wallet?"|< give him the wallet|> not yet
+JAIL_IN      He walks the thief in. "The|wallet was empty. Minded so|long, it holds five. Yours."
+JAIL_AFTER   "I take him soup. It goes|through him. He says thank|you. A cell at last."
+JAIL_SAD     "Sentenced to the street. And|the sheet was fresh. I air|it anyway. One hopes."
+JAIL_PLAIN   "My feet ache by evening. It|is the stone floor. I ought|to get a mat."
+LIBG         A ghost with a book, a finger|on the line. "Page 412. Due|in 1931. I read slowly."
+LIBG_ASKS    "Is that paper for me?"|< show him the summons|> no
+LIBG_TAKES   He reads it, slowly. "Accused.|At last, a date." The paper|has done its work: dust.
+LIBG_GIVES   "Take the book. Evidence. I|know my place: line four,|after the comma."
+LIBG_WAITS   "Counsel would ask for time.|The judge would end it. I|am curious, mildly."
+LIBG_ADJ     "Adjourned to the last page.|I have slowed down a|little. It is a good step."
+LIBG_READS   He reads you a chapter, with|all the voices. It is long.|All your magic is back.
+LIBG_LATER   "I lost the place. Somebody|moves my comma. Sit down|again in a while."
+THIEF        A ghost holds a wallet out to|all who pass. They pass.|"Yours? No. Sorry."
+THIEF_1      "I took it in 1931. I have|tried to give it back since.|Nobody can take it."
+THIEF_ASKS   "Is that paper for me?"|< show him the summons|> no
+THIEF_TAKES  He reads it and breathes out.|"Accused. Thank you. I was|afraid I had got away."
+THIEF_GIVES  "Take the wallet. Evidence.|You can hold it? You are|the first since 1931."
+THIEF_WAITS  "The warder has a cell. The|judge has a sentence. Both|are more than a street."
+THIEF_BACK   "Two pebbles. You would have|dropped them on Thursday. I|give back early now."
+THIEF_LATER  "I have nothing of yours. You|have lost nothing yet. Give|it a little while."
+WRIT_0       A ghost types. "The record|since 1931: 'The court waits.'|I type it fresh each day."
+WRIT_S       "'A summons went out.' Two|lines. I had to look for|the new-line lever."
+WRIT_1       "'Adjourned.' My best word.|It ends a line and nothing|else."
+WRIT_2       "'He reads aloud.' I let the|keys be and listened. That|part is not in the record."
+WRIT_3       "'Cell 5: one.' The warder|asked for capitals. I gave|him capitals."
+WRIT_4       "'He gives back.' He gave me|a full stop I lost in 1958.|It still fits."
+WRIT_5       "'Case closed.' They rose. I|stay. A record wants a last|line. I am choosing it."
+COURT_BENCH  A bench in a cellar. Nobody|on it. In the dust a finger|wrote: ALL ROSE.
+COURT_GONE   Somebody here was nearly a|suspect. Nobody showed him|the paper. So he never was.
+COURT_END_1  The case is adjourned. A|ghost reads on. Counsel pays|a coin every 115 steps.
+COURT_END_2  A ghost reads aloud, by order|of the court. Fifth stretch.|Sit down: all magic back.
+COURT_END_3  Cell 5 has a guest, and soup.|You have five gold coins. A|square is one ghost short.
+COURT_END_4  A thief gives back, by order.|Fifth stretch: two pebbles,|before you can lose them.
+COURT_END_5  Your lateness is in a safe,|with a tag. The court rose.|One life more. One bench.
+BONG         A man at the foot of a tower|looks at his watch. Then,|with dignity: "Bong."
+BONG_GIVES   "The bell was at the mender's.|I stood in. It is back. My|knee will not do stairs."
+BONG_BELL    "I hear it. It is higher than|I was, and on time. I pull|a string. It is enough."
+BONG_ASKS    "Honey? For the throat?"|< give him the honey|> keep it
+BONG_ASKS2   "A jar? What is in it?"|< open it for him|> keep it
+BONG_HONEY   A spoonful. "Bong." It is|rounder. A window opens.|Somebody claps, once.
+BONG_PAYS    "They leave coins on the|step now, for the bong. One|is yours. You fetched it."
+BONG_PLAIN   "It is the left knee. Worse|in the damp. I sit when I|can. It eases by noon."
+BEEK         A roof, five hives, a man in|a net. "All called Majka. I|tried names. Too many."
+BEEK_SWARM   "Half are out. They sit on a|telescope in the park and|will not come. A bell would."
+BEEK_ASKS    "Is that a bell? May I?"|< give him the bell|> keep it
+BEEK_RINGS   Ding. A dark cloud crosses|the street and files into|hive 3. "Majka. All in."
+BEEK_GIVES   "The bell stays here. They|like to be called. Take|honey. Off the roofs."
+BEEK_WAITS   "It mends a throat, feeds a|long watch, roots a cutting.|It depends whom you like."
+BEEK_AFTER   "They work in the park and|live on a roof. An hour|each way. Like everybody."
+BEEK_PLAIN   "Rain by evening, I think.|The swallows fly low. I|shall bring the washing in."
+QGK          A man rakes the gravel so|that it will not crunch. He|nods. He does not say hello.
+QGK_1        He whispers: "Quiet is not|made. It is what is left. I|take the rest away."
+QGK_LIST     "The bees came down a third|when I asked. The tram said|no. The bong I cannot ask."
+QGK_ASKS     "A bell. May I mind it?"|< give him the bell|> keep it
+QGK_TAKES    He wraps it in felt and lays|it in the shed. "A bell is|quiet if one knows where."
+QGK_GIVES    "Take a jar of hush. For the|gardener's bed. Or for the|ringer. He must be tired."
+QGK_REST     You sit. Nothing happens, at|length. Life full, venom|gone. Magic too: it is noise.
+QGK_SOON     "The hush is thin yet. It|takes 115 steps to settle.|Walk softly till then."
+LABEL        A gardener pushes a small|stick into the ground by|your foot. He writes on it.
+LABEL_1      "Galtzagorri: small, red, late|flowering. What has a label|stays. It is all I know."
+LABEL_CLOCK  "That bed is a clock. It is|half past dandelion. The|tulips run slow."
+LABEL_ASKS   "Honey? It roots cuttings."|< give him the honey|> keep it
+LABEL_ASKS2  "A jar of hush? For the bed?"|< give him the jar|> keep it
+LABEL_PLANTS He works it in with a small|fork, and labels the bed:|CLOCK. DO NOT WIND.
+LABEL_BED    The bed is open: five to|something. You lie down in|the hour. All life is back.
+LABEL_SHUT   The bed is shut. A label:|OPENS IN THE FIFTH STRETCH.|He has thought of you.
+GAZE_BEES    A telescope in a coat of|bees. It hums. Under it a|folding chair. Nobody on it.
+GAZE         A man at a telescope. Noon.|"They are all up there now.|By day they have only me."
+GAZE_1       "By night everybody looks. I|do the day shift. It is|quieter. One sees less."
+GAZE_BEE     "The bees sat on it a week. I|think they looked, in turns.|I did not like to ask."
+GAZE_ASKS    "Honey? For the long watch?"|< give him the honey|> keep it
+GAZE_STAR    He stirs it into his tea and|shows you a pale dot. "Yours.|Nobody wants day ones."
+GAZE_GIVES   You look up. Nothing: so it|is there. All magic back,|and room for two more.
+GAZE_AFTER   "Still there. You cannot see|it? No. That is the day|shift. One takes it on trust."
+HOOK_EMPTY   A hook under the tower roof,|worn bright by a bell that|is not here. Pigeons wait.
+HOOK_ASKS    The empty hook.|< hang the bell|> not yet
+HOOK_HUNG    It hangs. You push it. Ding:|small, and clear to the|river. Below, a man sits up.
+HOOK_BELL    The bell. It strikes every|115 steps, and sends you|one magic, wherever you are.
+HUSH_OPEN1   He opens it. Nothing comes|out, a great deal of it. He|looks at his watch. No bong.
+HUSH_OPEN2   "So that is what they had|before me," he says. He goes|home, on the good knee.
+HOUR_GONE    Somebody stood here who had|a use for a bell. The bell|went elsewhere. So did he.
+HOUR_END_1   The hour is told by the bell.|Every 115 steps: one magic.|A garden is less quiet.
+HOUR_END_2   The hour is told by mouth. A|coin every 115 steps, on the|step. The bees own a bell.
+HOUR_END_3   You own a star, by day. Room|for two more magic. Nobody|can check. It is there.
+HOUR_END_4   The hour is told by flowers.|In the fifth stretch the bed|is open. Lie down in it.
+HOUR_END_5   Nobody tells the hour. Sit in|the garden every 115 steps.|Life comes. Magic goes.
+DOC          A night clinic, one lamp. "I|am Doctor Maybe. Sit. Or|stand. Both are possible."
+DOC_LOOKS    "You oversleep. It may be a|condition. It may be a gift.|I shall write something."
+DOC_GIVES    He writes for a long time. It|looks like a hedge in a|wind. "To anyone who reads."
+DOC_WAITS    "Everyone reads me his own|way. They have all had|results. I do not interfere."
+DOC_E1       "Drops? Did I? And the robot|is well? Then it was drops.|I am often right, later."
+DOC_E2       "Rolls. Twice a day, with|butter. I may well have|meant it. Keep it up."
+DOC_E3       "A tailor? And it fits? Then|it was a matter of fit. I|thought so, or would have."
+DOC_E4       "She read it out? She does|that. Thirty years. I write|it, and she knows it."
+CHEM         A chemist's window, a brass|scale. "Pelagia. I dispense|what is written. No more."
+CHEM_ASKS    "A prescription? Let me see."|< hand it over|> keep it
+CHEM_READS   "Drops. Three, at night, in|the left one. It does not|say left what. I never ask."
+CHEM_GIVES   She fills a small bottle and|keeps the paper. "For the|file. It is a fine hedge."
+CHEM_WAITS   "Left what? A robot stands in|a yard in Praga. Most of|him is left over."
+CHEM_AFTER   "He does not squeak? Then it|was the left one. Medicine|is mostly finding which."
+CHEM_PLAIN   "The bus was late again, so I|walked from the bridge. It|was a nice evening for it."
+BAKER        A cellar window, warm. Flour|to the elbows. "Bolek. I am|up at three. It passes."
+BAKER_ASKS   "An order? Give it here."|< hand it over|> keep it
+BAKER_READS  "Two rolls, one with poppy|seed. Daily. A clear hand:|a doctor. They want poppy."
+BAKER_GIVES  "It says: repeat. So there is|bread every 115 steps. The|doctor pays, I take it."
+BAKER_BREAD  "Yours. Still warm. It will|be stale by the time anyone|wants it. That is bread."
+BAKER_SOON   "In the oven. One cannot|hurry a roll. I have tried|shouting. Come in a while."
+BAKER_PLAIN  "The nights are cold now. By|the oven it is fine. Sit a|minute. Mind the tray."
+SOUL         A shop, a tape measure, no|cloth. "Soul tailor. I alter|souls to fit the clothes."
+SOUL_1       "The other way is dearer. And|people are fond of their|trousers. Rightly."
+SOUL_ASKS    "Measurements? By a doctor?"|< hand it over|> keep it
+SOUL_READS   "Soul: large. Trousers: small,|red. It hangs out at the|back. That is why you tire."
+SOUL_ASKS2   "Which do I alter?"|< let the trousers out|> take the soul in
+SOUL_OUT     Snip. A finger more of red|cloth. The soul has room.|Greatest life: two more.
+SOUL_IN      A tuck, a dart. It fits like|a glove. A snug soul is|quick: one blow more.
+SOUL_AFTER   "It hangs well. Do not grow|wiser in a hurry. I left|only a small seam."
+NURSE        A nurse with a thermos, on|the night shift. "Wera. I|can read him. Few can."
+NURSE_ASKS   "One of his? Shall I read it?"|< hand it over|> keep it
+NURSE_READS  She holds it to the lamp. "It|says: Maybe. And his name.|It is all he ever writes."
+NURSE_TEA    "Nothing is wrong with you.|You were tired. Sit down.|There is tea."
+NURSE_CUP    Tea, a chair, a slow clock.|She asks about your day and|listens. All life is back.
+NURSE_SOON   "The kettle is on. Come back|in a while. Have you eaten?|Eat something first."
+NURSE_KNOWS  "Somebody else read it? Then|it said what they sell. He|is very good for trade."
+ROBOT        A robot stands in a yard. It|squeaks when it thinks. It|thinks a good deal.
+ROBOT_1      "He wrote me one too, in 1974.|I took it to the baker. 4000|rolls. I am no better."
+ROBOT_ASKS   "Drops? Left what, it says?"|< oil the left knee|> keep them
+ROBOT_OILED  Three drops. It bends the|knee. Silence. "So that is|how I sound. Like nothing."
+ROBOT_PAYS   "My fares since 1974. I never|went. Five gold coins. Now|I go. Quietly, I think."
+ROBOT_GONE   A dry patch in a yard, the|shape of two square feet.|Round it the moss has waited.
+CURE_GONE    Somebody here could have|read it. He was not asked.|The shop is to let.
+CURE_END_1   It said: drops. A robot went|away without a sound. You|have his fares: five coins.
+CURE_END_2   It said: rolls, repeat. Bread|every 115 steps. You still|oversleep. Now you are fed.
+CURE_END_3   It said: let out. The red|trousers have room. Your|greatest life is two more.
+CURE_END_4   It said: take in. The soul|fits like a glove. In a|fight you hit once more.
+CURE_END_5   It said: Maybe. It always|does. There is tea every|115 steps, and a chair.
+BRIDGE       A man with one plank looks at|the river. "Four hundred|planks wide. I have one."
+BRIDGE_1     "So I build it four hundred|times. Lay it, step, lift it,|lay it. It is a bridge."
+BRIDGE_2     "The guard wanted a passport.|I said: this is a plank. He|is still looking it up."
+BRIDGE_ASKS  "Cross with me? Five pebbles."|< walk the plank bridge|> no
+BRIDGE_GO    Lay, step, lift. 46 steps|later you are across. The|plank is dry. You, less so.
+BRIDGE_POOR  "Under five pebbles I cannot|lift it. It is a heavy plank|when one is not paid."
+BRIDGE_PLAIN "The water is low this week.|You can see the sandbank by|the pier. Gulls like it."
+CLOCK        Five clocks in a room. All|differ. A man with a gavel.|"I do not set them. I chair."
+CLOCK_1      "The time is put to a vote.|Three to two: ten past. The|minority is noted."
+CLOCK_NOW    "Carried, five to none: the|fifth stretch. Whoever waits|for it is in. Run."
+CLOCK_NEXT   "Three to two: the fourth|stretch. The fifth is next.|The cuckoo abstained."
+CLOCK_FAR    "Four to one: not the fifth|stretch, nor near. The one|is the sundial. It sulks."
+CLOCK_BELL   "The bell is back. That makes|six. It votes loudly. I|count it once."
+CLOCK_HUSH   "No bong any more. They tick|lower now. They think it|is a library."
+SHADOW       A man with a roll of grey|under his arm. "Lost shadows.|At noon they get small."
+SHADOW_1     "People drop them. I hand|them back at dusk, when|they are long and easy."
+SHADOW_YOURS "Yours is not here. It got up|on time. It has been at|the forge all along."
+SHADOW_PAY   "They are pleased with it. It|sends its wages: 5 pebbles.|It says you owe it a day."
+SHADOW_AFTER "It sends word: no hurry. It|likes the work. It never|knew it could, alone."
+LOAN         A big coat, a small book.|"Loans. A shark, they say.|In this river: a pike."
+LOAN_ASKS    "Five pebbles, six back?"|< borrow five pebbles|> no
+LOAN_GIVES   Five pebbles. He writes it|down and looks at you. "You|will eat properly? Good."
+LOAN_WAIT    "Not due yet. We said 115|steps. I do not sleep well|until then. Go on."
+LOAN_DUE     "It is due. Six."|< pay six pebbles|> not now
+LOAN_PAID    He counts six and gives one|back. "The interest. I never|know what to do with it."
+LOAN_LATE    "Then when you can. Do not|tell the others. I am|meant to be feared."
+AUCT         A man with a hammer, an empty|hall. "Lot 23: a chair. Going|once. Going twice."
+AUCT_1       "Going twice. I have been at|twice since Tuesday. The|third one ends things."
+AUCT_ASKS    "Any advance on nothing?"|< bid one pebble|> no
+AUCT_BID     "One pebble. Against you:|nobody. Going once. Going|twice." He stops. He breathes.
+AUCT_SOLD    You nod to him. "Sold." The|hammer falls. You own a|chair. You sit: life is full.
+AUCT_POOR    "No pebble? Then it is still|going twice. Take your|time. I have."
+AUCT_AFTER   "Lot 24: the hammer. Going|once. No. I keep it. I have|only just got to use it."
+DET_0        A man in a coat a size too|old. "One case. Grandfather's.|A wallet, 1931."
+DET_1        "The suspect is tall, short|or a ghost. Father ruled out|tall. It took him years."
+DET_WARM     "A summons? In his name? So|he is. Grandfather said so,|at every supper."
+DET_CELL     "In cell 5? Solved, then. By|somebody small. The file|will say: by the family."
+DET_BACK     "He gave me back my pen. I|had not lost it yet. One|cannot arrest that."
+DET_NONE     "No suspect. There never was|one, they say now. That is|the hardest kind."
+LAST         The map ends here. A man sits|on the edge, feet in the|blank. "The Last One."
+LAST_1       "Beyond me it is white. I|leaned out once. It is not|cold. It is not yet."
+LAST_SOME    "Some never came, this time.|You chose otherwise. I keep|their places. Not many."
+LAST_ALL     "Three stories, each ended|one way. The other ways are|out here. They are well."
+LAST_GIVES   "They left you something, for|not taking them. Five gold|coins. No hard feelings."
+LAST_AFTER   "Somebody has to be last. I|asked who was before me.|He did not know either."
+LOAN_HOLD    You owe a pike six pebbles.|He is in Brzeska, in Praga,|and he worries.

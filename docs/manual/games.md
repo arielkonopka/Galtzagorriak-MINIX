@@ -760,6 +760,54 @@ Who is right gets a warm **pita bread** (eaten from Loti's things it gives back 
 ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
 version will tell.
 
+### The court, the hour and a prescription
+
+Three stories, each begun by one person who gives Loti one thing. He can give it away only once. Whoever does
+not get it is gone from this game, so one game shows only a part of them. What he carries, and later how each
+story ended, stands in the bag.
+
+**The court** has sat in a cellar in Kapitulna since 1931 and has nobody to accuse. The Late Judge gives Loti a
+blank summons. A ghost who reads in Dobra may get it, or a sorry thief in Plac Pilsudskiego, or Loti signs it
+himself in Podwale. Then there is evidence to hand over.
+
+| End | What lasts |
+|---|---|
+| adjourned | a gold coin from Counsel Later every 115 steps |
+| read aloud | all magic from the reader, in the fifth stretch |
+| cell 5 | five gold coins, once |
+| giving back | two pebbles from the thief, in the fifth stretch |
+| case closed | greatest life one more; it costs up to five pebbles, and the court is gone |
+
+**The hour.** Bong Bonifacy in Plac Trzech Krzyzy stood in for a bell, and now has the bell. It can hang on its
+hook on the roofs near by, go to a beekeeper on a roof by the Ujazdowski park, or to the keeper of a quiet garden
+in Jazdow. The last two give something for it, which again has more than one taker.
+
+| End | What lasts |
+|---|---|
+| the bell | one magic every 115 steps, wherever Loti is |
+| the bong | a gold coin from Bonifacy every 115 steps |
+| a day star | all magic, and greatest magic two more |
+| the flowers | all life at the gardener's in Agrykola, in the fifth stretch |
+| the hush | a rest every 115 steps: all life, no venom, but no magic either |
+
+**The prescription** of Doctor Maybe in Swietej Barbary cannot be read, so each reads in it what he sells. Of the
+chemist, the baker and the soul tailor a game has two. The night nurse next door is always there.
+
+| End | What lasts |
+|---|---|
+| drops | five gold coins from a robot in Praga |
+| rolls | bread from Baker Bolek in Praga every 115 steps, if there is room in the bag |
+| let out | greatest life two more |
+| taken in | a first blow in every fight that is not answered |
+| maybe | tea every 115 steps: all life |
+
+The **fifth stretch** is 23 steps out of every 115. The Keeper of 5 Clocks in Plac Krasinskich says when it is.
+
+Some stand alone. Mr One Plank takes Loti over the river for five pebbles and 46 steps, without a passport. The
+Lost Shadow Office in the Saxon Garden pays once. In Brzeska a pike lends five pebbles, or in other games an
+auctioneer in Stalowa sells a chair. Detective Junior in Stalowa has one case. The Last One sits where the map
+ends in the west, and pays whoever has ended all three stories.
+
 ### Who else is about
 
 - **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to
