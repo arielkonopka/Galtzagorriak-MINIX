@@ -578,6 +578,11 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
 	if (p->kind == CC_SEWER && s->remote && s->place == s->remote && !(s->cab & CCX_REMOTE)) return CC_REMOTE;
 	if (p->poi == (s->fare == CC_PAID ? CC_ZOGG : CC_FARE)) return 0;
+	if (p->poi == CC_GEORGE && s->george & CCY_OUT) return CC_LABDOOR;
+	if (p->poi == CC_KREDA && !(s->school & CCN_DOWN)) return 0;
+	if (p->poi == CC_BEGS && !(s->george & CCY_OUT)) return 0;
+	if (p->poi == CC_DANCER && !(s->steps / CC_STAY % 5 & 1)) return 0;	/* two stays in five */
+	if (p->poi == CC_TRAPIST && s->weather & CCW_NOBODY) return CC_SHELTER;
 	if (p->poi == CC_MOOSE && s->tour & CCU_BOLD) return 0;
 	if (p->poi == CC_SECRET && p->look != CC_ALIKE && !(s->tour & CCU_SECRET)) return 0;
 	if (p->poi == CC_BALWAN && CC_MELTED(s)) return CC_MELT + CC_MELTED(s) - 1;
@@ -663,6 +668,10 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	}
 	r.need = (uint8_t) cc_need(b, t, action);
 	r.d20 = (uint8_t) cc_roll(s, 20);
+	if (t->again && r.d20 != 20 && (r.d20 == 1 || r.d20 < r.need)) {
+		r.d20 = (uint8_t) cc_roll(s, 20);
+		r.again = 1;
+	}
 	if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
 	done = r.d20 == 20 || (r.d20 != 1 && r.d20 >= r.need);
 	if (done && action == CCA_FLEE) { r.end = CCR_AWAY; return r; }

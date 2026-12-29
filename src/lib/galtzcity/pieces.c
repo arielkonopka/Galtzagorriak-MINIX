@@ -19,7 +19,9 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
 	ADMIRAL, RINGER, BALWAN,
 	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
-	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER };
+	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
+	XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS,
+	BREAK, THROW, KREDA, NIKE };
 #endif
 
 #ifndef PIECE_FN
@@ -73,6 +75,12 @@ int PIECE_FN(PieceEnv *e)
 		return 1;
 	case STRENGTH:
 		t->twice = 1;
+		return 0;
+	case BREAK:
+		t->rest = 1;
+		return 1;
+	case THROW:			/* lotifight.c lets it happen once a fight */
+		t->again = 1;
 		return 0;
 	/*---- clothes ----*/
 	case CAP:			/* warm ears: a little life each turn */
@@ -135,6 +143,7 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case GUST:			/* on the roofs */
 		if (e->roll(s, 20) > 3) return 0;
+		if (s->weather & CCW_HAS) { e->say = SAY_UMBRELLA_GUST; return 0; }
 		if (s->hp > 2) DOWN(s->hp, CC_FALL(s, 2));
 		e->what |= PW_FALL;
 		e->say = SAY_GUST;
@@ -808,7 +817,17 @@ int PIECE_FN(PieceEnv *e)
 		} else e->say = (uint16_t) (n + (own[2] ? 5 : 1));
 		return 0;
 	case BALWAN:			/* asks nothing, gives nothing, and is less each time */
-		if (e->event == PE_THING) e->say = (uint16_t) (SAY_BALWAN_1 + CC_MELTED(s));
+		if (e->event == PE_THING) {
+			n = CC_MELTED(s);
+			if (s->shade) e->say = SAY_BALWAN_SHADED;
+			else if (s->weather & CCW_HAS && n < CC_MELTS && e->arg == 0) {
+				e->what |= PW_ASK; e->say = SAY_BALWAN_UMB_ASKS;
+			} else if (s->weather & CCW_HAS && n < CC_MELTS && e->arg == 1) {
+				s->weather &= (uint8_t) ~CCW_HAS;
+				s->shade = (uint8_t) (n + 1);
+				e->say = SAY_BALWAN_UMB;
+			} else e->say = (uint16_t) (SAY_BALWAN_1 + n);
+		}
 		else if (!s->snow) { s->snow = CC_THAW(s); e->say = SAY_BALWAN; }
 		return 0;
 	case SINDBAD:			/* a thorn for the card */
@@ -929,6 +948,136 @@ int PIECE_FN(PieceEnv *e)
 			if (s->zogg == CCO_INDEX) { s->zogg = CCO_SIGNED; e->say = SAY_ALIEN_INDEX; }
 		}
 		else e->say = SAY_ALIEN_MOON;
+		return 0;
+	case XMAS:			/* gives back the last thing left behind, once */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'X') { own[3] = 'X'; own[0] = 0; e->say = SAY_XMAS; }
+		} else if (s->weather & CCW_RAIN) e->say = SAY_XMAS_AFTER;
+		else if (s->weather & CCW_XMAS) { s->weather |= CCW_RAIN | CCW_EARS; e->say = SAY_XMAS_RAIN; }
+		else if (!own[0]) { own[0] = 1; e->say = SAY_XMAS_ASKS; }
+		else if (!s->left || s->left > CCI_KINDS) e->say = SAY_XMAS_NONE;
+		else if (!CC_PUT(s, s->left - 1)) e->say = SAY_XMAS_FULL;
+		else { s->weather |= CCW_XMAS; e->say = SAY_XMAS_GIVES; }
+		return 0;
+	case UMBRELLAS:			/* one memory of rain, one umbrella */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'U') { own[3] = 'U'; own[0] = 0; e->say = SAY_UMB; }
+		} else if (s->weather & CCW_MADE) e->say = own[0] == 2 ? SAY_UMB_AFTER : SAY_UMB_GIVES, own[0] = 2;
+		else if (s->weather & CCW_EARS) {
+			s->weather = (uint8_t) ((s->weather & ~CCW_EARS) | CCW_MADE | CCW_HAS);
+			e->say = SAY_UMB_EARS;
+		} else { e->say = own[0] ? SAY_UMB_ASKS : SAY_UMB_WHY; own[0] = !own[0]; }
+		return 0;
+	case LITMUS:			/* the umbrella for a true forecast: which siren is kind */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; own[0] = 0; e->say = SAY_LITMUS; }
+		} else if (s->weather & CCW_LITMUS) {
+			own[0] = !own[0];
+			e->say = own[0] ? SAY_LITMUS_AFTER : s->fate & 1 ? SAY_LITMUS_TOWN : SAY_LITMUS_RIVER;
+		} else if (s->weather & CCW_HAS && e->arg != 2) {
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_LITMUS_ASKS; return 0; }
+			s->weather ^= CCW_HAS | CCW_LITMUS;
+			s->mp = s->mpmax;
+			own[0] = 0;
+			e->say = s->fate & 1 ? SAY_LITMUS_TOWN : SAY_LITMUS_RIVER;
+		} else { own[0] = !own[0]; e->say = own[0] && !e->arg ? SAY_LITMUS_RAIN : SAY_LITMUS_STUCK; }
+		return 0;
+	case TRAPIST:			/* nobody is there, and he would like the umbrella */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; own[0] = 0; e->say = SAY_TRAP; }
+		} else if (s->weather & CCW_NOBODY) e->say = SAY_TRAP_AFTER;
+		else if (s->weather & CCW_HAS) {
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_TRAP_ASKS; }
+			else if (e->arg == 1) {
+				s->weather ^= CCW_HAS | CCW_NOBODY;
+				UP(s->coins, 255, 5);
+				e->say = SAY_TRAP_GIVES;
+			} else e->say = SAY_TRAP_NO;
+		} else { own[0] = !own[0]; e->say = own[0] ? SAY_TRAP_WHY : SAY_TRAP_DRY; }
+		return 0;
+	case GEORGE:			/* stays in until he smells the crystal; then his door */
+		if (s->george & CCY_OUT) {
+			if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_LAB; }
+		} else if (s->zogg == CCO_GROWN) { s->george |= CCY_OUT; e->say = SAY_GEORGE_RUNS; }
+		else if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[3] = 'G'; own[0] = 0; e->say = SAY_GEORGE; }
+		} else { own[0] = !own[0]; e->say = own[0] ? SAY_GEORGE_ASKS : SAY_GEORGE_HOME; }
+		return 0;
+	case BEGS:			/* where Zogg stood */
+		if (e->event != PE_ENTER || own[3] != 'B')
+			e->say = s->george & CCY_DOOM ? SAY_GEORGE_WORKS : SAY_GEORGE_BEGS;
+		own[3] = 'B';
+		return 0;
+	case PICK:			/* the rule of the lock, once he is forgiven */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; own[0] = own[1] = 0; e->say = SAY_PICK; }
+		} else if (s->george & CCY_FORGIVEN) {
+			e->say = own[1] > 2 && s->george & CCY_LAB ? SAY_PICK_AFTER : (uint16_t) (SAY_PICK_HINT + own[1] % 3);
+			own[1] = own[1] > 4 ? 3 : (uint8_t) (own[1] + 1);
+		} else if (s->george & CCY_LAB) e->say = SAY_PICK_AFTER;
+		else {
+			s->george |= CCY_GUILT;
+			e->say = own[0] ? SAY_PICK_WAITS : SAY_PICK_ASKS;
+			own[0] = !own[0];
+		}
+		return 0;
+	case DANCER:			/* 23 steps for all of life and magic */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_FUNK; }
+		} else if ((s->george & (CCY_GUILT | CCY_FORGIVEN)) == CCY_GUILT) {
+			s->george |= CCY_FORGIVEN;
+			e->say = SAY_FUNK_FORGIVES;
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FUNK_ASKS; }
+		else if (e->arg == 1) {
+			s->steps += 23;
+			s->hp = s->hpmax;
+			s->mp = s->mpmax;
+			e->say = SAY_FUNK_DANCE;
+			if (s->quest & CCQ_DIPLOMA && !(s->george & CCY_LED)) {
+				s->george |= CCY_LED;
+				UP(s->coins, 255, 5);
+				e->say = SAY_FUNK_LEADS;
+			}
+		} else e->say = SAY_FUNK_WATCH;
+		return 0;
+	case KREDA:			/* a loaf and an honest answer for the only lesson */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') { own[3] = 'K'; own[0] = 0; e->say = SAY_KREDA; }
+		} else if (s->school & CCN_LESSON) {
+			e->say = own[0] == 0 ? SAY_BREAK_HOLD : own[0] & 1 ? SAY_KREDA_NIKE : SAY_KREDA_AFTER;
+			own[0] = own[0] > 1 ? 1 : (uint8_t) (own[0] + 1);
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_KREDA_ASKS; }
+		else if (e->arg == 2) e->say = SAY_KREDA_PLAN;
+		else if (!CC_TAKE(s, CCI_BREAD)) e->say = SAY_KREDA_HUNGRY;
+		else {
+			s->school |= CCN_LESSON;
+			own[0] = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_BREAK;
+			e->say = SAY_KREDA_GIVES;
+		}
+		return 0;
+	case NIKE:			/* near her one wins four times in five */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'N') { own[3] = 'N'; own[0] = 0; e->say = SAY_NIKE; }
+			return 0;
+		}
+		if (s->school & CCN_WON) { e->say = own[0] ? SAY_NIKE_AFTER : SAY_THROW_HOLD; own[0] = !own[0]; return 0; }
+		for (n = 0; n < CC_USED && s->worn[n] != CC_BREAK; n++) ;
+		if (n == CC_USED) { e->say = SAY_NIKE_WAITS; return 0; }
+		n = s->zogg >= CCO_SIGNED ? 5 : 1;
+		if (n == 5 && !(s->school & CCN_CHEAT)) { s->school |= CCN_CHEAT; e->say = SAY_NIKE_CHEAT; }
+		else if (s->pebbles < n) e->say = SAY_NIKE_POOR;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_NIKE_ASKS; }
+		else if (e->roll(s, 5) > 1) e->say = SAY_NIKE_LOSES;
+		else {
+			s->pebbles = (uint16_t) (s->pebbles - n);
+			s->school |= CCN_WON;
+			own[0] = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_THROW;
+			e->say = SAY_NIKE_WINS;
+		}
 		return 0;
 	case ZOGG:			/* waits outside the door; lotihall's desk signs */
 		if (e->event == PE_ENTER) {

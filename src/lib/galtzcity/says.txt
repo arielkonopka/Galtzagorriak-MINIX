@@ -672,3 +672,101 @@ DEVIL        "Citizen!" Bierut's devil gets|up. "Below the ground all is|mine. Y
 DEVIL_HAS    "Nationalised!" He keeps half|your life and five gold|coins. You are in the hall.
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
 SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.
+XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
+XMAS_ASKS    "One kind act, and I happened|a little. I return things.|Have you lost one?"
+XMAS_NONE    "Never left a thing behind?|Then leave one somewhere. I|can wait. It is all I do."
+XMAS_FULL    "A present needs room. Your|bag has none. I will hold it|a little longer."
+XMAS_GIVES   Out of the sack, in paper|with stars: the thing you left|behind. "It missed you."
+XMAS_RAIN    Then he tells you how it|rained. Drop by drop. Your|ears are full of rain now.
+XMAS_AFTER   "Now I am a Christmas that|happened a little. Mind the|puddles. They are mine."
+UMB          The Umbrella Maker. Her shop|is all frames. "I have no|cloth that knows rain."
+UMB_WHY      "A new umbrella knows nothing.|At the first drop it panics|and turns inside out."
+UMB_ASKS     "Bring me a memory of rain.|Not water. Somebody has to|have minded it."
+UMB_EARS     "Hold still. Your ears are|full of rain. A whole|Christmas. That will do."
+UMB_GIVES    She shakes the rain out onto|the cloth, and sews. "It|opens. Probably."
+UMB_AFTER    "One memory, one umbrella.|Think who stands under it."
+UMBRELLA_GUST A gust of wind! The umbrella|opens, this once. You stay|on the roof.
+LITMUS       A man stands in a gateway,|striped in seven colours.|"Mr Litmus. I stay in."
+LITMUS_RAIN  "It rained in seven colours.|I stood in it. Now I know|the weather of all the week."
+LITMUS_STUCK "Any way I go, I walk into|some of it. Standing still|has no forecast."
+LITMUS_ASKS  "My umbrella! May I?"|< give it to him|> keep it
+LITMUS_RIVER "The siren by the river is|the kind one. On the other|it drizzles copper."
+LITMUS_TOWN  "The siren in the Old Town is|the kind one. On the other|it drizzles copper."
+LITMUS_AFTER "No rain today. I knew that.|I brought it for the|knowing."
+TRAP         A bus shelter. Nobody is in|it. Nobody says: "Good day.|Please do not look."
+TRAP_WHY     "I am of Trapist 54. I|observe, unseen. Nobody has|seen me. It is my whole work."
+TRAP_DRY     "Rain would draw my outline.|A thousand years, undone by|one shower. So I wait."
+TRAP_ASKS    "That umbrella. May I?"|< give it to nobody|> keep it
+TRAP_GIVES   Five gold coins slide along|the bench. An umbrella opens|over nobody.
+TRAP_NO      Nobody sighs. The bench|creaks where nobody sits.
+TRAP_AFTER   An umbrella stands in the|shelter, as high as a tall|man. You saw nothing.
+BALWAN_UMB_ASKS Leave him the umbrella?|< stick it in beside him|> keep it
+BALWAN_UMB   "I want nothing. Now I have|an umbrella. This is|awkward." He melts no more.
+BALWAN_SHADED A snowman under an umbrella.|He gives nothing. He has|begun to hum, though.
+UMBRELLA_HOLD It opens when it wants to.|So far it has not wanted|to.
+EARS_HOLD    A whole Christmas of rain in|your ears. Drip. Drop. Who|has a use for that?
+GEORGE       "Mad Scientist George. Mad is|the degree. I made a Doomsday|Device once. Small."
+GEORGE_ASKS  "The next one is the same,|but bigger. It lacks only a|crystal that never runs out."
+GEORGE_HOME  "I do not go out. Out there|is the control group."
+GEORGE_RUNS  "You smell of Zogg crystal!|Where is he? Do not touch|the lock." He runs.
+GEORGE_BEGS  "He took five hundred years|to grow one. I asked for|another. He said: enrol."
+GEORGE_WORKS "It went off? And a world|ended? Its own? Then it|WORKS. Write that down."
+GEORGE_ZAP   George dances. "It works on|me too. Note that." He notes|it, dancing.
+LOCK         Five bolts, all in. A plate|says: DEVICE I INSIDE. KNOCK.|Nobody is in to hear it.
+LOCK_RATTLE  It rattles and stays. This|bolt is waiting for another|bolt.
+LOCK_SHUT    The handle does not move.|Not all five are out.
+LOCK_OPEN    Five bolts out. The door|opens by itself, as if it|had only been shy.
+PICK         "I was George's guard. I|guarded one lock. You learn|a lock that way."
+PICK_ASKS    "I held the door when he|tried the blaster on a man.|Would he forgive me? Ask."
+PICK_WAITS   "He dances in a square. I|cannot go. I would have to|watch."
+PICK_HINT    "Not angry? In the hips?"|He breathes out. "Listen:|five bolts. All out."
+PICK_RULE    "A bolt moves only if its|right neighbour is in, and|all beyond that are out."
+PICK_BEGIN   "Begin at the far right: 21|moves. Begin with the second|and it is 23. George does."
+PICK_AFTER   "I opened it each morning,|to see that nobody else|could. Now somebody has."
+FUNK         A man dances under a lamp.|"I was the first the blaster|hit. I have not sat since."
+FUNK_ASKS    "Alone it is only exercise."|< dance with him|> watch
+FUNK_DANCE   You dance 23 steps. They|count. Life and magic are|back, and the knees are new.
+FUNK_LEADS   "A diploma! Then you lead."|23 steps. All is back. People|throw five gold coins.
+FUNK_WATCH   He dances. You watch. "That|is dancing too," he says. It|is not.
+FUNK_FORGIVES "The guard? I am not angry.|I was never so fit. Tell|him it is in the hips."
+FUNK_ZAP     Nothing. He is as funky as|a man can get. It is a|known limit.
+LAB          The laboratory. Everything|has a label. One label says:|LABEL.
+LAB_BOARD    The blackboard: DEVICE II.|Like the first, but bigger.|Underlined five times.
+LAB_KETTLE   A kettle, labelled: NOT A|DEVICE. Somebody was not|sure once.
+LAB_GULIK    "I am Gulik. I am the|control group. Nothing|happens to me. On purpose."
+LAB_BLASTER  On the table, in a ring of|chalk footprints: a blaster.|You take it. It hums.
+LAB_DEVICE   Under a tea cosy: Doomsday|Device I. It is the size of|an alarm clock. You take it.
+LAB_BARE     A clean square in the dust.|Something stood here, and|meant it.
+BLASTER_HOLD OK: all who stand about|dance away, friends too.|Then it rests 23 steps.
+BLAST_USE    They all dance away, friends|too. The street is yours,|and a little lonely.
+BLAST_REST   It hums a tune to itself.|It needs 23 steps.
+BLAST_NONE   Nobody here to dance. It|plays four bars anyway.
+BALWAN_ZAP   Final Balwan does not dance.|He sways, once. "It is no|trouble."
+DOOM_HOLD    Doomsday Device I. It ticks|like an alarm clock. It|wants a crystal.
+DOOM_ASKS    Crystal in, and set it off?|< set it off|> not today
+DOOM_SURE    This cannot be undone.|< then do not|> the end
+DOOM_OFF     It ticks on, a little hurt.
+DOOM_COUNT   Five. Four. Three. Two. It|asks if anybody minds.|Nobody was asked.
+DOOM_CLICK   One. A click. A world has|ended: the one inside the|device. It was not big.
+DOOM_REST    The crystal is dust. All the|rest has not even noticed.|Range: nought metres.
+DOOM_END     Loti overslept.
+DOOM_CLOCK   It shows the time now. It is|wrong, but only by one|world.
+KREDA        "Magister Kreda. I teach one|lesson: the one after you|give up."
+KREDA_ASKS   "How did it go out there?"|< a rat carried me home|> all went to plan
+KREDA_PLAN   "To plan. Then ask the plan.|I shall be here. I am always|after."
+KREDA_HUNGRY "Honest. Sit. But a lesson on|an empty teacher is short.|Is there bread?"
+KREDA_GIVES  He eats the loaf like a|brick. "The long break. Both|sides need it. Take it."
+KREDA_AFTER  "You are present. That is|half of every mark."
+KREDA_NIKE   "At plac Krasinskich stands|one who cannot lose. Nobody|ever taught her how."
+NIKE         "Nike. Victory. Near me they|all win. You cannot think|how dull that is."
+NIKE_WAITS   "I play only those who know|when to stop. Has nobody|taught you a break?"
+NIKE_CHEAT   "You sat an exam for a|friend. Kind. Not fair. For|you the stake is five."
+NIKE_POOR    "No stake, no game. Parks|are full of pebbles. Even I|can find one."
+NIKE_ASKS    "Which hand is the pebble in?"|< the left|> the right
+NIKE_LOSES   "That one. You win. They|always do. Take it back.|Again."
+NIKE_WINS    "Empty! I won. Fairly. Take|my second throw. Today I|need no luck."
+NIKE_AFTER   "One win. I keep the pebble|on me. Do not ask to see it.|Oh, ask."
+BREAK_HOLD   In a fight: the bell goes,|and both go and eat their|sandwich. 3 magic.
+BREAK_USE    A bell rings from nowhere.|The fight stops. Both sit|down and unwrap something.
+THROW_HOLD   In each fight your first bad|throw is thrown once more.|Nike has no use for it.
+THROW_USE    The die lands badly, thinks|it over, and rolls on.

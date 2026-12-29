@@ -4,9 +4,11 @@
  * above them is the map (lotimap.c), below them what he carries, ten things at most: OK drinks the wine and
  * the beer, Left leaves one thing behind.
  */
+#include <sys/types.h>
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 #include "discord.h"
 #include "loti.h"
 #include "says.h"
@@ -56,14 +58,14 @@ static void tell(const char *title, int n)
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
-	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, JOY,
+	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, JOY,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS,
 	ABSURD, FORMAL, CURIOUS, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
-	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket",
+	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device",
 	"Joy", "Golden apple", "Golden pierog", "Straw Zeal", "Attendance list",
 	"Caretaker's stamp", "Orangeade cap", "Scratched mirror", "Review stamp",
 	"Key to the meters", "Sparks", "Absurd", "Formality", "Curiosity" };
@@ -95,6 +97,10 @@ static int carries(void)
 	if (L.s.cab & CCX_REMOTE) row[n++] = REMOTE;
 	else if (L.s.cab & CCX_BLIP && L.s.remote) row[n++] = BLIP;
 	if (L.s.tickets) row[n++] = TICKET;
+	if (L.s.weather & CCW_EARS) row[n++] = EARS;
+	if (L.s.weather & CCW_HAS) row[n++] = UMBRELLA;
+	if (L.s.george & CCY_BLASTER) row[n++] = BLASTER;
+	if (L.s.george & CCY_DEVICE) row[n++] = DEVICE;
 	if (L.s.joy) row[n++] = JOY;
 	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
 	if (L.s.pierog == 1) row[n++] = PIEROG;
@@ -176,6 +182,51 @@ static void draft(void)
 	tell(WHAT(METERS), SAY_METERS_HOLD);
 }
 
+/* The Funky Blaster: who only waits here dances away.  Who lives here stays. */
+static void blast(void)
+{
+	int p = cc_poi(&L.s, &L.p);
+
+	if (L.s.funk && (uint16_t) (L.s.steps - (L.s.funk - 1U)) < 23) tell(WHAT(BLASTER), SAY_BLAST_REST);
+	else if (p == CC_DANCER) tell(WHAT(BLASTER), SAY_FUNK_ZAP);
+	else if (p == CC_GEORGE || p == CC_BEGS) tell(WHAT(BLASTER), SAY_GEORGE_ZAP);
+	else if (p == CC_BALWAN || p >= CC_MELT) tell(WHAT(BLASTER), SAY_BALWAN_ZAP);
+	else if (L.s.stands == 0) tell(WHAT(BLASTER), SAY_BLAST_NONE);
+	else {
+		L.s.stands = 0;
+		L.s.favour = CCF_NONE;		/* Gulik too: that is the price */
+		L.s.favour_left = 0;
+		L.s.funk = (uint16_t) (L.s.steps + 1);
+		if (L.s.funk == 0) L.s.funk = 1;
+		tell(WHAT(BLASTER), SAY_BLAST_USE);
+	}
+}
+
+/* The end of a world.  The second question has its yes on the other side. */
+static void doom(void)
+{
+	char text[LOTI_TEXT];
+
+	loti_say(SAY_DOOM_ASKS, text);
+	if (loti_ask(text) != 1) return;
+	loti_say(SAY_DOOM_SURE, text);
+	if (loti_ask(text) != 2) { tell(WHAT(DEVICE), SAY_DOOM_OFF); return; }
+	L.s.cab &= (uint8_t) ~CCX_CRYSTAL;	/* at once: the phone may end at any message */
+	L.s.george |= CCY_DOOM;
+	L.s.place = L.s.from = L.w.home;
+	cc_moved(&L.s);
+	L.s.hx = CC_CENTRE;
+	tell(WHAT(DEVICE), SAY_DOOM_COUNT);
+	gui_clear();
+	gui_fill(63, 31, 64, 32, 1);
+	gui_flush();
+	sleep(1);
+	tell(WHAT(DEVICE), SAY_DOOM_CLICK);
+	tell(WHAT(DEVICE), SAY_DOOM_REST);
+	tell((char *) 0, SAY_DOOM_END);
+	loti_scene(CCS_WALK);
+}
+
 static void use(int k)
 {
 	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
@@ -186,7 +237,7 @@ static void use(int k)
 		SAY_TRUMPET_HOLD, SAY_FLOWER_HOLD, SAY_LETTUCE_HOLD,
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
 		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
-		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
+		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
 		SAY_ZEAL_HOLD, SAY_LIST_HOLD, SAY_STAMP_HOLD, SAY_CAP_HOLD, 0, 0, 0, SAY_SPARKS_HOLD,
 		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
@@ -203,6 +254,9 @@ static void use(int k)
 		loti_scene(CCS_WALK);
 	}
 	else if (k == STAMP) stamp();
+	else if (k == BLASTER) blast();
+	else if (k == DEVICE && L.s.george & CCY_DOOM) tell(WHAT(k), SAY_DOOM_CLOCK);
+	else if (k == DEVICE && L.s.cab & CCX_CRYSTAL) doom();
 	else if (k == INDEX && L.s.zogg == CCO_SIGNED) tell(WHAT(k), SAY_INDEX_SIGNED);
 	else if (k == MIRROR) {
 		cc_mirror(&L.s);
@@ -324,7 +378,7 @@ int main(void)
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel == 0 ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == PIEROG ? "OK eat   Back" :
-			at == ZEAL || at == STAMP || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == ZEAL || at == STAMP || at == BLASTER || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		gui_text(1, 58, hint, 0);
 		gui_flush();
@@ -343,7 +397,7 @@ int main(void)
 		if (k == KEY_BACK) loti_scene(CCS_WALK);
 		if (k == KEY_UP) sel = (sel + count - 1) % count;
 		if (k == KEY_DOWN) sel = (sel + 1) % count;
-		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS) (void) CC_TAKE(&L.s, at);
+		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS && CC_TAKE(&L.s, at)) L.s.left = (uint8_t) (at + 1);
 		if (k == KEY_LEFT && at == COMB) tell(WHAT(COMB), SAY_COMB_HAIR);
 		if (k == KEY_OK) {
 			if (sel == 0) loti_scene(CCS_MAP);
