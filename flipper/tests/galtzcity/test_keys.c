@@ -6,6 +6,7 @@
 #define FAKEDEV_ITSELF
 #include "labcore.h"
 #include "fakedev.h"
+#include "sphinxcore.h"
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include "barcore.h"
@@ -24,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -220,7 +221,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB;
@@ -386,6 +387,32 @@ static void begins(void)
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.house == (CCP_FLOOR | CCP_AYE));
 		CHECK(!r->s.pack[CCI_BREAD] && r->s.formal == 1);
 	}
+	/* the Sphinx: up beside her, left into her; think, then a right or a wrong word */
+	for (i = 0; i < 6; i++) {
+		int row;
+
+		state(&s, 862, 10, 1, CCS_SPHINX); s.hp = 3; s.cast = (uint8_t) i;
+		s.sphinx = i == 5 ? 0 : (uint8_t) (4 * i + 1);
+		for (row = 0; sphinx_row(&s, row) != (i & 1); row++) ;
+		n = 200;
+		tap(n, KEY_UP); tap(n += 50, KEY_UP); tap(n += 50, KEY_LEFT); tap(n += 50, KEY_LEFT);
+		if (i == 5) { tap(n += 60, KEY_OK); tap(n += 60, KEY_OK); }
+		tap(n += 60, KEY_OK);
+		if (i == 5) tap(n += 60, KEY_BACK);
+		else for (; row > 0; row--) tap(n += 60, KEY_DOWN);
+		tap(n += 60, KEY_OK);
+		for (row = 0; row < (i < 5 && !(i & 1) ? 3 : i < 5); row++) tap(n += 60, KEY_OK);
+		tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		if (i == 5) CHECK((r->s.sphinx & CCR_RIDDLE) && !(r->s.sphinx & ~CCR_RIDDLE));
+		else CHECK(r->s.sphinx == (s.sphinx | CCR_OVER | (i & 1 ? 0 : CCR_ORANGE | CCR_PITA)));
+	}
+	/* the pita is eaten, the orange stays */
+	state(&s, 799, 8, 2, CCS_BAG); s.sphinx = 1 | CCR_OVER | CCR_ORANGE | CCR_PITA; s.hp = 1; s.joy = 0; s.euros = 0;
+	s.absurd = s.formal = s.curious = 0;
+	tap(100, KEY_UP); tap(150, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.sphinx == (1 | CCR_OVER | CCR_ORANGE) && r->s.hp == r->s.hpmax);
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.george = CCY_DEVICE; s.cab = i == 3 ? 0 : CCX_CRYSTAL | CCX_REMOTE;

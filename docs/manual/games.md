@@ -750,6 +750,16 @@ pebbles for a doughnut. The path seeker asks the way and gives a pebble for the 
 lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
 Machines do not hear it.
 
+### The Sphinx
+
+In `Krucza`, next to `Plac Pieciu Rogow`, there is a restaurant one can walk into, and a real Sphinx sits in it. She
+knows twenty riddles and asks one of them, once in a game; the game draws which. **Up/Down** choose one of three answers,
+**OK** says it, **Back** goes away to think: the riddle stays the same. There is no second try.
+
+Who is right gets a warm **pita bread** (eaten from Loti's things it gives back all life) and the **crystal orange**: an
+ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
+version will tell.
+
 ### Who else is about
 
 - **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to

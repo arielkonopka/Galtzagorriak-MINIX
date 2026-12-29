@@ -58,11 +58,18 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_HULL, V_WHEEL, V_METER, V_PINE, V_CASE, V_CHALK, V_JAR, V_KETTLE, V_BLASTER, V_COSY, V_BARE,
 	/* only in the Animal Parliament (parlcore.h) */
 	V_BENCHES, V_FIFTH, V_BOAR, V_BOAR2, V_HIPPO, V_HIPPO2, V_TUPTUS, V_SLOTH, V_AGENDA, V_BEAVER, V_ROSTRUM,
-	V_BASIA, V_CROW, V_TILES };
+	V_BASIA, V_CROW,
+	V_HERE,		/* in a View: who lives here, V_FAR(poi) of the second lot */
+	V_NOTHING,	/* 255 is V_WAITS */
+	/* The second lot does not fit a View's byte.  First those of V_HERE, from
+	 * CC_SPHINX on; then what is only in the restaurant (sphinxcore.h). */
+	V_SPHINX,
+	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM, V_TILES };
+#define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
 #define V_GUEST(t)	(((t) >= V_APPLE && (t) < V_BOARD && !V_PLAIN(t)) || \
-			 ((t) >= V_ZOGG && (t) <= V_SAUCER2))
+			 ((t) >= V_ZOGG && (t) <= V_SAUCER2) || (t) == V_HERE)
 /* A tile from V_APPLE on is somebody, or a thing to touch; not these two, the
  * plain house and the closed way of Wilanow. */
 #define V_PLAIN(t)	((t) == V_BLOCK || (t) == V_GATE)

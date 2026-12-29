@@ -18,6 +18,7 @@
 #include "says.h"
 #include "labcore.h"
 #include "parlcore.h"
+#include "sphinxcore.h"
 #include "view.h"
 #include "rats.h"
 
@@ -193,11 +194,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.yard = s.bikes = s.bike_at = 7; s.later[15] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.yard = s.bikes = s.bike_at = s.sphinx = 7; s.later[14] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.home && !s.home_at && !s.cider && !s.yard && !s.bikes && !s.bike_at && !s.later[15] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.home && !s.home_at && !s.cider && !s.yard && !s.bikes && !s.bike_at && !s.sphinx && !s.later[14] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -298,7 +299,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
-		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK };
+		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -1596,6 +1597,42 @@ static void pieces(int wfd, int bfd, int real, int pins)
 				CHECK(s.hp == (n >= 3 ? s.hpmax : 1) && s.pebbles == (n >= 3 ? 0 : 23) && s.absurd == (n < 3));
 				POKE(WOODCHUCK, 0); CHECK(!e.what && e.say == (n >= 3 ? SAY_WOOD_PLAIN2 : SAY_WOOD_TWIST2));
 			}
+		}
+		/* the Sphinx: a door, then one of twenty riddles, asked once */
+		AFRESH();
+		here(&f, &e, AT(SPHINX), PE_ENTER, 0); CHECK(e.say == SAY_SPHX_DOOR);
+		here(&f, &e, AT(SPHINX), PE_ENTER, 0); CHECK(!e.say);
+		POKE(SPHINX, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_SPHINX && !e.say);
+		{
+			unsigned seen = 0, rows = 0;
+
+			for (m = 0; m < 2000; m++) {
+				s.sphinx = 0; s.cast = (uint8_t) m;
+				n = sphinx_riddle(&s); CHECK(n >= 0 && n < SPHX_RIDDLES && sphinx_riddle(&s) == n);
+				seen |= 1U << n;
+				for (k = i = 0; i < SPHX_ANSWERS; i++) if (!sphinx_row(&s, i)) { k++; rows |= 1U << i; }
+				CHECK(k == 1 && !(s.sphinx & CCR_OVER));
+				k = !sphinx_row(&s, m % 3);
+				CHECK(sphinx_answer(&s, m % 3) == k && s.sphinx == (n + 1) + (k ? CCR_OVER + CCR_ORANGE + CCR_PITA : CCR_OVER));
+				for (i = 0; i < SPHX_ANSWERS; i++) CHECK(!sphinx_answer(&s, i));
+			}
+			CHECK(seen == (1U << SPHX_RIDDLES) - 1 && rows == 7);
+			CHECK(SAY_RIDDLE20_ANSWERS == SAY_RIDDLE1 + 3 * SPHX_RIDDLES - 1 && SAY_RIDDLE10_ASKS == SAY_RIDDLE1 + 28);
+		}
+		{	/* she, the tables and the palms can be reached, and the street */
+			View v;
+			int hx, hy, x, y, d, met = 0, more = 1;
+			uint8_t on[5][15];
+
+			sphinx_view(v); sphinx_enter(&hx, &hy); CHECK(view_free(v, hx, hy));
+			memset(on, 0, sizeof on); on[hy][hx] = 1;
+			while (more)
+				for (more = y = 0; y < 5; y++) for (x = 0; x < 15; x++) for (d = 0; on[y][x] && d < 4; d++) {
+					hx = x; hy = y; k = sphinx_step(v, &hx, &hy, d);
+					met |= 1 << k;
+					if (k == SX_ON && !on[hy][hx]) more = on[hy][hx] = 1;
+				}
+			CHECK(met == (1 << (SX_PALM + 1)) - 1);
 		}
 		s = was; e.arg = 0; CHECK(!ftruncate(f.own, 0));
 #undef THERE

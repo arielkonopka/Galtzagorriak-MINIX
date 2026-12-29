@@ -112,7 +112,7 @@ static void draw(int being)
 	gui_title(name);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++)
-			loti_tile(view[y][x] != V_WAITS ? view[y][x] :
+			loti_tile(view[y][x] == V_HERE ? V_FAR(L.p.poi) : view[y][x] != V_WAITS ? view[y][x] :
 				  under < V_SOLID ? under : view_ground(&L.p), 16 * x, 7 + 16 * y);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;

@@ -215,3 +215,4 @@ Mr Zenon               ZENON      1     ex     0
 Mr One More Hole       HOLE       1     ex     0
 Mietek and Fiat        MIETEK     1     ex     0
 Woodchuck              WOODCHUCK  1     ex     0
+The Sphinx             SPHINX     1     ex     0
