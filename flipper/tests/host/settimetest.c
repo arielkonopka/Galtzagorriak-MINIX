@@ -311,8 +311,9 @@ int main(void)
 		strcpy(f, "Volume: 40\nVibro: off\n");
 		conf_parse(sg_find("sound"), f);
 		check(sg_val[0] == 40 && sg_val[1] == 1, "sound: Vibro off read");
+		check(sg_val[2] == 0, "sound: a file without Game vibro: on");
 		check(conf_format(sg_find("sound"), f, sizeof f) > 0
-			&& strcmp(f, "Volume: 40\nVibro: off\n") == 0,
+			&& strcmp(f, "Volume: 40\nVibro: off\nGame vibro: on\n") == 0,
 			"sound: written without Test beep");
 		for (i = 0; i < SG_ROWS; i++) sg_val[i] = -1;
 		strcpy(f, "");

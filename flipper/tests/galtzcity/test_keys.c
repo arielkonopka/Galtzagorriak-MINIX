@@ -55,6 +55,7 @@ typedef struct {
 	int end;
 	CcState s;
 	unsigned char lcd[GUI_W * GUI_H / 8];
+	int buzz, buzzes;		/* the last one, ms; how many */
 } Run;
 static Run *run, last;
 
@@ -66,7 +67,8 @@ static void over(int end)
 }
 
 /*---- the card, the buttons and the clock ---------------------------------*/
-enum { LCD = 900, BUTTONS, BUTTONS_NB };
+enum { LCD = 900, BUTTONS, BUTTONS_NB, VIBRO };
+static const char *sound;		/* sound.conf, or 0: no such file */
 static char home[] = "/tmp/lotiXXXXXX";
 static const char *source;		/* src/lib/galtzcity */
 
@@ -77,7 +79,16 @@ int fake_open(const char *name, int flags, int mode)
 
 	if (!strcmp(name, "/dev/lcd")) return LCD;
 	if (!strcmp(name, "/dev/buttons")) return flags & O_NONBLOCK ? BUTTONS_NB : BUTTONS;
+	if (!strcmp(name, "/dev/vibro")) return VIBRO;
 	if (!strncmp(name, "/dev/", 5)) return -1;
+	if (!strcmp(name, "/etc/flipper/sound.conf")) {
+		int p[2];
+
+		if (!sound || pipe(p) < 0) return -1;
+		(void) !write(p[1], sound, strlen(sound));
+		(close)(p[1]);
+		return p[0];
+	}
 	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
 	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
 	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm") || !strcmp(file, "wilanow.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
@@ -101,6 +112,10 @@ int fake_read(int fd, void *to, unsigned n)
 
 int fake_write(int fd, const void *from, unsigned n)
 {
+	if (fd == VIBRO) {
+		run->buzz = atoi(from); run->buzzes++;
+		return (int) n;
+	}
 	if (fd != LCD) return (int) write(fd, from, n);
 	memcpy(run->lcd, from, n);
 	now += frame_ticks;
@@ -1539,6 +1554,32 @@ static void things(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
 }
 
+/* The motor: every loss of life is felt, a bigger one longer, half a second at
+ * most; a gain or nothing lost is not; Settings > Sound can turn it off. */
+static void buzzes(void)
+{
+	CcState s;
+	const Run *r;
+	int seed, i, felt = 0, fell = 0, calm = 0;
+
+	for (seed = 1; seed < 60; seed++) for (i = 0; i < 4; i++) {
+		sound = i == 1 ? "Volume: 40\nVibro: off\nGame vibro: on\n" : i == 2 ? "Volume: 40\nVibro: on\nGame vibro: off\n"
+			: i == 3 ? "Volume: 40\nVibro: on\nGame vibro: on\n" : 0;
+		state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 5; s.hp = seed % 3 ? 15 : 1; s.seed = (uint32_t) seed * 7919;
+		tap(100, KEY_OK);
+		r = play(&s);
+		if (r->end == BECOMES && r->s.scene == CCS_TALE) {
+			fell++;
+			CHECK(i == 1 || i == 2 ? !r->buzzes : r->buzz == 500 && r->buzzes <= 2);
+		} else if (r->s.hp < s.hp) {
+			felt++;
+			CHECK(i == 1 || i == 2 ? !r->buzzes : r->buzzes == 1 && r->buzz == 40 + 30 * (s.hp - r->s.hp));
+		} else { calm++; CHECK(!r->buzzes); }
+	}
+	CHECK(felt > 8 && fell && calm > 8);
+	sound = 0;
+}
+
 int main(int argc, char **argv)
 {
 	char path[200];
@@ -1554,7 +1595,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt(); booths();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

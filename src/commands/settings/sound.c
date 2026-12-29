@@ -2,8 +2,8 @@
  * /dev/speaker's default-volume note (0xFFFE: kept by the kernel in a
  * backup register, used whenever a program has not set its own), the
  * vibration of notifications (on/off: /etc/flipper/sound.conf on the card,
- * read by timed's alert at each ring, as stock's Vibro setting), and a
- * test beep. */
+ * read by timed's alert at each ring, as stock's Vibro setting), the same
+ * for games (flipper/gui/loti.c reads it), and a test beep. */
 #include <sys/types.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -12,10 +12,11 @@
 const struct srow sound_rows[] = {
 	{ "Volume", S_INT, 0, 0, 100, 10, "%", "" },
 	{ "Vibro", S_ENUM, 0, 0, 1, 1, "", "on|off" },
+	{ "Game vibro", S_ENUM, 0, 0, 1, 1, "", "on|off" },
 	{ "Test beep", S_ACT, S_NOSAVE, 0, 0, 0, "", "" },
 };
 
-enum { R_VOL, R_VIBRO, R_TEST };
+enum { R_VOL, R_VIBRO, R_GAME, R_TEST };
 
 static void buzz(void)			/* Vibro on: a short buzz to feel */
 {
@@ -48,8 +49,8 @@ static void apply(int row)
 
 	n[0] = 0xFFFE;			/* the default volume, then a sound */
 	n[1] = (unsigned short) sg_val[0];
-	if (row == R_VIBRO) {
-		if (sg_val[R_VIBRO] == 0) buzz();
+	if (row == R_VIBRO || row == R_GAME) {	/* a game needs both on */
+		if (sg_val[row] == 0 && sg_val[R_VIBRO] == 0) buzz();
 		return;
 	}
 	if (row == R_VOL) {		/* a short tick at the new level */
@@ -71,6 +72,7 @@ int sound_fn(int op, int row, void *buf)
 					 * 100 (sg_val[] starts at -1) */
 		if (sg_val[R_VOL] < 0) sg_val[R_VOL] = 100;
 		if (sg_val[R_VIBRO] < 0) sg_val[R_VIBRO] = 0;
+		if (sg_val[R_GAME] < 0) sg_val[R_GAME] = 0;
 	} else if (op == SG_APPLY) apply(row);
 	return 0;
 }
