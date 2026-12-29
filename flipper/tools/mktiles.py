@@ -169,6 +169,30 @@ def cross(x, y):
     return tar(x, y)
 
 
+def road_n(x, y):                   # a wide road along: its upper row, its lower one
+    return lane_w(y, x)
+
+
+def road_s(x, y):
+    return lane_e(y, x)
+
+
+def ring(col, row):                 # one of the 4 by 4 of a roundabout
+    def light(x, y):
+        a, b = 16 * col + x - 31.5, 16 * row + y - 31.5
+        r = (a * a + b * b) ** .5
+        if r > 31.5 and abs(a) > 15 and abs(b) > 15:
+            return pave(x, y)
+        if r > 30.5 and abs(a) > 15 and abs(b) > 15:
+            return 0
+        if r < 13:
+            return 0 if r > 12 else bush(x, y) if r < 5 else grass(x, y)
+        if r < 14:
+            return 1
+        return 1 if 21.5 < r < 22.5 and (x + y) % 8 < 4 else tar(x, y)
+    return light
+
+
 # ---- solid things ----
 def house(x, y):
     if y < 6:
@@ -3813,7 +3837,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(t) for t in (POST_, SPOOK_, SPOOK2_, BED_, BED2_)]
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_)]
 
 
 def pack(rows):
