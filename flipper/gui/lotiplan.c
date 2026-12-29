@@ -1,22 +1,24 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotiplan - Galtzagorriak: the streets about Loti as they really lie, from the
  * post in a street (scene of loti.h).  North is up; the street he walks is the
- * thick one.  Any key goes back.
+ * thick one.  Up and Down go nearer and farther; from the map (CCT_ZOOM) Down goes
+ * back to it at last, and any other key goes where he came from.
  */
 #include <sys/types.h>
 #include <string.h>
 #include "loti.h"
 
-#define METRES		5		/* to a pixel */
-#define PLACES		120
-#define LINKS		220
-#define LABELS		6
-#define MARGIN		40		/* pixels: a street may leave the picture and come back */
+#define LEVELS		2
+#define PLACES		240
+#define LINKS		420
+#define LABELS		7		/* the hint, and six streets */
+/* Metres to a pixel, and pixels about the picture: a street may leave it and come back. */
+static const uint8_t metres[LEVELS] = { 5, 12 }, margin[LEVELS] = { 40, 16 };
 
 static struct { uint16_t n; int16_t x, y; } at[PLACES];
 static struct { uint8_t a, b; uint16_t name; } piece[LINKS];
 static struct { uint8_t x0, y0, x1, y1; } label[LABELS];
-static int places, links, labels;
+static int places, links, labels, level;
 
 /* The place in the list, put there when it is new and near; -1: it is not. */
 static int add(unsigned n)
@@ -27,19 +29,38 @@ static int add(unsigned n)
 	for (i = 0; i < places; i++) if (at[i].n == n) return i;
 	if (places == PLACES || !cc_place(L.world, &L.w, n, &p) || p.kind > CC_PARK) return -1;
 	at[i].n = (uint16_t) n;
-	at[i].x = (int16_t) (GUI_W / 2 + ((int) p.x - (int) L.p.x) / METRES);
-	at[i].y = (int16_t) (GUI_H / 2 + ((int) p.y - (int) L.p.y) / METRES);
+	at[i].x = (int16_t) (GUI_W / 2 + ((int) p.x - (int) L.p.x) / metres[level]);
+	at[i].y = (int16_t) (GUI_H / 2 + ((int) p.y - (int) L.p.y) / metres[level]);
 	places++;
 	return i;
 }
 
 static int near(int i)
 {
-	return at[i].x > -MARGIN && at[i].x < GUI_W + MARGIN && at[i].y > -MARGIN && at[i].y < GUI_H + MARGIN;
+	int m = margin[level];
+
+	return at[i].x > -m && at[i].x < GUI_W + m && at[i].y > -m && at[i].y < GUI_H + m;
 }
 
-/* The streets, from Loti's place on. */
-static void walk(void)
+/* Where the streets begin: his place, or the nearest street to a roof, a tunnel, a sewer. */
+static unsigned begins(void)
+{
+	CcPlace p;
+	unsigned n, best = L.s.place;
+	long x, y, far = -1;
+
+	if (L.p.kind <= CC_PARK) return best;
+	for (n = 0; n < L.w.places; n++) {
+		if (!cc_place(L.world, &L.w, n, &p) || p.kind > CC_PARK) continue;
+		x = (long) p.x - L.p.x; y = (long) p.y - L.p.y;
+		x = x * x + y * y;
+		if (far < 0 || x < far) { far = x; best = n; }
+	}
+	return best;
+}
+
+/* The streets, from there on. */
+static void walk(unsigned from)
 {
 	CcPlace p;
 	uint16_t way[4];
@@ -47,7 +68,8 @@ static void walk(void)
 	int i, k, d;
 	unsigned first = 0;
 
-	add(L.s.place);
+	places = links = 0;
+	add(from);
 	for (i = 0; i < places; i++) {
 		if (!near(i) || !cc_place(L.world, &L.w, at[i].n, &p)) continue;
 		(void) cc_ways(L.world, &L.w, at[i].n, way);
@@ -119,26 +141,31 @@ static void write_name(unsigned name)
 	}
 }
 
-int main(void)
+/* The picture at this level. */
+static void plan(unsigned from)
 {
+	static const char hint[] = "^ v zoom";
 	uint16_t way[4];
 	unsigned street = CC_NONE;
 	int i, j, d;
 
-	loti_start(0);
-	loti_place();
-	(void) cc_ways(L.world, &L.w, L.s.place, way);
+	(void) cc_ways(L.world, &L.w, from, way);
 	/* the street he came along, else the first one here */
 	for (d = 0; d < 4; d++) if (L.p.out[d] != CC_NONE && L.p.out[d] == L.s.from) street = way[d];
 	for (d = 0; d < 4 && street == CC_NONE; d++) street = way[d];
-	walk();
+	walk(from);
 	gui_clear();
 	for (i = 0; i < links; i++) line(i, piece[i].name == street);
-	for (i = 0; i < places; i++) gui_fill(at[i].x - 1, at[i].y - 1, at[i].x + 1, at[i].y + 1, 1);
+	for (i = 0; i < places && level == 0; i++) gui_fill(at[i].x - 1, at[i].y - 1, at[i].x + 1, at[i].y + 1, 1);
 	for (j = -5; j <= 5; j++) for (i = -5; i <= 5; i++) {
 		d = i * i + j * j;
 		if (d <= 30) gui_pixel(GUI_W / 2 + i, GUI_H / 2 + j, d >= 17 || d <= 5);
 	}
+	d = 4 * (int) sizeof hint - 1;		/* the hint takes the corner before the names do */
+	labels = 1;
+	label[0].x0 = 0; label[0].y0 = GUI_H - 9; label[0].x1 = (uint8_t) d; label[0].y1 = GUI_H - 1;
+	gui_fill(0, GUI_H - 9, d, GUI_H - 1, 0);
+	gui_text(1, GUI_H - 7, hint, 0);
 	write_name(street);
 	for (d = 0; d < 4; d++) if (way[d] != CC_NONE && way[d] != street && (d < 2 || way[d] != way[d - 2])) write_name(way[d]);
 	for (i = 0; i < links; i++) {
@@ -148,8 +175,29 @@ int main(void)
 		if (d == 4) write_name(piece[i].name);
 	}
 	gui_flush();
-	LOTI_TOUCH(TOUCH_OK);
-	(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
-	loti_scene(CCS_WALK);
+}
+
+int main(void)
+{
+	unsigned from;
+	int k, map;
+
+	loti_start(0);
+	loti_place();
+	map = L.s.tale == CCT_ZOOM;
+	L.s.tale = CCT_START;
+	level = map ? LEVELS - 1 : 0;
+	from = begins();
+	for (;;) {
+		plan(from);
+		LOTI_TOUCH(TOUCH_OK);
+		do {
+			k = loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+		} while ((k == KEY_UP && level == 0) || (k == KEY_DOWN && level == LEVELS - 1 && !map));
+		if (k == KEY_UP) { level--; continue; }
+		if (k == KEY_DOWN && level < LEVELS - 1) { level++; continue; }
+		break;
+	}
+	loti_scene(map ? CCS_MAP : CCS_WALK);
 	return 0;
 }

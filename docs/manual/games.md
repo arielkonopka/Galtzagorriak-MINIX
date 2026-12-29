@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.35.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.36.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -366,8 +366,9 @@ stands (in tunnels, on bridges and on the roofs) it names the place.
 
 **The post** at the corner of each street tells where Loti is. Walk into it: a board shows the arrow and the street
 for each way that leads on. **OK** there opens the plan of the neighbourhood, with north at the top and the streets as they
-really lie: the circle is Loti, the thick line is the street he came along. Any button goes back, and reading takes
-no step. On the crossing the four ways are always up, right, down and left; the plan shows which of them bend.
+really lie: the circle is Loti, the thick line is the street he came along. **Up** goes nearer and **Down** farther; any other
+button goes back, and reading takes no step. On the **map** in Loti's things **Left** and **Right** change between the centre and
+Praga, and **Up** goes nearer to where Loti is: this plan, in two steps. **Down** leads back to the whole map. On the crossing the four ways are always up, right, down and left; the plan shows which of them bend.
 
 Some crossings of Warsaw have more streets than a screen has sides. Those are on the board too, below the arrows, with a `+`:
 **Down** picks one and **OK** sends Loti along it, one step like any other. It leads to another post, and back from there.
