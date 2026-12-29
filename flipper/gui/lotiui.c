@@ -37,6 +37,9 @@ static long drive_due;
 /* Behind a scooter: more of the gang, and the patrol after them. */
 #define GANG_GAP	20
 static int gang, police;
+/* The crowd: the group here (-1: none), its corner, and what it says next. */
+static int area, group = -1, corner, said;
+static CcFolk folk;
 static int trains, lights;		/* of the metro: still to come, and in sight */
 static long train_due;
 /* The Wampiurs of this place (L.s.wampiurs), as hx, hy: they fly, over anything. */
@@ -127,6 +130,8 @@ static void draw(int being)
 		for (x = 0; x < VIEW_W; x++)
 			loti_tile(view[y][x] == V_HERE ? V_FAR(L.p.poi) : view[y][x] != V_WAITS ? view[y][x] :
 				  under < V_SOLID ? under : view_ground(&L.p), 16 * x, 7 + 16 * y);
+	for (x = 0; corner && x < 3; x++)
+		loti_tile(V_FOLK + folk.look[x], 16 * ((corner - 1) % VIEW_W + x), 7 + 16 * ((corner - 1) / VIEW_W));
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % VIEW_W; y = (L.s.stands - 1) / VIEW_W;
 		loti_being(L.s.being, 16 * x, 7 + 16 * y, 1, 2 * x > hx);
@@ -320,6 +325,39 @@ static int drive(int being)
 	return 0;
 }
 
+/* Who stands about here, and is it one of the silent streets? */
+static void crowd(void)
+{
+	int fd = open(loti_data("folk"), O_RDONLY);
+
+	area = CCA_NOWHERE; group = -1; corner = 0;
+	if (fd < 0) return;
+	area = cc_area(fd, &L.s, L.s.place, &group);
+	if (group >= 0 && cc_folk(fd, group, &folk)) corner = view_folk(&L.p, L.s.place, view);
+	close(fd);
+	if (corner && !view_free(view, hx, hy)) view_enter(-1, &hx, &hy);	/* he has shouted */
+}
+
+/* Loti walks into one of them: 1, and the next thing is said, whoever says it. */
+static int chat(int dir)
+{
+	CcFolkLine l;
+	int i, fd;
+
+	for (i = 0; corner && i < 3 && !view_touch(corner + i, hx, hy, dir); i++) ;
+	if (!corner || i == 3 || (fd = open(loti_data("folk"), O_RDONLY)) < 0) return 0;
+	i = cc_folk_line(fd, group, said, &l);
+	close(fd);
+	if (!i || l.who > 2) return 0;
+	(void) loti_met(CCM_FOLK);
+	draw(-1);
+	if (said == 0 && L.s.letter & CCL_SHOUTED && group % 3 == 0) loti_say(SAY_FOLK_HEARD + group / 3 % 3, text);
+	else strcpy(text, l.text);
+	said = (said + 1) % CC_FOLK_LINES;
+	loti_popup(folk.name[l.who], text);
+	return 1;
+}
+
 static void look(void)
 {
 	CcPlace q;
@@ -333,6 +371,7 @@ static void look(void)
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
+	crowd();
 	waits();
 	cc_name(L.world, &L.w, L.p.name, name);
 	trades = 0;
@@ -582,6 +621,8 @@ static void arrive(int dir)
 
 	for (;;) {
 		drives = 0;
+		said = 0;
+		n = area;			/* where he comes from */
 		LOTI_TOUCH_FRESH();
 		look();
 		view_enter(dir, &hx, &hy);
@@ -604,6 +645,11 @@ static void arrive(int dir)
 		    !CC_FROZEN(&L.s, CCI_MEGAPHONE)) echo();
 		if (L.p.kind == CC_ROOF && dir == CC_V && !quiet && cc_hum(&L.s)) say(SAY_HUM, -1);
 		happen(&e);
+		if (area == CCA_SILENT && dir >= 0) {
+			if (L.s.hunt) { L.s.hunt = 0; say(SAY_HUSH_STOP, -1); }
+			else if (n != CCA_SILENT) say(SAY_HUSH_IN, -1);
+			else if (!e.say && L.s.steps % 3 == 0) e.say = (uint16_t) (SAY_HUSH_IN2 + L.s.steps / 3 % 3);
+		}
 		if (e.say) say(e.say, -1);
 		more(&e);
 		if (e.what & PW_FIGHT) attack(e.being);	/* the place itself */
@@ -611,6 +657,7 @@ static void arrive(int dir)
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
+	if (area == CCA_SILENT) { draw(-1); return; }	/* nobody comes, and nothing drives */
 	if (L.p.kind == CC_VAULT && !(L.s.quest & CCQ_APPLE)) {
 		L.s.quest |= CCQ_APPLE;
 		L.s.tale = CCT_APPLE;
@@ -978,7 +1025,7 @@ int main(void)
 		}
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir)) { poke(dir); whom = (char *) 0; }
+			if (!bump(dir) && !guard(dir) && !chat(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}

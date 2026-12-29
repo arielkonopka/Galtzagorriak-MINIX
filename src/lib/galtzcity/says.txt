@@ -2016,3 +2016,21 @@ OFFICER_2    "I walk as far as the corner,|and then I walk back."
 OFFICER_3    "Quiet today." He listens to|it for a while.
 OFFICER_4    "My shift ends at six. Then I|walk home."
 OFFICER_5    "New shoes. They are good|shoes." He looks at them, and|goes on.
+
+# The crowd round Plac Mirowski and the silence behind it (folk.txt)
+HUSH_IN      One turn, and the market is|gone. He hears his own steps,|and he has only two feet.
+HUSH_IN2     Nobody. A curtain moves, and|then thinks better of it.
+HUSH_IN3     A tap drips in some kitchen.|It has the street to itself.
+HUSH_IN4     So quiet that his cap makes a|noise.
+HUSH_STOP    The steps behind him stop at|the corner. Nobody runs in|here.
+HUSH_SEE     The street ends. There is a|bench, and nothing else for|it to look at.
+HUSH_ASK     Such a silence. What now?|< sit down and keep it|> shout, just to see
+HUSH_SAT     He sits. The silence sits|down next to him. It is not|heavy. All his life is back.
+HUSH_REST1   They sit together. Nobody has|to begin.
+HUSH_REST2   A leaf comes down. They both|watch it to the end.
+HUSH_REST3   The silence has kept his|place.
+HUSH_SHOUT   "AUPA!" It comes back with|five coins people lost here,|and with the people.
+HUSH_FULL    The bench is taken. They talk|about how quiet it used to be.
+FOLK_HEARD   "It was you who shouted! We|heard it over the onions."
+FOLK_HEARD2  "We moved round the corner.|Such a quiet street, we said."
+FOLK_HEARD3  "Would you shout again? I|did not catch the end."

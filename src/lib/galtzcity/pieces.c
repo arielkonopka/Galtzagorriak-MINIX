@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH };
 #endif
 
 #ifndef PIECE_FN
@@ -2396,7 +2396,7 @@ int PIECE_FN(PieceEnv *e)
 				return 0;
 			}
 			n = s->letter & CCL_READ;
-			s->letter = 0;
+			s->letter &= (uint8_t) ~CCL_LETTER;
 			if (s->pebbles < 0xFFFB) s->pebbles += 5;
 			if (s->posted & CCL_READER) { UP(s->coins, 250, 1); e->say = SAY_BOX_HUSH; return 0; }
 			if (s->posted & CCL_POSTMAN) { e->say = SAY_BOX_PAID; return 0; }
@@ -2406,14 +2406,14 @@ int PIECE_FN(PieceEnv *e)
 			else { s->posted |= CCL_POSTMAN; e->say = SAY_BOX_POSTMAN; }
 			return 0;
 		}
-		if (s->letter) { if (!e->arg) e->say = SAY_BOX_WRONG; return 0; }
+		if (s->letter & CCL_LETTER) { if (!e->arg) e->say = SAY_BOX_WRONG; return 0; }
 		if (e->arg == 0) {
 			if (!own[0] && own[1] != 2) { own[1] = 1; ASK((uint16_t) (SAY_BOX_TO1 + CC_BOX_NEXT(s, n))); }
 			if (s->posted & CCL_POSTMAN) { own[1] = 2; ASK(SAY_BOX_TUBE); }
 			own[1] = 0;
 			e->say = SAY_BOX_EMPTY;
 		} else if (own[1] == 1) {
-			if (e->arg == 1) { own[0] = 1; own[1] = 0; s->letter = (uint8_t) (CC_BOX_NEXT(s, n) + 1); e->say = SAY_BOX_TAKEN; }
+			if (e->arg == 1) { own[0] = 1; own[1] = 0; s->letter |= (uint8_t) (CC_BOX_NEXT(s, n) + 1); e->say = SAY_BOX_TAKEN; }
 			else { own[1] = s->posted & CCL_POSTMAN ? 2 : 0; e->say = SAY_BOX_LEFT; }
 		} else if (own[1] == 2) {
 			own[1] = 0;
@@ -2424,6 +2424,28 @@ int PIECE_FN(PieceEnv *e)
 			s->stands = 0;
 			e->say = SAY_BOX_RIDE;
 		}
+		return 0;
+	case HUSH:			/* where the silence ends, one way or the other */
+		if (e->event == PE_ENTER) {
+			if (!(s->letter & (CCL_KEPT | CCL_SHOUTED))) e->say = SAY_HUSH_SEE;
+			return 0;
+		}
+		if (s->letter & CCL_SHOUTED) { if (!e->arg) e->say = SAY_HUSH_FULL; return 0; }
+		if (!(s->letter & CCL_KEPT)) {
+			if (e->arg == 0) ASK(SAY_HUSH_ASK);
+			if (e->arg == 2) {
+				s->letter |= CCL_SHOUTED;
+				UP(s->coins, 250, 5);
+				e->say = SAY_HUSH_SHOUT;
+				return 0;
+			}
+			if (e->arg != 1) return 0;
+			s->letter |= CCL_KEPT;
+			e->say = SAY_HUSH_SAT;
+		} else if (e->arg) return 0;
+		else e->say = (uint16_t) (SAY_HUSH_REST1 + s->steps % 3);
+		if (s->hp < s->hpmax) s->hp = s->hpmax;
+		if (s->mp < s->mpmax) s->mp = s->mpmax;
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

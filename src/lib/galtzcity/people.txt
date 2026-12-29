@@ -192,3 +192,4 @@ LOCAL+5|s33|The same person|Wilanow|Keeps a bar, a restaurant, a cafe, a shop an
 b:Kukiriniarz|s23|The kukiriniarze|The streets|A gang on electric scooters. Their parents have everything, so there is nothing left to want but a faster scooter.
 b:Police_patrol|s24|The police patrol|The streets|They drive about the city, and when they see a scooter they drive after it. The scooter is faster.
 b:Policeman|s25|The policeman|The streets|He walks to the corner and back. That is all, and he does it well.
+m:FOLK|FOLK:16+FOLK:9|The market crowd|Plac Mirowski|Sellers, customers, brothers who do not talk to each other. They stand in threes, they have an opinion each, and they never stay on one corner for long.

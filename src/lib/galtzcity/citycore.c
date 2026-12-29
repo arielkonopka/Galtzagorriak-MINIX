@@ -647,7 +647,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX) return CC_POSTBOX;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH) return p->poi;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
@@ -804,4 +804,40 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	s->hp = (uint8_t) (s->hp - n);
 	if (s->hp == 0) r.end = CCR_DOWN;
 	return r;
+}
+
+/*---- crowds and silences -------------------------------------------------*/
+
+int cc_area(int fd, const CcState *s, unsigned place, int *group)
+{
+	CcFolkHead h;
+	unsigned i, n, all;
+
+	*group = -1;
+	if (lseek(fd, (off_t) 0, SEEK_SET) < 0 || read(fd, (char *) &h, sizeof h) != (int) sizeof h) return CCA_NOWHERE;
+	all = h.crowds + h.silences;
+	if (all > CC_FOLK_AREA) return CCA_NOWHERE;
+	for (i = 0; i < all && h.place[i] != place; i++) ;
+	if (i == all) return CCA_NOWHERE;
+	if (i >= h.crowds && !(s->letter & CCL_SHOUTED)) return CCA_SILENT;
+	/* another round in each game, and on they go; the corners without a group
+	 * are spread among the others */
+	n = (i + (s->cast >> 1 & 3) * 6u + s->steps / CC_FOLK_STEPS) % all;
+	if (n * (all - h.groups) % all >= all - h.groups) *group = (int) (n - 1 - n * (all - h.groups) / all);
+	return CCA_CROWD;
+}
+
+#define FOLK_SIZE	(sizeof(CcFolk) + CC_FOLK_LINES * sizeof(CcFolkLine))
+
+int cc_folk(int fd, int group, CcFolk *f)
+{
+	return lseek(fd, (off_t) (sizeof(CcFolkHead) + (unsigned) group * FOLK_SIZE), SEEK_SET) >= 0 &&
+	       read(fd, (char *) f, sizeof *f) == (int) sizeof *f;
+}
+
+int cc_folk_line(int fd, int group, int n, CcFolkLine *l)
+{
+	return lseek(fd, (off_t) (sizeof(CcFolkHead) + (unsigned) group * FOLK_SIZE + sizeof(CcFolk) +
+				  (unsigned) n * sizeof *l), SEEK_SET) >= 0 &&
+	       read(fd, (char *) l, sizeof *l) == (int) sizeof *l;
 }
