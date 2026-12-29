@@ -667,6 +667,9 @@ def praga(data, elements, south, xy):
         p = (old + new)[i]
         assert p.kind in (STREET, PARK) and not p.poi, i
         p.poi = 214
+    p = old[1460]		# the end of the silence (folk.txt)
+    assert p.kind == STREET and not p.poi
+    p.poi = 215
     for p in new:
         p.name = short(p.name)
     for p in old + new:

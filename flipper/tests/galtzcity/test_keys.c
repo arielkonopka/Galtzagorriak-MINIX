@@ -1049,6 +1049,58 @@ static void bar(void)
 }
 
 /*---- the bag, the exchange and the forge ---------------------------------*/
+/* The crowd: whoever of the three he walks into, the next line is said; the page
+ * of people knows them.  In the silence nobody comes, and after a shout they do. */
+static void folk(void)
+{
+	static const int places[] = { 873, 962, 1037, 716, 793, 1181, 1253, 1322, 1392, 1459, 1393 };
+	int i, k, c, d, x, y, n, fd = open("folk", O_RDONLY), wfd, group, talked = 0, alone = 0;
+	CcPlace p, q;
+	CcState s;
+	const Run *r;
+	Run one, two;
+	View v;
+	char path[200];
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	wfd = open(path, O_RDONLY);
+	CHECK(wfd >= 0);
+	CHECK(fd >= 0);
+	for (i = 0; i < 2 * (int) (sizeof places / sizeof *places); i++) {
+		n = places[i / 2];
+		state(&s, n, 7, 2, CCS_WALK); s.steps = (uint16_t) (300 + 300 * i); s.letter = i & 1 ? CCL_SHOUTED : 0;
+		CHECK(cc_place(wfd, &world, (unsigned) n, &p));
+		view_make(&p, (unsigned) n, p.out[CC_V] != CC_NONE && cc_place(wfd, &world, (unsigned) p.out[CC_V], &q) ? q.kind : 0, v);
+		k = cc_area(fd, &s, (unsigned) n, &group);
+		c = view_folk(&p, (unsigned) n, v);
+		for (x = k = 0; c && !k && x <= 14; x++) for (d = 0; !k && d < CC_V; d += 2)
+			if ((y = d == CC_N ? 1 : 2) && view_free(v, x, y) && (view_touch(c, x, y, d) || view_touch(c + 1, x, y, d))) k = 1 + 8 * x + d;
+		CHECK(k); k--;
+		s.hx = (uint8_t) (k / 8); s.hy = k % 8 == CC_N ? 1 : 2; d = k % 8 == CC_N ? KEY_UP : KEY_DOWN;
+		if (group < 0) { alone++; r = play(&s); CHECK(r->end == WAITS && !r->s.stands && !r->s.hunt); continue; }
+		one = *(r = play(&s)); CHECK(r->end == WAITS);
+		for (k = 0; k < 7; k++) {	/* open and closed, all five and round again */
+			tap(100 + 100 * k, d); if (k < 6) tap(150 + 100 * k, KEY_OK);
+		}
+		two = *play(&s);
+		CHECK(two.end == WAITS && two.s.hx == s.hx && two.s.hp == s.hp && two.s.place == s.place);
+		talked++; CHECK(memcmp(one.lcd, two.lcd, sizeof one.lcd));
+	}
+	CHECK(talked > 8 && alone > 5);
+	/* he who runs after Loti stays outside the silence, and nobody meets him there */
+	for (i = n = 0; i < 40; i++) {
+		state(&s, 1181, 0, 2, CCS_WALK); s.seed = 77u + 13u * (unsigned) i; s.letter = i & 1 ? CCL_SHOUTED : 0;
+		if (i < 8) { s.being = 0; s.hunt = CC_CHASE; s.hunt_at = CC_BEHIND; }
+		tap(50, KEY_LEFT); tap(150, KEY_OK); tap(250, KEY_OK); tap(350, KEY_OK);
+		r = play(&s);
+		if (r->s.place != 1253) continue;
+		if (i & 1) { n += r->s.stands || r->s.hunt || r->s.scene != CCS_WALK; continue; }
+		CHECK(!r->s.hunt && !r->s.stands);
+	}
+	CHECK(n > 0);
+	close(fd); close(wfd);
+}
+
 /* Whom he walks into is on the People page, with a story, until a new game. */
 static void people(void)
 {
@@ -1307,7 +1359,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);
