@@ -12,7 +12,7 @@ static void tell(const char *who, const char *text)
 	gui_clear();
 	gui_title(who);
 	loti_sprite(0, 12, 8, 2, 0);
-	loti_sprite(SPRITE_BEINGS + L.s.being, 84, 8, 2, 0);
+	loti_being(L.s.being, 84, 7, 2, 0);
 	loti_popup((char *) 0, text);
 }
 
@@ -57,7 +57,7 @@ static int asks(const char *who, int n)
 	gui_clear();
 	gui_title(who);
 	loti_sprite(0, 12, 8, 2, 0);
-	loti_sprite(SPRITE_BEINGS + L.s.being, 84, 8, 2, 0);
+	loti_being(L.s.being, 84, 7, 2, 0);
 	loti_say(n, text);
 	return loti_ask(text);
 }

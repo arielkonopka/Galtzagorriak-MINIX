@@ -194,11 +194,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.yard = s.bikes = s.bike_at = s.sphinx = 7; s.court = s.court_at = s.hour = s.hour_at = s.cure = s.cure_at = s.loan = s.alone = 7; s.later[6] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.yard = s.bikes = s.bike_at = s.sphinx = 7; s.court = s.court_at = s.hour = s.hour_at = s.cure = s.cure_at = s.loan = s.alone = 7; s.birds[0] = s.birds[3] = s.bird = 7; s.later[1] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.home && !s.home_at && !s.cider && !s.yard && !s.bikes && !s.bike_at && !s.sphinx && !s.court && !s.court_at && !s.hour && !s.hour_at && !s.cure && !s.cure_at && !s.loan && !s.alone && !s.later[6] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.home && !s.home_at && !s.cider && !s.yard && !s.bikes && !s.bike_at && !s.sphinx && !s.court && !s.court_at && !s.hour && !s.hour_at && !s.cure && !s.cure_at && !s.loan && !s.alone && !s.birds[0] && !s.birds[3] && !s.bird && !s.later[1] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -300,7 +300,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -1220,6 +1220,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			for (k = 0; k < all; k++) {
 				s.place = (uint16_t) (7 * k);
 				here(&f, &e, AT(PIGEON), PE_ENTER, 0);
+				POKE(PIGEON, 0); CHECK(e.what == PW_MORE && e.say == SAY_PIG_NAME1 + CC_BIRD(&s));
+				POKE(PIGEON, 0); CHECK(!e.what);
 				POKE(PIGEON, 0);
 				CHECK(e.say >= CC_PAIR && (e.say >> 8 & 15) == s.place % 12 && (e.say & 0xFF) < CC_GOSSIP && !e.what);
 				CHECK(!round || (e.say & 0xFF) < 35 || (e.say & 0xFF) >= 50);
@@ -1227,6 +1229,32 @@ static void pieces(int wfd, int bfd, int real, int pins)
 				POKE(PIGEON, 0); CHECK(e.say >= SAY_PIG_AGAIN1 && e.say <= SAY_PIG_AGAIN3);
 			}
 			for (k = 0; k < CC_GOSSIP; k++) CHECK(told[k] == (!round || k < 35 || k >= 50));
+		}
+		{	/* 25 birds: each knows whether it has seen Loti, and who has last */
+			CcState now = s;
+			int had[CC_BIRDS] = { 0 }, last = 0, b, kinds = 0;
+
+			memset(s.birds, 0, sizeof s.birds); s.bird = 0;
+			for (k = 0; k < 2000; k++) {
+				s.place = (uint16_t) (cc_roll(&s, w.places) % w.places); s.steps += (uint16_t) (k % 9 * 23);
+				if (k == 1000) { s.house = 0; }		/* they see him also when he does not understand */
+				if (k == 1100) { s.house = CCP_FLOOR; }
+				b = (int) CC_BIRD(&s);
+				here(&f, &e, AT(PIGEON), PE_ENTER, 0); CHECK(!e.say && s.bird == b + 1);
+				if (s.house) {
+					POKE(PIGEON, 0); CHECK(e.say == SAY_PIG_NAME1 + b && e.what == PW_MORE);
+					POKE(PIGEON, 0); CHECK(!e.what);
+					n = !last ? 1 : last == b + 1 ? 2 : had[b] ? 4 : 8;
+					kinds |= n;
+					CHECK(e.say == (n == 1 ? SAY_PIG_FIRST : n == 2 ? SAY_PIG_SAME :
+						(int) (CC_PAIR | (n == 4 ? 13 : 12) << 8 | (CC_GOSSIP + last - 1))));
+				}
+				had[b] = 1; last = b + 1;
+			}
+			CHECK(kinds == 15 && s.birds[0] == 255 && s.birds[1] == 255 && s.birds[2] == 255 && s.birds[3] == 1);
+			s = now;
+			here(&f, &e, AT(PIGEON), PE_ENTER, 0); for (k = 0; k < 3; k++) POKE(PIGEON, 0);
+			s = now;
 		}
 		s.steps += CC_LATER - 1; CHECK(CC_SINCE(&s, s.fed) < CC_LATER);
 		s.steps++; CHECK(CC_SINCE(&s, s.fed) >= CC_LATER);
@@ -1761,6 +1789,43 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			POKE(CLOCK, 0); CHECK((e.say == SAY_CLOCK_NOW) == CC_FIFTH(&s)); k = e.say;
 			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_1 && !e.what);
 			s.steps += 23; CHECK((k == SAY_CLOCK_NEXT) == CC_FIFTH(&s)); s.steps -= 22;
+		}
+		/* the neighbours: whoever stands there speaks as he looks, helps to one pebble a round */
+		{
+			unsigned who = 0, tip = 0, talk = 0;
+			int looks = 0, stand = 0;
+
+			for (i = 0; i < w.places; i++) {
+				if (pl[i].poi != CC_NEIGH) continue;
+				stand++;
+				FRESH();
+				for (a = 0; a < 256; a++) { s.cast = (uint8_t) a; s.place = (uint16_t) i; who |= 1U << CC_WHO(&s); }
+				CHECK(who == 0xFFFFF); who = 0;	/* anybody may stand anywhere */
+				s.cast = (uint8_t) (stand * 11); s.place = (uint16_t) i; k = (int) CC_WHO(&s);
+				CHECK(k < 20 && cc_poi(&s, &pl[i]) == CC_NEIGH + k / 4);
+				looks |= 1 << k / 4;
+				here(&f, &e, AT(NEIGH), PE_ENTER, 0); CHECK(!e.say && !e.what);
+				CHECK(!ftruncate(f.own, 0));
+				POKE(NEIGH, 0); CHECK(e.say == SAY_NBW_1 + k && !e.what);
+				POKE(NEIGH, 0); CHECK(e.say >= SAY_NBS_1 && e.say <= SAY_NBS_20 && !e.what); talk |= 1U << (e.say - SAY_NBS_1);
+				POKE(NEIGH, 0); CHECK(e.say == SAY_NBA_1 + k / 4 && e.what == PW_ASK);
+				n = (int) s.pebbles;
+				if (stand & 1) { POKE(NEIGH, 1); CHECK(e.say == SAY_NBT_1 + k / 4 && s.pebbles == n + 1 && !e.what); }
+				else { POKE(NEIGH, 2); CHECK(e.say == SAY_NBN_1 + k / 4 && s.pebbles == n && !e.what); }
+				for (a = 0; a < 600; a++) {	/* never asks twice in a round, and never stops */
+					n = e.say; POKE(NEIGH, 0); CHECK(!e.what && e.say != n);
+					if (e.say >= SAY_NBG_1 && e.say <= SAY_NBG_20) { CHECK(!(a & 1)); tip |= 1U << (e.say - SAY_NBG_1); }
+					else { CHECK((a & 1) && e.say >= SAY_NBS_1 && e.say <= SAY_NBS_20); talk |= 1U << (e.say - SAY_NBS_1); }
+				}
+				here(&f, &e, AT(NEIGH), PE_ENTER, 0);
+				for (a = 0; a < 3; a++) POKE(NEIGH, 0);
+				CHECK(!e.what);
+				s.steps += 115; here(&f, &e, AT(NEIGH), PE_ENTER, 0);
+				for (a = 0; a < 3; a++) POKE(NEIGH, 0);
+				CHECK(e.what == PW_ASK);
+				CHECK(!ftruncate(f.own, 0));
+			}
+			CHECK(stand == 46 && looks == 31 && talk == 0xFFFFF && tip == 0xFFFFF);
 		}
 #undef STAGE
 #undef FRESH

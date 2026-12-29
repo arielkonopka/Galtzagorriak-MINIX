@@ -2,7 +2,7 @@
  * lotigong - Galtzagorriak: the Palace of Culture (scene of loti.h).  Stairs and
  * a lift go to thirty floors (src/lib/galtzcity/palcore.h); on the last one King
  * Gong keeps small planes off Jagna, and Loti can be his paws for a while
- * (gongcore.h).  Other stairs go down, to Bierut's devil.
+ * (gongcore.h).  Other stairs go down, to Bierut's devil, who cannot miss a march.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -176,7 +176,7 @@ static void walk(void)
 		loti_sprite(SPRITE_GONG, 80, 7, 2, 1);
 		loti_figure(jagna, 112, 23);
 	}
-	if (deck == PAL_CELLAR) loti_sprite(SPRITE_DEVIL, 8 * devil.x, 7 + 8 * devil.y, 1, hx < devil.x);
+	if (deck == PAL_CELLAR && !(L.s.alone & CCA_MARCH)) loti_sprite(SPRITE_DEVIL, 8 * devil.x, 7 + 8 * devil.y, 1, hx < devil.x);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy, 1, left);
 	loti_status();
 	gui_flush();
@@ -218,10 +218,19 @@ static void gong(void)
 
 static void downstairs(void)
 {
+	if (L.s.alone & CCA_MARCH) {
+		go(PAL_CELLAR, PA_DOWN);
+		tell((char *) 0, SAY_DEVIL_GONE);
+		return;
+	}
 	if (!asks(SAY_CELLAR_ASKS)) return;
 	go(PAL_CELLAR, PA_DOWN);
 	pal_devil(&devil);
 	tell((char *) 0, SAY_DEVIL);
+	if (!asks(SAY_DEVIL_ASKS)) return;
+	L.s.alone |= CCA_MARCH;
+	tell((char *) 0, SAY_DEVIL_GOES);
+	say((char *) 0, SAY_DEVIL_SUN);
 }
 
 static void caught(void)
@@ -242,7 +251,7 @@ static void safe(void)
 
 int main(void)
 {
-	int k, dir, asked = 0;
+	int k, dir, asked = 0, desk = 0;
 	long took = -1;			/* when the Up that took a stair went down: held, it takes no other */
 
 	loti_start(LF_ART);
@@ -268,14 +277,17 @@ int main(void)
 			else go(deck + (k == PA_UP ? 1 : -1), k);
 			continue;
 		} else if (k == PA_LIFT) { go(lift(deck), PA_LIFT); continue; }
-		else if (k == PA_DESK) tell("Hall", SAY_FLOOR_HALL);
+		else if (k == PA_DESK) {
+			tell("Hall", L.s.alone & CCA_MARCH ? SAY_DESK_GONE : desk & 1 ? SAY_DESK_HINT : SAY_FLOOR_HALL);
+			desk++;
+		}
 		else if (k == PA_POOL) tell(what(deck), SAY_FLOOR_POOL);
 		else if (k == PA_ROOM) tell(what(deck), deck == PAL_FIVE ? SAY_FLOOR_FIVE : deck == PAL_TOUR ? SAY_FLOOR_LOST :
 					    deck == PAL_LAW ? SAY_FLOOR_LAW : SAY_FLOOR_OFFICE);
 		else if (k == PA_GONG) gong();
 		else if (k == PA_JAGNA) { tell("Jagna", SAY_JAGNA_1 + asked); asked = (asked + 1) % 4; }
 		else if (k == PA_SAFE) safe();
-		if (deck == PAL_CELLAR && pal_comes(&devil, hx, hy)) caught();
+		if (deck == PAL_CELLAR && !(L.s.alone & CCA_MARCH) && pal_comes(&devil, hx, hy)) caught();
 	}
 	loti_scene(CCS_WALK);
 	return 0;

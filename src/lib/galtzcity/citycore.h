@@ -191,19 +191,21 @@
 #define CC_AUCT		206		/* a man who cannot say sold */
 #define CC_DET		207		/* one case, his grandfather's */
 #define CC_LAST		208		/* where the map ends */
-#define CC_UNIQUE	208		/* the last of them */
-#define CC_BEES		209		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	210		/* and for the court when it has risen */
-#define CC_REMOTE	211		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	212		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	213		/* nor this: George's door without him */
-#define CC_PREMIERE	214		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	215		/* the bear on another, */
-#define CC_LAMPOUT	216		/* Lena's lamp without light, */
-#define CC_SITS		217		/* and the bear in the broken tram */
-#define CC_BISON_OUT	218		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	219		/* nor this: Zbyszek with the comb */
-#define CC_MELT		220		/* nor these: the snowman, less of him each time */
+#define CC_NEIGH	209		/* somebody from round here, in many places; which of the
+					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
+#define CC_UNIQUE	209		/* the last in the file */
+#define CC_BEES		214		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	215		/* and for the court when it has risen */
+#define CC_REMOTE	216		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	217		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	218		/* nor this: George's door without him */
+#define CC_PREMIERE	219		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	220		/* the bear on another, */
+#define CC_LAMPOUT	221		/* Lena's lamp without light, */
+#define CC_SITS		222		/* and the bear in the broken tram */
+#define CC_BISON_OUT	223		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	224		/* nor this: Zbyszek with the comb */
+#define CC_MELT		225		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -469,6 +471,7 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CCA_WAGES	0x01		/* in alone: Loti's shadow has paid, */
 #define CCA_CHAIR	0x02		/* lot 23 is sold, */
 #define CCA_LAST	0x04		/* and the Last One has paid */
+#define CCA_MARCH	0x08		/* Bierut's devil went to the May Day march, into the sun */
 #define CC_PLANK_IN	2136		/* the places of CC_BRIDGE, on this bank */
 #define CC_PLANK_OUT	2314		/* and in Praga */
 #define CCJ_PASS	0x01		/* in yard: Loti has heard the agent's password, */
@@ -501,6 +504,11 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_GOSSIP	55
 #define CC_FACTS	40		/* the first 35, and the last five */
 #define CC_PAIR		0x8000U
+/* Who lives round here: one of twenty, four of each look; the game draws them anew. */
+#define CC_WHO(s)	(((s)->place * 7U + (s)->cast) % 20)
+/* There are 25 pigeons, and in 115 steps each has flown on to other places. */
+#define CC_BIRDS	25
+#define CC_BIRD(s)	((unsigned) ((s)->place * 7U + (s)->cast + (s)->steps / 115 * 3U) % CC_BIRDS)
 #define CC_COO(s, n)	((uint16_t) (CC_PAIR | (n) % CC_OPENS << 8 | (CC_SINCE(s, (s)->fed) < CC_LATER ? \
 			 ((s)->facts = (uint8_t) (((s)->facts + 23) % CC_FACTS), \
 			  (s)->facts < 35 ? (s)->facts : (s)->facts + 15) : \
@@ -642,7 +650,9 @@ typedef struct {
 	uint8_t cure, cure_at;		/* and of the prescription */
 	uint8_t loan;			/* 0x80: five pebbles are out, since steps / 115 */
 	uint8_t alone;			/* CCA_WAGES and so on */
-	uint8_t later[7];		/* 0, as more */
+	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
+	uint8_t bird;			/* and who last, + 1 */
+	uint8_t later[2];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.18.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.24.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -635,6 +635,9 @@ From then on the seven animals of the chamber talk to him, and so does every **p
 150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
 asked twice may have a loaf of stale bread; then for 115 steps all of them tell only what is useful.
 
+There are **25 pigeons**, and in 115 steps each flies on to other places. Their names have to do with Eris: Kallisti, Fnord,
+Hodge, Podge and so on. Each remembers whether it has seen Loti, and knows which of them saw him last.
+
 The House has passed seven **acts** since 1928, and none is signed. With Animal speech Loti can carry them: from the
 clerk, Basia, to the **Crow President** in `Wronia`, who wants a pebble for the seal, and back onto the table. **OK**
 among Loti's things reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
@@ -808,6 +811,13 @@ Lost Shadow Office in the Saxon Garden pays once. In Brzeska a pike lends five p
 auctioneer in Stalowa sells a chair. Detective Junior in Stalowa has one case. The Last One sits where the map
 ends in the west, and pays whoever has ended all three stories.
 
+### Neighbours
+
+In 46 streets and parks somebody from round here is about: a woman with a small dog, a man with two bags, a caretaker,
+a child with a ball, a street seller. Every game puts other people in the same places. Walk into one again and again:
+first comes a name, then small talk, once in 115 steps a small favour for a pebble, and then by turns a tip and more
+small talk. The tips are true, and most lead to somebody in this book. The weather is only the weather.
+
 ### Who else is about
 
 - **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to
@@ -830,6 +840,7 @@ floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** an
 The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
 comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
 five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+He has one weakness: tell him (**Left**) that the May Day march has begun, and he runs out into the sun and is gone for good.
 
 On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
 Walk into them to talk.
