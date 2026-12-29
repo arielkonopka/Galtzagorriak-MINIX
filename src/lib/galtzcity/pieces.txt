@@ -31,6 +31,7 @@ Unseen II              HIDE       2     u      4
 Unseen III             HIDE       3     u      4
 # from here on a skill has one giver (CC_GIFTS)
 Encore's silence       SILENCE    1     f      0
+Super Strength         STRENGTH   1     t      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -132,3 +133,4 @@ Andrew the Manager     ANDREW     1     ex     0
 Irek from Rakowiec     IREK       1     ex     0
 Same door              LOCAL      1     x      0
 Secret tram            SECRET     1     ex     0
+Palace of Culture      CULTURE    1     ex     0

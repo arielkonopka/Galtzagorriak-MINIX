@@ -19,7 +19,7 @@ static int total, fails;
 static CcPlace p;
 static View v;
 static int place, fx, fy, tx, ty;
-static int hx, hy, car, cx, cy;
+static int hx, hy, car, cx, cy, strong;
 static long now = 1L << 40;		/* ms: long after every picture came */
 
 static int hits(int vx, int vy, int x, int y)
@@ -34,7 +34,7 @@ static int dir_of(int k)
 }
 
 /* Touch tx, ty and press what comes of it, as the game does.  Returns the last
- * button; *how: what view_step said to it (3: into the car). */
+ * button (two steps for one when he is strong, as in lotiui.c); *how: what view_step said to it (3: into the car). */
 static int go(int *how, int *steps)
 {
 	int k, d, last = 0, a, b, idle = 0;
@@ -50,9 +50,10 @@ static int go(int *how, int *steps)
 		a = hx + (d == CC_E) - (d == CC_W); b = hy + (d == CC_S) - (d == CC_N);
 		if (car && hits(cx, cy, a, b)) { *how = 3; continue; }
 		*how = view_step(&p, v, &hx, &hy, d);
-		++*steps;
+		if (*how == 1 && strong && !ph_touch_walks()) (void) view_step(&p, v, &hx, &hy, d);
+		if (++*steps > 200) break;
 	}
-	CHECK(idle < 60);
+	CHECK(idle < 60 && *steps <= 200);
 	return last;
 }
 
@@ -268,6 +269,7 @@ int main(int argc, char **argv)
 		if (place & 1) view_enter(place / 2 % 5, &fx, &fy);
 		if (!view_free(v, fx, fy)) continue;
 		car = 0;
+		strong = place >> 1 & 1;
 		cell = view_spot(&p, v, fx, fy, (unsigned) rand());
 		if (cell) v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
 		spread();

@@ -547,6 +547,15 @@ static int key(void)
 	return loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 }
 
+/* King Gong's strength is one of the five. */
+static int strong(void)
+{
+	int i;
+
+	for (i = 0; i < CC_USED; i++) if (L.s.worn[i] == CC_STRENGTH) return 1;
+	return 0;
+}
+
 int main(void)
 {
 	int k, dir;
@@ -581,6 +590,13 @@ int main(void)
 		step ^= 1;
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
+		if (k == 1 && strong() && !LOTI_TOUCH_WALKS()) {	/* two steps in one, but not out of the place */
+			int x = hx, y = hy;
+
+			if (view_step(&L.p, view, &x, &y, dir) == 1 && !(drives && run_over(drive_x, drive_y, x, y))) {
+				hx = x; hy = y;
+			}
+		}
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
 			if (!bump(dir) && !guard(dir)) poke(dir);

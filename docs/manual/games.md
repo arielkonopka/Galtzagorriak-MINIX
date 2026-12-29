@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.10.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.11.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -555,6 +555,27 @@ over its door. Walk into it to go in. Everything costs **five pebbles**:
 
 Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
 The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
+
+### The Palace of Culture
+
+Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. In the hall one stair goes up, thirty
+floors, with something to see on some of them. The **lift** in the middle goes there faster: **Up/Down** choose a
+floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** anywhere.
+
+The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
+comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
+five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+
+On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
+Walk into them to talk.
+
+Say yes to Gong (**Left**), and Loti is his paws. The planes come down from four corners, five steps each: **Left/Right** and
+**Up/Down** choose the corner where a paw waits. Catch 23 of them before three get through; they come faster and
+more at a time. It costs nothing to lose, and **Back** gives up.
+
+For the first win Gong gives **Super Strength**. It takes one of the five places for skills. In use, every blow does
+double damage, and Loti crosses a street in half the steps (one press, two steps; on the phone only with the
+buttons, not where a finger sends him).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

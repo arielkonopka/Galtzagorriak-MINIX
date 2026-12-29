@@ -23,10 +23,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void);
+	main_hall(void), main_local(void), main_gong(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local };
+	main_hall, main_local, main_gong };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -206,7 +206,7 @@ static void begins(void)
 {
 	static const unsigned char key[] = { KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_OK, KEY_BACK };
 	CcState s;
-	Run plain;
+	Run plain, a;
 	const Run *r;
 	int n, i, local = CC_WILANOW, fd;
 	char path[300];
@@ -218,7 +218,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
@@ -249,7 +249,7 @@ static void begins(void)
 	}
 	/* its two sheets: Praga is to the right of the centre */
 	{
-		Run a, b;
+		Run b;
 
 		state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 		a = *play(&s);
@@ -290,6 +290,72 @@ static void begins(void)
 	state(&s, local, 10, 1, CCS_LOCAL); s.pebbles = 7; s.hp = s.mp = s.venom = 1;
 	tap(100, KEY_OK); tap(500, KEY_OK); tap(900, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pebbles == 2);
+	/* the palace: from the door to the lift, with it to the top, and out by Back */
+	state(&s, 520, 10, 1, CCS_CULTURE);
+	for (i = 0; i < 5; i++) tap(100 + 20 * i, KEY_UP);
+	for (i = 0; i < 33; i++) tap(300 + 20 * i, KEY_UP);
+	tap(1000, KEY_OK); a = *play(&s); CHECK(a.end == WAITS);
+	/* to King Gong, and no to him */
+	for (i = 0; i < 4; i++) {
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_UP);
+		for (n = 0; n < 33; n++) tap(300 + 20 * n, KEY_UP);
+		tap(1000, KEY_OK); tap(1050, KEY_DOWN);
+		for (n = 0; n < 3; n++) tap(1100 + 20 * n, KEY_RIGHT);
+		if (i == 0) { r = play(&s); CHECK(r->end == WAITS); plain = *r; continue; }	/* he speaks */
+		tap(1300, KEY_OK); tap(1400, i == 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i > 1) tap(1500, KEY_OK);		/* the rules */
+		if (i == 2) tap(1600, KEY_BACK);
+		if (i == 3) tap(7000, KEY_OK);		/* who only looks on loses */
+		tap(8000, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 520 && !cc_owns(&r->s, CC_STRENGTH));
+	}
+	/* down: no, and he stays; yes, and the devil has him in the end, once */
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i ? KEY_LEFT : KEY_RIGHT);
+		if (i) tap(400, KEY_OK);
+		for (n = 0; i && n < 22; n++) tap(500 + 20 * n, KEY_RIGHT);
+		if (i) tap(1000, KEY_OK);
+		tap(1100, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7));
+	}
+	/* each press of Up takes a stair, also at once: asked again after a no, and
+	 * out of the cellar before the devil comes; a held one takes only one */
+	for (i = 0; i < 3; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i == 2 ? KEY_LEFT : KEY_RIGHT);
+		if (i == 2) tap(400, KEY_OK);
+		if (i) tap(500, KEY_UP);
+		if (i == 1) { plain = *play(&s); CHECK(memcmp(plain.lcd, a.lcd, sizeof a.lcd));	/* he is asked */
+			state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+			for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+			for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+			tap(220, KEY_UP); tap(240, KEY_UP); tap(300, KEY_RIGHT); tap(500, KEY_UP); tap(600, KEY_RIGHT); }
+		r = play(&s); CHECK(r->end == WAITS);
+		if (i < 2) a = *r;
+		else CHECK(!memcmp(r->lcd, a.lcd, sizeof a.lcd));	/* in the hall again */
+	}
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE);
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_RIGHT);
+		tap(220, KEY_UP);
+		if (i) event(240, KEY_UP, 1); else tap(240, KEY_UP);
+		if (i) event(600, KEY_UP, 0);
+		r = play(&s); CHECK(r->end == WAITS);
+		if (i == 0) a = *r; else CHECK(!memcmp(r->lcd, a.lcd, GUI_W));	/* Floor 1 */
+	}
+	/* Super Strength: two steps in one, but it does not carry him out of the place */
+	state(&s, 799, 8, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;
+	tap(400, KEY_RIGHT); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.hx == 10 && r->s.place == 799);
+	state(&s, 799, 13, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;
+	tap(400, KEY_RIGHT); tap(500, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.hx == 14 && r->s.place == 799);
 	/* an alert takes the release of a held arrow: Back still leaves the map */
 	state(&s, 799, 8, 2, CCS_MAP); s.mapped = 1;
 	event(100, KEY_LEFT, 1); event(400, 0, 0); tap(500, KEY_BACK);

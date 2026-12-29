@@ -34,11 +34,13 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_UBU, V_FLORA, V_BALDY, V_BONEH, V_BARTOSH, V_LETTUCE,
 	V_ADMIRAL, V_WES, V_LAMPLIGHTER, V_MAPMAKER, V_TEAMASTER,
 	V_BALWAN, V_SINDBAD, V_SHIP, V_ERNEST, V_TRAINBOT, V_MOOSE, V_JOHNNY, V_ANDREW, V_IREK,
-	V_LOCAL, V_LOCAL_LAST = V_LOCAL + CC_LOCALS - 1, V_BLOCK, V_GATE,
+	V_LOCAL, V_LOCAL_LAST = V_LOCAL + CC_LOCALS - 1, V_BLOCK, V_GATE, V_CULTURE,
 	V_BISON_OUT, V_HAIRY, V_MELT, V_MELT_LAST = V_MELT + 2, V_RAIL_N, V_RAIL_S, V_BARRIER, V_BOOTH, V_BOARD,
 	V_BEYOND = V_BOARD + 3,
 	/* only inside the Main Building (hallcore.h) */
-	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF, V_TILES };
+	V_UP, V_DOWN, V_DESK, V_DESK2, V_DEAN, V_RAIL, V_ALIEN, V_ALIEN_OFF,
+	/* only inside the Palace of Culture (palcore.h) */
+	V_LIFT, V_ROOM, V_SAFE, V_TILES };
 
 /* A tile from V_APPLE on is somebody, or a thing to touch; not these two, the
  * plain house and the closed way of Wilanow. */

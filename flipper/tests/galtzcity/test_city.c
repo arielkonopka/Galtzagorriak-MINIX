@@ -10,6 +10,8 @@
 #include "discord.h"
 #include "piece.h"
 #include "pincore.h"
+#include "gongcore.h"
+#include "palcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
 #include "says.h"
@@ -276,7 +278,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
-		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET };
+		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -386,11 +388,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
 		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
-				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_CULTURE ? CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
 		if (pl[i].poi < CC_LOCAL) n += pl[i].poi - CC_SIREN + 1;
-		else CHECK(i >= CC_WILANOW || i == CC_DEPOT);
+		else CHECK(i >= CC_WILANOW || i == CC_DEPOT || pl[i].poi == CC_CULTURE);
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
@@ -986,6 +988,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		s.place = CC_WILANOW; e.arg = 0; here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(e.say == SAY_WILANOW);
 		here(&f, &e, AT(LOCAL), PE_ENTER, 0); CHECK(!e.say && !e.what);
 		here(&f, &e, AT(LOCAL), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_LOCAL);
+		here(&f, &e, AT(CULTURE), PE_ENTER, 0); CHECK(e.say == SAY_CULTURE && !e.what);
+		here(&f, &e, AT(CULTURE), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_CULTURE);
 		/* all the streets are one: only the closed ways and the doors differ */
 		memset(door, 0, sizeof door);
 		for (i = CC_WILANOW; i < w.places; i++) {
@@ -1774,6 +1778,75 @@ static void hall(void)
 	for (f = 0; f < HALL_FLOORS; f++) CHECK((got[f] & ~(1 << HA_ON | 1 << HA_WALL)) == want[f]);
 }
 
+/* The palace: all of its floors by the stairs, and what is on each. */
+static void palace(void)
+{
+	static uint8_t seen[PAL_TOP + 2][2 * VIEW_H][2 * VIEW_W];
+	/* the cellar with Loti, the devil, his odd step and whether the safe is open */
+	static uint8_t dark[15][5][15][5][3][2];
+	static uint8_t line[15 * 5 * 15 * 5 * 6][6];
+	int got[PAL_TOP + 2], more = 1, f, x, y, d, hx, hy, r, to, want, head, tail, i, home = 0, rich = 0;
+	View v;
+	Devil e;
+
+	memset(seen, 0, sizeof seen); memset(got, 0, sizeof got);
+	pal_enter(PA_OUT, &x, &y);
+	pal_view(PAL_HALL, v); CHECK(view_free(v, x, y));
+	seen[1][y][x] = 1;
+	pal_enter(PA_LIFT, &hx, &hy);
+	for (f = 0; f <= PAL_TOP; f++) { pal_view(f, v); CHECK(view_free(v, hx, hy)); }
+	while (more) {
+		more = 0;
+		for (f = -1; f <= PAL_TOP; f++) for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+			if (seen[f + 1][y][x] != 1) continue;
+			seen[f + 1][y][x] = 2; more = 1;
+			for (d = 0; d < 4; d++) {
+				hx = x; hy = y;
+				pal_view(f, v);
+				r = pal_step(f, v, &hx, &hy, d);
+				CHECK(r == PA_ON || (hx == x && hy == y));
+				got[f + 1] |= 1 << r;
+				if (r == PA_OUT) continue;
+				to = f + (r == PA_UP) - (r == PA_DOWN);
+				if (r == PA_UP || r == PA_DOWN) pal_enter(r, &hx, &hy);
+				CHECK(to >= PAL_CELLAR && to <= PAL_TOP);
+				pal_view(to, v); CHECK(view_free(v, hx, hy));
+				if (!seen[to + 1][hy][hx]) seen[to + 1][hy][hx] = 1;
+			}
+		}
+	}
+	for (f = -1; f <= PAL_TOP; f++) {
+		want = f == PAL_CELLAR ? 1 << PA_UP | 1 << PA_SAFE : f == PAL_HALL ? 1 << PA_UP | 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_DESK | 1 << PA_OUT :
+			f == PAL_TOP ? 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_GONG | 1 << PA_JAGNA :
+			1 << PA_UP | 1 << PA_DOWN | 1 << PA_LIFT | 1 << PA_ROOM | (f == PAL_POOL) << PA_POOL;
+		CHECK((got[f + 1] & ~(1 << PA_ON | 1 << PA_WALL)) == want);
+	}
+	/* the devil: one can get to the safe and out again, but not by just walking there */
+	memset(dark, 0, sizeof dark);
+	pal_view(PAL_CELLAR, v); pal_devil(&e);
+	line[0][0] = 2; line[0][1] = 1; line[0][2] = (uint8_t) e.x; line[0][3] = (uint8_t) e.y; line[0][4] = line[0][5] = 0;
+	dark[2][1][e.x][e.y][0][0] = 1;
+	for (head = 0, tail = 1; head < tail; head++) for (d = 0; d < 4; d++) {
+		uint8_t *n = line[tail];
+		int open = line[head][5];
+
+		hx = line[head][0]; hy = line[head][1];
+		e.x = (int8_t) line[head][2]; e.y = (int8_t) line[head][3]; e.odd = line[head][4];
+		r = pal_step(PAL_CELLAR, v, &hx, &hy, d);
+		if (r == PA_UP) { home = 1; rich |= open; continue; }
+		if (r == PA_SAFE) open = 1;
+		if (pal_comes(&e, hx, hy) || dark[hx][hy][e.x][e.y][e.odd][open]) continue;
+		dark[hx][hy][e.x][e.y][e.odd][open] = 1;
+		n[0] = (uint8_t) hx; n[1] = (uint8_t) hy; n[2] = (uint8_t) e.x; n[3] = (uint8_t) e.y; n[4] = e.odd; n[5] = (uint8_t) open;
+		tail++;
+	}
+	CHECK(home && rich);
+	hx = 2; hy = 1; pal_devil(&e);
+	for (i = r = 0; i < 40 && !r; i++) { pal_step(PAL_CELLAR, v, &hx, &hy, CC_E); r = pal_comes(&e, hx, hy); }
+	CHECK(r);
+	printf("palace: %d ways to stand in its cellar\n", tail);
+}
+
 static void trades(int wfd, int tfd)
 {
 	CcWorld w;
@@ -2055,6 +2128,51 @@ static void pinball(void)
 	CHECK(sum[0] < sum[1] && sum[1] < sum[2] && sum[1] < PIN_COIN);	/* skill pays, waving does not */
 }
 
+/* King Gong's planes: always to be won by one who looks, never by one who does not. */
+static void planes(void)
+{
+	Gong g;
+	CcState s;
+	CcBeing b;
+	CcTurn t;
+	CcBlow r;
+	int seed, bot, i, k, got, want, won[3] = { 0, 0, 0 }, n = 0;
+
+	for (seed = 1; seed <= 200; seed++) for (bot = 0; bot < 3; bot++) {
+		gong_new(&g, (uint32_t) seed * 65537);
+		for (n = got = 0; got < GONG_WON && n < 5000; n++) {
+			/* the one that is nearest; one press of a key between two ticks */
+			for (want = -1, k = GONG_STEPS - 1; k >= 0 && want < 0; k--)
+				for (i = 0; i < GONG_LANES && want < 0; i++)
+					if (g.lane[(g.turn + i) % GONG_LANES] >> k & 1) want = (g.turn + i) % GONG_LANES;
+			if (bot == 1) gong_paw(&g, n % 4);
+			if (bot == 2 && want >= 0) {
+				if ((want ^ g.paw) & 1) gong_paw(&g, want & 1 ? CC_E : CC_W);
+				else if ((want ^ g.paw) & 2) gong_paw(&g, want & 2 ? CC_S : CC_N);
+			}
+			CHECK(gong_ms(&g) >= 100);
+			got = gong_tick(&g);
+			CHECK(g.paw < GONG_LANES);
+		}
+		CHECK(got == GONG_WON ? g.caught == GONG_CATCH : got == GONG_LOST && g.missed == GONG_MISS);
+		won[bot] += got == GONG_WON;
+	}
+	printf("planes: still %d, waving %d, looking %d of 200 won, %d ticks\n", won[0], won[1], won[2], n);
+	CHECK(won[0] == 0 && won[1] == 0 && won[2] == 200);
+	/* what he gives: twice the damage of the same blow */
+	memset(&b, 0, sizeof b); b.hp = 200; b.die = 1; b.def = 5;
+	for (seed = 1; seed < 400; seed++) {
+		int dealt[2];
+
+		for (k = 0; k < 2; k++) {
+			memset(&s, 0, sizeof s); memset(&t, 0, sizeof t);
+			s.seed = (uint32_t) seed * 7919; s.hp = s.hpmax = 20; s.foe_hp = 200; t.twice = (uint8_t) k;
+			r = cc_fight(&s, &b, &t, CCA_STRIKE); dealt[k] = r.dealt;
+		}
+		CHECK(dealt[1] == 2 * dealt[0]);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
@@ -2064,8 +2182,8 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
-	trades(w, t); joyful(w, b, t); pinball();
+	calendar(); beer(); halls(); hall(); palace(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

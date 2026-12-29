@@ -1801,14 +1801,14 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Igui -MMD -MP -c $< -o $@
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
-# Galtzagorriak, the city game (src/lib/galtzcity): fourteen scenes, each a small
+# Galtzagorriak, the city game (src/lib/galtzcity): fifteen scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.10.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.11.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal
+	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1822,6 +1822,7 @@ CHMEM_lotijanusz := 4096
 CHMEM_lotimap := 4096
 CHMEM_lotipin := 4096
 CHMEM_lotivalutor := 4096
+CHMEM_lotigong := 4096
 CHMEM_lotilocal := 4096
 CHMEM_lotihall := 4096	# as lotiui
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h
@@ -1845,6 +1846,7 @@ OBJS_lotitale += $(LOTI_GEN)/discord.o
 OBJS_lotibar += $(LOTI_GEN)/barcore.o
 OBJS_lotiroom += $(LOTI_GEN)/roomcore.o
 OBJS_lotipin += $(LOTI_GEN)/pincore.o
+OBJS_lotigong += $(LOTI_GEN)/gongcore.o $(LOTI_GEN)/palcore.o $(LOTI_GEN)/view.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
 LOTI_DATA := world beings rats tiles sprites says cocoa pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
@@ -1906,7 +1908,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/usbrem_1.2.tar $(PKGDIR)/subghz_1.1.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.10.tar
+	   $(PKGDIR)/loti_1.11.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2049,9 +2051,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.10.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.11.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.10 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.11 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \
