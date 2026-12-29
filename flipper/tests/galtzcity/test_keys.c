@@ -314,6 +314,34 @@ static void begins(void)
 		tap(1100, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7));
 	}
+	/* each press of Up takes a stair, also at once: asked again after a no, and
+	 * out of the cellar before the devil comes; a held one takes only one */
+	for (i = 0; i < 3; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+		tap(220, KEY_UP); tap(240, KEY_UP); tap(300, i == 2 ? KEY_LEFT : KEY_RIGHT);
+		if (i == 2) tap(400, KEY_OK);
+		if (i) tap(500, KEY_UP);
+		if (i == 1) { plain = *play(&s); CHECK(memcmp(plain.lcd, a.lcd, sizeof a.lcd));	/* he is asked */
+			state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20;
+			for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+			for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_LEFT);
+			tap(220, KEY_UP); tap(240, KEY_UP); tap(300, KEY_RIGHT); tap(500, KEY_UP); tap(600, KEY_RIGHT); }
+		r = play(&s); CHECK(r->end == WAITS);
+		if (i < 2) a = *r;
+		else CHECK(!memcmp(r->lcd, a.lcd, sizeof a.lcd));	/* in the hall again */
+	}
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE);
+		for (n = 0; n < 2; n++) tap(60 + 20 * n, KEY_UP);
+		for (n = 0; n < 5; n++) tap(100 + 20 * n, KEY_RIGHT);
+		tap(220, KEY_UP);
+		if (i) event(240, KEY_UP, 1); else tap(240, KEY_UP);
+		if (i) event(600, KEY_UP, 0);
+		r = play(&s); CHECK(r->end == WAITS);
+		if (i == 0) a = *r; else CHECK(!memcmp(r->lcd, a.lcd, GUI_W));	/* Floor 1 */
+	}
 	/* Super Strength: two steps in one, but it does not carry him out of the place */
 	state(&s, 799, 8, 2, CCS_WALK); s.worn[0] = CC_STRENGTH;
 	tap(400, KEY_RIGHT); tap(500, KEY_BACK);

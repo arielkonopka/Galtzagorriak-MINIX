@@ -33,6 +33,7 @@ struct touch_street {
 	int (*hits)(int vx, int vy, int hx, int hy);
 };
 void ph_touch_street(const struct touch_street *s);
+int ph_touch_walks(void);	/* he is on a finger's way: each button is one step of it */
 
 /* A list, its rows from y down; the game says it again each time it draws.  The
  * row under the finger is lit and the finger may slide to another one.  at_once:

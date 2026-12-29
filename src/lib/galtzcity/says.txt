@@ -601,7 +601,7 @@ FLOOR_LAW    Everything here happens in|fives, says a brass plate. It|has five s
 FLOOR_OFFICE An office. Through its window|you see an office, and in it|somebody who sees one.
 GONG         "I am King Gong. Planes come|for Jagna! Small, shining. I|have only two paws."
 GONG_ASKS    "They come back. Lend a paw?"|< catch planes|> no
-GONG_RULES   A paw to each corner: Left,|Right, Up, Down. Catch 23|planes. Three may pass.
+GONG_RULES   A paw to each corner: Left,|Right, Up, Down. Catch 23|planes. Two may pass.
 GONG_WIN     "Twenty-three! Nobody passes!|Take my strength. I have more|of it than palace."
 GONG_WON     "Twenty-three again! You are|my third paw."
 GONG_LOST    Three got through. They turn|round the spire, politely, and|fly home.

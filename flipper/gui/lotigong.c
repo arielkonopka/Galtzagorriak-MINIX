@@ -201,7 +201,7 @@ static int asks(int n)
 static void gong(void)
 {
 	static int met;
-	int won;
+	int won, n;
 
 	if (!met) { met = 1; tell("King Gong", SAY_GONG); }
 	if (!asks(SAY_GONG_ASKS)) return;
@@ -211,7 +211,9 @@ static void gong(void)
 	if (cc_owns(&L.s, CC_STRENGTH)) { say("King Gong", SAY_GONG_WON); return; }
 	cc_give(&L.s, CC_STRENGTH);
 	say("King Gong", SAY_GONG_WIN);
-	say("Super Strength", SAY_STRENGTH_HOLD);
+	for (n = 0; n < CC_USED && L.s.worn[n] != CC_STRENGTH; n++) ;
+	if (n < CC_USED) say("Super Strength", SAY_STRENGTH_HOLD);
+	else loti_popup("A gift", "Super Strength|OK in the street opens|your things.");	/* five are in use */
 }
 
 static void downstairs(void)
@@ -240,7 +242,8 @@ static void safe(void)
 
 int main(void)
 {
-	int k, dir, asked = 0, fresh = 0;	/* just off a stair: a held key does not take it back */
+	int k, dir, asked = 0;
+	long took = -1;			/* when the Up that took a stair went down: held, it takes no other */
 
 	loti_start(LF_ART);
 	if (L.p.poi != CC_CULTURE) loti_scene(CCS_WALK);
@@ -258,9 +261,9 @@ int main(void)
 		step ^= 1;
 		k = pal_step(deck, view, &hx, &hy, dir);
 		if (k == PA_OUT) break;
-		if (k == PA_ON) fresh = 0;
-		else if ((k == PA_UP || k == PA_DOWN) && !fresh) {
-			fresh = 1;
+		if (k == PA_UP || k == PA_DOWN) {	/* always with Up */
+			if (L.in.t[0] == took) continue;	/* KEY_UP is bit 0 */
+			took = L.in.t[0];
 			if (k == PA_DOWN && deck == PAL_HALL) downstairs();
 			else go(deck + (k == PA_UP ? 1 : -1), k);
 			continue;

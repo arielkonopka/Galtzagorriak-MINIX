@@ -586,7 +586,7 @@ int main(void)
 		step ^= 1;
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
-		if (k == 1 && strong()) {	/* two steps in one, but not out of the place */
+		if (k == 1 && strong() && !LOTI_TOUCH_WALKS()) {	/* two steps in one, but not out of the place */
 			int x = hx, y = hy;
 
 			if (view_step(&L.p, view, &x, &y, dir) == 1 && !(drives && run_over(drive_x, drive_y, x, y))) {

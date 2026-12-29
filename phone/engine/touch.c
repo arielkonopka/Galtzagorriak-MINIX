@@ -78,6 +78,8 @@ void ph_touch_fresh(void)
 	touch_drop();
 }
 
+int ph_touch_walks(void) { return means == TOUCH_STREET && goal != NOWHERE; }
+
 void ph_touch_street(const struct touch_street *s)
 {
 	st = *s;
