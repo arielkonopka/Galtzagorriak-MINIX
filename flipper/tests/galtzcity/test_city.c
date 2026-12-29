@@ -2900,14 +2900,37 @@ static void bridge(int wfd)
 	CcWorld w;
 	View v;
 	char name[CC_NAME];
-	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0;
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0, tunnels = 0, mouths = 0;
 	int x, y, d;
 
 	cc_world(wfd, &w);
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_RAILWAY && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
+		CHECK(p->look <= CC_MOUTH + CC_W && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
+		if (p->look == CC_UNDERPASS) {	/* brick, no grass, and a pavement beside the road */
+			int cx, cy, brick = 0, road = 0, pave = 0;
+
+			view_make(p, (unsigned) i, 0, v);
+			for (cy = 0; cy < VIEW_H; cy++) for (cx = 0; cx < VIEW_W; cx++) {
+				brick += v[cy][cx] == V_BRICK; pave += v[cy][cx] == V_PAVE;
+				road += v[cy][cx] == V_ROAD || (v[cy][cx] >= V_LANE_W && v[cy][cx] <= V_CROSS);
+				CHECK(v[cy][cx] < V_GRASS || v[cy][cx] > V_PATH);
+			}
+			CHECK(brick >= 4 && road >= 5 && pave >= 4);
+			tunnels++;
+		}
+		for (d = 0; d < 4; d++) {	/* no road goes into a tunnel but by a mouth, on that side */
+			int in = p->out[d] != CC_NONE && pl[p->out[d]].look == CC_UNDERPASS;
+
+			if (p->look >= CC_MOUTH) CHECK(in == (p->look == CC_MOUTH + d));
+		}
+		if (p->look >= CC_MOUTH) {
+			mouths++;
+			view_make(p, i, 0, v);
+			for (k = y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) k += v[y][x] == V_BRICK;
+			CHECK(k >= 2);
+		}
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
 			over++;
@@ -2927,6 +2950,20 @@ static void bridge(int wfd)
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
+	CHECK(mouths == 6);
+	CHECK(tunnels == 16);		/* Wislostrada, and the W-Z route under the Old Town */
+	CHECK(pl[1995].look == CC_UNDERPASS && pl[1995].out[CC_E] == 2036 && pl[2036].look == CC_UNDERPASS);
+	k = pl[2036].out[CC_V];		/* the escalator */
+	CHECK(k == 1979 && pl[k].out[CC_V] == 2036 && pl[k].look != CC_UNDERPASS);
+	cc_name(wfd, &w, pl[k].name, name);
+	CHECK(!strcmp(name, "Plac Zamkowy"));
+	/* Wislostrada: straight on by the road is the tunnel, and round it goes over the top */
+	for (n = 0, k = pl[1964].out[CC_S]; k < w.places && pl[k].look == CC_UNDERPASS; k = pl[k].out[CC_S]) n++;
+	CHECK(n == 8 && k == 1938);
+	for (n = 0, k = pl[1964].out[CC_E]; k < w.places && pl[k].look == 0 && pl[k].out[CC_S] != CC_NONE && k != 2014; k = pl[k].out[CC_S]) n++;
+	CHECK(n == 9 && k == 2014 && pl[k].out[CC_E] == 1938 && pl[1938].out[CC_W] == 2014);
+	n = 0;
+
 	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */
 	for (i = 0; i < w.places; i++) {
