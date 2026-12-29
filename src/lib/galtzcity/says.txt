@@ -2016,6 +2016,15 @@ OFFICER_2    "I walk as far as the corner,|and then I walk back."
 OFFICER_3    "Quiet today." He listens to|it for a while.
 OFFICER_4    "My shift ends at six. Then I|walk home."
 OFFICER_5    "New shoes. They are good|shoes." He looks at them, and|goes on.
+# A cat that wants no fight, when Loti walks up to it: pieces.c counts eight of them.
+CAT_TIP1     "Keep to the left side of the|street," says the cat, and|walks off.
+CAT_TIP2     "Never run from a cat. We|only want to talk."|It walks off.
+CAT_TIP3     "The tram sees you. You do|not see the tram."|It walks off.
+CAT_TIP4     "Sleep when it rains. Sleep|when it does not."|It walks off.
+CAT_TIP5     "One pigeon knows half of it.|Do not ask the other."|It walks off.
+CAT_TIP6     "Do not look into the window|on the third floor."|It walks off.
+CAT_TIP7     "When all streets look alike,|sit down. One will come."|It walks off.
+CAT_TIP8     "You run like somebody who is|late." It looks at you, and|walks off.
 
 # The crowd round Plac Mirowski and the silence behind it (folk.txt)
 HUSH_IN      One turn, and the market is|gone. He hears his own steps,|and he has only two feet.

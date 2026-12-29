@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.29.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.30.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -398,6 +398,7 @@ somebody once more and they are there.
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+A cat that wants no fight does not run after Loti: it sits. Walk into it, and it may have a piece of advice before it walks off.
 
 **Traffic.** Two cars, robots or taxis of three are on their way somewhere: they drive through the
 street and out of it, also up and down the streets that cross. They brake for Loti; he meets one only
