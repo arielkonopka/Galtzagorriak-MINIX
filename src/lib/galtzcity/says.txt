@@ -712,7 +712,10 @@ PIG_NAME25   "Coo. Pentabarf. Named|after a rule. I broke it."
 PIG_FIRST    "Nobody has seen you yet. So|I am the first. I shall tell|the other twenty-four."
 PIG_SAME     "And I saw you last. Nobody|else since. I would have|heard."
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
-SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.
+SAFE_INNER   Behind the coins is a second|door with three wheels. On it|in red pencil: PRIVATE.
+SAFE_WRONG   The wheels click. The door|stays what it was: private.
+SAFE_GUN     It opens. On red velvet lies|a LASER PISTOL. The battery|is as dead as the plan.
+SAFE_EMPTY   Both doors stand open. The|velvet still has the shape|of a pistol.
 XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
 XMAS_ASKS    "One kind act, and I happened|a little. I return things.|Have you lost one?"
 XMAS_NONE    "Never left a thing behind?|Then leave one somewhere. I|can wait. It is all I do."
@@ -2109,3 +2112,82 @@ THING_BOX        A television set
 THING_LAMP       A lamp
 THING_BEAR       Mis Uszaczek
 POST_KEYS    OK the plan   Back
+POST_MORE    OK the plan  v more ways  Back
+POST_GO      OK go there   Back
+THING_HAUNT  A haunted house
+THING_BOOTH  A phone booth
+# The haunted house (lotihaunt.c).  What the ghost says runs along the bottom line
+HAUNT_DOOR   An empty house by the stock|exchange. Behind the shutters|somebody gives a speech.
+HAUNT_1      Everyone is the smith of|their own fate! Adam Smith.|It is in the name.
+HAUNT_2      There is no such thing as a|free lunch. Friedman. He said|it at a dinner.
+HAUNT_3      The invisible hand will see|to it. I have two of them.|Look. You cannot.
+HAUNT_4      Get up at five! I have not|slept since 1991, and look|how far I have come.
+HAUNT_5      It is not from the kindness|of the baker that we get our|pierogi. Ask the baker.
+HAUNT_6      Whoever wants to finds a|way. Whoever does not finds a|door. I use the wall.
+HAUNT_7      A crisis is a chance. This|house has had five chances.|Mind the ceiling.
+HAUNT_8      Think outside the box! They|put me in one, and look at me|now.
+HAUNT_9      The first million is the|hardest. That is why I began|with the second.
+HAUNT_10     The market knows best. I|asked it about the damp. It|is still thinking.
+HAUNT_11     Invest in yourself! I put in|all I had. The yield is what|you see.
+HAUNT_12     Be your own boss! Mine never|lets me go home. We share a|sheet.
+HAUNT_13     Nobody spends other people's|money as carefully as their|own. Lend me five.
+HAUNT_14     To be honest: a small shop,|good neighbours and eight|hours of sleep would do.
+HAUNT_15     This bed comes in a plan:|nine a month, and eleven if|you want the pillow, too.
+HAUNT_16     We are a family here! That|is why nobody is paid. Would|you bill your mother?
+HAUNT_17     I am not dead. I am between|opportunities, and open to|new walls.
+HAUNT_18     The first 30 days of this|haunting are free. After|that it renews itself.
+HAUNT_19     We had to let the floor go.|The ceiling does both jobs|now, for the experience.
+HAUNT_20     It is Fruit Thursday! One|apple. Please share it with|the whole department.
+HAUNT_21     Please rate this haunting|from one to five. A four is|a warning.
+HAUNT_22     Your scream is important to|us. You are number 23 in the|queue.
+HAUNT_LAST   Nobody looks under that bed.|I would not either. I have a|meeting.
+HAUNT_GONE   The book is gone?! For years|I floated over it so that the|young would not find it.
+HAUNT_GONE2  Well, take it. Supply and|demand. Nobody has demanded|it since 1989.
+BED          Something thick and red lies|under the bed.|< pull it out  > leave it
+CONTRACT     A lease: the tenant rents the|door. The handle comes with|the premium plan.
+BED_BOOK     KARL MARX: CAPITAL. Dust|flies up, and one page is|folded down.
+BED_EMPTY    Under the bed: dust, and one|slipper. Whoever swept here|was not paid.
+CAPITAL_HOLD The folded page is ###. In|red pencil: "My safe. Do not|tell the citizens."
+PISTOL_FLAT  Its battery is dead. It would|take one from a clock that|votes, or from a drill.
+PISTOL_HOLD  It hums. A shot never misses.|In a fight it is the first|row under Skill.
+HOLE_ASKS    "My battery? Then the hole|stays the last one."|< take it   > let him drill
+HOLE_GIVES   FIVE SHOTS. He looks at the|drill, then at the wall. It|gets quiet in the street.
+HOLE_STILL   No drill. He holds the|picture up by hand. It is|straight, for the first time.
+CLOCK_ASKS   "One of my five runs on a|battery. It votes, too."|< take it   > leave it
+CLOCK_GIVES  THREE SHOTS. One clock stops|at five to five. "Its seat|stays empty," he says.
+CLOCK_TIE    "Two to two. No decision. The|time will be told when there|is a majority."
+# The last stall of the bazaar: the Hudu doll
+STALL        One stall of the old bazaar is|still open. A straw doll looks|over the edge.
+STALL_ASKS   "Hudu. Hear where it is from,|or five gold and no talk?"|< hear it     > buy it
+STALL_TOLD_1 "From the old world. It had|lamplighters, ice men, and|hats with opinions."
+STALL_TOLD_2 "It is no more. Nobody closed|it. One day we all came home|and it was another one."
+STALL_TOLD_3 "The story takes your magic.|The doll gives it back, bit|by bit. Wear it."
+STALL_SOLD   "No talk, then. Wear it. It is|straw, but it holds more magic|than you do."
+STALL_POOR   "Five, I said. I count slowly,|but I do count."
+STALL_1      "Keep it dry. It is straw."
+STALL_2      "I close at four. I sweep.|Then I open again."
+STALL_3      "Do you need buttons? I have|a box of buttons. They are|good buttons."
+STALL_4      "My sister sold hats here. She|was right to stop."
+STALL_5      "Cold today. Have you had|something warm?"
+# The phone booths (lotibooth.c), BOOTH_1 on in the order of cc_booth
+BOOTH_DOOR   A phone booth. The receiver|swings on its cord, though|there is no wind.
+SKY          I was sky high.
+BOOTH_LAMP   In the booth a small lamp|burns now, by the name of|this street.
+BOOTH_POOR   The dial tone asks for one|point of magic. Loti has|none.
+BOOTH_SKY    The stars, and back
+BOOTH_1      Plac Bankowy
+BOOTH_2      Nowolipki, Jana Pawla II
+BOOTH_3      Rondo Radoslawa
+BOOTH_4      Rondo ONZ
+BOOTH_5      Swietokrzyska, Marszalkowska
+BOOTH_6      Chmielna, Nowy Swiat
+BOOTH_7      Kolejowa
+BOOTH_8      Waszyngtona, Praga
+BOOTH_9      Somewhere in Wilanow
+BOOTH_10     End of Senatorska
+BOOTH_11     Wybrzeze Gdanskie
+BOOTH_12     Plac Starynkiewicza
+BOOTH_13     Bialostocka, Praga
+BOOTH_14     Sieroszewskiego, Aleja Roz
+BOOTH_15     Wawelska, Ochota
+BOOTH_16     Plac Zofii Woycickiej
