@@ -29,6 +29,7 @@ import unicodedata
 
 NONE = 0xFFFF
 STREET, PARK, STATION, TUNNEL, SEWER, ROOF, VAULT = range(7)
+WALKED = STREET, PARK           # kinds with streets that have names
 N, E, S, W, V = range(5)            # the ways out; V changes the level
 DX, DY = (0, 1, 0, -1), (-1, 0, 1, 0)
 POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
@@ -243,10 +244,11 @@ class Place:
     def __init__(self, x, y, name, kind):
         self.x, self.y, self.name, self.kind = x, y, name, kind
         self.poi, self.out = 0, [None] * 5
+        self.way = [None] * 4           # the street each way goes along
 
 
-def join(a, b, dirs=None):
-    """Join two places by opposite sides; False if no fitting pair is free."""
+def join(a, b, dirs=None, name=None):
+    """Join two places by opposite sides, along a street; False if no fitting pair is free."""
     if a is b or b in a.out[:4]:
         return False
     if dirs is None:
@@ -255,6 +257,7 @@ def join(a, b, dirs=None):
     for d in dirs:
         if a.out[d] is None and b.out[d ^ 2] is None:
             a.out[d], b.out[d ^ 2] = b, a
+            a.way[d] = b.way[d ^ 2] = name
             return True
     return False
 
@@ -334,9 +337,9 @@ def streets(elements, xy):
                 dropped += 1
                 continue
             for p, q in zip(chain, chain[1:]):
-                join(p, q, free[:1])
+                join(p, q, free[:1], name)
             place += chain[1:-1]
-        elif not join(a, b):
+        elif not join(a, b, None, name):
             dropped += 1
     return place, len(edges), dropped
 
@@ -370,7 +373,7 @@ def chain(a, b, n, name, kind):
     row = [a] + [Place(a.x + dx * i / (n + 1), a.y + dy * i / (n + 1), name, kind)
                  for i in range(1, n + 1)] + [b]
     for p, q in zip(row, row[1:]):
-        assert join(p, q, [d])
+        assert join(p, q, [d], name)
     return row[1:-1]
 
 
@@ -517,7 +520,7 @@ BOXES = """
 2182"""
 
 
-def praga(data, elements, south, xy):
+def praga(data, elements, south, xy, along):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
     head = list(struct.unpack_from("<4s6H", data))
@@ -532,6 +535,8 @@ def praga(data, elements, south, xy):
         old.append(p)
     for p in old:
         p.out = [None if q == NONE else old[q] for q in p.link]
+    for p, way, was in zip(old, *along):        # what MEND did not turn elsewhere
+        p.way = [w if q == o else None for w, q, o in zip(way, p.link, was)]
     rnd = random.Random(23)
     place, _, dropped = streets(elements, xy)
     city = largest(place)
@@ -701,7 +706,16 @@ def praga(data, elements, south, xy):
         p.look = MOUTH + d
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
-    names = sorted({p.name for p in place})
+    # the street of a way: what the map says; where it says nothing, what both ends are called
+    for p in place:
+        for d, q in enumerate(p.out[:4]):
+            if q is None or not (p.kind in WALKED and q.kind in WALKED):
+                p.way[d] = None
+            elif p.way[d] is None:
+                p.way[d] = min(p, q, key=lambda r: (r.name != p.name or r.name != q.name, index[id(r)])).name
+            else:
+                p.way[d] = short(p.way[d])
+    names = sorted({p.name for p in place} | {w for p in place for w in p.way if w})
     nid = {n: i for i, n in enumerate(names)}
     blob, off = b"", []
     for n in names:
@@ -715,7 +729,9 @@ def praga(data, elements, south, xy):
         body += struct.pack("<HhH2B6H", int(max(0, p.x)), int(p.y), nid[p.name], p.kind,
                             p.poi, *out, getattr(p, "look", 0))
     head[1], head[2], head[6] = len(place), len(names), len(blob)
-    return struct.pack("<4s6H", *head) + body + struct.pack("<%dH" % len(off), *off) + blob
+    ways = b"".join(struct.pack("<H", NONE if w is None else nid[w]) for p in place for w in p.way)
+    return (struct.pack("<4s6H", *head) + body + struct.pack("<%dH" % len(off), *off) + blob +
+            b"\0" * (len(blob) & 1) + ways)
 
 
 def main(argv):
@@ -798,7 +814,8 @@ def main(argv):
                                 *[NONE if q is None else index[id(q)] for q in p.out], 0)
                     for p in place)
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
-    data = praga(data, east, south, xy)
+    along = [p.way for p in place], [[NONE if q is None else index[id(q)] for q in p.out[:4]] for p in place]
+    data = praga(data, east, south, xy, along)
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %

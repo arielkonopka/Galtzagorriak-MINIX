@@ -74,6 +74,8 @@ void loti_drunk(const char *what, int how, const unsigned short *say);
 /* Loti turns to somebody (a poi, CCM_): from now on they are on the People page.
  * The name, or 0 for a thing.  Asked again for the same one it reads nothing. */
 const char *loti_met(int who);
+#define LOTI_WHOSE	25
+int loti_who(int who, char *to);	/* only the name, LOTI_WHOSE bytes; 0: a thing */
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
 int loti_bits(int n, unsigned char *b);	/* a tile: 16 rows of 2 bytes */

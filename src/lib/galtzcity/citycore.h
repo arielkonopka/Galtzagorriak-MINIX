@@ -251,11 +251,16 @@ typedef struct {
 #define CC_BEAM_IN	2380		/* and the one in Targowa */
 /* The stop after the one in place n. */
 #define CC_NEXT_STOP(n)	((n) == 43 ? 502 : (n) == 502 ? 1320 : (n) == 1320 ? 885 : (n) == 885 ? 192 : 43)
+/* Is there a post with the names of the streets? */
+#define CC_POSTED(p)	((p)->kind <= CC_PARK && ((p)->look == 0 || (p)->look == CC_QUAY || (p)->look == CC_ALIKE))
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
 int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p);
 int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
+/* The names of the streets that lead out of place n, CC_N to CC_W; CC_NONE where
+ * none does.  A crossing has one name, its ways may have others. */
+int cc_ways(int fd, const CcWorld *w, unsigned n, uint16_t way[4]);
 
 /*---- the beings file (flipper/tools/mkbeings.py) ------------------------*/
 #define CCB_FRIEND	0x01		/* gives gifts or rest, never fights */
@@ -358,7 +363,8 @@ typedef struct {
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
+	CCS_PLAN, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */

@@ -2893,6 +2893,58 @@ static void views(int wfd)
 	for (i = 0; i < V_TILES; i++) CHECK(used[i] > 0 || i >= V_BISON_OUT);	/* not at first */
 }
 
+/* The names of the streets: both ends of a way agree, only ways that are there have
+ * one, and each post can be walked up to from every side. */
+static void posts(int wfd)
+{
+	CcWorld w;
+	CcPlace p, q;
+	View v;
+	uint16_t way[4], back[4];
+	char name[CC_NAME];
+	int d, e, x, y, from, got, all = 0, bad = 0;
+	unsigned i;
+
+	cc_world(wfd, &w);
+	for (i = 0; i < w.places; i++) {
+		CHECK(cc_place(wfd, &w, i, &p) && cc_ways(wfd, &w, i, way));
+		for (d = 0; d < 4; d++) {
+			if (p.out[d] == CC_NONE) { bad += way[d] != CC_NONE; continue; }
+			cc_place(wfd, &w, p.out[d], &q); cc_ways(wfd, &w, p.out[d], back);
+			bad += way[d] != back[d ^ 2];
+			if (p.kind <= CC_PARK && q.kind <= CC_PARK) bad += !cc_name(wfd, &w, way[d], name) || !name[0];
+		}
+		if (!CC_POSTED(&p)) continue;
+		all++;
+		view_make(&p, i, p.out[CC_V] != CC_NONE && cc_place(wfd, &w, p.out[CC_V], &q) ? q.kind : 0, v);
+		for (d = e = 0; d < 4; d++) e += way[d] != CC_NONE;
+		bad += e == 0;				/* it would be empty */
+		for (from = -1; from < CC_V; from++) {
+			uint8_t on[5][15];
+			int more = 1;
+
+			if (from >= 0 && p.out[from ^ 2] == CC_NONE) continue;
+			memset(on, 0, sizeof on);
+			view_enter(from, &x, &y);
+			on[y][x] = 1;
+			for (got = 0; more; ) for (more = y = 0; y < 5; y++) for (x = 0; x < 15; x++)
+				for (d = 0; on[y][x] && d < 4; d++) {
+					int a = x, b = y;
+
+					got |= view_touch(VIEW_POST, x, y, d);
+					if (view_step(&p, v, &a, &b, d) == 1 && !on[b][a]) more = on[b][a] = 1;
+				}
+			bad += !got;
+		}
+	}
+	CHECK(bad == 0 && all > 2400);
+	/* where Hoza crosses Marszalkowska */
+	cc_ways(wfd, &w, 267, way);
+	cc_name(wfd, &w, way[CC_N], name); CHECK(!strcmp(name, "Marszalkowska") && way[CC_N] == way[CC_S]);
+	cc_name(wfd, &w, way[CC_E], name); CHECK(!strcmp(name, "Hoza") && way[CC_E] == way[CC_W]);
+	CHECK(!cc_ways(wfd, &w, w.places, way) && way[0] == CC_NONE && way[3] == CC_NONE);
+}
+
 /* The bridge: from the street straight on, stairs down before the water, and over
  * it only along; the boulevards at the foot of the stairs lead on both ways. */
 static void bridge(int wfd)
@@ -3874,7 +3926,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

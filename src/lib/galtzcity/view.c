@@ -130,7 +130,9 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
-lives:	/* who or what stands at 5, 0 */
+lives:
+	if (CC_POSTED(p)) v[(VIEW_POST - 1) / VIEW_W][(VIEW_POST - 1) % VIEW_W] = V_WAITS;
+	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
@@ -296,11 +298,12 @@ int view_folk(const CcPlace *p, unsigned n, View v)
 {
 	int i, c, east, y;
 
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < 8; i++) {	/* at first not by a closed end */
 		c = (int) ((n * 7 / 3 + (unsigned) i) & 3);
 		east = c & 1; y = c & 2;
 		if (east && y == 0 && p->poi >= CC_SIREN) continue;	/* somebody lives there */
-		if (p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
+		if (east && y && CC_POSTED(p)) continue;		/* the post */
+		if (i < 4 && p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
 		c = (east ? 5 : 0) + VIEW_W * y;
 		memset(&v[y][c % VIEW_W], V_WAITS, 3);
 		return c + 1;
