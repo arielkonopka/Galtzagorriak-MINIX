@@ -617,7 +617,7 @@ static int swoop(int move)
 static void arrive(int dir)
 {
 	PieceEnv e;
-	int marks, n, falls = 0, quiet;
+	int marks, n, falls = 0, quiet, blind;
 
 	for (;;) {
 		drives = 0;
@@ -657,6 +657,11 @@ static void arrive(int dir)
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
+	blind = L.s.radek & CCK_STEPS && dir >= 0;	/* Radek's art: others are none of his business */
+	if (blind) {
+		L.s.radek--; L.s.hunt = 0;
+		if (!(L.s.radek & CCK_STEPS)) say(SAY_RADEK_OVER, -1);
+	}
 	if (area == CCA_SILENT) { draw(-1); return; }	/* nobody comes, and nothing drives */
 	if (L.p.kind == CC_VAULT && !(L.s.quest & CCQ_APPLE)) {
 		L.s.quest |= CCQ_APPLE;
@@ -670,6 +675,7 @@ static void arrive(int dir)
 		L.s.tale = CCT_END;
 		scene(CCS_TALE);
 	}
+	if (blind) { draw(-1); return; }
 	if ((L.p.kind == CC_SEWER || L.p.kind == CC_ROOF) && !L.p.poi && !L.s.hunt &&
 	    L.s.steps >= 100 && cc_roll(&L.s, 23) == 1) {
 		L.s.wampiurs = (uint8_t) (L.p.kind == CC_ROOF ? 1 : 1 + cc_roll(&L.s, 2));
@@ -773,7 +779,7 @@ static void poke(int dir)
 	}
 	whom = loti_met(L.p.poi);
 	/* a pigeon says its own name, and the neighbours have too many */
-	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || L.p.poi >= CC_NEIGH) whom = (char *) 0;
+	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK)) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);

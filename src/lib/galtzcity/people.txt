@@ -193,3 +193,4 @@ b:Kukiriniarz|s23|The kukiriniarze|The streets|A gang on electric scooters. Thei
 b:Police_patrol|s24|The police patrol|The streets|They drive about the city, and when they see a scooter they drive after it. The scooter is faster.
 b:Policeman|s25|The policeman|The streets|He walks to the corner and back. That is all, and he does it well.
 m:FOLK|FOLK:16+FOLK:9|The market crowd|Plac Mirowski|Sellers, customers, brothers who do not talk to each other. They stand in threes, they have an opinion each, and they never stay on one corner for long.
+RADEK|RADEK|Lemming Radek|Wilanow|He moved here because all did, and now all are here. He wants to know nothing of the others again. A tram is unthinkable.

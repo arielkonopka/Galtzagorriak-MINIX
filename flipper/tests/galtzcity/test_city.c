@@ -300,7 +300,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -409,7 +409,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -1899,6 +1899,34 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			} else { CHECK(!e.what); POKE(POSTBOX, 1); CHECK(s.place == CC_BOX_AT(at)); }
 		}
 #undef BOX
+		/* Lemming Radek: all he has to say, then one of two ends, once a game */
+		for (k = 0; k < 3; k++) {
+			FRESH(); s.pebbles = (uint16_t) (k == 0 ? 1 : 9);
+			CHECK(LIVES(CC_RADEK) == CC_RADEK);
+			here(&f, &e, AT(RADEK), PE_ENTER, 0); CHECK(e.say == SAY_RADEK_SEE);
+			here(&f, &e, AT(RADEK), PE_ENTER, 0); CHECK(!e.say);
+			for (i = 0; i < 4; i++) { POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_1 + i && !e.what && !s.radek); }
+			for (i = 0; i < 2; i++) { POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_ASK && e.what == PW_ASK); }
+			POKE(RADEK, k == 2 ? 2 : 1);
+			if (k == 0) {
+				CHECK(e.say == SAY_RADEK_POOR && !s.radek && s.pebbles == 1);
+				POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_3); POKE(RADEK, 0); POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_ASK);
+			} else if (k == 1) {
+				CHECK(e.say == SAY_RADEK_DEAF && s.radek == (CCK_DEAF | CCK_ART) && s.pebbles == 7 && s.coins == 0);
+				for (i = 0, n = 0; i < 4; i++) {
+					s.radek = CCK_DEAF | 3; s.hunt = CC_CHASE; POKE(RADEK, 1 + (i & 1)); CHECK(!e.say && s.radek == (CCK_DEAF | 3) && s.hunt);
+					POKE(RADEK, 0); CHECK(e.say != n && e.say >= SAY_RADEK_ART1 && e.say <= SAY_RADEK_ART2 && s.radek == (CCK_DEAF | CCK_ART) && !s.hunt);
+					n = e.say;
+				}
+				CHECK(s.pebbles == 7 && LIVES(CC_RADEK) == CC_RADEK);
+			} else {
+				CHECK(e.say == SAY_RADEK_RING && s.radek == CCK_COUNCIL && s.coins == 3 && s.pebbles == 9 && LIVES(CC_RADEK) == CC_LEMMINGS);
+				for (i = 0; i < 5; i++) { POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_ROW1 + i % 3 && s.coins == 3); }
+				s.steps += 115; POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_PAYS && s.coins == 4);
+				POKE(RADEK, 0); CHECK(e.say == SAY_RADEK_ROW3 && s.coins == 4 && s.radek == CCK_COUNCIL);
+			}
+			here(&f, &e, AT(RADEK), PE_ENTER, 0); CHECK(!e.say);
+		}
 		/* the bench of the silence: kept or over, once a game, and a letter is no
 		 * business of his */
 		for (k = 1; k < 3; k++) {

@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.28.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.29.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -569,6 +569,15 @@ over its door. Walk into it to go in. Everything costs **five pebbles**:
 
 Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
 The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
+
+**Lemming Radek** lives two streets from the tram, in `Prymasa Augusta Hlonda`. Too many have moved in, he says; he used to
+know nothing of the other lemmings; and that anybody should come here by tram is unthinkable. When he has said it all, Loti
+can help him, once a game:
+
+- **two pebbles, for his ears**: he hears nobody and is happy, and teaches Loti the same. For 23 steps nobody comes up to
+  Loti and nothing runs after him, but he sees no pebbles either. Walk into Radek to begin again.
+- **ring at his neighbour's**: it is another lemming, and another Radek. They found a council, which gives three gold coins
+  now and one more every 115 steps, and quarrels.
 
 ### The cab in the sewers
 
