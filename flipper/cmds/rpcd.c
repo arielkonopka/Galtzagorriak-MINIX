@@ -27,6 +27,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <minix/gzversion.h>
+#include <minix/spi.h>
 #include "flipper.pb.h"
 #include "version.h"
 #include "rpcd.h"
@@ -36,6 +37,104 @@
 static const char *ext = "/home/flipper";
 static char rp[RPC_PATH_MAX + 80];
 static int out = 1;
+
+/* SPI on the header pins (<minix/spi.h>): /dev/spi is read-only
+ * (root:gui 660), /dev/spiprog is the programming side (root:spiprog
+ * 660).  They are opened on the first SPI command and closed when the
+ * session ends; a process without the right group gets EBUSY or EACCES
+ * from the kernel, and the SPI commands answer with that status.  The
+ * phone can read a chip but cannot program one unless rpcd runs with
+ * the spiprog group.  Lazy open: while rpcd runs only to list files it
+ * does not claim the pins, so spiflash and the GPIO app keep working. */
+static int spi_rd = -1, spi_wr = -1;
+static int spi_open_err = 0;	/* the errno of a failed open */
+
+static void spi_open(void)
+{
+	if (spi_rd < 0) {
+		spi_rd = open("/dev/spi", O_RDONLY);
+		if (spi_rd < 0) spi_open_err = errno;
+	}
+	if (spi_wr < 0) {
+		spi_wr = open("/dev/spiprog", O_WRONLY);
+		if (spi_wr < 0 && spi_open_err == 0) spi_open_err = errno;
+	}
+}
+
+static void spi_close(void)
+{
+	if (spi_rd >= 0) { close(spi_rd); spi_rd = -1; }
+	if (spi_wr >= 0) { close(spi_wr); spi_wr = -1; }
+	spi_open_err = 0;
+}
+
+/* SPI errors: EBUSY (pins held), EPERM (opcode not on the list),
+ * EINVAL (wrong length), EACCES (no spiprog group: not implemented),
+ * else a generic internal error. */
+static int spi_st(int e)
+{
+  return e == EBUSY ? PB_CommandStatus_ERROR_SPI_BUSY
+	 : e == EPERM ? PB_CommandStatus_ERROR_SPI_OPCODE
+	 : e == EINVAL ? PB_CommandStatus_ERROR_SPI_LENGTH
+	 : e == EACCES ? PB_CommandStatus_ERROR_NOT_IMPLEMENTED
+	 : PB_CommandStatus_ERROR;
+}
+
+static int m_spi_conf(void *c, unsigned long hz, int mode)
+{
+	struct spi_conf sc;
+	int fd;
+
+	(void) c;
+	spi_open();
+	fd = spi_rd >= 0 ? spi_rd : spi_wr;
+	if (fd < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	sc.hz = hz;
+	sc.mode = (unsigned char) mode;
+	if (ioctl(fd, SPIIOCCONF, &sc) < 0)
+		return spi_st(errno);
+	return 0;
+}
+
+static int m_spi_keep(void *c, const unsigned char *op, unsigned n)
+{
+	(void) c;
+	spi_open();
+	if (spi_rd < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (write(spi_rd, op, n) != (ssize_t) n)
+		return spi_st(errno);
+	return 0;
+}
+
+static long m_spi_read(void *c, unsigned char *b, unsigned n)
+{
+	int k;
+
+	(void) c;
+	spi_open();
+	if (spi_rd < 0)
+		return -(spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED);
+	k = read(spi_rd, b, n);
+	if (k < 0) return -spi_st(errno);
+	return (long) k;
+}
+
+static int m_spi_write(void *c, const unsigned char *b, unsigned n)
+{
+	(void) c;
+	spi_open();
+	if (spi_wr < 0)
+		return spi_open_err ? spi_st(spi_open_err)
+			: PB_CommandStatus_ERROR_NOT_IMPLEMENTED;
+	if (write(spi_wr, b, n) != (ssize_t) n)
+		return spi_st(errno);
+	return 0;
+}
 
 static const char *real(const char *p)	/* p starts with /ext (core) */
 {
@@ -212,7 +311,8 @@ static long m_read(void *c, const char *p, uint32_t off, unsigned char *b,
 }
 
 static const struct rpc_ops ops = { NULL, m_send, m_devinfo, m_power,
-	m_time, m_settime, m_info, m_stat, m_list, m_read };
+	m_time, m_settime, m_info, m_stat, m_list, m_read,
+	m_spi_conf, m_spi_keep, m_spi_read, m_spi_write };
 
 int main(int argc, char **argv)
 {
@@ -241,5 +341,6 @@ int main(int argc, char **argv)
   rpc_init(&r, &ops, st);
   while ((n = read(in, b, sizeof(b))) > 0)
 	if (rpc_feed(&r, b, (unsigned) n) < 0) break;
+  spi_close();
   return 0;
 }
