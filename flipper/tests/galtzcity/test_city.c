@@ -16,6 +16,7 @@
 #include "roomcore.h"
 #include "hallcore.h"
 #include "says.h"
+#include "labcore.h"
 #include "view.h"
 #include "rats.h"
 
@@ -191,11 +192,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = 7; s.later[54] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = 7; s.funk = 7; s.later[50] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.later[54] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.funk && !s.later[50] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -288,7 +289,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
-		XMAS, UMBRELLAS, LITMUS, TRAPIST };
+		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -1137,6 +1138,44 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		}
 		s = was; e.arg = 0;
 	}
+	{	/* George smells the crystal; his guard, and the first he hit */
+		CcState was = s;
+		CcPlace door = pl[366], out = pl[9], lamp = pl[222];
+
+		CHECK(!ftruncate(f.own, 0));
+		s.george = s.lock = s.zogg = s.cab = 0; e.arg = 0;
+		CHECK(cc_poi(&s, &door) == CC_GEORGE && cc_poi(&s, &out) == 0);
+		here(&f, &e, AT(GEORGE), PE_ENTER, 0); CHECK(e.say == SAY_GEORGE);
+		POKE(GEORGE, 0); CHECK(e.say == SAY_GEORGE_ASKS && !e.what);
+		POKE(GEORGE, 0); CHECK(e.say == SAY_GEORGE_HOME);
+		here(&f, &e, AT(PICK), PE_ENTER, 0); CHECK(e.say == SAY_PICK);
+		here(&f, &e, AT(DANCER), PE_ENTER, 0); CHECK(e.say == SAY_FUNK);
+		POKE(DANCER, 0); CHECK(e.what == PW_ASK && e.say == SAY_FUNK_ASKS);	/* nothing to forgive yet */
+		POKE(PICK, 0); CHECK(e.say == SAY_PICK_ASKS && s.george == CCY_GUILT);
+		POKE(PICK, 0); CHECK(e.say == SAY_PICK_WAITS);
+		POKE(DANCER, 0); CHECK(e.say == SAY_FUNK_FORGIVES && !e.what && s.george == (CCY_GUILT | CCY_FORGIVEN));
+		for (k = 0; k < 9; k++) { POKE(PICK, 0); CHECK(e.say == SAY_PICK_HINT + k % 3); }
+		for (k = 0; k < 3; k++) {
+			s.steps = 23; s.hp = s.mp = 1; s.coins = 2;
+			s.quest = (uint8_t) (k ? s.quest | CCQ_DIPLOMA : s.quest & ~CCQ_DIPLOMA);
+			POKE(DANCER, 2); CHECK(e.say == SAY_FUNK_WATCH && s.hp == 1 && s.steps == 23);
+			CHECK(cc_poi(&s, &lamp) == CC_DANCER);
+			POKE(DANCER, 1); CHECK(e.say == (k == 1 ? SAY_FUNK_LEADS : SAY_FUNK_DANCE));
+			CHECK(s.steps == 46 && s.hp == s.hpmax && s.mp == s.mpmax && s.coins == (k == 1 ? 7 : 2));
+			CHECK(cc_poi(&s, &lamp) == 0);
+		}
+		s.zogg = CCO_GROWN; s.cab = 0;		/* he need not carry it any more */
+		POKE(GEORGE, 0); CHECK(e.say == SAY_GEORGE_RUNS && !e.what && s.george & CCY_OUT);
+		CHECK(cc_poi(&s, &door) == CC_LABDOOR && cc_poi(&s, &out) == CC_BEGS);
+		POKE(GEORGE, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_LAB && !e.say);
+		here(&f, &e, AT(GEORGE), PE_ENTER, 0); CHECK(!e.say && !e.what);
+		here(&f, &e, AT(BEGS), PE_ENTER, 0); CHECK(e.say == SAY_GEORGE_BEGS);
+		here(&f, &e, AT(BEGS), PE_ENTER, 0); CHECK(!e.say);
+		s.george |= CCY_DOOM; POKE(BEGS, 0); CHECK(e.say == SAY_GEORGE_WORKS);
+		s.george |= CCY_LAB;
+		for (k = 0; k < 9; k++) { POKE(PICK, 0); CHECK(e.say >= SAY_PICK_HINT && e.say <= SAY_PICK_AFTER); }
+		s = was; e.arg = 0;
+	}
 	{	/* the secret tram, and what one can buy where it goes */
 		CcState was = s, t;
 		CcPlace q = pl[CC_DEPOT];
@@ -1981,6 +2020,46 @@ static void cab(void)
 	}
 }
 
+/* George's lock: 21 moves and no fewer, and no way to spoil it.  His laboratory:
+ * all of it can be reached. */
+static void lab(void)
+{
+	static const uint8_t way[] = { 1, 3, 1, 2, 1, 5, 1, 2, 1, 3, 1, 2, 1, 4, 1, 2, 1, 3, 1, 2, 1 };
+	static uint8_t seen[2 * VIEW_H][2 * VIEW_W];
+	int far[32], q[32], from, h, t, n, d, i, got = 0, more = 1, x, y, hx, hy, r;
+	uint8_t l;
+	View v;
+
+	for (from = 0; from < 32; from++) {
+		memset(far, -1, sizeof far); far[from] = 0; q[0] = from;
+		for (h = 0, t = 1; h < t; h++) for (n = 0; n < LAB_BOLTS; n++) {
+			l = (uint8_t) (q[h] | 3 << 5);
+			r = lab_bolt(&l, n, !(l >> n & 1));
+			CHECK(LAB_AT(l) == 3 && r == ((l & LAB_OUT) != q[h]));
+			if (far[l & LAB_OUT] < 0) { far[l & LAB_OUT] = far[q[h]] + 1; q[t++] = l & LAB_OUT; }
+		}
+		CHECK(t == 32);
+		if (from == 0) CHECK(far[LAB_OUT] == 21);
+		if (from == 2) CHECK(far[LAB_OUT] == 22);	/* the second bolt first: 23 */
+	}
+	for (l = 0, i = 0; i < (int) sizeof way; i++) CHECK(lab_bolt(&l, way[i] - 1, !(l >> (way[i] - 1) & 1)));
+	CHECK(l == LAB_OUT && !lab_bolt(&l, 0, 1));
+	lab_view(0, 0, v); lab_enter(&x, &y); CHECK(view_free(v, x, y));
+	seen[y][x] = 1;
+	while (more) for (more = y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+		if (seen[y][x] != 1) continue;
+		seen[y][x] = 2; more = 1;
+		for (d = 0; d < 4; d++) {
+			hx = x; hy = y;
+			r = lab_step(v, &hx, &hy, d);
+			got |= 1 << r;
+			CHECK(view_free(v, hx, hy) && (r == LA_ON || (hx == x && hy == y)));
+			if (!seen[hy][hx]) seen[hy][hx] = 1;
+		}
+	}
+	CHECK(got == (1 << (LA_DEVICE + 1)) - 1);
+}
+
 /* The palace: all of its floors by the stairs, and what is on each. */
 static void palace(void)
 {
@@ -2385,7 +2464,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); cab(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

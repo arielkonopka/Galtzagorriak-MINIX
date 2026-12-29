@@ -20,7 +20,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	ADMIRAL, RINGER, BALWAN,
 	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
 	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
-	XMAS, UMBRELLAS, LITMUS, TRAPIST };
+	XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS };
 #endif
 
 #ifndef PIECE_FN
@@ -987,6 +987,51 @@ int PIECE_FN(PieceEnv *e)
 				e->say = SAY_TRAP_GIVES;
 			} else e->say = SAY_TRAP_NO;
 		} else { own[0] = !own[0]; e->say = own[0] ? SAY_TRAP_WHY : SAY_TRAP_DRY; }
+		return 0;
+	case GEORGE:			/* stays in until he smells the crystal; then his door */
+		if (s->george & CCY_OUT) {
+			if (e->event == PE_THING) { e->what |= PW_SCENE; e->arg = CCS_LAB; }
+		} else if (s->zogg == CCO_GROWN) { s->george |= CCY_OUT; e->say = SAY_GEORGE_RUNS; }
+		else if (e->event == PE_ENTER) {
+			if (own[3] != 'G') { own[3] = 'G'; own[0] = 0; e->say = SAY_GEORGE; }
+		} else { own[0] = !own[0]; e->say = own[0] ? SAY_GEORGE_ASKS : SAY_GEORGE_HOME; }
+		return 0;
+	case BEGS:			/* where Zogg stood */
+		if (e->event != PE_ENTER || own[3] != 'B')
+			e->say = s->george & CCY_DOOM ? SAY_GEORGE_WORKS : SAY_GEORGE_BEGS;
+		own[3] = 'B';
+		return 0;
+	case PICK:			/* the rule of the lock, once he is forgiven */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'P') { own[3] = 'P'; own[0] = own[1] = 0; e->say = SAY_PICK; }
+		} else if (s->george & CCY_FORGIVEN) {
+			e->say = own[1] > 2 && s->george & CCY_LAB ? SAY_PICK_AFTER : (uint16_t) (SAY_PICK_HINT + own[1] % 3);
+			own[1] = own[1] > 4 ? 3 : (uint8_t) (own[1] + 1);
+		} else if (s->george & CCY_LAB) e->say = SAY_PICK_AFTER;
+		else {
+			s->george |= CCY_GUILT;
+			e->say = own[0] ? SAY_PICK_WAITS : SAY_PICK_ASKS;
+			own[0] = !own[0];
+		}
+		return 0;
+	case DANCER:			/* 23 steps for all of life and magic */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'D') { own[3] = 'D'; e->say = SAY_FUNK; }
+		} else if ((s->george & (CCY_GUILT | CCY_FORGIVEN)) == CCY_GUILT) {
+			s->george |= CCY_FORGIVEN;
+			e->say = SAY_FUNK_FORGIVES;
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FUNK_ASKS; }
+		else if (e->arg == 1) {
+			s->steps += 23;
+			s->hp = s->hpmax;
+			s->mp = s->mpmax;
+			e->say = SAY_FUNK_DANCE;
+			if (s->quest & CCQ_DIPLOMA && !(s->george & CCY_LED)) {
+				s->george |= CCY_LED;
+				UP(s->coins, 255, 5);
+				e->say = SAY_FUNK_LEADS;
+			}
+		} else e->say = SAY_FUNK_WATCH;
 		return 0;
 	case ZOGG:			/* waits outside the door; lotihall's desk signs */
 		if (e->event == PE_ENTER) {

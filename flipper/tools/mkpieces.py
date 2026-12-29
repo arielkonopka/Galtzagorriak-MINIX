@@ -51,6 +51,7 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           95: "Irek from Rakowiec", 101: "Secret tram", 102: "Palace of Culture", 103: "Zogg", 104: "Something round",
           105: "The Passenger", 106: "Ticket machine", 107: "Booth to Praga",
           108: "Xmas That Was Not", 109: "The Umbrella Maker", 110: "Mr Litmus", 111: "A bus shelter",
+          112: "Mad George", 113: "The Lockpicker", 114: "The Funky Dancer", 115: "George, outside",
           **dict.fromkeys(range(96, 101), "Same door"),
           **dict.fromkeys((60, 61, 62, 63, 65, 66, 67, 68), "Trader")}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
