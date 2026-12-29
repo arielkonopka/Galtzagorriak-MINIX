@@ -266,7 +266,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 
 void cc_home(CcState *s, const CcWorld *w)
 {
-	s->place = s->from = w->home;
+	s->place = s->from = CC_HOMED(s) == CCO_DRAWER ? CC_TAILOR : w->home;
 	cc_moved(s);
 	s->hx = CC_CENTRE;
 	s->hp = (uint8_t) (s->hpmax / 2);
@@ -288,20 +288,20 @@ int cc_venom(CcState *s)
 
 static int sip(CcState *s)
 {
-	int i, life;
+	int i, life, barrel = CC_HOMED(s) == CCO_BARREL, nap = CC_NAP << barrel;
 
 	s->tipsy += CC_SIP;
-	if (s->tipsy <= CC_SIP) return CCD_FINE;
-	if (s->tipsy <= 2 * CC_SIP) return CCD_TIPSY;
+	if (s->tipsy <= (1 + barrel) * CC_SIP) return CCD_FINE;	/* one more with the barrel, */
+	if (s->tipsy <= (2 + barrel) * CC_SIP) return CCD_TIPSY;
 	s->mp /= 2;
-	s->steps += CC_NAP;
+	s->steps += nap;		/* and twice the sleep */
 	s->tipsy = s->immortal = 0;
 	s->packed = (uint8_t) (s->packed - s->pack[CCI_WINE]);
 	s->pack[CCI_WINE] = 0;
 	s->favour = CCF_NONE;
 	s->favour_left = 0;
 	if (s->venom) {
-		for (i = 0; i < CC_NAP; i++) if (cc_venom(s)) return CCD_DEAD;
+		for (i = 0; i < nap; i++) if (cc_venom(s)) return CCD_DEAD;
 	} else {
 		life = s->hp + CC_NAP / 5;
 		s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
@@ -312,6 +312,15 @@ static int sip(CcState *s)
 int cc_drink(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_WINE)) return CCD_NONE;
+	s->mp = s->mpmax;
+	return sip(s);
+}
+
+int cc_cider(CcState *s)
+{
+	if (!s->cider) return CCD_NONE;
+	s->cider--;
+	s->hp = s->hpmax;
 	s->mp = s->mpmax;
 	return sip(s);
 }
@@ -582,6 +591,18 @@ static int cc_cast(const CcState *s, int poi)
 {
 	int stage = CC_STAGE(s);
 
+	if (poi >= CC_OLE) {
+		stage = CC_HOMED(s);
+		switch (poi) {
+		case CC_CEL: return stage <= CCO_BOTTLE;
+		case CC_WIE: return stage <= CCO_CASE || stage >= CCO_STILL;
+		case CC_ZEN: return stage == CCO_OPEN || stage == CCO_BARREL;
+		case CC_MAR: return stage == CCO_BOTTLE;
+		case CC_BOZ: return stage == CCO_STILL || stage == CCO_LETTER;
+		case CC_IGN: return stage == CCO_DRAWER || s->home == (CCO_STILL | CCO_NOST);
+		}
+		return poi - CC_OLE == CC_POST(s);
+	}
 	if (poi == CC_BAL) return 1;
 	if (poi >= CC_PAF) return poi - CC_PAF == (s->cast >> 5 & 1) && !CC_PAF_AWAY(s);
 	if (poi >= CC_SLAB) return CC_END(s) == CCE_LEGEND && poi - CC_SLAB == CC_OPENER(s);

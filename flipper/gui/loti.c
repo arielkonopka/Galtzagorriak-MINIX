@@ -301,7 +301,7 @@ void loti_status(void)
 	for (i = 0; i < 6; i++) {
 		if (i < 2) sprintf(t, "%d/%d", i ? L.s.mp : L.s.hp, i ? L.s.mpmax : L.s.hpmax);
 		else if (i < 5) {
-			n = i == 2 ? L.s.coins : i == 3 ? L.s.euros : L.s.pack[CCI_WINE] + L.s.pack[CCI_BEER];
+			n = i == 2 ? L.s.coins : i == 3 ? L.s.euros : L.s.pack[CCI_WINE] + L.s.pack[CCI_BEER] + L.s.cider;
 			if (n == 0) continue;
 			sprintf(t, "%d", n);
 			if (x + 7 + 4 * (int) strlen(t) > end) continue;
@@ -324,7 +324,7 @@ void loti_drunk(const char *what, int how, const unsigned short *say)
 		L.s.tale = CCT_VENOM;
 		loti_scene(CCS_TALE);
 	}
-	loti_say(say[how], text);
+	loti_say(how == CCD_ASLEEP && CC_HOMED(&L.s) == CCO_BARREL ? SAY_HOME_NAP : say[how], text);
 	loti_popup(what, text);
 }
 

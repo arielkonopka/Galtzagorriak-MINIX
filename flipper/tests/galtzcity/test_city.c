@@ -193,11 +193,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.later[21] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.later[18] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.later[21] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.house && !s.gossip && !s.crumbs && !s.fed && !s.speech && !s.acts && !s.box && !s.told && !s.bear && !s.still && !s.angel && !s.hunt && !s.hunt_at && !s.home && !s.home_at && !s.cider && !s.later[18] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -296,7 +296,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
-		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL };
+		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -405,7 +405,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(pin[0].piece == (pl[i].poi == CC_BAL ? BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(pin[0].piece == (pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -1475,6 +1475,98 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(s.empties == was.empties + 1); was.empties++; was.pack[CCI_BEER]--; was.packed--; was.seed = s.seed; CHECK(!memcmp(&s, &was, sizeof s));
 			POKE(BAL, 0); CHECK(e.what == PW_ASK && e.say < SAY_BAL_ASKS_1 + 5);
 		}
+		s = was; e.arg = 0; e.what = 0;
+	}
+	{	/* the needle case from Lerga: every way, nothing comes back, four ends */
+		CcState was = s;
+		int cast, angel, home, next, ends, paths[32], j, p, a, m, there, order[] = { 0, 1, 2, 3, 6, 22, 4, 5, 7, 8, 24, 23 };
+
+		for (cast = 0; cast < 128; cast += 64) for (angel = CCG_SLEPT; angel <= CCG_NOSTALGIA; angel++) {
+			memset(paths, 0, sizeof paths);
+			paths[0] = 1;
+			for (j = ends = 0; j < 12; j++) {
+				home = order[j];
+				if (!paths[home]) continue;
+				if ((home & 15) == CCO_BARREL || (home & 15) == CCO_BOTTLE || (home & 15) >= CCO_LETTER) ends |= 1 << (home & 15);
+#define FROM(empty) do { s = was; s.cast = (uint8_t) cast; s.angel = (uint8_t) angel; s.home = (uint8_t) home; \
+	s.home_at = 0; s.cider = 0; s.empties = (empty); s.euros = 5; s.coins = 1; s.steps = 1150; e.arg = 0; } while (0)
+				FROM(5);
+				for (p = there = 0; p < 8; p++) {
+					CcPlace q;
+					memset(&q, 0, sizeof q); q.poi = (uint8_t) (CC_OLE + p);
+					if (cc_poi(&s, &q)) there |= 1 << p;
+				}
+				m = home & 15;
+				CHECK((there & 3) == 1 << (cast >> 6));
+				CHECK((there >> 2 & 3) == (m < 2 ? 3 : m < CCO_STILL ? 1 : 2));
+				CHECK(there >> 4 == (m == CCO_OPEN || m == CCO_BARREL ? 1 : m == CCO_BOTTLE ? 2 : m == CCO_LETTER ? 4 :
+						m == CCO_DRAWER ? 8 : home == 6 ? 4 : home == 22 ? 12 : 0));
+				for (next = p = 0; p < 8; p++) for (a = 0; a < 3; a++) {
+					CHECK(!ftruncate(f.own, 0));
+					FROM(5);
+					here(&f, &e, AT(OPEN + p), PE_ENTER, 0);
+					CHECK(s.home == home && (there >> p & 1 ? e.say != 0 : !e.say || e.say == SAY_HOME_GONE));
+					for (i = 0; i < 4 && s.home == home; i++) {
+						POKE(OPEN + p, 0);
+						CHECK(there >> p & 1 ? e.say != 0 : !e.say);
+						if (e.what & PW_ASK) { CHECK(e.what == PW_ASK && s.home == home); if (a) POKE(OPEN + p, a); break; }
+					}
+					if (s.home == home) continue;
+					next++;
+					CHECK(there >> p & 1 && (s.home & 15) > m);	/* so there is no loop */
+					paths[s.home] = 1;
+					for (i = 0; e.what & PW_MORE; i++) { CHECK(i < 4 && e.say); POKE(OPEN + p, 0); }
+				}
+				CHECK((next > 0) == (m < 4 || m == CCO_STILL));	/* nobody is stuck */
+			}
+			CHECK(ends == (1 << CCO_BARREL | 1 << CCO_BOTTLE | 1 << CCO_LETTER | (angel == CCG_NOSTALGIA ? 1 << CCO_DRAWER : 0)));
+		}
+		cast = 0; angel = CCG_SLEPT; CHECK(!ftruncate(f.own, 0));
+		/* too few bottles, and she asks again; five are taken */
+		home = CCO_PRESSED; FROM(4); here(&f, &e, AT(PRESS), PE_ENTER, 0);
+		POKE(PRESS, 2); CHECK(e.say == SAY_CEL_FEW && s.home == CCO_PRESSED && s.empties == 4);
+		s.empties = 7; POKE(PRESS, 2); CHECK(e.say == SAY_CEL_BOTTLE && s.home == CCO_BOTTLE && s.empties == 2);
+		/* a full one for an empty one; the cider leaves none */
+		here(&f, &e, AT(MARIAN), PE_ENTER, 0); POKE(MARIAN, 0); POKE(MARIAN, 0); CHECK(e.say == SAY_MAR_2 && !e.what);
+		POKE(MARIAN, 0); CHECK(e.say == SAY_MAR_ASKS && e.what == PW_ASK);
+		POKE(MARIAN, 2); CHECK(s.empties == 2 && !s.cider);
+		POKE(MARIAN, 1); POKE(MARIAN, 1); CHECK(e.say == SAY_MAR_SWAP && !s.empties && s.cider == 2);
+		POKE(MARIAN, 0); CHECK(e.say == SAY_MAR_NONE && !e.what);
+		s.empties = 9; s.cider = CC_CIDERS; POKE(MARIAN, 1); CHECK(e.say == SAY_MAR_FULL && s.empties == 9 && s.cider == CC_CIDERS);
+		s.cider = 1; s.hp = s.mp = 1; s.tipsy = 0; s.venom = 0;
+		CHECK(cc_cider(&s) == CCD_FINE && s.hp == s.hpmax && s.mp == s.mpmax && s.empties == 9 && s.tipsy == CC_SIP && cc_cider(&s) == CCD_NONE);
+		/* the barrel: one stretch in five, one drink more, twice the sleep */
+		home = CCO_BARREL; FROM(0); here(&f, &e, AT(ZENEK), PE_ENTER, 0);
+		for (n = i = 0; i < 230; i++) {
+			s.hp = s.mp = 1; s.tipsy = 0; s.steps = (uint32_t) (1150 + i);
+			POKE(ZENEK, 0); CHECK(e.say == (s.hp == s.hpmax ? SAY_ZEN_OPEN : SAY_ZEN_SHUT) && (s.tipsy == CC_SIP) == (s.hp > 1));
+			n += s.hp > 1;
+		}
+		CHECK(n == 46);
+		s.coins = 9; s.tipsy = 0; s.venom = 0; i = (int) s.steps;
+		CHECK(cc_beer(&s) == CCD_FINE && cc_beer(&s) == CCD_FINE && cc_beer(&s) == CCD_TIPSY && (int) s.steps == i);
+		CHECK(cc_beer(&s) == CCD_ASLEEP && (int) s.steps == i + 2 * CC_NAP);
+		/* the letter: euros first, then a coin, then nobody pays; five euros in 115 steps */
+		for (k = 0; k < 3; k++) {
+			CHECK(!ftruncate(f.own, 0));
+			home = CCO_STILL; FROM(0); s.euros = k ? 4 : 6; s.coins = k < 2;
+			here(&f, &e, AT(BOZENA), PE_ENTER, 0); POKE(BOZENA, 1);
+			CHECK(s.euros == (k ? 4 : 1) && s.coins == (k == 0) && s.home == (k < 2 ? CCO_LETTER : CCO_STILL) && e.say == (k < 2 ? SAY_BOZ_1 : SAY_BOZ_POOR));
+			if (k == 2) break;
+			POKE(BOZENA, 0); POKE(BOZENA, 0); CHECK(e.say == SAY_BOZ_3 && !e.what);
+			for (n = 0; n < 460; n++) { m = s.euros; POKE(BOZENA, 0); CHECK(e.say == (s.euros == m ? SAY_BOZ_NONE : SAY_BOZ_PAY)); s.steps++; }
+			CHECK(s.euros == (k ? 4 : 1) + 15);
+			s.euros = 253; s.steps += 115; POKE(BOZENA, 0); CHECK(s.euros == 255);
+		}
+		/* the drawer: a nap in each stretch, and the rat knows the way */
+		CHECK(!ftruncate(f.own, 0));
+		home = CCO_STILL | CCO_NOST; angel = CCG_NOSTALGIA; FROM(0);
+		cc_home(&s, &w); CHECK(s.place == w.home);
+		here(&f, &e, AT(IGNACY), PE_ENTER, 0); POKE(IGNACY, 1); POKE(IGNACY, 0); POKE(IGNACY, 0); CHECK(e.say == SAY_IGN_3 && !e.what);
+		for (n = i = 0; i < 230; i++) { s.hp = s.mp = 1; s.tipsy = 9; POKE(IGNACY, 0); CHECK((s.tipsy == 0) == (e.say == SAY_IGN_NAP) && (s.hp == s.hpmax) == !s.tipsy); n += !s.tipsy; s.steps++; }
+		CHECK(n == 10);
+		cc_home(&s, &w); CHECK(s.place == CC_TAILOR && pl[CC_TAILOR].poi == CC_IGN && cc_poi(&s, &pl[CC_TAILOR]) == CC_IGN);
+#undef FROM
 		s = was; e.arg = 0; e.what = 0;
 	}
 	{	/* small certainties, television, the Honest Five, a courtyard, a bear */

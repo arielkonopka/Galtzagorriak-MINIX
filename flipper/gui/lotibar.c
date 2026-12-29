@@ -127,13 +127,28 @@ static void to_go(void)
 	} else say("Beer to go", L.s.coins ? SAY_PACK_FULL : SAY_BEER_NONE);
 }
 
+/* Her price for the empties: five make a gold coin, however many he brings. */
+static void sell(void)
+{
+	char text[LOTI_TEXT];
+	int k, n;
+
+	loti_say(SAY_BAR_EMPTIES, text);
+	k = loti_ask(text);
+	if (!k) return;
+	n = k == 1 ? 5 : 25;
+	if (L.s.empties < n) { say("Bat Barbara", SAY_BAR_FEW); return; }
+	L.s.empties = (uint8_t) (L.s.empties - n);
+	L.s.coins = (uint8_t) (L.s.coins + n / 5 > 255 ? 255 : L.s.coins + n / 5);
+	say("Bat Barbara", SAY_BAR_BOUGHT);
+}
+
 int main(void)
 {
-	enum { ITEMS = 5 };
+	enum { ITEMS = 6 };
 	static const char *const item[ITEMS] = { "Beer for 1 gold coin", "Beer to go, 1 gold coin",
-		"Work: pour beer", "Talk to Barbara", "Back to the street" };
+		"Work: pour beer", "Sell empty bottles", "Talk to Barbara", "Back to the street" };
 	static const unsigned short beer[] = { SAY_BEER_NONE, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
-	char t[GUI_COLS + 1];
 	int sel = 0, i, k;
 
 	loti_start(LF_ART);
@@ -141,15 +156,13 @@ int main(void)
 	for (;;) {
 		gui_clear();
 		gui_title("Bat Pit, Tamka");
-		sprintf(t, "Gold coins %-9dBeers %d", L.s.coins, L.s.pack[CCI_BEER]);
-		gui_text(4, 9, t, 0);
 		for (i = 0; i < ITEMS; i++) {
-			if (i == sel) gui_fill(0, 16 + 8 * i, GUI_W - 1, 23 + 8 * i, 1);
-			gui_text(4, 17 + 8 * i, item[i], i == sel);
+			if (i == sel) gui_fill(0, 8 + 8 * i, GUI_W - 1, 15 + 8 * i, 1);
+			gui_text(4, 9 + 8 * i, item[i], i == sel);
 		}
 		loti_status();
 		gui_flush();
-		LOTI_TOUCH_LIST(16, 8, ITEMS, GUI_W, &sel, 0, ITEMS, 1, 0);
+		LOTI_TOUCH_LIST(8, 8, ITEMS, GUI_W, &sel, 0, ITEMS, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
 		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;
@@ -158,6 +171,7 @@ int main(void)
 		if (sel == 0) loti_drunk("Beer", cc_beer(&L.s), beer);
 		if (sel == 1) to_go();
 		if (sel == 2) shift();
-		if (sel == 3) say("Bat Barbara", L.s.known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE);
+		if (sel == 3) sell();
+		if (sel == 4) say("Bat Barbara", L.s.known & CCK_POKED ? SAY_BARBARA_POKED : SAY_BARBARA_POKE);
 	}
 }

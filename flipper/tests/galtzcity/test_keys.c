@@ -1064,6 +1064,18 @@ static void things(void)
 	for (i = 0; i < 8; i++) tap(1200 + 100 * i, KEY_OK);	/* three by five, and once in vain */
 	tap(2100, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.euros == 0 && r->s.coins == 20);
+	/* Barbara buys empties: five, 25, too few, and Back sells none */
+	for (i = 0; i < 5; i++) {
+		static const int had[5] = { 7, 26, 4, 24, 30 }, left[5] = { 2, 1, 4, 24, 30 }, paid[5] = { 1, 5, 0, 0, 0 };
+
+		state(&s, 1563, 8, 2, CCS_BAR); s.empties = (uint8_t) had[i]; s.coins = 0;
+		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_DOWN); tap(200, KEY_OK);
+		tap(300, i == 4 ? KEY_BACK : i & 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i < 4) tap(400, KEY_OK);
+		tap(500, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.empties == left[i] && r->s.coins == paid[i]);
+	}
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);

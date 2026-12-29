@@ -614,7 +614,12 @@ def praga(data, elements, south, xy):
                                (1374, 158, PARK, "Krolewska"), (1482, 159, STREET, "Dluga"),
                                (1388, 160, STREET, "Graniczna"), (1947, 161, STREET, "Dobra"), (272, 162, STREET, "Marszalkowska"),
                                # an Ex Angel, in one of two streets
-                               (347, 163, STREET, "Chmielna"), (863, 164, STREET, "Nowy Swiat"), (231, 165, STREET, "Mokotowska")):
+                               (347, 163, STREET, "Chmielna"), (863, 164, STREET, "Nowy Swiat"), (231, 165, STREET, "Mokotowska"),
+                               # the needle case from Lerga: who brings it, who has work for it, four ends
+                               (1264, 166, STREET, "Chlodna"), (2129, 167, STREET, "Bulwary Wislane"),
+                               (610, 168, STREET, "Wilcza"), (675, 169, STREET, "Wilcza"),
+                               (267, 170, STREET, "Hoza"), (197, 171, STREET, "Poznanska"),
+                               (1356, 172, STREET, "Swietokrzyska"), (195, 173, STREET, "Nowogrodzka")):
         p = (old + new)[i]
         assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
         p.poi = k

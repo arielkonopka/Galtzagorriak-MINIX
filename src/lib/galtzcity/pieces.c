@@ -25,7 +25,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 	RERUN, HOMING, COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST,
 	VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
-	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL };
+	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
+	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY };
 #endif
 
 #ifndef PIECE_FN
@@ -1732,6 +1733,113 @@ int PIECE_FN(PieceEnv *e)
 			own[0] = 1;
 			e->what |= PW_MORE;
 			e->say = SAY_BAL_1 + (n > 4 ? 0 : n);
+		}
+		return 0;
+	case OPEN:			/* the needle case from home: one of two brings it */
+		if (CC_POST(s) != LEVEL - 1) return 0;
+		HELLO('O', SAY_OLE + 7 * (LEVEL - 1))
+		n = CC_HOMED(s);
+		if (n == CCO_NOT && own[0] == 0) {
+			own[0] = 1;
+			e->what |= PW_MORE;
+			e->say = (uint16_t) (SAY_OLE_SAW + 7 * (LEVEL - 1) + (s->angel == CCG_NOSTALGIA));
+		} else if (n == CCO_NOT) { s->home = CCO_CASE; e->say = SAY_OLE_GIVES + 7 * (LEVEL - 1); }
+		else e->say = (uint16_t) (SAY_OLE_WAITS + 7 * (LEVEL - 1) + (n >= CCO_LETTER ? 2 : n >= CCO_OPEN && n != CCO_STILL));
+		return 0;
+	case PRESS:			/* work that ends: then the barrel or the bottles */
+		n = CC_HOMED(s);
+		if (n >= CCO_STILL) { if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_HOME_GONE; } return 0; }
+		HELLO('C', SAY_CEL)
+		if (n == CCO_NOT) e->say = SAY_CEL;
+		else if (n >= CCO_OPEN) e->say = SAY_CEL_AFTER;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = n == CCO_CASE ? SAY_CEL_ASKS : SAY_CEL_ASKS2; }
+		else if (n == CCO_CASE) { if (e->arg == 1) { s->home = CCO_PRESSED; e->say = SAY_CEL_1; } }
+		else if (e->arg == 1) { s->home = CCO_OPEN; e->say = SAY_CEL_OPEN; }
+		else if (s->empties < 5) e->say = SAY_CEL_FEW;
+		else { DOWN(s->empties, 5); s->home = CCO_BOTTLE; e->say = SAY_CEL_BOTTLE; }
+		return 0;
+	case WIESIA:			/* work that does not end: they sleep */
+		n = CC_HOMED(s);
+		if (n >= CCO_PRESSED && n < CCO_STILL) { if (own[3] != 'G') { own[3] = 'G'; e->say = SAY_HOME_GONE; } return 0; }
+		HELLO('W', SAY_WIE)
+		if (n == CCO_NOT) e->say = SAY_WIE;
+		else if (n >= CCO_LETTER) e->say = SAY_WIE_AFTER;
+		else if (n == CCO_CASE && e->arg == 0) { e->what |= PW_ASK; e->say = SAY_WIE_ASKS; }
+		else if (n == CCO_CASE) {
+			if (e->arg != 1) return 0;
+			s->home = CCO_STILL | (s->angel == CCG_NOSTALGIA ? CCO_NOST : 0);
+			own[0] = 1;
+			e->what |= PW_MORE;
+			e->say = SAY_WIE_1;
+		} else if (own[0]) {
+			e->say = (uint16_t) (SAY_WIE_1 + own[0]);
+			if (++own[0] == 3) own[0] = 0; else e->what |= PW_MORE;
+		} else e->say = s->home & CCO_NOST ? SAY_WIE_KEEP : SAY_WIE_POST;
+		return 0;
+	case ZENEK:			/* home is a barrel: open one stretch in five */
+		n = CC_HOMED(s);
+		if (n != CCO_OPEN && n != CCO_BARREL) return 0;
+		HELLO('Z', SAY_ZEN)
+		if (n == CCO_OPEN) { s->home = CCO_BARREL; own[0] = 1; e->what |= PW_MORE; e->say = SAY_ZEN_1; }
+		else if (own[0]) {
+			e->say = (uint16_t) (SAY_ZEN_1 + own[0]);
+			if (++own[0] == 4) own[0] = 0; else e->what |= PW_MORE;
+		} else if (s->steps / 23 % 5) e->say = SAY_ZEN_SHUT;
+		else {				/* it never puts him to sleep */
+			s->hp = s->hpmax; s->mp = s->mpmax;
+			UP(s->tipsy, 3 * CC_SIP, CC_SIP);
+			e->say = SAY_ZEN_OPEN;
+		}
+		return 0;
+	case MARIAN:			/* home is a bottle: a full one for an empty one */
+		if (CC_HOMED(s) != CCO_BOTTLE) return 0;
+		HELLO('R', SAY_MAR)
+		if (own[0] < 2) { own[0]++; if (own[0] == 1) e->what |= PW_MORE; e->say = (uint16_t) (SAY_MAR_1 + own[0] - 1); }
+		else if (s->empties == 0) e->say = SAY_MAR_NONE;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_MAR_ASKS; }
+		else if (e->arg == 1 && s->cider >= CC_CIDERS) e->say = SAY_MAR_FULL;
+		else if (e->arg == 1) { s->empties--; s->cider++; e->say = SAY_MAR_SWAP; }
+		return 0;
+	case BOZENA:			/* home is a letter: five euros, once in 115 steps */
+		n = CC_HOMED(s);
+		if (n != CCO_STILL && n != CCO_LETTER) return 0;
+		HELLO('B', SAY_BOZ)
+		if (n == CCO_STILL && e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BOZ_ASKS; }
+		else if (n == CCO_STILL) {
+			if (e->arg != 1) return 0;
+			if (s->euros < 5 && s->coins == 0) { e->say = SAY_BOZ_POOR; return 0; }
+			if (s->euros >= 5) s->euros = (uint8_t) (s->euros - 5); else s->coins--;
+			s->home = CCO_LETTER;
+			s->home_at = (uint8_t) (s->steps / 115);
+			own[0] = 1;
+			e->what |= PW_MORE;
+			e->say = SAY_BOZ_1;
+		} else if (own[0]) {
+			e->say = (uint16_t) (SAY_BOZ_1 + own[0]);
+			if (++own[0] == 3) own[0] = 0; else e->what |= PW_MORE;
+		} else if (s->home_at == (uint8_t) (s->steps / 115)) e->say = SAY_BOZ_NONE;
+		else { s->home_at = (uint8_t) (s->steps / 115); UP(s->euros, 255, 5); e->say = SAY_BOZ_PAY; }
+		return 0;
+	case IGNACY:			/* home is a drawer, and only for who misses it */
+		n = CC_HOMED(s);
+		if (n != CCO_DRAWER && s->home != (CCO_STILL | CCO_NOST)) return 0;
+		HELLO('I', SAY_IGN)
+		if (n == CCO_STILL && e->arg == 0) { e->what |= PW_ASK; e->say = SAY_IGN_ASKS; }
+		else if (n == CCO_STILL) {
+			if (e->arg != 1) return 0;
+			s->home = CCO_DRAWER | CCO_NOST;
+			s->home_at = (uint8_t) (s->steps / 23 - 1);
+			own[0] = 1;
+			e->what |= PW_MORE;
+			e->say = SAY_IGN_1;
+		} else if (own[0]) {
+			e->say = (uint16_t) (SAY_IGN_1 + own[0]);
+			if (++own[0] == 3) own[0] = 0; else e->what |= PW_MORE;
+		} else if (s->home_at == (uint8_t) (s->steps / 23)) e->say = SAY_IGN_SOON;
+		else {
+			s->home_at = (uint8_t) (s->steps / 23);
+			s->hp = s->hpmax; s->mp = s->mpmax; s->tipsy = 0;
+			e->say = SAY_IGN_NAP;
 		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
