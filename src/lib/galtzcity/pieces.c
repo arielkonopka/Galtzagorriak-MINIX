@@ -26,7 +26,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	RERUN, HOMING, COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST,
 	VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
-	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY };
+	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
+	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK };
 #endif
 
 #ifndef PIECE_FN
@@ -88,6 +89,10 @@ int PIECE_FN(PieceEnv *e)
 		t->twice = 1;
 		return 0;
 	case BREAK:
+		t->rest = 1;
+		return 1;
+	case BELL:			/* from habit they step aside: the living only */
+		if (e->being & (CCB_MACHINE | CCB_BLIND)) return 0;
 		t->rest = 1;
 		return 1;
 	case THROW:			/* lotifight.c lets it happen once a fight */
@@ -1495,7 +1500,9 @@ int PIECE_FN(PieceEnv *e)
 		own[2] = (uint8_t) ((n + 1) % 3);
 		e->say = n == 1 ? SAY_LENA_2 : n == 2 ? SAY_LENA_3 : own[0] ? SAY_LENA_AFTER : SAY_LENA_1;
 		return 0;
-	case PAWEL:			/* own[0]: has told of the film, own[1]: a line to come */
+	case PAWEL:			/* he or Gerald has the feather, and the other one goes;
+					 * own[0]: has told of the film, own[1]: a line to come */
+		if (s->yard & CCJ_TROPHY) return 0;
 		HELLO('G', SAY_PAWEL)
 		if (own[1]) { own[1] = 0; e->say = SAY_PAWEL_GIVES; }
 		else if (s->told & CCT_FAMOUS) e->say = SAY_PAWEL_AFTER;
@@ -1514,7 +1521,8 @@ int PIECE_FN(PieceEnv *e)
 	case KRYSIA:			/* own[0]: has spoken of the cat; the first that fits */
 		HELLO('K', SAY_KRYSIA)
 		own[2] ^= 1;
-		if ((s->told & (CCT_WANDA | CCT_SKY)) == CCT_WANDA) { s->told |= CCT_SKY; e->say = SAY_KRYSIA_SKY; }
+		if ((s->yard & (CCJ_PASS | CCJ_SIGN)) == CCJ_PASS) { s->yard |= CCJ_SIGN; e->say = SAY_KRYSIA_SPY; }
+		else if ((s->told & (CCT_WANDA | CCT_SKY)) == CCT_WANDA) { s->told |= CCT_SKY; e->say = SAY_KRYSIA_SKY; }
 		else if (s->box & CCB_OLA && !own[0]) { own[0] = 1; e->say = SAY_KRYSIA_CAT; }
 		else if ((s->bear & (CCM_MET | CCM_HOME)) == CCM_MET && !(s->box & CCB_LODZ))
 			e->say = own[2] ? SAY_KRYSIA_BEAR : SAY_KRYSIA_QUIZ;
@@ -1530,7 +1538,7 @@ int PIECE_FN(PieceEnv *e)
 			e->arg = CC_HOMING;
 			e->say = SAY_HENIEK_HOME;
 		} else if (own[0] == 1) { own[0] = 2; e->say = SAY_HOMING_HOLD; }
-		else if (s->told & CCT_PAWEL && !(s->told & CCT_FAMOUS) && !(s->box & CCB_FEATHER)) {
+		else if (s->told & CCT_PAWEL && !(s->told & CCT_FAMOUS) && !(s->yard & CCJ_TROPHY) && !(s->box & CCB_FEATHER)) {
 			s->box |= CCB_FEATHER;
 			own[1] = 1;
 			e->what |= PW_MORE;
@@ -1840,6 +1848,136 @@ int PIECE_FN(PieceEnv *e)
 			s->home_at = (uint8_t) (s->steps / 23);
 			s->hp = s->hpmax; s->mp = s->mpmax; s->tipsy = 0;
 			e->say = SAY_IGN_NAP;
+		}
+		return 0;
+	/* between two sequels */
+	case PLUMB:			/* the same man on both banks; own[2]: the next line */
+		if (s->place == s->remote && !(s->cab & CCX_REMOTE)) return 0;
+		HELLO('P', SAY_PLUMB)
+		if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_PLUMB_ASKS; }
+		else if (e->arg != 1) { e->say = (uint16_t) (SAY_PLUMB_1 + own[2]); own[2] = (uint8_t) ((own[2] + 1) % 3); }
+		else if (!s->coins) e->say = SAY_PLUMB_BROKE;
+		else {
+			s->coins--;
+			s->from = s->place;
+			s->place = s->place == CC_PLUMB_OUT ? CC_PLUMB_IN : CC_PLUMB_OUT;
+			s->stands = 0;
+			e->say = SAY_PLUMB_GO;
+		}
+		return 0;
+	case CHOMP:			/* own[0], own[1]: when he was fed */
+		HELLO('Y', SAY_CHOMP)
+		if (e->arg == 1 && s->pebbles >= 5) {
+			s->pebbles = (uint16_t) (s->pebbles - 5);
+			n = CC_NOW(s);
+			own[0] = (uint8_t) n; own[1] = (uint8_t) (n >> 8);
+			s->favour = CCF_UNSEEN;
+			s->favour_left = 23;
+			e->say = SAY_CHOMP_EATS;
+		} else if (e->arg == 0 && s->pebbles && CC_SINCE(s, (unsigned) (own[0] | own[1] << 8)) >= 23) {
+			if (s->pebbles < 5) e->say = SAY_CHOMP_POOR;
+			else { e->what |= PW_ASK; e->say = SAY_CHOMP_ASKS; }
+		} else {
+			e->say = own[2] == 2 ? SAY_CHOMP_AFTER : (uint16_t) (SAY_CHOMP_1 + own[2]);
+			own[2] = (uint8_t) ((own[2] + 1) % 3);
+		}
+		return 0;
+	case GOAT:			/* own[0]: has heard that the bear got there */
+		if (CC_TWOWAY(s) || s->steps / 23 % 5 >= 2) return 0;
+		HELLO('G', SAY_GOAT)
+		if (s->box & CCB_LODZ) e->say = SAY_GOAT_TICKET;
+		else if (!CC_BEAR_IN(s) && !own[0]) { own[0] = 1; e->say = SAY_GOAT_GONE; }
+		else {
+			n = own[2];
+			own[2] = (uint8_t) (n >= ((s->bear & (CCM_MET | CCM_HOME)) == CCM_MET ? 3 : 2) ? 0 : n + 1);
+			e->say = (uint16_t) (SAY_GOAT_1 + n);	/* GOAT_BEAR is the fourth */
+		}
+		return 0;
+	case AGENT:
+		if (!CC_TWOWAY(s)) return 0;
+		HELLO('J', SAY_AGENT)
+		if (s->yard & CCJ_FUNDS) e->say = SAY_AGENT_AFTER;
+		else if (s->yard & CCJ_SIGN) {
+			if (!own[0]) { own[0] = 1; e->what |= PW_MORE; e->say = SAY_AGENT_SIGN; return 0; }
+			s->yard |= CCJ_FUNDS;
+			UP(s->dollars, 255, 1);
+			e->say = SAY_AGENT_GIVES;
+		} else if (!(s->yard & CCJ_PASS)) { s->yard |= CCJ_PASS; e->say = SAY_AGENT_PASS; }
+		else {
+			e->say = own[2] == 0 ? SAY_AGENT_WAITS : own[2] == 1 ? SAY_AGENT_GOAT : SAY_AGENT_PASS;
+			own[2] = (uint8_t) ((own[2] + 1) % 3);
+		}
+		return 0;
+	case GERALD:			/* the feather is his, or Pawel's */
+		if (s->told & CCT_FAMOUS) return 0;
+		HELLO('G', SAY_GERALD)
+		if (s->box & CCB_FEATHER && e->arg == 0) { e->what |= PW_ASK; e->say = SAY_GERALD_ASKS; return 0; }
+		if (s->box & CCB_FEATHER && e->arg == 1) {
+			s->box &= (uint8_t) ~CCB_FEATHER;
+			s->yard |= CCJ_TROPHY;
+			UP(s->coins, 255, 5);
+			e->say = SAY_GERALD_PAYS;
+			return 0;
+		}
+		n = own[2];
+		own[2] = (uint8_t) (n >= (s->yard & CCJ_TROPHY ? 3 : 2) ? 0 : n + 1);
+		e->say = n == 3 ? SAY_GERALD_AFTER : (uint16_t) (SAY_GERALD_1 + n);
+		return 0;
+	/* more of the courtyard */
+	case ZENON:			/* own[0], own[1]: when Loti last beat the carpet */
+		HELLO('Z', SAY_ZENON)
+		if (e->arg == 2) { e->say = (uint16_t) (SAY_ZENON_1 + own[2]); own[2] ^= 1; }
+		else if (CC_SINCE(s, (unsigned) (own[0] | own[1] << 8)) < CC_LATER) e->say = SAY_ZENON_LATER;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ZENON_ASKS; }
+		else if (!CC_PUT(s, CCI_JAR)) e->say = SAY_PACK_FULL;
+		else {
+			n = CC_NOW(s);
+			own[0] = (uint8_t) n; own[1] = (uint8_t) (n >> 8);
+			s->hp = (uint8_t) (s->hp > 2 ? s->hp - 2 : 1);
+			e->say = SAY_ZENON_GIVES;
+		}
+		return 0;
+	case HOLE:			/* cc_meet knows what the noise is good for */
+		HELLO('D', SAY_HOLE)
+		e->say = (uint16_t) (SAY_HOLE_1 + own[2]);	/* HOLE_QUIET is the fifth */
+		own[2] = (uint8_t) ((own[2] + 1) % 5);
+		return 0;
+	case MIETEK:			/* own[0], own[1]: when the Fiat last rolled */
+		HELLO('M', SAY_MIETEK)
+		if (e->arg == 2) {
+			n = own[2];
+			own[2] = (uint8_t) (n >= ((s->bear & (CCM_MET | CCM_HOME)) == CCM_MET ? 2 : 1) ? 0 : n + 1);
+			e->say = n == 0 ? SAY_MIETEK_1 : n == 1 ? SAY_MIETEK_BIKES : SAY_MIETEK_BEAR;
+		} else if (CC_SINCE(s, (unsigned) (own[0] | own[1] << 8)) < CC_LATER) e->say = SAY_MIETEK_BACK;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_MIETEK_ASKS; }
+		else {
+			n = CC_NOW(s);
+			own[0] = (uint8_t) n; own[1] = (uint8_t) (n >> 8);
+			s->hp = (uint8_t) (s->hp > 2 ? s->hp - 2 : 1);
+			s->from = s->place;
+			s->place = CC_DOWNHILL;
+			s->stands = 0;
+			e->say = SAY_MIETEK_RIDE;
+		}
+		return 0;
+	case WOODCHUCK:			/* five floors down, once a game; own[0]: the floor,
+					 * own[1]: how often Loti said something ordinary */
+		HELLO('C', SAY_WOOD)
+		if (own[0] > 5) e->say = own[1] >= 3 ? SAY_WOOD_PLAIN2 : SAY_WOOD_TWIST2;
+		else if (own[0] == 5) {
+			own[0]++;
+			if (own[1] >= 3) { s->hp = s->hpmax; s->mp = s->mpmax; e->say = SAY_WOOD_PLAIN; }
+			else {
+				s->pebbles = (uint16_t) (s->pebbles > 0xFFFF - 23 ? 0xFFFF : s->pebbles + 23);
+				UP(s->absurd, CC_SCALE, 1);
+				e->say = SAY_WOOD_TWIST;
+			}
+		} else {
+			e->say = (uint16_t) (SAY_WOOD_1 + 3 * own[0] + e->arg);
+			if (e->arg == 0) { e->what |= PW_ASK; return 0; }
+			own[0]++;
+			own[1] = (uint8_t) (own[1] + e->arg - 1);
+			e->what |= PW_MORE;
 		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */

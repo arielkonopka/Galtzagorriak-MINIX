@@ -591,6 +591,11 @@ static int cc_cast(const CcState *s, int poi)
 {
 	int stage = CC_STAGE(s);
 
+	if (poi >= CC_PLUMB) {
+		if (poi == CC_GOAT) return !CC_TWOWAY(s) && s->steps / 23 % 5 < 2;	/* on his way */
+		if (poi == CC_AGENT) return CC_TWOWAY(s);
+		return poi != CC_GERALD || !(s->told & CCT_FAMOUS);	/* no trophy, no Gerald */
+	}
 	if (poi >= CC_OLE) {
 		stage = CC_HOMED(s);
 		switch (poi) {
@@ -626,6 +631,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	    p->poi - CC_MOLE != (int) CC_ROUND(s->steps))) return 0;
 	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
+	if (p->poi == CC_PAWEL && s->yard & CCJ_TROPHY) return 0;
 	if (p->poi == CC_BROKEN && s->bear & CCM_TRAM && CC_BEAR_IN(s)) return CC_SITS;
 	if (p->poi == CC_BEAR && (s->bear & CCM_TRAM || !CC_BEAR_IN(s))) return 0;
 	if (p->poi == CC_VOICE && !CC_BEAR_IN(s)) return CC_GOODNIGHT;
@@ -675,7 +681,7 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 	CcBeing b;
 	int n, all = 0, pick, where = p->look == CC_QUAY ? 1 << CC_PARK | 0x80 : 1 << p->kind;	/* no cars there */
 
-	if (marks & CCG_CLEAR) return -1;
+	if (marks & CCG_CLEAR || p->poi == CC_HOLE) return -1;	/* nobody likes the drill */
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
 	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
@@ -684,6 +690,10 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 	pick = cc_roll(s, all);
 	for (n = 0; cc_being(fd, n, &b); n++)
 		if (b.where & where && (pick -= b.weight) <= 0) {
+			if (CC_CYCLES(n) && s->bikes & CCJ_BACK) {	/* it was a staircase */
+				s->bikes ^= CCJ_BACK;
+				n = CC_SEEKER;
+			}
 			s->being = (uint8_t) n;
 			s->foe_hp = b.hp;
 			return b.flags & CCB_COMES ? n | cc_pass(s, &b) : n | CC_WAITS;

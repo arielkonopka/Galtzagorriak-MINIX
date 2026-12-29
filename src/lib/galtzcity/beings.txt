@@ -21,3 +21,8 @@ Pafnucy         sp    NA    46  13   5   8   0
 metro train     u     MNB   40  17   5  10   0
 Utopiec         q     A     14  12   3   4  15
 Lost utopiec    sp    F      1  10   0   1   1
+# cyclists: they brake for Loti, and have a word to say (lotitalk.c)
+Courier         s     FB     1  10   0   1   2
+Cargo family    s     FB     1  10   0   1   2
+Path seeker     s     FB     1  10   0   1   2
+Bike walker     s     FB     1  10   0   1   2

@@ -578,6 +578,7 @@ static void traffic(void)
 			event(100, k, 1); event(160, k, 0);
 			tap(400, KEY_OK);
 			r = play(&s);
+			if (r->end == BECOMES && r->s.scene == CCS_TALK && CC_CYCLES(r->s.being)) { CHECK(!r->s.stands && r->s.foe_hp >= 1 && r->s.foe_hp <= 4); hit++; }
 			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { CHECK(!r->s.stands && CC_DRIVES(b.flags)); hit++; }
 		}
 	}
@@ -1075,6 +1076,85 @@ static void things(void)
 		tap(500, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.empties == left[i] && r->s.coins == paid[i]);
+	}
+	/* the cyclists, each with a bag, a question and an answer */
+	{
+		static const struct { int being, coins, nut, bulb, bikes; const char *keys;
+			int coins2, pebbles, hp, bikes2, bell; } c[] = {
+			{ CC_COURIER, 1, 0, 0, 0, "olo", 0, 0, 1, 1, 0 },
+			{ CC_COURIER, 0, 0, 0, 1, "olo", 0, 0, 0, 1, 0 },
+			{ CC_COURIER, 1, 0, 0, 1, "oro", 1, 0, 0, 1, 0 },
+			{ CC_COURIER, 1, 0, 0, 1, "obo", 1, 0, 0, 1, 0 },
+			{ CC_CARGO, 0, 1, 0, 0, "oolo", 0, 5, 0, 2, 0 },
+			{ CC_CARGO, 0, 1, 0, 0, "oorro", 0, 0, 0, 2, 0 },
+			{ CC_CARGO, 0, 0, 0, 0, "oolooo", 0, 1, 0, 2, 0 },
+			{ CC_SEEKER, 0, 0, 0, 0, "olo", 0, 0, 0, 4 | CCJ_BACK, 0 },
+			{ CC_SEEKER, 0, 0, 0, 4, "oro", 0, 1, 0, 4, 0 },
+			{ CC_WALKER, 0, 0, 0, 0, "o", 0, 0, 0, 8, 0 },
+			{ CC_WALKER, 0, 0, 1, 0, "oro", 0, 0, 0, 8, 0 },
+			{ CC_WALKER, 0, 0, 1, 8, "olooo", 0, 0, 0, 8 | CCJ_BELL, 1 },
+			{ CC_WALKER, 0, 0, 1, 8 | CCJ_BELL, "o", 0, 0, 0, 8 | CCJ_BELL | CCJ_RUNG, 0 },
+		};
+		CcPlace p, q;
+		int fd, j, d, at, rode = 0;
+
+		for (i = 0; i < (int) (sizeof c / sizeof *c); i++) {
+			state(&s, 674, 8, 2, CCS_TALK);
+			s.being = (uint8_t) c[i].being; s.foe_hp = 0; s.hp = 3; s.coins = (uint8_t) c[i].coins; s.pebbles = 0;
+			s.box = c[i].nut ? CCB_NUT : 0; s.pack[CCI_BULB] = (uint8_t) c[i].bulb; s.packed = (uint8_t) c[i].bulb;
+			s.bikes = (uint8_t) c[i].bikes; s.bike_at = 0; s.steps = 1150;
+			for (j = 0; c[i].keys[j]; j++)
+				tap(100 + 100 * j, c[i].keys[j] == 'o' ? KEY_OK : c[i].keys[j] == 'l' ? KEY_LEFT : c[i].keys[j] == 'r' ? KEY_RIGHT : KEY_BACK);
+			r = play(&s);
+			if (!(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == c[i].coins2 && r->s.pebbles == c[i].pebbles &&
+			      r->s.hp == (c[i].hp ? r->s.hpmax : 3) && r->s.bikes == c[i].bikes2 && cc_owns(&r->s, CC_BELL) == c[i].bell)) printf("cyclist %d\n", i);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == c[i].coins2 && r->s.pebbles == c[i].pebbles &&
+			      r->s.hp == (c[i].hp ? r->s.hpmax : 3) && r->s.bikes == c[i].bikes2 && cc_owns(&r->s, CC_BELL) == c[i].bell);
+		}
+		/* the ride ends where the street does, and never on a bridge */
+		snprintf(path, sizeof path, "%s/warsaw.world", source);
+		fd = open(path, O_RDONLY);
+		for (i = 3; i < 2900; i += 61) {
+			if (!cc_place(fd, &world, (unsigned) i, &p) || p.kind != CC_STREET) continue;
+			d = i % 4;
+			for (at = i, q = p, j = 0; j < 23 && q.out[d] != CC_NONE; j++) {
+				int nx = q.out[d];
+				if (!cc_place(fd, &world, (unsigned) nx, &q) || q.name != p.name || q.kind != CC_STREET || CC_ON_BRIDGE(&q)) break;
+				at = nx;
+			}
+			state(&s, i, 8, 2, CCS_TALK);
+			s.being = CC_CARGO; s.foe_hp = (uint8_t) (d + 1); s.bike_at = CC_STRETCH(&s); s.pebbles = 0;
+			for (j = 0; j < 5; j++) tap(100 + 100 * j, j == 2 ? KEY_LEFT : KEY_OK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == at && r->s.pebbles == 0);
+			CHECK(at == i || r->s.from == i);
+			rode += at != i;
+		}
+		close(fd);
+		CHECK(rode > 5);
+		printf("keys: %d rides in the cargo bike\n", rode);
+		/* the woodchuck asks five times in one talk */
+		snprintf(path, sizeof path, "%s/pins", home);
+		for (i = 0; i < 2; i++) {
+			unlink(path);
+			state(&s, 1215, 10, 1, CCS_WALK); s.hp = 1; s.pebbles = 0;
+			tap(100, KEY_UP);
+			for (j = 0; j < 6; j++) { tap(300 + 200 * j, i ? KEY_RIGHT : KEY_LEFT); tap(400 + 200 * j, KEY_OK); }
+			tap(1900, KEY_BACK);
+			r = play(&s);
+			if (r->s.pebbles != (i ? 0 : 23)) printf("wood %d %d %d %d\n", r->s.hx, r->s.hy, r->s.hp, r->s.pebbles);
+			CHECK(r->end == QUITS && r->s.pebbles == (i ? 0 : 23) && r->s.hp == (i ? r->s.hpmax : 1));
+		}
+		unlink(path);
+		/* the bell in a fight: a person steps aside, a robot does not hear */
+		for (i = 0; i < 2; i++) {
+			state(&s, 674, 8, 2, CCS_FIGHT);
+			s.being = i ? 4 : 3; s.foe_hp = i ? 14 : 20; s.mp = 5; s.joy = 0; cc_give(&s, CC_BELL); s.worn[0] = CC_BELL;
+			tap(100, i ? KEY_UP : KEY_DOWN);	/* who cannot be beaten: Flee comes first */
+			tap(200, KEY_OK); tap(300, KEY_OK); if (!i) tap(500, KEY_OK); tap(700, KEY_BACK);
+			r = play(&s);
+			CHECK(r->s.mp == 4 && (i ? r->end == QUITS && r->s.scene == CCS_FIGHT : r->end == BECOMES && r->s.scene == CCS_WALK));
+		}
 	}
 	/* a jump from the roof with the apple ends in the forge: the end is told */
 	state(&s, world.forge, 8, 2, CCS_WALK); s.quest = CCQ_APPLE;

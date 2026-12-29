@@ -1377,3 +1377,112 @@ CASE_HOLD    The needle case from Lerga.|It hums. Five small voices|in it: "And 
 STILL_HOLD   The needle case. No hum. Five|cousins asleep, a first time.|It runs in the family.
 CIDER_DRINK  "Topa!" Apples from Grojec,|pressed by relatives. Life|and magic are full.
 HOME_NAP     You wake up 46 steps later.|Half your magic is gone, and|all the amarena.
+# between two sequels, more neighbours, and cyclists (texts by Fable)
+PLUMB        A plumber in a red cap climbs|out of a pipe. "Mariusz. The|princess is in another."
+PLUMB_1      "She is always in another|pipe. So meanwhile I mend|this one. It is a living."
+PLUMB_2      "Mrs Barbara rang about a|grate. Her John says he will|do it. So I wait. It is his."
+PLUMB_3      "The yellow one in the metro|eats dots. Another pipe, the|same trade. We nod."
+PLUMB_ASKS   "Across the river, one coin?"|< go through the pipe|> no
+PLUMB_GO     Dark, round and quick. You|come out under the other|bank. He is there already.
+PLUMB_BROKE  "No coin? In my trade they|are in the bricks. You hit|one with your head."
+CHOMP        A round yellow one eats his|way along the rail, dot by|dot. There are no dots.
+CHOMP_1      "Four ghosts chased me once.|Here is one, and he shares|his bread. No game in it."
+CHOMP_2      "Nobody after me. I go left,|I go right. I never knew|that I liked left."
+CHOMP_ASKS   "Dots! Round ones! Five?"|< feed him five pebbles|> no
+CHOMP_EATS   Wakka. Five pebbles are gone.|You get the big dot: for 23|steps the living miss you.
+CHOMP_POOR   "Under five it is a snack. A|snack only makes one sad."
+CHOMP_AFTER  "The plumber says there is a|level two. I say: let us|finish being here first."
+GOAT         A goat in red shorts reads|the street sign. "Kozia. Goat|Street. And no smith."
+GOAT_1       "Goat Matolko. I seek the|town where they shoe goats.|Since before the trams."
+GOAT_2       "A horse here has shoes. He|says they are overrated. He|would. He has them."
+GOAT_3       "Is this Pacanow? No. It is|never Pacanow. But it is|always somewhere."
+GOAT_BEAR    "The bear and I compared|notes. He knows where he|should be. I envy that."
+GOAT_TICKET  "A ticket to Lodz? I would|only be lost with a ticket.|Give it to one who knows."
+GOAT_GONE    "The bear got to Lodz? So it|can be done." He reads the|sign once more, bravely.
+AGENT        A man behind a paper with two|holes. "J-24. There was a 23.|Everybody asks for him."
+AGENT_PASS   "Password: in Warsaw the|chestnuts fall upwards. Now|you say the rest." You cannot.
+AGENT_WAITS  "My contact is late. Nine|years. I do not complain: he|may be in disguise."
+AGENT_GOAT   "The goat is not my contact.|I asked. He asked me the way|to Pacanow. We parted."
+AGENT_SIGN   "But only on Tuesdays! That|is it. You are my contact.|Remarkably well disguised."
+AGENT_GIVES  "Funds for the operation: one|dollar, Canadian. They never|said which operation."
+AGENT_AFTER  "Mission complete, I think.|If anybody asks: I was 23."
+GERALD       White hair, two swords.|"Gerald of Zoliborz. I take|contracts on monsters."
+GERALD_1     "The basilisk has a|restaurant now, and papers.|I had the dumplings."
+GERALD_2     "The bat under the Palace|does nothing. It is hard to|slay a thing that does that."
+GERALD_3     "The devil in the cellar is|an office matter. I do not|take offices. Nobody wins."
+GERALD_ASKS  "The famous pigeon's feather?"|< sell it as a trophy|> no
+GERALD_PAYS  "A beast known to millions.|Five gold coins. I shall say|that it put up a fight."
+GERALD_AFTER "It cooed, they say. Do not|tell me. I have a name to|keep."
+KRYSIA_SPY   "The one with the paper?|Tell him: but only on|Tuesdays. He forgot."
+ZENON        A man beats a carpet on the|frame. "Zenon. Since|Saturday. Which one? Yes."
+ZENON_1      "There is more dust in it|than carpet. If I stop, it|is a carpet again."
+ZENON_2      "A docent pays bread for|this. I give it away. Which|of us is the scientist?"
+ZENON_ASKS   "My arm is asleep. You?"|< beat the carpet|> no
+ZENON_GIVES  Whack, whack. Two points of|life go into it. He fills you|a jar with the dust.
+ZENON_LATER  "Let it settle. Dust must|rest too, or it is only|air."
+HOLE         Drrr. A man with a drill|leans out. "One more hole. It|is always one more."
+HOLE_1       "I am hanging a picture.|Since March. It is a small|picture. It likes to move."
+HOLE_2       "Forty holes. From the yard|they make a constellation.|The star lady came to see."
+HOLE_3       "Sunday at seven is the only|time the wall is at home."
+HOLE_4       "Zenon beats, I drill. In|between there is a second of|peace. People queue for it."
+HOLE_QUIET   Drrr. Nobody comes up to you|in this street. They all|have one of him at home.
+MIETEK       A man polishes a very small|Fiat. "Mietek. It does not|drive. So it is clean."
+MIETEK_1     "The day it is mended I have|nothing to mend. I am|careful."
+MIETEK_BEAR  "A bear asked for a lift to|Lodz. Lodz is not downhill.|I checked."
+MIETEK_BIKES "The cyclists lean on it. It|leans back. It is good with|people."
+MIETEK_ASKS  "It goes downhill. Push?"|< push, and ride|> no
+MIETEK_RIDE  You push: two points of life.|It rolls all the way down to|Solec. He waves.
+MIETEK_BACK  He has pushed it back up,|alone. "That is the best|part," he says.
+COUR         A courier with a square bag|brakes. "Order 23! For a lady|with a pendulum."
+COUR_ASKS    "She cannot come out. You?"|< take it, for one coin|> no
+COUR_FOOD    Pierogi, still warm. Nobody|ordered them, everybody eats|them. All life is back.
+COUR_NO      "Then it stays warm for|somebody." He is gone before|the full stop
+COUR_BROKE   "No coin? I would give it to|you. But the bag counts."
+COUR_AGAIN   "Order 23 again. It is always|23. I think it is one order,|going round."
+CARGO        A cargo bike: one father,|five children, a dog, a|cello. "There is room."
+CARGO_WHY    "Why are you small? Why is|the cap red? Why?" asks the|box, in five voices.
+CARGO_ASKS   "We go that way. And you?"|< ride in the box|> no
+CARGO_RIDE   You ride to the end of the|street. The smallest gives|you her best pebble.
+CARGO_NUT    "Is that a doughnut?"|< share it out|> no
+CARGO_FIVE   One doughnut, five children,|no knife. It works out. Each|pays you a pebble.
+CARGO_AFTER  "Lodz? Behind the next|corner, the children say. So|we shall get there."
+PATH         A cyclist stops and reads the|road. "The cycle path began|here. It also ends here."
+PATH_1       "It is on the pavement, then|on the road, then in the|plans."
+PATH_2       "On Tuesday I found forty|metres of it. Lovely. Then a|kiosk."
+PATH_3       "They say it joins up|somewhere. I think it is|shy."
+PATH_ASKS    "Which way does it go on?"|< that way|> no idea
+PATH_WAY     "That way? Thank you." He|rides off. He will be back:|it was a staircase.
+PATH_NONE    "No idea? The first true|answer today." He gives you|a pebble off the path.
+WALK         A man carries a bicycle with|one wheel. "It rests by the|river. I visit it."
+WALK_1       "One wheel and a very good|lamp. I am looking for the|other wheel. Slowly."
+WALK_LAMP    "Now the lamp is gone too. I|am not angry. I should like|to understand."
+WALK_ASKS    "Do you know about it?"|< it was me|> say nothing
+WALK_TOLD    "For somebody going home?|Then it lights a road. That|is all a lamp wants."
+WALK_BELL    "Take the bell. It has|nothing to warn now. You|have. Ding." Bike bell!
+WALK_SILENT  "Somebody small, they say.|Small people need light|too."
+WALK_AFTER   "I heard a bell in Hoza and|thought: mine. Then: no,|his. It was nice."
+BELL_HOLD    In a fight: Ding, for 1|magic. From habit they step|aside, and you walk on.
+BELL_USE     Ding! From habit it steps|aside, and you walk on.
+CARGO_AGAIN  You ride to the end of the|street. No pebble this time:|the pockets are empty.
+PATH_TRUE    "No idea? True again. But I|gave my pebble away a moment|ago. Thank you."
+# five floors: a question, the answer to Left, and the answer to Right
+WOOD         A woodchuck sits on a log.|"Go on, then. Ask me. They|all do."
+WOOD_1       "Well? What is it?"|< the thing about the wood|> how are you?
+WOOD_1L      "How much wood would a wood-|chuck chuck, if a woodchuck|would chuck wood?"
+WOOD_1R      "Fine, thank you. A bit|tired. It was a long week.|And you?"
+WOOD_2       "Now, about this wood."|< would he, if he could?|> is it good wood?
+WOOD_2L      "He would if he could. But|could he, if he would? Ask|Chuck. He is my cousin."
+WOOD_2R      "Pine. It burns too fast. For|a stove you want beech, two|years dry."
+WOOD_3       "It has to go over there."|< how much is much?|> do you need a hand?
+WOOD_3L      "As much as a woodchuck would|if a woodchuck could. It is|a unit. Shops use it."
+WOOD_3R      "Kind of you. Take that end."|You carry the log together.|He says thank you.
+WOOD_4       He sits down on it again.|< who chucks the woodchuck?|> have you eaten?
+WOOD_4L      "Another woodchuck. And him,|another. It goes five floors|down. This is the fourth."
+WOOD_4R      "I have bread and cheese. It|is enough for two." You eat.|It is good bread.
+WOOD_5       "Anything else?"|< so how much wood?|> do you live near here?
+WOOD_5L      "All he could, if he could.|If he could not, then none.|Somewhere in between."
+WOOD_5R      "Two streets away. My wife|works at the library. We|like it here. It is quiet."
+WOOD_PLAIN   "It was nice to just talk,"|he says. You are rested: all|life and magic are back.
+WOOD_TWIST   "Twenty-three," he says at|last. "Of what, I may not|say." You get 23 pebbles.
+WOOD_PLAIN2  "Hello again. Mind the step,|it is wet." He goes on with|his work.
+WOOD_TWIST2  "Would a woodchuck? You would|think so, would you not? But|would you?"

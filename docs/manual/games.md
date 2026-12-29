@@ -730,6 +730,27 @@ at once and ask "And now what?" The story can be played one way in a game; nothi
 | a letter | Wiesia, then Bozena at the post in `Swietokrzyska` (5 euros or a coin) | five euros there, once in every 115 steps |
 | a drawer | Wiesia, then Tailor Ignacy in `Nowogrodzka`; only with Nostalgia | who runs out of life wakes there, and a nap with him fills life and magic, once in every 23 steps |
 
+### Between two sequels, and more neighbours
+
+| Who | Where | What for |
+|---|---|---|
+| **Mariusz**, a plumber | the sewer next to the Bat Hole, and one in Praga | a way under the river, for a gold coin each time; no passport |
+| **Yellow Chomp** | the metro tunnel next to Skarbnik | five pebbles: for 23 steps the living do not see Loti |
+| **Goat Matolko** *or* **Agent J-24** | `Kozia`, two stretches of 23 steps in five; `Rondo Mariana Kociniaka` | the game draws which of the two is there. The agent waits for the rest of his password, which Krysia in `Wilcza` knows, and pays a Canadian dollar |
+| **Gerald of Zoliborz** | the north end of `Wybrzeze Gdanskie` | buys the famous feather for five gold coins |
+| **Mr Zenon** | `Wilcza` | a jar of dust for two points of life, once in 115 steps |
+| **Mr One More Hole** | `Wilcza` | nobody comes up to Loti where he drills, and nobody follows him there |
+| **Mietek and Fiat** | the east end of `Wilcza` | a ride down to `Solec` for two points of life, once in 115 steps |
+| **A woodchuck** | `Aleja Slawomira Mrozka` | a talk of five floors about wood, once in a game; how it ends depends on what Loti asks |
+
+There is one famous feather in a game. When Gerald has it, Pigeon Pawel is gone; when Pawel has it, Gerald is.
+
+**Cyclists** ride through the streets like the cars, but they brake, and walking into one starts a talk, not a fight. The
+courier sells warm pierogi for a gold coin (all life). The cargo family takes Loti to the end of the street and pays five
+pebbles for a doughnut. The path seeker asks the way and gives a pebble for the truth. The bike walker asks about the
+lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
+Machines do not hear it.
+
 ### Who else is about
 
 - **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to
