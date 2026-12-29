@@ -102,7 +102,8 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Timeout | the light goes off after 5 s ... 5 min without a key, or never |
 | | Light | auto (the timeout), off or on: the forced modes of the button gestures; not kept over a restart |
 | Sound | Volume | 0-100 %, the volume of every program that does not set its own (alarms set theirs) |
-| | Vibro | on or off: whether notifications and alarms vibrate (a short buzz when you turn it on) |
+| | Vibro | on or off: whether notifications and alarms vibrate (a short buzz when you turn it on). Off, games do not vibrate either |
+| | Game vibro | on or off: whether games vibrate (Galtzagorriak does when Loti loses life) |
 | | Test beep | OK plays three notes |
 | LED | Brightness | 10-100 %, how bright a notification's or alarm's light is |
 | | Notify LED | on or off: off, notifications and alarms leave the LED dark |
@@ -152,7 +153,7 @@ The values are kept in `/etc/flipper/display.conf`, `sound.conf`, `led.conf`, `t
 changed, and applied at every start (`settings apply` in `/etc/rc`); nothing goes to internal
 flash. The volume also lives in a backup register of the clock chip, so it holds without a card.
 Vibro, Notify LED and Brightness are read by every alarm and notification when it rings. Deleting
-a file brings the defaults back (100 %, 15 s; volume 100 %, Vibro on; LED 100 %, on; 24 h,
+a file brings the defaults back (100 %, 15 s; volume 100 %, Vibro and Game vibro on; LED 100 %, on; 24 h,
 D.M.Y; Auto off and Auto lock never). There is only English today, so there is no Language line. Opening a screen and leaving it without a change writes no settings to the card. (The
 two pipes between the launcher and a window app still cost one inode on the card's root file
 system for now, about 3 KB of writes at the next sync; a coming file-system change takes that
@@ -168,6 +169,7 @@ Notify LED: on
 $ settings set sound Vibro off
 Volume: 100
 Vibro: off
+Game vibro: on
 $ settings get time power
 # time
 Clock: 24 h
