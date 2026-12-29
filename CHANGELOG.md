@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's device update 2026-12-29) **An installed update file goes away by itself.** At the first start of a new system memory
+  was too short to check the file, so the Flipper offered the update it had just installed. It knows the file by its signed
+  first sector now, without memory: no question, and the file is removed at the next start (base 9.7).
 - (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
   the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.
 - (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in

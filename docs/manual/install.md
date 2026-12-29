@@ -573,7 +573,9 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
 5. The new system starts. On its first start it switches the base programs on the card (one line
    `gztree: ...` per file on the console), installs the new version of every app package you had
    (from the same file; apps you never installed stay out) and starts as usual. Your files in `/home`, your
-   settings and your alarms stay.
+   settings and your alarms stay. The installed `.update` file is removed from `/home/flipper` at the next start, or
+   when the PC lets go of the cable (since base 9.7 also when memory is short; before, the Flipper could offer the same
+   file again and then say `Not enough memory to install, even after a restart`: press OK and remove the file).
 
    The LED shows the rainbow while the update installs: from the OK until the restart, and again on
    the first start while the app packages go in, until the launcher appears.

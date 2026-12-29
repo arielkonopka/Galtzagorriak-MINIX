@@ -513,3 +513,5 @@ grep '^test -f /usr/.gzupdate/trial && gzupdate commit$' /etc/rc >/dev/null && {
 	else rm -f /etc/rc.new
 	fi
 }
+# not the status of the last grep: gzupdate reports it
+exit 0
