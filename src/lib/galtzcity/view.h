@@ -67,8 +67,10 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_BEES, V_RISEN,
-	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM, V_TILES };
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_BEES, V_RISEN,
+	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
+	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
+	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
@@ -99,6 +101,10 @@ int view_near(int x, int y, int hx, int hy);
  * row, or 0.  Off the ways through, so that he can walk around it to all he
  * could reach before, and up to it.  r: any number. */
 int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
+/* The corner where a group of three stands: the cell of the first, the others are
+ * to the right of it; they become V_WAITS in v.  Always the same one, and nobody
+ * is in anybody's way: the middle row and the way up and down stay free. */
+int view_folk(const CcPlace *p, unsigned n, View v);
 int view_ground(const CcPlace *p);	/* the tile under it there */
 /* The guard's booth and the barrier of a CC_BORDER, as cells. */
 #define VIEW_BOOTH	(1 + 4)
