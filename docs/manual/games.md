@@ -574,7 +574,8 @@ Say yes to Gong (**Left**), and Loti is his paws. The planes come down from four
 more at a time. It costs nothing to lose, and **Back** gives up.
 
 For the first win Gong gives **Super Strength**. It takes one of the five places for skills. In use, every blow does
-double damage, and Loti crosses a street in half the steps (one press, two steps).
+double damage, and Loti crosses a street in half the steps (one press, two steps; on the phone only with the
+buttons, not where a finger sends him).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**

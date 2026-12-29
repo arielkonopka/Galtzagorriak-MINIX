@@ -205,7 +205,7 @@ void cc_mirror(CcState *s)
 
 /* Loti has left a place: what the mirror showed was for that one, and an
  * audited one keeps an eye on the apple in the next. */
-static void moved(CcState *s)
+void cc_moved(CcState *s)
 {
 	s->stands = 0;			/* whoever waited there stays behind */
 	s->round &= (uint8_t) ~CCO_CORE;
@@ -219,7 +219,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 	if (dir < 0 || dir > CC_V || p->out[dir] == CC_NONE) return 0;
 	s->from = s->place;
 	s->place = p->out[dir];
-	moved(s);
+	cc_moved(s);
 	if (s->immortal) s->immortal--;
 	if (s->tipsy) s->tipsy--;
 	if (++s->steps % 5 == 0 && !s->venom) {
@@ -234,7 +234,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 void cc_home(CcState *s, const CcWorld *w)
 {
 	s->place = s->from = w->home;
-	moved(s);
+	cc_moved(s);
 	s->hx = CC_CENTRE;
 	s->hp = (uint8_t) (s->hpmax / 2);
 	s->mp = (uint8_t) (s->mpmax / 2);
@@ -369,7 +369,7 @@ int cc_jump(CcState *s, int fd, const CcWorld *w, const CcPlace *p)
 	s->hp = (uint8_t) (s->hp > k ? s->hp - k : 1);
 	s->from = s->place;
 	s->place = (uint16_t) to;
-	moved(s);
+	cc_moved(s);
 	s->hx = CC_CENTRE;
 	s->straw = (uint8_t) ((s->straw & ~CCZ_STEPS) | 2);
 	return 1;
@@ -430,7 +430,7 @@ int cc_blow(CcState *s, unsigned to)
 	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_BLOW));
 	s->from = s->place;
 	s->place = (uint16_t) to;
-	moved(s);
+	cc_moved(s);
 	s->hx = CC_CENTRE;
 	return 1;
 }

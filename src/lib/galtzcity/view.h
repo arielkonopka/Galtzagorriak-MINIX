@@ -42,6 +42,10 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	/* only inside the Palace of Culture (palcore.h) */
 	V_LIFT, V_ROOM, V_SAFE, V_TILES };
 
+/* A tile from V_APPLE on is somebody, or a thing to touch; not these two, the
+ * plain house and the closed way of Wilanow. */
+#define V_PLAIN(t)	((t) == V_BLOCK || (t) == V_GATE)
+
 typedef uint8_t View[VIEW_H][VIEW_W];
 
 /* n: the place's number; below: the kind of the place out[CC_V] leads to. */

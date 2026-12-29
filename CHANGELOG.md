@@ -7,6 +7,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's decision 2026-12-28) **Galtzagorriak 1.11: the Palace of Culture.** A hall, stairs and a lift to thirty floors (the user's request 2026-12-29); down in the cellar lives Bierut's devil, with a safe. On the last floor King Gong keeps small planes off Jagna (her name is the user's choice, 2026-12-29); a game of catching 23 of them earns Super Strength: double damage, and two steps in one. The idea comes from #797. Older saved games go on. Not yet tried on a Flipper (#109).
+- (review of 1.10, 2026-12-29) **Galtzagorriak 1.10: four small faults in Wilanow and its tram.** The south end of
+  Marszalkowska told of a tram that is not there yet, and then said nothing when it came. The plain house
+  beside a shop let Loti in too, also by touch on the phone. After the ride a car of the last street stood in the
+  picture, and the scratched mirror stayed turned. Saved games go on.
 - (CI) **The cloud worker prints its full output in no step any more:** the repository and its logs are
   public. The queue that starts it by itself is switched off (the user's decision 2026-12-28).
 - (the user's request 2026-12-29) **Galtzagorriak 1.10: Wilanow and its secret tram.** Irek knows of a tram without a number; it takes Loti to Wilanow, 206 more places from map data where every street looks the same. Where there is a shop, a restaurant, a bar, a cafe or a pharmacy, he can go in and pay with pebbles. The map has a third sheet. Older places keep their numbers and saved games go on. Not yet tried on a Flipper (#109).
