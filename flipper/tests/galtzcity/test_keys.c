@@ -274,12 +274,19 @@ static void begins(void)
 	state(&s, CC_DEPOT, 10, 1, CCS_WALK); s.tour = CCU_SECRET; s.seed = 23;	/* nobody meets him */
 	tap(400, KEY_UP); tap(800, KEY_LEFT); tap(1200, KEY_OK); tap(1600, KEY_OK); tap(2000, KEY_BACK);
 	r = play(&s); CHECK(r->end == QUITS && r->s.place == CC_WILANOW && r->s.from == CC_DEPOT);
+	/* the mirror turns back when he leaves a place, by tram too */
+	s.round |= CCO_MIRROR | CCO_TURNED; s.absurd = 0; s.formal = 5;
+	tap(400, KEY_UP); tap(800, KEY_LEFT); tap(1200, KEY_OK); tap(1600, KEY_OK); tap(2000, KEY_BACK);
+	r = play(&s); CHECK(r->s.place == CC_WILANOW && !(r->s.round & CCO_TURNED) && r->s.absurd == 5 && r->s.formal == 0);
+	s.round &= (uint8_t) ~(CCO_MIRROR | CCO_TURNED); s.absurd = s.formal = 0;
 	s.tour = 0;
 	tap(400, KEY_UP); tap(800, KEY_LEFT); tap(1200, KEY_BACK);
 	r = play(&s); CHECK(r->end == QUITS && r->s.place == CC_DEPOT);
 	/* through a door and out again; five pebbles for what is first there */
 	state(&s, local, 10, 1, CCS_WALK); tap(400, KEY_UP);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_LOCAL);
+	state(&s, local, 12, 1, CCS_WALK); tap(400, KEY_UP); tap(800, KEY_BACK);	/* the house beside it */
+	r = play(&s); CHECK(r->end == QUITS && r->s.scene == CCS_WALK);
 	state(&s, local, 10, 1, CCS_LOCAL); s.pebbles = 7; s.hp = s.mp = s.venom = 1;
 	tap(100, KEY_OK); tap(500, KEY_OK); tap(900, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pebbles == 2);

@@ -971,8 +971,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 
 		CHECK(!ftruncate(f.own, 0));
 		s.tour = 0; CHECK(cc_poi(&s, &q) == 0 && cc_poi(&s, &pl[CC_WILANOW]) == CC_SECRET);
-		s.tour = CCU_SECRET; CHECK(cc_poi(&s, &q) == CC_SECRET);
 		s.place = CC_DEPOT; s.stands = 3; e.arg = 0;
+		here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(!e.say);	/* no tram, no word of it */
+		s.tour = CCU_SECRET; CHECK(cc_poi(&s, &q) == CC_SECRET);
 		here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(e.say == SAY_SECRET);
 		here(&f, &e, AT(SECRET), PE_ENTER, 0); CHECK(!e.say);
 		here(&f, &e, AT(SECRET), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_SECRET_ASKS && s.place == CC_DEPOT);

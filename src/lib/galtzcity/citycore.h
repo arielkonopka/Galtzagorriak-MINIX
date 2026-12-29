@@ -384,6 +384,8 @@ int cc_poi(const CcState *s, const CcPlace *p);
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
 int cc_go(CcState *s, const CcPlace *p, int dir);
+void cc_moved(CcState *s);	/* he is in another place: what was only for the
+				 * last one ends.  For who sets place himself */
 
 /* The venom of the unkind siren, once a step: a life every second step and no
  * strength comes back.  With a rat's charm it leaves one life and wears off
