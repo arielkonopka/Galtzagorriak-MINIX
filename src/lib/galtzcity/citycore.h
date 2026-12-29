@@ -193,19 +193,20 @@
 #define CC_LAST		208		/* where the map ends */
 #define CC_NEIGH	209		/* somebody from round here, in many places; which of the
 					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
-#define CC_UNIQUE	209		/* the last in the file */
-#define CC_BEES		214		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	215		/* and for the court when it has risen */
-#define CC_REMOTE	216		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	217		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	218		/* nor this: George's door without him */
-#define CC_PREMIERE	219		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	220		/* the bear on another, */
-#define CC_LAMPOUT	221		/* Lena's lamp without light, */
-#define CC_SITS		222		/* and the bear in the broken tram */
-#define CC_BISON_OUT	223		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	224		/* nor this: Zbyszek with the comb */
-#define CC_MELT		225		/* nor these: the snowman, less of him each time */
+#define CC_POSTBOX	214		/* a letter box, where the city is empty (CC_BOX_AT) */
+#define CC_UNIQUE	214		/* the last in the file */
+#define CC_BEES		215		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	216		/* and for the court when it has risen */
+#define CC_REMOTE	217		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	218		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	219		/* nor this: George's door without him */
+#define CC_PREMIERE	220		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	221		/* the bear on another, */
+#define CC_LAMPOUT	222		/* Lena's lamp without light, */
+#define CC_SITS		223		/* and the bear in the broken tram */
+#define CC_BISON_OUT	224		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	225		/* nor this: Zbyszek with the comb */
+#define CC_MELT		226		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -526,6 +527,26 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_PAIR		0x8000U
 /* Who lives round here: one of twenty, four of each look; the game draws them anew. */
 #define CC_WHO(s)	(((s)->place * 7U + (s)->cast) % 20)
+/* The 25 letter boxes stand where nobody lives, so that no walk is without an aim
+ * (mkworld.py, BOXES): 0 to 14 on the left bank, then Praga.  Each has one letter
+ * for another on its own bank; the game draws how far it is along the round. */
+#define CC_BOXES	25
+#define CC_BOXES_L	15
+#define CC_BOX_AT(n)	(\
+	(n) == 0 ? 259 : (n) == 1 ? 1219 : (n) == 2 ? 1139 : (n) == 3 ? 1515 : (n) == 4 ? 1646 : \
+	(n) == 5 ? 2108 : (n) == 6 ? 1571 : (n) == 7 ? 1537 : (n) == 8 ? 608 : (n) == 9 ? 996 : \
+	(n) == 10 ? 474 : (n) == 11 ? 103 : (n) == 12 ? 160 : (n) == 13 ? 52 : (n) == 14 ? 163 : \
+	(n) == 15 ? 2211 : (n) == 16 ? 2468 : (n) == 17 ? 2613 : (n) == 18 ? 2667 : (n) == 19 ? 2737 : \
+	(n) == 20 ? 2697 : (n) == 21 ? 2409 : (n) == 22 ? 2385 : (n) == 23 ? 2275 : 2182)
+#define CC_BOX_HOP(s, all)	(((s)->cast & 6) == 0 ? 1 : ((s)->cast & 6) == 2 ? 2 : ((s)->cast & 6) == 4 ? (all) - 1 : (all) - 2)
+#define CC_BOX_NEXT(s, n)	((n) < CC_BOXES_L ? ((n) + CC_BOX_HOP(s, CC_BOXES_L)) % CC_BOXES_L : \
+	CC_BOXES_L + ((n) - CC_BOXES_L + CC_BOX_HOP(s, CC_BOXES - CC_BOXES_L)) % (CC_BOXES - CC_BOXES_L))
+#define CCL_BOX		0x1F		/* in letter: the box it is for, + 1; 0: he has none */
+#define CCL_READ	0x20		/* he has read it */
+#define CCL_COUNT	0x07		/* in posted: letters delivered, up to 5 */
+#define CCL_PRIED	0x08		/* he has opened one, before the fifth */
+#define CCL_POSTMAN	0x10		/* five, and none opened: the tube takes him too */
+#define CCL_READER	0x20		/* five, and he knows too much: they pay him */
 /* There are 25 pigeons, and in 115 steps each has flown on to other places. */
 #define CC_BIRDS	25
 #define CC_BIRD(s)	((unsigned) ((s)->place * 7U + (s)->cast + (s)->steps / 115 * 3U) % CC_BIRDS)
@@ -672,7 +693,7 @@ typedef struct {
 	uint8_t alone;			/* CCA_WAGES and so on */
 	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
 	uint8_t bird;			/* and who last, + 1 */
-	uint8_t later[2];		/* 0, as more */
+	uint8_t letter, posted;		/* CCL_: the letter he carries, and how he has done */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */

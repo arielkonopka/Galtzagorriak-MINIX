@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX };
 #endif
 
 #ifndef PIECE_FN
@@ -2377,6 +2377,53 @@ int PIECE_FN(PieceEnv *e)
 		if (n == 2 && DUE(own[3])) ASK((uint16_t) (SAY_NBA_1 + CC_WHO(s) / 4));
 		/* small talk, then by turns a tip and more of it */
 		e->say = (uint16_t) ((n > 2 && n & 1 ? SAY_NBG_1 : SAY_NBS_1) + (s->place * 3 + CC_ROUND115(s) + n / 2) % 20);
+		return 0;
+	case POSTBOX:			/* own[0]: its letter is out; own[1]: asked about it, or the tube */
+		for (n = 0; n < CC_BOXES - 1 && CC_BOX_AT(n) != s->place; n++) ;
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'L') { own[3] = 'L'; own[0] = 0; e->say = (uint16_t) (SAY_BOX_1 + n % 5); }
+			own[1] = 0;
+			if ((s->letter & CCL_BOX) == n + 1) e->say = SAY_BOX_HERE;
+			return 0;
+		}
+		if ((s->letter & CCL_BOX) == n + 1) {
+			if (e->arg == 0 && !(s->letter & CCL_READ) && !(s->posted & CCL_POSTMAN)) ASK(SAY_BOX_SEALED);
+			if (e->arg == 2) {
+				s->letter |= CCL_READ;
+				if ((s->posted & CCL_COUNT) < 5) s->posted |= CCL_PRIED;
+				if (s->mp < s->mpmax) s->mp = s->mpmax;
+				e->say = (uint16_t) (SAY_LETTER_1 + n);
+				return 0;
+			}
+			n = s->letter & CCL_READ;
+			s->letter = 0;
+			if (s->pebbles < 0xFFFB) s->pebbles += 5;
+			if (s->posted & CCL_READER) { UP(s->coins, 250, 1); e->say = SAY_BOX_HUSH; return 0; }
+			if (s->posted & CCL_POSTMAN) { e->say = SAY_BOX_PAID; return 0; }
+			s->posted++;
+			if ((s->posted & CCL_COUNT) < 5) e->say = (uint16_t) (n ? SAY_BOX_RESEALED : SAY_BOX_IN1 - 1 + (s->posted & CCL_COUNT));
+			else if (s->posted & CCL_PRIED) { s->posted |= CCL_READER; e->say = SAY_BOX_READER; }
+			else { s->posted |= CCL_POSTMAN; e->say = SAY_BOX_POSTMAN; }
+			return 0;
+		}
+		if (s->letter) { if (!e->arg) e->say = SAY_BOX_WRONG; return 0; }
+		if (e->arg == 0) {
+			if (!own[0] && own[1] != 2) { own[1] = 1; ASK((uint16_t) (SAY_BOX_TO1 + CC_BOX_NEXT(s, n))); }
+			if (s->posted & CCL_POSTMAN) { own[1] = 2; ASK(SAY_BOX_TUBE); }
+			own[1] = 0;
+			e->say = SAY_BOX_EMPTY;
+		} else if (own[1] == 1) {
+			if (e->arg == 1) { own[0] = 1; own[1] = 0; s->letter = (uint8_t) (CC_BOX_NEXT(s, n) + 1); e->say = SAY_BOX_TAKEN; }
+			else { own[1] = s->posted & CCL_POSTMAN ? 2 : 0; e->say = SAY_BOX_LEFT; }
+		} else if (own[1] == 2) {
+			own[1] = 0;
+			if (e->arg != 1) { e->say = SAY_BOX_STAYS; return 0; }
+			n = CC_BOX_NEXT(s, n);
+			s->from = s->place;
+			s->place = (uint16_t) CC_BOX_AT(n);
+			s->stands = 0;
+			e->say = SAY_BOX_RIDE;
+		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

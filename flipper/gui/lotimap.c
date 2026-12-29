@@ -24,7 +24,9 @@ static const unsigned char apple[5] = { 0x10, 0x20, 0x70, 0x70, 0x20 };
 static const unsigned char anvil[5] = { 0xF8, 0x78, 0x20, 0x20, 0x70 };
 static const unsigned char here[5] = { 0x20, 0x70, 0xF8, 0x70, 0x20 };
 
-static CcPlace home, vault, forge;
+static const unsigned char envelope[5] = { 0xF8, 0xD8, 0xA8, 0x88, 0xF8 };
+
+static CcPlace home, vault, forge, box;	/* box: where his letter goes */
 static int base;			/* the picture of the city */
 #define SOUTH_X	5700			/* the corner of Wilanow's, in metres, and */
 #define SOUTH_Y	9420			/* metres to its pixels (SOUTH in mkmap.py) */
@@ -216,6 +218,7 @@ static void sheet(void)
 	mark(&home, house);
 	if (!(L.s.quest & (CCQ_APPLE | CCQ_DONE))) mark(&vault, apple);
 	mark(&forge, anvil);
+	if (L.s.letter) mark(&box, envelope);
 	gui_vline(SIZE, 0, GUI_H - 1, 1);
 	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
 	/* 23 letters in two lines, parted at the last space that fits */
@@ -223,7 +226,8 @@ static void sheet(void)
 	if (k > 0) name[k] = '|';
 	beside(1, name);
 	legend(17, here, "Loti");
-	legend(25, house, "home");
+	if (L.s.letter) legend(25, envelope, "his letter");
+	else legend(25, house, "home");
 	legend(33, apple, L.s.quest & CCQ_DONE ? "in the forge" :
 		L.s.quest & CCQ_APPLE ? "Loti has it" : "the apple");
 	legend(41, anvil, "the forge");
@@ -259,6 +263,7 @@ int main(void)
 	cc_place(L.world, &L.w, L.w.home, &home);
 	cc_place(L.world, &L.w, L.w.vault, &vault);
 	cc_place(L.world, &L.w, L.w.forge, &forge);
+	if (L.s.letter) cc_place(L.world, &L.w, CC_BOX_AT((L.s.letter & CCL_BOX) - 1), &box);
 	if (first) {
 		intro();
 		L.s.mapped = 1;
