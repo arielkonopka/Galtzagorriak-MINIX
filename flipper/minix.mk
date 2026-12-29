@@ -1800,7 +1800,7 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.38.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.39.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
@@ -1848,7 +1848,7 @@ OBJS_lotifight += $(LOTI_GEN)/piece.o
 OBJS_lotitalk += $(LOTI_GEN)/piece.o $(LOTI_GEN)/rats.o
 OBJS_lotibag += $(LOTI_GEN)/piece.o $(LOTI_GEN)/discord.o
 OBJS_lotitale += $(LOTI_GEN)/discord.o
-OBJS_lotibar += $(LOTI_GEN)/barcore.o
+OBJS_lotibar += $(LOTI_GEN)/barcore.o $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o
 OBJS_lotiroom += $(LOTI_GEN)/roomcore.o
 OBJS_lotipin += $(LOTI_GEN)/pincore.o
 OBJS_lotigong += $(LOTI_GEN)/gongcore.o $(LOTI_GEN)/palcore.o $(LOTI_GEN)/view.o
@@ -1924,7 +1924,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.38.tar
+	   $(PKGDIR)/loti_1.39.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2065,9 +2065,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.38.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.39.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.38 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.39 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \

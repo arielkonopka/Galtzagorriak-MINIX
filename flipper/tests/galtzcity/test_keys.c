@@ -244,6 +244,7 @@ static void begins(void)
 	CcState s;
 	Run plain, a;
 	const Run *r;
+	enum { CC_BATPIT_AT = 1563 };
 	int n, i, local = CC_WILANOW, fd;
 	char path[300];
 	CcPlace p;
@@ -254,7 +255,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -1066,32 +1067,61 @@ static void cellar(void)
 	unlink(path);
 }
 
+/* Into the Bat Pit and up to Bat Barbara; the time of the last key. */
+static int counter(void)
+{
+	int i, k = 100;
+
+	for (i = 0; i < 4; i++) tap(k += 20, KEY_UP);
+	return k;
+}
+
 static void bar(void)
 {
 	CcState s;
 	Run plain;
 	const Run *r;
-	int i, k;
+	int i, k, n;
 
-	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
+	/* from the street: she is not there, only her door; and back to where he stood */
+	state(&s, 1563, 9, 1, CCS_WALK); tap(200, KEY_UP);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAR && !(r->s.known & CCK_BARBARA));
+	s = r->s; tap(200, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1563 && r->s.hx == s.hx && r->s.hy == s.hy);
+	/* the other end of the floor: nobody walks behind the counter, or into a table */
 	state(&s, 1563, 8, 2, CCS_BAR);
+	for (k = 200, i = 0; i < 9; i++) tap(k += 20, KEY_LEFT);
+	r = play(&s); CHECK(r->end == WAITS && !(r->s.known & CCK_BARBARA));
+	/* she asks for her John once, sells a beer, and the way out is Back twice */
+	state(&s, 1563, 8, 2, CCS_BAR); s.coins = 2; s.hp = 3;
+	k = counter();
+	tap(k += 40, KEY_OK); tap(k += 40, KEY_OK); tap(k += 40, KEY_OK);
+	tap(k += 40, KEY_BACK); tap(k += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.known & CCK_BARBARA);
+	CHECK(r->s.coins == 1 && r->s.hp == r->s.hpmax);
+	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
 	for (i = 0; i < 2; i++) {
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK);	/* Work */
-		tap(200, KEY_OK);
-		event(260, KEY_OK, 1); event(261, KEY_OK, 0);
-		for (k = 0; i && k < 40; k++) { event(262 + 4 * k, KEY_OK, 1); event(264 + 4 * k, KEY_OK, 0); }
+		state(&s, 1563, 8, 2, CCS_BAR); s.known = CCK_JOHN | CCK_BARBARA; s.packed = CC_PACK;
+		k = counter();
+		tap(k += 40, KEY_OK);			/* the bag is full, she says */
+		tap(k += 40, KEY_DOWN); tap(k += 20, KEY_DOWN); tap(k += 20, KEY_OK);	/* Work */
+		tap(k += 60, KEY_OK);
+		event(k += 60, KEY_OK, 1); event(k + 1, KEY_OK, 0);
+		for (n = 0; i && n < 40; n++) { event(k + 2 + 4 * n, KEY_OK, 1); event(k + 4 + 4 * n, KEY_OK, 0); }
 		r = play(&s); CHECK(r->end == WAITS);
 		if (i == 0) plain = *r;
 	}
 	CHECK(!memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
 	/* an alert takes the release of a held key: Back still ends the shift,
-	 * and a game of pinball */
+	 * and a game of pinball.  Here he goes to the taps and asks nobody. */
 	for (i = 0; i < 30; i++) {
 		frame_ticks = i % 5;		/* also slower than the game's tick */
 		state(&s, 1563, 8, 2, CCS_BAR);
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK); tap(200, KEY_OK);
-		event(260, KEY_UP, 1); event(275 + i / 5, 0, 0);
-		tap(290, KEY_BACK); tap(500, KEY_BACK); tap(700, KEY_BACK);
+		for (k = 100, n = 0; n < 3; n++) tap(k += 20, KEY_UP);
+		tap(k += 20, KEY_LEFT); tap(k += 20, KEY_LEFT); tap(k += 20, KEY_UP);	/* the taps */
+		tap(k += 60, KEY_OK);
+		event(k += 60, KEY_UP, 1); event(k + 15 + i / 5, 0, 0);
+		tap(k += 30, KEY_BACK); tap(k += 210, KEY_BACK); tap(k += 200, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		state(&s, 799, 8, 2, CCS_PIN); s.coins = 1;
 		tap(100, KEY_OK); event(160, KEY_LEFT, 1); event(181 + i / 5, 0, 0);
@@ -1399,7 +1429,7 @@ static void things(void)
 	CcPlace p;
 	const Run *r;
 	char path[200];
-	int i, fd, valutor = -1;
+	int i, k, n, fd, valutor = -1;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	fd = open(path, O_RDONLY);
@@ -1453,13 +1483,23 @@ static void things(void)
 		static const int had[5] = { 7, 26, 4, 24, 30 }, left[5] = { 2, 1, 4, 24, 30 }, paid[5] = { 1, 5, 0, 0, 0 };
 
 		state(&s, 1563, 8, 2, CCS_BAR); s.empties = (uint8_t) had[i]; s.coins = 0;
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_DOWN); tap(200, KEY_OK);
-		tap(300, i == 4 ? KEY_BACK : i & 1 ? KEY_RIGHT : KEY_LEFT);
-		if (i < 4) tap(400, KEY_OK);
-		tap(500, KEY_BACK);
+		s.known = CCK_JOHN; s.packed = CC_PACK;
+		k = counter();
+		tap(k += 40, KEY_OK);			/* no room for her bottle */
+		for (n = 0; n < 3; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 60, KEY_OK);
+		tap(k += 100, i == 4 ? KEY_BACK : i & 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i < 4) tap(k += 100, KEY_OK);
+		tap(k += 100, KEY_BACK); tap(k += 40, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.empties == left[i] && r->s.coins == paid[i]);
 	}
+	/* the crates at the end of the counter ask the same, without the menu */
+	state(&s, 1563, 8, 2, CCS_BAR); s.empties = 7; s.coins = 0;
+	for (k = 100, n = 0; n < 3; n++) tap(k += 20, KEY_UP);
+	for (n = 0; n < 7; n++) tap(k += 20, KEY_LEFT);
+	tap(k += 20, KEY_UP); tap(k += 60, KEY_LEFT); tap(k += 60, KEY_OK); tap(k += 60, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.empties == 2 && r->s.coins == 1);
 	/* the cyclists, each with a bag, a question and an answer */
 	{
 		static const struct { int being, coins, nut, bulb, bikes; const char *keys;
