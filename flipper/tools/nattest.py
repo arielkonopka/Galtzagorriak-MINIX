@@ -46,16 +46,16 @@ timed, remind and alarm packages and checks:
            click; a lone Back leaves the pad, Back again closes it
   ACK8.3   free -v with Teklatua open: at most 4.5 KB more than the
            launcher alone
-  AC11.3.1 badusb (T28c): the package adds the user badusb (group usb),
-           Bad USB on the launcher, the example scripts in /ext/badusb;
+  AC11.3.1 badusb (T28c): the package brings the command and the example
+           scripts in /ext/badusb and takes the old Bad USB app away;
            badusb on each example script, US and DE, prints exactly the
            hid< lines the engine makes on the PC (tests/hid ducktest -r);
            badusb -n reports a bad line with its number; in the Bad USB
-           app (window app, <= 4.5 KB open; badusb <= 3 KB running) the
-           list -> confirm -> run window, Back stops a DELAY 10000
+           badusb <= 3 KB running; Teklatua's
+           Scripts page: pick -> confirm -> run window, Back stops a DELAY 10000
            script at once with every key up (the last report all zeros)
-           and the rest never typed; Settings writes
-           /etc/flipper/badusb.conf once, only on a change
+           and the rest never typed; a chosen layout is written to
+           /etc/flipper/badusb.conf
   AC11.3.3 jiggle -i 2 (R11.3.6, T28e) writes its mouse reports every
            2 s +- 0.2 s (QEMU's "hid< mouse" lines), none while the host
            has unplugged us (tests package hidfake: HIDIOCFAKE), again
@@ -426,7 +426,7 @@ def ordua(r):
 
 def teklatua(r):
 	"""AC11.3.2, ACK8.3: Teklatua through the launcher of /etc/rc."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.2.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
 		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
@@ -448,14 +448,14 @@ def teklatua(r):
 	check(0 < base - now <= 4608,
 		"ACK8.3: Teklatua open takes <= 4.5 KB more than the launcher "
 		"alone (%d B)" % (base - now))
-	# The Keyboard page: Down x2 to Type, OK opens the keyboard (the
+	# The Keyboard page: Down x3 (Via, Layout) to Type, OK opens the keyboard (the
 	# cursor on 'a').  K: Up to Aa, OK (shift), Down, Right x10, OK;
 	# Up (Spc), Left x2 (Aa), OK (no shift); Down 'a' OK; Right x8 'i'
 	# OK; Down 'y', Left 'x' OK; Up 'h', Right x7 'o' OK; Down x2 '@',
 	# Left x2 '!' OK.  Each key is a submit with the text so far; the
 	# app types what is new: one key report and its key-up.
 	mk = len(r.out)
-	keys(r, ("down", "down", "ok", "up", "ok", "down") + ("right",) * 10
+	keys(r, ("down", "down", "down", "ok", "up", "ok", "down") + ("right",) * 10
 	     + ("ok", "up", "left", "left", "ok", "down", "ok") + ("right",) * 8
 	     + ("ok", "down", "left", "ok", "up") + ("right",) * 7
 	     + ("ok", "down", "down", "left", "left", "ok"))
@@ -485,9 +485,10 @@ def teklatua(r):
 	      in out, "AC11.3.2: Del on the keyboard types Backspace, the Enter "
 	      "row Enter")
 	if fails: print(out.decode(errors="replace")[-1500:])
-	# Up x3: the page row; Right x2: Media
+	# Up x4: the page row; Right x2: Media
 	mk = len(r.out)
-	keys(r, ("up", "up", "up", "right", "right@main", "down"))
+	keys(r, ("up", "up", "up", "up", "right@main", "right@main", "down",
+		 "down"))
 	tap(r, "ok", 2)				# Volume +
 	out = r.out[mk:].replace(b"\r", b"")
 	check(out.count(b"hid< cons e9 00\n") == 1
@@ -498,7 +499,7 @@ def teklatua(r):
 	if fails: print(out.decode(errors="replace")[-1500:])
 	# Up, Right: the Mouse page; Down, OK: the pad (K.8 kind pad)
 	mk = len(r.out)
-	keys(r, ("up", "right@main", "down", "ok@mouse"))
+	keys(r, ("up", "up", "right@main", "down", "down", "ok@mouse"))
 	out = r.out[mk:].replace(b"\r", b"")
 	check(re.search(rb"gui< win\tmouse\tpad\tMouse\tREPEAT=10\n", out)
 	      is not None, "K.8: the Mouse pad is a pad window (REPEAT=10)")
@@ -664,22 +665,27 @@ def want_reports(dt, layout, name):
 
 
 def badusb(r):
-	"""AC11.3.1: badusb and the Bad USB app (spec R11.3.3, R11.3.4)."""
-	check(r.sh("pkg install /lib/pkg/badusb_1.1.tar", 120) == 0,
+	"""AC11.3.1: badusb and Teklatua's Scripts page (spec R11.3.3,
+	R11.3.4); the upgrade takes the Bad USB app of before away."""
+	r.sh("cp /etc/apps /tmp/apps.orig; echo 'Tools/Bad USB:badusb:@usb:="
+	     "/usr/bin/badusb-gui' >> /etc/apps; echo x > /usr/bin/badusb-gui",
+	     20)
+	check(r.sh("pkg install /lib/pkg/badusb_1.2.tar", 120) == 0,
 		"install the badusb package")
-	out = r.output("grep -c '^badusb:.:23:12:' /etc/passwd; "
-		"grep -c '^Bad USB:badusb:@usb:=/usr/bin/badusb-gui$' /etc/apps",
-		60)
+	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
+		"install the usbrem package")
+	out = r.output("grep -c badusb-gui /etc/apps; test -f /usr/bin/badusb-gui"
+		" || echo gone", 60)
 	out2 = r.output("ls /home/flipper/badusb; "
 		"ls -l /etc/flipper/badusb.conf /usr/share/hid/layouts/de-DE.kl",
 		60)
-	check(out is not None and out.split()[:2] == [b"1", b"1"]
+	check(out is not None and out.split()[:2] == [b"0", b"gone"]
 	      and out2 is not None
 	      and all(("%s.txt" % e).encode() in out2 for e in BU_EX)
-	      and re.search(rb"-rw-r--r-- .*badusb .* 0 .*badusb.conf", out2)
+	      and re.search(rb"-rw-r--r-- .*usbremot.* 0 .*badusb.conf", out2)
 	      is not None and b"de-DE.kl" in out2,
-	      "AC11.3.1: user badusb (group usb), Bad USB on the launcher, the "
-	      "examples in /ext/badusb, an empty badusb.conf of badusb's, DE")
+	      "AC11.3.1: the Bad USB app and its launcher line are gone, the "
+	      "examples in /ext/badusb, an empty badusb.conf of usbremote's, DE")
 	if fails: print(out, out2)
 	dt = ducktest()
 	for layout in ("en-US", "de-DE"):
@@ -718,48 +724,32 @@ def badusb(r):
 	r.sh("echo 'STRING a' > /home/flipper/badusb/zwait.txt; "
 	     "echo 'DELAY 10000' >> /home/flipper/badusb/zwait.txt; "
 	     "echo 'STRING b' >> /home/flipper/badusb/zwait.txt", 20)
-	base = win_only(r, "badusb-gui")
+	base = win_only(r, "usbremote")
 	mark = len(r.out)
-	win_tap(r, "ok", rb"gui< win\tlist\t.*?gui< show")	# Bad USB
-	now = freebytes(r)
-	print("  RAM: Bad USB open: %d bytes (free %d -> %d)" % (base - now,
-		base, now), flush=True)
+	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua
 	log = lambda: r.out[mark:].replace(b"\r", b"")
-	check(re.search(rb"gui< win\tlist\tlist\tBad USB", log()) is not None
-	      and b"gui< item\tset\tSettings\ten-US" in log()
-	      and all(("\t%s\n" % e).encode() in log() for e in BU_EX)
-	      and b"gui< item\ts4\tzwait" in log(),
-	      "AC11.3.1: the launcher starts Bad USB as a window app: "
-	      "Settings, then the scripts")
-	if fails:
-		print(b"\n".join(re.findall(rb"gui[<>] [^\n]*",
-		      log())[:20]).decode("latin-1"))
-	check(0 < base - now <= 4608,
-	      "R11.3.4: Bad USB open takes <= 4.5 KB more than the launcher "
-	      "alone (%d B)" % (base - now))
-	# Settings: Layout -> de-DE, Back: one write of badusb.conf
-	keys(r, ("ok@set", "right", "back"))
+	# Right x8: the Scripts page; Down to Layout, OK: the picker
+	keys(r, ("right@main",) * 8)
+	check(b"gui< action\tscr\tRun a script" in log()
+	      and b"gui< item\tlay\tLayout\ten-US" in log(),
+	      "R11.3.4: Teklatua's Scripts page: Run a script, Layout, delay")
+	mk = len(r.out)
+	keys(r, ("down", "down", "down", "ok@pick", "down", "ok@main"))
 	r.sh("sleep 1", 20)
 	out = file_out(r, "cat /etc/flipper/badusb.conf",
 		       lambda o: b"Layout: de-DE" in o)
-	check(out is not None and b"Layout: de-DE\nDelay: 0\n" in out
-	      and re.search(rb"gui> submit\tset\tlay=1", log()) is not None,
-	      "R11.3.4: Settings: the layout changed, badusb.conf written")
-	if fails: print(out)
-	r.sh("ls -l /etc/flipper/badusb.conf > /tmp/conf1; sleep 60", 90)
-	keys(r, ("ok@set", "back"))		# no change: no write
-	r.sh("sleep 1", 20)
-	out = r.output("ls -l /etc/flipper/badusb.conf | cmp -s - /tmp/conf1 "
-		       "&& echo same", 20)
-	check(out is not None and b"same" in out,
-	      "K.7: Settings left without a change writes nothing")
-	# Up (wraps): zwait; OK: the confirm window; OK: run; Back: stop
-	keys(r, ("up", "ok@conf"))
-	check(b"gui< win\tconf\tconfirm\tBad USB" in log()
+	check(out is not None and b"Layout: de-DE\nDelay: 0\n" in out,
+	      "R11.3.4: a layout chosen: badusb.conf written")
+	if fails: print(out, r.out[mk:].decode("latin-1")[-2000:])
+	mk = len(r.out)
+	keys(r, ("down", "down", "ok@pick") + ("down",) * 5 + ("ok@conf",))  # zwait
+	check(b"gui< win\tconf\tconfirm\tScript" in log()
 	      and b"gui< line\tzwait" in log()
 	      and b"gui< line\tLayout: de-DE" in log()
 	      and b"gui< line\tConnect the USB cable" in log(),
 	      "R11.3.4: the confirm window (script, layout, connect and run?)")
+	if fails: print(r.out[mk:].decode("latin-1")[-2000:])
+	now = freebytes(r)
 	m2 = len(r.out)
 	win_tap(r, "ok", rb"hid< kbd 00 00 04")		# 'a' typed
 	busy = freebytes(r)
@@ -768,25 +758,31 @@ def badusb(r):
 	check(0 < now - busy <= 3072,
 	      "R11.3.3: badusb running takes <= 3 KB (%d B)" % (now - busy))
 	t0 = time.time()
-	win_tap(r, "back", rb"gui< win\tlist\t.*?gui< show")
+	win_tap(r, "back", rb"gui< win\tpick\t.*?gui< show")
 	dt_back = time.time() - t0
 	after = r.out[m2:].replace(b"\r", b"")
 	reps = HIDRE.findall(after)
 	backat = after.find(b"gui> back\trun")
-	check(re.search(rb"gui< win\trun\ttext\tBad USB", after) is not None
+	check(re.search(rb"gui< win\trun\ttext\tScript", after) is not None
 	      and backat >= 0 and len(reps) >= 3
 	      and reps[-1] == b"kbd 00 00 00 00 00 00 00 00"
 	      and b"kbd 00 00 05" not in b" ".join(reps)
 	      and HIDRE.search(after, backat) is not None,
 	      "AC11.3.1: Back stops the DELAY 10000 script: every key up "
-	      "(the last report all zeros), 'b' never typed, the list again "
+	      "(the last report all zeros), 'b' never typed, the picker again "
 	      "(%.1f s in QEMU with the fake key)" % dt_back)
 	if fails: print(after.decode("latin-1")[-2500:])
+	# Back: the Scripts page; Down to Layout en-US, OK; Back closes
+	keys(r, ("back@main", "down", "down", "down", "down", "ok@main"))
+	out = file_out(r, "cat /etc/flipper/badusb.conf",
+		       lambda o: b"Layout: en-US" in o)
+	check(out is not None and b"Layout: en-US\nDelay: 0\n" in out,
+	      "R11.3.4: Layout en-US: back to the built-in layout")
 	keys(r, ("back!",))
 	end = ram_back(r, base)
-	check(end >= base - 256, "Bad USB: Back closes it, its RAM is free "
+	check(end >= base - 256, "Teklatua: Back closes it, its RAM is free "
 	      "again (%d -> %d)" % (base, end))
-	for m in re.finditer(rb"memuse: badusb.*", r.out[mark:]):
+	for m in re.finditer(rb"memuse: (badusb|usbremot).*", r.out[mark:]):
 		print("  " + m.group(0).decode().strip())
 	r.sh("rm -f /home/flipper/badusb/zwait.txt", 20)
 	win_restore(r)
@@ -815,7 +811,7 @@ def sg_values(path):
 def password(r):
 	"""#587: Teklatua's Password page: the password and what became of it
 	are on the screen; a changed setting takes the old password off it."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.2.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.3.tar", 120) == 0,
 		"install the usbrem package")
 	win_only(r, "usbremote")
 	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua

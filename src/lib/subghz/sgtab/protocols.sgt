@@ -1678,3 +1678,57 @@ class Came:
         fmt("%s %dbit\r\nKey:0x%08lX\r\nYek:0x%08lX\r\n",
             "Prastel" if bits == 25 or bits == 42 else ("Airforce" if bits == 18 else name),
             bits, u32(out), u32(rev(out, bits)))
+
+
+class Ido:
+    name = "iDo 117/111"
+    type = "dynamic"
+    flag = "433 AM Decodable Save"
+    S, L, D, M = 450, 1450, 150, 48
+
+    def reset():
+        if high and dn(S * 10, D * 5):
+            go(preambula)
+
+    def preambula():
+        if low and dn(S * 10, D * 5):
+            go(save)
+            clr()
+        else:
+            go(reset)
+
+    def save():
+        if high:
+            if d >= S * 5 + D:
+                go(preambula)
+                if cnt >= M:
+                    emit()
+                clr()
+            else:
+                save()
+                go(check)
+        else:
+            go(reset)
+
+    def check():
+        if low:
+            if tn(S, D) and dn(L, D * 3):
+                bit(0)
+                go(save)
+            elif tn(S, D * 3) and dn(S, D):
+                bit(1)
+                go(save)
+            else:
+                go(reset)
+        else:
+            go(reset)
+
+    def text():
+        serial = rev(out, bits) & 0xFFFFF
+        btn = (rev(out, bits) >> 20) & 0x0F
+        gbtn(0, 4)
+        fmt("%s %dbit\r\nKey:0x%lX%08lX\r\nFix:%06lX \r\nHop:%06lX \r\nSn:%05lX Btn:%X\r\n",
+            name, bits, u32(out >> 32), u32(out),
+            rev(out, bits) & 0xFFFFFF,
+            (rev(out, bits) >> 24) & 0xFFFFFF,
+            serial, btn)

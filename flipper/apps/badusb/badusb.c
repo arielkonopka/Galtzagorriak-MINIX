@@ -4,7 +4,7 @@
  * Usage:	badusb [-n] [-p] [-l LAYOUT] [-d MS] FILE
  *
  *	-n	only check the script: the first error with its line
- *	-p	progress records on standard output (the Bad USB app):
+ *	-p	progress records on standard output (Teklatua's Scripts page):
  *		  L n total	line n starts
  *		  H		waiting for the host (cable, configured)
  *		  W		WAIT_FOR_BUTTON_PRESS: a line on stdin goes on

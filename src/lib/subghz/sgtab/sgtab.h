@@ -121,6 +121,7 @@ enum {
     SGE_STR, /* string: push its address (for %s) */
     SGE_SETCNT, /* generic cnt = pop */
     SGE_CNTF, /* generic cnt */
+    SGE_GCOUNTER, /* avail8 len8: the counter editor's global */
     SGE_DROP,
 };
 

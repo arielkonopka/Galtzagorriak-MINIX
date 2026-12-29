@@ -235,6 +235,12 @@ static const uint8_t* expr(Ctx* c, const uint8_t* p) {
             subghz_block_generic_global.btn_length_bit = p[1];
             p += 2;
             break;
+        case SGE_GCOUNTER:
+            subghz_block_generic_global.cnt_is_available = p[0];
+            subghz_block_generic_global.current_cnt = c->cnt_f;
+            subghz_block_generic_global.cnt_length_bit = p[1];
+            p += 2;
+            break;
         default:
             b = POP();
             a = POP();

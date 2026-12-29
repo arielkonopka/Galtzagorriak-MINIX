@@ -44,6 +44,9 @@
  *		  shown in groups of 4 with its entropy, never saved;
  *		  "Type it" types it on the computer via USB/BLE HID.
  *
+ *	Scripts	  DuckyScript files run by the badusb command, what the
+ *		  Bad USB app did before (scripts.c)
+ *
  * The second row of every page is the way, Via: USB or Bluetooth (the
  * user's request, 2026-12-06: one clear way, HIDIOCSVIA; at the start
  * Bluetooth when a host there listens, or when it is on in Settings and
@@ -55,8 +58,9 @@
  * No stdio, no malloc, no signal handler (libgm ignores SIGPIPE), so no
  * MM gap; the layout is a 256 B buffer on main's stack (R11.3.2).  Idle
  * it sleeps in read(): 0 wakeups; it wakes on its own only while the
- * clicker runs.  Nothing is saved: 0 flash writes, the settings are the
- * defaults again at the next start.
+ * clicker or a script runs.  Only the layout and the default delay are
+ * saved, when the user changes one; the other settings are the defaults
+ * again at the next start.
  *
  * The launcher starts it as the user usbremote (group usb, the only one
  * besides root that may open the HID files; /etc/apps
@@ -74,6 +78,7 @@
 #include <minix/hid.h>
 #include "gm.h"
 #include "libhid.h"
+#include "scripts.h"
 
 #define P_KBD		0		/* pages, in the page row's order */
 #define P_NUM		1
@@ -83,7 +88,8 @@
 #define P_JIG		5
 #define P_SLIDE		6
 #define P_PASS		7
-static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides|Password";
+#define P_SCR		8
+static const char pages[] = "Keyboard|Numpad|Media|Mouse|Clicker|Jiggler|Slides|Password|Scripts";
 
 #define F_KBD		0		/* the device files */
 #define F_MOUSE		1
@@ -105,15 +111,15 @@ static const char devs[3][14] = { "/dev/hidkbd", "/dev/hidmouse",
 #define DOUBLE_OK	400		/* ms: Slides, OK twice: stop */
 #define KMAX		48		/* the input row's text, then empty */
 
-static const char layouts[] = "en-US|de-DE";	/* the layout row */
+#define W_CONF		1
+#define W_RUN		2
 
 static struct {
 	signed char fd[3];		/* open device files, -1 */
 	char page;			/* P_* */
 	char via;			/* HID_VIA_USB or HID_VIA_BLE */
 	char in_pad;			/* a pad window is up: 1 mouse, 2 slides */
-	char layout;			/* index in layouts[] */
-	char kl_ok;			/* that layout is loaded */
+	char win;			/* 0 main, W_CONF, W_RUN: scripts */
 	char clicking;			/* the clicker runs */
 	char btn;			/* clicker button: 0 left, 1 right, 2 middle */
 	char pat;			/* jiggler pattern: 0 tiny, 1 zero, 2 numlock */
@@ -490,6 +496,15 @@ static const char *state(void)
 	return "USB: ready";
 }
 
+/* The keyboard layout, of every page: the picker, and the way back to
+ * the built-in one. */
+static void layout_rows(void)
+{
+	gm_item("lay", "Layout", sc_layout_name());
+	if (strcmp(sc_layout(), HID_KL_US) != 0)
+		gm_action("us", "Layout en-US");
+}
+
 static void w_main(void)
 {
 	char a[8];
@@ -499,7 +514,7 @@ static void w_main(void)
 	gm_enum("via", "Via", s.via == HID_VIA_BLE, "USB|Bluetooth");
 	switch (s.page) {
 	case P_KBD:
-		gm_enum("layout", "Layout", s.layout, layouts);
+		layout_rows();
 		/* FALLTHROUGH */
 	case P_NUM:
 		gm_input("kbd", "Type", "", KMAX);
@@ -581,6 +596,12 @@ static void w_main(void)
 		gm_action("type", "Type it");
 		break;
 	}
+	case P_SCR:
+		gm_action("scr", "Run a script");
+		layout_rows();
+		gm_int("dd", "Default delay", 0, SC_MAXDELAY, 10, sc_delay(),
+		       "ms");
+		break;
 	}
 	if (s.page != P_PASS) gm_line(state());
 	if (gm_show() < 0) {
@@ -619,7 +640,9 @@ static void w_slides(void)
 
 static void redraw(void)
 {
-	if (s.in_pad == 2) w_slides();
+	if (s.win == W_CONF) sc_confirm(s.via == HID_VIA_BLE);
+	else if (s.win == W_RUN) sc_run_window();
+	else if (s.in_pad == 2) w_slides();
 	else if (s.in_pad) w_pad();
 	else w_main();
 }
@@ -699,6 +722,36 @@ static void stop_clicker(void)
 	s.clicking = 0;
 }
 
+static int load(unsigned char *kl)
+{
+	if (hid_kl_load(kl, sc_layout()) == 0) return 0;
+	(void) hid_kl_load(kl, HID_KL_US);	/* the setting stays */
+	note = "Layout not found: en-US";
+	return -1;
+}
+
+/* The desktop went away while a picker was open. */
+static void gone(void)
+{
+	bye();
+	_exit(0);
+}
+
+/* A script from the picker, then the question "Run?". */
+static void script(void)
+{
+	int r;
+
+	s.win = 0;
+	if (!sc_ready()) {
+		note = "badusb is not installed";
+		return;
+	}
+	note = NULL;
+	if ((r = sc_pick()) < 0) gone();
+	if (r > 0) s.win = W_CONF;
+}
+
 static void ok(const char *win, const char *k, unsigned char *kl)
 {
 	static const char mk[] = "volup\0voldn\0mute\0\0play\0\0next\0\0prev\0";
@@ -706,6 +759,17 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 		HID_CC_MUTE, HID_CC_PLAY_PAUSE, HID_CC_NEXT, HID_CC_PREV };
 	int i;
 
+	if (strcmp(win, "conf") == 0) {
+		if (s.win != W_CONF) return;
+		s.win = W_RUN;
+		sc_run_start();
+		sc_run_window();
+		return;
+	}
+	if (strcmp(win, "run") == 0) {
+		if (strcmp(k, "go") == 0) sc_go();
+		return;
+	}
 	if (strcmp(win, "main") != 0) return;
 	for (i = 0; i < 6; i++)
 		if (strcmp(k, mk + 6 * i) == 0) {
@@ -719,6 +783,16 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 	else if (strcmp(k, "tab") == 0) key(0, U_TAB);
 	else if (strcmp(k, "esc") == 0) key(0, U_ESC);
 	else if (strcmp(k, "run") == 0) s.clicking = (char) !s.clicking;
+	else if (strcmp(k, "scr") == 0) script();
+	else if (strcmp(k, "lay") == 0) {
+		note = NULL;
+		if (sc_layout_pick() < 0) gone();
+		(void) load(kl);
+	} else if (strcmp(k, "us") == 0) {
+		note = NULL;
+		sc_layout_us();
+		(void) load(kl);
+	}
 	else if (strcmp(k, "jstart") == 0) jiggle(1);
 	else if (strcmp(k, "jstop") == 0) jiggle(0);
 	else if (strcmp(k, "gen") == 0) (void) generate_password();
@@ -752,25 +826,6 @@ static void ok(const char *win, const char *k, unsigned char *kl)
 	redraw();
 }
 
-static int load(unsigned char *kl)
-{
-	char name[HID_KL_NAME];
-	const char *o = layouts;
-	int i, n;
-
-	for (i = 0; i < s.layout; i++) o = strchr(o, '|') + 1;
-	for (n = 0; o[n] != 0 && o[n] != '|' && n < HID_KL_NAME - 1; n++)
-		name[n] = o[n];
-	name[n] = 0;
-	if (hid_kl_load(kl, name) < 0) {
-		(void) hid_kl_load(kl, HID_KL_US);
-		note = "Layout not found: en-US";
-		s.layout = 0;
-		return -1;
-	}
-	return 0;
-}
-
 /* submit main KEY=VALUE ...: the LIVE rows, at once. */
 static void values(char **f, unsigned char *kl)
 {
@@ -790,11 +845,12 @@ static void values(char **f, unsigned char *kl)
 			show = 1;		/* the state line */
 		} else if (strcmp(k, "page") == 0) {
 			s.page = (char) (*v - '0');
-			if (s.page < 0 || s.page > P_PASS) s.page = 0;
-		} else if (strcmp(k, "layout") == 0) {
-			s.layout = (char) (*v == '1');
-			(void) load(kl);
-			show = 1;
+			if (s.page < 0 || s.page > P_SCR) s.page = 0;
+		} else if (strcmp(k, "dd") == 0) {
+			int r = 0;
+
+			while (*v >= '0' && *v <= '9') r = r * 10 + *v++ - '0';
+			sc_set_delay(r);
 		} else if (strcmp(k, "rate") == 0) {
 			int r = 0;
 
@@ -997,7 +1053,8 @@ int main(int argc, char **argv)
 		(void) write(2, "usbremote: start Teklatua from the launcher\n", 44);
 		return 1;
 	}
-	(void) hid_kl_load(kl, HID_KL_US);
+	sc_init(ev);
+	(void) load(kl);
 	pick_via();
 	if (argc == 2) {			/* the Slides entry: the pad */
 		s.page = P_SLIDE;
@@ -1027,6 +1084,7 @@ int main(int argc, char **argv)
 			}
 			continue;
 		}
+		if (sc_active() && !sc_wait(ev)) continue;
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
 		case GM_OK:
 			if (f[1] != NULL && f[2] != NULL) ok(f[1], f[2], kl);
@@ -1042,6 +1100,13 @@ int main(int argc, char **argv)
 				pad(f[1], f[2]);
 			break;
 		case GM_BACK:		/* out of the pad: all buttons up */
+			if (s.win != 0) {	/* a script: stopped, or not
+						 * run; the picker again */
+				sc_run_stop();
+				script();
+				redraw();
+				break;
+			}
 			if (s.in_pad == 2 && argc == 2) {
 				bye();
 				return 0;
@@ -1059,6 +1124,7 @@ int main(int argc, char **argv)
 			break;
 		case GM_CLOSE:
 			forget_password();
+			sc_run_stop();
 			bye();
 			return 0;
 		}

@@ -138,7 +138,7 @@ ble beep [NAME [SECS]]   make a key finder beep: NAME is what it advertises (iTA
 
 **As a Bluetooth keyboard (#540).** With **Settings > Bluetooth: on** (`start=yes` in
 `/etc/ble.conf`) the Flipper is a Bluetooth keyboard, mouse and media keys **while an app that
-types is open**: Teklatua, Slides or Bad USB. Opening one starts `blehid` (the launcher runs
+types is open**: Teklatua or Slides. Opening one starts `blehid` (the launcher runs
 `ble hid`), which advertises and lets a paired computer or phone connect; leaving the app stops
 it, unless the jiggler started there runs on (then the keyboard stays until it stops). While no
 such app is open nothing advertises, and other apps (the S&B remote, `ble scan`, `ble beep`)
@@ -229,7 +229,7 @@ so it also leaves the Console page. Bluetooth must be on (Settings > Bluetooth).
 ```
 # blekbd pair              # put the keyboard in pairing mode first; the Flipper shows
                            # "Type 123456 on the keyboard, Enter" (screen note and console)
-# blekbd pair -l de-DE     # the keyboard's layout (a Bad USB .kl name; en-US by default)
+# blekbd pair -l de-DE     # the keyboard's layout (a stock .kl name; en-US by default)
 # blekbd                   # later: press a key on the keyboard, then run this (it waits 60 s)
 # blekbd -r &              # the same, and when the keyboard sleeps or goes out of range look for it
                            # again: 10 s every 20 s for as long as it runs (the radio rests between)
@@ -247,7 +247,7 @@ The rules it keeps: pairing only when you start it, with the passkey shown on th
 only from a link the Flipper opened itself to the keyboard you paired and only once the link is
 encrypted with that bond. A device that connects to the Flipper (the Flipper as a keyboard for a
 computer, `blehid`) is never taken as input. `blekbd` runs together with `blehid` (Teklatua, Slides
-or Bad USB over Bluetooth) and with the BLE Devices app: see "Several Bluetooth programs at once"
+over Bluetooth) and with the BLE Devices app: see "Several Bluetooth programs at once"
 below. After pairing, the stack's security settings go back to what `blehid` uses, so Teklatua
 pairs with a computer exactly as before (the settings belong to the whole stack: pair the keyboard
 when no computer is just pairing with the Flipper). The kept

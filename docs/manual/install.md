@@ -725,7 +725,7 @@ What works on the Flipper (details in [Hardware devices](devices.md) and the oth
 - Bluetooth LE: the Flipper as a keyboard and mouse, a Bluetooth keyboard for the Flipper, tags,
   a scanner, and a link to the Android companion ([Zarata](zarata.md)).
 - USB: the serial console, and the Flipper as a keyboard, mouse or media keys
-  ([USB gadgets](usb-gadgets.md), Bad USB).
+  ([USB gadgets](usb-gadgets.md), Scripts).
 - GPIO header (`gpio`), the hardware self test ([The self test](selftest.md)).
 - Power: deep sleep when idle (with no USB cable), real power-off with `halt` (hold **Back** or
   plug in USB to start again), battery readings in the *Power* app ([Power and battery](power.md)).
