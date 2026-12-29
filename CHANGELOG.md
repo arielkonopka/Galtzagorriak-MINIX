@@ -6,9 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
-- (the user's device test 2026-12-29) **Galtzagorriak 1.29: a peaceful cat gives advice.** A sleepy cat ran after Loti, caught him
-  and closed its eye again: no fight, and no reason why. Who runs up to him now and wants no fight says something useful,
-  or nearly, and walks off. All other cats fight as before.
+- (the user's device test 2026-12-29) **Galtzagorriak 1.29: a peaceful cat sits.** A sleepy cat ran after Loti, caught him
+  and closed its eye again: no fight, and no reason why. A cat that wants no fight does not run now; Loti may walk up
+  to it for a piece of advice. Every cat that runs also fights.
 - (the user's request 2026-12-29) **Galtzagorriak 1.27: the kukiriniarze.** A gang on electric scooters whose parents have everything rides through the streets in a row, and the police patrol drives after it. What Loti tells the patrol, once a game, decides which of the two gives him lifts. And a policeman who only walks and is. A little more traffic (#810). Saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.26: poste restante.** Long walks have an aim: 25 letter boxes stand in the emptiest places, each with a letter for another one, and the map shows where it goes. Put in sealed or read first, five letters end in one of two ways that are not equal. The mean way to somebody is 2.5 steps and the longest 8 (before: 3.1 and 14), and a test keeps it so (#810). Saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.25: Who was that?** Loti's things have a new row, **People he has met**: a page for each person, animal or vampire with a picture, a place and a short story, filled in as he walks into them. And whoever talks to Loti in the street now has their name above the words. Saved games go on; the page begins empty in them.

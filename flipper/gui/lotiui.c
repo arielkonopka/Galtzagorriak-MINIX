@@ -645,8 +645,9 @@ static void arrive(int dir)
 		n = cc_meet(&L.s, L.beings, &L.p, marks);
 		if (n >= 0 && !(n & CC_PASSED) && cc_being(L.beings, n & 0xFF, &b)) {
 			if (drive(n & 0xFF)) { draw(-1); return; }
-			/* with Nostalgia nobody begins, and no cat troubles a secret */
-			if (L.s.angel != CCG_NOSTALGIA && (b.flags & CCB_COMES ?
+			/* with Nostalgia nobody begins, no cat troubles a secret, and a calm one sits */
+			if (L.s.angel != CCG_NOSTALGIA && !(b.flags & CCB_TEMPER && piece_calm(&L.f, L.s.place)) &&
+			    (b.flags & CCB_COMES ?
 			    CC_PERSON(b.flags) ? !(L.s.posted & CCL_TOLD) : CC_END(&L.s) != CCE_SECRET :
 			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || cc_roll(&L.s, 3) == 1))) {
 				hunt(n & 0xFF, dir);

@@ -639,7 +639,7 @@ static void chase(void)
 	CcBeing b;
 	const Run *r;
 	char path[200], graph[200];
-	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0;
+	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0, calms = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	snprintf(graph, sizeof graph, "%s/graph", home);
@@ -661,6 +661,15 @@ static void chase(void)
 			tap(100, k); tap(106, KEY_BACK);	/* look who is there, at once */
 			r = play(&s);
 			if (r->end != QUITS || r->s.being == 0xFF || !cc_being(beings, r->s.being, &b)) continue;
+			if (b.flags & CCB_TEMPER) {	/* a calm cat sits */
+				int pin = open("pins", O_RDONLY), calm;
+				PieceFiles f;
+
+				memset(&f, -1, sizeof f); f.pins = pin;
+				calm = piece_calm(&f, (unsigned) i); close(pin);
+				CHECK(calm ? !r->s.hunt && r->s.stands : r->s.hunt == CC_CHASE);
+				calms += calm;
+			}
 			if (!r->s.hunt) { sat += (b.flags & CCB_SPRINGS) != 0; continue; }
 			CHECK(b.flags & (CCB_COMES | CCB_SPRINGS) && !r->s.stands && r->s.hunt == CC_CHASE);
 			sprang += (b.flags & CCB_SPRINGS) != 0;
@@ -669,6 +678,7 @@ static void chase(void)
 			unlink(graph); tap(100, k); tap(9000, KEY_OK); tap(9060, KEY_OK);
 			r = play(&s);
 			CHECK(!r->s.hunt);
+			if (b.flags & CCB_TEMPER) CHECK(r->end == BECOMES && r->s.scene == CCS_FIGHT);	/* a cat that ran fights */
 			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { got_him++; CHECK(r->s.foe_hp == b.hp); }
 			/* with Nostalgia the same one stays where it is */
 			unlink(graph); s.angel = CCG_NOSTALGIA; tap(100, k); event(9000, NOTHING, 0);
@@ -699,8 +709,8 @@ static void chase(void)
 		if (r->end == BECOMES && r->s.scene == CCS_BAG) CHECK(r->s.hunt == 3);
 	}
 	close(fd); close(beings); unlink(graph);
-	CHECK(runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
-	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat\n", runs, got_him, followed, sprang, sat);
+	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
+	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat, %d calm cats\n", runs, got_him, followed, sprang, sat, calms);
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;

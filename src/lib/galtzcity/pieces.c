@@ -134,22 +134,26 @@ int PIECE_FN(PieceEnv *e)
 		t->hit++;
 		return 0;
 	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings.  Who ran
-	 * after him (arg) and wants no fight has a piece of advice for him. ----*/
+	 * after him (arg) came from another street (piece_calm) and fights; who
+	 * wants no fight has a piece of advice for him every other time. ----*/
 	case SLEEPY:			/* wakes up one time in four */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		UP(own[1], 255, 1);
-		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = e->arg ? 0 : SAY_CAT_WOKEN; }
-		else { e->what |= PW_PASS; e->say = e->arg ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_SLEEPS; }
+		if (e->arg) { e->what |= PW_FIGHT; return 0; }
+		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = SAY_CAT_WOKEN; }
+		else { e->what |= PW_PASS; e->say = own[1] & 1 ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_SLEEPS; }
 		return 0;
 	case PROUD:			/* once beaten, it respects Loti */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		if (e->event == PE_AFTER) { if (e->arg == CCR_WON) own[0] = 1; return 0; }
 		UP(own[1], 255, 1);
-		if (own[0]) { e->what |= PW_PASS; e->say = e->arg ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_NODS; }
+		if (e->arg && own[0]) { e->what |= PW_FIGHT; return 0; }
+		if (own[0]) { e->what |= PW_PASS; e->say = own[1] & 1 ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_NODS; }
 		else { e->what |= PW_FIGHT; e->say = SAY_CAT_PROUD; }
 		return 0;
 	case PLAYFUL:			/* takes some magic, leaves some warmth */
 		if (!(e->being & CCB_TEMPER)) return 0;
+		if (e->arg) { e->what |= PW_FIGHT; return 0; }
 		UP(own[1], 255, 1);
 		DOWN(s->mp, 2);
 		UP(s->hp, s->hpmax, 2);

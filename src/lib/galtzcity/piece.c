@@ -68,6 +68,22 @@ static int one(const PieceFiles *f, Piece *g, PieceEnv *e, int n, uint8_t *own)
 	return 1;
 }
 
+int piece_calm(const PieceFiles *f, unsigned place)
+{
+	Pin pin[PINS];
+	uint8_t own[PINS][PIECE_OWN];
+	int i, n;
+
+	if (!at(f->pins, (long) place * (long) sizeof pin, pin, sizeof pin)) return 0;
+	for (i = 0; i < PINS; i++) {
+		n = PIN_PIECE(pin[i]);
+		if (n == PIECE_SLEEPY || n == PIECE_PLAYFUL) return 1;
+		if (n == PIECE_PROUD)
+			return at(f->own, (long) place * (long) sizeof own, own, sizeof own) && own[i][0];
+	}
+	return 0;
+}
+
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place)
 {
 	Pin pin[PINS];

@@ -2016,7 +2016,7 @@ OFFICER_2    "I walk as far as the corner,|and then I walk back."
 OFFICER_3    "Quiet today." He listens to|it for a while.
 OFFICER_4    "My shift ends at six. Then I|walk home."
 OFFICER_5    "New shoes. They are good|shoes." He looks at them, and|goes on.
-# A cat that ran after Loti and wants no fight: pieces.c counts eight of them.
+# A cat that wants no fight, when Loti walks up to it: pieces.c counts eight of them.
 CAT_TIP1     "Keep to the left side of the|street," says the cat, and|walks off.
 CAT_TIP2     "Never run from a cat. We|only want to talk."|It walks off.
 CAT_TIP3     "The tram sees you. You do|not see the tram."|It walks off.

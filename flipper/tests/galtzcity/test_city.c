@@ -362,21 +362,33 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		CHECK(e.what == 0 && e.say == 0 && memcmp(&s, &was, sizeof s) == 0);
 	}
 	/* the proud one fights until it is beaten, then nods for good */
+	CHECK(!piece_calm(&f, AT(PROUD)));
 	CHECK(here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER) == 1 && e.what == PW_FIGHT);
 	e.arg = CCR_AWAY; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
 	e.arg = 0; here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER); CHECK(e.what == PW_FIGHT);
 	e.arg = CCR_WON; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
 	e.arg = 0; here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER);
-	CHECK(e.what == PW_PASS && e.say == SAY_CAT_NODS);
-	/* who ran after Loti and lets him go gives advice, all eight of it */
+	CHECK(e.what == PW_PASS && (e.say == SAY_CAT_NODS || (e.say >= SAY_CAT_TIP1 && e.say <= SAY_CAT_TIP8)));
+	/* it sits still now, as the sleepy one and the playful one do; who came
+	 * running from another street fights, whatever is pinned here */
+	CHECK((int) SLEEPY == (int) PIECE_SLEEPY && (int) HUNTER == (int) PIECE_HUNTER);
+	CHECK(piece_calm(&f, AT(SLEEPY)) && piece_calm(&f, AT(PROUD)) && piece_calm(&f, AT(PLAYFUL)));
+	CHECK(!piece_calm(&f, AT(HUNTER)) && !piece_calm(&f, AT(TRAM)) && !piece_calm(&f, 5000));
+	was = s;
+	for (n = SLEEPY; n <= HUNTER; n++) {
+		e.arg = 1; here(&f, &e, AT(n), PE_MEET, CCB_TEMPER); CHECK(e.what == PW_FIGHT);
+	}
+	CHECK(memcmp(&s, &was, sizeof s) == 0);
+	/* walked into, they give advice every other time, all eight of it */
+	e.arg = 0;
 	for (i = k = 0; i < 400; i++) {
-		e.arg = 1; here(&f, &e, AT(i & 1 ? PROUD : SLEEPY), PE_MEET, CCB_TEMPER);
-		if (e.what == PW_FIGHT) { CHECK(!(i & 1) && !e.say); continue; }
-		CHECK(e.what == PW_PASS && e.say >= SAY_CAT_TIP1 && e.say <= SAY_CAT_TIP8);
-		k |= 1 << (e.say - SAY_CAT_TIP1);
+		here(&f, &e, AT(i & 1 ? PROUD : SLEEPY), PE_MEET, CCB_TEMPER);
+		if (e.what == PW_FIGHT) { CHECK(!(i & 1) && e.say == SAY_CAT_WOKEN); continue; }
+		CHECK(e.what == PW_PASS && ((e.say >= SAY_CAT_TIP1 && e.say <= SAY_CAT_TIP8) ||
+			e.say == (i & 1 ? SAY_CAT_NODS : SAY_CAT_SLEEPS)));
+		if (e.say >= SAY_CAT_TIP1) k |= 1 << (e.say - SAY_CAT_TIP1);
 	}
 	CHECK(k == 0xFF && SAY_CAT_TIP8 - SAY_CAT_TIP1 == 7);
-	e.arg = 0;
 	/* the old hunter remembers each fight, up to three */
 	for (i = 0; i < 5; i++) {
 		memset(&t, 0, sizeof t);

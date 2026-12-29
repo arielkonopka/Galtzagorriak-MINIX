@@ -114,6 +114,11 @@ typedef struct {
  * own bytes are read before and, when changed, written after.  Returns how
  * many ran. */
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place);
+/* The cats' tempers, by their numbers in pieces.txt. */
+enum { PIECE_SLEEPY = 65, PIECE_PROUD, PIECE_PLAYFUL, PIECE_HUNTER };
+/* 1: the cat of this place wants no fight, so it does not run after Loti
+ * either: it sleeps, or plays, or Loti has beaten it once. */
+int piece_calm(const PieceFiles *f, unsigned place);
 /* The same for what Loti wears: skills and clothes. */
 int piece_loti(const PieceFiles *f, Piece *g, PieceEnv *e);
 /* Loti uses skill n: its cost is paid and it runs with PE_USE.  Returns what
