@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.34.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.35.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -865,6 +865,13 @@ There are sixteen: `Plac Bankowy`; `Nowolipki` at `Jana Pawla II`; the north end
 `Rondo ONZ`; `Swietokrzyska` at `Marszalkowska`; `Chmielna` at `Nowy Swiat`; `Kolejowa`; `Waszyngtona` and `Bialostocka` in
 Praga; Wilanow; the end of `Senatorska`; `Wybrzeze Gdanskie`; `Plac Starynkiewicza`; `Aleja Roz`; `Wawelska`; and
 `Plac Zofii Woycickiej`.
+
+### The Hudu doll
+
+A straw doll from a world that is no more. **Mrs. Pelagia** has it, at the last stall of the old bazaar in `Targowa`, Praga. She gives
+it for listening to its story, which takes all of Loti's magic, or for five gold coins and no talk. The doll takes a place
+among his clothes, and there are three. While he wears it he can hold ten points of magic more, and one point more comes back
+every ten steps, also with venom in him.
 
 ### The court, the hour and a prescription
 

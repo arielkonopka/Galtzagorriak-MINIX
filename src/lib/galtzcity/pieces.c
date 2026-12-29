@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU };
 #endif
 
 #ifndef PIECE_FN
@@ -2035,6 +2035,30 @@ int PIECE_FN(PieceEnv *e)
 	case HAUNT:			/* another: lotihaunt.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
 		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
+		return 0;
+	case HUDU:			/* a doll does not fight: cc_wear and cc_go know it */
+		return 0;
+	case STALL:			/* the story takes his magic, or gold: either way the doll; own[0]: what she says next */
+		HELLO('S', SAY_STALL)
+		if (s->bag[(CC_HUDU - 1) / 8] >> (CC_HUDU - 1) % 8 & 1) {
+			e->say = SAY_STALL_1 + own[0];
+			own[0] = (uint8_t) ((own[0] + 1) % 5);
+		} else if (own[1]) {		/* she is telling it */
+			e->say = SAY_STALL_TOLD_1 + own[1];
+			if (own[1]++ < 2) { e->what |= PW_MORE; return 0; }
+			own[1] = 0;
+			s->mp = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_HUDU;
+		} else if (e->arg == 0) ASK(SAY_STALL_ASKS);
+		else if (e->arg == 1) { own[1] = 1; e->what |= PW_MORE; e->say = SAY_STALL_TOLD_1; }
+		else if (s->coins < 5) e->say = SAY_STALL_POOR;
+		else {
+			s->coins = (uint8_t) (s->coins - 5);
+			e->what |= PW_GIFT;
+			e->arg = CC_HUDU;
+			e->say = SAY_STALL_SOLD;
+		}
 		return 0;
 	case BOOTH:			/* it flies: lotibooth.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_BOOTH; }

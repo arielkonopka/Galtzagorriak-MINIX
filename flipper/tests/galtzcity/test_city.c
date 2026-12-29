@@ -139,6 +139,34 @@ static void state(int wfd)
 	CHECK(!cc_wear(&s, 1, 7) && !cc_wear(&s, 1, 9) && !cc_wear(&s, 5, 1));
 	CHECK(cc_wear(&s, 1, 0) && s.worn[1] == 0);
 	/* clothes have slots of their own */
+	{	/* the Hudu doll: ten points more while it is worn, and one back every ten steps */
+		CcState h;
+		int j;
+
+		cc_new(&h, &w, 42); h.mp = 3; h.steps = 0;
+		cc_give(&h, CC_HUDU); CHECK(h.worn[CC_USED] == CC_HUDU && h.mpmax == 22 && h.mp == 13);
+		for (j = 0; j < 9; j++) { CHECK(cc_wear(&h, CC_USED + j % 3, 0) && cc_wear(&h, CC_USED + (j + 1) % 3, CC_HUDU)); CHECK(h.mpmax == 22 && h.mp == 12); }
+		CHECK(cc_wear(&h, CC_USED, 0) && h.mpmax == 12 && h.mp == 12);
+		cc_new(&h, &w, 42);
+		cc_give(&h, 41); cc_give(&h, 42); cc_give(&h, 43); h.mp = 3; cc_give(&h, CC_HUDU);
+		CHECK(h.mpmax == 12 && h.mp == 3 && cc_owns(&h, CC_HUDU));
+		CHECK(cc_wear(&h, CC_USED, CC_HUDU) && h.mpmax == 22 && h.mp == 3);
+		CHECK(cc_wear(&h, CC_USED, 41) && h.mpmax == 12 && h.mp == 3);
+		for (j = 0; j < 4; j++) {	/* bit 0: worn, bit 1: with venom in him */
+			CcPlace a;
+			int k;
+
+			cc_new(&h, &w, 42); h.mpmax = 40; h.steps = 0;
+			if (j & 1) cc_give(&h, CC_HUDU);
+			h.mp = 1; h.venom = (uint8_t) (j >> 1);
+			for (k = 0; k < 20; k++) {
+				cc_place(wfd, &w, h.place, &a);
+				for (i = 0; i < 4 && a.out[i] == CC_NONE; i++) ;
+				CHECK(cc_go(&h, &a, i));
+			}
+			CHECK(h.mp == 1 + (j & 2 ? 0 : 4) + (j & 1 ? 2 : 0));
+		}
+	}
 	cc_give(&s, 41);
 	CHECK(s.worn[CC_USED] == 41 && !cc_wear(&s, 1, 41) && !cc_wear(&s, 6, 1));
 	cc_give(&s, 65);
@@ -300,7 +328,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -430,7 +458,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -1954,6 +1982,24 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(HAUNT), PE_ENTER, 0); CHECK(e.say == SAY_HAUNT_DOOR);
 		here(&f, &e, AT(HAUNT), PE_ENTER, 0); CHECK(!e.say);
 		POKE(HAUNT, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_HAUNT && !e.say);
+		/* the straw doll: for his magic, or for five gold coins */
+		for (k = 0; k < 2; k++) {
+			FRESH(); s.mp = 7; s.coins = 5;
+			CHECK(LIVES(CC_STALL) == CC_STALL);
+			here(&f, &e, AT(STALL), PE_ENTER, 0); CHECK(e.say == SAY_STALL);
+			POKE(STALL, 0); CHECK(e.what == PW_ASK && e.say == SAY_STALL_ASKS && s.mp == 7 && s.coins == 5);
+			if (k) {
+				s.coins = 4; POKE(STALL, 2); CHECK(!e.what && e.say == SAY_STALL_POOR && s.coins == 4);
+				s.coins = 5; POKE(STALL, 2); CHECK(e.say == SAY_STALL_SOLD && s.coins == 0 && s.mp == 7);
+			} else {
+				POKE(STALL, 1); CHECK(e.what == PW_MORE && e.say == SAY_STALL_TOLD_1);
+				POKE(STALL, 0); CHECK(e.what == PW_MORE && e.say == SAY_STALL_TOLD_2 && s.mp == 7);
+				POKE(STALL, 0); CHECK(e.say == SAY_STALL_TOLD_3 && s.mp == 0 && s.coins == 5);
+			}
+			CHECK(e.what == PW_GIFT && e.arg == CC_HUDU);
+			cc_give(&s, CC_HUDU);
+			for (i = 0; i < 6; i++) { POKE(STALL, 0); CHECK(!e.what && e.say == SAY_STALL_1 + i % 5); }
+		}
 		FRESH(); CHECK(LIVES(CC_BOOTH) == CC_BOOTH);
 		here(&f, &e, AT(BOOTH), PE_ENTER, 0); CHECK(e.say == SAY_BOOTH_DOOR);
 		here(&f, &e, AT(BOOTH), PE_ENTER, 0); CHECK(!e.say);

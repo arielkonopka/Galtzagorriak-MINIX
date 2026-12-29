@@ -222,6 +222,24 @@ int cc_owns(const CcState *s, int gift)
 	       (s->bag[(gift - 1) / 8] >> ((gift - 1) % 8) & 1);
 }
 
+static int on(const CcState *s, int gift)
+{
+	int i;
+
+	for (i = 0; i < CC_WORN; i++) if (s->worn[i] == gift) return 1;
+	return 0;
+}
+
+/* The doll goes on (was: it was on before) or off. */
+static void doll(CcState *s, int was)
+{
+	int is = on(s, CC_HUDU);
+
+	if (is && !was) s->mpmax = (uint8_t) (s->mpmax > 255 - CC_DOLL ? 255 : s->mpmax + CC_DOLL);
+	if (was && !is) s->mpmax = (uint8_t) (s->mpmax > CC_DOLL + 5 ? s->mpmax - CC_DOLL : 5);
+	if (s->mp > s->mpmax) s->mp = s->mpmax;
+}
+
 void cc_give(CcState *s, int gift)
 {
 	int i;
@@ -230,12 +248,16 @@ void cc_give(CcState *s, int gift)
 	s->bag[(gift - 1) / 8] |= (uint8_t) (1 << (gift - 1) % 8);
 	i = gift > CC_SKILLS ? CC_USED : 0;
 	for (; i < (gift > CC_SKILLS ? CC_WORN : CC_USED); i++)
-		if (s->worn[i] == 0) { s->worn[i] = (uint8_t) gift; return; }
+		if (s->worn[i] == 0) {
+			s->worn[i] = (uint8_t) gift;
+			if (gift == CC_HUDU) { doll(s, 0); s->mp = (uint8_t) (s->mp > s->mpmax - CC_DOLL ? s->mpmax : s->mp + CC_DOLL); }
+			return;
+		}
 }
 
 int cc_wear(CcState *s, int slot, int gift)
 {
-	int i;
+	int i, was = on(s, CC_HUDU);
 
 	if (slot < 0 || slot >= CC_WORN || (gift && !cc_owns(s, gift))) return 0;
 	if (gift && (gift > CC_SKILLS) != (slot >= CC_USED)) return 0;
@@ -243,6 +265,7 @@ int cc_wear(CcState *s, int slot, int gift)
 		if (s->worn[i] == gift && i != slot) return 0;
 	if (slot < CC_USED && s->worn[slot] && s->worn[slot] != gift) (void) CC_CLINK(s);
 	s->worn[slot] = (uint8_t) gift;
+	doll(s, was);
 	return 1;
 }
 
@@ -313,6 +336,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
 	}
+	if (s->steps % 10 == 0 && s->mp < s->mpmax && on(s, CC_HUDU)) s->mp++;	/* venom or not */
 	if (s->hour == CCH_HUNG && s->hour_at != CC_ROUND115(s)) {	/* the bell, wherever he is */
 		s->hour_at = CC_ROUND115(s);
 		if (s->mp < s->mpmax) s->mp++;

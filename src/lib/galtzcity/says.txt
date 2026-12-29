@@ -2156,6 +2156,19 @@ HOLE_STILL   No drill. He holds the|picture up by hand. It is|straight, for the 
 CLOCK_ASKS   "One of my five runs on a|battery. It votes, too."|< take it   > leave it
 CLOCK_GIVES  THREE SHOTS. One clock stops|at five to five. "Its seat|stays empty," he says.
 CLOCK_TIE    "Two to two. No decision. The|time will be told when there|is a majority."
+# The last stall of the bazaar: the Hudu doll
+STALL        One stall of the old bazaar is|still open. A straw doll looks|over the edge.
+STALL_ASKS   "Hudu. Hear where it is from,|or five gold and no talk?"|< hear it     > buy it
+STALL_TOLD_1 "From the old world. It had|lamplighters, ice men, and|hats with opinions."
+STALL_TOLD_2 "It is no more. Nobody closed|it. One day we all came home|and it was another one."
+STALL_TOLD_3 "The story takes your magic.|The doll gives it back, bit|by bit. Wear it."
+STALL_SOLD   "No talk, then. Wear it. It is|straw, but it holds more magic|than you do."
+STALL_POOR   "Five, I said. I count slowly,|but I do count."
+STALL_1      "Keep it dry. It is straw."
+STALL_2      "I close at four. I sweep.|Then I open again."
+STALL_3      "Do you need buttons? I have|a box of buttons. They are|good buttons."
+STALL_4      "My sister sold hats here. She|was right to stop."
+STALL_5      "Cold today. Have you had|something warm?"
 # The phone booths (lotibooth.c), BOOTH_1 on in the order of cc_booth
 BOOTH_DOOR   A phone booth. The receiver|swings on its cord, though|there is no wind.
 SKY          I was sky high.

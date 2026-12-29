@@ -198,20 +198,21 @@
 #define CC_RADEK	216		/* Lemming Radek, in Wilanow */
 #define CC_HAUNT	217		/* an empty house by the stock exchange, lotihaunt.c */
 #define CC_BOOTH	218		/* a phone booth, lotibooth.c: the places are cc_booth's */
-#define CC_UNIQUE	218		/* the last in the file */
-#define CC_BEES		219		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	220		/* and for the court when it has risen */
-#define CC_LEMMINGS	221		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	222		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	223		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	224		/* nor this: George's door without him */
-#define CC_PREMIERE	225		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	226		/* the bear on another, */
-#define CC_LAMPOUT	227		/* Lena's lamp without light, */
-#define CC_SITS		228		/* and the bear in the broken tram */
-#define CC_BISON_OUT	229		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	230		/* nor this: Zbyszek with the comb */
-#define CC_MELT		231		/* nor these: the snowman, less of him each time */
+#define CC_STALL	219		/* the last stall of the bazaar: the Hudu doll */
+#define CC_UNIQUE	219		/* the last in the file */
+#define CC_BEES		220		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	221		/* and for the court when it has risen */
+#define CC_LEMMINGS	222		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	223		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	224		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	225		/* nor this: George's door without him */
+#define CC_PREMIERE	226		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	227		/* the bear on another, */
+#define CC_LAMPOUT	228		/* Lena's lamp without light, */
+#define CC_SITS		229		/* and the bear in the broken tram */
+#define CC_BISON_OUT	230		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	231		/* nor this: Zbyszek with the comb */
+#define CC_MELT		232		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -372,6 +373,9 @@ typedef struct {
 #define CC_STRENGTH	26		/* King Gong's: blows count twice, and so do steps */
 #define CC_BREAK	27		/* Magister Kreda's: a fight ends, and nobody has won */
 #define CC_THROW	28		/* Nike's: the first bad throw of a fight once more */
+#define CC_HUDU		44		/* the straw doll: while it is worn CC_DOLL more magic at
+					 * most, and a point back every ten steps */
+#define CC_DOLL		10
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,

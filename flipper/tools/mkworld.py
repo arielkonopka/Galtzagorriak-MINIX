@@ -690,6 +690,9 @@ def praga(data, elements, south, xy, along):
     p = old[998]		# by the stock exchange: a haunted house
     assert p.name == "Ksiazeca" and not p.poi
     p.poi = 217
+    p = (old + new)[2433]	# the old bazaar was behind these houses
+    assert p.name == "Targowa" and not p.poi
+    p.poi = 219
     for i in map(int, PHONES.split()):          # as in citycore.c
         p = (old + new)[i]
         assert p.kind == STREET and not p.poi and not (i < 2953 and getattr(p, "look", 0)), i
