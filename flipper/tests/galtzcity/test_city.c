@@ -12,6 +12,7 @@
 #include "pincore.h"
 #include "gongcore.h"
 #include "palcore.h"
+#include "cabcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
 #include "says.h"
@@ -114,7 +115,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
-	CHECK(sizeof(CcState) == 128);
+	CHECK(sizeof(CcState) == 192);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
 	cc_new(&s, &w, 42);
@@ -123,9 +124,9 @@ static void state(int wfd)
 		CHECK(cc_save(fd, &s));
 		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i);
 	}
-	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (long) sizeof s);
+	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (long) sizeof s);
 	/* power cut in the middle of the newest copy: the one before is used */
-	CHECK(lseek(fd, 2 * (CC_OLD + 4) + (s.turn & 1) * (long) sizeof s + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
+	CHECK(lseek(fd, 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + (s.turn & 1) * (long) sizeof s + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
 	CHECK(cc_load(fd, &t) && t.steps == 3);
 	/* gifts */
 	for (i = 1; i <= 7; i++) cc_give(&s, i);
@@ -188,6 +189,14 @@ static void old_save(void)
 		CHECK(pwrite(fd, &s, CC_OLD, 0) == CC_OLD && pwrite(fd, &h, 4, CC_OLD) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 3000 && s.packed == 4 && s.pack[CCI_WINE] == 4 && !s.bottles);
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
+		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
+		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.later[57] = 3;
+		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
+		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
+		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.later[57] && s.magic == CC_MAGIC);
+		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
 	unlink("test_old");
@@ -278,7 +287,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		BISON, HILARY, MATTI, VALUTOR, SEBASTIAN, STOP = SEBASTIAN + 3, BROKEN, JANUSZ, HIPSTER, PART, FRANCIS = PART + 3, DANDELION, ZBYSZEK = DANDELION + 3, GRATE,
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
-		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE };
+		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -388,11 +397,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
 		CHECK(pin[0].piece == (pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
-				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi == CC_CULTURE ? CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
+				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
 		if (pl[i].poi < CC_LOCAL) n += pl[i].poi - CC_SIREN + 1;
-		else CHECK(i >= CC_WILANOW || i == CC_DEPOT || pl[i].poi == CC_CULTURE);
+		else CHECK(i >= CC_WILANOW || i == CC_DEPOT || pl[i].poi >= CC_CULTURE);
 	}
 	CHECK(n == 28 + 5 * 8 + 9 + 10 + 11 + 12 + 13 + 14 + 15 + 16 + 5 * 17 + 18 + 19 + 20 + 21 + 22 + 23 + 24 + 25 + 26 + 27 +
 		28 + 29 + 30 + 31 +
@@ -963,6 +972,96 @@ static void pieces(int wfd, int bfd, int real, int pins)
 				CHECK(!(s.tour & CCU_SECRET) == (i < 3));
 			}
 		}
+		s = was; e.arg = 0;
+	}
+	{	/* Zogg, his remote, his cab and its passenger */
+		CcState was = s;
+		CcPlace q;
+		int home[2] = { 0, 0 }, hidden[40], j;
+
+		CHECK(!ftruncate(f.own, 0));
+		for (i = 0; i < (int) w.places; i++) if (pl[i].poi == CC_ZOGG || pl[i].poi == CC_FARE) home[pl[i].poi == CC_FARE] = i;
+		q = pl[home[0]]; CHECK(q.kind == CC_STREET && cc_poi(&s, &q) == CC_ZOGG);
+		q = pl[home[1]]; CHECK(q.kind == CC_STREET && cc_poi(&s, &q) == 0);
+		here(&f, &e, AT(ZOGG), PE_ENTER, 0); CHECK(e.say == SAY_ZOGG);
+		e.arg = 2; here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(!e.say && s.zogg == CCO_NEW);
+		e.arg = 0; here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(e.what == PW_ASK && e.say == SAY_ZOGG_ASKS);
+		/* the examiner has nothing to sign yet, and passes Loti */
+		e.thing = PT_DESK; e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_PASS);
+		e.thing = 0; e.arg = 1; here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(e.say == SAY_ZOGG_INDEX && s.zogg == CCO_INDEX);
+		e.arg = 0; here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(e.say == SAY_ZOGG_WAITS && !s.cab);
+		here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(e.say == SAY_ZOGG_CAB && s.cab == CCX_BLIP);
+		e.thing = PT_DESK; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_ASKS && e.what == PW_ASK);
+		e.arg = 3; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_MOON && s.zogg == CCO_INDEX);
+		e.arg = 2; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_INDEX && s.zogg == CCO_SIGNED);
+		e.arg = 0; here(&f, &e, AT(ALIEN), PE_THING, 0); CHECK(e.say == SAY_ALIEN_AFTER);
+		e.thing = 0; here(&f, &e, AT(ZOGG), PE_THING, 0);
+		CHECK(e.say == SAY_ZOGG_CRYSTAL && s.zogg == CCO_GROWN && s.cab == (CCX_BLIP | CCX_CRYSTAL));
+		here(&f, &e, AT(ZOGG), PE_THING, 0); CHECK(e.say == SAY_ZOGG_CAB);
+		s.hipster = 2 | 4 | 8;
+		here(&f, &e, AT(HIPSTER), PE_THING, 0); here(&f, &e, AT(HIPSTER), PE_THING, 0);
+		/* the saucer */
+		s.cab = 0; here(&f, &e, AT(SAUCER), PE_ENTER, 0); CHECK(e.say == SAY_SAUCER && !e.what);
+		here(&f, &e, AT(SAUCER), PE_THING, 0); CHECK(e.say == SAY_SAUCER_SHUT && !e.what && s.cab == CCX_BLIP);
+		s.cab |= CCX_REMOTE;
+		for (k = 0; k < 2; k++) {
+			here(&f, &e, AT(SAUCER), PE_THING, 0);
+			CHECK(e.say == (k ? 0 : SAY_SAUCER_OPENS) && e.what == PW_SCENE && e.arg == CCS_CAB && s.cab & CCX_OPEN);
+			e.arg = 0;
+		}
+		s.fare = CC_PAID; q = pl[home[0]]; CHECK(cc_poi(&s, &q) == 0);
+		q = pl[home[1]]; CHECK(cc_poi(&s, &q) == CC_FARE);
+		here(&f, &e, AT(FARE), PE_ENTER, 0); CHECK(e.say == SAY_FARE_AFTER);
+		here(&f, &e, AT(FARE), PE_ENTER, 0); CHECK(!e.say);
+		here(&f, &e, AT(FARE), PE_THING, 0); CHECK(e.say == SAY_FARE_TOWN);
+		/* the remote: a sewer one can walk to, another in nearly every game */
+		bfs(&w, w.home);
+		for (k = 0; k < 40; k++) {
+			cc_new(&s, &w, (uint32_t) (1000 + 77 * k)); s.immortal = 0;
+			cc_hide(&s, wfd, &w); hidden[k] = s.remote; j = s.remote;
+			cc_hide(&s, wfd, &w); CHECK(s.remote == j && j > 0 && j < CC_PRAGA);
+			CHECK(pl[j].kind == CC_SEWER && !pl[j].poi && dist[j] != CC_NONE);
+			CHECK(cc_poi(&s, &pl[j]) == 0);
+			s.place = (uint16_t) j; q = pl[j]; CHECK(cc_poi(&s, &q) == CC_REMOTE);
+			s.cab = CCX_REMOTE; CHECK(cc_poi(&s, &q) == 0);
+		}
+		for (n = k = 0; k < 40; k++) for (j = 0; j < k; j++) n += hidden[k] == hidden[j];
+		CHECK(n < 12);
+		for (k = 0; k < 2; k++) {
+			s.place = 439; cc_cab(&s, wfd, &w, k);
+			CHECK(k ? dist[s.place] != CC_NONE && dist[s.place] + 1 >= dist[w.forge] && s.place != w.forge : pl[s.place].poi == CC_ALIEN);
+			CHECK(s.from == 439 && !s.stands);
+		}
+		/* tickets: five stops in a ring */
+		s = was; e.arg = 0; CHECK(!ftruncate(f.own, 0));
+		s.coins = s.tickets = 0; s.place = 43;
+		here(&f, &e, AT(TICKETS), PE_ENTER, 0); CHECK(e.say == SAY_TICKETS);
+		here(&f, &e, AT(TICKETS), PE_THING, 0); CHECK(e.say == SAY_TICKETS_POOR && !e.what);
+		s.coins = 9;
+		here(&f, &e, AT(TICKETS), PE_THING, 0); CHECK(e.say == SAY_TICKETS_ASKS && e.what == PW_ASK);
+		e.arg = 1; here(&f, &e, AT(TICKETS), PE_THING, 0); CHECK(e.say == SAY_TICKETS_SOLD && s.coins == 8 && s.tickets == 1);
+		for (k = 0; k < 5; k++) {
+			e.arg = 3; here(&f, &e, AT(TICKETS), PE_THING, 0);
+			CHECK(e.say == (k < 4 ? SAY_TICKETS_SOLD : SAY_TICKETS_FULL) && s.tickets == (k < 4 ? k + 2 : 5) && s.coins == (k < 4 ? 7 - k : 4));
+		}
+		for (k = 0; k < 5; k++) {
+			CHECK(pl[s.place].poi == CC_TICKETS && (k == 0 || s.place != 43));
+			e.arg = 0; here(&f, &e, AT(TICKETS), PE_THING, 0); CHECK(e.say == SAY_TICKETS_RIDE && e.what == PW_ASK);
+			e.arg = 1; here(&f, &e, AT(TICKETS), PE_THING, 0);
+			CHECK((e.say == SAY_TICKETS_GO || e.say == SAY_TICKETS_GO2) && s.tickets == 4 - k);
+		}
+		CHECK(s.place == 43);
+		/* the booth */
+		e.arg = 0; s.place = CC_BEAM_OUT; s.mp = 5; n = (int) s.pebbles;
+		CHECK(pl[CC_BEAM_OUT].poi == CC_BEAMER && pl[CC_BEAM_IN].poi == CC_BEAMER && CC_BEAM_IN >= CC_PRAGA);
+		here(&f, &e, AT(BEAMER), PE_ENTER, 0); CHECK(e.say == SAY_BEAMER);
+		for (k = 0; k < 2; k++) {
+			e.arg = 0; here(&f, &e, AT(BEAMER), PE_THING, 0); CHECK(e.say == SAY_BEAMER_ASKS && e.what == PW_ASK);
+			e.arg = 1; here(&f, &e, AT(BEAMER), PE_THING, 0);
+			CHECK(e.say == SAY_BEAMER_1 + k && s.place == (k ? CC_BEAM_OUT : CC_BEAM_IN) && s.mp == 3 - 2 * k);
+		}
+		CHECK(s.pebbles == (unsigned) n + 1);
+		e.arg = 0; here(&f, &e, AT(BEAMER), PE_THING, 0); CHECK(e.say == SAY_BEAMER_TIRED && !e.what);
 		s = was; e.arg = 0;
 	}
 	{	/* the secret tram, and what one can buy where it goes */
@@ -1778,6 +1877,37 @@ static void hall(void)
 	for (f = 0; f < HALL_FLOORS; f++) CHECK((got[f] & ~(1 << HA_ON | 1 << HA_WALL)) == want[f]);
 }
 
+/* The cab: all in it can be walked into, and one gets out again. */
+static void cab(void)
+{
+	uint8_t seen[2 * VIEW_H][2 * VIEW_W];
+	int paid, got, more, x, y, d, hx, hy, r;
+	View v;
+
+	for (paid = 0; paid < 2; paid++) {
+		memset(seen, 0, sizeof seen);
+		cab_view(paid, v); cab_enter(&x, &y); CHECK(view_free(v, x, y));
+		seen[y][x] = 1;
+		for (got = 0, more = 1; more; ) {
+			more = 0;
+			for (y = 0; y < 2 * VIEW_H; y++) for (x = 0; x < 2 * VIEW_W; x++) {
+				if (seen[y][x] != 1) continue;
+				seen[y][x] = 2; more = 1;
+				for (d = 0; d < 4; d++) {
+					hx = x; hy = y;
+					r = cab_step(v, &hx, &hy, d);
+					got |= 1 << r;
+					CHECK(r == CA_ON || (hx == x && hy == y));
+					CHECK(view_free(v, hx, hy));
+					if (!seen[hy][hx]) seen[hy][hx] = 1;
+				}
+			}
+		}
+		CHECK((got & ~(1 << CA_ON | 1 << CA_WALL)) == (1 << CA_OUT | 1 << CA_WHEEL | 1 << CA_METER | 1 << CA_PINE |
+			(paid ? 0 : 1 << CA_CASE | 1 << CA_FARE)));
+	}
+}
+
 /* The palace: all of its floors by the stairs, and what is on each. */
 static void palace(void)
 {
@@ -2182,7 +2312,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); cab(); world(w); views(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes();
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

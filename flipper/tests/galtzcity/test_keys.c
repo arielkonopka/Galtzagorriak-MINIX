@@ -23,10 +23,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong };
+	main_hall, main_local, main_gong, main_cab };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -133,6 +133,7 @@ static void state(CcState *s, int place, int hx, int hy, int now_playing)
 	s->place = s->from = (uint16_t) place;
 	s->hx = (uint8_t) hx; s->hy = (uint8_t) hy;
 	s->scene = (uint8_t) now_playing;
+	s->remote = 1;			/* no sewer: the dice are for the rest */
 }
 
 /* Play the saved scene with the script, as a program of its own; then the
@@ -218,10 +219,10 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
-		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1;
+		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE;
 		for (i = 0; i < 3; i++) (void) CC_PUT(&s, CCI_WINE);
 		plain = *play(&s);
 		CHECK(plain.end == WAITS);
@@ -321,6 +322,29 @@ static void begins(void)
 		tap(1100, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == (i ? 10 : 20) && r->s.coins == (i ? 2 : 7));
 	}
+	/* the cab: pay the fare, put the crystal in and fly to the forge */
+	for (i = 0; i < 2; i++) {
+		state(&s, 439, 10, 1, CCS_CAB);
+		s.cab = CCX_REMOTE | CCX_OPEN | CCX_CRYSTAL; s.fare = 3; s.zogg = CCO_GROWN; s.dollars = (uint8_t) i; s.coins = 1;
+		for (n = 0; n < 2; n++) tap(100 + 20 * n, KEY_UP);
+		for (n = 0; n < 8; n++) tap(200 + 20 * n, KEY_RIGHT);	/* to the passenger */
+		if (i == 0) {			/* no dollar */
+			tap(400, KEY_OK); tap(500, KEY_BACK);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 439 && r->s.fare == 3);
+			continue;
+		}
+		tap(400, KEY_LEFT); tap(450, KEY_OK); tap(500, KEY_OK);
+		for (n = 0; n < 10; n++) tap(600 + 20 * n, KEY_LEFT);
+		tap(900, KEY_UP); tap(920, KEY_UP);		/* the wheel */
+		tap(1000, KEY_OK); tap(1100, KEY_LEFT); tap(1200, KEY_OK); tap(1300, KEY_LEFT); tap(1400, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.fare == CC_PAID && r->s.coins == 6 && !r->s.dollars);
+		CHECK(r->s.cab == (CCX_REMOTE | CCX_OPEN | CCX_FUEL | CCX_WHEEL) && r->s.place != 439 && r->s.from == 439);
+	}
+	/* the remote in the mud: walked into, and it is his */
+	state(&s, 388, 8, 1, CCS_WALK); s.remote = 388;
+	tap(100, KEY_UP); tap(120, KEY_RIGHT); tap(140, KEY_UP); tap(200, KEY_OK); tap(300, KEY_BACK);
+	r = play(&s); CHECK(r->s.cab == (CCX_BLIP | CCX_REMOTE));
 	/* each press of Up takes a stair, also at once: asked again after a no, and
 	 * out of the cellar before the devil comes; a held one takes only one */
 	for (i = 0; i < 3; i++) {

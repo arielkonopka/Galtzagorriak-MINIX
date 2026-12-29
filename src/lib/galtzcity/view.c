@@ -103,6 +103,7 @@ lives:	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
+	else if (p->poi >= CC_ZOGG) x = V_ZOGG + p->poi - CC_ZOGG;
 	else if (p->poi == CC_CULTURE) x = V_CULTURE;
 	else if (p->poi == CC_SECRET) x = V_TRAM;
 	else if (p->poi >= CC_FURMAN) x = V_FURMAN + p->poi - CC_FURMAN;
@@ -127,6 +128,7 @@ lives:	/* who or what stands at 5, 0 */
 	v[0][5] = (uint8_t) x;
 	if (x == V_ANATOL) v[0][6] = V_HORSE;
 	if (x == V_TRAM) v[0][6] = V_TRAM2;
+	if (x == V_SAUCER) v[0][6] = V_SAUCER2;
 	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
 

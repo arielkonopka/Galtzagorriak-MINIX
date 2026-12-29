@@ -19,7 +19,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE,
 	ADMIRAL, RINGER, BALWAN,
 	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
-	STRENGTH, CULTURE };
+	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER };
 #endif
 
 #ifndef PIECE_FN
@@ -432,6 +432,9 @@ int PIECE_FN(PieceEnv *e)
 			 * lies there needs a catalyst, or it pushes a skill out */
 			int k, all = 0;
 
+			if (s->cab & CCX_CRYSTAL && own[2] != 'C' && own[2] != 'R') {
+				own[2] = 'C'; e->say = SAY_HIP_CRYSTAL; return 0;
+			}
 			if (own[2] != 'R' || e->arg == 2) { own[2] = 'R'; e->say = SAY_HIP_REACTOR; return 0; }
 			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_FEET_ASKS; return 0; }
 			n = (s->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE;
@@ -908,6 +911,7 @@ int PIECE_FN(PieceEnv *e)
 			return 0;
 		}
 		n = own[0] | own[1] << 8;
+		if (own[3] == 'P' && s->zogg == CCO_INDEX) own[3] = 'Z';	/* an index at last: once more */
 		if (own[3] == 'X' && (uint16_t) (s->steps - n) < 32) {
 			e->what |= PW_PASS;
 			if (e->event == PE_THING) e->say = SAY_ALIEN_OFF;
@@ -919,8 +923,82 @@ int PIECE_FN(PieceEnv *e)
 			own[0] = (uint8_t) s->steps; own[1] = (uint8_t) (s->steps >> 8); own[3] = 'X';
 			e->what |= PW_PASS;
 			e->say = SAY_ALIEN_STOPS;
-		} else if (e->arg == 2) { own[3] = 'P'; e->say = SAY_ALIEN_PASS; }
+		} else if (e->arg == 2) {
+			own[3] = 'P';
+			e->say = SAY_ALIEN_PASS;
+			if (s->zogg == CCO_INDEX) { s->zogg = CCO_SIGNED; e->say = SAY_ALIEN_INDEX; }
+		}
 		else e->say = SAY_ALIEN_MOON;
+		return 0;
+	case ZOGG:			/* waits outside the door; lotihall's desk signs */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'Z') { own[0] = 0; own[3] = 'Z'; e->say = SAY_ZOGG; }
+		} else if (s->zogg == CCO_NEW) {
+			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ZOGG_ASKS; }
+			else if (e->arg == 1) { s->zogg = CCO_INDEX; e->say = SAY_ZOGG_INDEX; }
+		} else if (s->zogg == CCO_SIGNED) {
+			s->zogg = CCO_GROWN;
+			s->cab |= CCX_CRYSTAL;
+			e->say = SAY_ZOGG_CRYSTAL;
+		} else if (s->zogg == CCO_INDEX && (own[0] ^= 1)) e->say = SAY_ZOGG_WAITS;
+		else {
+			s->cab |= CCX_BLIP;
+			e->say = s->cab & CCX_REMOTE ? SAY_ZOGG_FOUND : SAY_ZOGG_CAB;
+		}
+		return 0;
+	case SAUCER:
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SAUCER; }
+		} else if (!(s->cab & CCX_REMOTE)) { s->cab |= CCX_BLIP; e->say = SAY_SAUCER_SHUT; }
+		else {
+			if (!(s->cab & CCX_OPEN)) { s->cab |= CCX_OPEN; e->say = SAY_SAUCER_OPENS; }
+			e->what |= PW_SCENE;
+			e->arg = CCS_CAB;
+		}
+		return 0;
+	case FARE:			/* he is there only when he has paid */
+		if (s->fare == CC_PAID && (own[3] != 'F' || e->event != PE_ENTER)) {
+			own[0] = (uint8_t) (own[3] == 'F' && !own[0]);
+			own[3] = 'F';
+			e->say = own[0] ? SAY_FARE_TOWN : SAY_FARE_AFTER;
+		}
+		return 0;
+	case TICKETS:			/* a coin for a ticket, a ticket to the next stop;
+					 * lotiui.c sees that he is elsewhere */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'T') { own[3] = 'T'; e->say = SAY_TICKETS; }
+		} else if (s->tickets == 0) {
+			if (s->coins == 0) e->say = SAY_TICKETS_POOR;
+			else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_TICKETS_ASKS; }
+			else if (e->arg == 1) { s->coins--; UP(s->tickets, CC_FARES, 1); e->say = SAY_TICKETS_SOLD; }
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_TICKETS_RIDE; }
+		else if (e->arg == 1) {
+			s->tickets--;
+			e->say = s->tickets || own[0] ? SAY_TICKETS_GO2 : SAY_TICKETS_GO;
+			own[0] = 1;
+			s->from = s->place;
+			s->place = CC_NEXT_STOP(s->place);
+			s->stands = 0;
+		} else if (e->arg == 3) {
+			if (s->tickets >= CC_FARES) e->say = SAY_TICKETS_FULL;
+			else if (s->coins == 0) e->say = SAY_TICKETS_POOR;
+			else { s->coins--; s->tickets++; e->say = SAY_TICKETS_SOLD; }
+		}
+		return 0;
+	case BEAMER:			/* takes two of magic; so does the way back */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'B') { own[3] = 'B'; e->say = s->place == CC_BEAM_IN ? SAY_BEAMER_IN : SAY_BEAMER; }
+		} else if (s->mp < 2) e->say = SAY_BEAMER_TIRED;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_BEAMER_ASKS; }
+		else if (e->arg == 1) {
+			s->mp = (uint8_t) (s->mp - 2);
+			own[0] = (uint8_t) (own[0] % 3 + 1);
+			e->say = (uint16_t) (SAY_BEAMER_1 + own[0] - 1);
+			if (own[0] == 2 && s->pebbles < 0xFFFF) s->pebbles++;
+			s->from = s->place;
+			s->place = s->place == CC_BEAM_IN ? CC_BEAM_OUT : CC_BEAM_IN;
+			s->stands = 0;
+		}
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if (own[0] >= SAY_RADIOS) return 0;

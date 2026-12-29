@@ -88,10 +88,16 @@
 #define CC_LOCALS	5
 #define CC_SECRET	101		/* the tram to Wilanow, at both its ends */
 #define CC_CULTURE	102		/* the Palace of Culture: thirty floors, King Gong */
-#define CC_UNIQUE	102		/* the last of them */
-#define CC_BISON_OUT	103		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	104		/* nor this: Zbyszek with the comb */
-#define CC_MELT		105		/* nor these: the snowman, less of him each time */
+#define CC_ZOGG		103		/* a student from Trapist 54, until he has his cab */
+#define CC_SAUCER	104		/* which fills a sewer */
+#define CC_FARE		105		/* its passenger, once he has paid */
+#define CC_TICKETS	106		/* a ticket machine: five stops in a ring */
+#define CC_BEAMER	107		/* the booth to Praga, and the one back */
+#define CC_UNIQUE	107		/* the last of them */
+#define CC_REMOTE	108		/* not in the file: cc_poi where it lies in this game */
+#define CC_BISON_OUT	109		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	110		/* nor this: Zbyszek with the comb */
+#define CC_MELT		111		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -122,6 +128,11 @@ typedef struct {
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
+#define CC_POLI		18		/* the Main Building of the Politechnika */
+#define CC_BEAM_OUT	1229		/* the booth in Swietokrzyska */
+#define CC_BEAM_IN	2380		/* and the one in Targowa */
+/* The stop after the one in place n. */
+#define CC_NEXT_STOP(n)	((n) == 43 ? 502 : (n) == 502 ? 1320 : (n) == 1320 ? 885 : (n) == 885 ? 192 : 43)
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
@@ -158,8 +169,9 @@ typedef struct {
 int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 
 /*---- the state: one file, two copies written in turn --------------------*/
-/* The first 128 bytes of the file are the two copies of the games of 1.0 to
- * 1.2: read when they are the newest, and never written again. */
+/* The file begins with the two copies of the games of 1.0 to 1.2 (128 bytes),
+ * then come those of 1.3 to 1.11 (256): read when they are the newest, and
+ * never written again. */
 /* What Loti has are pieces of the registry (piece.h): 1..40 skills, 41..64
  * clothes.  Numbers from 65 up belong to places and beings. */
 #define CC_SKILLS	40
@@ -171,7 +183,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -210,6 +222,16 @@ enum { CCE_PALACE, CCE_FEET, CCE_THESIS };
 #define CCU_CARD	0x20		/* Sindbad's card */
 #define CCU_SAFE	0x80		/* the safe under the Palace of Culture is empty */
 #define CCU_SECRET	0x40		/* and, no tourist: Irek has told him of the tram */
+#define CCX_BLIP	0x01		/* in cab: Loti knows that there is a remote */
+#define CCX_REMOTE	0x02		/* and has it */
+#define CCX_CRYSTAL	0x04		/* carries the Zogg Crystal */
+#define CCX_FUEL	0x08		/* it is in the cab, which flies */
+#define CCX_OPEN	0x10		/* he has been inside */
+#define CCX_WHEEL	0x20		/* Zogg is back at his */
+enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index, it is
+					 * signed, and he has given the crystal */
+#define CC_PAID		4		/* in fare; below: lines the passenger has said */
+#define CC_FARES	5		/* tram tickets at once */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
 #define CCR_OUT		0x40		/* in ring: he has given it */
 #define CCR_CLOSED	0x80		/* whoever began has what he waited for */
@@ -299,12 +321,26 @@ typedef struct {
 	uint8_t more[6];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
+	/* So far as games of 1.3 to 1.11 have it, CC_MID bytes and their sum. */
+	uint8_t zogg;			/* CCO_ */
+	uint8_t fare;			/* the passenger: CC_PAID */
+	uint8_t cab;			/* CCX_ */
+	uint8_t tickets;		/* for the tram */
+	uint16_t remote;		/* the sewer where it lies, another in each game;
+					 * 0: not hidden yet (cc_hide) */
+	uint8_t later[58];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
-#define CC_MAGIC	0x32535A47UL	/* "GZS2" */
+#define CC_MAGIC	0x33535A47UL	/* "GZS3" */
+#define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
 #define CC_OLD		60
+#define CC_MID		124
 
+/* Hide the remote in a sewer of the left bank, if that is not done yet. */
+void cc_hide(CcState *s, int fd, const CcWorld *w);
+/* The cab sets Loti down before the forge (1), or before the Main Building. */
+void cc_cab(CcState *s, int fd, const CcWorld *w, int forge);
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
 int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */

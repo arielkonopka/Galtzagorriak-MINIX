@@ -561,6 +561,17 @@ def praga(data, elements, south, xy):
     assert old[DEPOT].name == "Marszalkowska" and not old[DEPOT].poi and old[DEPOT].kind == STREET
     old[DEPOT].poi = SECRET
     new += wilanow(south, xy)
+    # Zogg east of the Main Building, his cab in the sewer by the Palace, and its passenger
+    # above; the ticket machines (CC_NEXT_STOP) and the booths to Praga and back
+    for i, k, kind, street in ((29, 103, STREET, "Nowowiejska"), (439, 104, SEWER, "Sewer"),
+                               (588, 105, STREET, "Emilii Plater"), (43, 106, STREET, "Plac Politechniki"),
+                               (502, 106, STREET, "Marszalkowska"), (1320, 106, STREET, "Plac Bankowy"),
+                               (885, 106, STREET, "Rondo Ignacego Daszynskiego"),
+                               (192, 106, STREET, "Aleje Jerozolimskie"), (1229, 107, STREET, "Swietokrzyska"),
+                               (2380, 107, STREET, "Targowa")):
+        p = (old + new)[i]
+        assert p.kind == kind and not p.poi and p.name == street, (i, p.name, p.kind, p.poi)
+        p.poi = k
     for p in new:
         p.name = short(p.name)
     place = old + new
