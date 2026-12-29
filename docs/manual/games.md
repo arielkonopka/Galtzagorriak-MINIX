@@ -858,7 +858,7 @@ only when the pistol is empty.
 
 ### The phone booths
 
-Walk into a phone booth. The first one takes Loti up among the stars and back. After that the booths are a net: from any booth
+Walk into a phone booth. The first one takes Loti up among the stars; it hangs there until **OK** brings him back. After that the booths are a net: from any booth
 he can fly to every booth he has already been in, for **one point of magic**. `The stars, and back` stays free.
 
 There are sixteen: `Plac Bankowy`; `Nowolipki` at `Jana Pawla II`; the north end of `Jana Pawla II`, towards `Rondo Radoslawa`;

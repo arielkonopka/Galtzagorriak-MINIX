@@ -1168,6 +1168,8 @@ static void booths(void)
 	int i, k, n, fd, from = 910;
 
 	state(&s, 1252, 10, 1, CCS_BOOTH); s.mp = 4;
+	r = play(&s); CHECK(r->end == WAITS);		/* up there it hangs until a button */
+	state(&s, 1252, 10, 1, CCS_BOOTH); s.mp = 4; tap(5000, KEY_OK);
 	r = play(&s);
 	CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1252 && r->s.mp == 4 && r->s.booths[0] == 1 && r->s.tale == CCT_STARS);
 	/* he says it in the street, once */
@@ -1183,6 +1185,7 @@ static void booths(void)
 		if (k) tap(100, KEY_DOWN);
 		if (k == 3) tap(200, KEY_BACK); else tap(200, KEY_OK);
 		if (k == 2) tap(300, KEY_OK);
+		if (k == 0) tap(5000, KEY_OK);
 		r = play(&s);
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.place == (k == 1 ? cc_booth_at(to) : cc_booth_at(i)) && r->s.mp == (k == 1 ? 2 : k == 2 ? 0 : 3));

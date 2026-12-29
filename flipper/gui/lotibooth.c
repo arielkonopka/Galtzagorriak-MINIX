@@ -9,6 +9,8 @@
 
 #define ROWS		5
 #define FRAME		70		/* ms */
+#define SLOW		280		/* and while it hangs there */
+#define ROUNDS		6		/* it moves there for about half a minute */
 #define RISE		18		/* frames up, and as many down */
 #define FLIGHT		(RISE + 22 + RISE)
 #define STARS		9
@@ -38,11 +40,12 @@ static void booth(int x, int y)
 	gui_vline(x + 19, y + 14, y + 18, 1);
 }
 
-static void flight(void)
+/* Up among the stars and down again.  stay: it hangs there until a button. */
+static void flight(int stay)
 {
 	static const unsigned char star[STARS][2] = { { 9, 12 }, { 26, 47 }, { 38, 5 }, { 47, 33 },
 		{ 84, 19 }, { 93, 55 }, { 104, 8 }, { 113, 37 }, { 121, 24 } };
-	int t, i, y, up;
+	int t, i, k, y, up, rounds = 0;
 
 	(void) loti_picture(0, him);
 	LOTI_TOUCH(TOUCH_OK);
@@ -58,8 +61,17 @@ static void flight(void)
 		y = GUI_H - up * (GUI_H - 13) / RISE;
 		if (up == RISE) y += t / 5 & 1;		/* it hangs there */
 		booth(52, y);
+		if (stay && up == RISE) gui_center(58, "OK back", 1);
 		gui_flush();
-		if (loti_wait(FRAME) != 0) break;	/* he has seen it before */
+		if (stay && rounds == ROUNDS && up == RISE) {	/* and then nothing wakes the processor */
+			(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+			k = 1;
+		} else k = loti_wait(stay && up == RISE ? SLOW : FRAME);
+		if (!stay && k) break;			/* he has seen it before */
+		if (stay && t < FLIGHT - RISE - 1) {
+			if (k) t = t < RISE ? RISE - 1 : FLIGHT - RISE - 1;
+			else if (t == FLIGHT - RISE - 2) { t = RISE; rounds++; }
+		}
 	}
 	loti_settle();
 }
@@ -105,16 +117,16 @@ int main(void)
 	L.s.booths[here / 8] |= (uint8_t) (1 << here % 8);
 	if (i == 0) {
 		L.s.tale = CCT_STARS;
-		flight();
+		flight(1);
 	} else {
 		k = choose(here, known, n);
-		if (k == 0) { L.s.tale = CCT_STARS; flight(); }
+		if (k == 0) { L.s.tale = CCT_STARS; flight(1); }
 		if (k > 0 && !L.s.mp) tell(SAY_BOOTH_POOR);
 		else if (k > 0) {
 			L.s.mp--;
 			L.s.place = L.s.from = (uint16_t) cc_booth_at(known[k - 1]);
 			cc_moved(&L.s);
-			flight();
+			flight(0);
 		}
 	}
 	loti_scene(CCS_WALK);
