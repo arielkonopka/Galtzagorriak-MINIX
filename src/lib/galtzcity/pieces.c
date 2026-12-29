@@ -133,18 +133,19 @@ int PIECE_FN(PieceEnv *e)
 	case BOOTS:			/* sure feet */
 		t->hit++;
 		return 0;
-	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings ----*/
+	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings.  Who ran
+	 * after him (arg) and wants no fight has a piece of advice for him. ----*/
 	case SLEEPY:			/* wakes up one time in four */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		UP(own[1], 255, 1);
-		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = SAY_CAT_WOKEN; }
-		else { e->what |= PW_PASS; e->say = SAY_CAT_SLEEPS; }
+		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = e->arg ? 0 : SAY_CAT_WOKEN; }
+		else { e->what |= PW_PASS; e->say = e->arg ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_SLEEPS; }
 		return 0;
 	case PROUD:			/* once beaten, it respects Loti */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		if (e->event == PE_AFTER) { if (e->arg == CCR_WON) own[0] = 1; return 0; }
 		UP(own[1], 255, 1);
-		if (own[0]) { e->what |= PW_PASS; e->say = SAY_CAT_NODS; }
+		if (own[0]) { e->what |= PW_PASS; e->say = e->arg ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_NODS; }
 		else { e->what |= PW_FIGHT; e->say = SAY_CAT_PROUD; }
 		return 0;
 	case PLAYFUL:			/* takes some magic, leaves some warmth */

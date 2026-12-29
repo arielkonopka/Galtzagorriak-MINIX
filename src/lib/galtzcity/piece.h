@@ -29,7 +29,7 @@
 
 /* What happens; a pin's mask has bit e set to hear of event e. */
 enum { PE_ENTER,	/* Loti comes to the place */
-	PE_MEET,	/* a being is met, before any fight */
+	PE_MEET,	/* a being is met, before any fight; arg 1: it ran after Loti */
 	PE_TURN,	/* every turn of a fight */
 	PE_AFTER,	/* the fight is over: arg is CCR_ */
 	PE_USE,		/* a skill is chosen and paid for (cost) */

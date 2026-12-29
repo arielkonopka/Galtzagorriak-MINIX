@@ -228,6 +228,7 @@ static void meet(int n)
 	}
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.being = b.flags; e.event = PE_MEET;
+	e.arg = face != CC_BEHIND;		/* it ran after him */
 	piece_place(&L.f, &piece, &e, L.s.place);
 	draw(n);
 	if (e.say) loti_say(e.say, text);

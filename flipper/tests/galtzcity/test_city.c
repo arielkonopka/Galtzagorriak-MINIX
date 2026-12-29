@@ -364,10 +364,19 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the proud one fights until it is beaten, then nods for good */
 	CHECK(here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER) == 1 && e.what == PW_FIGHT);
 	e.arg = CCR_AWAY; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
-	here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER); CHECK(e.what == PW_FIGHT);
+	e.arg = 0; here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER); CHECK(e.what == PW_FIGHT);
 	e.arg = CCR_WON; here(&f, &e, AT(PROUD), PE_AFTER, CCB_TEMPER);
-	here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER);
+	e.arg = 0; here(&f, &e, AT(PROUD), PE_MEET, CCB_TEMPER);
 	CHECK(e.what == PW_PASS && e.say == SAY_CAT_NODS);
+	/* who ran after Loti and lets him go gives advice, all eight of it */
+	for (i = k = 0; i < 400; i++) {
+		e.arg = 1; here(&f, &e, AT(i & 1 ? PROUD : SLEEPY), PE_MEET, CCB_TEMPER);
+		if (e.what == PW_FIGHT) { CHECK(!(i & 1) && !e.say); continue; }
+		CHECK(e.what == PW_PASS && e.say >= SAY_CAT_TIP1 && e.say <= SAY_CAT_TIP8);
+		k |= 1 << (e.say - SAY_CAT_TIP1);
+	}
+	CHECK(k == 0xFF && SAY_CAT_TIP8 - SAY_CAT_TIP1 == 7);
+	e.arg = 0;
 	/* the old hunter remembers each fight, up to three */
 	for (i = 0; i < 5; i++) {
 		memset(&t, 0, sizeof t);

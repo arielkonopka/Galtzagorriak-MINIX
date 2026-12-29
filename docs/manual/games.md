@@ -398,6 +398,7 @@ somebody once more and they are there.
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+A cat that wants no fight may run up to Loti all the same: it gives him a piece of advice and walks off.
 
 **Traffic.** Two cars, robots or taxis of three are on their way somewhere: they drive through the
 street and out of it, also up and down the streets that cross. They brake for Loti; he meets one only
