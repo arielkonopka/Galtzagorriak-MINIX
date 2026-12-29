@@ -3,7 +3,7 @@
  * loti.h).  Once a game it tells where Loti lives, where the apple is and
  * where the forge; later the places he has been to are drawn in full over
  * the dotted streets.  Left and Right change between the centre, Praga and, for one
- * who has been there, Wilanow.
+ * who has been there, Wilanow.  Up goes nearer: lotiplan.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -233,8 +233,8 @@ static void sheet(void)
 	legend(41, anvil, "the forge");
 	sprintf(text, "%u/%u seen", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);
-	gui_text(SIDE, 57, part == SOUTH ? "< Praga    Back" : part == CENTRE ? "> Praga    Back" :
-		 last() == SOUTH ? "< Maps >   Back" : "< Centre   Back", 0);
+	gui_text(SIDE, 57, part == SOUTH ? "< Praga  ^ zoom" : part == CENTRE ? "> Praga  ^ zoom" :
+		 last() == SOUTH ? "< Maps > ^ zoom" : "< Centre ^ zoom", 0);
 	gui_flush();
 }
 
@@ -276,10 +276,11 @@ int main(void)
 	for (;;) {				/* he blinks, for 5 minutes */
 		loti(on);
 		gui_flush();
-		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT | KEY_RIGHT, 0);
+		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_LEFT | KEY_RIGHT, 0);
 		else k = loti_wait(500);
 		blinks = k ? 0 : blinks + 1;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
+		if (k == KEY_UP) { L.s.tale = CCT_ZOOM; loti_scene(CCS_PLAN); }
 		on = !on;
 		if ((k == KEY_LEFT && part > CENTRE) || (k == KEY_RIGHT && part < last())) {
 			part += k == KEY_RIGHT ? 1 : -1;

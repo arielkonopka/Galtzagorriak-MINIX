@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in
+  two steps, down to the plan of the streets about him; Down goes back. Left and Right change the sheet as before.
 - (the user's request 2026-12-29) **Galtzagorriak 1.35: the Hudu doll.** A straw doll from the old world, at the last stall
   of the bazaar in Praga. While Loti wears it he holds ten points of magic more, and gets one back every ten steps.
 - (the user's request 2026-12-29) **Galtzagorriak 1.34: more streets, and phone booths.** 198 streets that found no free side
