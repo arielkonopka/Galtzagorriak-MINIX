@@ -2872,14 +2872,14 @@ static void bridge(int wfd)
 	CcWorld w;
 	View v;
 	char name[CC_NAME];
-	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0, tunnels = 0;
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0, tunnels = 0, mouths = 0;
 	int x, y, d;
 
 	cc_world(wfd, &w);
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_UNDERPASS && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
+		CHECK(p->look <= CC_MOUTH + CC_W && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
 		if (p->look == CC_UNDERPASS) {	/* brick, no grass, and a pavement beside the road */
 			int cx, cy, brick = 0, road = 0, pave = 0;
 
@@ -2891,6 +2891,17 @@ static void bridge(int wfd)
 			}
 			CHECK(brick >= 4 && road >= 5 && pave >= 4);
 			tunnels++;
+		}
+		for (d = 0; d < 4; d++) {	/* no road goes into a tunnel but by a mouth, on that side */
+			int in = p->out[d] != CC_NONE && pl[p->out[d]].look == CC_UNDERPASS;
+
+			if (p->look >= CC_MOUTH) CHECK(in == (p->look == CC_MOUTH + d));
+		}
+		if (p->look >= CC_MOUTH) {
+			mouths++;
+			view_make(p, i, 0, v);
+			for (k = y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) k += v[y][x] == V_BRICK;
+			CHECK(k >= 2);
 		}
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
@@ -2911,6 +2922,7 @@ static void bridge(int wfd)
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
+	CHECK(mouths == 6);
 	CHECK(tunnels == 16);		/* Wislostrada, and the W-Z route under the Old Town */
 	CHECK(pl[1995].look == CC_UNDERPASS && pl[1995].out[CC_E] == 2036 && pl[2036].look == CC_UNDERPASS);
 	k = pl[2036].out[CC_V];		/* the escalator */

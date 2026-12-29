@@ -170,6 +170,7 @@ def ascii_(s):
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
 BRIDGE, QUAY, BORDER, ALIKE, RAILWAY, UNDERPASS = 1, 2, 3, 4, 5, 6         # CcPlace.look
+MOUTH = 7                       # and more by the way (N to W) that leads into the tunnel
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -690,6 +691,11 @@ def praga(data, elements, south, xy):
     assert above.name == "Stefana Jaracza" and road.name.startswith("Wybrzeze Kosciuszk")
     assert above.out[E] is None and road.out[W] is None and road.out[N].look == UNDERPASS
     above.out[E], road.out[W] = road, above
+    # the road before a tunnel has its mouth on the side where it goes in
+    for i, d in ((1964, S), (1966, E), (1938, N), (1759, N), (1955, E), (2071, W)):
+        p = old[i]
+        assert not getattr(p, "look", 0) and p.kind in (STREET, PARK) and p.out[d].look == UNDERPASS, i
+        p.look = MOUTH + d
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})

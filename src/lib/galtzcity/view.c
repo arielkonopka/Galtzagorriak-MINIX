@@ -116,6 +116,11 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[(VIEW_BOOTH - 1) / VIEW_W][(VIEW_BOOTH - 1) % VIEW_W] = V_BOOTH;
 		v[(VIEW_BARRIER - 1) / VIEW_W][(VIEW_BARRIER - 1) % VIEW_W] = V_BARRIER;
 	}
+	if (p->look >= CC_MOUTH) {	/* a wall of brick with the road going in */
+		t = p->look - CC_MOUTH;
+		for (x = 0; x < VIEW_W; x++) if (!(t & 1) && x != 3 && x != 4) v[t][x] = V_BRICK;
+		for (y = 0; t & 1 && y < VIEW_H; y += 2) v[y][t == CC_E ? VIEW_W - 1 : 0] = V_BRICK;
+	}
 	for (y = 0; p->look == CC_QUAY && y < VIEW_H; y++) v[y][VIEW_W - 1] = V_WATER;
 	if (p->out[CC_V] != CC_NONE) {
 		t = V_LADDER;			/* up again */

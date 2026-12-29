@@ -229,7 +229,7 @@ typedef struct {
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
-	uint16_t look;			/* CC_BRIDGE to CC_UNDERPASS, or 0: as its kind */
+	uint16_t look;			/* CC_BRIDGE to CC_MOUTH + CC_W, or 0: as its kind */
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
@@ -239,6 +239,8 @@ typedef struct {
 #define CC_UNDERPASS	6		/* a road tunnel: walls, a road, a pavement.  Always a
 					 * street, though the file has some as parks: the
 					 * dice of the pins need its kinds as they were */
+#define CC_MOUTH	7		/* and + CC_N to CC_W: the road before it, a street
+					 * too, with the tunnel's mouth on that side */
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
