@@ -2112,7 +2112,10 @@ THING_BOX        A television set
 THING_LAMP       A lamp
 THING_BEAR       Mis Uszaczek
 POST_KEYS    OK the plan   Back
+POST_MORE    OK the plan  v more ways  Back
+POST_GO      OK go there   Back
 THING_HAUNT  A haunted house
+THING_BOOTH  A phone booth
 # The haunted house (lotihaunt.c).  What the ghost says runs along the bottom line
 HAUNT_DOOR   An empty house by the stock|exchange. Behind the shutters|somebody gives a speech.
 HAUNT_1      Everyone is the smith of|their own fate! Adam Smith.|It is in the name.
@@ -2153,3 +2156,25 @@ HOLE_STILL   No drill. He holds the|picture up by hand. It is|straight, for the 
 CLOCK_ASKS   "One of my five runs on a|battery. It votes, too."|< take it   > leave it
 CLOCK_GIVES  THREE SHOTS. One clock stops|at five to five. "Its seat|stays empty," he says.
 CLOCK_TIE    "Two to two. No decision. The|time will be told when there|is a majority."
+# The phone booths (lotibooth.c), BOOTH_1 on in the order of cc_booth
+BOOTH_DOOR   A phone booth. The receiver|swings on its cord, though|there is no wind.
+SKY          I was sky high.
+BOOTH_LAMP   In the booth a small lamp|burns now, by the name of|this street.
+BOOTH_POOR   The dial tone asks for one|point of magic. Loti has|none.
+BOOTH_SKY    The stars, and back
+BOOTH_1      Plac Bankowy
+BOOTH_2      Nowolipki, Jana Pawla II
+BOOTH_3      Rondo Radoslawa
+BOOTH_4      Rondo ONZ
+BOOTH_5      Swietokrzyska, Marszalkowska
+BOOTH_6      Chmielna, Nowy Swiat
+BOOTH_7      Kolejowa
+BOOTH_8      Waszyngtona, Praga
+BOOTH_9      Somewhere in Wilanow
+BOOTH_10     End of Senatorska
+BOOTH_11     Wybrzeze Gdanskie
+BOOTH_12     Plac Starynkiewicza
+BOOTH_13     Bialostocka, Praga
+BOOTH_14     Sieroszewskiego, Aleja Roz
+BOOTH_15     Wawelska, Ochota
+BOOTH_16     Plac Zofii Woycickiej

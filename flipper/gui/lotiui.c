@@ -145,10 +145,10 @@ static const unsigned char things[][3] = {
 	THING(BEAMER) }, { 111, 111, THING(SHELTER) }, { 118, 118, THING(PARL) }, { 119, 120,
 	THING(PIGEON) }, { 160, 162, THING(SLAB) }, { 183, 183, THING(SPHINX) }, { 195, 195,
 	THING(HOOK) }, { 209, 213, THING(NEIGH) }, { 214, 214, THING(POSTBOX) }, { 215, 215,
-	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BEES) }, { 219, 219, THING(RISEN) }, { 220, 220,
-	THING(LEMMINGS) }, { 221, 221, THING(REMOTE) }, { 222, 222, THING(SHELTER) }, { 223, 223,
-	THING(LABDOOR) }, { 224, 224, THING(BOX) }, { 225, 225, THING(BEAR) }, { 226, 226,
-	THING(LAMP) }, { 227, 227, THING(BEAR) }
+	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) }, { 219, 219, THING(BEES) }, { 220, 220, THING(RISEN) }, { 221, 221,
+	THING(LEMMINGS) }, { 222, 222, THING(REMOTE) }, { 223, 223, THING(SHELTER) }, { 224, 224,
+	THING(LABDOOR) }, { 225, 225, THING(BOX) }, { 226, 226, THING(BEAR) }, { 227, 227,
+	THING(LAMP) }, { 228, 228, THING(BEAR) }
 };
 
 static void call(int who)
@@ -937,10 +937,13 @@ static int post(int dir)
 {
 	uint16_t way[4];
 	char street[CC_NAME];
-	int i, k, d, y = 10;
+	CcExtra extra[CC_EXTRAS];
+	int i, k, d, y = 10, more, sel = -1, tall, first;
 
 	if (!CC_POSTED(&L.p) || !view_touch(VIEW_POST, hx, hy, dir)) return 0;
 	(void) cc_ways(L.world, &L.w, L.s.place, way);
+	more = cc_extra(L.world, &L.w, L.s.place, extra);
+	tall = more > 1 ? 7 : more ? 9 : 11;
 	draw(-1);
 	gui_fill(4, 7, GUI_W - 5, 55, 0);
 	gui_frame(4, 7, GUI_W - 5, 55);
@@ -949,17 +952,35 @@ static int post(int dir)
 		if (way[d] == CC_NONE || !cc_name(L.world, &L.w, way[d], street)) continue;
 		arrow(d, d == CC_W ? 11 : d == CC_E ? 16 : 13, y + (d == CC_N ? 2 : d == CC_S ? 7 : 5));
 		gui_text(23, y + 2, street, 0);
-		y += 11;
+		y += tall;
 	}
-	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
-	loti_say(SAY_POST_KEYS, text);
-	gui_center(57, text, 0);
-	gui_flush();
-	LOTI_TOUCH(TOUCH_OK);
+	first = y + 1;
 	loti_settle();			/* he may still be walking against it */
-	k = loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+	do {				/* the streets with no side of the screen: from here */
+		for (i = 0; i < more; i++) {
+			(void) cc_name(L.world, &L.w, extra[i].name, street);
+			gui_fill(6, first + i * tall, GUI_W - 7, first + i * tall + 6, i == sel);
+			gui_text(13, first + i * tall + 1, "+", i == sel);
+			gui_text(23, first + i * tall + 1, street, i == sel);
+		}
+		gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
+		loti_say(sel >= 0 ? SAY_POST_GO : more ? SAY_POST_MORE : SAY_POST_KEYS, text);
+		gui_center(57, text, 0);
+		gui_flush();
+		if (more) { LOTI_TOUCH_LIST(first, tall, more, GUI_W, &sel, 0, more, 1, 0); }
+		else { LOTI_TOUCH(TOUCH_OK); }
+		k = loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+		if (k == KEY_DOWN && sel < more - 1) { sel++; continue; }
+		if (k == KEY_UP && sel >= 0) { sel--; continue; }
+		if (k == KEY_DOWN && more) continue;
+		break;
+	} while (1);
 	LOTI_TOUCH(TOUCH_BEFORE);
-	if (k == KEY_OK) scene(CCS_PLAN);
+	if (k == KEY_OK && sel < 0) scene(CCS_PLAN);
+	if (k == KEY_OK) {		/* like a stair, but in the street */
+		L.p.out[CC_V] = extra[sel].to;
+		if (cc_go(&L.s, &L.p, CC_V)) arrive(-1);
+	}
 	return 1;
 }
 
@@ -1102,6 +1123,14 @@ int main(void)
 	LOTI_TOUCH_STREET(&L.p, view, &hx, &hy, &drives, &drive_x, &drive_y, run_over);
 #endif
 	draw(-1);
+	if (L.s.tale == CCT_STARS) {		/* out of the phone booth */
+		L.s.tale = CCT_START;
+		whom = "Loti";
+		say(SAY_SKY, -1);
+		whom = (char *) 0;
+		k = L.s.booths[0] | L.s.booths[1] << 8;
+		if (!(k & (k - 1))) say(SAY_BOOTH_LAMP, -1);	/* the first one */
+	}
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {

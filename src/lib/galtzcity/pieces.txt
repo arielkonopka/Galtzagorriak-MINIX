@@ -246,3 +246,4 @@ Letter box             POSTBOX    1     ex     0
 The silent bench       HUSH       1     ex     0
 Lemming Radek          RADEK      1     ex     0
 Haunted house          HAUNT      1     ex     0
+Phone booth            BOOTH      1     ex     0

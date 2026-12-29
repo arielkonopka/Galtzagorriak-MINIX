@@ -43,7 +43,9 @@ static void walk(void)
 {
 	CcPlace p;
 	uint16_t way[4];
+	CcExtra row[16];
 	int i, k, d;
+	unsigned first = 0;
 
 	add(L.s.place);
 	for (i = 0; i < places; i++) {
@@ -54,6 +56,18 @@ static void walk(void)
 			if ((k < i && near(k)) || links == LINKS) continue;	/* it is there */
 			piece[links].a = (uint8_t) i; piece[links].b = (uint8_t) k;
 			piece[links++].name = way[d];
+		}
+	}
+	/* and those from post to post */
+	while ((k = cc_extras(L.world, &L.w, first, row, 16)) > 0) {
+		first += (unsigned) k;
+		while (k-- > 0) {
+			if (row[k].from > row[k].to || links == LINKS) continue;
+			for (i = 0; i < places && at[i].n != row[k].from; i++) ;
+			for (d = 0; d < places && at[d].n != row[k].to; d++) ;
+			if (i == places || d == places || (!near(i) && !near(d))) continue;
+			piece[links].a = (uint8_t) i; piece[links].b = (uint8_t) d;
+			piece[links++].name = row[k].name;
 		}
 	}
 }

@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.33.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.34.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -368,6 +368,9 @@ stands (in tunnels, on bridges and on the roofs) it names the place.
 for each way that leads on. **OK** there opens the plan of the neighbourhood, with north at the top and the streets as they
 really lie: the circle is Loti, the thick line is the street he came along. Any button goes back, and reading takes
 no step. On the crossing the four ways are always up, right, down and left; the plan shows which of them bend.
+
+Some crossings of Warsaw have more streets than a screen has sides. Those are on the board too, below the arrows, with a `+`:
+**Down** picks one and **OK** sends Loti along it, one step like any other. It leads to another post, and back from there.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
@@ -852,6 +855,16 @@ In it lies a **laser pistol** with a dead battery. Two people have one that fits
 
 In a fight the pistol is the first row under **Skill**: a shot takes ten and never misses, one a turn. There is a new battery
 only when the pistol is empty.
+
+### The phone booths
+
+Walk into a phone booth. The first one takes Loti up among the stars and back. After that the booths are a net: from any booth
+he can fly to every booth he has already been in, for **one point of magic**. `The stars, and back` stays free.
+
+There are sixteen: `Plac Bankowy`; `Nowolipki` at `Jana Pawla II`; the north end of `Jana Pawla II`, towards `Rondo Radoslawa`;
+`Rondo ONZ`; `Swietokrzyska` at `Marszalkowska`; `Chmielna` at `Nowy Swiat`; `Kolejowa`; `Waszyngtona` and `Bialostocka` in
+Praga; Wilanow; the end of `Senatorska`; `Wybrzeze Gdanskie`; `Plac Starynkiewicza`; `Aleja Roz`; `Wawelska`; and
+`Plac Zofii Woycickiej`.
 
 ### The court, the hour and a prescription
 

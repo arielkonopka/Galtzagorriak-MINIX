@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH };
 #endif
 
 #ifndef PIECE_FN
@@ -2035,6 +2035,10 @@ int PIECE_FN(PieceEnv *e)
 	case HAUNT:			/* another: lotihaunt.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
 		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
+		return 0;
+	case BOOTH:			/* it flies: lotibooth.c */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_BOOTH; }
+		else if (!(s->booths[0] | s->booths[1]) && own[3] != 'B') { own[3] = 'B'; e->say = SAY_BOOTH_DOOR; }
 		return 0;
 	/*---- the court sits: a summons, whom it names, and where the evidence goes ----*/
 	case JUDGE:

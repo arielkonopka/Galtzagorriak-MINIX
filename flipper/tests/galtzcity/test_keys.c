@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -221,10 +221,10 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
-		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB;
+		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
 		for (i = 0; i < 3; i++) (void) CC_PUT(&s, CCI_WINE);
 		plain = *play(&s);
 		CHECK(plain.end == WAITS);
@@ -1156,6 +1156,57 @@ static void haunt(void)
 	}
 }
 
+/* The phone booths: the first takes him up and back for nothing, then any he has been in
+ * is one point of magic away, there and back; and at a post the streets that found no
+ * side of the screen are ways like the others. */
+static void booths(void)
+{
+	CcState s;
+	CcExtra row[CC_EXTRAS];
+	const Run *r;
+	char path[200];
+	int i, k, n, fd, from = 910;
+
+	state(&s, 1252, 10, 1, CCS_BOOTH); s.mp = 4;
+	r = play(&s);
+	CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1252 && r->s.mp == 4 && r->s.booths[0] == 1 && r->s.tale == CCT_STARS);
+	/* he says it in the street, once */
+	s = r->s; tap(200, KEY_OK); tap(300, KEY_OK); tap(400, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == 1252 && r->s.tale != CCT_STARS);
+	s = r->s; s.scene = CCS_WALK; tap(200, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS);
+	for (i = 0; i < CC_BOOTHS; i++) for (k = 0; k < 4; k++) {	/* k: which row, and is there magic */
+		int to = (i + 5) % CC_BOOTHS;
+
+		state(&s, (int) cc_booth_at(i), 10, 1, CCS_BOOTH); s.mp = k == 2 ? 0 : 3;
+		s.booths[to / 8] = (uint8_t) (1 << to % 8);
+		if (k) tap(100, KEY_DOWN);
+		if (k == 3) tap(200, KEY_BACK); else tap(200, KEY_OK);
+		if (k == 2) tap(300, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.place == (k == 1 ? cc_booth_at(to) : cc_booth_at(i)) && r->s.mp == (k == 1 ? 2 : k == 2 ? 0 : 3));
+		CHECK(r->s.booths[i / 8] >> i % 8 & 1 && r->s.booths[to / 8] >> to % 8 & 1);
+		CHECK((r->s.tale == CCT_STARS) == (k == 0));
+	}
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	n = cc_extra(fd, &world, (unsigned) from, row);
+	close(fd);
+	CHECK(n > 0);
+	for (i = 0; i < 4; i++) {	/* no row: the plan; the row: there; and Up again; Back */
+		state(&s, from, 10, 2, CCS_WALK); s.angel = CCG_SLEPT;
+		tap(100, KEY_DOWN);
+		if (i) tap(200, KEY_DOWN);
+		if (i == 2) tap(250, KEY_UP);
+		tap(300, i == 3 ? KEY_BACK : KEY_OK);
+		if (i & 1) for (k = 0; k < 6; k++) tap(500 + 60 * k, KEY_BACK);
+		r = play(&s);
+		if (i & 1) CHECK(r->s.place == (i == 1 ? row[0].to : from) && r->s.steps == s.steps + (i == 1));
+		else CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.place == from);
+	}
+}
+
 /* The crowd: whoever of the three he walks into, the next line is said; the page
  * of people knows them.  In the silence nobody comes, and after a shout they do. */
 static void folk(void)
@@ -1482,7 +1533,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt(); booths();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

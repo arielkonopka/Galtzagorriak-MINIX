@@ -14,7 +14,7 @@ int main_title(void), main_walk(void), main_fight(void), main_talk(void),
 	main_bag(void), main_tale(void), main_bar(void), main_room(void),
 	main_janusz(void), main_map(void), main_pin(void),
 	main_valutor(void), main_hall(void), main_local(void), main_gong(void),
-	main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void);
+	main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
 static const struct {
 	const char *name;
 	int (*run)(void);
@@ -28,7 +28,7 @@ static const struct {
 	{ "lotihall", main_hall }, { "lotilocal", main_local },
 	{ "lotigong", main_gong }, { "loticab", main_cab }, { "lotilab", main_lab },
 	{ "lotiparl", main_parl }, { "lotisphinx", main_sphinx },
-	{ "lotipeople", main_people }, { "lotiplan", main_plan }, { "lotihaunt", main_haunt },
+	{ "lotipeople", main_people }, { "lotiplan", main_plan }, { "lotihaunt", main_haunt }, { "lotibooth", main_booth },
 };
 
 /* The pieces are compiled in: the phone cannot run the card's Thumb code. */
