@@ -386,6 +386,14 @@ static void begins(void)
 				  r->s.cab == CCX_REMOTE && r->s.place == 1905 && r->s.hp == 7 && r->s.coins == 9);
 		else CHECK(!(r->s.george & CCY_DOOM) && r->s.place == 799 && r->s.cab == s.cab);
 	}
+	/* the long break: the fight is over, for 3 magic, and he is where he was */
+	state(&s, 799, 8, 2, CCS_FIGHT); s.being = 1; s.foe_hp = 5; s.worn[0] = CC_BREAK; s.mp = 9; s.joy = 0; s.stands = 3;
+	tap(100, KEY_UP); tap(200, KEY_OK); tap(300, KEY_OK); tap(500, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 799 && !r->s.stands && r->s.mp == 6 && r->s.hp == s.hp);
+	/* a rat has carried him home: there is a teacher for that */
+	state(&s, 1905, 8, 2, CCS_TALE); s.tale = CCT_DOWN; s.school = 0;
+	for (n = 0; n < 4; n++) tap(100 + 100 * n, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.school == CCN_DOWN);
 	/* a thing left behind is remembered */
 	state(&s, 799, 8, 2, CCS_BAG); s.left = 0; (void) CC_PUT(&s, CCI_CAMERA);
 	tap(100, KEY_DOWN); tap(200, KEY_LEFT); tap(300, KEY_BACK);

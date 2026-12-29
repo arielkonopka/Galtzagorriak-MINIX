@@ -192,11 +192,11 @@ static void old_save(void)
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
-		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = 7; s.funk = 7; s.later[50] = 3;
+		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.later[49] = 3;
 		for (h = 2166136261UL, was[0] = 0; was[0] < CC_MID; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_MID, 2 * (CC_OLD + 4) + CC_MID + 4) == CC_MID && pwrite(fd, &h, 4, 2 * (CC_OLD + 4) + 2 * CC_MID + 4) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 4000 && s.packed == 4 && s.snow == 77 && s.tour == 0xFF && s.stands == 9);
-		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.funk && !s.later[50] && s.magic == CC_MAGIC);
+		CHECK(!s.zogg && !s.fare && !s.cab && !s.tickets && !s.remote && !s.weather && !s.left && !s.shade && !s.george && !s.lock && !s.school && !s.funk && !s.later[49] && s.magic == CC_MAGIC);
 		CHECK(cc_save(fd, &s) && cc_load(fd, &s) && s.steps == 4000 && s.snow == 77);
 	}
 	close(fd);
@@ -289,7 +289,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		TOLEK = GRATE + 5, STEELMAN, MOLE, SPADE = MOLE + 3, ROMEK, TRADER, ANGEL, MUSEUM, REVIEW, KORY, THESIS = KORY + 4, ALIEN,
 		UBU, FLORA, BALDY, BONEH, BARTOSH, LETTUCE, ADMIRAL, RINGER, BALWAN = RINGER + 4,
 		SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
-		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS };
+		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -1175,6 +1175,59 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		s.george |= CCY_LAB;
 		for (k = 0; k < 9; k++) { POKE(PICK, 0); CHECK(e.say >= SAY_PICK_HINT && e.say <= SAY_PICK_AFTER); }
 		s = was; e.arg = 0;
+	}
+	{	/* a lesson for a loaf, and a game that Loti has to lose */
+		CcState was = s;
+		CcPlace q = pl[w.home];
+		int wins = 0;
+
+		CHECK(!ftruncate(f.own, 0));
+		s.school = 0; CHECK(cc_poi(&s, &q) == 0);
+		s.school = CCN_DOWN; CHECK(cc_poi(&s, &q) == CC_KREDA);
+		memset(s.pack, 0, sizeof s.pack); s.packed = 0; memset(s.worn, 0, sizeof s.worn); s.zogg = 0;
+		here(&f, &e, AT(KREDA), PE_ENTER, 0); CHECK(e.say == SAY_KREDA);
+		POKE(KREDA, 0); CHECK(e.what == PW_ASK && e.say == SAY_KREDA_ASKS);
+		POKE(KREDA, 2); CHECK(e.say == SAY_KREDA_PLAN && !e.what);
+		POKE(KREDA, 1); CHECK(e.say == SAY_KREDA_HUNGRY && !e.what && s.school == CCN_DOWN);
+		(void) CC_PUT(&s, CCI_BREAD);
+		POKE(KREDA, 1); CHECK(e.say == SAY_KREDA_GIVES && e.what == PW_GIFT && e.arg == CC_BREAK && !s.packed);
+		POKE(KREDA, 0); CHECK(e.say == SAY_BREAK_HOLD && !e.what);
+		for (k = 0; k < 6; k++) { POKE(KREDA, 0); CHECK(e.say == (k & 1 ? SAY_KREDA_AFTER : SAY_KREDA_NIKE)); }
+		here(&f, &e, AT(NIKE), PE_ENTER, 0); CHECK(e.say == SAY_NIKE);
+		s.pebbles = 0;
+		POKE(NIKE, 0); CHECK(e.say == SAY_NIKE_WAITS && !e.what);
+		s.worn[3] = CC_BREAK;
+		POKE(NIKE, 0); CHECK(e.say == SAY_NIKE_POOR);
+		s.pebbles = 4; s.zogg = CCO_SIGNED;
+		POKE(NIKE, 0); CHECK(e.say == SAY_NIKE_CHEAT);
+		POKE(NIKE, 0); CHECK(e.say == SAY_NIKE_POOR);
+		s.pebbles = 6;
+		for (k = 0; k < 200 && !(s.school & CCN_WON); k++) {
+			POKE(NIKE, 0); CHECK(e.what == PW_ASK && e.say == SAY_NIKE_ASKS && s.pebbles == 6);
+			POKE(NIKE, 1 + k % 2); wins += e.say == SAY_NIKE_LOSES;
+		}
+		CHECK(wins == k - 1 && e.say == SAY_NIKE_WINS && e.what == PW_GIFT && e.arg == CC_THROW && s.pebbles == 1);
+		POKE(NIKE, 0); CHECK(e.say == SAY_THROW_HOLD && !e.what);
+		POKE(NIKE, 0); CHECK(e.say == SAY_NIKE_AFTER);
+		s = was; e.arg = 0;
+	}
+	{	/* a bad throw is thrown once more, a good one never */
+		CcTurn plain, more;
+		CcBeing b;
+		CcState one, two;
+		int good[2] = { 0, 0 };
+
+		memset(&plain, 0, sizeof plain); more = plain; more.again = 1;
+		memset(&b, 0, sizeof b); b.hp = 200; b.def = 11; b.die = 1; b.hit = 0;
+		for (k = 0; k < 4000; k++) {
+			CcBlow r, q;
+
+			one = s; one.seed = (uint32_t) (k * 7919 + 1); one.foe_hp = 200; one.immortal = 0; one.hp = 20; two = one;
+			r = cc_fight(&one, &b, &plain, CCA_STRIKE); q = cc_fight(&two, &b, &more, CCA_STRIKE);
+			good[0] += r.dealt > 0; good[1] += q.dealt > 0;
+			CHECK(!r.again && q.again == !r.dealt && (!r.dealt || q.d20 == r.d20));
+		}
+		CHECK(good[1] > good[0] + 500);
 	}
 	{	/* the secret tram, and what one can buy where it goes */
 		CcState was = s, t;

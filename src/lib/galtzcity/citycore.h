@@ -101,13 +101,15 @@
 #define CC_PICK		113		/* who was his guard, */
 #define CC_DANCER	114		/* the first his blaster hit, some of the time, */
 #define CC_BEGS		115		/* and George where he smelt the crystal */
-#define CC_UNIQUE	115		/* the last of them */
-#define CC_REMOTE	116		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	117		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	118		/* nor this: George's door without him */
-#define CC_BISON_OUT	119		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	120		/* nor this: Zbyszek with the comb */
-#define CC_MELT		121		/* nor these: the snowman, less of him each time */
+#define CC_KREDA	116		/* a teacher at home, for who was carried there */
+#define CC_NIKE		117		/* who has never won herself */
+#define CC_UNIQUE	117		/* the last of them */
+#define CC_REMOTE	118		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	119		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	120		/* nor this: George's door without him */
+#define CC_BISON_OUT	121		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	122		/* nor this: Zbyszek with the comb */
+#define CC_MELT		123		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -189,6 +191,8 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 #define CC_GIFTS	24		/* skills anybody may give; those above have one giver */
 #define CC_SILENCE	25		/* Kory's: PE_FLY */
 #define CC_STRENGTH	26		/* King Gong's: blows count twice, and so do steps */
+#define CC_BREAK	27		/* Magister Kreda's: a fight ends, and nobody has won */
+#define CC_THROW	28		/* Nike's: the first bad throw of a fight once more */
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
@@ -255,6 +259,10 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCY_GUILT	0x20		/* he has heard what the guard is sorry for */
 #define CCY_FORGIVEN	0x40		/* and that nobody minds */
 #define CCY_LED	0x80		/* people have thrown coins at a dance */
+#define CCN_DOWN	0x01		/* in school: a rat has carried Loti home */
+#define CCN_LESSON	0x02		/* Kreda has given his only lesson */
+#define CCN_CHEAT	0x04		/* Nike knows of the index he had signed for a friend */
+#define CCN_WON		0x08		/* and has won, once */
 #define CC_PAID		4		/* in fare; below: lines the passenger has said */
 #define CC_FARES	5		/* tram tickets at once */
 #define CCR_ORDER	5		/* in errand: the Admiral's, for one of the four */
@@ -359,7 +367,8 @@ typedef struct {
 	uint8_t shade;			/* the snowman has the umbrella: CC_MELTED then, and 1 */
 	uint8_t george;			/* CCY_ */
 	uint8_t lock;			/* his: labcore.h */
-	uint8_t later[51];		/* 0, as more */
+	uint8_t school;			/* CCN_ */
+	uint8_t later[50];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */
@@ -569,6 +578,8 @@ typedef struct {
 	uint8_t hidden;			/* the being cannot find Loti */
 	uint8_t stun;			/* the being does nothing */
 	uint8_t twice;			/* a blow counts double */
+	uint8_t again;			/* a bad throw is thrown once more */
+	uint8_t rest;			/* the bell: this fight is over */
 } CcTurn;
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
@@ -582,6 +593,7 @@ typedef struct {
 	uint8_t foe_d20, foe_need, taken;	/* foe_d20 0: it did nothing */
 	uint8_t stolen;
 	uint8_t eris;			/* a 5 on Loti's die: one magic back */
+	uint8_t again;			/* d20 is the second throw */
 } CcBlow;
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */

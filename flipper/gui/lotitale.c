@@ -66,6 +66,7 @@ int main(void)
 		break;
 	case CCT_DOWN:
 	case CCT_VENOM:
+		L.s.school |= CCN_DOWN;		/* there is a teacher for that */
 		page("Solec", L.s.tale == CCT_DOWN ? SAY_DOWN : SAY_VENOM, SPRITE_BEINGS + CC_RAT);
 		break;
 	default:

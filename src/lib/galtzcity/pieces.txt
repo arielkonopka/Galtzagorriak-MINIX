@@ -32,6 +32,8 @@ Unseen III             HIDE       3     u      4
 # from here on a skill has one giver (CC_GIFTS)
 Encore's silence       SILENCE    1     f      0
 Super Strength         STRENGTH   1     t      0
+Long break             BREAK      1     u      3
+Second throw           THROW      1     t      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -147,3 +149,5 @@ Mad George             GEORGE     1     ex     0
 The Lockpicker         PICK       1     ex     0
 The Funky Dancer       DANCER     1     ex     0
 George, outside        BEGS       1     ex     0
+Magister Kreda         KREDA      1     ex     0
+Nike                   NIKE       1     ex     0
