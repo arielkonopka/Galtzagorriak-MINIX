@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-29) **Galtzagorriak 1.32: a post at every street.** Warsaw is easier to recognise: Loti walks up to the post at the corner and reads which street each way is, and OK opens a plan of the neighbourhood with the streets as they really lie. The top line now names the person or thing he can walk into. The map file knows the street of every way, not only of every place, and is 28 KB larger. Saved games go on. Not yet tried on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.31: Lemming Radek.** In Wilanow, two streets from the secret tram, a lemming complains that too many have moved in and that coming here by tram is unthinkable (#815). Two pebbles for his ears, and he teaches Loti to know nothing of others for 23 steps; or a ring at his neighbour's, and there is a council that pays. Once a game, and never both. Saved games go on. Not yet tried on a Flipper.
 - (the user's device test 2026-12-29) **Galtzagorriak 1.30: tunnels for cars, and the escalator to the Old Town.** The map's data has
   some of the Wislostrada tunnel as a park, so grass and ponds lay in it and squirrels ran about. It has brick walls now, a

@@ -70,6 +70,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
+	V_POST,
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -106,6 +107,9 @@ int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r);
  * is in anybody's way: the middle row and the way up and down stay free. */
 int view_folk(const CcPlace *p, unsigned n, View v);
 int view_ground(const CcPlace *p);	/* the tile under it there */
+/* The post with the names of the streets, where CC_POSTED: always the same cell,
+ * V_WAITS in a View. */
+#define VIEW_POST	(1 + 5 + 2 * VIEW_W)
 /* The guard's booth and the barrier of a CC_BORDER, as cells. */
 #define VIEW_BOOTH	(1 + 4)
 #define VIEW_BARRIER	(1 + 5 + VIEW_W)

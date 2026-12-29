@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.31.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.32.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -360,6 +360,14 @@ It is a package of its own, about 300 KB on the card:
 | Back | leave the game; it goes on where you left it |
 
 Questions and messages wait for a new press: the arrow Loti was walking with answers nothing.
+
+**The top line** names the person or the thing Loti could walk into here; it is empty when there is nobody. Where no post
+stands (in tunnels, on bridges and on the roofs) it names the place.
+
+**The post** at the corner of each street tells where Loti is. Walk into it: a board shows the arrow and the street
+for each way that leads on. **OK** there opens the plan of the neighbourhood, with north at the top and the streets as they
+really lie: the circle is Loti, the thick line is the street he came along. Any button goes back, and reading takes
+no step. On the crossing the four ways are always up, right, down and left; the plan shows which of them bend.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
@@ -1046,7 +1054,7 @@ does a finger on the picture:
 | Somebody, or a car | he walks up to them and into them |
 | Stairs, a manhole, a pipe, a ladder | he walks there and takes them |
 | Loti | OK: his things, or down the stairs he stands on |
-| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the street's name at the top, the bottom line below |
+| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the top line above, the bottom line below |
 | A message | OK |
 | An answer (`<` or `>`) | that answer |
 | A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |

@@ -51,6 +51,17 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to)
 	return n > 0;
 }
 
+int cc_ways(int fd, const CcWorld *w, unsigned n, uint16_t way[4])
+{
+	long tab = (long) sizeof *w + (long) w->places * (long) sizeof(CcPlace) + 2L * w->names +
+		   w->text + (w->text & 1);
+	int d;
+
+	if (n >= w->places || !at(fd, tab + 8L * (long) n, way, 8)) n = CC_NONE;
+	for (d = 0; d < 4; d++) if (n == CC_NONE || way[d] >= w->names) way[d] = CC_NONE;
+	return n != CC_NONE;
+}
+
 int cc_being(int fd, unsigned n, CcBeing *b)
 {
 	if (!at(fd, (long) n * (long) sizeof *b, b, sizeof *b)) return 0;

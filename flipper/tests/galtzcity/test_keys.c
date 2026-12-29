@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -1059,6 +1059,32 @@ static void bar(void)
 }
 
 /*---- the bag, the exchange and the forge ---------------------------------*/
+/* The post: he walks up to it and reads, OK opens the plan, a key there brings him back
+ * to where he stood; Back, or any step, only closes it. */
+static void posts(void)
+{
+	CcState s;
+	const Run *r;
+	int key, i;
+
+	for (i = 0; i < 3; i++) {
+		key = i == 0 ? KEY_OK : i == 1 ? KEY_BACK : KEY_UP;
+		state(&s, 1000, 10, 2, CCS_WALK);
+		event(40, KEY_DOWN, 1); event(140, KEY_DOWN, 0);	/* held for long: it is not read away */
+		tap(200, key);
+		if (i) tap(240, KEY_BACK);
+		r = play(&s);
+		if (i == 0) CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.hx == 10 && r->s.hy == 2 && r->s.place == 1000);
+		else CHECK(r->end == QUITS && r->s.place == 1000 && r->s.hx == 10 && r->s.hy == 2);
+	}
+	/* the plan, everywhere */
+	for (i = 0; i < world.places; i += 41) {
+		state(&s, i, 10, 2, CCS_PLAN);
+		tap(60, i & 1 ? KEY_BACK : KEY_LEFT);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == i);
+	}
+}
+
 /* The crowd: whoever of the three he walks into, the next line is said; the page
  * of people knows them.  In the silence nobody comes, and after a shout they do. */
 static void folk(void)
@@ -1385,7 +1411,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

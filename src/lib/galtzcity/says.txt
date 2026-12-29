@@ -2059,3 +2059,53 @@ RADEK_PAYS   "The council has met. We|agreed on nothing. Here is a|coin, for com
 RADEK_ROW1   "He parks on my place."|"It is my place."|"It is the same place."
 RADEK_ROW2   "We voted against the tram."|"There is no tram."|"Then we have won."
 RADEK_ROW3   "Too many moved in."|"You moved in after me."|"On the same day!"
+
+# The names of things on the top line; the THING lines must stand together, in the
+# order of things[] in lotiui.c.
+THING_BOTTLE     A bottle
+THING_CASTLE     The Royal Castle
+THING_PALACE     The Palace
+THING_BREAD      Stale bread
+THING_TRAM       A tram
+THING_JANUSZ     Bar Janusz
+THING_CLIPS      Paper clips
+THING_WIRE       Copper wire
+THING_BULB       A bulb
+THING_DANDELION  Dandelions
+THING_GRATE      A steel grate
+THING_SPADE      A spade
+THING_CABINET    The Cabinet
+THING_READING    The reading room
+THING_MILKBAR    A milk bar
+THING_MUSEUM     The Pinball Museum
+THING_FUSES      A fuse cabinet
+THING_MAIN       The Main Building
+THING_LETTUCE    A head of lettuce
+THING_SHIP       A ship
+THING_BAR        A bar
+THING_RESTAURANT A restaurant
+THING_CAFE       A cafe
+THING_SHOP       A shop
+THING_PHARMACY   A pharmacy
+THING_CULTURE    The Palace of Culture
+THING_SAUCER     A flying saucer
+THING_TICKETS    A ticket machine
+THING_BEAMER     A booth
+THING_SHELTER    A bus shelter
+THING_PARL       The Animal Parliament
+THING_PIGEON     A pigeon
+THING_SLAB       A stone slab
+THING_SPHINX     A restaurant: Sphinx
+THING_HOOK       A hook
+THING_NEIGH      Somebody from round here
+THING_POSTBOX    A letter box
+THING_HUSH       A bench
+THING_BEES       A telescope
+THING_RISEN      An empty court
+THING_LEMMINGS   Two lemmings
+THING_REMOTE     A remote control
+THING_LABDOOR    A door with five bolts
+THING_BOX        A television set
+THING_LAMP       A lamp
+THING_BEAR       Mis Uszaczek
+POST_KEYS    OK the plan   Back

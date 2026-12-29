@@ -3655,6 +3655,25 @@ def klobuk(x, y):           # with rain: an o is the paper inside it
     return 0 if KLOBUK[y][x] in "#." else 1
 
 
+# The post with the names of the streets, one plate for each of two.
+POST_ = ("                ",
+         "       ##       ",
+         " ############## ",
+         " #            # ",
+         " # ## ### ### # ",
+         " #            # ",
+         " ############## ",
+         "       ##       ",
+         "   ##########   ",
+         "   # ## ### #   ",
+         "   ##########   ",
+         "       ##       ",
+         "       ##       ",
+         "       ##       ",
+         "       ##       ",
+         "     ######     ")
+
+
 # view.h has the same order
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
@@ -3693,7 +3712,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES]
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_)]
 
 
 def pack(rows):
