@@ -135,7 +135,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotihall", "/usr/bin/lotilocal", "/usr/bin/lotigong",
 		"/usr/bin/loticab", "/usr/bin/lotilab",
 		"/usr/bin/lotiparl", "/usr/bin/lotisphinx",
-		"/usr/bin/lotipeople" };
+		"/usr/bin/lotipeople", "/usr/bin/lotiplan" };
 	int fd;
 
 	L.s.scene = (uint8_t) scene;
@@ -230,22 +230,34 @@ void loti_lines(int y, const char *t)
 	}
 }
 
+/* The person who is, or CC_NOBODY; to: LOTI_WHOSE bytes for the name. */
+static int person(int who, char *to)
+{
+	uint8_t n = CC_NOBODY;
+	int fd, k = 0;
+
+	if ((fd = open(loti_data("people"), O_RDONLY)) >= 0) {
+		if (lseek(fd, (off_t) who, SEEK_SET) >= 0 && read(fd, (char *) &n, 1) == 1 && n != CC_NOBODY &&
+		    lseek(fd, (off_t) (CC_PEOPLE_AT + (long) sizeof(CcPerson) * n + 4), SEEK_SET) >= 0)
+			k = read(fd, to, LOTI_WHOSE - 1);
+		close(fd);
+	}
+	to[k > 0 ? k : 0] = 0;
+	return to[0] ? n : CC_NOBODY;
+}
+
+int loti_who(int who, char *to) { return person(who, to) != CC_NOBODY; }
+
 const char *loti_met(int who)
 {
-	static char name[sizeof ((CcPerson *) 0)->name + 1];
+	static char name[LOTI_WHOSE];
 	static int last = -1;
-	uint8_t n = CC_NOBODY, bits = 0;
-	int fd;
+	uint8_t bits = 0;
+	int fd, n;
 
 	if (who == last) return name[0] ? name : (char *) 0;
 	last = who;
-	name[0] = 0;
-	if ((fd = open(loti_data("people"), O_RDONLY)) < 0) return (char *) 0;
-	if (lseek(fd, (off_t) who, SEEK_SET) >= 0 && read(fd, (char *) &n, 1) == 1 && n != CC_NOBODY &&
-	    lseek(fd, (off_t) (CC_PEOPLE_AT + (long) sizeof(CcPerson) * n + 4), SEEK_SET) >= 0)
-		(void) read(fd, name, sizeof name - 1);
-	close(fd);
-	if (!name[0]) return (char *) 0;
+	if ((n = person(who, name)) == CC_NOBODY) return (char *) 0;
 	if ((fd = own(loti_home("rats"))) < 0) return name;
 	if (lseek(fd, (off_t) (CC_MET_AT + n / 8), SEEK_SET) >= 0) {
 		(void) read(fd, (char *) &bits, 1);
