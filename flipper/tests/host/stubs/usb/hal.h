@@ -15,6 +15,7 @@ int hal_usb_peekc(void);
 #define HAL_HID_KBD		0
 #define HAL_HID_MOUSE		1
 #define HAL_HID_CONS		2
+#define HAL_HID_PAD		3
 #define HAL_HID_EV_STATE	1
 #define HAL_HID_EV_LED		2
 void hid_event(unsigned what);

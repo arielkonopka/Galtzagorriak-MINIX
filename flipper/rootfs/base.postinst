@@ -293,6 +293,12 @@ then
 	chgrp usb /dev/hidcons 2>/dev/null
 	chmod 660 /dev/hidcons 2>/dev/null
 fi
+if test ! -r /dev/hidpad
+then
+	mknod /dev/hidpad c 6 26 || echo "base: could not make /dev/hidpad"
+	chgrp usb /dev/hidpad 2>/dev/null
+	chmod 660 /dev/hidpad 2>/dev/null
+fi
 # Cards made before issue #389 (Phase 7, AC7.3) lack the group ir; /dev/ir
 # moves to it from gui (the infrared app is set-gid ir).
 grep '^ir:' /etc/group >/dev/null || {

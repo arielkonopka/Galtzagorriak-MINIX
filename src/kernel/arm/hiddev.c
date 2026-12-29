@@ -1,6 +1,7 @@
 /* The USB HID device files (spec R10.2, R11.3.1, <minix/hid.h>), part of
  * the Flipper device task (flipdev.c includes this file): /dev/hidkbd,
- * /dev/hidmouse and /dev/hidcons, minors 17-19 of major 6.
+ * /dev/hidmouse, /dev/hidcons and /dev/hidpad, minors 17-19 and 26 of
+ * major 6.
  *
  * The task checks and forwards whole reports to the HAL backend
  * (hal_hid_send: QEMU prints a console line; the Flipper's USB stack,
@@ -14,19 +15,25 @@
  */
 
 #define HID_FIRST	HID_KBD_MINOR
-#define IS_HID(m)	((unsigned) ((m) - HID_FIRST) < 3)
+#define HID_KINDS	4	/* keyboard, mouse, media, game pad */
+#define IS_HID(m)	((unsigned) ((m) - HID_FIRST) < 3 \
+						|| (m) == HID_PAD_MINOR)
+/* The kind of a HID minor (HAL_HID_*), and back. */
+#define HID_KIND(m)	((m) == HID_PAD_MINOR ? 3 : (m) - HID_FIRST)
+#define HID_MINOR(k)	((k) == 3 ? HID_PAD_MINOR : HID_FIRST + (k))
 
 #define HF_STATE	HAL_HID_EV_STATE	/* the state changed (POLLIN) */
 #define HF_LED		HAL_HID_EV_LED		/* the LED byte changed */
 PRIVATE volatile u8_t hid_fl;	/* HF_*; set by hid_event() (interrupt) */
 PRIVATE u8_t hid_sel;		/* poll(): bit 2*k waits to read, 2*k+1 to
-				 * write, k = minor - HID_FIRST */
+				 * write, k = HID_KIND(minor) */
 PRIVATE u8_t hid_pers;		/* the persona holding the bus, HIDP_* */
 PRIVATE u8_t hid_hold;		/*   its holder's slot + 1 */
 PRIVATE u8_t hid_rdp;		/* the LED reader waiting, slot + 1 */
 PRIVATE vir_bytes hid_rdvir;	/*   its buffer */
 
-PRIVATE const u8_t hid_len[3] = { HID_KBD_LEN, HID_MOUSE_LEN, HID_CONS_LEN };
+PRIVATE const u8_t hid_len[HID_KINDS] = { HID_KBD_LEN, HID_MOUSE_LEN,
+					  HID_CONS_LEN, HID_PAD_LEN };
 
 FORWARD _PROTOTYPE( int hid_ready, (void)				);
 FORWARD _PROTOTYPE( int hid_rd_ready, (int k)				);
@@ -62,7 +69,7 @@ PRIVATE int hid_ready()
  *				hid_rd_ready				     *
  *===========================================================================*/
 PRIVATE int hid_rd_ready(k)
-int k;				/* minor - HID_FIRST */
+int k;				/* HID_KIND */
 {
   return (hid_fl & HF_STATE) || (k == 0 && (hid_fl & HF_LED));
 }
@@ -99,7 +106,7 @@ phys_bytes user;		/* the caller's buffer, mapped */
 int count;
 {
   u8_t rep[HID_MAXWRITE];
-  int k = m_ptr->DEVICE - HID_FIRST, len = hid_len[k], i;
+  int k = HID_KIND(m_ptr->DEVICE), len = hid_len[k], i;
 
   if (m_ptr->m_type == DEV_READ) {
 	if (k != 0) return(EINVAL);		/* only the keyboard's LEDs */
@@ -124,6 +131,10 @@ int count;
 	for (i = 0; i < count; i += len)
 		if (rep[i + 1] == 0x80 || rep[i + 2] == 0x80
 					|| rep[i + 3] == 0x80) return(EINVAL);
+  }
+  if (k == 3) {			/* x, y the same */
+	for (i = 0; i < count; i += len)
+		if (rep[i + 1] == 0x80 || rep[i + 2] == 0x80) return(EINVAL);
   }
   for (i = 0; i < count; i += len)
 	if (hal_hid_send((unsigned) k, rep + i, (unsigned) len) < 0)
@@ -205,7 +216,7 @@ message *m_ptr;
 {
 /* DEV_SELECT (R4b.6) of a HID minor: readable on a change, writable when
  * a report would go out; with SEL_NOTIFY remember what is not ready. */
-  int k = m_ptr->DEVICE - HID_FIRST, ops = m_ptr->COUNT, r;
+  int k = HID_KIND(m_ptr->DEVICE), ops = m_ptr->COUNT, r;
 
   if (ops == 0) {
 	hid_sel &= ~(3 << 2 * k);
@@ -234,14 +245,14 @@ PRIVATE void hid_check()
   if (hid_rdp != 0 && (hid_fl & HF_LED)) hid_led_out();
   if (hid_sel == 0) return;
   w = hid_ready();
-  for (k = 0; k < 3; k++) {
+  for (k = 0; k < HID_KINDS; k++) {
 	if ((hid_sel & 1 << 2 * k) && hid_rd_ready(k)) {
 		hid_sel &= ~(1 << 2 * k);
-		reply(DEV_SELECTED, FS_PROC_NR, HID_FIRST + k, SEL_RD);
+		reply(DEV_SELECTED, FS_PROC_NR, HID_MINOR(k), SEL_RD);
 	}
 	if ((hid_sel & 2 << 2 * k) && w) {
 		hid_sel &= ~(2 << 2 * k);
-		reply(DEV_SELECTED, FS_PROC_NR, HID_FIRST + k, SEL_WR);
+		reply(DEV_SELECTED, FS_PROC_NR, HID_MINOR(k), SEL_WR);
 	}
   }
 }
