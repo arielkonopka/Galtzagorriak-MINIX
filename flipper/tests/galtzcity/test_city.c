@@ -300,7 +300,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -430,7 +430,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -1948,6 +1948,35 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			}
 			here(&f, &e, AT(RADEK), PE_ENTER, 0); CHECK(!e.say);
 		}
+		/* the house by the exchange, and the two batteries: each has its price, and
+		 * no one gives his while the pistol has a shot */
+		FRESH(); CHECK(LIVES(CC_HAUNT) == CC_HAUNT && pl[998].poi == CC_HAUNT);
+		here(&f, &e, AT(HAUNT), PE_ENTER, 0); CHECK(e.say == SAY_HAUNT_DOOR);
+		here(&f, &e, AT(HAUNT), PE_ENTER, 0); CHECK(!e.say);
+		POKE(HAUNT, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_HAUNT && !e.say);
+		for (k = 0; k < 2; k++) {
+			FRESH(); s.haunt = CCG_BOOK | CCG_PISTOL; CHECK(CC_FLAT(&s) && CC_CODE(&s) < 1000);
+			GREET(HOLE); GREET(CLOCK);
+			if (k) goto clock;
+hole:			POKE(HOLE, 0); CHECK(e.say == SAY_HOLE_ASKS && e.what == PW_ASK);
+			POKE(HOLE, 2); CHECK(e.say >= SAY_HOLE_1 && e.say <= SAY_HOLE_QUIET && !(s.haunt & CCG_DRILL));
+			for (i = 0; i < 200; i++) CHECK(cc_meet(&s, bfd, &pl[181], 0) == -1);
+			POKE(HOLE, 1); CHECK(e.say == SAY_HOLE_GIVES && CC_SHOTS(&s) == 5 && s.haunt & CCG_DRILL);
+			POKE(HOLE, 0); CHECK(e.say == SAY_HOLE_STILL && !e.what);
+			for (i = n = 0; i < 2000; i++) n += cc_meet(&s, bfd, &pl[181], 0) >= 0;
+			CHECK(n > 0);
+			if (k) continue;
+			POKE(CLOCK, 0); CHECK(e.say != SAY_CLOCK_ASKS); POKE(CLOCK, 0);
+			s.haunt &= (uint8_t) ~CCG_SHOTS;
+clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
+			POKE(CLOCK, 1); CHECK(e.say == SAY_CLOCK_GIVES && CC_SHOTS(&s) == 3 && s.haunt & CCG_VOTE);
+			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_TIE && !e.what);
+			if (!k) continue;
+			s.haunt &= (uint8_t) ~CCG_SHOTS;
+			goto hole;
+		}
+		CHECK(s.haunt == (CCG_BOOK | CCG_PISTOL | CCG_DRILL | CCG_VOTE | 5 << 4));
+		FRESH(); GREET(HOLE); POKE(HOLE, 0); CHECK(e.say == SAY_HOLE_1);	/* without the pistol as ever */
 		/* the bench of the silence: kept or over, once a game, and a letter is no
 		 * business of his */
 		for (k = 1; k < 3; k++) {
@@ -3806,7 +3835,7 @@ static void people(int w, int b, int f)
 		CC_GRATE, CC_GRATE + 1, CC_GRATE + 2, CC_GRATE + 3, CC_GRATE + 4, CC_SPADE, CC_CABINET,
 		CC_READING, CC_MILKBAR, CC_MUSEUM, CC_THESIS, CC_ALIEN, CC_LETTUCE, CC_SHIP, CC_SECRET,
 		CC_CULTURE, CC_SAUCER, CC_TICKETS, CC_BEAMER, CC_TRAPIST, CC_PARL, CC_SLAB, CC_SLAB + 1,
-		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH };
+		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH, CC_HAUNT };
 	uint8_t index[CC_PEOPLE_AT], seen[256];
 	CcPerson who;
 	CcWorld h;

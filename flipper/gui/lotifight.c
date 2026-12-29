@@ -19,6 +19,9 @@ static int sel, hidden, used;		/* used: a skill, this turn */
 static int thrown;			/* Nike's second throw is spent */
 static int last, did;			/* the number Loti threw last, 0: none yet, and for what */
 static void play(int action);
+static void over(int end, int fled);
+
+#define PISTOL	0		/* in skill()'s list, where no skill has this number */
 
 static void draw(void)
 {
@@ -65,9 +68,10 @@ static void turn(void)
 
 static void skill(void)
 {
-	int list[CC_USED], n = 0, i, k, at = 0;
+	int list[CC_USED + 1], n = 0, i, k, at = 0;
 	char line[GUI_COLS + 1];
 
+	if (CC_SHOTS(&L.s) && !(b.flags & CCB_NOFIGHT)) list[n++] = PISTOL;
 	for (i = 0; i < CC_USED; i++)
 		if (L.s.worn[i] && piece_head(L.f.reg, L.s.worn[i], &piece) &&
 		    piece.h.events >> PE_USE & 1) list[n++] = L.s.worn[i];
@@ -78,9 +82,11 @@ static void skill(void)
 	do {
 		gui_fill(0, 7, GUI_W - 1, 55, 0);
 		for (i = 0; i < n; i++) {
-			piece_head(L.f.reg, list[i], &piece);
-			sprintf(line, "%-20s-%d magic", piece.h.name,
-				CC_COST(&L.s, piece.h.cost));
+			if (list[i] == PISTOL) sprintf(line, "%-20s %d shot%s", "Laser pistol", CC_SHOTS(&L.s), CC_SHOTS(&L.s) == 1 ? "" : "s");
+			else {
+				piece_head(L.f.reg, list[i], &piece);
+				sprintf(line, "%-20s-%d magic", piece.h.name, CC_COST(&L.s, piece.h.cost));
+			}
 			if (i == at) gui_fill(0, 9 + 8 * i, GUI_W - 1, 16 + 8 * i, 1);
 			gui_text(2, 10 + 8 * i, line, i == at);
 		}
@@ -91,6 +97,15 @@ static void skill(void)
 		if (k == KEY_DOWN) at = (at + 1) % n;
 		if (k == KEY_BACK) return;
 	} while (k != KEY_OK);
+	if (list[at] == PISTOL) {	/* one shot, and it does not miss */
+		used = 1;
+		L.s.haunt -= 1 << 4;
+		L.s.foe_hp = (uint8_t) (L.s.foe_hp > CC_ZAP ? L.s.foe_hp - CC_ZAP : 0);
+		sprintf(said[0], "Zzap: hit for %d", CC_ZAP);
+		said[1][0] = 0;
+		if (!L.s.foe_hp) { draw(); over(CCR_WON, 0); }
+		return;
+	}
 	if (list[at] == CC_RERUN) {
 		if (!last) {
 			char text[LOTI_TEXT];

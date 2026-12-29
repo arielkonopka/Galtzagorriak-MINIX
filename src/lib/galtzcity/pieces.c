@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT };
 #endif
 
 #ifndef PIECE_FN
@@ -1982,6 +1982,11 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case HOLE:			/* cc_meet knows what the noise is good for */
 		HELLO('D', SAY_HOLE)
+		if (s->haunt & CCG_DRILL) { e->say = SAY_HOLE_STILL; return 0; }
+		if (CC_FLAT(s)) {
+			if (e->arg == 0) ASK(SAY_HOLE_ASKS);
+			if (e->arg == 1) { s->haunt |= CCG_DRILL | 5 << 4; e->say = SAY_HOLE_GIVES; return 0; }
+		} else if (e->arg) return 0;
 		e->say = (uint16_t) (SAY_HOLE_1 + own[2]);	/* HOLE_QUIET is the fifth */
 		own[2] = (uint8_t) ((own[2] + 1) % 5);
 		return 0;
@@ -2026,6 +2031,10 @@ int PIECE_FN(PieceEnv *e)
 	case SPHINX:			/* a door; who is behind it: lotisphinx.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_SPHINX; }
 		else if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPHX_DOOR; }
+		return 0;
+	case HAUNT:			/* another: lotihaunt.c */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
+		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
 		return 0;
 	/*---- the court sits: a summons, whom it names, and where the evidence goes ----*/
 	case JUDGE:
@@ -2312,6 +2321,11 @@ int PIECE_FN(PieceEnv *e)
 	case CLOCK:
 		SPEAKS
 		HELLO('T', SAY_CLOCK)
+		if (s->haunt & CCG_VOTE) { e->say = SAY_CLOCK_TIE; return 0; }
+		if (CC_FLAT(s)) {
+			if (e->arg == 0) ASK(SAY_CLOCK_ASKS);
+			if (e->arg == 1) { s->haunt |= CCG_VOTE | 3 << 4; e->say = SAY_CLOCK_GIVES; return 0; }
+		}
 		n = (int) (s->steps / 23 % 5);
 		TALK(n == 0 ? SAY_CLOCK_NOW : n == 4 ? SAY_CLOCK_NEXT : SAY_CLOCK_FAR,
 			s->hour == CCH_HUNG ? SAY_CLOCK_BELL : s->hour == CCH_QUIET ? SAY_CLOCK_HUSH : SAY_CLOCK_1, 0);

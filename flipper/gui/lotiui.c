@@ -145,10 +145,10 @@ static const unsigned char things[][3] = {
 	THING(BEAMER) }, { 111, 111, THING(SHELTER) }, { 118, 118, THING(PARL) }, { 119, 120,
 	THING(PIGEON) }, { 160, 162, THING(SLAB) }, { 183, 183, THING(SPHINX) }, { 195, 195,
 	THING(HOOK) }, { 209, 213, THING(NEIGH) }, { 214, 214, THING(POSTBOX) }, { 215, 215,
-	THING(HUSH) }, { 217, 217, THING(BEES) }, { 218, 218, THING(RISEN) }, { 219, 219,
-	THING(LEMMINGS) }, { 220, 220, THING(REMOTE) }, { 221, 221, THING(SHELTER) }, { 222, 222,
-	THING(LABDOOR) }, { 223, 223, THING(BOX) }, { 224, 224, THING(BEAR) }, { 225, 225,
-	THING(LAMP) }, { 226, 226, THING(BEAR) }
+	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BEES) }, { 219, 219, THING(RISEN) }, { 220, 220,
+	THING(LEMMINGS) }, { 221, 221, THING(REMOTE) }, { 222, 222, THING(SHELTER) }, { 223, 223,
+	THING(LABDOOR) }, { 224, 224, THING(BOX) }, { 225, 225, THING(BEAR) }, { 226, 226,
+	THING(LAMP) }, { 227, 227, THING(BEAR) }
 };
 
 static void call(int who)
@@ -909,7 +909,7 @@ static void leave(int dir)
 	/* not down a ladder, not to where it never is, not home */
 	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
-	    b.where >> q.kind & 1 && q.poi != CC_HOLE) {
+	    b.where >> q.kind & 1 && (q.poi != CC_HOLE || L.s.haunt & CCG_DRILL)) {
 		L.s.hunt = (uint8_t) (left_on - 1);
 		L.s.being = (uint8_t) who;
 		L.s.hunt_at = CC_BEHIND;

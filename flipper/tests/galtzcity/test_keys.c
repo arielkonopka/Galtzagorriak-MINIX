@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -221,7 +221,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB;
@@ -1085,6 +1085,77 @@ static void posts(void)
 	}
 }
 
+/* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
+ * the book under the bed is taken once; in the cellar its number opens the inner
+ * door of the safe, and no other does; in a fight a shot is a shot. */
+static void haunt(void)
+{
+	CcState s;
+	const Run *r;
+	int i, k, n, code;
+
+	for (i = 0; i < 4; i++) {
+		state(&s, 998, 6, 1, CCS_HAUNT);
+		s.haunt = i == 2 ? CCG_BOOK : 0;
+		n = 200;
+		for (k = 0; k < 9; k++) tap(n += 20, KEY_LEFT);		/* from 11 to 2 */
+		for (k = 0; k < 4; k++) tap(n += 20, KEY_UP);		/* and into the bed */
+		tap(n += 60, i == 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i != 1) tap(n += 60, KEY_OK);
+		if (i < 3) tap(n += 60, KEY_BACK);
+		r = play(&s);
+		if (i < 3) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		else CHECK(r->end == WAITS);		/* it has said all, and the machine may sleep */
+		CHECK(r->s.haunt == (i == 1 ? 0 : CCG_BOOK));
+	}
+	/* down and out */
+	state(&s, 998, 6, 1, CCS_HAUNT); tap(200, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+
+	for (i = 0; i < 6; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20; s.alone = CCA_MARCH; s.cast = (uint8_t) (41 * i);
+		if (i) s.tour = CCU_SAFE;
+		if (i == 5) s.haunt = CCG_PISTOL;
+		code = (int) CC_CODE(&s) + (i == 2);
+		n = 200;
+		for (k = 0; k < 2; k++) tap(n += 20, KEY_UP);
+		for (k = 0; k < 5; k++) tap(n += 20, KEY_LEFT);
+		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);	/* the stair down */
+		tap(n += 60, KEY_OK);				/* the flag */
+		for (k = 0; k < 3; k++) tap(n += 20, KEY_DOWN);
+		for (k = 0; k < 22; k++) tap(n += 20, KEY_RIGHT);
+		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);
+		for (k = 0; k < 3; k++) tap(n += 20, KEY_RIGHT);	/* the safe */
+		tap(n += 60, KEY_OK);
+		if (i && i < 5) {
+			for (k = 100; k; k /= 10) {
+				int d;
+
+				for (d = 0; d < code / k % 10; d++) tap(n += 20, KEY_UP);
+				tap(n += 20, KEY_RIGHT);
+			}
+			tap(n += 60, i == 3 ? KEY_BACK : KEY_OK);
+			if (i != 3) tap(n += 60, KEY_OK);
+		}
+		tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.tour == CCU_SAFE && r->s.coins == (i ? 7 : 12));
+		CHECK(r->s.haunt == (i == 1 || i == 4 || i == 5 ? CCG_PISTOL : 0));
+	}
+	/* three shots: one a turn, ten each, and a win is a win */
+	for (i = 0; i < 2; i++) {
+		state(&s, 799, 8, 2, CCS_FIGHT);
+		s.being = 0; s.foe_hp = i ? 10 : 15; s.haunt = CCG_PISTOL | CCG_VOTE | 3 << 4;
+		tap(100, KEY_UP); tap(150, KEY_OK); tap(200, KEY_OK);	/* Skill, the first row */
+		if (i) tap(300, KEY_OK); else tap(300, KEY_BACK);
+		r = play(&s);
+		CHECK(CC_SHOTS(&r->s) == 2);
+		if (i) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.wins == 1);
+		else CHECK(r->end == QUITS && r->s.foe_hp == 5 && r->s.scene == CCS_FIGHT);
+	}
+}
+
 /* The crowd: whoever of the three he walks into, the next line is said; the page
  * of people knows them.  In the silence nobody comes, and after a shout they do. */
 static void folk(void)
@@ -1411,7 +1482,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

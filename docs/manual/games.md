@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.32.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.33.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -833,6 +833,26 @@ Who is right gets a warm **pita bread** (eaten from Loti's things it gives back 
 ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
 version will tell.
 
+### The haunted house
+
+In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Ghost of Enterprise** floats about in it
+and speaks; its speech runs along the bottom line. It does nothing else. When it has said all it draws a breath, and
+any step of Loti's wakes it again. Walk into the furniture, too.
+
+Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's things. The
+number is that of the inner door of the safe under the Palace of Culture, behind the five coins; each game has its own.
+**Left/Right** choose a wheel, **Up/Down** turn it, **OK** tries the door.
+
+In it lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once:
+
+| Battery | Shots | What it costs |
+|---|---|---|
+| of Mr One More Hole's drill | 5 | he drills no more, and people come up to Loti in his street again |
+| of one of the five clocks that vote | 3 | two to two: they never again say when the fifth stretch comes |
+
+In a fight the pistol is the first row under **Skill**: a shot takes ten and never misses, one a turn. There is a new battery
+only when the pistol is empty.
+
 ### The court, the hour and a prescription
 
 Three stories, each begun by one person who gives Loti one thing. He can give it away only once. Whoever does
@@ -909,7 +929,8 @@ floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** an
 
 The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
 comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
-five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game, and a second door behind
+them (see *The haunted house*).
 He has one weakness: tell him (**Left**) that the May Day march has begun, and he runs out into the sun and is gone for good.
 
 On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.

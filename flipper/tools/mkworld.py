@@ -679,6 +679,9 @@ def praga(data, elements, south, xy, along):
     p = (old + new)[2960]
     assert p.name.startswith("Prymasa") and not p.poi	# two streets from the tram
     p.poi = 216
+    p = old[998]		# by the stock exchange: a haunted house
+    assert p.name == "Ksiazeca" and not p.poi
+    p.poi = 217
     for p in new:
         p.name = short(p.name)
     for p in old + new:

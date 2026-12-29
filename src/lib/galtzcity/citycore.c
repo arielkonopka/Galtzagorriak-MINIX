@@ -659,7 +659,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
@@ -721,7 +721,7 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 	CcBeing b;
 	int n, all = 0, pick, where = p->look == CC_QUAY ? 1 << CC_PARK | 0x80 : 1 << p->kind;	/* no cars there */
 
-	if (marks & CCG_CLEAR || p->poi == CC_HOLE) return -1;	/* nobody likes the drill */
+	if (marks & CCG_CLEAR || (p->poi == CC_HOLE && !(s->haunt & CCG_DRILL))) return -1;	/* nobody likes the drill */
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
 	/* in a street more of those who come only pass by */
 	n = p->kind == CC_STREET ? 6 : 0;

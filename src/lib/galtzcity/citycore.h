@@ -196,20 +196,21 @@
 #define CC_POSTBOX	214		/* a letter box, where the city is empty (CC_BOX_AT) */
 #define CC_HUSH		215		/* the bench at the end of the silence */
 #define CC_RADEK	216		/* Lemming Radek, in Wilanow */
-#define CC_UNIQUE	216		/* the last in the file */
-#define CC_BEES		217		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	218		/* and for the court when it has risen */
-#define CC_LEMMINGS	219		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	220		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	221		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	222		/* nor this: George's door without him */
-#define CC_PREMIERE	223		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	224		/* the bear on another, */
-#define CC_LAMPOUT	225		/* Lena's lamp without light, */
-#define CC_SITS		226		/* and the bear in the broken tram */
-#define CC_BISON_OUT	227		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	228		/* nor this: Zbyszek with the comb */
-#define CC_MELT		229		/* nor these: the snowman, less of him each time */
+#define CC_HAUNT	217		/* an empty house by the stock exchange, lotihaunt.c */
+#define CC_UNIQUE	217		/* the last in the file */
+#define CC_BEES		218		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	219		/* and for the court when it has risen */
+#define CC_LEMMINGS	220		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	221		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	222		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	223		/* nor this: George's door without him */
+#define CC_PREMIERE	224		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	225		/* the bear on another, */
+#define CC_LAMPOUT	226		/* Lena's lamp without light, */
+#define CC_SITS		227		/* and the bear in the broken tram */
+#define CC_BISON_OUT	228		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	229		/* nor this: Zbyszek with the comb */
+#define CC_MELT		230		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -309,7 +310,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -364,7 +365,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -586,6 +587,15 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CCK_STEPS	0x1F		/* so long Loti knows nothing of others: nobody
 					 * comes up to him, and he sees no pebbles */
 #define CCK_ART		23
+#define CCG_BOOK	0x01		/* in haunt: Loti has Capital, with a number in it, */
+#define CCG_PISTOL	0x02		/* and what the number was for; it is flat, */
+#define CCG_DRILL	0x04		/* but the drill's battery fits, */
+#define CCG_VOTE	0x08		/* and that of one of the five clocks */
+#define CCG_SHOTS	0x70		/* left in it */
+#define CC_SHOTS(s)	((s)->haunt >> 4 & 7)
+#define CC_FLAT(s)	((s)->haunt & CCG_PISTOL && !CC_SHOTS(s))	/* it wants a battery */
+#define CC_ZAP		10		/* what a shot takes */
+#define CC_CODE(s)	(((s)->cast * 397U + 523U) % 1000U)	/* the three wheels, in this game */
 #define CCL_READ	0x20		/* he has read it */
 #define CCL_COUNT	0x07		/* in posted: letters delivered, up to 5 */
 #define CCL_PRIED	0x08		/* he has opened one, before the fifth */
@@ -690,7 +700,8 @@ typedef struct {
 	uint8_t tour;			/* the tourists: CCU_ */
 	uint8_t radek;			/* CCK_: Lemming Radek, and what he teaches */
 	uint8_t radek_at;		/* CC_ROUND115 when his council last paid */
-	uint8_t more[4];		/* 0: for what comes next.  New fields must take 0
+	uint8_t haunt;			/* CCG_: the book under the bed, and what it leads to */
+	uint8_t more[3];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	/* So far as games of 1.3 to 1.11 have it, CC_MID bytes and their sum. */
