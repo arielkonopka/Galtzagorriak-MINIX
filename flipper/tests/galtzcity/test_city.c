@@ -246,8 +246,8 @@ static void fights(int wfd, int bfd)
 		}
 		printf("\n");
 	}
-	CHECK(n == CC_WALKER + 1);
-	for (i = CC_COURIER; i <= CC_WALKER; i++)
+	CHECK(n == CC_OFFICER + 1);
+	for (i = CC_COURIER; i <= CC_OFFICER; i++)
 		CHECK(cc_being(bfd, (unsigned) i, &b) && b.where == 1 << CC_STREET && b.flags == (CCB_FRIEND | CCB_BLIND) && CC_DRIVES(b.flags));
 	CHECK(cc_being(bfd, CC_PAFNUCY, &b) && !strcmp(b.name, "Pafnucy") && !b.weight && CC_PERSON(b.flags) && b.flags & CCB_COMES);
 	CHECK(cc_being(bfd, CC_WAGON, &b) && !b.weight && CC_DRIVES(b.flags) && b.flags & CCB_NOFIGHT);
@@ -264,7 +264,7 @@ static void fights(int wfd, int bfd)
 	CHECK(cc_fight(&s, &b, &t0, CCA_SPARK).end == CCR_NOMAGIC && (int) s.seed == i);
 	/* meetings */
 	for (i = 0; i < 20000; i++) met += cc_meet(&s, bfd, &pl[w.home], 0) >= 0;
-	CHECK(met > 4400 && met < 5600);
+	CHECK(met > 5600 && met < 6800);
 	CHECK(cc_meet(&s, bfd, &pl[w.home], CCG_CLEAR) == -1);
 	CHECK(cc_meet(&s, bfd, &pl[w.vault], 0) == -1);
 }

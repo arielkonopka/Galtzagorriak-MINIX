@@ -164,6 +164,41 @@ static void cyclist(void)
 	}
 }
 
+/* The scooter gang and the patrol: what he tells the patrol, once a game, makes
+ * friends of one of them.  The friend gives him a lift, the other one takes a
+ * little.  The policeman only is. */
+static void traffic(void)
+{
+	const char *who = L.s.being == CC_SCOOTER ? "A kukiriniarz" : L.s.being == CC_PATROL ? "A police patrol" : "A policeman";
+	int n = (int) (L.s.steps % 6), friend = L.s.being == CC_SCOOTER ? CCL_LIED : CCL_TOLD;
+
+	if (L.s.being == CC_OFFICER) {
+		says(who, SAY_OFFICER + n);
+		return;
+	}
+	if (!(L.s.posted & (CCL_TOLD | CCL_LIED))) {
+		if (L.s.being == CC_SCOOTER) { says(who, SAY_SCOOT + n); return; }
+		says(who, SAY_PATROL);
+		n = asks(who, SAY_PATROL_ASKS);
+		if (n == 1) { L.s.posted |= CCL_TOLD; says(who, SAY_PATROL_TRUE); }
+		else if (n == 2) { L.s.posted |= CCL_LIED; says(who, SAY_PATROL_LIE); }
+		else says(who, SAY_PATROL_LATER);
+		return;
+	}
+	if (L.s.posted & friend) {
+		if (asks(who, friend == CCL_LIED ? SAY_SCOOT_LIFT : SAY_PATROL_LIFT) == 1) {
+			ride();
+			says(who, friend == CCL_LIED ? SAY_SCOOT_RODE : SAY_PATROL_RODE);
+		} else says(who, friend == CCL_LIED ? SAY_SCOOT_NO : SAY_PATROL_WALK);
+	} else if (L.s.being == CC_SCOOTER) {
+		says(who, L.s.pebbles ? SAY_SCOOT_TOLD : SAY_SCOOT_POOR);
+		if (L.s.pebbles) L.s.pebbles--;
+	} else {
+		says(who, L.s.coins ? SAY_PATROL_FINE : SAY_PATROL_BROKE);
+		if (L.s.coins) L.s.coins--;
+	}
+}
+
 int main(void)
 {
 	char text[LOTI_TEXT];
@@ -190,6 +225,11 @@ int main(void)
 	case CC_SEEKER:
 	case CC_WALKER:
 		cyclist();
+		break;
+	case CC_SCOOTER:
+	case CC_PATROL:
+	case CC_OFFICER:
+		traffic();
 		break;
 	case CC_TURTLE:
 	case CC_CYBORG:
