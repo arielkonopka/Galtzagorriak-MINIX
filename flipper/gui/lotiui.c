@@ -492,7 +492,10 @@ static void poke(int dir)
 	look();				/* it may have changed */
 	if (e.say) say(e.say, -1);
 	if (L.s.place != was) { arrive(-1); return; }	/* the secret tram, the others, the booth */
-	more(&e);
+	if (e.what & PW_MORE) {
+		more(&e);
+		look();			/* the bear goes with his last word */
+	}
 	given();
 	if (e.what & PW_FIGHT) attack(e.being);
 	if (e.what & PW_SCENE) scene(e.arg);

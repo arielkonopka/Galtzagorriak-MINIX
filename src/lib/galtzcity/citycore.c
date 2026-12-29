@@ -575,6 +575,11 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	    p->poi - CC_MOLE != (int) CC_ROUND(s->steps))) return 0;
 	if (p->poi == CC_SPADE && (s->trumpet || s->pack[CCI_SPADE])) return 0;
 	if (p->poi == (s->tram ? CC_STOP : CC_BROKEN)) return 0;
+	if (p->poi == CC_BROKEN && s->bear & CCM_TRAM && CC_BEAR_IN(s)) return CC_SITS;
+	if (p->poi == CC_BEAR && (s->bear & CCM_TRAM || !CC_BEAR_IN(s))) return 0;
+	if (p->poi == CC_VOICE && !CC_BEAR_IN(s)) return CC_GOODNIGHT;
+	if (p->poi == CC_RPT && s->box & CCB_RPT) return CC_PREMIERE;
+	if (p->poi == CC_LENA && s->told & CCT_DARK) return CC_LAMPOUT;
 	if (p->poi == CC_ZBYSZEK && s->comb == CC_GIVEN) return CC_HAIRY;
 	if (p->kind == CC_SEWER && s->remote && s->place == s->remote && !(s->cab & CCX_REMOTE)) return CC_REMOTE;
 	if (p->poi == (s->fare == CC_PAID ? CC_ZOGG : CC_FARE)) return 0;
@@ -667,8 +672,8 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		s->mp = (uint8_t) (s->mp - CC_COST(s, CC_SPARK_MP));
 	}
 	r.need = (uint8_t) cc_need(b, t, action);
-	r.d20 = (uint8_t) cc_roll(s, 20);
-	if (t->again && r.d20 != 20 && (r.d20 == 1 || r.d20 < r.need)) {
+	r.d20 = t->fixed ? t->fixed : (uint8_t) cc_roll(s, 20);
+	if (t->again && !t->fixed && r.d20 != 20 && (r.d20 == 1 || r.d20 < r.need)) {
 		r.d20 = (uint8_t) cc_roll(s, 20);
 		r.again = 1;
 	}
