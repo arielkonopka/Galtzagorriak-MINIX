@@ -2917,6 +2917,12 @@ static void bridge(int wfd)
 	CHECK(k == 1979 && pl[k].out[CC_V] == 2036 && pl[k].look != CC_UNDERPASS);
 	cc_name(wfd, &w, pl[k].name, name);
 	CHECK(!strcmp(name, "Plac Zamkowy"));
+	/* Wislostrada: straight on by the road is the tunnel, and round it goes over the top */
+	for (n = 0, k = pl[1964].out[CC_S]; k < w.places && pl[k].look == CC_UNDERPASS; k = pl[k].out[CC_S]) n++;
+	CHECK(n == 8 && k == 1938);
+	for (n = 0, k = pl[1964].out[CC_E]; k < w.places && pl[k].look == 0 && pl[k].out[CC_S] != CC_NONE && k != 2014; k = pl[k].out[CC_S]) n++;
+	CHECK(n == 9 && k == 2014 && pl[k].out[CC_E] == 1938 && pl[1938].out[CC_W] == 2014);
+	n = 0;
 
 	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */

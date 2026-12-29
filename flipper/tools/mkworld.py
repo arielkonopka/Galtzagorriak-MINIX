@@ -684,6 +684,12 @@ def praga(data, elements, south, xy):
     assert castle.name == "Plac Zamkowy" and castle.out[V] is None and east.out[V] is None
     west.look = east.look = UNDERPASS
     east.out[V], castle.out[V] = castle, east
+    # over the tunnel of Wislostrada: the street above it comes back to the road at the south
+    # mouth (on the map a path without a name joins them), as it leaves it at the north one
+    above, road = old[2014], old[1938]
+    assert above.name == "Stefana Jaracza" and road.name.startswith("Wybrzeze Kosciuszk")
+    assert above.out[E] is None and road.out[W] is None and road.out[N].look == UNDERPASS
+    above.out[E], road.out[W] = road, above
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})
