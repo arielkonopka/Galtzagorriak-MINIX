@@ -169,7 +169,7 @@ def ascii_(s):
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY, BORDER, ALIKE, RAILWAY = 1, 2, 3, 4, 5         # CcPlace.look
+BRIDGE, QUAY, BORDER, ALIKE, RAILWAY, UNDERPASS = 1, 2, 3, 4, 5, 6         # CcPlace.look
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -675,6 +675,8 @@ def praga(data, elements, south, xy):
     for p in old + new:
         if p.kind == TUNNEL and p.name == "Metro tunnel":
             p.look = RAILWAY
+        if p.name == "Tunel Wislostrady":     # the map's data has some of it as a park
+            p.look = UNDERPASS
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
     names = sorted({p.name for p in place})

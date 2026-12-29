@@ -719,6 +719,7 @@ in his things.
 
 ### The metro runs
 
+The road tunnel of Wislostrada has brick walls, a road and a pavement.
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
 to Zlote Tarasy has no trains.

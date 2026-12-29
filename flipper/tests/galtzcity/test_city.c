@@ -2872,14 +2872,26 @@ static void bridge(int wfd)
 	CcWorld w;
 	View v;
 	char name[CC_NAME];
-	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0;
+	unsigned i, k, n = 0, over = 0, quay = 0, stairs = 0, border = CC_NONE, ends = 0, tunnels = 0;
 	int x, y, d;
 
 	cc_world(wfd, &w);
 	for (i = 0; i < w.places; i++) {
 		const CcPlace *p = &pl[i];
 		cc_name(wfd, &w, p->name, name);
-		CHECK(p->look <= CC_RAILWAY && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
+		CHECK(p->look <= CC_UNDERPASS && (!p->look || p->kind == (p->look == CC_RAILWAY ? CC_TUNNEL : CC_STREET)));
+		if (p->look == CC_UNDERPASS) {	/* brick, no grass, and a pavement beside the road */
+			int cx, cy, brick = 0, road = 0, pave = 0;
+
+			view_make(p, (unsigned) i, 0, v);
+			for (cy = 0; cy < VIEW_H; cy++) for (cx = 0; cx < VIEW_W; cx++) {
+				brick += v[cy][cx] == V_BRICK; pave += v[cy][cx] == V_PAVE;
+				road += v[cy][cx] == V_ROAD || (v[cy][cx] >= V_LANE_W && v[cy][cx] <= V_CROSS);
+				CHECK(v[cy][cx] < V_GRASS || v[cy][cx] > V_PATH);
+			}
+			CHECK(brick >= 4 && road >= 5 && pave >= 4);
+			tunnels++;
+		}
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
 			over++;
@@ -2898,7 +2910,8 @@ static void bridge(int wfd)
 			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
-	}
+	}	CHECK(tunnels == 14);
+
 	CHECK(over == 13 && quay == 5 && ends == 3);	/* three bridges */
 	/* from Zajecza east to the end */
 	for (i = 0; i < w.places; i++) {

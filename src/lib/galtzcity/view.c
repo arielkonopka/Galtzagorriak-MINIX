@@ -58,6 +58,23 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		if (!t && p->out[CC_E] == CC_NONE) v[0][VIEW_W - 1] = v[1][VIEW_W - 1] = v[2][VIEW_W - 1] = V_BRICK;
 		goto lives;
 	}
+	if (p->look == CC_UNDERPASS) {	/* brick, a road, and a pavement to let cars by */
+		int along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
+		int across = p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE;
+
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) {
+			t = V_BRICK;
+			if (along && y && !(x == 0 && p->out[CC_W] == CC_NONE) &&
+			    !(x == VIEW_W - 1 && p->out[CC_E] == CC_NONE)) t = y == 1 ? V_ROAD : V_PAVE;
+			if (across && x > 1 && x < 6 && !(y == 0 && p->out[CC_N] == CC_NONE) &&
+			    !(y == 2 && p->out[CC_S] == CC_NONE))
+				t = x == 2 || x == 5 ? (along && y == 1 ? V_ROAD : V_PAVE) :
+				    along && y == 1 ? V_CROSS : x == 3 ? V_LANE_W : V_LANE_E;
+			v[y][x] = (uint8_t) t;
+		}
+		if (p->out[CC_V] != CC_NONE) v[1][VIEW_DOOR] = below == CC_ROOF ? V_LADDER : V_STAIRS;
+		goto lives;
+	}
 	next(&r);
 	for (y = 0; y < VIEW_H; y++)
 		for (x = 0; x < VIEW_W; x++) {

@@ -30,6 +30,7 @@ int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p)
 		return 0;
 	/* a damaged card must not lead out of the world */
 	if (p->kind >= CC_KINDS) return 0;
+	if (p->look == CC_UNDERPASS) p->kind = CC_STREET;
 	for (i = 0; i < 5; i++)
 		if (p->out[i] >= w->places) p->out[i] = CC_NONE;
 	return 1;

@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's device test 2026-12-29) **Galtzagorriak 1.30: the Wislostrada tunnel is a tunnel.** The map's data has some of it as a
+  park, so grass and ponds lay in it and squirrels ran about. It has brick walls now, a road with traffic, and a pavement.
 - (the user's device test 2026-12-29) **Galtzagorriak 1.29: a peaceful cat sits.** A sleepy cat ran after Loti, caught him
   and closed its eye again: no fight, and no reason why. A cat that wants no fight does not run now; Loti may walk up
   to it for a piece of advice. Every cat that runs also fights.
