@@ -148,17 +148,25 @@
 #define CC_SLAB		160		/* to 162: where the legend has a slab */
 #define CC_PAF		163		/* an Ex Angel who wants beer, in one of two places */
 #define CC_BAL		165		/* So, so */
-#define CC_UNIQUE	165		/* the last of them */
-#define CC_REMOTE	166		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	167		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	168		/* nor this: George's door without him */
-#define CC_PREMIERE	169		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	170		/* the bear on another, */
-#define CC_LAMPOUT	171		/* Lena's lamp without light, */
-#define CC_SITS		172		/* and the bear in the broken tram */
-#define CC_BISON_OUT	173		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	174		/* nor this: Zbyszek with the comb */
-#define CC_MELT		175		/* nor these: the snowman, less of him each time */
+#define CC_OLE		166		/* who brings the needle case from Lerga: one of two, */
+#define CC_LAMIA	167
+#define CC_CEL		168		/* and to whom it may go: work that ends, */
+#define CC_WIE		169		/* or work that does not; */
+#define CC_ZEN		170		/* and what home becomes: a barrel, */
+#define CC_MAR		171		/* a bottle, */
+#define CC_BOZ		172		/* a letter, */
+#define CC_IGN		173		/* or a drawer */
+#define CC_UNIQUE	173		/* the last of them */
+#define CC_REMOTE	174		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	175		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	176		/* nor this: George's door without him */
+#define CC_PREMIERE	177		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	178		/* the bear on another, */
+#define CC_LAMPOUT	179		/* Lena's lamp without light, */
+#define CC_SITS		180		/* and the bear in the broken tram */
+#define CC_BISON_OUT	181		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	182		/* nor this: Zbyszek with the comb */
+#define CC_MELT		183		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -380,6 +388,14 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CC_IS_JOKE(s)	(((s)->way & 0x3F) == (4 | 3 << 3 | CCV_ME))
 enum { CCE_FACT = 1, CCE_DENIAL, CCE_LEGEND, CCE_JOKE, CCE_SECRET };
 #define CC_HIDDEN	0x80
+/* The needle case (home), as the word about Loti: nothing comes back.  2 and what
+ * follows is Celina's way, 6 and what follows Wiesia's; four ends. */
+enum { CCO_NOT, CCO_CASE, CCO_PRESSED, CCO_OPEN, CCO_BARREL, CCO_BOTTLE, CCO_STILL, CCO_LETTER, CCO_DRAWER };
+#define CCO_NOST	0x10		/* Wiesia gave it back to one who misses home */
+#define CC_POST(s)	((s)->cast >> 6 & 1)	/* Olentzero or the lamia */
+#define CC_HOMED(s)	((s)->home & 15)
+#define CC_CIDERS	5
+#define CC_TAILOR	195		/* the place of CC_IGN: there the rat takes him */
 #define CC_SLAB_AT(k)	((k) == 0 ? 1388 : (k) == 1 ? 1947 : 272)	/* the places of CC_SLAB, */
 #define CC_PAF_AT(k)	((k) ? 863 : 347)	/* and of CC_PAF */
 #define CC_PAF_AWAY(s)	((s)->paf && (uint16_t) ((s)->paf - (uint16_t) (s)->steps) - 1U < 0x7FFF)
@@ -522,7 +538,10 @@ typedef struct {
 	uint8_t wampiurs;		/* here now, 1 to 3; CC_HIDDEN: they do not see him */
 	uint8_t euros;			/* the grant, in coins: only the Cantore Valutor takes them */
 	uint8_t empties;		/* beer bottles, empty: they take no room */
-	uint8_t later[22];		/* 0, as more */
+	uint8_t home;			/* CCH_: the needle case from Lerga */
+	uint8_t home_at;		/* when home gave last: steps / 115 or / 23 */
+	uint8_t cider;			/* bottles of it, at most CC_CIDERS; they take no room */
+	uint8_t later[19];		/* 0, as more */
 	uint32_t sum;			/* of everything above */
 } CcState;
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */
@@ -710,6 +729,7 @@ int cc_change(CcState *s, int coins);
 
 /* A cocoa for a gold coin: life and magic back and a clear head; 0: no coin. */
 int cc_cocoa(CcState *s);
+int cc_cider(CcState *s);		/* Marian's: life and magic, and no empty bottle */
 int cc_takeaway(CcState *s);		/* one he carries */
 /* Something in a place of Wilanow, for CC_PRICE pebbles. */
 #define CC_PRICE	5

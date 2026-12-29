@@ -113,7 +113,7 @@ lives:	/* who or what stands at 5, 0 */
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
 	else if (p->poi >= CC_REMOTE) x = V_REMOTE + p->poi - CC_REMOTE;
-	else if (p->poi == CC_BAL) x = V_BAL;
+	else if (p->poi >= CC_BAL) x = V_BAL + p->poi - CC_BAL;
 	else if (p->poi >= CC_PAF) x = V_PAF;
 	else if (p->poi >= CC_SLAB) x = V_SLAB;
 	else if (p->poi >= CC_ZOGG) x = V_ZOGG + p->poi - CC_ZOGG;

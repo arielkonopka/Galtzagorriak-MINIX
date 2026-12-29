@@ -445,7 +445,7 @@ there are three bars with a tap at the end of each, and guests walk along them t
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same and
-goes with the things he carries; OK on it there drinks it.
+goes with the things he carries; OK on it there drinks it. Barbara also **buys empty bottles**: five for a gold coin, or 25 for five.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
@@ -713,6 +713,22 @@ in his things.
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
 to Zlote Tarasy has no trains.
+
+### Home, by post
+
+Loti's mother in Lerga has run out of work, so she sends him the needle case with his five cousins in it. They do any job
+at once and ask "And now what?" The story can be played one way in a game; nothing in it is taken back.
+
+- **Olentzero** in `Chlodna` or **a lamia** on `Bulwary Wislane` brings the case. The game draws which of them is there.
+- The case goes to **Press Celina** (`Wilcza`), whose work ends, or to **Caretaker Wiesia** (also `Wilcza`), whose work does
+  not. The other one is gone for good.
+
+| Home becomes | How | From then on |
+|---|---|---|
+| a barrel | Celina, *txotx*; then Plank Zenek in `Hoza` | in one of every five stretches of 23 steps a free glass there fills life and magic; Loti can take one drink more before he falls asleep, but then he sleeps 46 steps |
+| a bottle | Celina, for five empty bottles; then Marian in `Poznanska` | Marian swaps an empty bottle for a **cellar cider** (life and magic), up to five at a time |
+| a letter | Wiesia, then Bozena at the post in `Swietokrzyska` (5 euros or a coin) | five euros there, once in every 115 steps |
+| a drawer | Wiesia, then Tailor Ignacy in `Nowogrodzka`; only with Nostalgia | who runs out of life wakes there, and a nap with him fills life and magic, once in every 23 steps |
 
 ### Who else is about
 

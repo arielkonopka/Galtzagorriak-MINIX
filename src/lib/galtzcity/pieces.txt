@@ -197,3 +197,11 @@ Crossword Kazik        WAYW       2     ex     0
 A slab                 SLAB       1     ex     0
 Pafnucy, Ex Angel      PAF        1     ex     0
 Wartosz Balaszek       BAL        1     ex     0
+Olentzero              OPEN       1     ex     0
+A lamia                OPEN       2     ex     0
+Press Celina           PRESS      1     ex     0
+Caretaker Wiesia       WIESIA     1     ex     0
+Plank Zenek            ZENEK      1     ex     0
+Marian, Returns        MARIAN     1     ex     0
+Bozena, window 5       BOZENA     1     ex     0
+Tailor Ignacy          IGNACY     1     ex     0
