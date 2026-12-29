@@ -347,7 +347,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.14.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.15.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -607,6 +607,13 @@ Behind the door lie two things, used with **OK** among Loti's things:
 - The **Funky Blaster**: whoever just waits in this place dances away, friends too. Then it rests for 23 steps.
 - The **Doomsday Device** wants the crystal, which is then not there for the cab. The end it brings is a small one: Loti
   wakes up at home with all his other things. It asks twice, and the second time the yes is on the other side.
+
+### A lesson and a throw
+
+Once a rat has carried Loti home, **Magister Kreda** waits there. For an honest answer and a loaf of stale bread he
+gives the skill **Long break**: in a fight, for 3 magic, a bell goes and the fight is over; nobody has won, and Loti
+stays where he is. With it in use he can play with **Nike** at `Plac Krasinskich` for a pebble. Near her everybody
+wins; once she does, he has the skill **Second throw**: the first bad throw of each fight is thrown once more.
 
 ### The Palace of Culture
 

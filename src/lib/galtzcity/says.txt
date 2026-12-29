@@ -751,3 +751,22 @@ DOOM_CLICK   One. A click. A world has|ended: the one inside the|device. It was 
 DOOM_REST    The crystal is dust. All the|rest has not even noticed.|Range: nought metres.
 DOOM_END     Loti overslept.
 DOOM_CLOCK   It shows the time now. It is|wrong, but only by one|world.
+KREDA        "Magister Kreda. I teach one|lesson: the one after you|give up."
+KREDA_ASKS   "How did it go out there?"|< a rat carried me home|> all went to plan
+KREDA_PLAN   "To plan. Then ask the plan.|I shall be here. I am always|after."
+KREDA_HUNGRY "Honest. Sit. But a lesson on|an empty teacher is short.|Is there bread?"
+KREDA_GIVES  He eats the loaf like a|brick. "The long break. Both|sides need it. Take it."
+KREDA_AFTER  "You are present. That is|half of every mark."
+KREDA_NIKE   "At plac Krasinskich stands|one who cannot lose. Nobody|ever taught her how."
+NIKE         "Nike. Victory. Near me they|all win. You cannot think|how dull that is."
+NIKE_WAITS   "I play only those who know|when to stop. Has nobody|taught you a break?"
+NIKE_CHEAT   "You sat an exam for a|friend. Kind. Not fair. For|you the stake is five."
+NIKE_POOR    "No stake, no game. Parks|are full of pebbles. Even I|can find one."
+NIKE_ASKS    "Which hand is the pebble in?"|< the left|> the right
+NIKE_LOSES   "That one. You win. They|always do. Take it back.|Again."
+NIKE_WINS    "Empty! I won. Fairly. Take|my second throw. Today I|need no luck."
+NIKE_AFTER   "One win. I keep the pebble|on me. Do not ask to see it.|Oh, ask."
+BREAK_HOLD   In a fight: the bell goes,|and both go and eat their|sandwich. 3 magic.
+BREAK_USE    A bell rings from nowhere.|The fight stops. Both sit|down and unwrap something.
+THROW_HOLD   In each fight your first bad|throw is thrown once more.|Nike has no use for it.
+THROW_USE    The die lands badly, thinks|it over, and rolls on.

@@ -20,7 +20,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	ADMIRAL, RINGER, BALWAN,
 	SINDBAD, SHIP, ERNEST, TRAINBOT, MOOSE, JOHNNY, ANDREW, IREK, LOCAL, SECRET,
 	STRENGTH, CULTURE, ZOGG, SAUCER, FARE, TICKETS, BEAMER,
-	XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS };
+	XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS,
+	BREAK, THROW, KREDA, NIKE };
 #endif
 
 #ifndef PIECE_FN
@@ -74,6 +75,12 @@ int PIECE_FN(PieceEnv *e)
 		return 1;
 	case STRENGTH:
 		t->twice = 1;
+		return 0;
+	case BREAK:
+		t->rest = 1;
+		return 1;
+	case THROW:			/* lotifight.c lets it happen once a fight */
+		t->again = 1;
 		return 0;
 	/*---- clothes ----*/
 	case CAP:			/* warm ears: a little life each turn */
@@ -1032,6 +1039,45 @@ int PIECE_FN(PieceEnv *e)
 				e->say = SAY_FUNK_LEADS;
 			}
 		} else e->say = SAY_FUNK_WATCH;
+		return 0;
+	case KREDA:			/* a loaf and an honest answer for the only lesson */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'K') { own[3] = 'K'; own[0] = 0; e->say = SAY_KREDA; }
+		} else if (s->school & CCN_LESSON) {
+			e->say = own[0] == 0 ? SAY_BREAK_HOLD : own[0] & 1 ? SAY_KREDA_NIKE : SAY_KREDA_AFTER;
+			own[0] = own[0] > 1 ? 1 : (uint8_t) (own[0] + 1);
+		} else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_KREDA_ASKS; }
+		else if (e->arg == 2) e->say = SAY_KREDA_PLAN;
+		else if (!CC_TAKE(s, CCI_BREAD)) e->say = SAY_KREDA_HUNGRY;
+		else {
+			s->school |= CCN_LESSON;
+			own[0] = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_BREAK;
+			e->say = SAY_KREDA_GIVES;
+		}
+		return 0;
+	case NIKE:			/* near her one wins four times in five */
+		if (e->event == PE_ENTER) {
+			if (own[3] != 'N') { own[3] = 'N'; own[0] = 0; e->say = SAY_NIKE; }
+			return 0;
+		}
+		if (s->school & CCN_WON) { e->say = own[0] ? SAY_NIKE_AFTER : SAY_THROW_HOLD; own[0] = !own[0]; return 0; }
+		for (n = 0; n < CC_USED && s->worn[n] != CC_BREAK; n++) ;
+		if (n == CC_USED) { e->say = SAY_NIKE_WAITS; return 0; }
+		n = s->zogg >= CCO_SIGNED ? 5 : 1;
+		if (n == 5 && !(s->school & CCN_CHEAT)) { s->school |= CCN_CHEAT; e->say = SAY_NIKE_CHEAT; }
+		else if (s->pebbles < n) e->say = SAY_NIKE_POOR;
+		else if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_NIKE_ASKS; }
+		else if (e->roll(s, 5) > 1) e->say = SAY_NIKE_LOSES;
+		else {
+			s->pebbles = (uint16_t) (s->pebbles - n);
+			s->school |= CCN_WON;
+			own[0] = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_THROW;
+			e->say = SAY_NIKE_WINS;
+		}
 		return 0;
 	case ZOGG:			/* waits outside the door; lotihall's desk signs */
 		if (e->event == PE_ENTER) {
