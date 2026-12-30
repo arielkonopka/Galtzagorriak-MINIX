@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.46: ramen and cherries.** Vegan ramen where Nowolipki crosses Aleja Jana
+  Pawla II: three gold coins, all his life and magic. The Tipsy Cherry in Nowy Swiat: a glass of cherry liqueur, one gold
+  coin, all his magic. The phone booth of that corner moved a few steps west. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.45: a milk bar and a soy bar.** Where Aleja Solidarnosci crosses Aleja Jana
   Pawla II Loti can go into a milk bar at any hour: a dinner for two gold coins, or five in jars for ten. Soy bars lie about
   the city. Either gives all his life back. Saved games go on.

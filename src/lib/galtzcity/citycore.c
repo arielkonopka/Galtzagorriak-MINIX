@@ -100,7 +100,7 @@ int cc_extra(int fd, const CcWorld *w, unsigned n, CcExtra to[CC_EXTRAS])
 	return got;
 }
 
-static const uint16_t booth[CC_BOOTHS] = { 1252, 1462, 1738, 457, 943, 1098, 937, 2230, 3060, 1728, 2141, 335, 2508, 371, 263, 1937 };	/* as BOOTH_1 on in says.txt */
+static const uint16_t booth[CC_BOOTHS] = { 1252, 1525, 1738, 457, 943, 1098, 937, 2230, 3060, 1728, 2141, 335, 2508, 371, 263, 1937 };	/* as BOOTH_1 on in says.txt */
 
 unsigned cc_booth_at(int n) { return booth[n]; }
 
@@ -390,11 +390,11 @@ int cc_venom(CcState *s)
 	return s->hp == 0;
 }
 
-static int sip(CcState *s)
+static int sip(CcState *s, int much)
 {
 	int i, life, barrel = CC_HOMED(s) == CCO_BARREL, nap = CC_NAP << barrel;
 
-	s->tipsy += CC_SIP;
+	s->tipsy = (uint8_t) (s->tipsy + much);
 	if (s->tipsy <= (1 + barrel) * CC_SIP) return CCD_FINE;	/* one more with the barrel, */
 	if (s->tipsy <= (2 + barrel) * CC_SIP) return CCD_TIPSY;
 	s->mp /= 2;
@@ -417,7 +417,7 @@ int cc_drink(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_WINE)) return CCD_NONE;
 	s->mp = s->mpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_cider(CcState *s)
@@ -426,7 +426,7 @@ int cc_cider(CcState *s)
 	s->cider--;
 	s->hp = s->hpmax;
 	s->mp = s->mpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_beer(CcState *s)
@@ -434,7 +434,7 @@ int cc_beer(CcState *s)
 	if (s->coins == 0) return CCD_NONE;
 	s->coins--;
 	s->hp = s->hpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_trumpet(CcState *s)
@@ -648,7 +648,7 @@ int cc_takeaway(CcState *s)
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
 	if (s->empties < CC_FEW) s->empties++;	/* a sixth one stays where he drank */
 	s->hp = s->hpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_eat(CcState *s, uint8_t *what)
@@ -670,6 +670,24 @@ int cc_dine(CcState *s, int jars)
 	if (jars) s->dinners = CC_FEW;
 	else s->hp = s->hpmax;
 	return CCY_SOLD;
+}
+
+int cc_ramen(CcState *s)
+{
+	if (s->coins < CC_BOWL) return CCY_POOR;
+	if (s->hp >= s->hpmax && s->mp >= s->mpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_BOWL);
+	s->hp = s->hpmax;
+	s->mp = s->mpmax;
+	return CCY_SOLD;
+}
+
+int cc_cherry(CcState *s)
+{
+	if (s->coins == 0) return CCD_NONE;
+	s->coins--;
+	s->mp = s->mpmax;
+	return sip(s, CC_SIP / 2);
 }
 
 int cc_buy(CcState *s, int local, int item)
@@ -768,7 +786,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || p->poi == CC_DINNERS) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_CHERRY)) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;

@@ -393,6 +393,12 @@ it never closes. Walk into its door, and up to the counter: a dinner costs two g
 dinners in jars to take along cost ten; he can have five, and buys more when all are eaten. Who is not hungry pays nothing.
 The lady with the ladle says what there is today, and the guests at the tables have something to say.
 
+**Vegan ramen** is sold where `Nowolipki` crosses `Aleja Jana Pawla II`. A bowl costs three gold coins and gives back all his
+life and all his magic. **The Tipsy Cherry** in `Nowy Swiat`, next to the old milk bar, has cherry liqueur by the glass: one
+gold coin, and all his magic is back. A glass counts as half a bottle of amarena, so the fifth in a row puts him to sleep. In
+both he walks up to the counter, as in the milk bar. The phone booth of that corner now stands a few steps west, in
+`Nowolipki`.
+
 **Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
 for five gold coins. A game saved before 1.18 has no grant.
 
