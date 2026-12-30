@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * lotipub - Galtzagorriak: the bars of the city and Hala Koszyki (scene of
+ * lotipub - Galtzagorriak: the bars, the restaurants and Hala Koszyki (scene of
  * loti.h).  Which one it is, its building in the street says (view_mark).  Each
  * has one room, somebody behind the counter and guests; all sell beer and nuts,
- * the Robot Bar bearing fluid to go, too.  In the No Button sits Edurne.
+ * the Robot Bar bearing fluid to go, too.  In the No Button sits Edurne.  In a
+ * restaurant one gets a dinner.
  */
 #include <string.h>
 #include "loti.h"
@@ -22,9 +23,15 @@ static const char *const rooms[PUBS] = {	/* the row at the wall, the one below t
 	"BBSCKTBB" "tb    at",		/* Lowest Bar */
 	"SBBCKTBB" "a t  t b",		/* Bar Too High */
 	"SKTtaCNF" "tbt  ttt",		/* Hala Koszyki: tables, and one way between them */
+	"SpCKFpBB" "at    tb",		/* Intergalactic Parlor */
+	"BpFKCBSp" "ta    bt",		/* Transsolar Experience */
+	"xSCKFBxB" "at   btt",		/* The Dry Dock */
+	"BSFKTBBx" "ta   t b",		/* The Seasick Captain */
+	"BBCKFSBB" "att  ttb",		/* Port of No Call */
+	"SBFKCBpB" "t a  bt ",		/* The Polite Shark */
 };
 static const unsigned short keeper[PUBS] = { V_FOLK + 6, V_FOLK + 9, V_FOLK + 12, V_FOLK + 2, V_GHOST,
-	V_ROBOT, V_FOLK + 14, V_FOLK + 17, V_FOLK + 4 };
+	V_ROBOT, V_FOLK + 14, V_FOLK + 17, V_FOLK + 4, V_ALIEN, V_FOLK + 1, V_FOLK + 10, V_ADMIRAL, V_FOLK + 7, V_SHARK };
 
 static Street room;
 static int pub, sign, hx = 7, hy = 2 * VIEW_H - 2, left, step;
@@ -102,21 +109,41 @@ static void inside(void)
 	gui_flush();
 }
 
+/* A dinner of the restaurant, or the word why not. */
+static void dine(const char *who)
+{
+	int dear = pub <= PUB_SOLAR, first = pub == PUB_PARLOR ? CCU_PARLOR : CCU_SOLAR;
+	int had = L.s.pubs & first, r = dear ? cc_feast(&L.s, first) : cc_course(&L.s);
+
+	if (r == CCY_POOR) tell(who, dear ? SAY_FEAST_POOR : SAY_COURSE_POOR);
+	else if (r != CCY_SOLD) tell(who, SAY_NOT_HUNGRY);
+	else {
+		tell("Dinner", SAY_COURSE_1 + 2 * (pub - PUB_PARLOR) + (int) (L.s.steps / 5 & 1));
+		if (dear && !had) { inside(); tell("Dinner", SAY_FEAST_1 + pub - PUB_PARLOR); }
+	}
+}
+
+enum { DINNER, FEAST, BEER, NUTS, FLUID, WATER, LEAVE };
+
 static void counter(void)
 {
-	static const char *const item[] = { "Beer, 2 gold coins", "Nuts, 1 gold coin", "Nothing, thank you" };
-	static const char fluid[] = "Bearing fluid to go, 3 coins";
+	static const char *const item[] = { "Dinner, 10 gold coins", "Dinner, 50 gold coins", "Beer, 2 gold coins",
+		"Nuts, 1 gold coin", "Bearing fluid to go, 3 coins", "Water, 4 gold coins", "Nothing, thank you" };
+	static const unsigned char bar[] = { BEER, NUTS, LEAVE }, robot[] = { BEER, NUTS, FLUID, LEAVE },
+		dear[] = { FEAST, LEAVE }, sea[] = { DINNER, BEER, WATER, LEAVE };
 	static const unsigned short beer[] = { SAY_INN_POOR, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
-	const char *who = pub == PUB_KOSZYKI ? "The bar" : "Behind the bar";
-	int items = pub == PUB_ROBOT ? 4 : 3, sel = 0, i, k;
+	const unsigned char *menu = pub == PUB_ROBOT ? robot : pub < PUB_PARLOR ? bar : pub <= PUB_SOLAR ? dear : sea;
+	const char *who = pub == PUB_KOSZYKI ? "The bar" : pub >= PUB_PARLOR ? "The host" : "Behind the bar";
+	int items, sel = 0, i, k;
 
+	for (items = 1; menu[items - 1] != LEAVE; items++) ;
 	tell(who, SAY_INN_1 + pub);
 	for (;;) {
 		gui_clear();
 		gui_title(who);
 		for (i = 0; i < items; i++) {
 			if (i == sel) gui_fill(0, 10 + 9 * i, GUI_W - 1, 17 + 9 * i, 1);
-			gui_text(4, 11 + 9 * i, i < 2 ? item[i] : i == items - 1 ? item[2] : fluid, i == sel);
+			gui_text(4, 11 + 9 * i, item[menu[i]], i == sel);
 		}
 		loti_status();
 		gui_flush();
@@ -124,13 +151,24 @@ static void counter(void)
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + items - 1) % items;
 		if (k == KEY_DOWN) sel = (sel + 1) % items;
-		if (k == KEY_BACK || (k == KEY_OK && sel == items - 1)) return;
+		if (k == KEY_BACK || (k == KEY_OK && menu[sel] == LEAVE)) return;
 		if (k != KEY_OK) continue;
-		if (sel == 0) { loti_drunk("Beer", cc_pint(&L.s), beer); continue; }
-		k = sel == 1 ? cc_nuts(&L.s) : cc_fluid(&L.s);
-		tell(sel == 1 ? "Nuts" : "Bearing fluid", k == CCY_POOR ? SAY_INN_POOR :
-		     sel == 1 ? k == CCY_SOLD ? SAY_INN_NUTS : SAY_NOT_HUNGRY :
-		     k == CCY_SOLD ? SAY_INN_FLUID : SAY_INN_FLUID_HAS);
+		switch (menu[sel]) {
+		case BEER: loti_drunk("Beer", cc_pint(&L.s), beer); break;
+		case NUTS:
+			k = cc_nuts(&L.s);
+			tell("Nuts", k == CCY_POOR ? SAY_INN_POOR : k == CCY_SOLD ? SAY_INN_NUTS : SAY_NOT_HUNGRY);
+			break;
+		case FLUID:
+			k = cc_fluid(&L.s);
+			tell("Bearing fluid", k == CCY_POOR ? SAY_INN_POOR : k == CCY_SOLD ? SAY_INN_FLUID : SAY_INN_FLUID_HAS);
+			break;
+		case WATER:
+			k = cc_water(&L.s);
+			tell("Water", k == CCY_POOR ? SAY_COURSE_POOR : k == CCY_SOLD ? SAY_WATER : SAY_WATER_FULL);
+			break;
+		default: dine(who);
+		}
 	}
 }
 

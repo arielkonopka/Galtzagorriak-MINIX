@@ -81,8 +81,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_COOK, V_BOWLS, V_HOST, V_JARS,
 	V_GOODS, V_GOODS5 = V_GOODS + 4, V_SHOPDOOR,	/* in Zlote Tarasy (mallcore.h): windows, */
 	V_CARS, V_CARS4 = V_CARS + 3, V_FOODS, V_FOODS7 = V_FOODS + 6,	/* cars, food */
-	V_PIANO, V_EDURNE,		/* in the bars (lotipub.c) */
-	V_MARKS, V_MARKS148 = V_MARKS + 147,	/* the monuments and buildings, view_mark() */
+	V_PIANO, V_EDURNE, V_SHARK,	/* in the bars and restaurants (lotipub.c) */
+	V_MARKS, V_MARKS184 = V_MARKS + 183,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -122,9 +122,10 @@ typedef struct {
 	uint8_t col, row, w, h, said;
 } ViewMark;
 #define MARK_TARASY	9
-/* From MARK_PUB on: the bars (lotipub.c), in this order. */
+/* From MARK_PUB on: the bars and, from PUB_PARLOR, the restaurants (lotipub.c), in
+ * this order. */
 enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT, PUB_LOWEST, PUB_HIGH,
-	PUB_KOSZYKI, PUBS };
+	PUB_KOSZYKI, PUB_PARLOR, PUB_SOLAR, PUB_DOCK, PUB_CAPTAIN, PUB_PORT, PUB_SHARK, PUBS };
 #define MARK_PUB	10
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);

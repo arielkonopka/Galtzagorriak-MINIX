@@ -3470,7 +3470,7 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 19 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 25 && tiles == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };

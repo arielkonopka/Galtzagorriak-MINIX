@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.51: restaurants.** Intergalactic Parlor in Chmielna and Transsolar
+  Experience in Krakowskie Przedmiescie serve a dinner for fifty gold coins, and the first one in each makes Loti stronger
+  for good. In Poznanska there are four with an air of the sea and no fish: ten coins a dinner, two a
+  beer, four a glass of water. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.50: eight bars and Hala Koszyki.** They are spread over both banks, each
   with its sign, somebody behind the counter and guests. A beer is two gold coins there. The Robot Bar sells bearing fluid
   to go, and in the jazz club No Button sits Edurne, a galtzagorri from the Forge of Talents. Saved games go on.

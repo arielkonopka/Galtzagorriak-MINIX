@@ -681,6 +681,36 @@ static int bite(CcState *s, int price, int hp, int mp)
 int cc_nuts(CcState *s) { return bite(s, 1, 3, 0); }
 int cc_plate(CcState *s) { return bite(s, 3, 5, 5); }
 
+int cc_course(CcState *s) { return bite(s, CC_COURSE, s->hpmax, s->mpmax); }
+
+int cc_water(CcState *s)
+{
+	int r = bite(s, CC_WATER, 2, 0);
+
+	if (r == CCY_NEEDLESS && s->tipsy) {
+		s->coins = (uint8_t) (s->coins - CC_WATER);
+		r = CCY_SOLD;
+	}
+	if (r == CCY_SOLD) s->tipsy = 0;
+	return r;
+}
+
+int cc_feast(CcState *s, int first)
+{
+	uint8_t *most = first == CCU_PARLOR ? &s->hpmax : &s->mpmax;
+
+	if (s->coins < CC_COURSES) return CCY_POOR;
+	if (s->pubs & first && s->hp >= s->hpmax && s->mp >= s->mpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_COURSES);
+	if (!(s->pubs & first)) {
+		s->pubs |= (uint8_t) first;
+		*most = (uint8_t) (*most > 255 - CC_FEAST ? 255 : *most + CC_FEAST);
+	}
+	s->hp = s->hpmax;
+	s->mp = s->mpmax;
+	return CCY_SOLD;
+}
+
 int cc_fluid(CcState *s)
 {
 	if (s->pubs & CCU_FLUID) return CCY_NEEDLESS;

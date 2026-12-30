@@ -2235,6 +2235,12 @@ MARK_15      Robot Bar
 MARK_16      Lowest Bar
 MARK_17      Bar Too High
 MARK_18      Hala Koszyki
+MARK_19      Intergalactic Parlor
+MARK_20      Transsolar Experience
+MARK_21      The Dry Dock
+MARK_22      The Seasick Captain
+MARK_23      Port of No Call
+MARK_24      The Polite Shark
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2355,6 +2361,12 @@ INN_6        "GREETING NUMBER FIVE. PLEASE|INSERT A SMILE. THANK YOU."
 INN_7        "It goes no lower. The river|has tried."
 INN_8        "Sorry about the stools. The|architect was thinking of|giraffes."
 INN_9        "Beer here, plates over there.|Breathe in, somebody wants|to pass."
+INN_10       "Welcome, traveller. The menu|has no prices. We watch your|face instead. Fifty."
+INN_11       "Sit in the light. It is|included. The chair is not,|but we will not mention it."
+INN_12       "Our ship is in for repairs|since 1974. Sit down, she|does not rock."
+INN_13       "Steady! No, it is not the|floor. It is me. What will|you have?"
+INN_14       "No ship has ever come here.|So there is always a table|free."
+INN_15       "We bite nobody and eat no|fish. A shark can change.|Look at the menu."
 INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
 INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
 INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
@@ -2373,6 +2385,18 @@ INN_G_15     "Do not look down. Look at|the peanuts, that is what|I do."
 INN_G_16     "I ordered an hour ago. The|beer is still on its way|up."
 INN_G_17     "This is my chair, my elbow|is at his table, and my soup|is somewhere there."
 INN_G_18     "I only wanted to cross to|the other side. That was|before lunch."
+INN_G_19     "On my planet we eat the|bill. It has more fibre."
+INN_G_20     "I came by saucer. There was|nowhere to park, so it|hangs."
+INN_G_21     "It is not dinner, it is an|experience. I am still|hungry, but wiser."
+INN_G_22     "The sauce was a dot. I|looked at it for a while,|and it looked back."
+INN_G_23     "I was a sailor on the|Vistula. One can stand up in|it, but we did not tell."
+INN_G_24     "I take it dry. Dry bread,|dry wine, dry jokes."
+INN_G_25     "He sailed round the world|and was sick in every port.|He says it was worth it."
+INN_G_26     "Ask him about the storm of|the eighties. No, better do|not."
+INN_G_27     "I wait here for a ship.|Meanwhile I have become a|regular."
+INN_G_28     "The sea is 300 kilometres|away. On Fridays it feels|like 200."
+INN_G_29     "I sat with my back to him at|first. Now he looks after my|coat."
+INN_G_30     "He asks each time if he may|smile. It is a lot of|teeth, but he asks."
 INN_POOR     "That is too few coins. It is|Warsaw, dear. Even the air|has a price list."
 INN_NUTS     Salted, from a glass that has|seen many hands. Three|points of life.
 INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WILL KNOW."
@@ -2419,3 +2443,22 @@ CHERRY_GUEST_2 "We met here, over a cherry.|I got the stone, and them."
 CHERRY_GUEST_3 "I only came to read. The|book is a jar, and I am on|page four."
 CHERRY_GUEST_4 "Nowy Swiat means New World.|Two glasses, and it is one."
 CHERRY_MENU  ONE GLASS: 1 coin. There is|nothing else. Nobody has|ever asked for it.
+# The restaurants (lotipub.c): COURSE_ what one gets, two for each, in the order of PUB_.
+FEAST_POOR   "Fifty gold coins. No, not|for the table. For one|plate. Do breathe."
+FEAST_1      The first time! He grows by|a thumb of starlight: five|more points of life.
+FEAST_2      The first time! A small sun|stays behind his ribs: five|more points of magic.
+COURSE_POOR  "More gold coins, sailor. We|do not take shells any more.|Nor stories."
+WATER        Water, from far away and in a|small glass. His head is|clear.
+WATER_FULL   "Nothing hurts and you walk|straight. For you the river|is free."
+COURSE_1     Tail of a comet, still|steaming, on a bed of ring|dust. No comet was harmed.
+COURSE_2     Black hole with cream. The|spoon goes in and comes back|last Tuesday.
+COURSE_3     Nine peas in their orbits.|One was a planet once, and|they are kind to it.
+COURSE_4     Light of a beetroot, boiled|for eight minutes. That is|how long it needs to arrive.
+COURSE_5     Potato boats with sails of|cabbage. They sink in the|sauce with all hands.
+COURSE_6     Rope of beans, tied in a|bowline. It holds until one|pulls the right end.
+COURSE_7     Ginger soup. The Captain has|it five times a day. It is a|very good soup.
+COURSE_8     Pancake as flat as a calm|sea. The Captain looks at it|and feels better.
+COURSE_9     A stew for the crew that did|not come. There is a lot of|it. More?
+COURSE_10    Lighthouse of carrots. It|can be seen from every|table.
+COURSE_11    Seaweed in batter. He serves|it with a bow, and shows no|teeth.
+COURSE_12    Lentils in the shape of a|fish. "One keeps the shape,"|he says, "not the fish."
