@@ -236,13 +236,13 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = 7; s.hits = s.learnt = 777;
+			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.trucks = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
-			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon);
+			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon && !n.trucks);
 			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
@@ -294,8 +294,8 @@ static void fights(int wfd, int bfd)
 		}
 		printf("\n");
 	}
-	CHECK(n == CC_OFFICER + 1);
-	for (i = CC_COURIER; i <= CC_OFFICER; i++)
+	CHECK(n == CC_FALAFEL + 1);
+	for (i = CC_COURIER; i <= CC_FALAFEL; i++)
 		CHECK(cc_being(bfd, (unsigned) i, &b) && b.where == 1 << CC_STREET && b.flags == (CCB_FRIEND | CCB_BLIND) && CC_DRIVES(b.flags));
 	CHECK(cc_being(bfd, CC_PAFNUCY, &b) && !strcmp(b.name, "Pafnucy") && !b.weight && CC_PERSON(b.flags) && b.flags & CCB_COMES);
 	CHECK(cc_being(bfd, CC_WAGON, &b) && !b.weight && CC_DRIVES(b.flags) && b.flags & CCB_NOFIGHT);
@@ -2473,6 +2473,17 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			r = cc_ramen(&s);
 			CHECK(r == (i < 3 ? CCY_POOR : k == 3 ? CCY_NEEDLESS : CCY_SOLD) && s.coins == i - (r == CCY_SOLD ? 3 : 0));
 			CHECK(s.hp == (r == CCY_SOLD || k & 1 ? s.hpmax : 3) && s.mp == (r == CCY_SOLD || k & 2 ? s.mpmax : 1));
+		}
+		/* a snack from a truck: half of the one or of the other, and it leaves a smell */
+		for (i = 0; i < 2; i++) for (k = 0; k <= 20; k++) for (n = 0; n < 2; n++) {
+			int r;
+
+			s.hpmax = 20; s.mpmax = 11; s.hp = s.mp = 5; s.coins = (uint8_t) n; s.trucks = 4 | 3;
+			if (i) s.mp = (uint8_t) (k > 11 ? 11 : k); else s.hp = (uint8_t) k;
+			r = cc_snack(&s, i);
+			CHECK(r == (!n ? CCY_POOR : k >= (i ? 11 : 20) ? CCY_NEEDLESS : CCY_SOLD) && s.coins == n - (r == CCY_SOLD));
+			CHECK(s.trucks == (r == CCY_SOLD ? 4 | (i ? CCV_BALLS : CCV_DOG) : 7) && (i ? s.hp : s.mp) == 5);
+			CHECK((i ? s.mp : s.hp) == (r == CCY_SOLD ? (i ? (k + 6 > 11 ? 11 : k + 6) : (k + 10 > 20 ? 20 : k + 10)) : i && k > 11 ? 11 : k));
 		}
 		/* a small glass: two are fine, four are not, the fifth is a nap */
 		s.tipsy = 0; s.venom = 0; s.coins = 6; s.hp = 3;

@@ -672,6 +672,19 @@ int cc_dine(CcState *s, int jars)
 	return CCY_SOLD;
 }
 
+int cc_snack(CcState *s, int falafel)
+{
+	uint8_t *has = falafel ? &s->mp : &s->hp, most = falafel ? s->mpmax : s->hpmax;
+	int n = *has + (most + 1) / 2;
+
+	if (s->coins < CC_SNACK) return CCY_POOR;
+	if (*has >= most) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_SNACK);
+	*has = (uint8_t) (n > most ? most : n);
+	s->trucks = (uint8_t) ((s->trucks & ~(CCV_DOG | CCV_BALLS)) | (falafel ? CCV_BALLS : CCV_DOG));
+	return CCY_SOLD;
+}
+
 int cc_ramen(CcState *s)
 {
 	if (s->coins < CC_BOWL) return CCY_POOR;

@@ -18,17 +18,17 @@ GIEWONT|GIEWONT|Giewont|A sewer in the centre|A knight asleep on his sword, who 
 17|TWARDOWSKI|Pan Twardowski|A roof in Moniuszki|He came from the Moon on a rooster and has a mirror with him. Not everything in it is the right way round.
 18|LUCE|Luce Brie|Plac Grzybowski|A fighter from the other side of the disc, who fell into Warsaw and took to Amarena. He teaches for a bottle.
 24|FOX|The fox|Plac Pieciu Rogow|It has stars in its fur and chews nothing at all. It thinks that side quests are the road.
-m:KNIGHT|s29|The mad knight|Zamek Krolewski|A chess piece that jumps about the castle floor. Whoever is still there at the end gets a bow.
-m:DUMMY|s30|The mannequin|Palac Prezydencki|At the ball everybody dances, and one mannequin blinks. It has gum that glows.
+m:KNIGHT|s31|The mad knight|Zamek Krolewski|A chess piece that jumps about the castle floor. Whoever is still there at the end gets a bow.
+m:DUMMY|s32|The mannequin|Palac Prezydencki|At the ball everybody dances, and one mannequin blinks. It has gum that glows.
 20|BAT|Bat John|The Bat Hole|He hangs in the dark, does nothing and looks dangerous. He remembers every visit.
 21|BARBARA|Bat Barbara|The Bat Pit, Tamka|John's wife, who runs a bar with three taps. She pays for a shift, and for empty bottles too.
 MATTI|MATTI|Bat Mateusz|Foksal|He wants a photo of the whole bat family. The camera, of course, is with John.
 ANATOL+3|ANATOL+HORSE|Mr Anatol and his horse|Mariensztat and about|They walk together and ask for stale bread. The horse is a philosopher and pays in parables.
 BISON BISON_OUT|BISON|Four bison|Ogrod Saski|They are stuck in the mud and take it calmly. Without a winch they are not going anywhere.
 30|HILARY|Mr Hilary|Barbakan|He accepts any beer, with a reason or without. After it he remembers what is in his shed.
-32 m:VALUTOR|s32|Cantore Valutor|Chmielna|Five euros for a gold coin, or twenty-five for five: he calls that an offer. He also collects one kind of valentine.
+32 m:VALUTOR|s34|Cantore Valutor|Chmielna|Five euros for a gold coin, or twenty-five for five: he calls that an offer. He also collects one kind of valentine.
 SEBASTIAN+3|SEBASTIAN|Sebastian|Zelazna|He walks up and down in a tracksuit and asks if Loti has a problem. A Canadian dollar solves it.
-m:MIREK|s31|Mirek Zacier|Bar Janusz, Nowolipie|He knows a hundred tips on how to make cocoa. Now and then he has to borrow a coin.
+m:MIREK|s33|Mirek Zacier|Bar Janusz, Nowolipie|He knows a hundred tips on how to make cocoa. Now and then he has to borrow a coin.
 HIPSTER|HIPSTER|The last hipster|Plac Zbawiciela|His universe left without him, and he liked it before it left. To follow it he needs a few small parts.
 FRANCIS|FRANCIS|Franciszek|Plac Zamkowy|A tortoise with a magic comb, the only one there is. He eats dandelions, for lettuce is bad for him.
 ZBYSZEK HAIRY|ZBYSZEK|Bald Zbyszek|Plac Trzech Krzyzy|He dreams of a comb that makes hair grow. He also has a torch that cuts iron.
@@ -62,9 +62,9 @@ NIKE|NIKE|Nike|Plac Krasinskich|With her everybody wins, so she never has, and s
 XMAS|XMAS|Xmas That Was Not|Krakowskie Przedmiescie|The ghost of a Christmas on which it only rained. It looks after things that were left behind.
 UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|He makes umbrellas out of stories about rain, and he makes only one. Three people could use it.
 LITMUS|LITMUS|Mr Litmus|Zurawia|He stood in a rain of seven colours and now has stripes. Without an umbrella he stays in.
-m:GONG|s34|King Gong|The top of the Palace|He defends Jagna from small shiny planes and has only two paws for it. He could use some help.
-m:JAGNA|s35|Jagna|The top of the Palace|They drove her out of her village on a cart of dung, so planes do not scare her. She knows what they really are.
-m:DEVIL|s36|Bierut's devil|Under the Palace|Below the ground everything is his, and whom he catches he nationalises. He is fond of parades.
+m:GONG|s36|King Gong|The top of the Palace|He defends Jagna from small shiny planes and has only two paws for it. He could use some help.
+m:JAGNA|s37|Jagna|The top of the Palace|They drove her out of her village on a cart of dung, so planes do not scare her. She knows what they really are.
+m:DEVIL|s38|Bierut's devil|Under the Palace|Below the ground everything is his, and whom he catches he nationalises. He is fond of parades.
 SINDBAD|SINDBAD|Sindbad|The Vistula boulevards|A sailor who is a tourist this week. After seven voyages he has not one souvenir.
 ERNEST|ERNEST|Ernest and his Cactus|Rondo de Gaulle'a|He is welding a huge steel cactus in the middle of a crossing. One spike is missing.
 TRAINBOT|TRAINBOT|Train Bot|Kijowska|A metro train that got up and became a robot. It guards the rails and worries about a moose.
@@ -147,7 +147,7 @@ HOLE|HOLE|Mr One More Hole|Wilcza|He has been hanging a small picture since Marc
 MIETEK|MIETEK|Mietek and his Fiat|Wilcza|The Fiat does not run, so it is clean, and he takes care not to mend it. Downhill it goes well.
 b:Courier|s19|The courier|The streets|He runs with order number 23, for the lady at the pendulum, who cannot come out. It is pierogi.
 b:Cargo_family|s20|The cargo family|The streets|One dad, five children, a dog and a cello, and there is still room. The box asks why Loti is small.
-b:Path_seeker|s21+s37|The path seeker|The streets|He looks for the cycle path, which begins here and ends here. On Tuesday he found forty metres.
+b:Path_seeker|s21+s39|The path seeker|The streets|He looks for the cycle path, which begins here and ends here. On Tuesday he found forty metres.
 b:Bike_walker|s22|The bike walker|The streets|He carries his bicycle, for it has one wheel and is tired. Somebody took the lamp off it.
 JUDGE|JUDGE|The Late Judge|A cellar in Kapitulna|He has not been able to go home since 1931, as nobody was accused. He is not choosy.
 LAWY|LAWY|Counsel Later|A cellar in Kapitulna|He never lost a case, for none of them has ended. He is in favour of adjourning.
@@ -184,14 +184,16 @@ b:cyborg|s13|The cyborg|Stations and roofs|A rare guest. Whatever it looks like,
 b:passer-by|s5|The passer-by|Streets and stations|Nobody small can beat him, only run. He soon loses interest.
 b:Utopiec|s17|The utopiec|By the Vistula|It comes out of the river, wet and in a bad mood. It never goes far from the water, at least not on purpose.
 b:Lost_utopiec|s18|The lost utopiec|Far from any water|It looks for the Vistula in a timetable and is very sorry. There is nothing here to pull Loti under.
-m:WAMPIUR|s27|The Wampiurs|The sewers|Wampiurius patologicus monopedes, one leg and a big boot. They come in twos and threes, and they cannot be beaten.
-m:SPACE|s28|The Wampiur in space|Roofs|One leg, three feelers and a helmet. It is best met from the next roof.
+m:WAMPIUR|s29|The Wampiurs|The sewers|Wampiurius patologicus monopedes, one leg and a big boot. They come in twos and threes, and they cannot be beaten.
+m:SPACE|s30|The Wampiur in space|Roofs|One leg, three feelers and a helmet. It is best met from the next roof.
 b:food_robot|s6|The food robot|The streets|It carries somebody's dinner and is in a hurry. It hears no trumpet, but it does hear Gulik.
 b:sweeper_robot|s9|The sweeper robot|Stations and tunnels|It sweeps the platforms, and somebody small in red looks to it like something to sweep up.
-LOCAL+5|s33|The same person|Wilanow|Keeps a bar, a restaurant, a cafe, a shop and a pharmacy, all at once. In Wilanow everything looks alike.
+LOCAL+5|s35|The same person|Wilanow|Keeps a bar, a restaurant, a cafe, a shop and a pharmacy, all at once. In Wilanow everything looks alike.
 b:Kukiriniarz|s23|The kukiriniarze|The streets|A gang on electric scooters. Their parents have everything, so there is nothing left to want but a faster scooter.
 b:Police_patrol|s24|The police patrol|The streets|They drive about the city, and when they see a scooter they drive after it. The scooter is faster.
 b:Policeman|s25|The policeman|The streets|He walks to the corner and back. That is all, and he does it well.
+b:hot_dog_truck|s26|Frank's hot dogs|The streets|Buns, sausages and one sauce, on wheels. Frank has opinions on chickpeas, and they are really about Alfie.
+b:falafel_truck|s27|Alfie's falafel|The streets|Falafel, tahini and parsley, on wheels. Alfie has waved at Frank for nine years, and he has complained for as long.
 m:FOLK|FOLK:16+FOLK:9|The market crowd|Plac Mirowski|Sellers, customers, brothers who do not talk to each other. They stand in threes, they have an opinion each, and they never stay on one corner for long.
 RADEK|RADEK|Lemming Radek|Wilanow|He moved here because all did, and now all are here. He wants to know nothing of the others again. A tram is unthinkable.
 m:HAUNT|SPOOK2|The Ghost of Enterprise|Ksiazeca|It once had a firm. It speaks of Adam Smith and Friedman, gets up at five, and knows that all is in your own hands. It has none.

@@ -888,6 +888,10 @@ it asks once in a game which way the scooters went:
 
 There is also **a policeman**. He walks, and he is.
 
+**Two food trucks** drive slowly through the city, and now and then one of them stands in a street. Walk into it. **Frank**
+sells hot dogs: one gold coin, and half of Loti's life is back. **Alfie** sells falafel: one gold coin, and half of his magic
+is back. Each complains about the other, and each can smell it when Loti has just eaten at the other one.
+
 ### The crowd and the silence
 
 Around **Plac Mirowski**, from the market halls to Elektoralna, the city is crowded: at most corners three people stand who

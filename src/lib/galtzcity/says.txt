@@ -2272,3 +2272,28 @@ CHERRY_GUEST_2 "We met here, over a cherry.|I got the stone, and them."
 CHERRY_GUEST_3 "I only came to read. The|book is a jar, and I am on|page four."
 CHERRY_GUEST_4 "Nowy Swiat means New World.|Two glasses, and it is one."
 CHERRY_MENU  ONE GLASS: 1 coin. There is|nothing else. Nobody has|ever asked for it.
+# the two food trucks, and what each thinks of the other (lotitalk.c)
+FRANK        "Frank's hot dogs! On wheels|since the winter of the big|snow. Mustard is free."
+FRANK_1      "Alfie fries small balls and|calls it dinner. A dinner is|long, and has a bun."
+FRANK_2      "He took my corner again,|for chickpeas! They do not|even want mustard."
+FRANK_3      "His truck has a soul, he|says. Mine has a permit."
+FRANK_4      "What is in it? Herbs, he|says. I have a lawn, too. I|do not sell it."
+FRANK_5      "He waved at me today, at a|red light. What does he want|from me?"
+FRANK_SMELL  "You smell of chickpeas. You|have been to Alfie. No, no.|I am not hurt."
+FRANK_ASKS   "A hot dog? One gold coin."|< eat|> no
+FRANK_SOLD   Bun, sausage, mustard. Half|of his life is back, and his|coat has a stain.
+FRANK_POOR   "No coin? Smell it, then. It|is free. Alfie would charge|for that."
+FRANK_FULL   "You are as round as a bun|already. Come back hungry."
+FRANK_NO     "Then go to him. Go! See if|I look."
+ALFIE        "Alfie's falafel! Crisp, and|green inside, as the world|should be."
+ALFIE_1      "Nobody knows what is in his|sausage. I asked Frank. He|closed the window."
+ALFIE_2      "A hot dog! It is not hot,|and about the other half I|would rather not talk."
+ALFIE_3      "He has one sauce. One! I|have tahini, and he calls it|paint."
+ALFIE_4      "His radio is so loud, my|parsley lies down. I wrote|him a letter."
+ALFIE_5      "I wave at him at every red|light. Nine years now. He|looks at the traffic."
+ALFIE_SMELL  "Is that mustard on you? You|were at Frank's. I say|nothing. I only look."
+ALFIE_ASKS   "Falafel? One gold coin."|< eat|> no
+ALFIE_SOLD   Five balls, tahini, and a|pickle. Half of his magic is|back. It is a bit green.
+ALFIE_POOR   "No coin? Take some parsley.|Frank gives napkins, I have|heard."
+ALFIE_FULL   "You sparkle enough. Falafel|is for those who fade."
+ALFIE_NO     "As you like. But not the|sausage. Promise me."

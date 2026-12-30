@@ -309,8 +309,8 @@ enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 #define CC_LOST		16		/* and one who does not find it again */
 /* Traffic with a word to say (lotitalk.c). */
 enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
-enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER };
-#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_OFFICER)	/* have a word to say */
+enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER, CC_HOTDOG, CC_FALAFEL };
+#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_FALAFEL)	/* have a word to say */
 #define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
@@ -799,7 +799,8 @@ typedef struct {
 	uint8_t dinners;		/* and dinners in jars: each is all his life */
 	uint8_t spoon;			/* where he has had his first word: 1 the milk bar,
 					 * 2 the ramen, 4 the Tipsy Cherry */
-	uint8_t spare[4];		/* 0: for new fields, without another layout */
+	uint8_t trucks;			/* CCV_ */
+	uint8_t spare[3];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1075,6 +1076,11 @@ int cc_ramen(CcState *s);
 /* A glass of cherry liqueur for a gold coin: all his magic is back.  It is a small
  * one, half a sip (cc_drink); CCD_. */
 int cc_cherry(CcState *s);
+/* The two food trucks: a hot dog gives back half of his life, a falafel half of his
+ * magic.  CCY_SOLD, CCY_POOR, CCY_NEEDLESS.  Each notices where he ate last. */
+#define CC_SNACK	1
+enum { CCV_DOG = 1, CCV_BALLS, CCV_MET = 4 };	/* he ate that last; CCV_MET << which he knows */
+int cc_snack(CcState *s, int falafel);
 /* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
 int cc_eat(CcState *s, uint8_t *what);
 #define CC_GUARD_MP	3
