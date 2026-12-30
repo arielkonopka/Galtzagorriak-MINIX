@@ -2223,6 +2223,7 @@ MARK_5       Wars, Sawa, Junior
 MARK_6       Hala Mirowska
 MARK_7       Hala Gwardii
 MARK_8       National Stadium
+MARK_9       Zlote Tarasy
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2234,3 +2235,102 @@ MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a b
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
 FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
 FLASK_OLD    Nothing new in it for him,|but all his magic is back.
+SOY_GET      A soy bar, still wrapped. No|cow had anything to do with|it.
+SOY_EATS     Soy, nuts, caramel. All of|his life is back.
+DINNER_EATS  Still warm, or he thinks so.|All of his life is back.
+NOT_HUNGRY   Not a scratch on him, and he|is not hungry. Later.
+# the milk bar on the corner of Solidarnosci and Jana Pawla II (lotimilk.c)
+MILK_DOOR    A milk bar. A cheap dinner,|as at home. The door has no|lock: it never needs one.
+MILK_FIRST   "At any hour? Dinner when I|WANT it?! At last somebody|thinks like an imp!"
+MILK_EATS    Hot, plain, and plenty. All|of his life is back. Then he|returns the plate.
+MILK_FULL    "You have just eaten, dear.|Come when you are hungry. We|do not close."
+MILK_POOR    "Two gold coins, dear. The|Bat Pit always looks for|hands."
+MILK_JARS    Five dinners in five jars.|Ten coins. "Bring the jars|back when you can."
+MILK_STILL   "Eat what you have first,|dear. Dinner does not like|to wait."
+MILK_DISH_1  Tomato soup with rice. Then|a pork chop, potatoes, and|fried cabbage.
+MILK_DISH_2  Lazy dumplings with butter|and sugar. Ask for more|sugar. Everybody does.
+MILK_DISH_3  Sour rye soup with an egg.|Then buckwheat, a roulade|and beetroot.
+MILK_DISH_4  Pancakes with white cheese,|and stewed fruit. The fruit|stays in the glass.
+MILK_DISH_5  Pea soup, then pierogi with|potato and cheese. Somebody|made each one by hand.
+MILK_GUEST_1 "I come for the soup. I stay|for the second soup."
+MILK_GUEST_2 "I had a ministry once. The|dinners there were worse."
+MILK_GUEST_3 "Exam at eight. Pierogi at|four. One has to know what|matters."
+MILK_GUEST_4 "She remembers how I like my|eggs. My bank does not know|my name."
+MILK_MENU    PRICES: dinner 2 coins. Five|dinners 10 coins. Discount:|the sixth is as good.
+MARKED_9     "Glass in waves. Everybody|goes in for one thing and|comes out with three."
+# Zlote Tarasy (lotimall.c): a name, then what they say.  MALL_S: the shops one
+# walks into, five a floor; MALL_C the counters, MALL_G two customers a floor.
+MALL_S_1     Tick and Sons|Every watch here is right|twice a day. Guaranteed.
+MALL_S_2     Crown Jewels|The crown is sold. We still|have the cushion.
+MALL_S_3     Pearls of Wisdom|Do not swallow. The pearls,|I mean. Wisdom, as you like.
+MALL_S_4     Golden Hour|A gold watch. It counts only|the hours you enjoyed.
+MALL_S_5     The Second Hand|All used. This one belonged|to somebody who was late.
+MALL_S_6     Bark and Byte|One button. It calls whoever|has the ball.
+MALL_S_7     Smart Collar|It tells the dog where its|human is. Humans get lost.
+MALL_S_8     Sniff Vision|A television with smells. No|news before bedtime.
+MALL_S_9     Good Boy Audio|Speakers for what only dogs|hear. This is our loudest.
+MALL_S_10    Fetch Drones|It throws itself. Then it|brings itself back. Sad.
+MALL_S_11    Four Shoes|We never sell a pair. It is|four or nothing.
+MALL_S_12    Mane Street|Plaits, ribbons, and hats|with holes for the ears.
+MALL_S_13    The Long Coat|It is long because you are.|Stand on all four, please.
+MALL_S_14    Night Mares|Pyjamas. They sleep standing,|so we iron them for that.
+MALL_S_15    Tailor Made|Made by a tailor, for a tail.|Do not laugh, they all do.
+MALL_S_16    The Cheese Vault|Aged in a bank. The interest|is blue.
+MALL_S_17    Caviar of Moss|Each grain was picked by an|uncle we do not talk to.
+MALL_S_18    Silver Spades|To dig with? Oh no. To be|seen next to.
+MALL_S_19    Mushroom Homes|Two floors, spots on demand.|A sixth one for parties.
+MALL_S_20    Fine Beards|Worn by dukes. Washed since.|We also rent.
+MALL_C_1     Straps|Leather? No. This one was a|fire hose, and a brave one.
+MALL_C_2     Batteries|For watches. The big ones are|upstairs, with the dogs.
+MALL_C_3     Earrings|For one ear or two? Gnomes|pay by the ear.
+MALL_C_4     Engraving|Up to 23 letters. Nobody has|ever asked for fewer.
+MALL_C_5     The Time|It is late.
+MALL_C_6     Chargers|They all fit. Dogs agreed on|one plug in an afternoon.
+MALL_C_7     Robot Cats|It ignores you for nine hours|on one charge.
+MALL_C_8     Repairs|Chewed is not covered.|Buried is.
+MALL_C_9     Doorbells|It rings by itself. There is|always a reason to bark.
+MALL_C_10    Headphones|For ears that hang and for|ears that stand. Try a pair.
+MALL_C_11    Socks|Sold in fours. One gets lost,|so take five.
+MALL_C_12    Scarves|Two metres for a pony. Six|for a friend from the zoo.
+MALL_C_13    Bow Ties|For the races? No. For those|who would rather read.
+MALL_C_14    Sunglasses|Wide ones. A horse looks|both ways at once.
+MALL_C_15    Raincoats|The cab horses come in when|it rains, and stay till June.
+MALL_C_16    Bakery|Bread.
+MALL_C_17    Cold drinks|Beer.
+MALL_C_18    The old cellar|Amarena.
+MALL_C_19    Till number 23|Cash, card or a good deed?|The deed takes longer.
+MALL_C_20    Coupons|Buy five hats, and the sixth|costs as much as the five.
+MALL_G_1     "I am only looking. I have|been only looking since|2007."
+MALL_G_2     "My watch stopped here.|So I stayed."
+MALL_G_3     "He chose it himself.|I only pay."
+MALL_G_4     "It has nine buttons. Can he|have one with a ball?"
+MALL_G_5     "They had it in brown. Of|course they had it in brown."
+MALL_G_6     "He never says what he wants|for his birthday. He just|looks at the carrots."
+MALL_G_7     "Do you have the same thing,|but more expensive?"
+MALL_G_8     "I shop here so that they see|me shop here. Did you see?"
+MALL_G_9     "Is this seat free? No. It|costs a coffee."
+MALL_G_10    "The soup is best when the|pegs are from a wardrobe."
+MALL_BUY_1   Bread, baked under a hill.|< buy, 2 gold coins|> no, thank you
+MALL_BUY_2   Beer from a silver fridge.|< buy, 2 gold coins|> no, thank you
+MALL_BUY_3   Amarena. A very good week.|< buy, 2 gold coins|> no, thank you
+MALL_SOLD    "There you are. The bag is|extra, and so is the smile."
+MALL_POOR    "Two gold coins, please. This|is the floor for the rich."
+MALL_HUNGRY  "You are short of gold. The|smell is free, stay as long|as you like."
+MALL_TIME    "To tell it is free. To have|it is not."
+MALL_F_1     Chips|< eat, 1 gold coin|> no, thank you
+MALL_F_2     Hamburger|< eat, 2 gold coins|> no, thank you
+MALL_F_3     Deer antlers|< eat, 2 gold coins|> no, thank you
+MALL_F_4     Moss from old cars|< eat, 1 gold coin|> no, thank you
+MALL_F_5     Dried paint off a wall|< eat, 1 gold coin|> no, thank you
+MALL_F_6     Vegetable salad|< eat, 1 gold coin|> no, thank you
+MALL_F_7     Soup of joiner's pegs|< eat, 3 gold coins|> no, thank you
+MALL_E_1     Hot, salted, and gone before|he sat down.
+MALL_E_2     Beetroot and beans. The cow|sends her regards.
+MALL_E_3     The deer drop them in March.|They crunch, and then they|tingle.
+MALL_E_4     From a Syrena, the north|side. A hint of petrol.
+MALL_E_5     Magnolia, four coats. The|last one is from 1987.
+MALL_E_6     Cucumber, radish, dill. He|feels a little greener.
+MALL_E_7     Beech and birch. It holds|him together.
+MALL_SEEK_1  "Silver. It was silver. Or|was that the one before?"
+MALL_SEEK_2  "By the pillar, I said. I|will remember it, I said."
+MALL_SEEK_3  "It beeped! I heard it beep.|Somewhere."

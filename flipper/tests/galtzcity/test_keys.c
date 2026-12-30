@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -260,7 +260,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -941,11 +941,11 @@ static void waiting(void)
 			r = play(&s);
 			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2));
 			/* and a flask: with a word each time */
-			s.flask = 1; s.flasks = (uint8_t) (k ? CC_FEW : 1);
+			s.sort = found % 2 ? CCB_FLASK : CCB_SOY; s.soy = s.flasks = (uint8_t) (k ? CC_FEW : 1);
 			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
 			tap(300, KEY_OK); tap(400, KEY_BACK);
 			r = play(&s);
-			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 1 + found % 2) && r->s.soy == (k ? CC_FEW : 2 - found % 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
 		}
 	}
 	CHECK(found == 60);
@@ -1176,6 +1176,41 @@ static void bar(void)
 	frame_ticks = 3;
 }
 
+/* The milk bar: in from the street, a word the first time, dinner, five jars, and out;
+ * and what he carries is eaten from his things, but not when he is well. */
+static void milk(void)
+{
+	CcState s;
+	const Run *r;
+	int i, k, n;
+
+	state(&s, 1256, 8, 2, CCS_WALK); s.hx = 8; s.hy = 4; tap(200, KEY_RIGHT);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MILK && !r->s.spoon);
+	s = r->s; tap(200, KEY_OK); tap(300, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.spoon && r->s.place == 1256 && r->s.hx == 8 && r->s.hy == 4);
+	for (i = 0; i < 6; i++) {	/* poor, dinner, not hungry, jars, jars again, what there is */
+		static const struct { int coins, hp, jars, row, left, hp2, jars2; } w[6] = { { 1, 3, 0, 0, 1, 3, 0 }, { 7, 3, 0, 0, 5, 20, 0 },
+			{ 7, 20, 0, 0, 7, 20, 0 }, { 11, 3, 0, 1, 1, 3, 5 }, { 11, 3, 1, 1, 11, 3, 1 }, { 11, 3, 0, 2, 11, 3, 0 } };
+
+		state(&s, 1256, 8, 2, CCS_MILK); s.coins = (uint8_t) w[i].coins; s.hp = (uint8_t) w[i].hp; s.dinners = (uint8_t) w[i].jars;
+		k = 100; if (i % 2 == 0) tap(k += 40, KEY_OK); else s.spoon = 1;	/* his word */
+		for (n = 0; n < 4; n++) tap(k += 40, KEY_UP);
+		for (n = 0; n < w[i].row; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 40, KEY_OK); tap(k += 40, KEY_OK);
+		tap(k += 40, KEY_BACK); tap(k += 40, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1256 && r->s.spoon == 1);
+		CHECK(r->s.coins == w[i].left && r->s.hp == w[i].hp2 && r->s.dinners == w[i].jars2);
+	}
+	for (i = 0; i < 4; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.hp = i & 1 ? 20 : 4;
+		if (i & 2) s.soy = 3; else s.dinners = 3;
+		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == 20 && r->s.soy + r->s.dinners == (i & 1 ? 3 : 2));
+	}
+}
+
 /*---- the bag, the exchange and the forge ---------------------------------*/
 /* The post: he walks up to it and reads, OK opens the plan, a key there brings him back
  * to where he stood; Back, or any step, only closes it. */
@@ -1239,6 +1274,42 @@ static void landmarks(void)
 		r = play(&s);
 		CHECK(r->end == (k > 2 ? QUITS : WAITS) && r->s.place == s.place && r->s.hx == s.hx && r->s.hy == s.hy);
 	}
+}
+
+/* Zlote Tarasy: in from Zlota, down three stairs to the apple and up again; a chip
+ * costs a coin, and without one there is none. */
+static void tarasy(void)
+{
+	CcState s;
+	const Run *r;
+	int i, t = 60;
+
+	/* there is a picture for every tile of view.h */
+	i = open("tiles", O_RDONLY); CHECK(lseek(i, 0, SEEK_END) == 32L * V_TILES); close(i);
+	state(&s, CC_TARASY, 2, 5, CCS_WALK);
+	tap(60, KEY_UP); tap(120, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MALL);
+	/* the ground floor: out again, at once and by Back */
+	for (i = 0; i < 2; i++) {
+		s = r->s; s.scene = CCS_MALL; s.place = CC_TARASY;
+		tap(60, i ? KEY_BACK : KEY_DOWN);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == CC_TARASY && r->s.hx == 2 && r->s.hy == 5);
+	}
+	/* from the lower car park down to the vault, and the apple is his */
+	state(&s, CC_TARASY, 2, 5, CCS_MALL); s.tale = CCT_MALL;
+	tap(60, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == world.vault && r->s.tale == CCT_MALL);
+	s = r->s; r = play(&s);
+	CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.tale == CCT_APPLE && r->s.quest & CCQ_APPLE);
+	/* and up from there */
+	state(&s, (int) world.vault, 4, 2, CCS_WALK); s.quest |= CCQ_APPLE;
+	tap(60, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MALL && r->s.place == CC_TARASY && r->s.tale == CCT_MALL);
+	/* two floors of cars, up to the shops; Back is the street */
+	state(&s, CC_TARASY, 2, 5, CCS_MALL); s.tale = CCT_MALL;
+	for (i = 0; i < 70; i++) { tap(t += 40, KEY_UP); if (i == 1) tap(t += 40, KEY_LEFT); }
+	tap(t + 400, KEY_BACK); tap(t + 800, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == CC_TARASY && r->s.tale == CCT_START);
 }
 
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
@@ -1822,7 +1893,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); landmarks(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

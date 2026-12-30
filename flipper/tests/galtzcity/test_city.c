@@ -16,6 +16,7 @@
 #include "cabcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
+#include "mallcore.h"
 #include "says.h"
 #include "labcore.h"
 #include "parlcore.h"
@@ -236,13 +237,13 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.flask = 7; s.hits = s.learnt = 777;
+			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
-			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.flask);
+			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon);
 			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
@@ -722,7 +723,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -852,7 +853,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -937,7 +938,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	s.empties = 4; CHECK(CC_PUT(&s, CCI_BEER) && CC_PUT(&s, CCI_BEER) && cc_takeaway(&s) >= 0 && cc_takeaway(&s) >= 0 && s.empties == CC_FEW);
 	/* bottles in the street: some, more in a park, on another corner each time */
 	{
-		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0, flasks = 0;
+		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0, flasks = 0, soy = 0;
 		unsigned char seen[256] = { 0 };
 		Street v, u;
 
@@ -950,7 +951,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			s.place = (uint16_t) i; s.steps = (uint32_t) (n * 977 + i * 3);
 			all[p.kind]++;
 			if (!cc_dropped(&s, &p)) continue;
-			got[p.kind]++; flasks += cc_dropped(&s, &p) == 2;
+			got[p.kind]++; flasks += cc_dropped(&s, &p) == CCB_FLASK + 1; soy += cc_dropped(&s, &p) == CCB_SOY + 1;
 			q.kind = 0;
 			if (p.out[CC_V] != CC_NONE) cc_place(wfd, &w, p.out[CC_V], &q);
 			view_make(&p, (unsigned) i, q.kind, v);
@@ -964,12 +965,13 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(!view_near(2 * ((c - 1) % view_w), 2 * ((c - 1) / view_w), hx, hy));
 			cells += !seen[c]; seen[c] = 1;
 		}
-		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks\n",
-		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks);
+		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks, %d soy bars\n",
+		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks, soy);
 		for (n = 0; n < CC_KINDS; n++) CHECK(n == CC_STREET || n == CC_PARK || !got[n]);
 		CHECK(got[CC_STREET] * 18 > all[CC_STREET] && got[CC_STREET] * 10 < all[CC_STREET]);
 		CHECK(got[CC_PARK] * 10 > all[CC_PARK] && got[CC_PARK] * 6 < all[CC_PARK]);
 		CHECK(none * 5 < got[CC_STREET] + got[CC_PARK] && cells > 40);
+		CHECK(soy * 11 > got[CC_STREET] + got[CC_PARK] && soy * 6 < got[CC_STREET] + got[CC_PARK]);
 		CHECK(flasks * 11 > got[CC_STREET] + got[CC_PARK] && flasks * 6 < got[CC_STREET] + got[CC_PARK]);
 	}
 	/* pebbles: some, not many, more in a park, never in the bag */
@@ -2439,6 +2441,22 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			cc_give(&s, CC_HUDU);
 			for (i = 0; i < 6; i++) { POKE(STALL, 0); CHECK(!e.what && e.say == SAY_STALL_1 + i % 5); }
 		}
+		/* the milk bar: a door; dinner costs two, and five of them ten */
+		FRESH(); CHECK(LIVES(CC_DINNERS) == CC_DINNERS && pl[1256].poi == CC_DINNERS);
+		here(&f, &e, AT(DINNERS), PE_ENTER, 0); CHECK(e.say == SAY_MILK_DOOR);
+		here(&f, &e, AT(DINNERS), PE_ENTER, 0); CHECK(!e.say);
+		POKE(DINNERS, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_MILK && !e.say);
+		for (i = 0; i <= 12; i++) for (int d = 0; d < 2; d++) for (k = 0; k < 4; k++) {
+			int r, full = k & 1, has = k & 2;
+
+			s.coins = (uint8_t) i; s.hp = (uint8_t) (full ? s.hpmax : 3); s.dinners = (uint8_t) has;
+			r = cc_dine(&s, d);
+			CHECK(r == (i < (d ? 10 : 2) ? CCY_POOR : d ? has ? CCY_FULL : CCY_SOLD : full ? CCY_NEEDLESS : CCY_SOLD));
+			CHECK(s.coins == i - (r != CCY_SOLD ? 0 : d ? 10 : 2) && s.dinners == (d && r == CCY_SOLD ? 5 : has));
+			CHECK(s.hp == (full || (!d && r == CCY_SOLD) ? s.hpmax : 3));
+		}
+		s.soy = 2; s.hp = 1; CHECK(cc_eat(&s, &s.soy) && s.hp == s.hpmax && s.soy == 1 && !cc_eat(&s, &s.soy) && s.soy == 1);
+		s.soy = 0; s.hp = 1; CHECK(!cc_eat(&s, &s.soy) && s.hp == 1 && !s.soy);
 		FRESH(); CHECK(LIVES(CC_BOOTH) == CC_BOOTH);
 		here(&f, &e, AT(BOOTH), PE_ENTER, 0); CHECK(e.say == SAY_BOOTH_DOOR);
 		here(&f, &e, AT(BOOTH), PE_ENTER, 0); CHECK(!e.say);
@@ -3425,7 +3443,52 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 9 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 10 && tiles == V_TILES - V_MARKS);
+	}
+	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
+		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
+		Street v;
+		CcState s;
+		Seeker k;
+		int f, d, n, a, b, x1, y1, more;
+
+		for (f = MALL_LOW; f <= MALL_SHOP; f++) {
+			unsigned char been[31][31] = { { 0 } };
+			unsigned met[MA_GUEST + 1] = { 0 };
+
+			mall_make(f, v);
+			for (d = 0; d < 3; d++) {	/* wherever he comes in he stands */
+				static const int did[] = { MA_OUT, MA_UP, MA_DOWN };
+
+				mall_enter(f, did[d], &x1, &y1);
+				if ((d == 0 && f != MALL_GROUND && f != MALL_SHOP) || (d == 1 && f >= MALL_SHOP) ||
+				    (d == 2 && f >= MALL_FOOD)) continue;
+				CHECK(view_open(v, x1, y1)); been[y1][x1] = 1;
+			}
+			for (more = 1; more; ) for (more = b = 0; b < 31; b++) for (a = 0; a < 31; a++) for (d = 0; d < 4 && been[b][a]; d++) {
+				x1 = a; y1 = b;
+				k.x = (int8_t) mall_step(f, v, &x1, &y1, d, &n);
+				CHECK(n >= 0 && n < 7);
+				met[(int) k.x] |= 1U << n;
+				if (k.x == MA_ON && !been[y1][x1]) been[y1][x1] = more = 1;
+			}
+			CHECK(met[MA_DOOR] == (1U << doors[f + 2]) - 1 && met[MA_COUNTER] == (1U << counters[f + 2]) - 1);
+			CHECK(met[MA_GUEST] == (f >= 0 && f < MALL_SHOP ? 3U : 0) && met[MA_OUT] == (f == MALL_GROUND || f == MALL_SHOP));
+			CHECK(met[MA_UP] == (f < MALL_FOOD) && met[MA_DOWN] == (f < MALL_SHOP));
+			for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
+				a = mall_tile(f, v, x, y, f < 0 || f > MALL_FOOD ? 0 : f);
+				CHECK(a > 0 && a < V_TILES && a != V_HERE && a != V_WAITS);
+			}
+			mall_seek(&k);
+			for (x = 0; f < 0 && x < 200; x++) { CHECK(view_open(v, k.x, k.y)); CHECK(mall_seeks(&k, 14, 2)); }
+			for (x = 0; x < 200; x++) (void) mall_seeks(&k, 14, 17);
+			CHECK(!view_near(k.x, k.y, 14, 17));
+		}
+		memset(&s, 0, sizeof s); s.hp = 1; s.hpmax = 12; s.mpmax = 5; s.coins = 3;
+		CHECK(mall_eat(&s, 4) && s.hp == 1 && s.mp == 4 && s.coins == 2);
+		CHECK(mall_eat(&s, 1) && s.hp == 8 && s.coins == 0 && !mall_eat(&s, 0) && s.hp == 8);
+		view_make(&pl[w.vault], w.vault, 0, v);
+		CHECK(v[1][VIEW_DOOR] == V_STAIRS && pl[CC_TARASY].kind == CC_STREET);
 	}
 	{	/* the sizes: along over a bridge, up and down in the metro, and the rest */
 		unsigned size[CC_SIZES] = { 0 };
@@ -4408,7 +4471,7 @@ static void people(int w, int b, int f)
 		CC_GRATE, CC_GRATE + 1, CC_GRATE + 2, CC_GRATE + 3, CC_GRATE + 4, CC_SPADE, CC_CABINET,
 		CC_READING, CC_MILKBAR, CC_MUSEUM, CC_THESIS, CC_ALIEN, CC_LETTUCE, CC_SHIP, CC_SECRET,
 		CC_CULTURE, CC_SAUCER, CC_TICKETS, CC_BEAMER, CC_TRAPIST, CC_PARL, CC_SLAB, CC_SLAB + 1,
-		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH, CC_HAUNT, CC_BOOTH };
+		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH, CC_HAUNT, CC_BOOTH, CC_DINNERS };
 	uint8_t index[CC_PEOPLE_AT], seen[256];
 	CcPerson who;
 	CcWorld h;

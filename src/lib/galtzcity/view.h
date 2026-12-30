@@ -68,7 +68,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_BEES, V_RISEN, V_LEMMINGS,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
@@ -77,7 +77,10 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RING, V_RING144 = V_RING + 143,	/* and a large one, 12 by 12 */
 	V_SPOOK, V_SPOOK2, V_BED, V_BED2,	/* in the haunted house (lotihaunt.c) */
 	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
-	V_MARKS, V_MARKS85 = V_MARKS + 84,	/* the monuments and buildings, view_mark() */
+	V_LADLE, V_POTS, V_MENU,	/* and in the milk bar (lotimilk.c) */
+	V_GOODS, V_GOODS5 = V_GOODS + 4, V_SHOPDOOR,	/* in Zlote Tarasy (mallcore.h): windows, */
+	V_CARS, V_CARS4 = V_CARS + 3, V_FOODS, V_FOODS7 = V_FOODS + 6,	/* cars, food */
+	V_MARKS, V_MARKS94 = V_MARKS + 93,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -110,11 +113,13 @@ int view_side(int hx);
 
 /* What one knows Warsaw by: a monument or a building of w by h tiles, its left top
  * one at col, row of the Street (V_WAITS there).  said: which SAY_MARK_1 names it and
- * which SAY_MARKED_1 tells of it, or 0 when somebody lives in it. */
+ * which SAY_MARKED_1 tells of it, or 0 when somebody lives in it.  MARK_TARASY: one
+ * goes in (lotimall.c). */
 typedef struct {
 	uint16_t place, tile;
 	uint8_t col, row, w, h, said;
 } ViewMark;
+#define MARK_TARASY	9
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 

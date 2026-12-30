@@ -651,6 +651,27 @@ int cc_takeaway(CcState *s)
 	return sip(s);
 }
 
+int cc_eat(CcState *s, uint8_t *what)
+{
+	if (!*what || s->hp >= s->hpmax) return 0;
+	--*what;
+	s->hp = s->hpmax;
+	return 1;
+}
+
+int cc_dine(CcState *s, int jars)
+{
+	int price = CC_DINNER * (jars ? CC_FEW : 1);
+
+	if (s->coins < price) return CCY_POOR;
+	if (jars && s->dinners) return CCY_FULL;
+	if (!jars && s->hp >= s->hpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - price);
+	if (jars) s->dinners = CC_FEW;
+	else s->hp = s->hpmax;
+	return CCY_SOLD;
+}
+
 int cc_buy(CcState *s, int local, int item)
 {
 	int ok = 1, life;
@@ -747,7 +768,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || p->poi == CC_DINNERS) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
@@ -801,7 +822,7 @@ int cc_dropped(const CcState *s, const CcPlace *p)
 	if ((p->kind != CC_STREET && p->kind != CC_PARK) || p->look == CC_ALIKE) return 0;
 	n = p->kind == CC_PARK || p->look == CC_QUAY ? 8 : 15;
 	r = (r >> 16) % (8 * n);
-	return r == 0 ? 2 : r % n == 0;
+	return r == 0 ? CCB_FLASK + 1 : r == n ? CCB_SOY + 1 : r % n == 0;
 }
 
 int cc_pass(CcState *s, const CcBeing *b)

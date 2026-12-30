@@ -142,7 +142,7 @@ static void make(const CcPlace *p, unsigned n, int below, View v)
 		else if (p->kind == CC_ROOF) t = V_PIPE;
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
-	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
+	if (p->kind == CC_VAULT) { v[0][5] = V_APPLE; v[1][VIEW_DOOR] = V_STAIRS; }	/* up to the car park */
 lives:
 	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
@@ -192,6 +192,7 @@ static const ViewMark marks[] = {
 	{ 792, V_MARKS + 49, 1, 0, 5, 3, 6 },		/* Hala Mirowska, and its twin */
 	{ 792, V_MARKS + 49, 10, 0, 5, 3, 7 },
 	{ 2261, V_MARKS + 64, 0, 0, 7, 3, 8 },		/* the National Stadium */
+	{ CC_TARASY, V_MARKS + 85, 0, 0, 3, 3, MARK_TARASY },
 };
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
