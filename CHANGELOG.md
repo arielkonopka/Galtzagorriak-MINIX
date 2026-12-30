@@ -15,6 +15,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   roads and roundabouts of 1.38 have their colours.
 - (a trial, on its own branch) **Galtzagorriak 1.38: big crossings.** Where three streets or more meet the place is two screens
   tall and scrolls up and down with Loti; the road along has two rows, and roundabouts are round.
+- (the user's request 2026-12-29, R17.1, #420) **The Flipper is a U2F security key.** While **Tools > U2F** is open it is a
+  FIDO HID device and nothing else (0483:5741); Register and Log in are confirmed with OK. The app makes its own certificate at
+  the first start, so nothing has to be copied to the card. Package `u2f` 1.1, needs the new kernel. Also fixes a USB drive fault:
+  `devd` opening the line could cut a frame `usbdrive` was sending. Tried in QEMU, not on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
   the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.
 - (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in

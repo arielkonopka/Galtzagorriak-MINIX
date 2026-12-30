@@ -4,7 +4,7 @@
  * framing (64-byte reports: INIT, PING, MSG, LOCK, WINK, ERROR), as plain
  * C with no I/O.  The caller gives the randomness, the P-256 operations,
  * the counter's storage and the 64-byte report output as hooks, so the
- * same code runs in the host tests and, later, on the Flipper.
+ * same code runs in the host tests and on the Flipper.
  *
  * Source: Unleashed applications/main/u2f (u2f.c, u2f_hid.c), GPLv3.  The
  * message formats, the key derivation and the wire bytes are stock's.  Changes from stock (bounds and spec fixes):
@@ -25,9 +25,10 @@
  *    packet of another channel while one is being assembled ERR_CHANNEL_
  *    BUSY; the channel lock times out by the caller's clock (no timer).
  *
- * Key storage rules (the app, next part; docs/manual/apps.md):
- * the attestation certificate and its key are the user's own files
- * (/ext/u2f/assets/cert.der, cert_key.u2f): never shipped.  The device
+ * Key storage rules (the app; docs/manual/apps.md):
+ * the attestation certificate and its key (/ext/u2f/assets/cert.der,
+ * cert_key.u2f) are never shipped: made on the Flipper at the first start,
+ * or the user's own.  The device
  * key (key.u2f, 32 random bytes from /dev/random at the first start) and
  * the counter (cnt.u2f) are files of the user u2f, mode 0600, on the SD
  * card (never internal flash); the counter is written with a new file and

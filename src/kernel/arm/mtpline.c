@@ -283,7 +283,7 @@ message *m_ptr;
   int (*set)(int) = hal_usb_files;
 
   switch (m_ptr->TTY_REQUEST) {
-  case USBIOCSDRIVE: case USBIOCGDRIVE:	/* "USB drive" (R10.3) */
+  case USBIOCSDRIVE: case USBIOCGDRIVE:	/* "USB drive", U2F */
 	set = hal_usb_drive;
 	break;
   case USBIOCSFILES: case USBIOCGFILES:
@@ -296,7 +296,7 @@ message *m_ptr;
   if (m_ptr->TTY_REQUEST == USBIOCSFILES
       || m_ptr->TTY_REQUEST == USBIOCSDRIVE) {
 	phys_copy(user, vir2phys(&v), (phys_bytes) sizeof(v));
-	(void) (*set)(v != 0);
+	(void) (*set)(v);
   } else {
 	v = (*set)(-1);
 	phys_copy(vir2phys(&v), user, (phys_bytes) sizeof(v));

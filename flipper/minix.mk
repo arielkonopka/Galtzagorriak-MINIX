@@ -1683,7 +1683,7 @@ CHMEM_dice := 1536
 CHMEM_passport := 2048	# struct utsname (~200 B) on the stack, the pet (~100 B) and a task in .bss
 # U2F (issue #420): the window app on libu2f (src/lib/u2f: the messages,
 # U2FHID, the key files, P-256 from micro-ecc in uecc/, which wants C99).
-# The USB FIDO interface is not there yet: the app says so.  Package u2f.
+# While it is open the Flipper is a FIDO HID device.  Package u2f.
 U2F_DIR	:= $(MROOT)/src/lib/u2f
 WINAPPS	+= u2f
 $(MB)/cmd/u2f/%.o: $(U2F_DIR)/%.c $(wildcard $(U2F_DIR)/*.h $(U2F_DIR)/uecc/*)
@@ -1933,7 +1933,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
 	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.39.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
@@ -2003,15 +2003,16 @@ $(PKGDIR)/subghz_1.2.tar: $(MB)/bin/subghz tools/mkpkg.py
 	python3 -I tools/mkpkg.py -n subghz -v 1.2 -o $(PKGDIR) --flash-required \
 	   -D "Sub-GHz remotes: rx, decode, tx, tx_from_file, chat (Unleashed protocols)" \
 	   /usr/bin/subghz=$(MB)/bin/subghz
-# U2F (issue #420): the app as the user u2f (group usb), its folder
+# U2F (issue #420): the app (set-uid root for /dev/mtpline, then the user
+# u2f, group usb), its folder
 # /ext/u2f/assets made by the postinst; no certificate or key shipped.
-$(PKGDIR)/u2f_1.0.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
+$(PKGDIR)/u2f_1.1.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
 		rootfs/u2f.prerm
-	python3 -I tools/mkpkg.py -n u2f -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n u2f -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @usb \
 	   --postinst rootfs/u2f.postinst --prerm rootfs/u2f.prerm \
-	   -D "U2F security key (window app; the USB interface is planned)" \
-	   /usr/bin/u2f=$(MB)/bin/u2f
+	   -D "U2F security key" \
+	   /usr/bin/u2f=$(MB)/bin/u2f$(COMMA)4755
 # Tag canary (issue #507): the app as the user tagcan (group ble, which
 # alone may open /dev/ble besides root); it needs the `ble` command of base.
 $(PKGDIR)/tagcan_1.1.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst \

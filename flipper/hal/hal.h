@@ -448,7 +448,8 @@ int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
  * Returns the state. */
 int hal_usb_files(int on);
 /* "USB drive" (R10.3): on 1 the Flipper is a mass storage device and
- * nothing else; its packets are the MTP line's (usbdrive).  -1 asks. */
+ * nothing else, on 2 a U2F key and nothing else (R17.1); their packets are
+ * the MTP line's (usbdrive, u2f).  0: as before.  -1 asks. */
 int hal_usb_drive(int on);
 void hal_line_init(void);
 int hal_line_irq(void);			/* -1: none of its own */

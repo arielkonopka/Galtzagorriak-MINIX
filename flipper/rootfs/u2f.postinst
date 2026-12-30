@@ -1,8 +1,8 @@
 # postinst of the u2f package (issue #420, spec K.8).  The app's own user
 # u2f (uid 25) in group usb: the key files in /ext/u2f (/home/flipper/u2f)
-# belong to it, mode 0600, and the USB FIDO interface will be group usb.
-# The launcher line "U2F", a window app.  No certificate or key is
-# shipped: the user puts their own in /ext/u2f/assets.
+# belong to it, mode 0600.  The launcher line "U2F", a window app.  No
+# certificate or key is shipped: the app makes a pair at its first start,
+# or the user puts their own in /ext/u2f/assets.
 #
 # Only sh built-ins and small programs, no subshells, no grep (#271): pkg
 # is still in memory while this runs.  The files are read with exec
@@ -32,5 +32,4 @@ test -d /home/flipper/u2f || mkdir /home/flipper/u2f
 test -d /home/flipper/u2f/assets || mkdir /home/flipper/u2f/assets
 chown u2f /home/flipper/u2f /home/flipper/u2f/assets
 chmod 700 /home/flipper/u2f /home/flipper/u2f/assets
-echo "u2f: as root, copy your cert.der and cert_key.u2f to /home/flipper/u2f/assets"
-echo "u2f: then chown u2f and chmod 600 them"
+echo "u2f: open U2F in the menu; while it is open the Flipper is a U2F key"
