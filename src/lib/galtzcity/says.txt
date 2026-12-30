@@ -2215,3 +2215,6 @@ SPELL_13     Years of stairs. In this|fight every blow does half.
 SPELL_14     As much armour as his most|life. They tear, and mend|after the fight.
 SPELL_15     Some stop to listen, each|turn anew. He does not know|the tune either.
 SPELL_16     Blow and spell in one turn,|or away at will. One time in|five he counts pebbles.
+FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
+FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
+FLASK_OLD    Nothing new in it for him,|but all his magic is back.

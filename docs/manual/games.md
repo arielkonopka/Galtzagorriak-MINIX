@@ -441,6 +441,13 @@ show the level and the way to the next one (`III 17/36`). Each level gives
 - `Music`: one more chance in twenty that the other listens;
 - `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
 
+**A bright flask.** Rarely, where a bottle of amarena may lie there is a flask of something bright instead: one time in eight.
+Loti takes it along, five at most, and drinks it from his things. It teaches him one of the spells he does not know, whichever
+it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his things; OK on another one
+puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
+at a chimney and costs up to four points of life, never the last one), and it needs twice the uses for each level. When Loti
+knows all sixteen, a flask gives all his magic back.
+
 **Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
 they have doubled, ten percent at most.
 
