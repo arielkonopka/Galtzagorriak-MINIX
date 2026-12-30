@@ -2231,3 +2231,6 @@ MARKED_5     "Three shops in one row. All|you need, and then the|escalator back 
 MARKED_6     "Red brick and pickled|cucumbers. The twin next|door used to box."
 MARKED_7     "Boxers trained here, and|buses slept here. Now it|smells of lunch."
 MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a bit."
+FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
+FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
+FLASK_OLD    Nothing new in it for him,|but all his magic is back.

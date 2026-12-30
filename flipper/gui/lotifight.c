@@ -59,7 +59,7 @@ static void draw(void)
 			else sprintf(line, "%-9son", what);
 		} else if (i <= CCA_SPARK && b.flags & CCB_NOFIGHT) sprintf(line, "%-9sno use", what);
 		else {
-			sprintf(line, "%-9s%2d%%", what, i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 100 - 100 / CC_PEBBLED(&L.s) :
+			sprintf(line, "%-9s%2d%%", what, i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 100 - 100 / cc_pebbled(&L.s) :
 				cc_odds(&L.s, &b, &t, i));
 			if (i == CCA_SPARK) sprintf(line + strlen(line), " -%d magic", CC_COST(&L.s, CC_SPARK_MP));
 		}
@@ -110,9 +110,12 @@ static void guard(void)
 		e.event = PE_AFTER; e.arg = CCR_AWAY;
 		piece_place(&L.f, &piece, &e, L.s.place);
 		loti_place();
+		n = L.s.hp;
 		if (!cc_bolt(&L.s, &L.p)) L.s.place = L.s.from;
+		n -= L.s.hp;
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
-		loti_popup(loti_spells[n], "Eyes shut, and off! You are|unhurt, and somewhere.");
+		loti_popup(loti_spells[SP_BOLT], n > 0 ? "Eyes shut, and off! Into a|chimney. Learnt is not born." :
+			"Eyes shut, and off! You are|unhurt, and somewhere.");
 		better();
 		loti_scene(CCS_WALK);
 		return;			/* not reached: the walk takes over */

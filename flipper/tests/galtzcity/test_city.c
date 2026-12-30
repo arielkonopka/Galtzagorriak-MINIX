@@ -236,13 +236,13 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = 7; s.hits = 777;
+			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.flask = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
-			CHECK(!n.hits && !n.legs);
+			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.flask);
 			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
@@ -461,7 +461,7 @@ static void spells(int wfd, int bfd)
 		CHECK(cc_bolt(&s, &p) == (k < 4));
 		if (k == 4) { CHECK(s.place == i); continue; }
 		for (k = 0; k < 4 && p.out[k] != s.place; k++) ;
-		CHECK(k < 4 && !(p.look == CC_BORDER && k == CC_E) && s.from == i && s.hp == 20 && s.steps == 1);
+		CHECK(k < 4 && !(p.look == CC_BORDER && k == CC_E) && s.from == i && s.hp == (CC_BORN(&s, SP_BOLT) ? 20 : 16) && s.steps == 1);
 	}
 	/* a fight on the street hands back the bytes of who runs */
 	cc_new(&s, &w, 9); s.hunt = 0; s.hunt_at = 21; s.hunt_far = 0xF8 | 5;
@@ -606,6 +606,78 @@ static void practice(int wfd, int bfd)
 			}
 			printf(" %d%%", sum[level] / 40);
 			if (level && a != SP_BOLT) CHECK(sum[level] >= sum[level - 2]);
+		}
+		printf("\n");
+	}
+}
+
+/* What a flask teaches: each spell once, never one he knows; and a learnt one is
+ * always weaker than the same spell when he is born with it. */
+static void learning(int wfd)
+{
+	CcWorld w;
+	CcBeing dummy;
+	CcTurn t;
+	CcState s;
+	CcBlow r;
+	int a, i, k, n, born_, level, seen[SP_ALL] = { 0 };
+	long sum[2][CC_TOP + 1];
+
+	CHECK(cc_world(wfd, &w));
+	for (i = 0; i < 2000; i++) {
+		cc_new(&s, &w, (uint32_t) i * 7919 + 1);
+		CHECK(!s.flasks && !s.learnt && cc_learn(&s) == -1 && !s.learnt);
+		for (n = 0; n < SP_ALL - 2; n++) {
+			uint16_t was = s.learnt;
+
+			s.flasks = 1; k = cc_learn(&s);
+			CHECK(k >= 0 && k < SP_ALL && !CC_BORN(&s, k) && !(was >> k & 1) && s.learnt == (was | 1U << k) && !s.flasks);
+			CHECK(CC_ATTACK(&s) == CC_BORN_A(&s) && CC_GUARD(&s) == CC_BORN_G(&s));
+			if (n == 0) seen[k]++;
+		}
+		s.flasks = 2; s.mp = 1; CHECK(cc_learn(&s) == SP_ALL && s.mp == s.mpmax && s.flasks == 1);
+	}
+	for (k = 0; k < SP_ALL; k++) CHECK(seen[k] > 60);
+	/* only what he knows can be chosen, one of each sort, and the inborn ones come back */
+	born(&s, &w, 5, SP_SPARK, SP_BOLT); s.learnt = 1U << SP_STENCH | 1U << SP_MUSIC;
+	for (k = 0; k < SP_ALL; k++) {
+		cc_choose(&s, k);
+		CHECK(CC_ATTACK(&s) == (k >= SP_STENCH ? SP_STENCH : SP_SPARK) && CC_GUARD(&s) == (k >= SP_MUSIC ? SP_MUSIC : SP_BOLT));
+	}
+	cc_choose(&s, SP_SPARK); cc_choose(&s, SP_BOLT); CHECK(!s.attack && !s.guard);
+	/* how good: what it takes, or saves, in eight turns */
+	memset(&dummy, 0, sizeof dummy); dummy.hp = 255; dummy.def = 1; dummy.hit = 30; dummy.die = 6;
+	for (a = 0; a < SP_ALL; a++) {
+		int other = a < SP_BOLT ? a != SP_SPARK ? SP_SPARK : SP_BLAST : a != SP_BOLT ? SP_BOLT : SP_FALLS;
+
+		printf("%2d ", a);
+		for (born_ = 0; born_ < 2; born_++) for (level = 0; level <= CC_TOP; level++) {
+			sum[born_][level] = 0;
+			for (i = 1; i <= 3000; i++) {
+				born(&s, &w, (unsigned) i * 7919, a < SP_BOLT ? born_ ? a : other : SP_SPARK, a < SP_BOLT ? SP_BOLT : born_ ? a : other);
+				if (!born_) { s.learnt = (uint16_t) (1U << a); cc_choose(&s, a); }
+				CHECK((a < SP_BOLT ? CC_ATTACK(&s) : CC_GUARD(&s)) == a && CC_BORN(&s, a) == born_);
+				s.uses[a] = 0; while (cc_level(&s, a) < level) s.uses[a]++;
+				s.foe_hp = 255; s.hp = s.hpmax = 200; memset(&t, 0, sizeof t);
+				if (a == SP_BOLT) {
+					CcPlace p;
+
+					if (i == 1) CHECK(cc_place(wfd, &w, 1034, &p));
+					s.place = 1034; s.hp = 100;
+					if (i < 9) { CHECK(cc_place(wfd, &w, 1034, &p) && cc_bolt(&s, &p)); sum[born_][level] += s.hp; }
+					continue;
+				}
+				if (a > SP_BOLT) { s.hpmax = 20; CHECK(cc_defend(&s) == CCY_SOLD); s.hpmax = 200; }
+				else { t.fixed = 19; r = cc_fight(&s, &dummy, &t, CCA_SPARK); CHECK(r.dealt || a == SP_VISIONS); }
+				t.fixed = a == SP_ADHD ? 0 : 1;
+				for (k = 0; k < 8; k++) { s.mp = 9; (void) cc_fight(&s, &dummy, &t, a == SP_ADHD ? CCA_SPARK : CCA_STRIKE); if (a < SP_BOLT) s.hp = 200; }
+				sum[born_][level] += a < SP_BOLT || a == SP_ADHD ? 255 - s.foe_hp : s.hp;
+			}
+		}
+		for (born_ = 0; born_ < 2; born_++) for (level = 0; level <= CC_TOP; level++) {
+			printf(" %ld", sum[born_][level]);
+			if (level) CHECK(sum[born_][level] >= sum[born_][level - 1]);
+			if (!born_) CHECK(sum[0][level] < sum[1][level]);
 		}
 		printf("\n");
 	}
@@ -865,7 +937,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	s.empties = 4; CHECK(CC_PUT(&s, CCI_BEER) && CC_PUT(&s, CCI_BEER) && cc_takeaway(&s) >= 0 && cc_takeaway(&s) >= 0 && s.empties == CC_FEW);
 	/* bottles in the street: some, more in a park, on another corner each time */
 	{
-		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0;
+		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0, flasks = 0;
 		unsigned char seen[256] = { 0 };
 		Street v, u;
 
@@ -878,7 +950,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			s.place = (uint16_t) i; s.steps = (uint32_t) (n * 977 + i * 3);
 			all[p.kind]++;
 			if (!cc_dropped(&s, &p)) continue;
-			got[p.kind]++;
+			got[p.kind]++; flasks += cc_dropped(&s, &p) == 2;
 			q.kind = 0;
 			if (p.out[CC_V] != CC_NONE) cc_place(wfd, &w, p.out[CC_V], &q);
 			view_make(&p, (unsigned) i, q.kind, v);
@@ -892,12 +964,13 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(!view_near(2 * ((c - 1) % view_w), 2 * ((c - 1) / view_w), hx, hy));
 			cells += !seen[c]; seen[c] = 1;
 		}
-		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells\n",
-		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells);
+		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks\n",
+		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks);
 		for (n = 0; n < CC_KINDS; n++) CHECK(n == CC_STREET || n == CC_PARK || !got[n]);
 		CHECK(got[CC_STREET] * 18 > all[CC_STREET] && got[CC_STREET] * 10 < all[CC_STREET]);
 		CHECK(got[CC_PARK] * 10 > all[CC_PARK] && got[CC_PARK] * 6 < all[CC_PARK]);
 		CHECK(none * 5 < got[CC_STREET] + got[CC_PARK] && cells > 40);
+		CHECK(flasks * 11 > got[CC_STREET] + got[CC_PARK] && flasks * 6 < got[CC_STREET] + got[CC_PARK]);
 	}
 	/* pebbles: some, not many, more in a park, never in the bag */
 	cc_new(&s, &w, 9);
@@ -4456,7 +4529,8 @@ int main(int argc, char **argv)
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
 	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
-	practice(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	practice(w, b);
+	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

@@ -788,7 +788,11 @@ typedef struct {
 	uint8_t uses[16];		/* how often each spell (SP_) has worked: cc_level */
 	uint16_t hits;			/* strikes that landed: cc_fists */
 	uint8_t legs;			/* how often steps have made him tougher: cc_legs */
-	uint8_t spare[13];		/* 0: for new fields, without another layout */
+	uint8_t flasks;			/* of the liquid that teaches: cc_learn */
+	uint16_t learnt;		/* bit SP_: a spell he was not born with */
+	uint8_t attack, guard;		/* the two in use: SP_ + 1; 0: what he was born with */
+	uint8_t flask;			/* what lies here is such a flask, no amarena */
+	uint8_t spare[7];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -885,7 +889,8 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
 /* Has somebody left a bottle of amarena where Loti has just come to?  One street
- * in 15, one park in 8.  No dice: the place and the steps tell. */
+ * in 15, one park in 8.  2: a flask that teaches, one of eight that lie there.
+ * No dice: the place and the steps tell. */
 int cc_dropped(const CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
@@ -1034,13 +1039,22 @@ enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
 #define CC_SPARK_MP	3
 
 /* The spells.  Loti is born with one to hurt and one to save himself, drawn once a
- * game; CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
+ * game, and may learn the others; one of each sort is in use, CC_ATTACK and CC_GUARD.
+ * CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
  * and some stay with the other for turns. */
 enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKING, SP_INFERNO,
 	SP_KITCHEN, SP_LAUGHTER, SP_ATTACKS,
 	SP_BOLT = SP_ATTACKS, SP_VANISH, SP_FALLS, SP_PANTS, SP_MUSIC, SP_ADHD, SP_ALL };
-#define CC_ATTACK(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
-#define CC_GUARD(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_BORN_A(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
+#define CC_BORN_G(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_BORN(s, k)	((k) == CC_BORN_A(s) || (k) == CC_BORN_G(s))
+#define CC_KNOWS(s, k)	(CC_BORN(s, k) || (s)->learnt >> (k) & 1)
+#define CC_ATTACK(s)	((s)->attack ? (s)->attack - 1 : CC_BORN_A(s))
+#define CC_GUARD(s)	((s)->guard ? (s)->guard - 1 : CC_BORN_G(s))
+void cc_choose(CcState *s, int spell);		/* into use, when he knows it */
+/* A flask of the liquid: he learns a spell, one he does not know.  SP_ALL: he knows
+ * them all, and has his magic back; -1: there is no flask. */
+int cc_learn(CcState *s);
 #define CC_GUARD_MP	3
 /* In a fight nobody runs after Loti, so its two bytes are free for the spells:
  * how many turns the other still suffers, and what is left of the guard: 0, it is
@@ -1053,11 +1067,13 @@ enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKI
  * was of some help.  Each level but the first takes three times the uses of the
  * one before; what he was born with he learns in half of them.  0 to CC_TOP. */
 #define CC_TOP		4
-#define CC_BORN(s, k)	((k) == CC_ATTACK(s) || (k) == CC_GUARD(s))
 int cc_level(const CcState *s, int spell);
 int cc_goal(const CcState *s, int spell);	/* uses for the next level; 0: it is the last */
+/* What a level is worth: a learnt spell is as good as an inborn one two levels lower,
+ * so -2 at first, and never quite CC_TOP. */
+int cc_power(const CcState *s, int spell);
 /* One time in so many SP_ADHD fails. */
-#define CC_PEBBLED(s)	(5 + 2 * cc_level(s, SP_ADHD))
+int cc_pebbled(const CcState *s);
 void cc_ready(CcState *s);			/* a fight begins: neither */
 /* The guard: CCY_SOLD, CCY_POOR without the magic, CCY_NEEDLESS when it is on or
  * torn.  It takes no turn.  SP_BOLT is cc_bolt then. */
