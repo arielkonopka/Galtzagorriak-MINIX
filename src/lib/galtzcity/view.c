@@ -409,6 +409,26 @@ int view_spot(const CcPlace *p, Street v, int hx, int hy, unsigned r)
 	return 0;
 }
 
+int view_lies(Street v, int hx, int hy, unsigned r)
+{
+	uint32_t may[ROWS], on[ROWS];
+	int i, x, y, t;
+
+	if (!view_open(v, hx, hy)) return 0;
+	ground(v, may);
+	memset(on, 0, sizeof on);
+	on[hy] = (uint32_t) 1 << hx;
+	while (flood(may, on)) ;
+	for (i = 0; i < view_w * view_h; i++) {
+		t = (int) ((r + (unsigned) i) % (unsigned) (view_w * view_h));
+		x = t % view_w; y = t / view_w;
+		if (t >= 255 || !(on[2 * y] >> 2 * x & 1) || view_near(2 * x, 2 * y, hx, hy)) continue;
+		t = v[y][x];
+		if (t == V_PAVE || t == V_PAVE2 || t == V_GRASS || t == V_GRASS2) return 1 + x + view_w * y;
+	}
+	return 0;
+}
+
 int view_folk(const CcPlace *p, unsigned n, Street v)
 {
 	int i, c, east, x, y;

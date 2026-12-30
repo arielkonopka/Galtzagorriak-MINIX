@@ -156,19 +156,19 @@ def main():
             check(busy is None, "tapping on into the fight chose something")
 
         def said(f):                            # the two lines under the choices
-            return f[6 + 128 * 44:6 + 128 * 56]
+            return f[6 + 128 * 45:6 + 128 * 56]
 
         def lit(f):                             # the row in white on black
-            return [i for i in range(5) if f[6 + 128 * (8 + 7 * i) + 84] == 0]
+            return [i for i in range(6) if f[6 + 128 * (8 + 6 * i) + 84] == 0]
         check(before and lit(before) == [0], "no fight by a finger")
         side = g.slide(20, 11, (110, 11))       # off to the side, over the beast
         check(side is None or said(side) == said(before), "sliding aside chose something")
-        off = g.slide(20, 11, 25, 60)           # over the rows and off the list
+        off = g.slide(20, 11, 23, 60)           # over the rows and off the list
         check(off and lit(off) == [2], "the row under the finger is not lit")
         check(said(off) == said(before), "a finger that slid off chose something")
         # from Flee up to Strike, with a thumb that rests on an arrow
         g.p.stdin.write(bytes([LEFT, 1]))
-        hit = g.slide(20, 32, 25, 12)
+        hit = g.slide(20, 28, 22, 11)
         g.p.stdin.write(bytes([LEFT, 0]))
         check(hit and lit(hit) == [0], "Strike is not lit")
         check(said(hit) != said(before), "Strike by a finger does nothing")
