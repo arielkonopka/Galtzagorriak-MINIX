@@ -477,7 +477,8 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive usbreader
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive usbreader \
+	    jtag
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -765,6 +766,14 @@ $(MB)/cmd/port/owtemp.o: cmds/owtemp.c $(IBKEY_DIR)/ibkey.h $(MROOT)/include/min
 $(MB)/cmd/port/dht.o: cmds/dht.c $(DHT_DIR)/dht.h $(MROOT)/include/minix/gpio.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(DHT_DIR) -MMD -MP -c $< -o $@
+# libjtag (src/lib/jtag): the JTAG/SWD pin search, linked into jtag.
+JTAG_DIR := $(MROOT)/src/lib/jtag
+$(MB)/jtag/jtag.o: $(JTAG_DIR)/jtag.c $(JTAG_DIR)/jtag.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/jtag.o: cmds/jtag.c $(JTAG_DIR)/jtag.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(JTAG_DIR) -MMD -MP -c $< -o $@
 HID_DIR	:= $(MROOT)/src/lib/hid
 $(MB)/cmd/m2test.o: m2/m2test.c $(HID_DIR)/libhid.h $(IBKEY_DIR)/ibkey.h tests/flipperpb/golden.h
 	@mkdir -p $(dir $@)
@@ -882,6 +891,7 @@ $(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
 OBJS_blezarata += $(MB)/zarata/zaratagatt.o	# the records' framing (zg_rec_next)
 OBJS_ikey += $(MB)/ibkey/ibkey.o	# libibkey (R6.7 part 3b), above
 OBJS_dht += $(MB)/dht/dht.o	# libdht (#358), above
+OBJS_jtag += $(MB)/jtag/jtag.o	# libjtag, above
 OBJS_blekbd += $(MB)/kbd/bootkbd.o $(MB)/hid/hid.o $(MB)/bleio/bleio.o \
 	       $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# #642
 OBJS_blelog += $(MB)/bleio/bleio.o $(MB)/blelog/blelog.o $(MB)/cmd/port/kbd/sbgatt.o $(MB)/cmd/port/kbd/sbproto.o	# the survey logger, above
@@ -2113,7 +2123,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.0
+BASE_VER := 10.1
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
