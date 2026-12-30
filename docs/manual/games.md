@@ -348,7 +348,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 950 KB on the card:
 
-    pkg install /lib/pkg/loti_1.60.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.62.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -978,6 +978,38 @@ now and then. They are faster than he is, but stop for breath. When one touches 
 run, also to the next place: it comes in behind him, for three places at most. It does not follow him down a
 ladder, onto a roof, into a house or home. Loti's things do not shake it off: it waits until he closes them.
 
+### Six teachers
+
+Six people in the city teach a skill each, and each wants something for it. Up beside them, and again to be asked.
+
+| Teacher | Where | Teaches | For |
+|---|---|---|---|
+| **Auntie Latch**, forty keys on her belt | `Zelazna` | Lock picking I, then II and III | 3 gold coins a lesson |
+| **Disco Danuta**, big hair and silver boots | `Targowa` | Disco moves | a whole song: 23 steps |
+| **Brewer Chmielek**, in an apron | `Stalowa` | Craft beer | a loaf of bread |
+| **Team Lead Slawek**, in a suit, with a briefcase | `Prosta` | Mordor | a meeting: all his magic, and at least half of it |
+| **Bazaar Hania**, in two coats | `Brzeska` | Good Bargain | 3 gold coins |
+| **Celina, no crumbs**, in a mask | `Hoza` | Gluten allergy | a soy bar |
+
+These skills take one of the five places in use, and each has five levels. A level comes with use that worked: II
+after 8 times, III after 24, IV after 72, and V after about a thousand. A window tells when a level comes.
+
+| Skill | What it does | Rises with |
+|---|---|---|
+| **Lock picking** | opens locks up to his lesson plus his level | a lock that opens |
+| **Disco moves** | he steps out of the way of a blow, 1 in 10 at level I and 5 in 10 at V, and twice as often when he flees. In the street he dances: five beats to a step at I, one at V | a blow that missed |
+| **Craft beer** | see below | a beer that did something |
+| **Mordor** | he bears half of each blow at I, and less with each level. He speaks only corporate talk. In a talk of two parts Up and Down turn the pages | a blow he bore |
+| **Good Bargain** | a tenth of every price comes back at I, half at V. Small sums add up. A person who caught him is talked out of it, one time in two | a thing bought |
+| **Gluten allergy** | who waits for Loti lets him be: 10 times in 100 at I, 41 at V. Bread and all else with gluten costs 2 life; hot dogs, nuts, water and beer do not | one who let him be |
+
+**Locks.** Eight doors, chests and safes in the city are locked, with locks from I to V. Up beside one is an attempt. One
+that slips costs 1 magic. Behind a door there is a quiet room, which gives 5 life, and the door falls shut again. A chest
+and a safe have gold coins, once.
+
+**Own beer.** Among Loti's things, with Craft beer in use: a bottle from bread, a dandelion, a soy bar or a dinner in a
+jar, five at most. What it does, nobody knows before. In a fight a bottle may open by itself. A Wampiur does not like it.
+
 ### They say
 
 Somebody in Warsaw has noticed a small one in red trousers and gives Loti a **word** to carry: in every game another of
@@ -1218,7 +1250,7 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
   cigarettes: with a packet alone he goes to look for a light, and with a lighter too he is content, fills Loti's magic,
   and never hits him again.
 - **Wampiurs** (*Wampiurius patologicus monopedes*, one leg each) come two or three at a time in the sewers, and one in a space
-  suit on the roofs. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
+  suit on the roofs. Each has a shapeless blot for a face. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
   They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
   amarena for each of them. With Nostalgia in use they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
 - **Ryszard the clochard** sits in `Aleje Jerozolimskie` by the central station. Ask him for cigarettes: he has none,

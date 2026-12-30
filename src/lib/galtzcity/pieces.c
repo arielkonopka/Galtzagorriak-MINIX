@@ -29,7 +29,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
 	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD,
-	MOOD, BRITTLE, TUNER, TERESA, BOGUMIL, RELEVE, NEARLY, CATLADY, GLASSMAN, STUDY };
+	MOOD, BRITTLE, TUNER, TERESA, BOGUMIL, RELEVE, NEARLY, CATLADY, GLASSMAN, STUDY, TEACHER, LOCKED };
 #endif
 
 #ifndef PIECE_FN
@@ -2408,6 +2408,31 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 #undef WHO
 #undef LINE
+	/*---- who teach a skill, and want something for it ----*/
+	case TEACHER:			/* five lines each */
+#define LINE	(SAY_LATCH + 5 * (LEVEL - 1))
+		HELLO('T', LINE)
+		/* what he teaches: Lock picking I first, and II and III to who comes back */
+		n = LEVEL == 1 ? CC_PICKS : LEVEL == 6 ? CC_GLUTEN : CC_DISCO + LEVEL - 2;
+		while (LEVEL == 1 && n < CC_PICKS + 2 && s->bag[0] >> (n - 1) & 1) n++;
+		if (s->bag[(n - 1) / 8] >> (n - 1) % 8 & 1) { e->say = LINE + 4; return 0; }
+		if (e->arg == 0) ASK(LINE + 1);
+		if (e->arg != 1) return 0;
+		if ((LEVEL == 1 || LEVEL == 5) && s->coins < 3) { e->say = LINE + 3; return 0; }
+		if (LEVEL == 3 && !CC_TAKE(s, CCI_BREAD)) { e->say = LINE + 3; return 0; }
+		if (LEVEL == 4 && s->mp < s->mpmax / 2) { e->say = LINE + 3; return 0; }
+		if (LEVEL == 6 && s->soy == 0) { e->say = LINE + 3; return 0; }
+		if (LEVEL == 1 || LEVEL == 5) s->coins = (uint8_t) (s->coins - 3);
+		if (LEVEL == 2) s->steps += 23;		/* a whole song */
+		if (LEVEL == 4) s->mp = 0;		/* the meeting */
+		if (LEVEL == 6) s->soy--;
+		e->say = LINE + 2;
+		e->what |= PW_GIFT;
+		e->arg = (uint8_t) n;
+		return 0;
+#undef LINE
+	case LOCKED:			/* lotiui.c */
+		return 0;
 	/*---- alone, or bridges ----*/
 	case PLANK:			/* the same man on both banks */
 		HELLO('T', SAY_BRIDGE)

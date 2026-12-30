@@ -18,12 +18,15 @@ const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "
 	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
 	"Dandelions", "Mole's spade", "Jar of dust", "Form", "Toothless key",
 	"Megaphone", "Mossy passport" };
+const char *const loti_crafts[CCP_ALL] = { "Lock picking", "Disco moves", "Craft beer", "Mordor",
+	"Good Bargain", "Gluten allergy" };
 const char *const loti_levels[CC_TOP + 1] = { "I", "II", "III", "IV", "V" };
 const char *const loti_spells[SP_ALL] = { "Electric spark", "Small explosion", "Gamma flash", "Terrible smell",
 	"Smell of visions", "Fungal infection", "PhD in breakdance", "Disco inferno", "Kitchen revolution", "Demonic laughter",
 	"Blind flight", "Nobody there", "Clever falls", "Steel pants", "Music in a pocket", "ADHD" };
 static int state;
 static int fresh;			/* a new picture: no key was for it yet */
+static int had;			/* and his coins */
 static int felt;			/* his life when the motor last looked */
 
 static int data(const char *name)
@@ -121,7 +124,7 @@ int loti_start(int files)
 	old = cc_load(state, &L.s) && L.s.place < L.w.places;
 	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	loti_place();
-	felt = L.s.hp;
+	felt = L.s.hp; had = L.s.coins;
 	fresh = 1;
 	return old;
 }
@@ -141,7 +144,7 @@ void loti_new(void)
 	unlink(loti_home("way"));
 	state = own(name[3]);
 	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
-	felt = L.s.hp;
+	felt = L.s.hp; had = L.s.coins;
 	loti_place();
 }
 
@@ -165,6 +168,35 @@ void loti_place(void)
 	cc_place(L.world, &L.w, L.s.place, &L.p);
 }
 
+/* What a skill makes of what has just happened: a part of the money back, and what
+ * bread does to him.  Here, so that no shop and no kitchen has to know. */
+static void after(int tell)
+{
+	static int busy;
+	char text[LOTI_TEXT];
+	int k;
+
+	if (busy) return;
+	busy = 1;
+	(void) cc_refund(&L.s, had - L.s.coins);
+	had = L.s.coins;
+	if (L.s.ate) {
+		L.s.ate = 0;
+		if (CC_HAS_ON(&L.s, CC_GLUTEN)) {
+			L.s.hp = (uint8_t) (L.s.hp > 3 ? L.s.hp - 2 : 1);
+			if (tell) { loti_say(SAY_GLUTEN, text); loti_popup("Gluten allergy", text); }
+		}
+	}
+	if (L.s.grown && tell) {
+		k = L.s.grown - 1;
+		L.s.grown = 0;
+		sprintf(text, "Practice pays: level %s.|%s", loti_levels[cc_craft_level(&L.s, k)],
+			cc_craft_level(&L.s, k) == CC_TOP ? "Nobody does it better." : "He does it better now.");
+		loti_popup(loti_crafts[k], text);
+	}
+	busy = 0;
+}
+
 void loti_scene(int scene)
 {
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/lotiwalk",
@@ -183,7 +215,7 @@ void loti_scene(int scene)
 
 	/* his life ran out: he is half well at home by now, so say it here */
 	if (scene == CCS_TALE && (L.s.tale == CCT_DOWN || L.s.tale == CCT_VENOM)) felt = 255, feel(0);
-	else feel(L.s.hp);
+	else { after(1); feel(L.s.hp); }
 	L.s.scene = (uint8_t) scene;
 	if (!cc_save(state, &L.s)) loti_popup("Not saved", "The card is full or|cannot be written.");
 	gui_close();
@@ -199,6 +231,7 @@ void loti_scene(int scene)
 
 void loti_quit(void)
 {
+	after(0);
 	cc_save(state, &L.s);
 	(void) unlink(loti_home("lock"));
 	gui_close();
@@ -349,6 +382,18 @@ void loti_popup(const char *title, const char *text)
 	LOTI_TOUCH(TOUCH_OK);
 	do k = loti_key(KEY_OK | KEY_BACK, 0); while (k != KEY_OK && k != KEY_BACK);
 	LOTI_TOUCH(TOUCH_BEFORE);
+	after(1);
+}
+
+int loti_turn(const char *title, const char *text)
+{
+	int k;
+
+	box(title, text);
+	LOTI_TOUCH(TOUCH_OK);
+	do k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN); while (!(k & (KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN)));
+	LOTI_TOUCH(TOUCH_BEFORE);
+	return k;
 }
 
 int loti_ask(const char *text) { return loti_asks((char *) 0, text); }
@@ -363,8 +408,15 @@ int loti_asks(const char *title, const char *text)
 		k = loti_key(KEY_LEFT | KEY_RIGHT | KEY_BACK | up, 0);
 		LOTI_TOUCH_ANSWERED(k & (KEY_LEFT | KEY_RIGHT | KEY_BACK | up));
 		if (up && k == KEY_UP) return 3;
-		if (k == KEY_LEFT) return 1;
-		if (k == KEY_RIGHT) return 2;
+		if (k == KEY_LEFT || k == KEY_RIGHT) {
+			if (CC_HAS_ON(&L.s, CC_MORDOR)) {	/* he cannot say just yes or no */
+				char said[LOTI_TEXT];
+
+				loti_say((k == KEY_LEFT ? SAY_CORP_YES_1 : SAY_CORP_NO_1) + (int) ((L.s.steps + L.s.place) % 3), said);
+				loti_popup("Loti", said);
+			}
+			return k == KEY_LEFT ? 1 : 2;
+		}
 		if (k == KEY_BACK) return 0;
 	}
 }

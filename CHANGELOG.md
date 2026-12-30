@@ -6,6 +6,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.62: six teachers.** **Lock picking** opens doors, chests and safes, eight
+  for now. **Disco moves** dodge blows and make the way longer. **Craft beer** is brewed from anything edible, and nobody
+  knows what it will do. **Mordor** bears half of each blow and turns the pages of long talks. **Good Bargain** makes all
+  cheaper and talks a person out of a fight. **Gluten allergy** keeps attackers away, and bread costs life. Each has five
+  levels that come with use, an icon, and a teacher who wants something for it. Wampiurs have blots for faces. The saved
+  game is 280 bytes now; older ones load.
 - (the user's request 2026-12-30) **Galtzagorriak 1.60: skills that change the rules.** **Nostalgia** is a skill as any
   other now: one of the five in use, and it can be put off (the answer to Mr. Angel stays, and so does the end). Four more
   give something and take something: **Hurry**, **Cat manners**, **Glass bones** and **Unnoticed**. They are the four ends of

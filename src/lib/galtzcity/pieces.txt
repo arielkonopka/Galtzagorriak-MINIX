@@ -43,12 +43,18 @@ Hurry                  MOOD       2     f      0
 Cat manners            MOOD       3     f      0
 Glass bones            BRITTLE    1     t      0
 Unnoticed              MOOD       5     f      0
+Disco moves            MOOD       6     f      0
+Craft beer             MOOD       7     f      0
+Mordor                 MOOD       8     f      0
+Good Bargain           MOOD       9     f      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
 Thick coat             SHIELD     1     t      0
 Felt boots             BOOTS      1     t      0
 Hudu doll              HUDU       1     t      0
+# a skill again: 37 to 40 were not enough (CC_CLOTHES)
+Gluten allergy         MOOD       10    f      0
 # from 65: tempers of cats
 = 65
 Sleepy                 SLEEPY     1     m      0
@@ -268,3 +274,10 @@ Mr Nearly              NEARLY     1     ex     0
 Lady of 12 Cats        CATLADY    1     ex     0
 Glassblower Szymon     GLASSMAN   1     ex     0
 The Understudy         STUDY      1     ex     0
+Auntie Latch           TEACHER    1     ex     0
+Disco Danuta           TEACHER    2     ex     0
+Brewer Chmielek        TEACHER    3     ex     0
+Team Lead Slawek       TEACHER    4     ex     0
+Bazaar Hania           TEACHER    5     ex     0
+Celina, no crumbs      TEACHER    6     ex     0
+A lock                 LOCKED     1     ex     0

@@ -214,20 +214,22 @@
 #define CC_CATLADY	231		/* Loti is there, and nobody else is */
 #define CC_GLASSMAN	232
 #define CC_STUDY	233
-#define CC_UNIQUE	233		/* the last in the file */
-#define CC_BEES		234		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	235		/* and for the court when it has risen */
-#define CC_LEMMINGS	236		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	237		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	238		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	239		/* nor this: George's door without him */
-#define CC_PREMIERE	240		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	241		/* the bear on another, */
-#define CC_LAMPOUT	242		/* Lena's lamp without light, */
-#define CC_SITS		243		/* and the bear in the broken tram */
-#define CC_BISON_OUT	244		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	245		/* nor this: Zbyszek with the comb */
-#define CC_MELT		246		/* nor these: the snowman, less of him each time */
+#define CC_TEACHER	234		/* six who teach, in the order of CCP_LOCKS and so on */
+#define CC_LOCKED	240		/* a door, a chest or a safe: cc_lock */
+#define CC_UNIQUE	240		/* the last in the file */
+#define CC_BEES		241		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	242		/* and for the court when it has risen */
+#define CC_LEMMINGS	243		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	244		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	245		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	246		/* nor this: George's door without him */
+#define CC_PREMIERE	247		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	248		/* the bear on another, */
+#define CC_LAMPOUT	249		/* Lena's lamp without light, */
+#define CC_SITS		250		/* and the bear in the broken tram */
+#define CC_BISON_OUT	251		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	252		/* nor this: Zbyszek with the comb */
+#define CC_MELT		253		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -401,6 +403,14 @@ typedef struct {
 #define CC_MANNERS	34		/* no beast begins, but every person does */
 #define CC_GLASS	35		/* spells for half, and blows hurt more */
 #define CC_UNSEEN	36		/* nobody follows him, and no friend sees him */
+/* Skills with practice (cc_practise), from here on five levels each. */
+#define CC_PICKS	1		/* Lock picking I to III */
+#define CC_DISCO	37		/* Disco moves: blows miss him, and he dances where others walk */
+#define CC_CRAFT	38		/* Craft beer: nobody knows quite what it does */
+#define CC_MORDOR	39		/* Mordor: he has sat through worse meetings than this fight */
+#define CC_BARGAIN	40		/* Good Bargain: something comes back of whatever he pays */
+#define CC_GLUTEN	45		/* Gluten allergy: fewer attack him; bread hurts */
+#define CC_CLOTHES(n)	((n) > CC_SKILLS && (n) != CC_GLUTEN)
 #define CC_HAS_ON(s, k)	((s)->worn[0] == (k) || (s)->worn[1] == (k) || (s)->worn[2] == (k) || \
 			 (s)->worn[3] == (k) || (s)->worn[4] == (k))
 #define CC_HUDU		44		/* the straw doll: while it is worn CC_DOLL more magic at
@@ -864,6 +874,14 @@ typedef struct {
 	uint8_t tick;			/* CC_TICK, and * 16 who of the three has it, + 1 */
 	uint8_t scale;			/* 1: uses[] is written as cc_uses() reads it, since 1.60 */
 	uint8_t room[3];		/* 0: for new fields, without another layout */
+	/* So far as games of 1.53 to 1.60 have it, CC_FIVE bytes and their sum. */
+	uint8_t craft[8];		/* practice in the skills of CCP_, written as uses[] */
+	uint8_t opened[2];		/* a bit for each lock whose thing is taken */
+	uint8_t change;			/* hundredths of a coin that Good Bargain owes him */
+	uint8_t brew;			/* bottles of his own beer, CC_FEW at most */
+	uint8_t ate;			/* 1: something with gluten; loti.c deals with it at once */
+	uint8_t grown;			/* CCP_ and 1: it is at a new level, and he has not been told */
+	uint8_t spare2[10];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -905,7 +923,8 @@ void cc_shoe_put(CcState *s);
 /* One goes to somebody else, and the luck with it: there is a point of magic more at
  * most for Loti.  0: he has none to give. */
 int cc_shoe_give(CcState *s);
-#define CC_MAGIC	0x35535A47UL	/* "GZS5" */
+#define CC_MAGIC	0x36535A47UL	/* "GZS6" */
+#define CC_MAGIC5	0x35535A47UL	/* "GZS5": 1.53 to 1.60 */
 #define CC_MAGIC4	0x34535A47UL	/* "GZS4": 1.43 to 1.52 */
 #define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
@@ -914,6 +933,7 @@ int cc_shoe_give(CcState *s);
 #define CC_MID		124
 #define CC_LATE		188
 #define CC_THEN		220
+#define CC_FIVE		252
 
 /* Hide the remote in a sewer of the left bank, if that is not done yet. */
 void cc_hide(CcState *s, int fd, const CcWorld *w);
@@ -1302,6 +1322,34 @@ enum { CCV_DOG = 1, CCV_BALLS, CCV_MET = 4 };	/* he ate that last; CCV_MET << wh
 int cc_snack(CcState *s, int falafel);
 /* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
 int cc_eat(CcState *s, uint8_t *what);
+/* The skills that grow with use.  Their practice is counted as that of a learnt spell:
+ * 8, 24, 72 and CC_PERFECT good uses for the levels II to V, 0 to CC_TOP here. */
+enum { CCP_LOCKS, CCP_DISCO, CCP_CRAFT, CCP_MORDOR, CCP_BARGAIN, CCP_GLUTEN, CCP_ALL };
+int cc_craft(int piece);		/* CCP_ of a skill, or -1 */
+int cc_craft_level(const CcState *s, int k);
+int cc_craft_uses(const CcState *s, int k);
+int cc_craft_goal(const CcState *s, int k);	/* 0: there is no higher one */
+void cc_practise(CcState *s, int k);
+/* The locks: door, chest or safe, of the grades 1 to 5.  Loti's hand is the level of the
+ * lock picking he has in use, and one better with each level of practice. */
+enum { CCQ_DOOR, CCQ_CHEST, CCQ_SAFE };
+typedef struct { uint16_t place; uint8_t kind, grade; } CcLock;
+#define CC_LOCKS	8
+int cc_lock(unsigned place, CcLock *l);	/* its number, or -1 */
+int cc_hand(const CcState *s);		/* 0: no such skill in use */
+int cc_pick(CcState *s, unsigned place);	/* CCO_NOHAND and so on; coins at once */
+enum { CCO_NOHAND, CCO_HARD, CCO_SLIPS, CCO_OPENS, CCO_EMPTY };
+#define CC_IN_LOCK(l)	((l).kind == CCQ_SAFE ? 5 * (l).grade : 2 * (l).grade)	/* coins */
+int cc_refund(CcState *s, int paid);	/* Good Bargain: so many coins come back */
+/* Craft beer: from bread, dandelions, a soy bar or a dinner.  0: no room, or nothing. */
+enum { CCF_BREAD, CCF_LION, CCF_SOY, CCF_JAR, CCF_ALL };
+int cc_can_brew(const CcState *s, int from);
+int cc_brew(CcState *s, int from);
+int cc_taste(CcState *s);		/* 0 to 4: what it did */
+/* Gluten allergy: does whoever would run at him leave it? */
+int cc_spared(CcState *s);
+/* Good Bargain: he talks his way out of a person's attack, one time in two. */
+int cc_spiel(CcState *s);
 #define CC_GUARD_MP	3
 /* In a fight nobody runs after Loti, so its two bytes are free for the spells:
  * how many turns the other still suffers, and what is left of the guard: 0, it is
@@ -1338,6 +1386,7 @@ int cc_defend(CcState *s);
 int cc_bolt(CcState *s, const CcPlace *p);
 enum { CCR_ON, CCR_WON, CCR_AWAY, CCR_DOWN, CCR_NOMAGIC };
 
+enum { CCS_DODGED = 1, CCS_BORED, CCS_FROTH, CCS_FOAM, CCS_LIFE, CCS_MAGIC, CCS_OFF };
 typedef struct {
 	uint8_t end;			/* CCR_ */
 	uint8_t d20, need;		/* the roll, and what it had to reach */
@@ -1351,6 +1400,7 @@ typedef struct {
 	uint8_t ill;			/* what an earlier spell took now, in dealt too */
 	uint8_t held;			/* what the steel pants took */
 	uint8_t why;			/* the spell, + 1, for which it did nothing */
+	uint8_t craft;			/* what a skill did, CCS_DODGED and so on */
 } CcBlow;
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */

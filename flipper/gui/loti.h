@@ -31,6 +31,7 @@ typedef struct {
 extern Loti L;
 extern const char *const loti_things[CCI_KINDS];	/* the names of CCI_ */
 extern const char *const loti_levels[CC_TOP + 1];	/* I to V */
+extern const char *const loti_crafts[];	/* the skills that grow, CCP_ */
 extern const char *const loti_spells[SP_ALL];	/* the names of SP_ */
 
 #define loti_home(name)	"/home/flipper/.loti/" name
@@ -70,6 +71,7 @@ void loti_say(int n, char *to);		/* line n of the says file, LOTI_TEXT */
 /* Up to three lines, parted by '|', from y down; a title may stand above. */
 void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
+int loti_turn(const char *title, const char *text);	/* the same; its key, Up and Down too */
 int loti_ask(const char *text);		/* Left 1, Right 2, Back 0; Up 3 with a ^ in it */
 int loti_asks(const char *title, const char *text);
 /* The cards behind the wheels of the safe (lotifree.c, linked with lotigong): 1 when he

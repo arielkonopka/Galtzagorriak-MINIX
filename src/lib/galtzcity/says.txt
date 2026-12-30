@@ -1353,7 +1353,7 @@ PAF_QUIET    "Lerga? They threw me out of|somewhere too. Go on, before|I remembe
 WAMP_SEWER   Wampiurs! One leg each, and|wings. They have seen you.|Nobody beats them. Run.
 WAMP_ROOF    A Wampiur in a space suit.|One leg, three feelers. It|has seen you. Run.
 WAMP_BLIND   Wampiurs, one leg each. They|look straight through you.|Do not hum.
-WAMP_CALM    Wampiurs. They hang there and|let you pass. One has tears|in its eyes. Do not touch.
+WAMP_CALM    Wampiurs. They hang there and|let you pass. One has tears|on the blot. Do not touch.
 WAMP_DEAD    Wampiurius patologicus|monopedes. It is over, in|good Latin.
 WAMP_WINE    Amarena! A bottle for each.|They stand in a ring, on one|leg each, and forget you.
 WAMP_IMMORTAL It bites. You do not die. It|is embarrassed, and flies|off to see a dentist.
@@ -2133,6 +2133,7 @@ THING_RAMEN      Vegan ramen
 THING_CHERRY     The Tipsy Cherry
 THING_KEBAB      A kebab kiosk
 THING_ROLLS      Spring rolls
+THING_LOCK       Something locked
 # Who sits in the Bat Pit (lotibar.c)
 PUB_1        "Three taps and one Barbara. I|have counted them twice."
 PUB_2        "John? He was here. Or it was|a coat stand. It did not move|either."
@@ -2808,3 +2809,70 @@ MOOD_2       Hurry: each step is one more.|Who waits will come, and they|run aft
 MOOD_3       Cat manners: no beast begins.|People do, all of them, and|they do not give up soon.
 MOOD_4       Glass bones: magic for half,|and each blow that lands|hurts by two more.
 MOOD_5       Unnoticed: who runs after him|stays behind at the corner.|Friends do not see him.
+# six who teach: hello, the question, what they say when it is done, when he has not got it, after
+LATCH        An aunt with forty keys on her|belt. "None of them fits. So|I never use them."
+LATCH_ASKS   "Three coins a lesson, dear."|< learn it|> not today
+LATCH_GIVES  "Do not push. Listen. A lock|wants to open, it is only|shy."
+LATCH_POOR   "Three coins, dear. I broke|into a bank once. It was|empty too."
+LATCH_AFTER  "You know all that I know.|The rest is in the fingers,|and they need practice."
+DANUTA       Silver boots, a wig like a|cloud. "The floor closed in|1983. I did not."
+DANUTA_ASKS  "One song, and no blow lands."|< dance|> stand
+DANUTA_GIVES One song is 23 steps. "Good!|You will walk like this for|a while. I still do."
+DANUTA_POOR  "You have no feet?"
+DANUTA_AFTER "Practise when they swing at|you. Later the feet learn to|walk again as well."
+CHMIELEK     An apron, a beard, a barrel.|"I brew. Do not ask me what.|I do not ask either."
+CHMIELEK_ASKS "A loaf, and I show you how."|< give a loaf|> keep it
+CHMIELEK_GIVES The loaf goes in. It hums.|"Anything you can eat, you|can brew. Within reason. Or."
+CHMIELEK_POOR "No loaf, no lesson. I tried|it with a brick. It was not|bad."
+CHMIELEK_AFTER "What does it do? It does|its best. Sometimes it is|better not to check."
+SLAWEK       A suit, a tie, a briefcase.|"I am from Mordor. I have a|hard stop in five minutes."
+SLAWEK_ASKS  "A sync? It takes all magic."|< join the meeting|> decline
+SLAWEK_GIVES The meeting was about the|next meeting. Nothing can|hurt you like that again.
+SLAWEK_POOR  "You look low on bandwidth.|Come back with half of your|magic at least."
+SLAWEK_AFTER "Great energy. Let us take it|offline and circle back|before the end of day."
+HANIA        Two coats, five watches, a|voice. "For you? For you it|is half. Of what? Of more."
+HANIA_ASKS   "This brick? Three coins!"|< buy it|> walk on
+HANIA_GIVES  She buys the brick back for a|story, and laughs. "Now nobody|can sell you a thing."
+HANIA_POOR   "No three coins? Then you|have won already. Go away."
+HANIA_AFTER  "Always walk off once. If|they let you go, it was the|price. Come back."
+CELINA       A mask, gloves, a scale for|letters. "Is that a crumb?|Stand where I can see it."
+CELINA_ASKS  "A soy bar, and I explain it."|< give the bar|> keep it
+CELINA_GIVES You will not look at a roll|again. "Say it first thing.|People step back at once."
+CELINA_POOR  "Only a soy bar is safe. You|have none. Do not come any|nearer."
+CELINA_AFTER "Hot dogs, but only those of|Frank. And beer. Beer is a|matter of belief."
+# what is locked, and how it goes
+LOCK_DOOR    A locked door. Somebody has|written on it: later.
+LOCK_CHEST   A chest with a lock. It is|heavier than it looks.
+LOCK_SAFE    A safe in a wall. It looks|back at you.
+LOCK_NOHAND  You rattle it. For this one|needs Lock picking, and it|has to be in use.
+LOCK_HARD    The pick does not even turn.|Whoever made this one was|better than you are now.
+LOCK_SLIPS   Click, click, and it slips. A|point of magic is gone. The|lock is not sorry.
+LOCK_ROOM    A small room, a chair, some|quiet: 5 points of life. The|door falls shut behind you.
+LOCK_COINS   It opens! In it are ## gold|coins, and a note: more is|still being invented.
+LOCK_EMPTY   Open, and empty. The note is|still in it.
+# what the skills do, each time that they come on; and what they say
+MOOD_6       Disco moves: blows miss you.|You dance where others walk,|less so with each level.
+MOOD_7       Craft beer: brew what can be|eaten, in your things. What|it does? Nobody knows.
+MOOD_8       Mordor: blows hurt you half.|You talk like the office. Up|goes back in a long talk.
+MOOD_9       Good Bargain: a part of what|you pay comes back. A person|may let you talk him over.
+MOOD_10      Gluten allergy: fewer attack|you. Bread and the like cost|2 points of life.
+MOOD_11      Lock picking: doors, chests|and safes. It gets better|with every lock.
+GLUTEN       There was gluten in it. Your|ears swell: 2 points of life|are gone.
+SPIEL        "I am you from next week! We|have lost! Run!" It has to|think, and you walk away.
+SPARED       "Is there gluten in you?" It|steps back, and lets you go.
+BREW_WAMP    You open a bottle of your|own. The smell reaches them,|and nobody is thirsty now.
+BREW_FROM    "It can be eaten. So, brew?"|< brew it|> no
+BREW_DRINK   The label says only: maybe.|< drink one|> no
+BREW_NOTHING There is nothing to brew it|from: bread, dandelions, soy|bars or dinners.
+BREW_MADE    It bubbles, and stops when|you look. One more bottle.
+TASTE_1      It tastes of a warm kitchen.|You feel better.
+TASTE_2      It tastes of thunder. Your|fingers prickle with magic.
+TASTE_3      It is wonderful, and you will|never be able to repeat it.
+TASTE_4      You looked into the bottle.|You should not have checked.
+TASTE_5      It tastes of nothing at all.|Perhaps that is the art.
+CORP_YES_1   "Aligned. Let us take that|forward."
+CORP_YES_2   "Happy to own this one end to|end."
+CORP_YES_3   "Quick win. I will put it on|the roadmap."
+CORP_NO_1    "Great point. Let us park it|for now."
+CORP_NO_2    "I have no bandwidth for this|in the current quarter."
+CORP_NO_3    "Let us take it offline and|circle back."

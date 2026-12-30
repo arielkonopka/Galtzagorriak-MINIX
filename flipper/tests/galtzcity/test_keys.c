@@ -2536,6 +2536,88 @@ static void buzzes(void)
 	sound = 0;
 }
 
+/* Locks, dancing, own beer, bargains and long talks, by keys. */
+static void crafts(void)
+{
+	CcState s;
+	const Run *r;
+	Run a, b;
+	int i, n, k, seen;
+
+	/* the chest at 2473: no hand for it, then a slip or two and what is inside, then nothing */
+	for (k = 0; k < 3; k++) {
+		state(&s, 2473, 10, 1, CCS_WALK); s.coins = 1;
+		if (k) s.worn[0] = CC_PICKS;
+		s.opened[0] = k == 2 ? 2 : 0;
+		tap(400, KEY_UP);
+		for (n = 0; n < 5; n++) tap(800 + 200 * n, KEY_OK);
+		tap(2400, KEY_BACK);
+		r = play(&s);
+		CHECK(r->s.place == 2473);
+		if (k == 1) CHECK((r->s.opened[0] == 2 && r->s.coins == 3 && r->s.craft[CCP_LOCKS] == 1) || (!r->s.opened[0] && r->s.coins == 1 && r->s.mp == s.mp - 1));
+		else CHECK(r->s.opened[0] == s.opened[0] && r->s.coins == 1 && r->s.mp == s.mp);
+	}
+	for (i = seen = 0; i < 12; i++) {
+		state(&s, 2473, 10, 1, CCS_WALK); s.worn[0] = CC_PICKS; s.seed = (uint32_t) i * 7919 + 3;
+		tap(400, KEY_UP); tap(800, KEY_OK); tap(1000, KEY_OK); tap(1200, KEY_BACK);
+		r = play(&s); seen |= r->s.opened[0] ? 1 : 2;
+	}
+	CHECK(seen == 3);
+	/* five beats to a step, and at the top one */
+	for (k = 0; k < 2; k++) for (n = 1; n <= 11; n++) {
+		state(&s, 799, 8, 2, CCS_WALK); s.worn[0] = CC_DISCO; s.craft[CCP_DISCO] = k ? 255 : 0;
+		for (i = 0; i < n && i < (k ? 3 : 11); i++) tap(400 + 40 * i, KEY_RIGHT);
+		tap(1200, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.hx == 8 + (k ? (n < 3 ? n : 3) : n / 5));
+	}
+	/* Good Bargain: a lesson of three coins, and one of them comes back at the top */
+	for (k = 0; k < 2; k++) {
+		state(&s, 593, 10, 1, CCS_WALK); s.coins = 5; if (k) s.worn[0] = CC_BARGAIN;
+		s.craft[CCP_BARGAIN] = 255; s.seed = 23;
+		tap(400, KEY_UP); tap(800, KEY_OK); tap(1200, KEY_LEFT); tap(1600, KEY_OK); tap(2000, KEY_OK); tap(2400, KEY_OK); tap(2800, KEY_BACK);
+		r = play(&s); CHECK(cc_owns(&r->s, CC_PICKS) && r->s.coins == 2 + k);
+	}
+	/* in his things: he drinks one of his own, and makes one from the bread */
+	for (k = 0; k < 2; k++) {
+		for (n = seen = 0; n < 10; n++) {	/* its ten rows */
+			state(&s, 799, 8, 2, CCS_BAG); s.worn[0] = CC_CRAFT; s.brew = k ? 0 : 2; s.hp = 1; s.joy = 0;
+			(void) CC_PUT(&s, CCI_BREAD);
+			for (i = 0; i < n; i++) tap(50 + 20 * i, KEY_UP);
+			tap(700, KEY_OK); tap(800, KEY_LEFT); tap(900, KEY_OK); tap(1000, KEY_BACK); tap(1100, KEY_BACK);
+			r = play(&s);
+			if (r->s.brew != s.brew) { seen++; CHECK(r->s.brew == 1 && r->s.pack[CCI_BREAD] == !k); }
+		}
+		CHECK(seen == 1);
+	}
+	/* Mordor: the second part of a talk has the first one before it */
+	{
+		int found = 0;
+
+		for (i = 0; i < 3159 && !found; i++) {
+			char path[200];
+			CcPlace p;
+			int fd;
+
+			snprintf(path, sizeof path, "%s/warsaw.world", source);
+			fd = open(path, O_RDONLY); CHECK(cc_place(fd, &world, (unsigned) i, &p)); close(fd);
+			if (p.poi == CC_SHADOW) found = i;
+		}
+		CHECK(found);
+		for (k = 0; k < 4; k++) {
+			state(&s, found, 10, 1, CCS_WALK); s.alone = 0; if (k) s.worn[0] = CC_MORDOR;
+			tap(400, KEY_UP); tap(800, KEY_OK);
+			if (k > 1) tap(1600, KEY_UP);
+			if (k > 2) tap(2000, KEY_DOWN);
+			r = play(&s);
+			CHECK(r->s.alone & CCA_WAGES);
+			if (k == 0) b = *r;
+			if (k == 1) { a = *r; CHECK(memcmp(a.lcd, b.lcd, sizeof a.lcd)); }	/* its title has the pages */
+			if (k == 2) { b = *r; CHECK(r->end == WAITS && memcmp(a.lcd, b.lcd, sizeof a.lcd)); }
+			if (k == 3) CHECK(r->end == WAITS && !memcmp(a.lcd, r->lcd, sizeof a.lcd));
+		}
+	}
+}
+
 /* The Quests page, the way to a goal, and what is new. */
 static void quests(void)
 {
@@ -2735,7 +2817,7 @@ int main(int argc, char **argv)
 	static void (*const part[])(void) = {
 		chase, below, questions, begins, ways_out, waiting, traffic, border, halls, cellar,
 		bar, milk, things, people, folk, posts, landmarks, columns, shut_in, tarasy, pubs,
-		movers, born, haunt, patience, booths, buzzes, quests };
+		movers, born, haunt, patience, booths, buzzes, quests, crafts };
 	int which = 0, parts = 1;	/* DIRECTORY [WHICH PARTS]: some of them, for side by side */
 
 	if (argc == 4) { which = atoi(argv[2]); parts = atoi(argv[3]); }
