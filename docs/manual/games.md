@@ -346,7 +346,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 300 KB on the card:
+It is a package of its own, about 850 KB on the card:
 
     pkg install /lib/pkg/loti_1.55.tar      # or send it with flipper/tools/flsend
 
@@ -764,7 +764,7 @@ the four, tells in which street one of them is now; ask again for the next one.
 | Odds and Spells | a box of maybe for 3 gold coins (a pebble, bread, beer, a soy bar, now and then a flask that teaches, or a moth); a used wish for 5, all of his magic; a rat's luck for 8, the next venom will not kill; a bright flask that teaches a spell for 23 |
 | The Rolling Stone | beer, nuts, and a jukebox: a gold coin, 3 points of magic |
 | The Flying Dutchman | grog for 3 gold coins: all of his life, 5 points of magic, and it goes to the head as beer does; a ship's biscuit for 1, 4 points of life |
-| The Last Kiosk | one stands at its window: the paper and tram tickets, a gold coin each, cigarettes for 3, a lighter for 1, and for who has the laser pistol a battery for 8 |
+| The Last Kiosk | one stands at its window: the paper and tram tickets, a gold coin each, cigarettes for 3, a lighter for 1, and, for whoever has the laser pistol, a battery for 8 |
 
 ### The secret tram and Wilanow
 
@@ -1149,6 +1149,8 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
   suit on the roofs. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
   They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
   amarena for each of them. With Nostalgia they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
+- **Ryszard the clochard** sits in `Aleje Jerozolimskie` by the central station. Ask him for cigarettes: he has none,
+  but he tells the legend of the last kiosk in Warsaw (see *Buildings that move*).
 - **Wartosz Balaszek** in `Mokotowska` answers one of two questions, drawn from five. It makes no sense and earns nothing. He drinks as many beers as he is given, and nothing happens, but
   for the empty bottle. Loti's own carried beer leaves one too, as long as he has fewer than five.
 - **Utopce** come out of the Vistula along the river and can be fought. Now and then one is met far from any water: he is

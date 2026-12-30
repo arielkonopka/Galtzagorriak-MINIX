@@ -1339,7 +1339,7 @@ PAF_COIN     "Good." He goes to look for|beer. The whole street|breathes out.
 PAF_BEER     He drinks it standing. "And|cigarettes?" You have none.|"Nor do I. I just ask."
 PAF_SMOKE_ASKS "Ex Angel. Cigarettes?"|< the packet|> nothing
 PAF_UNLIT    "And a light?" You have no|light. He goes to ask the|tram. It sparks, he says.
-PAF_LIT      You light it. He looks up,|and is silent for long. A|feather falls. MAGIC FULL.
+PAF_LIT      You light it. He looks up,|and is silent for a while. A|feather falls. MAGIC FULL.
 PAF_PEACE    "Ex Angel." He nods. "Pass.|If anybody hits you, say my|name. Say it slowly."
 PAF_QUIET    "Lerga? They threw me out of|somewhere too. Go on, before|I remember what I wanted."
 # a bow to the Wampiurs of the Polish comic: one leg, no mercy
@@ -2479,7 +2479,7 @@ EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots.
 EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
 EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
 EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."
-# The five restaurants that came later, and the three places that move (lotipub.c).
+# The five restaurants that came later, and the four places that move (lotipub.c).
 TOAST_HOW    They steam. How to eat them?|< with his hands|> with a fork
 TOAST_HANDS  "A bite, a sip, a twist! You|are from Tbilisi!" All of|his life is back.
 TOAST_FORK   "A FORK? The juice is on the|table, and my grandmother|weeps." Five of life.
@@ -2541,6 +2541,16 @@ KIOSK_HUMS   "That one still hums. Come|when it is tired. One does|not bury the 
 KIOSK_POOR   "Coins first. It is a small|window. Credit does not fit|through it."
 KIOSK_RIDE   A ticket for the tram. It is|from a year when a ride was|cheaper. It still is valid.
 KIOSK_RIDES  "Five at a time. The sixth|you would only lose. I would|read about it here."
+RYSZARD      In the coat on the bench|sits Ryszard, the clochard.|"It rhymes. I own no more."
+RYS_ASKS     What to ask Ryszard for?|< cigarettes|> nothing
+RYS_NO       "Nothing? That I have. Take|as much as you like."
+RYS_NONE     "Cigarettes? Not since the|last kiosk. Sit down. This|is a legend, not a story."
+RYS_1        "Once one stood at every|corner. It had the paper and|a queue to read it aloud."
+RYS_2        "Then came shops with doors|that open by themselves. One|by one the shutters fell."
+RYS_3        "They came for the last one,|too, at dawn, with a crane.|They found four dry marks."
+RYS_4        "It had left. Since then it|walks at night. It serves|one customer, and moves on."
+RYS_5        "It has smokes and lighters,|even batteries. The houses|that move know where it is."
+RYS_FOUND    "So you found it! Then it is|true. I have told it for so|long that I had my doubts."
 KIOSK_SMOKES "You smoke?" You do not. "No|one who buys them here ever|does." A packet slides out.
 KIOSK_LIGHTER It lights at the third try.|"They all do. The first two|are for the wind."
 KIOSK_HAS    "You have one. I would sell|you two, but then I would|have to count."

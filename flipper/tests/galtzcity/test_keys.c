@@ -1432,7 +1432,7 @@ static int asks_for(int t)
 	return t;
 }
 
-/* The five other restaurants, and the three buildings that move. */
+/* The five other restaurants, and the four buildings that move. */
 static void movers(void)
 {
 	CcState s;
@@ -1483,7 +1483,10 @@ static void movers(void)
 	state(&s, 1306, 2, 5, CCS_WALK);
 	tap(60, KEY_BACK);
 	r = play(&s);
-	for (i = 0; i < CC_ROAMS; i++) CHECK(CC_ROAM(&r->s, i) && CC_ROAM(&r->s, i) != 1306 && CC_ROAM(&r->s, i) != CC_ROAM(&r->s, (i + 1) % CC_ROAMS));
+	for (i = 0; i < CC_ROAMS; i++) {
+		CHECK(CC_ROAM(&r->s, i) && CC_ROAM(&r->s, i) != 1306);
+		for (k = 0; k < i; k++) CHECK(CC_ROAM(&r->s, i) != CC_ROAM(&r->s, k));
+	}
 	for (i = 0; i < CC_ROAMS; i++) {
 		state(&s, 1306, 2, 5, CCS_WALK);
 		CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1024; CC_ROAM(&s, i) = 1306;
@@ -1529,6 +1532,48 @@ static void movers(void)
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.haunt == then[i] && r->s.coins == coins[i] && r->s.paper == (i < 2));
 		CHECK(CC_ROAM(&r->s, 3) && CC_ROAM(&r->s, 3) != 1306 && r->s.roams[0] == 2168);
 	}
+	/* the first news, with a flat pistol: of the kiosk, wherever he asks.  The screen
+	 * is another one when the kiosk is in another street; without the pistol that is
+	 * so in one of four */
+	for (k = 0; k < 3; k++) for (i = 0; i < 8; i++) {
+		static const uint8_t row[] = { 4, 3, 2 };	/* of the news, in the three */
+		static uint8_t lcd[2][sizeof r->lcd];
+		int n, m;
+
+		for (n = 0; n < 2; n++) {
+			state(&s, 1306, 2, 5, CCS_PUB);
+			CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, k) = 1306;
+			CC_ROAM(&s, 3) = n ? 189 : 1167;
+			s.steps = (uint32_t) (1000 + i % 4); s.haunt = i < 4 ? CCG_PISTOL : 0;
+			t = asks_for(60);
+			for (m = 0; m < row[k]; m++) tap(t += 40, KEY_DOWN);
+			tap(t += 40, KEY_OK);
+			r = play(&s); CHECK(r->end == WAITS);
+			memcpy(lcd[n], r->lcd, sizeof lcd[n]);
+		}
+		if (i < 4) CHECK(memcmp(lcd[0], lcd[1], sizeof lcd[0]));
+	}
+	/* Ryszard: the question, and then six lines, one after the other, to the end */
+	{
+		static uint8_t lcd[8][sizeof r->lcd];
+		char path[200];
+
+		snprintf(path, sizeof path, "%s/pins", home);
+		for (i = 0; i < 8; i++) {
+			unlink(path);		/* or he goes on where he was broken off */
+			state(&s, 189, 10, 2, CCS_WALK);
+			tap(60, KEY_UP); tap(120, KEY_UP);
+			t = 200;
+			for (k = 0; k < i; k++) tap(t += 60, k ? KEY_OK : KEY_LEFT);
+			r = play(&s); CHECK(r->end == WAITS);
+			memcpy(lcd[i], r->lcd, sizeof lcd[i]);
+			for (k = 0; k < i; k++) CHECK(memcmp(lcd[i], lcd[k], sizeof lcd[i]));
+		}
+	}
+	/* a game of 1.54 that goes on in here does not know the kiosk yet */
+	state(&s, 1306, 2, 5, CCS_PUB); CC_ROAM(&s, 0) = 1306; CC_ROAM(&s, 3) = 0;
+	tap(60, KEY_BACK); tap(120, KEY_OK); tap(200, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && CC_ROAM(&r->s, 3) && CC_ROAM(&r->s, 3) != 1306);
 	/* the row below it is the same for both: a ticket, with one row less to go */
 	for (i = 0; i < 2; i++) {
 		state(&s, 1306, 2, 5, CCS_PUB); CC_ROAM(&s, 3) = 1306;

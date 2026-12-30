@@ -9,8 +9,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-30) **Galtzagorriak 1.55: the last kiosk of Warsaw.** It is called Motion, and it moves as the
   Rolling Stone does. It has the paper and tram tickets, and a battery for the laser pistol from the safe: five shots for
   eight gold coins, as often as he likes. Loti asks for one only when he has the pistol. Cigarettes and a lighter are
-  there too: Loti does not smoke, but Pafnucy has asked for years, and with a light he lets Loti pass for good. Saved
-  games go on.
+  there too: Loti does not smoke, but Pafnucy has asked for years, and with a light he lets Loti pass for good.
+  Ryszard the clochard, in Aleje Jerozolimskie by the central station, has none, but he tells whoever asks him the legend
+  of the last kiosk. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.54: Loti has a word for each bottle.** When he finds amarena he says one of
   five things about it. Of five bottles that lie in the streets only one is full now, the others are empty; he has five words
   for those, too, and Bat Barbara a gold coin for five. Saved games go on.

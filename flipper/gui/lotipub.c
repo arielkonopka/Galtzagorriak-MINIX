@@ -164,7 +164,7 @@ static int asks(const char *title, int n)
 	return loti_asks(title, text);
 }
 
-/* ---- what the five restaurants serve, and the three that move */
+/* ---- what the five restaurants serve, and the four that move */
 
 /* A long menu, of which there is one thing. */
 static void cutlet(int n)
@@ -234,10 +234,10 @@ static void news(const char *who)
 	static int heard;
 	char street[CC_NAME], says[2 * LOTI_TEXT];
 	CcPlace p;
-	int i;
+	int i, first = !heard;
 
 	do i = (int) ((L.s.steps + (unsigned) heard) % CC_ROAMS); while (heard++, PUB_JUNK + i == pub);
-	if (heard == 1 && CC_FLAT(&L.s) && pub != PUB_KIOSK) i = PUB_KIOSK - PUB_JUNK;	/* they see what he carries */
+	if (first && CC_FLAT(&L.s) && pub != PUB_KIOSK) i = PUB_KIOSK - PUB_JUNK;	/* they see what he carries */
 	if (!CC_ROAM(&L.s, i) || !cc_place(L.world, &L.w, CC_ROAM(&L.s, i), &p)) return;
 	cc_name(L.world, &L.w, p.name, street);
 	loti_say(SAY_MARK_1 + MARK_PUB - 1 + PUB_JUNK + i, text);
@@ -619,6 +619,8 @@ int main(void)
 
 	loti_start(LF_ART);
 	view_roaming = &L.s;
+	/* a game of 1.54 may go on in here, before a street has drawn the fourth */
+	for (k = 0; k < CC_ROAMS; k++) if (!CC_ROAM(&L.s, k)) view_roams(&L.s, L.world, &L.w, k);
 	m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_PUB || m->said >= MARK_PUB + PUBS) loti_scene(CCS_WALK);
 	pub = m->said - MARK_PUB;

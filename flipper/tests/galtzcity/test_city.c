@@ -742,7 +742,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY, KEBAB };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -872,7 +872,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_KEBAB ? KEBAB : pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_RYSZARD ? RYSZARD : pl[i].poi == CC_KEBAB ? KEBAB : pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -2516,6 +2516,29 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(r == (i < 3 ? CCY_POOR : k == 3 ? CCY_NEEDLESS : CCY_SOLD) && s.coins == i - (r == CCY_SOLD ? 3 : 0));
 			CHECK(s.hp == (r == CCY_SOLD || k & 1 ? s.hpmax : 3) && s.mp == (r == CCY_SOLD || k & 2 ? s.mpmax : 1));
 		}
+		/* Ryszard: only who asks for cigarettes hears the legend, to its end, as often as he
+		 * asks; who has found the kiosk hears that it is true */
+		FRESH(); CHECK(LIVES(CC_RYSZARD) == CC_RYSZARD && pl[189].poi == CC_RYSZARD);
+		s.smokes = 0;
+		here(&f, &e, AT(RYSZARD), PE_ENTER, 0); CHECK(e.say == SAY_RYSZARD && !e.what);
+		here(&f, &e, AT(RYSZARD), PE_ENTER, 0); CHECK(!e.say && !e.what);
+		for (n = 0; n < 3; n++) {
+			CcState was = s;
+
+			s.smokes = was.smokes = n == 2 ? CCZ_LIGHTER : 0;
+			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_ASKS && e.what == PW_ASK);
+			POKE(RYSZARD, 2); CHECK(e.say == SAY_RYS_NO && !e.what);
+			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_ASKS && e.what == PW_ASK);
+			POKE(RYSZARD, 1); CHECK(e.say == SAY_RYS_NONE && e.what == PW_MORE);
+			for (k = 0; k < 5; k++) { POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_1 + k && e.what == (k < 4 ? PW_MORE : 0)); }
+			CHECK(!memcmp(&s, &was, sizeof s));
+		}
+		for (n = 0; n < 2; n++) {
+			s.smokes = n ? CCZ_LIGHTER | CCZ_PEACE : CCZ_PACKET;
+			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_FOUND && !e.what);
+			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_FOUND && !e.what);
+		}
+		s.smokes = 0;
 		/* two kiosks, one on each side; the first bite draws which is the quick one */
 		FRESH(); CHECK(LIVES(CC_KEBAB) == CC_KEBAB && pl[1694].poi == CC_KEBAB);
 		here(&f, &e, AT(KEBAB), PE_ENTER, 0); CHECK(e.say == SAY_KIOSK_DOOR);

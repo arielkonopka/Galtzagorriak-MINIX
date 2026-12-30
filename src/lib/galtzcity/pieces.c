@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD };
 #endif
 
 #ifndef PIECE_FN
@@ -2052,6 +2052,17 @@ int PIECE_FN(PieceEnv *e)
 	case HAUNT:			/* another: lotihaunt.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
 		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
+		return 0;
+	case RYSZARD:			/* asked for cigarettes, he tells the legend of the last kiosk */
+		SPEAKS
+		HELLO('T', SAY_RYSZARD)
+		if (s->smokes & (CCZ_PACKET | CCZ_PEACE)) e->say = SAY_RYS_FOUND;
+		else if (e->arg == 0) ASK(SAY_RYS_ASKS);
+		else if (e->arg == 1) {
+			own[3] = 'T';		/* or SPEAKS would not go on */
+			TALK(SAY_RYS_NONE, SAY_RYS_1, SAY_RYS_5 - SAY_RYS_1);
+		}
+		else e->say = SAY_RYS_NO;
 		return 0;
 	case DINNERS: case RAMEN: case CHERRY: case KEBAB:	/* lotimilk.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_MILK; }

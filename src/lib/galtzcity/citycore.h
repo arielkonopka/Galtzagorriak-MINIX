@@ -204,21 +204,22 @@
 #define CC_RAMEN	221		/* and, in the same scene, noodles without an animal, */
 #define CC_CHERRY	222		/* and cherry liqueur by the glass */
 #define CC_KEBAB	223		/* a kiosk, and one opposite: */
-#define CC_ROLLS	224		/* not in the file, view_make puts it there */
-#define CC_UNIQUE	223		/* the last in the file */
-#define CC_BEES		225		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	226		/* and for the court when it has risen */
-#define CC_LEMMINGS	227		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	228		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	229		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	230		/* nor this: George's door without him */
-#define CC_PREMIERE	231		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	232		/* the bear on another, */
-#define CC_LAMPOUT	233		/* Lena's lamp without light, */
-#define CC_SITS		234		/* and the bear in the broken tram */
-#define CC_BISON_OUT	235		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	236		/* nor this: Zbyszek with the comb */
-#define CC_MELT		237		/* nor these: the snowman, less of him each time */
+#define CC_RYSZARD	224		/* a clochard who knows the legend of the last one */
+#define CC_ROLLS	225		/* not in the file, view_make puts it there */
+#define CC_UNIQUE	224		/* the last in the file */
+#define CC_BEES		226		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	227		/* and for the court when it has risen */
+#define CC_LEMMINGS	228		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	229		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	230		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	231		/* nor this: George's door without him */
+#define CC_PREMIERE	232		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	233		/* the bear on another, */
+#define CC_LAMPOUT	234		/* Lena's lamp without light, */
+#define CC_SITS		235		/* and the bear in the broken tram */
+#define CC_BISON_OUT	236		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	237		/* nor this: Zbyszek with the comb */
+#define CC_MELT		238		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */

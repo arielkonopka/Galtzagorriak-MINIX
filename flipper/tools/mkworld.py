@@ -749,6 +749,9 @@ def praga(data, elements, south, xy, along):
     p = old[1694]		# a kebab kiosk, and spring rolls opposite
     assert p.name == "Wolnosc" and not p.poi
     p.poi = 223
+    p = old[189]		# Ryszard the clochard, by the central station
+    assert p.name == "Aleje Jerozolimskie" and p.kind == STREET and not p.poi
+    p.poi = 224
     for i in map(int, PHONES.split()):          # as in citycore.c
         p = (old + new)[i]
         assert p.kind == STREET and not p.poi and not (i < 2953 and getattr(p, "look", 0)), i
