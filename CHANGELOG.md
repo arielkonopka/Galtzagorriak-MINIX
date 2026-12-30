@@ -12,6 +12,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   cheaper and talks a person out of a fight. **Gluten allergy** keeps attackers away, and bread costs life. Each has five
   levels that come with use, an icon, and a teacher who wants something for it. Wampiurs have blots for faces. The saved
   game is 280 bytes now; older ones load.
+- (the user's report 2026-12-31) **Galtzagorriak 1.61: no more `Not enough memory` between two scenes.** The next scene
+  had to fit next to the one that ends. With 50 KB free in two pieces it often did not, most of all since the streets grew
+  past 48 KB in 1.60. Now a program of 4 KB takes the place of the old scene first, and the new one gets all the room.
 - (the user's request 2026-12-30) **Galtzagorriak 1.60: skills that change the rules.** **Nostalgia** is a skill as any
   other now: one of the five in use, and it can be put off (the answer to Mr. Angel stays, and so does the end). Four more
   give something and take something: **Hurry**, **Cat manners**, **Glass bones** and **Unnoticed**. They are the four ends of

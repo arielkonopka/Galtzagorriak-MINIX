@@ -1878,6 +1878,13 @@ CHMEM_lotipub := 4096
 CHMEM_lotiquests := 4096
 CHMEM_lotilocal := 4096
 CHMEM_lotihall := 4096	# as lotiui
+# lotihop: from scene to scene when the memory is in pieces; no picture, so it is small.
+CHMEM_lotihop := 2048
+OBJS_lotihop := $(MB)/cmd/loti/lotihop.o
+$(OBJS_lotihop): gui/lotihop.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(eval $(call user_prog,lotihop))
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h $(LOTI_GEN)/quests.h
 $(LOTI_GEN)/quests.h: $(LOTI_DIR)/quests.txt tools/mkquests.py
 	@mkdir -p $(@D)
@@ -2123,12 +2130,12 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.62.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.62.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
 	python3 -I tools/mkpkg.py -n loti -v 1.62 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
-	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \
+	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui /usr/bin/lotihop=$(MB)/bin/lotihop \
 	   $(foreach p,$(filter-out lotititle lotiui,$(LOTIPROGS)),/usr/bin/$(p)=$(MB)/bin/$(p)) \
 	   $(foreach f,$(LOTI_DATA),/usr/share/loti/$(f)=$(LOTI_GEN)/$(f)$(COMMA)644) \
 	   /usr/share/loti/README=$(LOTI_DIR)/warsaw.README$(COMMA)644

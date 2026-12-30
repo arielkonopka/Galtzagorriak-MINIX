@@ -55,7 +55,7 @@ static void tap(long at, int key) { event(at, key, 1); event(at + 6, key, 0); }
 static void alert(long at) { event(at, NOTHING, 0); event(at + 300, 0, 0); }
 
 /*---- how a run ended -----------------------------------------------------*/
-enum { WAITS, QUITS, BECOMES };		/* for a key, the game ends, another scene */
+enum { WAITS, QUITS, BECOMES, HOPS };	/* for a key, the game ends, another scene, the same through lotihop */
 typedef struct {
 	int end;
 	CcState s;
@@ -144,7 +144,13 @@ int fake_poll(struct pollfd *p, int n, int ms)
 
 long fake_times(struct tms *t) { (void) t; return now; }
 time_t fake_time(time_t *t) { if (t) *t = 1000000000 + (now - START) / 60; return 1000000000 + (now - START) / 60; }
-int fake_exec(const char *name) { (void) name; over(BECOMES); return -1; }
+static int cramped;			/* no room for a scene, only for the small program in between */
+int fake_exec(const char *name)
+{
+	if (cramped && !strstr(name, "/lotihop")) return -1;
+	over(cramped ? HOPS : BECOMES);
+	return -1;
+}
 void fake_exit(int code) { over(code ? 99 : QUITS); }
 
 /*--------------------------------------------------------------------------*/
@@ -842,6 +848,12 @@ static void chase(void)
 		}
 	}
 	CHECK(i == 1);
+	/* no room for his things next to the street: the small program starts them, without a message */
+	for (cramped = 1; cramped >= 0; cramped--) {
+		state(&s, 799, 7, 2, CCS_WALK); tap(100, KEY_OK);
+		r = play(&s); CHECK(r->end == (cramped ? HOPS : BECOMES) && r->s.scene == CCS_BAG);
+	}
+	cramped = 0;
 	/* Hurry: each key is two steps */
 	for (k = 1; k < 4; k++) {
 		state(&s, 799, 2, 2, CCS_WALK); cc_give(&s, CC_HURRY);
