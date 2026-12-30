@@ -3565,6 +3565,14 @@ static void views(int wfd)
 						if (e == 1 && !on[b][a]) more = on[b][a] = 1;
 					}
 				}
+			/* each advertising column can be read */
+			for (e = 0; e < view_w * view_h; e++) if (V_POSTERS(p, v[e / view_w][e % view_w])) {
+				int can = 0;
+
+				for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++)
+					for (d = 0; on[y][x] && d < 4; d++) can |= view_touch(e + 1, x, y, d);
+				CHECK(can);
+			}
 			if (p->look == CC_BORDER) out |= !(out >> CC_E & 1) << CC_E;	/* the guard's */
 			for (d = 0; d < 5; d++) if (!(out >> d & 1) != (p->out[d] == CC_NONE)) bad++;
 			/* one who waits is in nobody's way */
