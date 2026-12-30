@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.48: two hot kiosks.** In Wolnosc a kebab kiosk faces one with spring
+  rolls. One makes Loti quick for 23 steps, the other slow; the first bite draws which. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.47: two food trucks.** Frank sells hot dogs (half of his life), Alfie
   falafel (half of his magic), a gold coin each. They drive about the city, sometimes one stands in a street, and each
   complains about the other. Saved games go on.

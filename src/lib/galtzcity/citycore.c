@@ -672,6 +672,26 @@ int cc_dine(CcState *s, int jars)
 	return CCY_SOLD;
 }
 
+int cc_hot(CcState *s, int rolls)
+{
+	int quick, life = s->hp + (s->hpmax + 1) / 2;
+
+	if (s->coins == 0) return 0;
+	if (!(s->hot & CC_HOT_DRAWN)) s->hot = (uint8_t) (CC_HOT_DRAWN | (cc_roll(s, 2) == 1 ? CC_HOT_KEBAB : 0));
+	quick = !rolls == !!(s->hot & CC_HOT_KEBAB);
+	s->hot = (uint8_t) ((s->hot & (CC_HOT_DRAWN | CC_HOT_KEBAB)) | (quick ? CC_HOT_QUICK : 0) | CC_HOT);
+	s->coins--;
+	s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
+	return quick ? 1 : 2;
+}
+
+int cc_cool(CcState *s)
+{
+	if (!CC_HEAT(s)) return 0;
+	s->hot--;
+	return !CC_HEAT(s);
+}
+
 int cc_snack(CcState *s, int falafel)
 {
 	uint8_t *has = falafel ? &s->mp : &s->hp, most = falafel ? s->mpmax : s->hpmax;
@@ -799,7 +819,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_CHERRY)) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_KEBAB)) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;

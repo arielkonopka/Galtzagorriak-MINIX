@@ -201,3 +201,5 @@ STALL|STALL|Mrs. Pelagia|Targowa, Praga|She keeps the last stall of the old baza
 m:LADLE|LADLE|The lady with the ladle|Aleja Solidarnosci|She serves dinner at any hour, two gold coins, as at home. She has never asked anybody why they are hungry at three in the morning.
 m:COOK|COOK|Kombu, the cook|Nowolipki|The broth has been on since yesterday, and no animal was asked to help. Kombu says it can hear who has walked far.
 m:HOST|HOST|Miss Morello|Nowy Swiat|She pours small glasses out of large jars. A cherry is never late, she says, it is only getting better.
+m:GRILL|KEBAB|Blaze, kebab|Wolnosc|One dish, one kiosk, and a furious sauce. Blaze says that it wakes the feet. It is not always clear what for.
+m:WOK|ROLLS|Ember, spring rolls|Wolnosc|The rolls are mild. The sauce came with a warning, and the warning melted. Ember has never looked away from the kiosk opposite.

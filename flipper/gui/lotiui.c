@@ -83,7 +83,7 @@ static int picture(int x, int y)
 {
 	int t = view[y][x];
 
-	if (t == V_HERE) return V_FAR(L.p.poi);
+	if (t == V_HERE) return V_FAR(L.p.poi) + (y == VIEW_LOW);	/* the kiosk opposite is the next one */
 	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
 	if (view_h == VIEW_H) return t;
 	if (t == V_ROAD || t == V_GRASS) {
@@ -170,10 +170,11 @@ static const unsigned char things[][3] = {
 	THING(HOOK) }, { 209, 213, THING(NEIGH) }, { 214, 214, THING(POSTBOX) }, { 215, 215,
 	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) },
 	{ 220, 220, THING(MILKBAR) }, { 221, 221, THING(RAMEN) }, { 222, 222, THING(CHERRY) },
-	{ 223, 223, THING(BEES) }, { 224, 224, THING(RISEN) }, { 225, 225, THING(LEMMINGS) },
-	{ 226, 226, THING(REMOTE) }, { 227, 227, THING(SHELTER) }, { 228, 228, THING(LABDOOR) },
-	{ 229, 229, THING(BOX) }, { 230, 230, THING(BEAR) }, { 231, 231, THING(LAMP) },
-	{ 232, 232, THING(BEAR) }
+	{ 223, 223, THING(KEBAB) }, { 224, 224, THING(ROLLS) },
+	{ 225, 225, THING(BEES) }, { 226, 226, THING(RISEN) }, { 227, 227, THING(LEMMINGS) },
+	{ 228, 228, THING(REMOTE) }, { 229, 229, THING(SHELTER) }, { 230, 230, THING(LABDOOR) },
+	{ 231, 231, THING(BOX) }, { 232, 232, THING(BEAR) }, { 233, 233, THING(LAMP) },
+	{ 234, 234, THING(BEAR) }
 };
 
 static void call(int who)
@@ -217,6 +218,7 @@ static void title(void)
 	int best = 0, far = 99, i, x, y, n;
 
 	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 2 * VIEW_LEFT + 10, 2 * VIEW_UP, &best, &far);
+	if (L.p.poi == CC_KEBAB) closer(CC_ROLLS, 2 * VIEW_LEFT + 4, 2 * VIEW_LOW, &best, &far);
 	if (L.s.stands) closer(CCM_BEING + L.s.being, 2 * ((L.s.stands - 1) % view_w), 2 * ((L.s.stands - 1) / view_w), &best, &far);
 	if (L.s.lies) closer(L.s.sort ? LIES_NAME + L.s.sort : CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
 	if (CC_HUNTS(&L.s)) closer(CCM_BEING + L.s.being, CC_HUNT_X(&L.s), CC_HUNT_Y(&L.s), &best, &far);
@@ -815,6 +817,7 @@ static void arrive(int dir)
 		sprintf(text, "%lu steps are in them.|Life: %d more, %d at most.", (unsigned long) L.s.steps, n, L.s.hpmax);
 		loti_popup("Strong legs", text);
 	}
+	if (dir >= 0 && cc_cool(&L.s)) say(SAY_HOT_OVER, -1);
 	blind = L.s.radek & CCK_STEPS && dir >= 0;	/* Radek's art: others are none of his business */
 	if (blind) {
 		L.s.radek--; L.s.hunt = 0;
@@ -931,6 +934,11 @@ static void poke(int dir)
 	PieceEnv e;
 
 	const uint8_t *beside = &view[VIEW_UP][VIEW_LEFT + 6];
+
+	if (L.p.poi == CC_KEBAB) {	/* which of the two: lotimilk.c */
+		L.s.foe_hp = (uint8_t) view_touch(VIEW_ACROSS, hx, hy, dir);
+		if (L.s.foe_hp) scene(CCS_MILK);
+	}
 
 	x -= 2 * VIEW_LEFT;
 	if (L.p.poi < CC_SIREN || y < 0 || (y + 1) / 2 != VIEW_UP || x < 9 || x > (*beside >= V_SIREN && !V_PLAIN(*beside) ? 13 : 11)) return;
@@ -1184,7 +1192,7 @@ static int strong(void)
 
 int main(void)
 {
-	int k, dir, half = 0;
+	int k, dir, half = 0, more_steps;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
 	piece.code = (uint8_t *) room;
@@ -1210,6 +1218,7 @@ int main(void)
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {
 		L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
+		LOTI_TOUCH_QUICK(CC_QUICK(&L.s));
 		k = key();
 		if (L.p.look == CC_RAILWAY) trains = TRAINS;
 		if (k == 0) {			/* it has him */
@@ -1238,19 +1247,20 @@ int main(void)
 		if (dir == CC_E) left = 0;
 		if (crash(dir)) { draw(-1); continue; }
 		step ^= 1;
-		if (L.s.angel == CCG_NOSTALGIA) {	/* his thoughts are in Lerga: two for one */
+		if (L.s.angel == CCG_NOSTALGIA || CC_SLOW(&L.s)) {	/* his thoughts are in Lerga, or it was too hot: two for one */
 			int x = hx, y = hy;
 
 			if (view_step(&L.p, view, &x, &y, dir) == 1 && (half ^= 1)) { draw(-1); continue; }
 		}
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
-		if (k == 1 && strong() && !LOTI_TOUCH_WALKS()) {	/* two steps in one, but not out of the place */
+		/* two steps in one, or three, but not out of the place */
+		if (k == 1 && !LOTI_TOUCH_WALKS()) for (more_steps = strong() + CC_QUICK(&L.s); more_steps; more_steps--) {
 			int x = hx, y = hy;
 
-			if (view_step(&L.p, view, &x, &y, dir) == 1 && !(drives && run_over(drive_x, drive_y, x, y))) {
-				hx = x; hy = y;
-			}
+			if (view_step(&L.p, view, &x, &y, dir) != 1 || (drives && run_over(drive_x, drive_y, x, y))) break;
+			pick();			/* what lies under the first one */
+			hx = x; hy = y;
 		}
 		if (k == 1) pick();
 		if (k == 0) {
