@@ -429,6 +429,24 @@ keeps them for the whole game. They are the last two rows of his things (`born`)
 saved before 1.42 he finds out now what he has always had. The title of a fight shows what the other suffers from, and for
 how many turns more.
 
+**Practice.** A spell has five levels, I to V, and grows with use. A casting counts once, and only when it worked: a spell that
+landed, a guard that was of some help. The spells he was born with reach the next level at 4, 12, 36 and 108 uses. His things
+show the level and the way to the next one (`III 17/36`). Each level gives
+
+- a spell that hurts: one point more at once, whichever it is;
+- `Bolt`: two points of life back on the way;
+- `Vanish`: half a turn more, so at an odd extra half the dice decide;
+- `Tumble`: a twentieth less of every blow;
+- `Pants`: five points more armour;
+- `Music`: one more chance in twenty that the other listens;
+- `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
+
+**Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
+they have doubled, ten percent at most.
+
+**Strong legs.** Walking makes Loti tougher: two points more of his most life at 50 steps, and again at 100, 200, 400 and so
+on. In a game saved before 1.43 he gets all that he has walked for with the next step.
+
 | Hurts | In a fight | Does |
 |---|---|---|
 | Electric spark | `Spark` | up to 8 at once, easy to land |

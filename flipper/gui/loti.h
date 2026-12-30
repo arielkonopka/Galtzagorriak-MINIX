@@ -30,6 +30,7 @@ typedef struct {
 } Loti;
 extern Loti L;
 extern const char *const loti_things[CCI_KINDS];	/* the names of CCI_ */
+extern const char *const loti_levels[CC_TOP + 1];	/* I to V */
 extern const char *const loti_spells[SP_ALL];	/* the names of SP_ */
 
 #define loti_home(name)	"/home/flipper/.loti/" name

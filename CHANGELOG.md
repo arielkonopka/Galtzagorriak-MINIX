@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
+  three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
+  walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.
 - (the user's request 2026-12-29) **The Flipper types iButton keys into a computer (base 10.0).** **USB reader** has **Type
   iButton keys** (`usbreader keys -i`): the number of each key that touches the contacts is typed, with Enter, as RFID tags
   and NFC cards are. Tried on the PC and in QEMU, not on a Flipper.

@@ -18,6 +18,7 @@ const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "
 	"Bat camera", "Paper clip", "Copper wire", "Bike lamp bulb", "Small reactor",
 	"Dandelions", "Mole's spade", "Jar of dust", "Form", "Toothless key",
 	"Megaphone", "Mossy passport" };
+const char *const loti_levels[CC_TOP + 1] = { "I", "II", "III", "IV", "V" };
 const char *const loti_spells[SP_ALL] = { "Electric spark", "Small explosion", "Gamma flash", "Terrible smell",
 	"Smell of visions", "Fungal infection", "PhD in breakdance", "Disco inferno", "Kitchen revolution", "Demonic laughter",
 	"Blind flight", "Nobody there", "Clever falls", "Steel pants", "Music in a pocket", "ADHD" };

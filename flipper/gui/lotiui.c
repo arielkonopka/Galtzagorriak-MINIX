@@ -797,6 +797,11 @@ static void arrive(int dir)
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
 	}
+	if ((n = cc_legs(&L.s)) != 0) {
+		draw(-1);
+		sprintf(text, "%lu steps are in them.|Life: %d more, %d at most.", (unsigned long) L.s.steps, n, L.s.hpmax);
+		loti_popup("Strong legs", text);
+	}
 	blind = L.s.radek & CCK_STEPS && dir >= 0;	/* Radek's art: others are none of his business */
 	if (blind) {
 		L.s.radek--; L.s.hunt = 0;
