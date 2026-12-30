@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **A new desk clock layout.** The black bar shows the date and the weekday
+  (`2026.12.31 THURSDAY`) in place of "Desk clock"; under the time and its dots come today's holiday and the next
+  alarm, and the bottom line has the name day. The alarm's label is left out. The setting `Lock info` is gone, since
+  everything it chose between is on the screen; an old line in `power.conf` is ignored. Clock skins keep their
+  layout (base 10.2, alarm 2.4).
 - (the user's request 2026-12-30) **Galtzagorriak 1.58: the pavement is for walking.** The smallest streets are five rows
   high, not three: houses, a pavement, the road, and the same on the other side. Loti passes street lamps now, and
   nothing else stands on the pavement beside a road but who lives there and the post with the street names. Trees and
