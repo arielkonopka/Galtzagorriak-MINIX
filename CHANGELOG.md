@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-29) **The Flipper is a card reader of a computer (base 9.9, needs the new kernel).** **USB reader**
+  in the launcher: a PC/SC smart card reader (USB CCID, `0483:5742`) for NFC-A cards, or a keyboard wedge that types the number
+  of each RFID tag or NFC card. Windows and macOS need nothing; Linux needs the reader listed in libccid once. Command
+  `usbreader`; `rfid -q` for a short read. Tried on the PC and in QEMU, not on a Flipper.
 - (the user's request 2026-12-30) **Galtzagorriak 1.40: places of seven sizes.** A street
   along is one screen; bridges and tunnels are two screens wide; streets up and down and crossings are 8 x 8 tiles, long
   ones and the metro 8 x 16, squares 16 x 8, large roundabouts 16 x 16. The picture follows Loti both ways.

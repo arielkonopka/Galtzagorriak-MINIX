@@ -22,6 +22,7 @@ Zarata:nobody:@subghz:/bin/zarataui
 Jam canary:nobody:@subghz:/bin/jamcan
 GPIO:nobody:@gpio:=/bin/gpioui
 USB drive:nobody:@usb:=/bin/usbdiskui
+USB reader:nobody:@nfc:=/bin/usbreaderui
 [Games:@game]
 Snake:nobody:@game:=/bin/snakeui
 Harriak:nobody:@game:/bin/harriakui

@@ -1,13 +1,16 @@
 /* rfid - read a 125 kHz tag (Galtzagorriak MINIX, spec R6.5; /dev/rfid)
  *
- * Usage:	rfid [-r] [-n TRIES] [-o FILE]
+ * Usage:	rfid [-r] [-q] [-n TRIES] [-o FILE]
  *					read: print the tag's protocol and
  *					data (hex, as the stock app), then
  *					the data as the stock info screen
  *					shows it; -r: also the timings; up
  *					to TRIES reads of 0.5 s (default 4,
  *					more while a tag is half read);
- *					-o: also save it as a .rfid file
+ *					-o: also save it as a .rfid file;
+ *					-q: only those reads, no longer ones
+ *					and no PSK field after them (exit 1
+ *					no tag, 3 cannot read)
  *		rfid write [OPTS] PROTO HEX...
  *		rfid write [OPTS] -f FILE
  *					make a blank tag (fob, card) that
@@ -1981,7 +1984,7 @@ static int stream_read(int fd, int secs, uint8_t *data)
 int main(int argc, char **argv)
 {
 	int carrier = RFID_CARRIER_125, stream = 0;
-	int fd, n, i, tries = 4, raw = 0, p;
+	int fd, n, i, tries = 4, raw = 0, quick = 0, p;
 	unsigned char id[5];
 	uint8_t data[LFRFID_DATA_MAX];
 	const char *out = NULL;
@@ -2104,6 +2107,7 @@ int main(int argc, char **argv)
 	}
 	for (i = 1; i < argc; i++) {
 		if (strcmp(argv[i], "-r") == 0) raw = 1;
+		else if (strcmp(argv[i], "-q") == 0) quick = 1;
 		else if (strcmp(argv[i], "-n") == 0 && i + 1 < argc)
 			tries = atoi(argv[++i]);
 		else if (strcmp(argv[i], "-s") == 0 && i + 1 < argc)
@@ -2120,7 +2124,7 @@ int main(int argc, char **argv)
 				carrier = RFID_CARRIER_134;
 			else goto use;
 		} else {
-use:			fprintf(stderr, "usage: rfid [-r] [-n TRIES] [-o FILE] "
+use:			fprintf(stderr, "usage: rfid [-r] [-q] [-n TRIES] [-o FILE] "
 				"[-c 125|psk|134] [-s SECS]\n"
 				"       rfid write [-n N] [-pass HEX] [-with HEX] "
 				"[-lock] [-em4305] [-hitag] PROTO HEX...|-f FILE\n"
@@ -2152,7 +2156,8 @@ use:			fprintf(stderr, "usage: rfid [-r] [-n TRIES] [-o FILE] "
 		if (out != NULL && save_rfid(out, p, data) < 0) return 1;
 		return 0;
 	}
-	if (p == -2) return 1;
+	if (p == -2) return quick ? 3 : 1;	/* -q: not "no tag" */
+	if (quick) return 1;
 	{
 		unsigned long lo = ~0UL, hi = 0, sum = 0;
 
