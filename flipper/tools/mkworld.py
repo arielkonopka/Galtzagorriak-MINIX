@@ -3,6 +3,7 @@
 Galtzagorriak (src/lib/galtzcity/citycore.h has the format).
 
   mkworld.py centre.json praga.json wilanow.json [poi.json] world
+  mkworld.py --english world      only gives an old file the English names below
 
 centre.json is an Overpass answer (out body geom) with the named streets,
 the stations and the parks of a city centre; poi.json (out tags center) has
@@ -536,6 +537,38 @@ PHONES = """1252 1525 1738 457 943 1098 937 2230
 MARKED = (567, 792, 2261)
 
 
+# What is no street has an English name; streets, squares and roundabouts keep the ones
+# that stand on their signs.
+ENGLISH = {
+    "Tunel Wislostrady": "Vistulaway Tunnel", "Bulwary Wislane": "Vistula Boulevards",
+    "Most Poniatowskiego": "Poniatowski Bridge", "Most Slasko-Dabrowski": "Slasko-Dabrowski Bridge",
+    "Most Swietokrzyski": "Swietokrzyski Bridge", "Centrum Nauki Kopernik": "Copernicus Centre",
+    "Dworzec Wilenski": "Wilenski Station", "Stadion Narodowy": "National Stadium",
+    "Ogrod Saski": "Saxon Garden", "Palac Kultury i Nauki": "Palace of Culture",
+    "Palac Prezydencki": "Presidential Palace", "Zamek Krolewski": "Royal Castle",
+    "Rynek Starego Miasta": "Old Town Market", "Barbakan": "Barbican", "Gmach Glowny": "Main Building",
+    "Galeria polnocna": "North Gallery", "Galeria srodkowa": "Middle Gallery",
+    "Galeria poludniowa": "South Gallery", "Galeria wschodnia": "East Gallery", "Galeria zachodnia": "West Gallery"}
+
+
+def english(data):
+    """The world with the names of ENGLISH: the last step, the others look for the old ones."""
+    head = list(struct.unpack_from("<4s6H", data))
+    at = 16 + 20 * head[1]
+    old = data[at + 2 * head[2]:][:head[6]]
+    names = [ENGLISH.get(n.decode(), n.decode()) for n in old.split(b"\0")[:head[2]]]
+    if max(map(len, ENGLISH.values())) > 23:
+        sys.exit("mkworld: 23 letters at most")
+    ways = data[at + 2 * head[2] + len(old) + (len(old) & 1):]
+    blob, off = b"", []
+    for n in names:
+        off.append(len(blob))
+        blob += n.encode() + b"\0"
+    head[6] = len(blob)
+    return (struct.pack("<4s6H", *head) + data[16:at] + struct.pack("<%dH" % len(off), *off) + blob +
+            b"\0" * (len(blob) & 1) + ways)
+
+
 def sizes(data):
     """The world with the size of each picture, CC_SIZE in citycore.h, in the upper byte
     of its look.  It follows from the ways and the lengths alone."""
@@ -907,7 +940,7 @@ def main(argv):
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
     along = [p.way for p in place], [[NONE if q is None else index[id(q)] for q in p.out[:4]] for p in place]
     along += [(index[id(a)], index[id(b)], n) for a, b, n in spare if id(a) in index and id(b) in index],
-    data = sizes(praga(data, east, south, xy, along))
+    data = english(sizes(praga(data, east, south, xy, along)))
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %
@@ -919,6 +952,10 @@ def main(argv):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--english":
+        renamed = english(open(sys.argv[2], "rb").read())
+        open(sys.argv[2], "wb").write(renamed)
+        sys.exit()
     if len(sys.argv) not in (5, 6):
         sys.exit(__doc__)
     main(sys.argv)

@@ -1,0 +1,625 @@
+# The quests of the "Quests" page (flipper/gui/lotiquests.c), made into tests in C and a
+# file of texts by flipper/tools/mkquests.py.
+#
+#   = title (24 letters at most)
+#   known: when Loti has it on his list: after he has met, found or been told something
+#   done:  when it is over
+#   end:   what the list says of it then (a line like a hint; without one "Done.")
+#   * when
+#     hint, two rows of 28 letters at most, parted by '|'
+#     -> goal
+#
+# Of the steps the first counts whose "when" is true; the last one is always.  The
+# conditions are C, about the state s (citycore.h), and
+#   met(who)     Loti has met that person (a CC_ or CCM_ number, as in people.txt)
+#   seen(place)  he has been in that place
+#   worn(gift)   it is in use
+# A goal is who or what lives in a place (a CC_ number), "place N", or "none": a secret,
+# or a fork where the arrow would choose for him.
+#
+# A quest's number is a bit in saved games: add new ones AT THE END ONLY.
+
+= The golden apple
+known: 1
+done: s->quest & CCQ_DONE
+* s->quest & CCQ_APPLE
+  The forge waits for the|apple, in the west.
+  -> place q->w->forge
+* 1
+  The gold calls from under|the Zlote Tarasy.
+  -> place q->w->vault
+
+= Where is John?
+known: s->known & CCK_BARBARA
+done: s->known & CCK_JOHN
+* 1
+  Barbara asks for her John.|Big, dark, does nothing.
+  -> none
+
+= Somebody noticed
+known: CC_STAGE(s)
+done: CC_STAGE(s) == 4
+* CC_STAGE(s) == 1
+  Tell it to one who lives|off talking.
+  -> none
+* CC_STAGE(s) == 2
+  Take the word to the|Slipper Post.
+  -> CC_SLIP
+* 1
+  The Slipper Post has said|who takes the word now.
+  -> CC_PASTE + CC_FATE(s) - 1
+
+= The bat family photo
+known: s->known & (CCK_CAMERA | CCK_PHOTO)
+done: s->known & CCK_PHOTO
+* s->pack[CCI_CAMERA]
+  You have the bat camera.|Bat-Matti waits in Foksal.
+  -> CC_MATTI
+* 1
+  Bat-Matti needs the camera.|The family must have it.
+  -> s->known & CCK_JOHN ? 20 : none
+
+= The mole's spade
+known: met(CC_MOLE) || s->pack[CCI_SPADE]
+done: s->trumpet
+* s->pack[CCI_SPADE] && met(CC_MOLE)
+  You have the spade. The mole|digs in one of three parks.
+  -> CC_MOLE + CC_ROUND(s->steps)
+* s->pack[CCI_SPADE]
+  A small spade. Somebody must|miss it very much.
+  -> none
+* 1
+  The mole has lost his spade.|It was here. It is nowhere.
+  -> seen(894) ? CC_SPADE : none
+
+= Tourists in Warsaw
+known: s->tour & (CCU_MOOSE | CCU_FED | CCU_BOLD | CCU_SPIKE | CCU_THORN | CCU_CARD) || met(CC_TRAINBOT) || met(CC_ERNEST) || met(CC_SINDBAD)
+done: s->tour & CCU_CARD
+* s->tour & CCU_THORN
+  A steel thorn, sharp, from|an artist. Who wants it?
+  -> met(CC_SINDBAD) ? CC_SINDBAD : none
+* s->tour & CCU_SPIKE
+  An old spike that has|carried trains.
+  -> met(CC_ERNEST) ? CC_ERNEST : none
+* s->tour & (CCU_FED | CCU_BOLD)
+  The rails are safe from the|moose. Who should know?
+  -> met(CC_TRAINBOT) ? CC_TRAINBOT : none
+* s->tour & CCU_MOOSE && s->lettuce
+  The mad moose chews bolts.|You carry a lettuce.
+  -> CC_MOOSE
+* s->tour & CCU_MOOSE
+  A mad moose chews bolts.|Who or what can stop it?
+  -> met(CC_JOHNNY) ? CC_JOHNNY : met(CC_MOOSE) && seen(873) ? CC_LETTUCE : none
+* met(CC_TRAINBOT)
+  A moose chews the rails. It|hides in the park.
+  -> none
+* met(CC_ERNEST)
+  Ernest's Cactus lacks a|spike that carried trains.
+  -> none
+* 1
+  Sindbad wants a souvenir:|sharp, and by an artist.
+  -> none
+
+= And now what?
+known: CC_HOMED(s)
+done: CC_HOMED(s) == CCO_BARREL || CC_HOMED(s) == CCO_BOTTLE || CC_HOMED(s) >= CCO_LETTER
+* CC_HOMED(s) == CCO_CASE
+  Five cousins in a needle|case. Find them work.
+  -> none
+* CC_HOMED(s) == CCO_PRESSED
+  The barrel is full. Open it|to all, or bottle it?
+  -> CC_CEL
+* CC_HOMED(s) == CCO_OPEN
+  The barrel wants calling.|Zenek in Hoza has planks.
+  -> CC_ZEN
+* s->home & CCO_NOST
+  They sleep. Post them home,|or see Ignacy the tailor.
+  -> none
+* 1
+  They sleep. Send them home:|Main Post, window 5.
+  -> CC_BOZ
+
+= One honest lesson
+known: met(CC_KREDA) || s->school & CCN_LESSON
+done: s->school & CCN_LESSON
+* s->pack[CCI_BREAD]
+  Take the loaf to Magister|Kreda, and be honest.
+  -> CC_KREDA
+* 1
+  A lesson on an empty|teacher is short. Bread?
+  -> none
+
+= Letters of 1973
+known: s->letter & CCL_BOX || s->posted & CCL_COUNT
+done: s->posted & (CCL_POSTMAN | CCL_READER)
+* s->letter & CCL_BOX
+  You have a letter. The map|shows its box.
+  -> place CC_BOX_AT((s->letter & CCL_BOX) - 1)
+* 1
+  The post forgot its boxes.|One may have a letter.
+  -> none
+
+= A bear for Lodz
+known: s->bear & CCM_MET
+done: s->bear & CCM_HOME
+* s->box & CCB_LODZ
+  A ticket to Lodz, one way.|The bear is waiting.
+  -> s->bear & CCM_TRAM ? CC_BROKEN : CC_BEAR
+* s->box & CCB_NOTE && met(CC_QUIZ)
+  The quiz wants a source.|You have a footnote.
+  -> CC_QUIZ
+* met(CC_QUIZ) && met(CC_KRYSIA)
+  The quiz has a ticket, but|it wants something written.
+  -> none
+* met(CC_KRYSIA)
+  The bear should be in Lodz.|Krysia sees all. Ask her.
+  -> CC_KRYSIA
+* 1
+  He should be somewhere else.|Best of all in Lodz.
+  -> none
+
+= The private safe
+known: s->haunt & CCG_BOOK
+done: s->haunt & CCG_PISTOL
+* s->tour & CCU_SAFE
+  "My safe. Do not tell."|You know one safe.
+  -> CC_CULTURE
+* 1
+  A number, and "My safe. Do|not tell the citizens."
+  -> none
+
+= A dead battery
+known: s->haunt & CCG_PISTOL
+done: s->haunt & (CCG_DRILL | CCG_VOTE | CCG_SHOTS) || s->once & CC_ONCE_SHOT
+* 1
+  A drill has a battery, and a|voting clock has one, too.
+  -> met(CC_HOLE) ? CC_HOLE : met(CC_CLOCK) ? CC_CLOCK : none
+
+= The Sphinx's riddle
+known: s->sphinx & CCR_RIDDLE
+done: s->sphinx & CCR_OVER
+* 1
+  One riddle, one answer. Go|and think. She can wait.
+  -> CC_SPHINX
+
+= The dance and the fox
+known: s->quest & (CCQ_DIPLOMA | CCQ_GUM | CCQ_FOX) || met(CCM_KNIGHT) || met(24)
+done: s->quest & CCQ_FOX
+* s->quest & CCQ_GUM
+  The gum glows. It is not for|you, it says.
+  -> met(24) ? 24 : none
+* s->quest & CCQ_DIPLOMA
+  A diploma: ballroom dancing,|passed. Where do they dance?
+  -> seen(1779) ? CC_PALACE : none
+* met(CCM_KNIGHT)
+  Past the mad chess knight to|the door on the right.
+  -> CC_CASTLE
+* 1
+  The fox chews the air, and|waits. For what?
+  -> none
+
+= Hair for Zbyszek
+known: met(CC_ZBYSZEK)
+done: s->comb == CC_GIVEN
+* s->comb
+  The comb for his torch? Its|tunes would go, too.
+  -> CC_ZBYSZEK
+* 1
+  He dreams of a magic comb.|Who has no hair at all?
+  -> met(CC_FRANCIS) ? CC_FRANCIS : none
+
+= The tortoise's comb
+known: met(CC_FRANCIS)
+done: s->comb
+* s->pack[CCI_DANDELION]
+  You have dandelions. The|tortoise is on Plac Zamkowy.
+  -> CC_FRANCIS
+* 1
+  He wants dandelion flowers|from a park for his comb.
+  -> seen(756) ? CC_DANDELION + 2 : seen(1827) ? CC_DANDELION : seen(1662) ? CC_DANDELION + 1 : none
+
+= The steel grates
+known: s->torch || seen(2068) || seen(2080) || seen(1591) || seen(443) || seen(1743)
+done: (s->torch & 0x1F) == 0x1F
+* s->torch & CC_TORCH
+  The torch cuts steel. Grates|close niches in the sewers.
+  -> !(s->torch & 1) && seen(2068) ? CC_GRATE : !(s->torch & 2) && seen(2080) ? CC_GRATE + 1 : !(s->torch & 4) && seen(1591) ? CC_GRATE + 2 : !(s->torch & 8) && seen(443) ? CC_GRATE + 3 : !(s->torch & 16) && seen(1743) ? CC_GRATE + 4 : none
+* 1
+  Behind a steel grate|something glints. No lock.
+  -> none
+
+= An Ex Angel's peace
+known: met(CC_PAF)
+done: s->smokes & CCZ_PEACE
+* (s->smokes & (CCZ_PACKET | CCZ_LIGHTER)) == (CCZ_PACKET | CCZ_LIGHTER)
+  Cigarettes and a lighter.|Take them to the Ex Angel.
+  -> CC_PAF + (s->cast >> 5 & 1)
+* s->smokes & CCZ_PACKET
+  You have cigarettes, but no|lighter.
+  -> none
+* 1
+  Beer. Cigarettes. He asks|for them every time.
+  -> none
+
+= The last kiosk
+known: s->once & CC_ONCE_LEGEND || s->smokes & (CCZ_LOOKED | CCZ_PACKET | CCZ_LIGHTER | CCZ_PEACE)
+done: s->smokes & (CCZ_LOOKED | CCZ_PACKET | CCZ_LIGHTER | CCZ_PEACE)
+* 1
+  One kiosk is left, says the|legend. Nobody knows where.
+  -> none
+
+= Does the Earth turn?
+known: met(CC_COP) || s->told & CCT_TURNS
+done: s->told & CCT_REPORTED
+* s->told & CCT_TURNS
+  It turns. Tell the bronze|man with the sky.
+  -> CC_COP
+* 1
+  He asks if the Earth still|turns. Ask at the pendulum.
+  -> CC_PEND
+
+= Half for the pigeon
+known: s->told & CCT_PAWEL
+done: s->told & CCT_FAMOUS || s->yard & CCJ_TROPHY
+* s->box & CCB_FEATHER
+  You have her feather. Tell|Pawel she saw the film.
+  -> CC_PAWEL
+* 1
+  Half is the pigeon's. From|below all roofs are one.
+  -> met(CC_HENIEK) ? CC_HENIEK : none
+
+= A small bell
+known: s->hour >= CCH_BELL
+done: s->hour >= CCH_HUNG
+* s->hour == CCH_BELL
+  The bell is back. A hook|would do. Or bees.
+  -> none
+* s->hour == CCH_HONEY
+  Honey off the roofs. It is|owed to somebody.
+  -> none
+* 1
+  A jar of hush: for a bed of|flowers, or for the ringer.
+  -> none
+
+= A memory of rain
+known: s->weather || met(CC_UMBRELLAS) || met(CC_XMAS)
+done: (s->weather & (CCW_MADE | CCW_HAS)) == CCW_MADE
+* s->weather & CCW_HAS
+  One memory, one umbrella.|Think who stands under it.
+  -> none
+* s->weather & CCW_EARS
+  Your ears are full of rain.|Who has a use for that?
+  -> met(CC_UMBRELLAS) ? CC_UMBRELLAS : none
+* met(CC_XMAS) && (s->left || s->weather & CCW_XMAS)
+  The ghost gives back what|was left behind.
+  -> CC_XMAS
+* met(CC_XMAS)
+  The ghost returns things.|Leave one somewhere.
+  -> none
+* 1
+  She needs a memory of rain.|Somebody has to have minded.
+  -> none
+
+= Four bison in the mud
+known: s->known & CCK_BISON
+done: s->quest & CCQ_BISON
+* s->pack[CCI_WINCH]
+  You have the winch. Now to|the pit in the Saxon Garden.
+  -> CC_BISON
+* 1
+  It takes a winch to get the|bison out of the mud.
+  -> met(30) ? 30 : none
+
+= A passport to Praga
+known: met(CC_CHAIRMAN)
+done: s->pack[CCI_PASSPORT] || s->once & CC_ONCE_PASS
+* s->pack[CCI_MEGAPHONE] || s->pack[CCI_FORM]
+  The chairman can use what|you have there.
+  -> CC_CHAIRMAN
+* 1
+  He needs to be heard, or to|be allocated.
+  -> none
+
+= Three signatures
+known: s->list & CCL_HAS
+done: s->list & CCL_STAMP
+* CCL_SIGNS(s->list) >= CCL_ENOUGH
+  Three have signed. Back to|Mr. Angel.
+  -> CC_ANGEL
+* 1
+  Dust man, clerk, guide,|chairman: three must sign.
+  -> !(s->list & 1) && met(CC_FURMAN) && (s->pack[CCI_BREAD] || s->pack[CCI_BEER]) ? CC_FURMAN : !(s->list & 2) && met(CC_CLERK) && s->pack[CCI_FORM] ? CC_CLERK : !(s->list & 4) && met(CC_GUIDE) && s->pack[CCI_KEY] ? CC_GUIDE : !(s->list & 8) && met(CC_CHAIRMAN) && (s->pack[CCI_MEGAPHONE] || s->pack[CCI_FORM]) ? CC_CHAIRMAN : none
+
+= A crystal for George
+known: met(CC_GEORGE) || s->george & CCY_OUT
+done: s->george & CCY_LAB
+* s->george & CCY_OUT
+  George ran out. His door has|five bolts.
+  -> CC_GEORGE
+* s->zogg == CCO_GROWN
+  George lacks a crystal. You|have had one in your hands.
+  -> CC_GEORGE
+* 1
+  George lacks a crystal that|never runs out.
+  -> none
+
+= The guard's question
+known: s->george & CCY_GUILT
+done: s->george & CCY_LAB || s->once & CC_ONCE_RULE
+* s->george & CCY_FORGIVEN
+  Not angry. It is in the|hips. Tell the old guard.
+  -> CC_PICK
+* 1
+  Would he forgive the guard?|Ask the man who dances.
+  -> met(CC_DANCER) ? CC_DANCER : none
+
+= The court of 1931
+known: s->court >= CCT_SUMMONS
+done: s->court >= CCT_ADJOURNED
+* s->court == CCT_SUMMONS
+  The name is blank. Show it|to a ghost with a past.
+  -> none
+* s->court == CCT_BOOK
+  Counsel would ask for time.|The judge would end it.
+  -> none
+* s->court == CCT_WALLET
+  The warder has a cell. The|judge has a sentence.
+  -> none
+* 1
+  You signed it yourself. Up|to the bench.
+  -> CC_JUDGE
+
+= Kory's silence
+known: met(CC_KORY)
+done: cc_owns(s, CC_SILENCE)
+* s->joy || s->pack[CCI_MEGAPHONE]
+  You have what Kory asks for.|She is in Piekna.
+  -> CC_KORY
+* 1
+  Find the one with a ukulele|and come back with Joy.
+  -> met(CC_ROMEK) ? CC_ROMEK : none
+
+= Joy for Miron
+known: met(CC_MIRON)
+done: s->round & (CCO_CAP | CCO_AUDIT)
+* s->joy
+  You have the Joy. Miron will|talk rubbish now.
+  -> CC_MIRON
+* 1
+  Two songs of Romek's first,|says Miron.
+  -> met(CC_ROMEK) ? CC_ROMEK : none
+
+= A face for Zofia
+known: met(CC_ZOFIA)
+done: s->round & CCO_MIRROR
+* s->round & CCO_CAP || cc_owns(s, CC_SILENCE)
+  Tell Zofia on her roof what|face they make there.
+  -> CC_ZOFIA
+* 1
+  What face do they make in|Piekna or in Poznanska?
+  -> !s->joy && !s->pack[CCI_MEGAPHONE] && (met(CC_KORY) || met(CC_MIRON)) && met(CC_ROMEK) ? CC_ROMEK : CC_KORY
+
+= Papers for a ghost
+known: met(CC_GHOST)
+done: s->round & CCO_METERS
+* s->round & (CCO_MIRROR | CCO_REVIEW) || s->list & CCL_STAMP
+  You have papers for the|ghost in the old tunnel.
+  -> CC_GHOST
+* 1
+  No key without papers: a|stamp, a mirror, anything.
+  -> none
+
+= A win for Nike
+known: met(CC_NIKE)
+done: s->school & CCN_WON
+* !cc_owns(s, CC_BREAK)
+  She plays only those who|know when to stop: a break.
+  -> met(CC_KREDA) ? CC_KREDA : none
+* !worn(CC_BREAK)
+  Put the long break to use,|then play Nike.
+  -> CC_NIKE
+* s->pebbles < (s->zogg >= CCO_SIGNED ? 5 : 1)
+  No stake, no game. Parks are|full of pebbles.
+  -> none
+* 1
+  Play Nike for a pebble until|she wins, once.
+  -> CC_NIKE
+
+= Edek's shut box
+known: s->box & (CCB_BOX | CCB_TAKERS)
+done: s->box & CCB_TAKERS
+* 1
+  The box needs air. Walk it,|and keep it shut, he says.
+  -> none
+
+= The last hipster
+known: met(CC_HIPSTER) || s->hipster
+done: s->hipster & CCH_GONE
+* CCH_HAS(s->hipster, 0) + s->pack[CCI_CLIP] < 2 || !(CCH_HAS(s->hipster, 1) || s->pack[CCI_WIRE]) || !(CCH_HAS(s->hipster, 2) || s->pack[CCI_BULB])
+  Two paper clips, copper|wire, a bulb of a bike lamp.
+  -> CCH_HAS(s->hipster, 0) + s->pack[CCI_CLIP] < 2 && seen(1390) ? CC_PART : !(CCH_HAS(s->hipster, 1) || s->pack[CCI_WIRE]) && seen(42) ? CC_PART + 1 : !(CCH_HAS(s->hipster, 2) || s->pack[CCI_BULB]) && seen(2049) ? CC_PART + 2 : s->pack[CCI_CLIP] || s->pack[CCI_WIRE] || s->pack[CCI_BULB] || s->pack[CCI_REACTOR] ? CC_HIPSTER : none
+* s->pack[CCI_CLIP] || s->pack[CCI_WIRE] || s->pack[CCI_BULB] || s->pack[CCI_REACTOR]
+  You have what he needs. He|is on Plac Zbawiciela.
+  -> CC_HIPSTER
+* 1
+  Only the reactor now, up to|1 MW. He can wait.
+  -> none
+
+= Sebastian's problem
+known: met(CC_SEBASTIAN) || s->calm
+done: s->calm
+* s->dollars
+  One Canadian dollar, and he|has no more questions.
+  -> CC_SEBASTIAN + CC_ROUND(s->steps)
+* 1
+  He asks if you have a|problem. You have no dollar.
+  -> none
+
+= The weather outside
+known: s->told & CCT_WANDA
+done: s->still
+* s->told & CCT_SKY
+  Grey, with some pigeon. Tell|the television.
+  -> CC_WANDA
+* 1
+  Is there weather outside? A|lady in Wilcza would know.
+  -> CC_KRYSIA
+
+= Planes over the Palace
+known: met(CCM_GONG)
+done: cc_owns(s, CC_STRENGTH)
+* 1
+  Lend King Gong a paw: catch|23 planes. Two may pass.
+  -> CC_CULTURE
+
+= A hedge in a wind
+known: s->cure >= CCX_SCRIPT
+done: s->cure >= CCX_OILED
+* s->cure == CCX_SCRIPT
+  A prescription. It means|something to somebody.
+  -> none
+* 1
+  Three drops, for the left|one. Left what?
+  -> CC_ROBOT
+
+= The sixth star
+known: met(CC_ASTRO) || s->told & CCT_DARK
+done: s->told & CCT_DARK
+* 1
+  The sixth star is behind a|street lamp.
+  -> none
+
+= An exam for Zogg
+known: met(CC_ZOGG) || s->zogg
+done: s->zogg == CCO_GROWN
+* s->zogg == CCO_INDEX
+  Get Zogg's index signed. Say|it is a friend's.
+  -> met(CCM_ALIEN) || seen(CC_POLI) ? CC_ALIEN : none
+* s->zogg == CCO_SIGNED
+  The index is signed! Zogg|will be glad.
+  -> s->fare == CC_PAID ? CC_SAUCER : CC_ZOGG
+* 1
+  He wants an index. Zogg has|one, and no answer.
+  -> s->fare == CC_PAID ? CC_SAUCER : CC_ZOGG
+
+= The blip in the drains
+known: s->cab & (CCX_BLIP | CCX_REMOTE)
+done: s->cab & CCX_FUEL || (s->fare == CC_PAID && s->george & CCY_DOOM)
+* !(s->cab & CCX_REMOTE)
+  Something blips in a drain.|Your things say how far.
+  -> none
+* !(s->cab & CCX_OPEN)
+  One button. It says: OPEN.|But open what?
+  -> seen(439) ? CC_SAUCER : none
+* s->fare < CC_PAID - 1
+  The round thing is open.|Somebody sits in it.
+  -> CC_SAUCER
+* s->fare != CC_PAID
+  He has not paid. One does|not leave a meter.
+  -> s->dollars ? CC_SAUCER : none
+* s->cab & CCX_CRYSTAL
+  The driver is back, and you|have a crystal.
+  -> CC_SAUCER
+* 1
+  The driver is back, with his|exam on his mind.
+  -> s->zogg != CCO_INDEX ? CC_SAUCER : met(CCM_ALIEN) || seen(CC_POLI) ? CC_ALIEN : none
+
+= A tram with no number
+known: s->tour & CCU_SECRET
+done: s->place >= CC_WILANOW || seen(CC_WILANOW)
+* 1
+  South end of Marszalkowska.|It goes to Wilanow. Hush.
+  -> place CC_DEPOT
+
+= Four who wait
+known: s->ring || met(CC_ADMIRAL) || met(CC_RINGER) || met(CC_RINGER + 1) || met(CC_RINGER + 2) || met(CC_RINGER + 3)
+done: s->ring & CCR_CLOSED
+* s->errand == CCR_ORDER
+  The order works on exactly|one person. You choose.
+  -> none
+* s->errand
+  Carry it to the next one who|waits for it.
+  -> CC_RINGER + s->errand % 4
+* met(CC_ADMIRAL) && (s->joy || s->list & CCL_HAS)
+  The Admiral has an order for|you to carry.
+  -> CC_ADMIRAL
+* met(CC_ADMIRAL)
+  The Admiral wants Joy, or a|name on an attendance list.
+  -> met(CC_ROMEK) ? CC_ROMEK : met(CC_ANGEL) ? CC_ANGEL : none
+* 1
+  Each waits for another one.|Somebody has to begin.
+  -> none
+
+= The fifth bench
+known: s->house & CCP_STATE || met(CCM_TUPTUS) || met(CCM_SLOTH) || met(CCM_BASIA) || met(CCM_BOAR) || met(CCM_CROW) || met(CCM_BEAVER) || met(CCM_HIPPO)
+done: CC_HEARS(s)
+* (s->house & CCP_STATE) == CCP_TABLED
+  The loaf is on the table.|They all look at the Chair.
+  -> CC_PARL
+* (s->house & CCP_STATE) == CCP_QUORUM
+  They look at the plate, then|at your bag.
+  -> s->pack[CCI_BREAD] ? CC_PARL : none
+* 1
+  You understand nobody. But|where do they all look?
+  -> CC_PARL
+
+= Seven unsigned acts
+known: s->acts
+done: s->acts & CCA_LAW
+* s->acts & CCA_SIGNED
+  Signed. Now lay it on the|table of the House.
+  -> CC_PARL
+* 1
+  Take the acts to Wronia. He|signs, says Basia.
+  -> CC_PRES
+
+= The rest of a password
+known: s->yard & CCJ_PASS
+done: s->yard & CCJ_FUNDS
+* s->yard & CCJ_SIGN
+  "But only on Tuesdays."|Tell the man with the paper.
+  -> CC_AGENT
+* 1
+  The chestnuts fall upwards.|Who can say the rest?
+  -> none
+
+= The nerd's coin
+known: CC_NERD(s)
+done: CC_NERD(s) == CCN_LOST
+end: Lost, like everybody's.
+* CC_NERD(s) == CCN_TOLD
+  Three games, and no coin.|The nerd ought to know.
+  -> CC_BATPIT
+* 1
+  The table in Kolejowa has|the coin. Win it back.
+  -> CC_MUSEUM
+
+= A shoe for a knight
+known: CC_SHOD(s)
+done: CC_SHOD(s) == CCK_SHOD
+end: He leaps more softly now.
+* CC_SHOD(s) == CCK_BOUGHT
+  You have four horseshoes.|The knight has one foot.
+  -> CC_CASTLE
+* 1
+  A horseshoe. The shop is|opposite Hala Koszyki.
+  -> place CC_SADDLER
+
+= Lost: Alfred
+known: CC_ALFRED(s)
+done: CC_ALFRED(s) == CCA_WRITTEN
+end: He has never answered.
+* CC_ALFRED(s) == CCA_FOUND
+  He stays where he is. Write|it on an advertising column.
+  -> none
+* 1
+  Long, thin, likes it warm.|Where would nobody see him?
+  -> none
+
+# It never ends: the shop always has a shift for him.
+= A shift at Grasshoper
+known: s->nerd & CC_HOPER
+done: 0
+* 1
+  Ask for work at the till.|A shift pays 25 gold coins.
+  -> place CC_GRASSHOPER

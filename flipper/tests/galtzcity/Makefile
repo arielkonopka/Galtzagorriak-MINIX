@@ -35,6 +35,9 @@ folk: $(CC_DIR)/folk.txt $(TOOLS)/mkfolk.py
 says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(CC_DIR)/notices.txt $(TOOLS)/mkpieces.py
 	$(MKPIECES) says $(CC_DIR) $@ says
 
+quests.h: $(CC_DIR)/quests.txt $(TOOLS)/mkquests.py
+	python3 -I $(TOOLS)/mkquests.py $(CC_DIR) $@ quests
+
 native.c: $(PSRC)
 	$(MKPIECES) native $(CC_DIR) $@
 
@@ -49,9 +52,11 @@ registry: $(PSRC) says.h
 
 SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
 	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c $(CC_DIR)/hallcore.c \
-	  $(CC_DIR)/pincore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c $(CC_DIR)/sphinxcore.c $(CC_DIR)/mallcore.c $(CC_DIR)/forkcore.c $(CC_DIR)/beltcore.c $(CC_DIR)/freecore.c
-test_city: $(SRC) says.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/forkcore.h $(CC_DIR)/beltcore.h $(CC_DIR)/freecore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/mallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
-	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
+	  $(CC_DIR)/pincore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c $(CC_DIR)/sphinxcore.c $(CC_DIR)/mallcore.c $(CC_DIR)/forkcore.c $(CC_DIR)/beltcore.c $(CC_DIR)/freecore.c $(CC_DIR)/questcore.c $(CC_DIR)/questsig.c $(CC_DIR)/waycore.c
+# test_city.c itself without optimising: that takes minutes, and its checks do not run faster
+test_city: $(SRC) says.h quests.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/forkcore.h $(CC_DIR)/beltcore.h $(CC_DIR)/freecore.h $(CC_DIR)/questcore.h $(CC_DIR)/waycore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/mallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
+	$(CC) $(CFLAGS) -O0 -I$(CC_DIR) -I. -c test_city.c -o test_city.o
+	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(filter-out test_city.c,$(SRC)) test_city.o
 
 test_sync: test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/sync.h $(CC_DIR)/citycore.c $(CC_DIR)/citycore.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -o $@ test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/citycore.c
@@ -62,20 +67,30 @@ tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 sprites: tiles ;
 
 GUI	= ../../gui
-SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub quests=quests
 KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
-test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
-	mkdir -p keys.o
-	for s in $(SCENES); do $(CC) $(KFLAGS) -include fakedev.h -Dmain=main_$${s#*=} \
-		-c $(GUI)/loti$${s%=*}.c -o keys.o/$${s#*=}.o || exit 1; done
-	$(CC) $(KFLAGS) -include fakedev.h -c $(GUI)/loti.c -o keys.o/loti.o
-	$(CC) $(KFLAGS) -include fakedev.h -c $(GUI)/lotifree.c -o keys.o/lotifree.o
-	$(CC) $(KFLAGS) -include fakedev.h -I../../../flipper/hal/common -c $(GUI)/gui.c -o keys.o/gui.o
-	$(CC) $(KFLAGS) -o $@ $(KSRC) keys.o/*.o
+KDEPS	= fakedev.h says.h quests.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
+KNAMES	= $(foreach s,$(SCENES),$(lastword $(subst =, ,$(s))))
+KOBJ	= $(KNAMES:%=keys.o/%.o) keys.o/loti.o keys.o/lotifree.o keys.o/gui.o
+# Each scene is a main() of its own; make -j compiles them side by side.
+define SCENE_RULE
+keys.o/$(2).o: $(GUI)/loti$(1).c $(KDEPS)
+	@mkdir -p keys.o
+	$$(CC) $$(KFLAGS) -include fakedev.h -Dmain=main_$(2) -c $$< -o $$@
+endef
+$(foreach s,$(SCENES),$(eval $(call SCENE_RULE,$(firstword $(subst =, ,$(s))),$(lastword $(subst =, ,$(s))))))
+keys.o/loti.o keys.o/lotifree.o: keys.o/%.o: $(GUI)/%.c $(KDEPS)
+	@mkdir -p keys.o
+	$(CC) $(KFLAGS) -include fakedev.h -c $< -o $@
+keys.o/gui.o: $(GUI)/gui.c $(KDEPS)
+	@mkdir -p keys.o
+	$(CC) $(KFLAGS) -include fakedev.h -I../../../flipper/hal/common -c $< -o $@
+test_keys: $(KSRC) $(KDEPS) $(KOBJ)
+	$(CC) $(KFLAGS) -o $@ $(KSRC) $(KOBJ)
 
 clean:
 	-rm -rf keys.o
-	-rm -f test_city test_keys test_sync native.c says.h says cocoa notices tiles sprites $(FILES)
+	-rm -f test_city.o test_city test_keys test_sync native.c says.h quests.h quests says cocoa notices tiles sprites $(FILES)
 
 .PHONY: test clean

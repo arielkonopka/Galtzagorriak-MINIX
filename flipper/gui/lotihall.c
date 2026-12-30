@@ -16,7 +16,7 @@ static int deck = HALL_MAIN, hx, hy, left, step, off;
 
 static void draw(void)
 {
-	static const char *const name[HALL_FLOORS] = { "The cellar", "Gmach Glowny", "The gallery" };
+	static const char *const name[HALL_FLOORS] = { "The cellar", "Main Building", "The gallery" };
 	int x, y;
 
 	gui_clear();
