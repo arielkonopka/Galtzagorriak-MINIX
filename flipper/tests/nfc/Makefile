@@ -44,7 +44,7 @@ MFKEY_SRC := $(V)/mfkey/crypto1.c $(V)/mfkey/mfkey_attack.c \
 	     $(L)/mfkey_host.c
 MFKEY_HDR := $(L)/mfkey_host.h $(wildcard $(L)/mfkey_shim/*.h)
 
-test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test writetest t2tlisten
+test: $(B)/nfctest $(B)/mfkeytest prototest cardtest p5test cryptotest t4test p7test writetest t2tlisten ccidtest
 	cd . && ./$(B)/nfctest
 	cd . && ./$(B)/mfkeytest
 
@@ -93,6 +93,18 @@ $(B)/t2tlisten: t2tlisten.c $(TL_SRC) $(NFC_HDR)
 	$(CC) $(CFLAGS) $(INC) -o $@ t2tlisten.c $(TL_SRC)
 
 .PHONY: writetest t2tlisten
+
+# ccidtest: usbreader's CCID messages and card commands (cmds/ccid.c)
+# against the Classic, NTAG and ISO 14443-4 models.
+CC_SRC	:= ../../cmds/ccid.c $(WR_SRC) $(L)/iso_dep.c $(L)/nfc_file.c
+ccidtest: $(B)/ccidtest
+	./$(B)/ccidtest
+
+$(B)/ccidtest: ccidtest.c ../../cmds/ccid.c ../../cmds/ccid.h cm_mfc.h cm_mful.h cm_t4.h cardmodel.h $(CC_SRC) $(NFC_HDR)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -Wno-unused-function $(INC) -I../../cmds -o $@ ccidtest.c $(CC_SRC)
+
+.PHONY: ccidtest
 
 include proto.mk
 
