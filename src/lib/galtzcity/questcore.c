@@ -48,9 +48,11 @@ int quest_known(const Quests *q, int n) { return q->s->news[(n - 1) / 8] >> (n -
 int quest_done(const Quests *q, int n) { return quest_known(q, n) && done(q, q->s, n); }
 int quest_step(const Quests *q, int n, int *goal) { *goal = 0; return step(q, q->s, n, goal); }
 
-/* Who lives where: the first place of the file with this one, or with this person. */
-static unsigned lives(const Quests *q, int poi, int person)
+/* Who lives where: the first place of the file with this one, or with this person, who may
+ * be out: then where they come back to. */
+static unsigned lives(const Quests *q, int poi, int person, int *in)
 {
+	unsigned back = CC_NONE;
 	CcPlace p[32];
 	unsigned at, i, n;
 
@@ -62,11 +64,15 @@ static unsigned lives(const Quests *q, int poi, int person)
 			int who = p[i].poi;
 
 			if (!who) continue;
-			if (person >= 0) who = cc_poi(q->s, &p[i]);
-			if (person < 0 ? who == poi : who > 0 && q->index[who] == person) return at + i;
+			if (person >= 0) {
+				if (back == CC_NONE && q->index[who] == person) back = at + i;
+				who = cc_poi(q->s, &p[i]);
+			}
+			if (person < 0 ? who == poi : who > 0 && q->index[who] == person) { *in = 1; return at + i; }
 		}
 	}
-	return CC_NONE;
+	*in = 0;
+	return back;
 }
 
 /* Two places have no way in the map: under Zlote Tarasy he takes the stairs of
@@ -82,8 +88,16 @@ static unsigned nearest(const Quests *q, unsigned place)
 
 unsigned quest_place(const Quests *q, int goal)
 {
-	return goal <= 0 ? CC_NONE : nearest(q, goal >= QUEST_AT(0) ? (unsigned) (goal - QUEST_AT(0)) : lives(q, goal, -1));
+	int in;
+
+	return goal <= 0 ? CC_NONE : nearest(q, goal >= QUEST_AT(0) ? (unsigned) (goal - QUEST_AT(0)) : lives(q, goal, -1, &in));
 }
 
-unsigned quest_home(const Quests *q, int person) { return lives(q, 0, person); }
-unsigned quest_person(const Quests *q, int person) { return nearest(q, quest_home(q, person)); }
+unsigned quest_home(const Quests *q, int person, int *in) { return lives(q, 0, person, in); }
+
+unsigned quest_person(const Quests *q, int person)
+{
+	int in;
+
+	return nearest(q, quest_home(q, person, &in));
+}

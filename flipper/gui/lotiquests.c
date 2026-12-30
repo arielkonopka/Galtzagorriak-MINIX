@@ -118,6 +118,7 @@ static void aim(void)
 	WayHead h, was;
 	int fd = open(loti_home("way"), O_RDWR | O_CREAT, 0644), goal, old, fresh, found = 0, kept = 0;
 	unsigned home;
+	int in;
 
 	memset(&was, 0, sizeof was);
 	old = fd >= 0 && way_head(fd, &L.w, &was);
@@ -127,10 +128,10 @@ static void aim(void)
 	h.goal = CC_NONE;
 	if (L.s.follow >= CC_TOWARDS) {
 		h.goal = (uint16_t) quest_person(&q, L.s.follow - CC_TOWARDS);
-		home = quest_home(&q, L.s.follow - CC_TOWARDS);
-		if (h.goal == home) h.how |= WAY_HOME;
+		home = quest_home(&q, L.s.follow - CC_TOWARDS, &in);
+		if (h.goal == home && in) h.how |= WAY_HOME;
 		person(title);
-		if (h.goal == CC_NONE || home == L.s.place) {		/* he is with them, or nobody knows */
+		if (h.goal == CC_NONE || (home == L.s.place && in)) {		/* he is with them, or nobody knows */
 			if (h.goal == CC_NONE && title[0]) {
 				alone();
 				loti_popup(title, "Nobody can say how to get|there from here.");
@@ -162,8 +163,14 @@ static void aim(void)
 		kept = way_write(fd, &h, found ? next : (uint8_t *) 0);
 		if (close(fd) < 0) kept = 0;
 	}
-	if (!kept) L.s.ask = 2;		/* a full card: no triangle, but the game goes on */
-	if (found && fresh) far();
+	if (!kept) {			/* a full card: no triangle, but the game goes on */
+		L.s.ask = 2;
+		if (L.s.follow) {
+			alone();
+			loti_popup("The card is full", "He cannot note the way down,|so no triangle leads him.");
+			L.s.follow = 0;
+		}
+	} else if (found && fresh) far();
 }
 
 /* What has begun since the last time, and is the active one over? */

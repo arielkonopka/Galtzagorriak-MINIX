@@ -57,14 +57,15 @@ int way_write(int fd, const WayHead *head, const uint8_t *next)
 	memcpy(h.magic, "GZR0", 4);	/* half written it is no way at all */
 	if (next && (lseek(fd, (off_t) 0, SEEK_SET) < 0 || write(fd, (const char *) &h, sizeof h) != (int) sizeof h ||
 		     write(fd, (const char *) next, (size_t) n) != n)) return 0;
-	h.magic[3] = '1';
+	h.magic[3] = '2';
 	return lseek(fd, (off_t) 0, SEEK_SET) >= 0 && write(fd, (const char *) &h, sizeof h) == (int) sizeof h;
 }
 
 int way_head(int fd, const CcWorld *w, WayHead *h)
 {
 	return lseek(fd, (off_t) 0, SEEK_SET) >= 0 && read(fd, (char *) h, sizeof *h) == (int) sizeof *h &&
-	       memcmp(h->magic, "GZR1", 4) == 0 && h->places == w->places;
+	       memcmp(h->magic, "GZR2", 4) == 0 && h->places == w->places &&
+	       (h->goal == CC_NONE || lseek(fd, (off_t) 0, SEEK_END) >= (off_t) (sizeof *h + w->places / 2 + 1));
 }
 
 int way_read(int fd, unsigned n)

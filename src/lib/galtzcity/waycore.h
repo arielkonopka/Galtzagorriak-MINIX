@@ -16,7 +16,7 @@
 #define WAY_HOME	2
 #define WAY_BLOCK	64		/* places read at once */
 typedef struct {
-	char magic[4];			/* "GZR1" */
+	char magic[4];			/* "GZR2" */
 	uint16_t goal, places;		/* goal: CC_NONE when there is no way to show */
 	uint16_t follow, sig;		/* CcState.follow, and quest_sig when it was worked out */
 	uint16_t how;			/* WAY_PAPERS: for one who may pass the border; WAY_HOME: who he

@@ -5299,9 +5299,16 @@ static void quests(int fd, const CcWorld *w)
 	CHECK(!bad);
 	/* to a person; one who goes about is where he is now */
 	for (k = 0; k < 256; k++) if (q.index[k] != CC_NOBODY && (at = quest_person(&q, q.index[k])) != CC_NONE) {
-		CHECK(at == CC_DEPOT || at == CC_TARASY || (cc_place(fd, w, at, &p) && q.index[cc_poi(&s, &p)] == q.index[k]));
+		CHECK(at == CC_DEPOT || at == CC_TARASY || (cc_place(fd, w, at, &p) && (q.index[cc_poi(&s, &p)] == q.index[k] || q.index[p.poi] == q.index[k])));	/* there, or out */
 	}
 	CHECK(quest_person(&q, 254) == CC_NONE);
+	/* who is out for a while still has a place to go to */
+	for (n = x = 0, s.steps = 0; s.steps < 23 * 10; s.steps += 23) {
+		k = -1; at = quest_home(&q, q.index[CC_DANCER], &k);
+		CHECK(at != CC_NONE && cc_place(fd, w, at, &p) && p.poi == CC_DANCER);
+		if (k) n++; else x++;
+	}
+	CHECK(n && x);
 	/* the file: only a whole one counts, and it leads there step by step; without papers
 	 * no way goes over a border */
 	memset(&h, 0, sizeof h);
