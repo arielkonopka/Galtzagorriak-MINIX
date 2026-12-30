@@ -91,7 +91,11 @@ static void far(void)
 	char street[LOTI_TEXT];
 	int i, at, best = -1, here = dist[L.s.place];
 
-	if (here == 0) return;
+	if (here == 0) {			/* also a stop, as the secret tram's */
+		alone();
+		loti_popup(title, "It is here, or the way goes|on from here.");
+		return;
+	}
 	sprintf(text, "About %d streets from here.|The triangle that does not|blink shows the way.", here);
 	alone();
 	loti_popup(title, text);
@@ -112,17 +116,21 @@ static void far(void)
 static void aim(void)
 {
 	WayHead h, was;
-	int fd = open(loti_home("way"), O_RDWR | O_CREAT, 0644), goal, old, fresh, found = 0;
+	int fd = open(loti_home("way"), O_RDWR | O_CREAT, 0644), goal, old, fresh, found = 0, kept = 0;
+	unsigned home;
 
 	memset(&was, 0, sizeof was);
 	old = fd >= 0 && way_head(fd, &L.w, &was);
 	fresh = L.s.follow && (!old || was.follow != L.s.follow);
 	h.places = L.w.places;
+	h.how = L.s.pack[CCI_PASSPORT] ? WAY_PAPERS : 0;
 	h.goal = CC_NONE;
 	if (L.s.follow >= CC_TOWARDS) {
 		h.goal = (uint16_t) quest_person(&q, L.s.follow - CC_TOWARDS);
+		home = quest_home(&q, L.s.follow - CC_TOWARDS);
+		if (h.goal == home) h.how |= WAY_HOME;
 		person(title);
-		if (h.goal == CC_NONE || h.goal == L.s.place) {		/* he is with them, or nobody knows */
+		if (h.goal == CC_NONE || home == L.s.place) {		/* he is with them, or nobody knows */
 			if (h.goal == CC_NONE && title[0]) {
 				alone();
 				loti_popup(title, "Nobody can say how to get|there from here.");
@@ -142,50 +150,51 @@ static void aim(void)
 	}
 	h.follow = L.s.follow;
 	h.sig = (uint16_t) quest_sig(&L.s);
-	if (h.goal != CC_NONE && L.w.places <= sizeof dist && (fresh || !old || was.goal != h.goal)) {
+	if (h.goal != CC_NONE && L.w.places <= sizeof dist && (fresh || !old || was.goal != h.goal || (was.how ^ h.how) & WAY_PAPERS)) {
 		gui_clear();
 		gui_title(title);
 		gui_center(28, "He looks for the way...", 0);
 		gui_flush();
-		found = way_find(L.world, &L.w, h.goal, L.s.pack[CCI_PASSPORT] != 0, dist, next);
+		found = way_find(L.world, &L.w, h.goal, h.how & WAY_PAPERS, dist, next);
 		if (!found) h.goal = CC_NONE;
 	}
 	if (fd >= 0) {
-		(void) way_write(fd, &h, found ? next : (uint8_t *) 0);
-		close(fd);
+		kept = way_write(fd, &h, found ? next : (uint8_t *) 0);
+		if (close(fd) < 0) kept = 0;
 	}
+	if (!kept) L.s.ask = 2;		/* a full card: no triangle, but the game goes on */
 	if (found && fresh) far();
 }
 
 /* What has begun since the last time, and is the active one over? */
 static void news(void)
 {
-	int n, fresh = 0, first = 0;
+	int n, fresh = 0, first = 0, second = 0;
 
 	L.s.ask = 0;
+	if (L.s.pack[CCI_PASSPORT]) L.s.once |= CC_ONCE_PASS;
+	if (L.s.haunt & CCG_SHOTS) L.s.once |= CC_ONCE_SHOT;
 	for (n = 1; n <= QUESTS; n++) {
 		if (L.s.news[(n - 1) / 8] >> (n - 1) % 8 & 1 || !quest_known(&q, n)) continue;
-		L.s.news[(n - 1) / 8] |= (uint8_t) (1 << (n - 1) % 8);
 		if (n == 1 || quest_done(&q, n)) continue;
 		fresh++;
 		if (fresh == 1) first = n;
-		else if (fresh == 2) {			/* so many only in a game from before the list */
-			row[0] = (uint8_t) n;
-		}
+		if (fresh == 2) second = n;
 	}
 	if (L.s.follow && L.s.follow < CC_TOWARDS && (L.s.follow > QUESTS || quest_done(&q, L.s.follow))) {
-		n = L.s.follow;
+		if (L.s.follow <= QUESTS) ends(L.s.follow);
 		L.s.follow = 0;
-		if (n <= QUESTS) ends(n);
 	}
-	if (fresh > 2) {
+	if (fresh > 2) {			/* so many only in a game from before the list */
 		sprintf(text, "%d things that he has begun|are on the new page Quests,|among his things.", fresh);
 		alone();
 		loti_popup("Quests", text);
 	} else {
 		if (fresh && begins(first)) L.s.follow = (uint16_t) first;
-		if (fresh == 2 && begins(row[0])) L.s.follow = row[0];
+		if (fresh == 2 && begins(second)) L.s.follow = (uint16_t) second;
 	}
+	/* last, or who leaves the game at a message (the phone saves then) would never see it */
+	for (n = 1; n <= QUESTS; n++) if (quest_known(&q, n)) L.s.news[(n - 1) / 8] |= (uint8_t) (1 << (n - 1) % 8);
 }
 
 static void collect(void)
@@ -240,10 +249,12 @@ int main(void)
 	people = open(loti_data("people"), O_RDONLY);
 	(void) quest_open(&q, &L.s, L.world, &L.w, L.graph, L.ratmem, people);
 	walk = L.s.tale == CCT_NEWS;
-	if (walk) L.s.tale = CCT_START;
 	news();
 	aim();
-	if (walk) loti_scene(CCS_WALK);
+	if (walk) {
+		L.s.tale = CCT_START;
+		loti_scene(CCS_WALK);
+	}
 	collect();
 	for (i = 0; i < many; i++) if (row[i] == L.s.follow) sel = i;
 	for (;;) {

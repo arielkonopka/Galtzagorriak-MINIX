@@ -53,8 +53,10 @@ registry: $(PSRC) says.h
 SRC	= test_city.c native.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
 	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c $(CC_DIR)/hallcore.c \
 	  $(CC_DIR)/pincore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c $(CC_DIR)/sphinxcore.c $(CC_DIR)/mallcore.c $(CC_DIR)/forkcore.c $(CC_DIR)/beltcore.c $(CC_DIR)/freecore.c $(CC_DIR)/questcore.c $(CC_DIR)/questsig.c $(CC_DIR)/waycore.c
+# test_city.c itself without optimising: that takes minutes, and its checks do not run faster
 test_city: $(SRC) says.h quests.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/forkcore.h $(CC_DIR)/beltcore.h $(CC_DIR)/freecore.h $(CC_DIR)/questcore.h $(CC_DIR)/waycore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/mallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
-	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(SRC)
+	$(CC) $(CFLAGS) -O0 -I$(CC_DIR) -I. -c test_city.c -o test_city.o
+	$(CC) $(CFLAGS) -I$(CC_DIR) -I. -o $@ $(filter-out test_city.c,$(SRC)) test_city.o
 
 test_sync: test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/sync.h $(CC_DIR)/citycore.c $(CC_DIR)/citycore.h
 	$(CC) $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -o $@ test_sync.c $(CC_DIR)/sync.c $(CC_DIR)/citycore.c
@@ -89,6 +91,6 @@ test_keys: $(KSRC) $(KDEPS) $(KOBJ)
 
 clean:
 	-rm -rf keys.o
-	-rm -f test_city test_keys test_sync native.c says.h quests.h quests says cocoa notices tiles sprites $(FILES)
+	-rm -f test_city.o test_city test_keys test_sync native.c says.h quests.h quests says cocoa notices tiles sprites $(FILES)
 
 .PHONY: test clean

@@ -211,7 +211,7 @@ static const ViewMark marks[] = {
 	{ 1770, V_MARKS + 184, 0, 1, 3, 2, MARK_PUB + PUB_OLIVE },
 	{ 1710, V_MARKS + 190, 0, 1, 3, 2, MARK_PUB + PUB_MILK },
 	{ 1711, V_MARKS + 196, 0, 1, 3, 2, MARK_PUB + PUB_GILL },
-	{ 1773, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
+	{ CC_GRASSHOPER, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
 	{ 289, V_MARKS + 208, 0, 1, 3, 2, MARK_PUB + PUB_TOAST },
 	{ 1714, V_MARKS + 214, 0, 1, 3, 2, MARK_PUB + PUB_CUTLET },
 	{ 1024, V_MARKS + 220, 0, 1, 3, 2, MARK_PUB + PUB_BELT },

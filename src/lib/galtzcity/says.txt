@@ -1895,7 +1895,7 @@ NBS_20       Take a scarf tomorrow. The|radio said frost at night.|The radio is 
 NBG_1        A court sits in a cellar in|Kapitulna. Since 1931. It|has nobody to accuse.
 NBG_2        In Plac Trzech Krzyzy stands|Bonifacy. He stood in for a|bell, by mouth. Quite well.
 NBG_3        Doctor Maybe, in Swietej|Barbary, writes a note no|one can read. Take it.
-NBG_4        No passport? On Bulwary|Wislane Mr One Plank takes|you over. Five pebbles.
+NBG_4        No passport? By the river|Mr One Plank takes you over,|for five pebbles.
 NBG_5        The Keeper of 5 Clocks, Plac|Krasinskich, tells you when|the fifth stretch is.
 NBG_6        A restaurant in Krucza, by|Plac Pieciu Rogow. A Sphinx|sits in it. One riddle.
 NBG_7        A woodchuck in Aleja|Slawomira Mrozka talks about|wood. Five floors of it.
@@ -2723,6 +2723,9 @@ SHOE_GIVEN_2 "Nobody has ever given me|iron. It is warm. How did|you do that?"
 SHOE_GIVEN_3 "Points up or down? Up, so|that nothing runs out. Thank|you, small one."
 SHOE_GIVEN_4 "And you? Have you got|enough luck left? One should|always ask."
 SHOE_GIVEN_5 "I shall wear it round my|neck. No? Then on the wall.|You are a good imp."
+SHELF_H1     Brushes: for the mane, for|the tail, and one for whoever|has done the brushing.
+SHELF_H2     A saddle for two. The horse|has not been asked. That is|on the label, very small.
+SHELF_H3     A mirror, hung high. Loti|sees a red cap in it, and no|horse. He is relieved.
 SHOE_MAGIC   The luck is theirs now. Loti|feels lighter: a point of|magic more at most.
 
 # The nerd's coin (lotibar.c, lotipin.c): nobody wins against a flipper.

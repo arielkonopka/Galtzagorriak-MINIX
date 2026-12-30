@@ -798,6 +798,7 @@ int cc_battery(CcState *s)
 	if (!(s->haunt & CCG_PISTOL) || CC_SHOTS(s) + CC_CELL > 7) return CCY_NEEDLESS;
 	if (!pays(s, CC_BATTERY)) return CCY_POOR;
 	s->haunt = (uint8_t) (s->haunt + (CC_CELL << 4));
+	s->once |= CC_ONCE_SHOT;
 	return CCY_SOLD;
 }
 

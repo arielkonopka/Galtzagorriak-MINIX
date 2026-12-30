@@ -494,6 +494,7 @@ enum { CCO_NEW, CCO_INDEX, CCO_SIGNED, CCO_GROWN };	/* zogg: Loti has his index,
 #define CCT_FAMOUS	0x10		/* and has her feather */
 #define CCT_DARK	0x20		/* Lena's lamp is out */
 #define CCT_BENCH	0x40		/* Bartosh has spoken of his bench */
+#define CCT_REPORTED	0x80		/* and Copernicus knows that it turns */
 #define CCM_MET		0x01		/* in bear: Loti has met him, */
 #define CCM_HOME	0x02		/* he is on his way to Lodz, */
 #define CCM_NIGHT	0x04		/* but says good night first; */
@@ -829,11 +830,13 @@ typedef struct {
 	uint8_t wares;			/* CCW_BIRCH and so on */
 	uint16_t follow;		/* the active quest (quests.txt), or CC_TOWARDS and a
 					 * person of people.txt; 0: none */
-	uint8_t nerd;			/* CC_NERD and CC_ALFRED */
+	uint8_t nerd;			/* CC_NERD, CC_ALFRED and CC_HOPER */
 	uint8_t shoes;			/* CC_SHOES and CC_SHOD */
-	uint8_t ask;			/* something may have begun: lotiquests looks */
+	uint8_t ask;			/* 1: something may have begun: lotiquests looks; 2: it has,
+					 * and could not write the way down */
 	uint8_t news[7];		/* a bit for each quest that he has been told of */
-	uint8_t room[6];		/* 0: for new fields, without another layout */
+	uint8_t once;			/* CC_ONCE_: what stays true when the thing is gone */
+	uint8_t room[5];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -853,6 +856,13 @@ enum { CCA_READ = 1, CCA_FOUND, CCA_WRITTEN };
 #define CC_ALFRED(s)	((s)->nerd >> 4 & 3)
 void cc_alfred(CcState *s, int stage);
 #define CC_FINDER	5		/* the reward, in gold coins */
+#define CC_HOPER	0x40		/* in nerd: he has been in Grasshoper, where there is always work */
+#define CC_GRASSHOPER	1773		/* its place */
+/* In once, for the quests: the thing itself may be used up or given away. */
+#define CC_ONCE_PASS	0x01		/* he has had the mossy passport */
+#define CC_ONCE_SHOT	0x02		/* and a battery in the pistol; */
+#define CC_ONCE_LEGEND	0x04		/* Ryszard has told him of the last kiosk, */
+#define CC_ONCE_RULE	0x08		/* and the old guard how the lock thinks */
 /* The chess knight wants a horseshoe.  He gives Loti CC_SHOE_MONEY; the shop sells
  * four, a coin each; he has one foot.  Each of the others is for luck: whatever Loti
  * tries in a fight lands one face of the die sooner. */

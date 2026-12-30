@@ -12,11 +12,15 @@
 
 #define WAY_HERE	5		/* this is the goal; 0 to 4: CC_N to CC_V */
 #define WAY_NONE	7		/* no way leads there */
+#define WAY_PAPERS	1
+#define WAY_HOME	2
 #define WAY_BLOCK	64		/* places read at once */
 typedef struct {
 	char magic[4];			/* "GZR1" */
 	uint16_t goal, places;		/* goal: CC_NONE when there is no way to show */
 	uint16_t follow, sig;		/* CcState.follow, and quest_sig when it was worked out */
+	uint16_t how;			/* WAY_PAPERS: for one who may pass the border; WAY_HOME: who he
+					 * looks for lives at the goal, it is no stop on the way */
 } WayHead;
 
 /* Works it out: papers: he may pass the border.  dist has a byte for each place, next half a byte (places / 2 + 1).

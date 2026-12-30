@@ -43,8 +43,9 @@ int quest_open(Quests *q, const CcState *s, int world, const CcWorld *w, int gra
 	       read(people, (char *) q->index, sizeof q->index) == (int) sizeof q->index;
 }
 
-int quest_known(const Quests *q, int n) { return known(q, q->s, n); }
-int quest_done(const Quests *q, int n) { return known(q, q->s, n) && done(q, q->s, n); }
+/* What he has been told of stays on the list, also when he has thrown the thing away. */
+int quest_known(const Quests *q, int n) { return q->s->news[(n - 1) / 8] >> (n - 1) % 8 & 1 || known(q, q->s, n); }
+int quest_done(const Quests *q, int n) { return quest_known(q, n) && done(q, q->s, n); }
 int quest_step(const Quests *q, int n, int *goal) { *goal = 0; return step(q, q->s, n, goal); }
 
 /* Who lives where: the first place of the file with this one, or with this person. */
@@ -84,4 +85,5 @@ unsigned quest_place(const Quests *q, int goal)
 	return goal <= 0 ? CC_NONE : nearest(q, goal >= QUEST_AT(0) ? (unsigned) (goal - QUEST_AT(0)) : lives(q, goal, -1));
 }
 
-unsigned quest_person(const Quests *q, int person) { return nearest(q, lives(q, 0, person)); }
+unsigned quest_home(const Quests *q, int person) { return lives(q, 0, person); }
+unsigned quest_person(const Quests *q, int person) { return nearest(q, quest_home(q, person)); }

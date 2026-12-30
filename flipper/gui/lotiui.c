@@ -135,12 +135,15 @@ static void led(void)
 
 	lead = WAY_NONE;
 	sure = 0x10000;				/* no number of quest_sig */
-	if (fd < 0) return;
-	if (way_head(fd, &L.w, &h) && h.follow == L.s.follow) {
+	if (L.s.ask == 2) {			/* there is no room for the file: do not ask for ever */
+		L.s.ask = 0;
+		sure = quest_sig(&L.s);
+	} else if (fd >= 0 && way_head(fd, &L.w, &h) && h.follow == L.s.follow) {
 		sure = h.sig;
 		if (h.goal != CC_NONE) lead = way_read(fd, L.s.place);
+		if (lead == WAY_HERE && h.how & WAY_HOME) L.s.ask = 1;	/* he is with them */
 	}
-	close(fd);
+	if (fd >= 0) close(fd);
 }
 #define LEADS	(lead <= CC_V)		/* a triangle to follow */
 

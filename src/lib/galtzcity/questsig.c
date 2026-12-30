@@ -24,7 +24,7 @@ unsigned quest_sig(const CcState *s)
 		ALL(known), ALL(quest), ALL(tour), ALL(letter), ALL(posted), ALL(school), ALL(home), ALL(way), ALL(bear),
 		ALL(box), ALL(sphinx), ALL(comb), ALL(torch), ALL(told), ALL(yard), ALL(hour), ALL(weather), ALL(list),
 		ALL(george), ALL(zogg), ALL(court), ALL(house), ALL(acts), ALL(ring), ALL(errand), ALL(hipster), ALL(calm),
-		ALL(cure), ALL(cab), ALL(fare), ALL(trumpet), ALL(haunt), ALL(nerd), ALL(cast),
+		ALL(cure), ALL(cab), ALL(fare), ALL(trumpet), ALL(haunt), ALL(nerd), ALL(cast), ALL(once),
 		BITS(shoes, 0x30), BITS(smokes, ~CCZ_PASSED), BITS(round, ~(CCO_CLINK | CCO_TURNED | CCO_CORE)) };
 	/* and those that only have to be there */
 	static const uint8_t some[] = { offsetof(CcState, joy), offsetof(CcState, dollars), offsetof(CcState, lettuce),

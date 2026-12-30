@@ -623,6 +623,7 @@ static void meets(int x, int y)
 		else if (c == 'E') edurne();
 		else if (c == 'R') manager();
 		else if (c == 'Q') tell("A pallet", SAY_PALLET_1 + (x / 2 & 1));
+		else if (strchr("HhG", c) && pub == PUB_HORSE) tell("A shelf", SAY_SHELF_H1 + (x / 2) % 3);
 		else if (strchr("HhG", c)) tell("A shelf", SAY_SHELF_1 + (x / 2 + 3 * (y / 4)) % (SAY_SHELF_6 - SAY_SHELF_1 + 1));
 		else if ((c == 'a' || c == 'b') && pub == PUB_PIZZA) quarrel(c == 'a' ? CCS_SUN : CCS_PLAIN);
 		else if (c == 'a' || c == 'b') tell("A guest", SAY_INN_G_1 + 2 * pub + c - 'a');
@@ -647,6 +648,7 @@ int main(void)
 	pub = m->said - MARK_PUB;
 	sign = m->tile + 1;			/* the middle of the building, over the door */
 	enter();
+	if (pub == PUB_HOPER) L.s.nerd |= CC_HOPER;	/* a quest that never ends */
 	hy = 2 * view_h - 2;
 	if (pub == PUB_KIOSK) { hx = 8; hy = 1; inside(); counter(); }
 	else for (;;) {

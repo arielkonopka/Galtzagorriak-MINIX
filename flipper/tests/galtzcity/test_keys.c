@@ -8,6 +8,7 @@
 #include "fakedev.h"
 #include "sphinxcore.h"
 #include <sys/mman.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 #include "barcore.h"
 #include "freecore.h"
@@ -1474,6 +1475,7 @@ static void pubs(void)
 	/* Grasshoper: bread at the till; work, the manager, and he leaves the pallets */
 	state(&s, 1773, 2, 5, CCS_PUB); s.coins = 5;
 	k = s.pack[CCI_BREAD];
+	r = play(&s); CHECK(r->end == WAITS && r->s.nerd == CC_HOPER);		/* on the page Quests from now on */
 	t = 60;
 	tap(t += 40, KEY_UP); tap(t += 40, KEY_UP);
 	tap(t += 40, KEY_RIGHT); tap(t += 40, KEY_RIGHT);
@@ -2593,6 +2595,61 @@ static void quests(void)
 	s.scene = CCS_QUESTS; s.tale = CCT_START;
 	for (k = 100, i = 0; i < 12; i++) { tap(k += 20, KEY_OK); tap(k += 300, KEY_OK); tap(k += 20, KEY_OK); tap(k += 20, KEY_DOWN); }
 	r = play(&s); CHECK(r->end == WAITS);
+	/* the way can not be written, as on a full card: he looks once, and the game goes on */
+	unlink(path); CHECK(mkdir(path, 0700) == 0);
+	state(&s, 799, 8, 2, CCS_WALK); s.news[0] = 1; s.follow = 1;
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_QUESTS);
+	s = r->s; tap(200, KEY_OK); tap(400, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.ask == 2 && r->s.follow == 1);
+	s = r->s; r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_WALK && !r->s.ask);
+	CHECK(rmdir(path) == 0);
+	/* to a person: until he is with them.  The way is another one when the passport is gone */
+	{
+		uint8_t index[512];
+		WayHead h;
+		int at[2] = { 394, 2230 }, way, ways[2][64], differ = 0;
+
+		fd = open("people", O_RDONLY); CHECK(read(fd, index, sizeof index) == (int) sizeof index); (close)(fd);
+		snprintf(path, sizeof path, "%s/warsaw.world", source);
+		fd = open(path, O_RDONLY);
+		{	/* somebody who lives in Praga only */
+			uint8_t west[256] = { 0 };
+
+			state(&s, 799, 8, 2, CCS_QUESTS);
+			for (i = n = 0; i < CC_WILANOW && !n; i++) {
+				if (!cc_place(fd, &world, (unsigned) i, &here) || here.poi < CC_SIREN || (k = index[cc_poi(&s, &here)]) == CC_NOBODY) continue;
+				if (i < CC_PRAGA) west[k] = 1;
+				else if (!west[k]) at[1] = i, n = 1;
+			}
+			CHECK(n);
+		}
+		snprintf(path, sizeof path, "%s/way", home);
+		for (i = 0; i < 2; i++) {
+			CHECK(cc_place(fd, &world, (unsigned) at[i], &here));
+			state(&s, 799, 8, 2, CCS_QUESTS); s.tale = CCT_NEWS; s.news[0] = 1;
+			s.follow = (uint16_t) (CC_TOWARDS + index[cc_poi(&s, &here)]);
+			for (k = 0; k < 2; k++) {
+				if (!k) (void) CC_PUT(&s, CCI_PASSPORT); else { (void) CC_TAKE(&s, CCI_PASSPORT); CHECK(s.once & CC_ONCE_PASS); }
+				s.scene = CCS_QUESTS; s.tale = CCT_NEWS; memset(s.news, 255, sizeof s.news);
+				tap(300, KEY_OK); tap(500, KEY_OK); tap(700, KEY_OK);
+				r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.follow == s.follow);
+				s = r->s;
+				way = open(path, O_RDONLY);
+				CHECK(way_head(way, &world, &h) && h.goal == at[i] && h.how == (WAY_HOME | (k ? 0 : WAY_PAPERS)));
+				for (n = 0; n < 64; n++) ways[k][n] = way_read(way, (unsigned) (30 * n));
+				(close)(way);
+			}
+			for (n = 0; n < 64; n++) differ += ways[0][n] != ways[1][n];
+			CHECK(i ? differ > 0 : differ == 0);
+			s.place = s.from = (uint16_t) at[i]; s.scene = CCS_WALK;
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_QUESTS);
+			s = r->s; r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && !r->s.follow);
+		}
+		(close)(fd);
+	}
+	/* left at the message (the phone saves there): it comes again */
+	state(&s, 799, 8, 2, CCS_QUESTS); s.tale = CCT_NEWS; s.news[0] = 1; cc_nerd(&s, CCN_COIN);
+	r = play(&s); CHECK(r->end == WAITS && r->s.tale == CCT_NEWS && !r->s.news[6]);
 	fake_quests = 0;
 	/* the nerd: at his table by the wall.  A coin, then three games, and a ball */
 	state(&s, 1563, 8, 2, CCS_BAR); s.coins = 1; s.hx = 7;

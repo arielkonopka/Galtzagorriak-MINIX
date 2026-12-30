@@ -170,7 +170,7 @@ done: s->haunt & CCG_PISTOL
 
 = A dead battery
 known: s->haunt & CCG_PISTOL
-done: s->haunt & (CCG_DRILL | CCG_VOTE | CCG_SHOTS)
+done: s->haunt & (CCG_DRILL | CCG_VOTE | CCG_SHOTS) || s->once & CC_ONCE_SHOT
 * 1
   A drill has a battery, and a|voting clock has one, too.
   -> met(CC_HOLE) ? CC_HOLE : met(CC_CLOCK) ? CC_CLOCK : none
@@ -242,7 +242,7 @@ done: s->smokes & CCZ_PEACE
   -> none
 
 = The last kiosk
-known: met(CC_RYSZARD)
+known: s->once & CC_ONCE_LEGEND || s->smokes & (CCZ_LOOKED | CCZ_PACKET | CCZ_LIGHTER | CCZ_PEACE)
 done: s->smokes & (CCZ_LOOKED | CCZ_PACKET | CCZ_LIGHTER | CCZ_PEACE)
 * 1
   One kiosk is left, says the|legend. Nobody knows where.
@@ -250,7 +250,7 @@ done: s->smokes & (CCZ_LOOKED | CCZ_PACKET | CCZ_LIGHTER | CCZ_PEACE)
 
 = Does the Earth turn?
 known: met(CC_COP) || s->told & CCT_TURNS
-done: s->told & 0x80
+done: s->told & CCT_REPORTED
 * s->told & CCT_TURNS
   It turns. Tell the bronze|man with the sky.
   -> CC_COP
@@ -304,7 +304,7 @@ done: (s->weather & (CCW_MADE | CCW_HAS)) == CCW_MADE
 known: s->known & CCK_BISON
 done: s->quest & CCQ_BISON
 * s->pack[CCI_WINCH]
-  You have the winch. Now to|the pit in Ogrod Saski.
+  You have the winch. Now to|the pit in the Saxon Garden.
   -> CC_BISON
 * 1
   It takes a winch to get the|bison out of the mud.
@@ -312,7 +312,7 @@ done: s->quest & CCQ_BISON
 
 = A passport to Praga
 known: met(CC_CHAIRMAN)
-done: s->pack[CCI_PASSPORT]
+done: s->pack[CCI_PASSPORT] || s->once & CC_ONCE_PASS
 * s->pack[CCI_MEGAPHONE] || s->pack[CCI_FORM]
   The chairman can use what|you have there.
   -> CC_CHAIRMAN
@@ -345,7 +345,7 @@ done: s->george & CCY_LAB
 
 = The guard's question
 known: s->george & CCY_GUILT
-done: s->george & CCY_LAB
+done: s->george & CCY_LAB || s->once & CC_ONCE_RULE
 * s->george & CCY_FORGIVEN
   Not angry. It is in the|hips. Tell the old guard.
   -> CC_PICK
@@ -615,3 +615,11 @@ end: He has never answered.
 * 1
   Long, thin, likes it warm.|Where would nobody see him?
   -> none
+
+# It never ends: the shop always has a shift for him.
+= A shift at Grasshoper
+known: s->nerd & CC_HOPER
+done: 0
+* 1
+  Ask for work at the till.|A shift pays 25 gold coins.
+  -> place CC_GRASSHOPER

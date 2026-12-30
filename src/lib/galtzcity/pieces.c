@@ -1122,6 +1122,7 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'P') { own[3] = 'P'; own[0] = own[1] = 0; e->say = SAY_PICK; }
 		} else if (s->george & CCY_FORGIVEN) {
+			s->once |= CC_ONCE_RULE;
 			e->say = own[1] > 2 && s->george & CCY_LAB ? SAY_PICK_AFTER : (uint16_t) (SAY_PICK_HINT + own[1] % 3);
 			own[1] = own[1] > 4 ? 3 : (uint8_t) (own[1] + 1);
 		} else if (s->george & CCY_LAB) e->say = SAY_PICK_AFTER;
@@ -1349,7 +1350,7 @@ int PIECE_FN(PieceEnv *e)
 		HELLO('C', SAY_COP)
 		if (own[1]) { own[1] = 0; e->say = SAY_COP_GIVES; }
 		else if (s->told & CCT_TURNS) {
-			s->told &= (uint8_t) ~CCT_TURNS;
+			s->told = (uint8_t) ((s->told & ~CCT_TURNS) | CCT_REPORTED);
 			s->hp = s->hpmax;
 			s->mp = s->mpmax;
 			own[0] = own[1] = 1;
@@ -2060,6 +2061,7 @@ int PIECE_FN(PieceEnv *e)
 		else if (e->arg == 0) ASK(SAY_RYS_ASKS);
 		else if (e->arg == 1) {
 			own[3] = 'T';		/* or SPEAKS would not go on */
+			s->once |= CC_ONCE_LEGEND;
 			TALK(SAY_RYS_NONE, SAY_RYS_1, SAY_RYS_5 - SAY_RYS_1);
 		}
 		else e->say = SAY_RYS_NO;

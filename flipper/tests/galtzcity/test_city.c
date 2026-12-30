@@ -2531,11 +2531,11 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		for (n = 0; n < 3; n++) {
 			CcState was = s;
 
-			s.smokes = was.smokes = n == 2 ? CCZ_LIGHTER : 0;
+			s.smokes = was.smokes = n == 2 ? CCZ_LIGHTER : 0; s.once = 0; was.once = CC_ONCE_LEGEND;
 			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_ASKS && e.what == PW_ASK);
-			POKE(RYSZARD, 2); CHECK(e.say == SAY_RYS_NO && !e.what);
+			POKE(RYSZARD, 2); CHECK(e.say == SAY_RYS_NO && !e.what && !(s.once & CC_ONCE_LEGEND));
 			POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_ASKS && e.what == PW_ASK);
-			POKE(RYSZARD, 1); CHECK(e.say == SAY_RYS_NONE && e.what == PW_MORE);
+			POKE(RYSZARD, 1); CHECK(e.say == SAY_RYS_NONE && e.what == PW_MORE && s.once & CC_ONCE_LEGEND);
 			for (k = 0; k < 5; k++) { POKE(RYSZARD, 0); CHECK(e.say == SAY_RYS_1 + k && e.what == (k < 4 ? PW_MORE : 0)); }
 			CHECK(!memcmp(&s, &was, sizeof s));
 		}
@@ -2767,7 +2767,7 @@ clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
 		SAYS(PEND, 0, SAY_PEND_ASKS); CHECK(!s.told);
 		for (k = 0; k < 2; k++) {
 			SAYS(PEND, 0, SAY_PEND_TELLS); s.hp = s.mp = 1;
-			MORE(COP, 0, SAY_COP_REPORT); CHECK(s.hp == 30 && s.mp == 20 && !s.told);
+			MORE(COP, 0, SAY_COP_REPORT); CHECK(s.hp == 30 && s.mp == 20 && s.told == CCT_REPORTED);
 			SAYS(COP, 0, SAY_COP_GIVES);
 		}
 		/* the doughnut: 23 steps, not with venom, one at a time */
@@ -3814,7 +3814,7 @@ static void bridge(int wfd)
 		view_make(p, i, 0, v);
 		if (CC_ON_BRIDGE(p)) {
 			over++;
-			CHECK(!strncmp(name, "Most ", 5) && p->out[CC_W] != CC_NONE);
+			CHECK(strlen(name) > 7 && !strcmp(name + strlen(name) - 7, " Bridge") && p->out[CC_W] != CC_NONE);
 			CHECK(p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE && p->out[CC_V] == CC_NONE);
 			CHECK(p->out[CC_E] != CC_NONE);
 			CHECK(i >= CC_PRAGA || p->look == CC_BORDER || p->out[CC_E] < CC_PRAGA);
@@ -3826,9 +3826,9 @@ static void bridge(int wfd)
 			CHECK(i >= CC_PRAGA || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
 			quay++;
-			CHECK(!strcmp(name, "Bulwary Wislane") && p->out[CC_E] == CC_NONE);
+			CHECK(!strcmp(name, "Vistula Boulevards") && p->out[CC_E] == CC_NONE);
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
-		} else CHECK(strcmp(name, "Bulwary Wislane"));
+		} else CHECK(strcmp(name, "Vistula Boulevards"));
 	}
 	if (0) CHECK(0);
 	CHECK(mouths == 6);
@@ -3851,7 +3851,7 @@ static void bridge(int wfd)
 		cc_name(wfd, &w, pl[i].name, name);
 		if (!strcmp(name, "Zajecza") && pl[i].out[CC_E] != CC_NONE) {
 			cc_name(wfd, &w, pl[pl[i].out[CC_E]].name, name);
-			if (!strcmp(name, "Most Swietokrzyski")) break;
+			if (!strcmp(name, "Swietokrzyski Bridge")) break;
 		}
 	}
 	CHECK(i < w.places);
@@ -4166,7 +4166,7 @@ static void kiosk(void)
 		case CCY_SOLD:
 			CHECK(rest & CCG_PISTOL && n <= 2 && i >= CC_BATTERY);
 			CHECK(CC_SHOTS(&s) == n + CC_CELL && s.coins == i - CC_BATTERY && (s.haunt & 0x8F) == rest && !CC_FLAT(&s));
-			was.haunt = s.haunt; was.coins = s.coins;
+			was.haunt = s.haunt; was.coins = s.coins; was.once = CC_ONCE_SHOT;
 			break;
 		case CCY_POOR: CHECK(rest & CCG_PISTOL && n <= 2 && i < CC_BATTERY); break;
 		default: CHECK(!(rest & CCG_PISTOL) || n > 2);
@@ -5204,7 +5204,17 @@ static void quests(int fd, const CcWorld *w)
 	s.coins = 5; CHECK(cc_shoe_buy(&s) == CCY_SOLD && s.coins == 1 && CC_SHOES(&s) == 4 && !CC_LUCKY(&s));
 	CHECK(cc_shoe_buy(&s) == CCY_NEEDLESS && !cc_shoe_give(&s));
 	CHECK(quest_step(&q, 50, &goal) && quest_place(&q, goal) == 2017 && !quest_done(&q, 50));
+	/* the shifts at Grasshoper: never over, whatever else he has done */
+	CHECK(!quest_known(&q, 52)); n = quest_sig(&s); s.nerd |= CC_HOPER;
+	CHECK(quest_known(&q, 52) && !quest_done(&q, 52) && quest_sig(&s) != n && quest_step(&q, 52, &goal) && quest_place(&q, goal) == CC_GRASSHOPER);
 	cc_shoe_put(&s); CHECK(CC_SHOES(&s) == 3 && CC_LUCKY(&s) == 3 && quest_done(&q, 50) && cc_shoe_buy(&s) == CCY_NEEDLESS);
+	/* what is used up does not begin again, and what he was told of stays */
+	t = s; t.haunt = CCG_PISTOL; t.coins = CC_BATTERY; q.s = &t;
+	n = 0; while (n <= QUESTS && strcmp(line[n - (n > 0)], "A dead battery")) n++;
+	CHECK(n <= QUESTS && quest_known(&q, (int) n) && !quest_done(&q, (int) n));
+	CHECK(cc_battery(&t) == CCY_SOLD && quest_done(&q, (int) n)); t.haunt = CCG_PISTOL; CHECK(quest_done(&q, (int) n));
+	t.haunt = 0; t.news[(n - 1) / 8] = (uint8_t) (1 << (n - 1) % 8); CHECK(quest_known(&q, (int) n));
+	q.s = &s;
 	{	/* each is five percent, whatever he tries */
 		CcBeing being;
 		CcTurn turn;
@@ -5227,6 +5237,7 @@ static void quests(int fd, const CcWorld *w)
 	 * place that a way leads to */
 	for (turns = 0; turns < 60000; turns++) {
 		any_state(&s, w, &r, turns % 3 == 0);
+		if (turns & 6) memset(s.news, 0, sizeof s.news);	/* what he was told of stays: seldom */
 		for (i = 0; i < sizeof met; i++) { r = r * 1664525U + 1013904223U; met[i] = (uint8_t) (turns & 1 ? r >> 16 : r >> 16 & r >> 8); }
 		if (turns % 50 == 0) {
 			CHECK(lseek(graph, 0, SEEK_SET) == 0);
@@ -5258,6 +5269,7 @@ static void quests(int fd, const CcWorld *w)
 		x = (r >> 8) % offsetof(CcState, sum);
 		if (x >= offsetof(CcState, steps) && x < offsetof(CcState, steps) + sizeof t.steps) continue;
 		if (x >= offsetof(CcState, follow) && x < offsetof(CcState, follow) + 2) continue;
+		if (x >= offsetof(CcState, news) && x < offsetof(CcState, news) + sizeof t.news) continue;
 		f[x] = (uint8_t) (r >> 24);
 		if (t.place >= w->places || quest_sig(&s) != quest_sig(&t)) continue;
 		for (n = 1; n <= QUESTS; n++) {

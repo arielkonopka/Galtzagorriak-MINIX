@@ -138,6 +138,7 @@ void loti_new(void)
 		sprintf(to, "%s.old", name[i]);
 		if (rename(name[i], to) < 0) unlink(name[i]);
 	}
+	unlink(loti_home("way"));
 	state = own(name[3]);
 	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	felt = L.s.hp;

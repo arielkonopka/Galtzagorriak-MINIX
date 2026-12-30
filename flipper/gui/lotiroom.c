@@ -110,7 +110,7 @@ static void castle(void)
 	(void) loti_met(CCM_KNIGHT);
 	if (L.s.quest & CCQ_DIPLOMA) { shoe(); return; }
 	draw();
-	say("Zamek Krolewski", SAY_KNIGHT_RULES);
+	say("Royal Castle", SAY_KNIGHT_RULES);
 	for (;;) {
 		draw();
 		if ((dir = turn()) == 9) return;

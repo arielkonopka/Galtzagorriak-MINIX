@@ -349,7 +349,6 @@ static void shoe(void)
 	if (poi < CC_SIREN || !loti_who(poi, who)) { tell(WHAT(SHOES), SAY_SHOE_ALONE); return; }
 	loti_say(SAY_SHOE_GIVE, text);
 	if (loti_asks(who, text) != 1 || !cc_shoe_give(&L.s)) return;
-	(void) loti_met(poi);
 	tell(who, SAY_SHOE_GIVEN_1 + poi % 5);
 	tell(WHAT(SHOES), SAY_SHOE_MAGIC);
 }
