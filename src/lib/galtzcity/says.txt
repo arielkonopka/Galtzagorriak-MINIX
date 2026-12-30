@@ -2219,6 +2219,32 @@ SPELL_13     Years of stairs. In this|fight every blow does half.
 SPELL_14     As much armour as his most|life. They tear, and mend|after the fight.
 SPELL_15     Some stop to listen, each|turn anew. He does not know|the tune either.
 SPELL_16     Blow and spell in one turn,|or away at will. One time in|five he counts pebbles.
+MARK_1       Sigismund's Column
+MARK_2       The palm
+MARK_3       Chopin
+MARK_4       The Rotunda
+MARK_5       Wars, Sawa, Junior
+MARK_6       Hala Mirowska
+MARK_7       Hala Gwardii
+MARK_8       National Stadium
+MARK_9       Zlote Tarasy
+MARK_10      Bar Magnetic
+MARK_11      Bar Romantic
+MARK_12      Bilbao Atletic Bar
+MARK_13      Jazz club No Button
+MARK_14      The Corpse Bar
+MARK_15      Robot Bar
+MARK_16      Lowest Bar
+MARK_17      Bar Too High
+MARK_18      Hala Koszyki
+MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
+MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
+MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
+MARKED_4     "I will wait at the Rotunda,|says everybody in Warsaw.|Some still do."
+MARKED_5     "Three shops in one row. All|you need, and then the|escalator back down."
+MARKED_6     "Red brick and pickled|cucumbers. The twin next|door used to box."
+MARKED_7     "Boxers trained here, and|buses slept here. Now it|smells of lunch."
+MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a bit."
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
 FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
 FLASK_OLD    Nothing new in it for him,|but all his magic is back.
@@ -2244,6 +2270,127 @@ MILK_GUEST_2 "I had a ministry once. The|dinners there were worse."
 MILK_GUEST_3 "Exam at eight. Pierogi at|four. One has to know what|matters."
 MILK_GUEST_4 "She remembers how I like my|eggs. My bank does not know|my name."
 MILK_MENU    PRICES: dinner 2 coins. Five|dinners 10 coins. Discount:|the sixth is as good.
+MARKED_9     "Glass in waves. Everybody|goes in for one thing and|comes out with three."
+# Zlote Tarasy (lotimall.c): a name, then what they say.  MALL_S: the shops one
+# walks into, five a floor; MALL_C the counters, MALL_G two customers a floor.
+MALL_S_1     Tick and Sons|Every watch here is right|twice a day. Guaranteed.
+MALL_S_2     Crown Jewels|The crown is sold. We still|have the cushion.
+MALL_S_3     Pearls of Wisdom|Do not swallow. The pearls,|I mean. Wisdom, as you like.
+MALL_S_4     Golden Hour|A gold watch. It counts only|the hours you enjoyed.
+MALL_S_5     The Second Hand|All used. This one belonged|to somebody who was late.
+MALL_S_6     Bark and Byte|One button. It calls whoever|has the ball.
+MALL_S_7     Smart Collar|It tells the dog where its|human is. Humans get lost.
+MALL_S_8     Sniff Vision|A television with smells. No|news before bedtime.
+MALL_S_9     Good Boy Audio|Speakers for what only dogs|hear. This is our loudest.
+MALL_S_10    Fetch Drones|It throws itself. Then it|brings itself back. Sad.
+MALL_S_11    Four Shoes|We never sell a pair. It is|four or nothing.
+MALL_S_12    Mane Street|Plaits, ribbons, and hats|with holes for the ears.
+MALL_S_13    The Long Coat|It is long because you are.|Stand on all four, please.
+MALL_S_14    Night Mares|Pyjamas. They sleep standing,|so we iron them for that.
+MALL_S_15    Tailor Made|Made by a tailor, for a tail.|Do not laugh, they all do.
+MALL_S_16    The Cheese Vault|Aged in a bank. The interest|is blue.
+MALL_S_17    Caviar of Moss|Each grain was picked by an|uncle we do not talk to.
+MALL_S_18    Silver Spades|To dig with? Oh no. To be|seen next to.
+MALL_S_19    Mushroom Homes|Two floors, spots on demand.|A sixth one for parties.
+MALL_S_20    Fine Beards|Worn by dukes. Washed since.|We also rent.
+MALL_C_1     Straps|Leather? No. This one was a|fire hose, and a brave one.
+MALL_C_2     Batteries|For watches. The big ones are|upstairs, with the dogs.
+MALL_C_3     Earrings|For one ear or two? Gnomes|pay by the ear.
+MALL_C_4     Engraving|Up to 23 letters. Nobody has|ever asked for fewer.
+MALL_C_5     The Time|It is late.
+MALL_C_6     Chargers|They all fit. Dogs agreed on|one plug in an afternoon.
+MALL_C_7     Robot Cats|It ignores you for nine hours|on one charge.
+MALL_C_8     Repairs|Chewed is not covered.|Buried is.
+MALL_C_9     Doorbells|It rings by itself. There is|always a reason to bark.
+MALL_C_10    Headphones|For ears that hang and for|ears that stand. Try a pair.
+MALL_C_11    Socks|Sold in fours. One gets lost,|so take five.
+MALL_C_12    Scarves|Two metres for a pony. Six|for a friend from the zoo.
+MALL_C_13    Bow Ties|For the races? No. For those|who would rather read.
+MALL_C_14    Sunglasses|Wide ones. A horse looks|both ways at once.
+MALL_C_15    Raincoats|The cab horses come in when|it rains, and stay till June.
+MALL_C_16    Bakery|Bread.
+MALL_C_17    Cold drinks|Beer.
+MALL_C_18    The old cellar|Amarena.
+MALL_C_19    Till number 23|Cash, card or a good deed?|The deed takes longer.
+MALL_C_20    Coupons|Buy five hats, and the sixth|costs as much as the five.
+MALL_G_1     "I am only looking. I have|been only looking since|2007."
+MALL_G_2     "My watch stopped here.|So I stayed."
+MALL_G_3     "He chose it himself.|I only pay."
+MALL_G_4     "It has nine buttons. Can he|have one with a ball?"
+MALL_G_5     "They had it in brown. Of|course they had it in brown."
+MALL_G_6     "He never says what he wants|for his birthday. He just|looks at the carrots."
+MALL_G_7     "Do you have the same thing,|but more expensive?"
+MALL_G_8     "I shop here so that they see|me shop here. Did you see?"
+MALL_G_9     "Is this seat free? No. It|costs a coffee."
+MALL_G_10    "The soup is best when the|pegs are from a wardrobe."
+MALL_BUY_1   Bread, baked under a hill.|< buy, 2 gold coins|> no, thank you
+MALL_BUY_2   Beer from a silver fridge.|< buy, 2 gold coins|> no, thank you
+MALL_BUY_3   Amarena. A very good week.|< buy, 2 gold coins|> no, thank you
+MALL_SOLD    "There you are. The bag is|extra, and so is the smile."
+MALL_POOR    "Two gold coins, please. This|is the floor for the rich."
+MALL_HUNGRY  "You are short of gold. The|smell is free, stay as long|as you like."
+MALL_TIME    "To tell it is free. To have|it is not."
+MALL_F_1     Chips|< eat, 1 gold coin|> no, thank you
+MALL_F_2     Hamburger|< eat, 2 gold coins|> no, thank you
+MALL_F_3     Deer antlers|< eat, 2 gold coins|> no, thank you
+MALL_F_4     Moss from old cars|< eat, 1 gold coin|> no, thank you
+MALL_F_5     Dried paint off a wall|< eat, 1 gold coin|> no, thank you
+MALL_F_6     Vegetable salad|< eat, 1 gold coin|> no, thank you
+MALL_F_7     Soup of joiner's pegs|< eat, 3 gold coins|> no, thank you
+MALL_E_1     Hot, salted, and gone before|he sat down.
+MALL_E_2     Beetroot and beans. The cow|sends her regards.
+MALL_E_3     The deer drop them in March.|They crunch, and then they|tingle.
+MALL_E_4     From a Syrena, the north|side. A hint of petrol.
+MALL_E_5     Magnolia, four coats. The|last one is from 1987.
+MALL_E_6     Cucumber, radish, dill. He|feels a little greener.
+MALL_E_7     Beech and birch. It holds|him together.
+MALL_SEEK_1  "Silver. It was silver. Or|was that the one before?"
+MALL_SEEK_2  "By the pillar, I said. I|will remember it, I said."
+MALL_SEEK_3  "It beeped! I heard it beep.|Somewhere."
+# The bars (lotipub.c): INN_ the one behind the counter, INN_G_ two guests in each.
+INN_1        "Everybody sticks here. Mind|the spoons, they come to you|by themselves."
+INN_2        "A table for one? That is the|most romantic one. Nobody|disagrees."
+INN_3        "Here we play only with our|own. Today that is four men|and a dog."
+INN_4        "The piano lost a key in|1987. We play around it."
+INN_5        "Dead calm tonight. Lie down|if you like, somebody just|got up."
+INN_6        "GREETING NUMBER FIVE. PLEASE|INSERT A SMILE. THANK YOU."
+INN_7        "It goes no lower. The river|has tried."
+INN_8        "Sorry about the stools. The|architect was thinking of|giraffes."
+INN_9        "Beer here, plates over there.|Breathe in, somebody wants|to pass."
+INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
+INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
+INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
+INN_G_4      "I wrote her a poem on a|napkin. She wiped her hands.|Still, she used it."
+INN_G_5      "We lost five to nil. But|what a nil it was!"
+INN_G_6      "My father sat on this stool.|I sit on it. The stool has|no say."
+INN_G_7      "Ssh. This is the part where|he does not play."
+INN_G_8      "I do not understand jazz. I|come so that it gets used to|me."
+INN_G_9      "I am not dead. I work in an|office. People mix it up."
+INN_G_10     "My doctor said: one glass a|day. I have outlived him, so|now I pour for two."
+INN_G_11     "I am human. I just like|clear prices."
+INN_G_12     "BEEP. That was a joke. My|daughter says I need more|of them."
+INN_G_13     "From here every way is up.|You would not believe how|that calms me."
+INN_G_14     "I had a view once. It wanted|too much rent."
+INN_G_15     "Do not look down. Look at|the peanuts, that is what|I do."
+INN_G_16     "I ordered an hour ago. The|beer is still on its way|up."
+INN_G_17     "This is my chair, my elbow|is at his table, and my soup|is somewhere there."
+INN_G_18     "I only wanted to cross to|the other side. That was|before lunch."
+INN_POOR     "That is too few coins. It is|Warsaw, dear. Even the air|has a price list."
+INN_NUTS     Salted, from a glass that has|seen many hands. Three|points of life.
+INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WILL KNOW."
+INN_FLUID_HAS "YOU HAVE A CAN. TWO WOULD BE|A HOBBY."
+FLUID_HOLD   Bearing fluid. The can is|sealed and hums a little. It|waits for a bearing.
+INN_PLATE    A tiny plate on a large one.|< eat, 3 gold coins|> no, thank you
+INN_PLATED   Three peas, a leaf and an|idea. It helps, he does not|know why.
+EDURNE_MET_1 "A red cap, here?! Aupa! I am|Edurne, from Donostia. On an|exchange, like you."
+EDURNE_MET_2 "Mine is the Forge of Talents.|There we hammer out what|people can."
+EDURNE_MET_3 "Today a plumber who whistles.|He took nine heats. Listen,|that is him, outside."
+EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|All of his magic is back.
+EDURNE_1     "To make a talent is easy. To|make them notice it takes|the whole winter."
+EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots."
+EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
+EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
+EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."
 # vegan ramen on the corner of Nowolipki and Jana Pawla II, and cherries in Nowy Swiat (lotimilk.c)
 RAMEN_DOOR   Vegan ramen. The window is|all steam. Somebody inside|slurps, and is not ashamed.
 RAMEN_FIRST  "No pig, no cow, no egg, and|it smells like THAT? What|else have they hidden?"

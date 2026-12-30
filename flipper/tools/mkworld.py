@@ -532,6 +532,10 @@ PHONES = """1252 1525 1738 457 943 1098 937 2230
 3060 1728 2141 335 2508 371 263 1937"""
 
 
+# A square of 16 by 8 for the buildings that need the room: marks[] in view.c
+MARKED = (567, 792, 2261)
+
+
 def sizes(data):
     """The world with the size of each picture, CC_SIZE in citycore.h, in the upper byte
     of its look.  It follows from the ways and the lengths alone."""
@@ -550,6 +554,8 @@ def sizes(data):
         elif kind == STREET and look == 0:
             if i in ROUNDS:
                 size = ROUNDS[i]
+            elif i in MARKED:
+                size = SQUARE
             elif name.startswith("Plac ") and n + e + s + w > 2:
                 size = SQUARE
             elif n and s and not e and not w:
@@ -557,6 +563,8 @@ def sizes(data):
                                    for q in (r[5], r[7])) / 2 >= LONG else DEEP
             elif n or s:
                 size = DEEP
+        elif i in MARKED:
+            size = SQUARE
         got[size] += 1
         data[16 + 20 * i + 19] = size
     print("mkworld: sizes", dict(sorted(got.items())))

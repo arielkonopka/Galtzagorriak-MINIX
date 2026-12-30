@@ -659,6 +659,37 @@ int cc_eat(CcState *s, uint8_t *what)
 	return 1;
 }
 
+int cc_pint(CcState *s)
+{
+	if (s->coins < 2) return CCD_NONE;
+	s->coins--;
+	return cc_beer(s);
+}
+
+/* price coins for hp of life and mp of magic. */
+static int bite(CcState *s, int price, int hp, int mp)
+{
+	if (s->coins < price) return CCY_POOR;
+	if (s->hp >= s->hpmax && (!mp || s->mp >= s->mpmax)) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - price);
+	hp += s->hp; mp += s->mp;
+	if (s->hp < s->hpmax) s->hp = (uint8_t) (hp > s->hpmax ? s->hpmax : hp);
+	if (s->mp < s->mpmax) s->mp = (uint8_t) (mp > s->mpmax ? s->mpmax : mp);
+	return CCY_SOLD;
+}
+
+int cc_nuts(CcState *s) { return bite(s, 1, 3, 0); }
+int cc_plate(CcState *s) { return bite(s, 3, 5, 5); }
+
+int cc_fluid(CcState *s)
+{
+	if (s->pubs & CCU_FLUID) return CCY_NEEDLESS;
+	if (s->coins < 3) return CCY_POOR;
+	s->coins = (uint8_t) (s->coins - 3);
+	s->pubs |= CCU_FLUID;
+	return CCY_SOLD;
+}
+
 int cc_dine(CcState *s, int jars)
 {
 	int price = CC_DINNER * (jars ? CC_FEW : 1);

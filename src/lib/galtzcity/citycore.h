@@ -256,6 +256,7 @@ typedef struct {
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
+#define CC_TARASY	404		/* before Zlote Tarasy, in Zlota */
 #define CC_POLI		18		/* the Main Building of the Politechnika */
 #define CC_BEAM_OUT	1229		/* the booth in Swietokrzyska */
 #define CC_BEAM_IN	2380		/* and the one in Targowa */
@@ -333,7 +334,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -391,13 +392,14 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
 #define CCT_STARS	(CCT_PARABLE + CC_PARABLES)	/* no page: he is back in the street, and says it there */
 #define CCT_ZOOM	(CCT_STARS + 1)		/* no page either: lotiplan goes back to the map */
+#define CCT_MALL	(CCT_ZOOM + 1)		/* nor here: he takes the stairs between the vault and lotimall */
 #define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
 #define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
 #define CCR_OVER	0x40		/* he has answered */
@@ -803,7 +805,8 @@ typedef struct {
 					 * 2 the ramen, 4 the Tipsy Cherry */
 	uint8_t trucks;			/* CCV_ */
 	uint8_t hot;			/* CC_HEAT */
-	uint8_t spare[2];		/* 0: for new fields, without another layout */
+	uint8_t spare[1];		/* 0: for new fields, without another layout */
+	uint8_t pubs;			/* CCU_ */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1072,6 +1075,14 @@ int cc_learn(CcState *s);
  * CCY_NEEDLESS when he is not hungry, CCY_FULL when he still has jars. */
 #define CC_DINNER	2		/* gold coins, and no discount */
 int cc_dine(CcState *s, int jars);
+/* In the bars (lotipub.c).  A beer for two coins, because it is Warsaw: CCD_.  Nuts,
+ * a tiny plate and bearing fluid: CCY_SOLD, CCY_POOR, CCY_NEEDLESS (nothing to mend,
+ * or he has the fluid already: it weighs nothing and does nothing yet). */
+enum { CCU_FLUID = 1, CCU_EDURNE };		/* he carries it; he knows her */
+int cc_pint(CcState *s);
+int cc_nuts(CcState *s);
+int cc_plate(CcState *s);
+int cc_fluid(CcState *s);
 /* A bowl of ramen: all his life and all his magic.  CCY_SOLD, CCY_POOR, or
  * CCY_NEEDLESS when he lacks neither. */
 #define CC_BOWL		3

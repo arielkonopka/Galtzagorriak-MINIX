@@ -68,6 +68,24 @@ static void scene(int n)
 	loti_scene(n);
 }
 
+/* The first line and column on the screen: they follow Loti, or he looks up at a
+ * monument that is higher than what he can walk up to. */
+static const ViewMark *up;
+
+static int top_line(void)
+{
+	int top = view_top(hy);
+
+	return up && 16 * up->row < top ? 16 * up->row : top;
+}
+
+static int left_line(void)
+{
+	int x = up ? 16 * up->col + 8 * up->w - GUI_W / 2 : view_side(hx), most = 16 * (view_w - VIEW_W);
+
+	return x < 0 ? 0 : x > most ? most : x;
+}
+
 /* Triangle d as at an edge, 11 pixels by 6, its point at x, y. */
 static void arrow(int d, int x, int y)
 {
@@ -81,7 +99,12 @@ static void arrow(int d, int x, int y)
 /* The picture of the cell x, y. */
 static int picture(int x, int y)
 {
-	int t = view[y][x];
+	int t = view[y][x], i;
+	const ViewMark *m;
+
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++)
+		if (x >= m->col && x < m->col + m->w && y >= m->row && y < m->row + m->h)
+			return m->tile + (y - m->row) * m->w + x - m->col;
 
 	if (t == V_HERE) return V_FAR(L.p.poi) + (y == VIEW_LOW);	/* the kiosk opposite is the next one */
 	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
@@ -99,7 +122,7 @@ static int picture(int x, int y)
 static void ways(int on)
 {
 	unsigned char b[2][32];
-	int d, j, w, x, y, pass, ink, dark, two, top = view_top(hy), side = view_side(hx);
+	int d, j, w, x, y, pass, ink, dark, two, top = top_line(), side = left_line();
 	int mid = 8 * VIEW_MID + 8 - top, midx = 8 * VIEW_MIDX + 8 - side;
 
 	for (d = CC_N; d <= CC_W; d++) {
@@ -211,11 +234,13 @@ static void closer(int who, int x, int y, int *best, int *far)
 /* The top line: the one nearest to Loti.  With nobody about it is empty where a
  * post tells the streets, and elsewhere it is the name of the place. */
 #define FOLK_NAME	1000			/* and which of the three */
+#define MARK_NAME	2000			/* a monument: its SAY_MARK_ */
 #define LIES_NAME	990			/* + CCB_ */
 static int called = -1, called_at = -1;
 static void title(void)
 {
 	int best = 0, far = 99, i, x, y, n;
+	const ViewMark *m;
 
 	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 2 * VIEW_LEFT + 10, 2 * VIEW_UP, &best, &far);
 	if (L.p.poi == CC_KEBAB) closer(CC_ROLLS, 2 * VIEW_LEFT + 4, 2 * VIEW_LOW, &best, &far);
@@ -227,10 +252,22 @@ static void title(void)
 		closer(L.p.kind == CC_ROOF ? CCM_SPACE : CCM_WAMPIUR, wamp_x[i], wamp_y[i], &best, &far);
 	for (i = 0; corner && i < 3; i++)
 		closer(FOLK_NAME + i, 2 * ((corner - 1) % view_w + i), 2 * ((corner - 1) / view_w), &best, &far);
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++) {
+		if (!m->said) continue;
+		x = 2 * m->col; y = 2 * (m->row + m->h - 1);	/* its bottom row, where he can be */
+		if (hx > x) x = hx < x + 2 * m->w - 2 ? hx : x + 2 * m->w - 2;
+		closer(MARK_NAME + m->said, x, y, &best, &far);
+	}
 	if (best == called && called_at == L.s.place) return;	/* the card is read once for each */
 	called = best; called_at = L.s.place;
 	memset(name, 0, sizeof name);
-	if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
+	if (best >= MARK_NAME) {
+		char t[LOTI_TEXT];
+
+		loti_say(SAY_MARK_1 + best - MARK_NAME - 1, t);
+		t[sizeof name - 1] = 0;
+		strcpy(name, t);
+	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
 	else if (best > LIES_NAME) strcpy(name, best == LIES_NAME + CCB_SOY ? "A soy bar" : "A flask");
 	else if (best) call(best);
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
@@ -241,8 +278,8 @@ static void draw(int being)
 	int x, y, n, sky, side;
 
 	title();
-	sky = 7 - view_top(hy);		/* where the first row is, */
-	side = -view_side(hx);		/* and the first column */
+	sky = 7 - top_line();		/* where the first row is, */
+	side = -left_line();		/* and the first column */
 	gui_clear();
 	gui_title(name);
 	for (y = 0; y < view_h; y++) {
@@ -501,6 +538,7 @@ static void look(void)
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;
 	L.p.poi = (uint8_t) cc_poi(&L.s, &L.p);
+	if (L.p.kind == CC_VAULT) L.p.out[CC_V] = CC_TARASY;	/* by lotimall, not in the map */
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
@@ -924,6 +962,33 @@ static int bump(int dir)
 	return 1;
 }
 
+/* Loti walks into a monument: what there is to say of it.  0: none is there. */
+static int monument(int dir)
+{
+	const ViewMark *m;
+	int i, x, y;
+
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++)
+		for (y = m->row; m->said && y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
+			if (view_touch(1 + x + view_w * y, hx, hy, dir)) {
+				if (!L.s.hunt && !drives) {	/* all of it first */
+					up = m;
+					draw(-1);
+					LOTI_TOUCH(TOUCH_OK);
+					(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+					LOTI_TOUCH(TOUCH_BEFORE);
+				}
+				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
+				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; scene(CCS_PUB); }
+				whom = name;
+				say(SAY_MARKED_1 + m->said - 1, -1);
+				whom = (char *) 0;
+				up = 0;
+				return 1;
+			}
+	return 0;
+}
+
 /* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
  * and those who need more room right of it too). */
 static void poke(int dir)
@@ -989,6 +1054,10 @@ static void leave(int dir)
 	}
 	cc_mark(L.graph, L.s.place, 1U << dir);
 	if (!cc_go(&L.s, &L.p, dir)) return;
+	if (dir == CC_V && L.p.kind == CC_VAULT) {	/* up the stairs to the car park */
+		L.s.tale = CCT_MALL;
+		scene(CCS_MALL);
+	}
 	/* not down a ladder, not to where it never is, not home */
 	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
@@ -1214,6 +1283,10 @@ int main(void)
 		k = L.s.booths[0] | L.s.booths[1] << 8;
 		if (!(k & (k - 1))) say(SAY_BOOTH_LAMP, -1);	/* the first one */
 	}
+	if (L.s.tale == CCT_MALL) {		/* down the stairs to the apple */
+		L.s.tale = CCT_START;
+		arrive(CC_V);
+	}
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);
 	for (;;) {
@@ -1265,7 +1338,7 @@ int main(void)
 		if (k == 1) pick();
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir)) { poke(dir); whom = (char *) 0; }
+			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}
