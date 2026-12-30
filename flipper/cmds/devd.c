@@ -22,7 +22,9 @@
  * a line that cannot be opened is tried again after 2 s).
  */
 #include <sys/types.h>
+#include <sys/ioctl.h>
 #include <sys/wait.h>
+#include <minix/usbfiles.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -80,7 +82,7 @@ static void run_ask(void)
 int main(void)
 {
 	struct pollfd p;
-	int status;
+	int status, drive;
 
 	/* A ^C on the console reaches the rc shell's background jobs: devd
 	 * must outlive it (#620).  Ignoring is not a handler. */
@@ -98,7 +100,13 @@ int main(void)
 		}
 		p.events = POLLIN;
 		(void) poll(&p, 1, -1);		/* until the host speaks */
+		drive = 0;			/* usbdrive's packets? */
+		(void) ioctl(p.fd, USBIOCGDRIVE, &drive);
 		close(p.fd);
+		if (drive) {
+			nap(2000);
+			continue;
+		}
 		switch (fork()) {
 		case -1:
 			break;

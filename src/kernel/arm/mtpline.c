@@ -280,15 +280,25 @@ message *m_ptr;
   phys_bytes user;
   int v;
 
-  if (m_ptr->TTY_REQUEST != USBIOCSFILES && m_ptr->TTY_REQUEST != USBIOCGFILES)
+  int (*set)(int) = hal_usb_files;
+
+  switch (m_ptr->TTY_REQUEST) {
+  case USBIOCSDRIVE: case USBIOCGDRIVE:	/* "USB drive" (R10.3) */
+	set = hal_usb_drive;
+	break;
+  case USBIOCSFILES: case USBIOCGFILES:
+	break;
+  default:
 	return(ENOTTY);
+  }
   user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS, (vir_bytes) sizeof(v));
   if (user == 0) return(EFAULT);
-  if (m_ptr->TTY_REQUEST == USBIOCSFILES) {
+  if (m_ptr->TTY_REQUEST == USBIOCSFILES
+      || m_ptr->TTY_REQUEST == USBIOCSDRIVE) {
 	phys_copy(user, vir2phys(&v), (phys_bytes) sizeof(v));
-	(void) hal_usb_files(v != 0);
+	(void) (*set)(v != 0);
   } else {
-	v = hal_usb_files(-1);
+	v = (*set)(-1);
 	phys_copy(vir2phys(&v), user, (phys_bytes) sizeof(v));
   }
   return(OK);

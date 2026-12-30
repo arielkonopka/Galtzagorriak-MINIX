@@ -83,7 +83,8 @@ Jam canary:nobody:@subghz:/bin/jamcan' /etc/apps >/etc/apps.new && chmod 644 /et
 }
 # Issue #413: the Sub-GHz, iButton and GPIO window apps on the launcher.
 for a in 'Sub-GHz:nobody:@subghz:=/bin/subghzui' \
-	 'iButton:nobody:@ibutton:=/bin/ibuttonui' 'GPIO:nobody:@gpio:=/bin/gpioui'
+	 'iButton:nobody:@ibutton:=/bin/ibuttonui' 'GPIO:nobody:@gpio:=/bin/gpioui' \
+	 'USB drive:nobody:@usb:=/bin/usbdiskui'
 do
 	n=`echo "$a" | sed 's/:.*//'`
 	# an empty name (sed could not start: no RAM at that moment) would
@@ -475,6 +476,12 @@ test -d /home/flipper && {
 	chgrp gui /home/flipper 2>/dev/null
 	chmod 775 /home/flipper 2>/dev/null
 }
+# Where "USB drive" looks for its images (R10.3); USB files may write there.
+test -d /home/flipper && { test -d /home/flipper/images || {
+	mkdir /home/flipper/images
+	chgrp gui /home/flipper/images
+	chmod 775 /home/flipper/images
+}; }
 # No run-time text cache any more (2026-12-02): fsck must run from the
 # flash it is built into, also at the first boot after a DFU, when its
 # text is not bound to /bin/fsck yet.  /etc/rc binds it before the check.
