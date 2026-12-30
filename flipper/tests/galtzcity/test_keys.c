@@ -912,7 +912,7 @@ static void waiting(void)
 		/* a place next to it from which one step touches it */
 		for (k = 0; k < (2 * view_w - 1) * (2 * view_h - 1) * 4; k++) {
 			hx = k / 4 % (2 * view_w - 1); hy = k / 4 / (2 * view_w - 1); dir = k % 4;
-			if (view_open(v, hx, hy) && view_touch(cell, hx, hy, dir)) break;
+			if (view_open(v, hx, hy) && view_touch(cell, hx, hy, dir) && view_leads(&p, v, hx, hy)) break;
 		}
 		if (k == (2 * view_w - 1) * (2 * view_h - 1) * 4) { CHECK(0); continue; }
 		found++;
@@ -1330,21 +1330,21 @@ static void columns(void)
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	city = open(path, O_RDONLY);
-	for (i = 0; i < world.places && read < 24; i += 29) {
+	for (i = 0; i < world.places && read < 24; i += 7) {
 		if (!cc_place(city, &world, (unsigned) i, &p) || p.kind != CC_STREET) continue;
 		k = p.out[CC_V] != CC_NONE && cc_place(city, &world, p.out[CC_V], &q) ? q.kind : 0;
 		view_make(&p, (unsigned) i, k, v);
 		for (j = 0; j < view_w * view_h; j++) {
-			x = 2 * (j % view_w) + 2; y = 2 * (j / view_w);
-			if (V_POSTERS(&p, v[y / 2][x / 2 - 1]) && x < 2 * view_w - 1 && view_open(v, x, y)) break;
+			x = 2 * (j % view_w); y = 2 * (j / view_w) + 1;	/* from below, in no road */
+			if (V_POSTERS(&p, v[y / 2][x / 2]) && y < 2 * view_h - 2 && view_open(v, x, y) && v[y / 2 + 1][x / 2] <= V_PAVE2) break;
 		}
 		if (j == view_w * view_h) continue;
 		read++;
 		for (k = 0; k < 4; k++) {
 			state(&s, i, 7, 2, CCS_WALK); s.hx = (uint8_t) x; s.hy = (uint8_t) y;
-			if (k) tap(100, KEY_LEFT);
+			if (k) tap(100, KEY_UP);
 			if (k > 1) tap(200, KEY_OK);
-			if (k == 2) tap(300, KEY_LEFT);
+			if (k == 2) tap(300, KEY_UP);
 			if (k == 3) tap(300, KEY_BACK);
 			r = play(&s);
 			CHECK(r->end == (k == 3 ? QUITS : WAITS) && r->s.place == i && r->s.hx == x && r->s.hy == y);

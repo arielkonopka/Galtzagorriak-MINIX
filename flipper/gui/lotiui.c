@@ -107,7 +107,7 @@ static int picture(int x, int y)
 			return m->tile + (y - m->row) * m->w + x - m->col;
 
 	if (t == V_HERE) return y == VIEW_LOW && L.p.poi == CC_KEBAB ? V_FAR(CC_ROLLS) : V_FAR(L.p.poi);	/* the kiosk opposite */
-	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
+	if (t == V_WAITS) return under < V_LAMP ? under : view_ground(&L.p);
 	if (V_POSTERS(&L.p, t)) return V_COLUMN;
 	if (view_h == VIEW_H) return t;
 	if (t == V_ROAD || t == V_GRASS) {

@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 900 KB on the card:
 
-    pkg install /lib/pkg/loti_1.57.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.58.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -384,9 +384,9 @@ Praga, and **Up** goes nearer to where Loti is: this plan, in two steps. **Down*
 Some crossings of Warsaw have more streets than a screen has sides. Those are on the board too, below the arrows, with a `+`:
 **Down** picks one and **OK** sends Loti along it, one step like any other. It leads to another post, and back from there.
 
-**The advertising columns**, round, with a cap and bills on them, are for reading. A street has one at
-most, a large one two. Walk into it, and Loti reads one of its
-369 notices, another one the next time. Reading takes no step and costs nothing.
+**The advertising columns**, round, with a cap and bills on them, are for reading. They stand between the houses or on
+a square; a street has one at most, a large one two. Walk into it, and Loti reads one of its 369 notices, another one the
+next time. Reading takes no step and costs nothing. The street lamps on the pavement are not in his way.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at

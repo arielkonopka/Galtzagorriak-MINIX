@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.58: the pavement is for walking.** Loti passes street lamps now, and
+  nothing else stands on the pavement beside a road but who lives there and the post with the street names. Trees and
+  benches are in the yards, and the advertising columns in gaps between the houses. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.57: tidier streets, and notices to read.** A street has a pavement beside
   its road, with lamps and trees at even steps, and one row of houses behind it, not several rows on one screen. The
   advertising columns are no longer only a picture: Loti walks into one and reads one of 369 notices, another one each
