@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.56: patience is the last lock.** Behind the three wheels of the safe
+  under the Palace of Culture lies a game of FreeCell, and the laser pistol is for who wins it. The number from the folded
+  page of Capital is the number of the deal; all thousand can be won. Moves can be taken back, and the cards wait for who
+  leaves them. The gang on electric scooters has an English name now: the scooter brats. Saved games go on, and who has the
+  pistol keeps it.
 - (the user's request 2026-12-30) **Galtzagorriak 1.55: the last kiosk of Warsaw.** It is called Motion, and it moves as the
   Rolling Stone does. It has the paper and tram tickets, and a battery for the laser pistol from the safe: five shots for
   eight gold coins, as often as he likes. Loti asks for one only when he has the pistol. Cigarettes and a lighter are

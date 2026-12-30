@@ -715,6 +715,14 @@ PIG_SAME     "And I saw you last. Nobody|else since. I would have|heard."
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
 SAFE_INNER   Behind the coins is a second|door with three wheels. On it|in red pencil: PRIVATE.
 SAFE_WRONG   The wheels click. The door|stays what it was: private.
+CARDS_FIRST  The wheels click. Behind the|door: green cloth, 52 cards.|PATIENCE IS THE LAST LOCK.
+CARDS_RULES  All go home by suit, the ace|first. Columns go down, red|on black. A cell holds one.
+CARDS_KEYS   OK takes, OK puts. OK twice:|home, or to a cell. Up looks|higher, Back takes back.
+CARDS_MANY   How many?|< all that can go|> only one
+CARDS_BACK   < take a move back|> leave the cards|^ deal them again
+CARDS_WAIT   The door with the wheels is|open. The cards lie as Loti|left them.
+CARDS_LEFT   The cards stay as they lie.|The devil plays them too. He|has never won.
+CARDS_WON    The last king lies down. The|lock sighs like somebody who|lost a bet in 1952.
 SAFE_GUN     It opens. On red velvet lies|a LASER PISTOL. The battery|is as dead as the plan.
 SAFE_EMPTY   Both doors stand open. The|velvet still has the shape|of a pistol.
 XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."

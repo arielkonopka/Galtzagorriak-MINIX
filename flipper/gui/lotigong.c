@@ -270,10 +270,11 @@ static int wheels(void)
 	}
 }
 
-/* Coins, and behind them what the devil kept for himself. */
+/* Coins, and behind them what the devil kept for himself: a door with wheels, and
+ * then a game of cards with the number of the wheels. */
 static void safe(void)
 {
-	int n;
+	int n, code;
 
 	if (!(L.s.tour & CCU_SAFE)) {
 		L.s.tour |= CCU_SAFE;
@@ -282,10 +283,16 @@ static void safe(void)
 		return;
 	}
 	if (L.s.haunt & CCG_PISTOL) { tell((char *) 0, SAY_SAFE_EMPTY); return; }
-	tell((char *) 0, SAY_SAFE_INNER);
-	if ((n = wheels()) < 0) return;
-	if (n == (int) CC_CODE(&L.s)) L.s.haunt |= CCG_PISTOL;
-	tell((char *) 0, L.s.haunt & CCG_PISTOL ? SAY_SAFE_GUN : SAY_SAFE_WRONG);
+	code = (int) CC_CODE(&L.s);
+	if (!loti_dealt(code)) {
+		tell((char *) 0, SAY_SAFE_INNER);
+		if ((n = wheels()) < 0) return;
+		if (n != code) { tell((char *) 0, SAY_SAFE_WRONG); return; }
+	} else tell((char *) 0, SAY_CARDS_WAIT);
+	if (!loti_cards(code)) { tell((char *) 0, SAY_CARDS_LEFT); return; }
+	L.s.haunt |= CCG_PISTOL;
+	tell((char *) 0, SAY_CARDS_WON);
+	tell((char *) 0, SAY_SAFE_GUN);
 }
 
 int main(void)

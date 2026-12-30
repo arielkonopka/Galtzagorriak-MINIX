@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include "barcore.h"
 #include "beltcore.h"
+#include "freecore.h"
 #include "forkcore.h"
 #include "discord.h"
 #include "piece.h"
@@ -4032,6 +4033,87 @@ static void meals(void)
 	CHECK(seen == (1U << CCB_THINGS) - 1);
 }
 
+/* FreeCell: the deals are the well-known ones, and whatever is played, by itself or
+ * back, no card is lost and nothing lies where it may not. */
+static void freecell(void)
+{
+	static const char first[2][25] = { "JD2D9HJC5D7H7C5H", "7DAD5C3S5S8C2DAH" };	/* of deals 1 and 617 */
+	Free f, g;
+	uint32_t dice = 1, sum = 0;
+	int d, i, k, n, a, b, c, moves = 0, most = 0;
+
+	for (d = 0; d < 2; d++) {
+		free_deal(&f, d ? 617 : 1);
+		for (i = 0; i < 8; i++) {
+			c = f.t.col[i][0];
+			CHECK("A23456789TJQK"[FREE_RANK(c)] == first[d][2 * i] && "CDHS"[FREE_SUIT(c)] == first[d][2 * i + 1]);
+		}
+	}
+	for (d = 0; d < FREE_DEALS; d++) {
+		free_deal(&f, (unsigned) d);
+		CHECK(free_sound(&f.t) && !free_won(&f) && !f.logs && f.t.deal == d);
+		for (i = 0; i < 52; i++) sum = sum * 31 + f.t.col[i % 8][i / 8];
+		for (k = 0; k < 150; k++) {
+			dice = dice * 1103515245UL + 12345;
+			a = (int) (dice >> 16) % FREE_HOME; b = (int) (dice >> 20) % FREE_PILES;
+			g = f;
+			n = free_can(&f, a, b);
+			if (free_top(&f, a) == FREE_NONE || a == b) CHECK(!n);
+			if (!n) continue;
+			c = free_top(&f, a);
+			CHECK(n <= free_run(&f, a) && (b < FREE_CELL || n == 1));
+			free_move(&f, a, b, n);
+			CHECK(free_sound(&f.t) && free_top(&f, b < FREE_HOME ? b : a) == (b < FREE_HOME ? c : free_top(&f, a)));
+			if (b < FREE_CELL && g.t.n[b]) {		/* one lower, of the other colour */
+				int low = f.t.col[b][g.t.n[b]], up = f.t.col[b][g.t.n[b] - 1];
+
+				CHECK(free_run(&f, b) > n && low / 4 + 1 == up / 4 && (low % 4 == 1 || low % 4 == 2) != (up % 4 == 1 || up % 4 == 2));
+			}
+			while (free_auto(&f)) CHECK(free_sound(&f.t));
+			moves++;
+			for (i = 0; i < FREE_COLS; i++) if (f.t.n[i] > most) most = f.t.n[i];
+			if (moves % 3 == 0 && f.logs < FREE_LOG) { CHECK(free_undo(&f) && !memcmp(&f.t, &g.t, sizeof f.t)); }
+		}
+		CHECK(most < FREE_TALL);
+		if (f.logs == FREE_LOG) continue;	/* the oldest are forgotten */
+		while (free_undo(&f)) CHECK(free_sound(&f.t));
+		free_deal(&g, (unsigned) d);
+		while (free_auto(&f)) ;
+		while (free_auto(&g)) ;
+		CHECK(!memcmp(&f.t, &g.t, sizeof f.t));
+	}
+	CHECK(sum == 0x82DB9500UL);
+	/* room: with k cells and m columns free, (k + 1) times 2 to the m cards go at once */
+	for (k = 0; k <= 4; k++) for (n = 0; n <= 3; n++) {
+		memset(&f, 0, sizeof f);
+		memset(f.t.cell, FREE_NONE, sizeof f.t.cell);
+		for (i = k; i < 4; i++) f.t.cell[i] = (uint8_t) (4 * 12 + 1);
+		for (i = 0; i < 12; i++) f.t.col[0][i] = (uint8_t) (4 * (11 - i) + i % 2);	/* from a queen down */
+		f.t.n[0] = 12;
+		f.t.n[1] = 1; f.t.col[1][0] = 4 * 12 + 2;		/* a red king */
+		for (i = 2; i < 8 - n; i++) { f.t.n[i] = 1; f.t.col[i][0] = 4 * 12 + 1; }
+		a = (k + 1) << n;
+		CHECK(free_can(&f, 0, 1) == (a >= 12 ? 12 : 0));
+		if (n) CHECK(free_can(&f, 0, 7) == ((k + 1) << (n - 1) > 12 ? 12 : (k + 1) << (n - 1)));
+	}
+	/* what must not be read from the card */
+	free_deal(&f, 5); CHECK(free_sound(&f.t));
+	g = f; g.t.n[3] = 200; CHECK(!free_sound(&g.t));
+	g = f; g.t.col[2][1] = g.t.col[2][2]; CHECK(!free_sound(&g.t));
+	g = f; g.t.col[2][1] = 60; CHECK(!free_sound(&g.t));
+	g = f; g.t.cell[1] = 7; CHECK(!free_sound(&g.t));
+	g = f; g.t.home[1] = 14; CHECK(!free_sound(&g.t));
+	g = f; g.t.n[0]--; CHECK(!free_sound(&g.t));
+	/* every card once, but a king so low that his run would not fit */
+	memset(&g, 0, sizeof g); memset(g.t.cell, FREE_NONE, sizeof g.t.cell);
+	for (i = 0; i < 18; i++) g.t.col[7][i] = (uint8_t) (17 - i);
+	g.t.col[7][18] = 51; g.t.n[7] = 19;
+	for (i = 0; i < 33; i++) g.t.col[i % 7][g.t.n[i % 7]++] = (uint8_t) (18 + i);
+	CHECK(!free_sound(&g.t));
+	g.t.n[7]--; g.t.col[6][g.t.n[6]++] = 51; CHECK(free_sound(&g.t));
+	printf("freecell: %d moves, a column of %d\n", moves, most);
+}
+
 /* The last kiosk: a battery only for the pistol from the safe, and never more than it
  * holds; tickets, and all pages of the paper. */
 static void kiosk(void)
@@ -5017,7 +5099,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); forklift(); belts(); meals(); kiosk(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
+	calendar(); beer(); forklift(); belts(); meals(); kiosk(); freecell(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));

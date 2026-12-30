@@ -19,6 +19,7 @@ enum {
 	TOUCH_TITLE,		/* the lower part: its left or right half, chosen */
 	TOUCH_STREET,		/* walk there */
 	TOUCH_LIST,		/* choose a row */
+	TOUCH_CARDS,		/* the piles of a card game: go there, and OK */
 	TOUCH_BEFORE		/* for ph_touch: as before the last change */
 };
 void ph_touch(int means);
@@ -47,6 +48,10 @@ struct touch_list {
 	const char *hint;		/* the line below it, "OK look   < leave one   Back" */
 };
 void ph_touch_list(const struct touch_list *l);
+
+/* Two rows of eight piles, the columns (0 to 7) under the cells and homes (8 to 15);
+ * sel: the one he is at.  Up from a long column looks at its cards first. */
+void ph_touch_cards(const int *sel);
 
 /* What a finger did: the upper bits of the second byte from the app. */
 enum { FINGER_DOWN = 0x00, FINGER_MOVED = 0x40, FINGER_UP = 0x80, FINGER_GONE = 0xC0 };

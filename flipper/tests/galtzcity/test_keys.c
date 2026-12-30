@@ -10,6 +10,7 @@
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include "barcore.h"
+#include "freecore.h"
 #include "gui.h"
 #include "loti.h"
 #include "piece.h"
@@ -34,7 +35,7 @@ static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk
 #define START	6000			/* ticks: a scene begins; up for 100 s */
 #define NOTHING	0xFF			/* a read that ends empty: an alert came */
 typedef struct { long at; unsigned char key, down; } Event;
-static Event ev[600];
+static Event ev[1400];
 static int evs, got;
 static long now;
 static int frame_ticks;			/* what it costs to draw a frame */
@@ -1707,6 +1708,161 @@ static void tarasy(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == CC_TARASY && r->s.tale == CCT_START);
 }
 
+/* The cards behind the wheels: the keys that win a deal, found by a search.  Of each
+ * move the arrows to the card, OK, the arrows to where it goes, OK, L or R when he is
+ * asked how many (all, one), and how many cards then go home by themselves. */
+static const struct { unsigned char cast; int deal; const char *way; } win[2] = {
+	{ 157, 852,
+		"ouo0 douro1 dlourro2 dlourrro0 drrrrourro0 dlourro0 dllourrro0 dllourro0 drorrrro0 uodrrrro0 "
+		"loulllo0 drrrouo0 dllourro1 dlouro0 dllourro0 drrorrrro0 rrolo0 ulodro0 rrrrourrro1 dllolo0 "
+		"lllorrrro0 rrrolllo0 rrrrorro0 urrrodlo0 rorrroL2 lllourrro0 dlllourrro0 dlolloL0 rrouro0 "
+		"dlouro0 dloullo8 dlloulllo0 drroro0 loullo0 droulo0 drourrro4 dllorroh" },
+	{ 36, 815,
+		"rrroulllo1 dlllourrrro2 dlollo0 rrrorrro0 rrrorro0 lourro0 dllourrro0 dllloro0 lorrrro2 rorrro0 "
+		"rrorrro0 roullo0 lodlllo0 rrrouo0 douro0 loro0 dllouro0 dloro0 rrollo0 rroulo0 dllorrro3 "
+		"rrrrouurrro1 dlouro1 dloullo0 lodrro0 lllouro0 dlorrro2 rrrrolllo5 llorroL3 ullorrro0 drroullo0 "
+		"drrorro8 rrourro0 drrrrourrrro0 dorrrro0 rrrrouo1 dolllo0 rrroloc" },
+};
+
+/* So many moves of it from tick n on. */
+static int cards(int n, const char *w, int moves)
+{
+	for (; *w && moves; w++) {
+		if (*w == ' ') { moves--; continue; }
+		if (*w >= '0' && *w <= '9') { n += 12 * (*w - '0'); continue; }
+		if (*w >= 'a' && *w <= 'c') { n += 12 * (*w - 'a' + 10); continue; }
+		tap(n += 20, *w == 'u' ? KEY_UP : *w == 'd' ? KEY_DOWN : *w == 'l' || *w == 'L' ? KEY_LEFT :
+		    *w == 'r' || *w == 'R' ? KEY_RIGHT : KEY_OK);
+	}
+	return n;
+}
+
+/* From the palace's door to the safe, with the devil gone. */
+static int to_safe(void)
+{
+	int k, n = 200;
+
+	for (k = 0; k < 2; k++) tap(n += 20, KEY_UP);
+	for (k = 0; k < 5; k++) tap(n += 20, KEY_LEFT);
+	tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);	/* the stair down */
+	tap(n += 60, KEY_OK);				/* the flag */
+	for (k = 0; k < 3; k++) tap(n += 20, KEY_DOWN);
+	for (k = 0; k < 22; k++) tap(n += 20, KEY_RIGHT);
+	tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);
+	for (k = 0; k < 3; k++) tap(n += 20, KEY_RIGHT);
+	tap(n += 60, KEY_OK);				/* what is told there first */
+	return n;
+}
+
+static int wheels(int n, int code)
+{
+	int k, d;
+
+	for (k = 100; k; k /= 10) {
+		for (d = 0; d < code / k % 10; d++) tap(n += 20, KEY_UP);
+		tap(n += 20, KEY_RIGHT);
+	}
+	tap(n += 60, KEY_OK);
+	return n;
+}
+
+static int table(FreeTable *t)
+{
+	char path[200];
+	int fd, ok;
+
+	snprintf(path, sizeof path, "%s/cards", home);
+	fd = open(path, O_RDONLY);
+	ok = fd >= 0 && read(fd, t, sizeof *t) == (int) sizeof *t && free_sound(t);
+	(close)(fd);
+	return ok;
+}
+
+static void patience(void)
+{
+	CcState s;
+	const Run *r;
+	Free f;
+	FreeTable t;
+	char path[200];
+	int i, k, n;
+
+	for (i = 0; i < 2; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.alone = CCA_MARCH; s.tour = CCU_SAFE; s.haunt = CCG_BOOK; s.cast = win[i].cast;
+		CHECK((int) CC_CODE(&s) == win[i].deal);
+		/* the wheels, three pages of rules, five moves, and he leaves: no pistol yet */
+		n = wheels(to_safe(), win[i].deal);
+		for (k = 0; k < 3; k++) tap(n += 60, KEY_OK);
+		n = cards(n + 100, win[i].way, 5);
+		tap(n += 60, KEY_BACK); tap(n += 60, KEY_RIGHT); tap(n += 60, KEY_OK); tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && !(r->s.haunt & CCG_PISTOL));
+		CHECK(table(&t) && t.deal == win[i].deal);
+		free_deal(&f, (unsigned) win[i].deal);
+		while (free_auto(&f)) ;
+		CHECK(memcmp(&t, &f.t, sizeof t) != 0);
+		/* the next time there are no wheels and no rules; five moves back, it is as dealt */
+		n = to_safe();
+		for (k = 0; k < 2; k++) {		/* what is taken back is only of this visit */
+			tap(n += 60, KEY_BACK); tap(n += 60, KEY_LEFT);
+		}
+		tap(n += 60, KEY_BACK); tap(n += 60, KEY_UP);	/* dealt again */
+		tap(n += 200, KEY_BACK); tap(n += 60, KEY_RIGHT); tap(n += 60, KEY_OK); tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && table(&t) && !memcmp(&t, &f.t, sizeof t));
+		/* five moves and all of them taken back */
+		n = cards(to_safe() + 60, win[i].way, 5);
+		for (k = 0; k < 6; k++) { tap(n += 60, KEY_BACK); tap(n += 60, KEY_LEFT); }
+		tap(n += 60, KEY_BACK); tap(n += 60, KEY_RIGHT); tap(n += 60, KEY_OK); tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && table(&t) && !memcmp(&t, &f.t, sizeof t));
+		/* a card that is held is put back by Back, and OK twice sends it to a cell */
+		n = to_safe() + 60;
+		tap(n += 20, KEY_OK); tap(n += 20, KEY_BACK); tap(n += 20, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS && table(&t) && !memcmp(&t, &f.t, sizeof t));
+		n = to_safe() + 60;
+		tap(n += 20, KEY_OK); tap(n += 20, KEY_BACK); tap(n += 20, KEY_OK); tap(n += 20, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == WAITS && table(&t) && t.cell[0] == free_top(&f, 0) && t.n[0] == f.t.n[0] - 1);
+		/* what is pressed while cards go home counts after it: the last move of these is
+		 * one that sends some, and then the next card is taken in the same moment */
+		{
+			FreeTable slow;
+			int m, moves = i ? 28 : 31, wait;
+
+			for (wait = 0; wait < 2; wait++) {
+				snprintf(path, sizeof path, "%s/cards", home); (void) truncate(path, 0);
+				n = wheels(to_safe(), win[i].deal);
+				for (k = 0; k < 3; k++) tap(n += 60, KEY_OK);
+				m = cards(n + 100, win[i].way, moves);
+				if (!wait) m = (int) (ev[evs - 2].at - START);	/* at once, not after them */
+				tap(m += 14, KEY_RIGHT); tap(m += 20, KEY_OK); tap(m += 20, KEY_OK);
+				r = play(&s); CHECK(r->end == WAITS && table(&t));
+				if (wait) CHECK(!memcmp(&t, &slow, sizeof t));
+				slow = t;
+			}
+		}
+		/* a table that is damaged is dealt again, with the wheels before it */
+		snprintf(path, sizeof path, "%s/cards", home);
+		k = open(path, O_WRONLY); CHECK(pwrite(k, "\310", 1, 2) == 1 && !table(&t)); (close)(k);
+		n = wheels(to_safe(), win[i].deal);
+		for (k = 0; k < 3; k++) tap(n += 60, KEY_OK);
+		n = cards(n + 100, win[i].way, 99);
+		tap(n += 120, KEY_OK); tap(n += 60, KEY_OK); tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.haunt == (CCG_BOOK | CCG_PISTOL));
+		/* the end came before the pistol was saved: the won table is there, and is enough */
+		CHECK(table(&t) && t.home[0] + t.home[1] + t.home[2] + t.home[3] == 52);
+		n = to_safe();
+		for (k = 0; k < 3; k++) tap(n += 60, KEY_OK);
+		tap(n += 60, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.haunt == (CCG_BOOK | CCG_PISTOL));
+		/* and who has won does not play again */
+		s.haunt = CCG_BOOK | CCG_PISTOL; tap(to_safe() + 60, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.haunt == s.haunt);
+	}
+}
+
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
  * the book under the bed is taken once; in the cellar its number opens the inner
  * door of the safe, and no other does; in a fight a shot is a shot. */
@@ -1827,36 +1983,26 @@ static void haunt(void)
 	state(&s, 998, 6, 1, CCS_HAUNT); tap(200, KEY_DOWN);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 
-	for (i = 0; i < 6; i++) {
+	for (i = 0; i < 5; i++) {
 		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20; s.alone = CCA_MARCH; s.cast = (uint8_t) (41 * i);
 		if (i) s.tour = CCU_SAFE;
-		if (i == 5) s.haunt = CCG_PISTOL;
+		if (i == 4) s.haunt = CCG_PISTOL;
 		code = (int) CC_CODE(&s) + (i == 2);
-		n = 200;
-		for (k = 0; k < 2; k++) tap(n += 20, KEY_UP);
-		for (k = 0; k < 5; k++) tap(n += 20, KEY_LEFT);
-		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);	/* the stair down */
-		tap(n += 60, KEY_OK);				/* the flag */
-		for (k = 0; k < 3; k++) tap(n += 20, KEY_DOWN);
-		for (k = 0; k < 22; k++) tap(n += 20, KEY_RIGHT);
-		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);
-		for (k = 0; k < 3; k++) tap(n += 20, KEY_RIGHT);	/* the safe */
-		tap(n += 60, KEY_OK);
-		if (i && i < 5) {
-			for (k = 100; k; k /= 10) {
-				int d;
-
-				for (d = 0; d < code / k % 10; d++) tap(n += 20, KEY_UP);
-				tap(n += 20, KEY_RIGHT);
+		n = to_safe();
+		if (i && i < 4) {
+			if (i == 3) tap(n += 60, KEY_BACK);
+			else n = wheels(n, code);
+			if (i == 2) tap(n += 60, KEY_OK);
+			if (i == 1) {			/* the cards, and he leaves them */
+				for (k = 0; k < 3; k++) tap(n += 60, KEY_OK);
+				tap(n += 200, KEY_BACK); tap(n += 60, KEY_RIGHT); tap(n += 60, KEY_OK);
 			}
-			tap(n += 60, i == 3 ? KEY_BACK : KEY_OK);
-			if (i != 3) tap(n += 60, KEY_OK);
 		}
 		tap(n += 60, KEY_BACK);
 		r = play(&s);
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.tour == CCU_SAFE && r->s.coins == (i ? 7 : 12));
-		CHECK(r->s.haunt == (i == 1 || i == 4 || i == 5 ? CCG_PISTOL : 0));
+		CHECK(r->s.haunt == (i == 4 ? CCG_PISTOL : 0));
 	}
 	/* three shots: one a turn, ten each, and a win is a win */
 	for (i = 0; i < 2; i++) {
@@ -2314,7 +2460,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); movers(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); movers(); born(); haunt(); patience(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

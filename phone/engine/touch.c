@@ -26,6 +26,9 @@ static int held, held_y, held_top;	/* a finger on the list, and where it came do
 static int was;				/* 1: on the row that was lit; 2: it drags */
 static int want_row = -1, want_top = -1, want_ok;
 
+static const int *pile;			/* TOUCH_CARDS */
+static int want_pile = -1;
+
 static unsigned char queue[4];		/* buttons that wait */
 static int queued;
 static long due;
@@ -47,7 +50,7 @@ static void forget(void)
 {
 	queued = 0;
 	goal = NOWHERE;
-	want_row = want_top = -1;
+	want_row = want_top = want_pile = -1;
 	want_ok = 0;
 }
 
@@ -113,6 +116,24 @@ void ph_touch_list(const struct touch_list *l)
 	if (same && list.all != l->all) since = clock_ms();	/* other things in its rows */
 	list = *l;
 	if (!same) ph_touch(TOUCH_LIST);	/* else it was only drawn again */
+}
+
+void ph_touch_cards(const int *sel)
+{
+	pile = sel;
+	ph_touch(TOUCH_CARDS);
+}
+
+/* The next button to the pile that is wanted, and OK there. */
+static int pile_key(void)
+{
+	int d;
+
+	if (want_pile < 0) return 0;
+	if ((*pile ^ want_pile) & 8) return want_pile & 8 ? KEY_UP : KEY_DOWN;
+	if ((d = (want_pile - *pile) & 7) != 0) return d <= 4 ? KEY_RIGHT : KEY_LEFT;
+	want_pile = -1;
+	return KEY_OK;
 }
 
 /*---- the way through a street ----------------------------------------------*/
@@ -399,6 +420,9 @@ void touch_at(int what, int x, int y, long ms)
 		press(x < 64 ? KEY_LEFT : KEY_RIGHT);
 		press(KEY_OK);
 		break;
+	case TOUCH_CARDS:
+		want_pile = x / 16 + (y < 10 ? 8 : 0);
+		break;
 	case TOUCH_STREET:
 		street(x, y);
 		break;
@@ -407,7 +431,7 @@ void touch_at(int what, int x, int y, long ms)
 
 int touch_due(long ms)
 {
-	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && !want_ok) return -1;
+	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && want_pile < 0 && !want_ok) return -1;
 	return due > ms ? (int) (due - ms) : 0;
 }
 
@@ -421,11 +445,13 @@ int touch_key(long ms)
 		memmove(queue, queue + 1, (size_t) --queued);
 	} else if (means == TOUCH_LIST)
 		k = row_key();
+	else if (means == TOUCH_CARDS)
+		k = pile_key();
 	else if (means == TOUCH_STREET && (k = walk()) < 0) {
 		k = 0;
 		if (--patience <= 0) goal = NOWHERE;
 	} else if (k == 0)
 		goal = NOWHERE;
-	due = ms + (means == TOUCH_LIST ? ROW_MS : means == TOUCH_STREET && quick ? STEP_MS / 2 : STEP_MS);
+	due = ms + (means == TOUCH_LIST || means == TOUCH_CARDS ? ROW_MS : means == TOUCH_STREET && quick ? STEP_MS / 2 : STEP_MS);
 	return k;
 }
