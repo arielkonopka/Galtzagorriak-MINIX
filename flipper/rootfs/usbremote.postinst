@@ -17,10 +17,12 @@ done
 exec </etc/apps
 a=no
 b=no
+m=no
 while read l
 do
 	case "$l" in *:=/usr/bin/usbremote) a=yes ;; esac
 	case "$l" in *:=/usr/bin/usbremote\ slides) b=yes ;; esac
+	case "$l" in *:=/usr/bin/midi) m=yes ;; esac
 done
 exec <&3 3<&-
 test $u = yes || {
@@ -34,6 +36,10 @@ test $a = yes || {
 test $b = yes || {
 	echo 'Tools/Slides:usbremote:@usb:=/usr/bin/usbremote slides' >> /etc/apps
 	echo "usbremote: the launcher now has Slides (presentation remote)"
+}
+test $m = yes || {
+	echo 'Tools/MIDI:usbremote:@usb:=/usr/bin/midi' >> /etc/apps
+	echo "usbremote: the launcher now has MIDI"
 }
 # The layout and default delay (K.7): written by the app only when the
 # user changes one; an empty file is the defaults (en-US, no delay).  It
