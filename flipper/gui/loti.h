@@ -61,6 +61,7 @@ void loti_settle(void);		/* drop the keys of the picture before (loti_key does i
 #define LOTI_TOUCH_ANSWERED(k)
 #define LOTI_TOUCH_LIST(...)
 #define LOTI_TOUCH_WALKS()	0	/* a finger's way, planned step by step */
+#define LOTI_TOUCH_QUICK(on)	((void) 0)	/* and at twice the pace */
 #endif
 
 #define LOTI_TEXT	96

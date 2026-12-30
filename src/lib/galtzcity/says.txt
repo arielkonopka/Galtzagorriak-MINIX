@@ -2120,6 +2120,8 @@ THING_BOOTH  A phone booth
 THING_BATPIT Bat Pit
 THING_RAMEN      Vegan ramen
 THING_CHERRY     The Tipsy Cherry
+THING_KEBAB      A kebab kiosk
+THING_ROLLS      Spring rolls
 # Who sits in the Bat Pit (lotibar.c)
 PUB_1        "Three taps and one Barbara. I|have counted them twice."
 PUB_2        "John? He was here. Or it was|a coat stand. It did not move|either."
@@ -2444,3 +2446,13 @@ ALFIE_SOLD   Five balls, tahini, and a|pickle. Half of his magic is|back. It is 
 ALFIE_POOR   "No coin? Take some parsley.|Frank gives napkins, I have|heard."
 ALFIE_FULL   "You sparkle enough. Falafel|is for those who fade."
 ALFIE_NO     "As you like. But not the|sausage. Promise me."
+# the two kiosks in Wolnosc (lotimilk.c): one makes him quick, the other slow
+KIOSK_DOOR   Two kiosks stare at each|other across the street. The|air between them shimmers.
+KEBAB_1      "Meat, cabbage, and a pepper|that is not allowed on|trains."
+KEBAB_2      "I have three sauces: hot,|very hot, and one for people|I do not like."
+ROLLS_1      "Rolls as crisp as paper. We|make the sauce in helmets.|Volunteers only."
+ROLLS_2      "Dip it once. Nobody has yet|dipped twice. Nobody could|see the bowl."
+HOT_QUICK    It burns down to his heels!|For a while his feet run|ahead of him.
+HOT_SLOW     It burns! His knees melt,|one by one. For a while each|step takes two.
+HOT_POOR     "One gold coin, please. The|tears are free."
+HOT_OVER     The fire is out. His feet|walk as they always did.
