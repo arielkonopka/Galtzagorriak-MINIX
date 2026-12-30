@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.51.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.52.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -719,6 +719,22 @@ stronger for good.
 | Intergalactic Parlor, `Chmielna` | 50 gold coins; the first time 5 more points of life |
 | Transsolar Experience, `Krakowskie Przedmiescie` | 50 gold coins; the first time 5 more points of magic |
 | The Dry Dock, The Seasick Captain, Port of No Call, The Polite Shark, `Poznanska` | 10 gold coins: all of his life and magic. No fish is on the menu. Beer is 2 gold coins; water is 4, makes him sober and gives 2 points of life |
+
+### Solec
+
+Four doors in one street, entered as the bars are.
+
+| Where | What |
+|---|---|
+| The Foggy Olive, The Gilded Gill | beer for 2 gold coins, and mixed drinks: 15 for 10 points of magic, 25 for all of it, 40 for all life and magic. They go to the head as beer does |
+| Milk bar Skimmed | soup for 1 gold coin, 5 points of life; dumplings for 2, all of it |
+| Grasshoper, a discount shop | bread, beer and amarena to carry, 1 gold coin each |
+
+Grasshoper has work, too. Ask about it at the till, then talk to the manager, who stands by the pallets. On the forklift
+Left and Right drive, Up and Down move the forks, and OK takes the top pallet of a pile or puts one on a pile. When all
+five stand on the marked one, the dark one, the pay is 25 gold coins. A pallet let go above the pile falls, and a "!"
+in the aisle says that a customer is about to step out there: let them pass. Either accident ends the shift with no pay;
+so does Back. One may try again at once.
 
 ### The secret tram and Wilanow
 

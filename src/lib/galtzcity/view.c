@@ -208,6 +208,10 @@ static const ViewMark marks[] = {
 	{ 218, V_MARKS + 166, 0, 1, 3, 2, MARK_PUB + PUB_CAPTAIN },
 	{ 172, V_MARKS + 172, 0, 1, 3, 2, MARK_PUB + PUB_PORT },
 	{ 338, V_MARKS + 178, 0, 1, 3, 2, MARK_PUB + PUB_SHARK },
+	{ 1770, V_MARKS + 184, 0, 1, 3, 2, MARK_PUB + PUB_OLIVE },
+	{ 1710, V_MARKS + 190, 0, 1, 3, 2, MARK_PUB + PUB_MILK },
+	{ 1711, V_MARKS + 196, 0, 1, 3, 2, MARK_PUB + PUB_GILL },
+	{ 1773, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
 };
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)

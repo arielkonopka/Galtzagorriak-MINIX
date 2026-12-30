@@ -1093,6 +1093,17 @@ int cc_fluid(CcState *s);
 int cc_course(CcState *s);
 int cc_water(CcState *s);
 int cc_feast(CcState *s, int first);
+/* In Solec.  Drink n (0-2) of a drink bar, for CC_MIXED_n coins: ten points of magic,
+ * all of it, or all his life too; it goes to the head as a beer does.  CCD_.  In the
+ * milk bar a soup (a coin, 5 points of life) or dumplings (two, all of it).  In
+ * Grasshoper a thing to carry (CCI_), for a coin: CCY_NEEDLESS when he has five. */
+#define CC_MIXED_0	15
+#define CC_MIXED_1	25
+#define CC_MIXED_2	40
+int cc_mixed(CcState *s, int n);
+int cc_soup(CcState *s);
+int cc_dumplings(CcState *s);
+int cc_shop(CcState *s, int what);
 /* A bowl of ramen: all his life and all his magic.  CCY_SOLD, CCY_POOR, or
  * CCY_NEEDLESS when he lacks neither. */
 #define CC_BOWL		3

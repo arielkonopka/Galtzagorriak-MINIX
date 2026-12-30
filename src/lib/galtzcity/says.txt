@@ -2243,6 +2243,10 @@ MARK_21      The Dry Dock
 MARK_22      The Seasick Captain
 MARK_23      Port of No Call
 MARK_24      The Polite Shark
+MARK_25      The Foggy Olive
+MARK_26      Milk bar Skimmed
+MARK_27      The Gilded Gill
+MARK_28      Grasshoper
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2369,6 +2373,10 @@ INN_12       "Our ship is in for repairs|since 1974. Sit down, she|does not rock
 INN_13       "Steady! No, it is not the|floor. It is me. What will|you have?"
 INN_14       "No ship has ever come here.|So there is always a table|free."
 INN_15       "We bite nobody and eat no|fish. A shark can change.|Look at the menu."
+INN_16       "The prices are in small|print, so that they do not|frighten the ice."
+INN_17       "Next! Soup or dumplings.|Take a tray, and take it|back."
+INN_18       "Every drink has a story.|You pay for the story. The|glass is on loan."
+INN_19       "Have you got our card? Our|app? A good reason? Then|just the coin."
 INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
 INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
 INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
@@ -2399,6 +2407,14 @@ INN_G_27     "I wait here for a ship.|Meanwhile I have become a|regular."
 INN_G_28     "The sea is 300 kilometres|away. On Fridays it feels|like 200."
 INN_G_29     "I sat with my back to him at|first. Now he looks after my|coat."
 INN_G_30     "He asks each time if he may|smile. It is a lot of|teeth, but he asks."
+INN_G_31     "Mine smokes. I did not|order that, but now I am|afraid to stop it."
+INN_G_32     "I have been holding this|glass since seven. It is an|investment."
+INN_G_33     "I have eaten here since|school. The dumplings know|me by name."
+INN_G_34     "My lawyer eats here too. He|says it is the only place|that makes sense."
+INN_G_35     "There is an umbrella in my|drink. It must know|something about July."
+INN_G_36     "I asked for something|simple. He looked at me as|if I had hurt him."
+INN_G_37     "I came in for milk. Now I|have a tent, a drill and|six candles. No milk."
+INN_G_38     "Do you see a second till? I|have dreamt of one since|spring."
 INN_POOR     "That is too few coins. It is|Warsaw, dear. Even the air|has a price list."
 INN_NUTS     Salted, from a glass that has|seen many hands. Three|points of life.
 INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WILL KNOW."
@@ -2500,3 +2516,35 @@ COURSE_9     A stew for the crew that did|not come. There is a lot of|it. More?
 COURSE_10    Lighthouse of carrots. It|can be seen from every|table.
 COURSE_11    Seaweed in batter. He serves|it with a bow, and shows no|teeth.
 COURSE_12    Lentils in the shape of a|fish. "One keeps the shape,"|he says, "not the fish."
+
+# Solec (lotipub.c): MIXED_ the drinks, three for each of the two bars; the milk bar; Grasshoper.
+MIXED_POOR   "I see. We also have a very|good glass of nothing. It is|on the house."
+MIXED_1      Fog in a glass. He drinks,|and for a while he hears|ships. Ten points of magic.
+MIXED_2      It tastes of all the bridges|and of one that was never|built. His magic is full.
+MIXED_3      Midnight, stirred, with one|star at the bottom. He is as|good as new, and shines.
+MIXED_4      Salt, lime and a good|excuse. Nobody saw anything.|Ten points of magic.
+MIXED_5      The river at its lowest,|with everything it had|hidden. His magic is full.
+MIXED_6      It is gold, one can see|through it, and it is gone.|All of him is mended.
+SKIM_POOR    "It is a coin, dear, not a|kingdom. Look in the other|pocket."
+SKIM_SOUP    Tomato soup, yesterday's|broth today. It is very good|at it. Five points of life.
+SKIM_DUMP    Nine dumplings, and a tenth|because he is small. All of|his life is back.
+HOPER_POOR   "One coin. It cannot be|cheaper, we have tried."
+HOPER_SOLD   She has scanned and thrown|it before he can blink. "Do|you need a bag?"
+SHELF_1      The middle aisle: a drill, a|kayak, socks. Nobody knows|who needs the kayak.
+SHELF_2      Beans, beans, beans, and a|gap where the beans were.
+SHELF_3      Two for the price of three.|Somebody has already|complained. Politely.
+SHELF_4      A label: "Was 5, now 5."|It is yellow, so it must be|true.
+SHELF_5      Pasta in 23 shapes. One is a|small imp. It is the last|packet, and it is torn.
+SHELF_6      Oat drink, in the place of|milk. Milk is somewhere|else. Nobody knows where.
+PALLET_1     A euro-pallet. It stands|where the way was yesterday.
+PALLET_2     A euro-pallet. Somebody will|make a sofa of it. Today it|is only in the way.
+JOB_ASK      "Work? The manager decides.|There, in front, between the|pallets. Say I sent you."
+JOB_BUSY     The manager counts pallets.|"Not now. If you want|something, ask at the till."
+JOB_TALK     "Can you drive a forklift?|No? Good. Those who can|always argue with me."
+JOB_ASKS     All on the marked one: 25.|< I take the job|> not today
+JOB_RULES    Left, right: drive. Up, down:|the forks. OK: take the top|one, or put it on a pile.
+JOB_RULES_2  Never let go of it too high.|Where there is a "!", a|customer steps out. Stop!
+JOB_DONE     "Straight as a queue before|opening. 25 gold coins, and|do not tell the others."
+JOB_FALL     Crash! 23 jars of beetroot.|"That was art. Art is not|paid here."
+JOB_BUMP     "Mind the customer!" He is|well, he only asks where|the milk is. No pay today.
+JOB_LEFT     "The rest will stack itself,|you think? No pile, no pay."

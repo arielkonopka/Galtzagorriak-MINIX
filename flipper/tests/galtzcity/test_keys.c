@@ -1315,12 +1315,12 @@ static void landmarks(void)
 /* The bars and Hala Koszyki: in through the wall of each, out by the door and by Back. */
 static void pubs(void)
 {
-	static const int at[] = { 1326, 322, 583, 1645, 2655, 2357, 2188, 2502, 182, 242, 1894, 240, 218, 172, 338 };
+	static const int at[] = { 1326, 322, 583, 1645, 2655, 2357, 2188, 2502, 182, 242, 1894, 240, 218, 172, 338, 1770, 1710, 1711, 1773 };
 	CcState s;
 	const Run *r;
 	int i, k, t;
 
-	for (i = 0; i < 15; i++) {
+	for (i = 0; i < 19; i++) {
 		state(&s, at[i], 2, 5, CCS_WALK);
 		tap(60, KEY_UP); tap(120, KEY_OK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.place == at[i]);
@@ -1369,6 +1369,36 @@ static void pubs(void)
 	tap(t += 40, KEY_UP); tap(t += 40, KEY_UP); tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);	/* no dinner for the last coin */
 	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 1 && r->s.hp == r->s.hpmax && !r->s.tipsy);
+	/* Solec: a drink that mends all of him; soup, then dumplings */
+	state(&s, 1770, 2, 5, CCS_PUB); s.coins = 41; s.hp = 5; s.mp = 1;
+	t = 60;
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_UP);
+	tap(t += 40, KEY_OK);
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_DOWN);
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_OK);				/* and none for the last coin */
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 1 && r->s.hp == r->s.hpmax && r->s.mp == r->s.mpmax && r->s.tipsy);
+	state(&s, 1710, 2, 5, CCS_PUB); s.coins = 5; s.hp = 1;
+	t = 60;
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_UP);
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 4 && r->s.hp == 6);
+	/* Grasshoper: bread at the till; work, the manager, and he leaves the pallets */
+	state(&s, 1773, 2, 5, CCS_PUB); s.coins = 5;
+	k = s.pack[CCI_BREAD];
+	t = 60;
+	tap(t += 40, KEY_UP); tap(t += 40, KEY_UP);
+	tap(t += 40, KEY_RIGHT); tap(t += 40, KEY_RIGHT);
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_OK);				/* a word, bread, sold */
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_DOWN);
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);				/* work: ask the manager */
+	for (i = 0; i < 7; i++) tap(t += 40, KEY_LEFT);
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_LEFT);				/* he asks; yes; how to drive */
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);				/* he gives up: no pay */
+	tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == 4 && r->s.pack[CCI_BREAD] == k + 1);
 	/* no coins, no beer */
 	state(&s, 1326, 2, 5, CCS_PUB); s.coins = 1; s.hp = 5;
 	t = 60;

@@ -711,6 +711,28 @@ int cc_feast(CcState *s, int first)
 	return CCY_SOLD;
 }
 
+int cc_mixed(CcState *s, int n)
+{
+	static const uint8_t price[] = { CC_MIXED_0, CC_MIXED_1, CC_MIXED_2 };
+
+	if (s->coins < price[n]) return CCD_NONE;
+	s->coins = (uint8_t) (s->coins - price[n]);
+	s->mp = n == 0 && s->mp + 10 < s->mpmax ? (uint8_t) (s->mp + 10) : s->mpmax;
+	if (n == 2) s->hp = s->hpmax;
+	return sip(s, CC_SIP);
+}
+
+int cc_soup(CcState *s) { return bite(s, 1, 5, 0); }
+int cc_dumplings(CcState *s) { return bite(s, 2, s->hpmax, 0); }
+
+int cc_shop(CcState *s, int what)
+{
+	if (s->coins == 0) return CCY_POOR;
+	if (!CC_PUT(s, what)) return CCY_NEEDLESS;
+	s->coins--;
+	return CCY_SOLD;
+}
+
 int cc_fluid(CcState *s)
 {
 	if (s->pubs & CCU_FLUID) return CCY_NEEDLESS;
