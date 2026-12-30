@@ -2,6 +2,7 @@
 # screen, plain ASCII.  Loti reads any of them (lotiui.c).
 LOST: a snake. Very long, but also thin. Does not answer to Alfred, though that is his name. May be a little venomous. No harm: there is no serum anyway.
 Opel for sale.
+The viewing terrace at the airport is closed. The next facility of this kind is in Wroclaw.
 LOST: a tortoise. He left on Tuesday. We can still see him, but it is a matter of principle.
 FOUND: a dog. Knows sit, stay and the price of ham. Owner, please describe the ham.
 Lost: a parrot. Repeats all he hears. If he is with you: we never said that about Aunt Halina.
@@ -310,7 +311,7 @@ The Exhibition of Lost Keys is in its third week. We hope to get in soon.
 Painting class seeks a patient model. The last one left when we reached the second ear.
 After the ball at the palace we counted the mannequins. One is missing. One is chewing gum.
 The king of Plac Hallera receives guests on Sunday. Coming in is free. Going out is taxed.
-Partner wanted for any game at all. I always win and it is dull. Ask for Nike, Plac Krasinskich.
+Partner wanted for any game at all. Whoever plays with me wins, and it is dull. Ask for Nike, Plac Krasinskich.
 Lecture on dust by Dr Furmanek on Friday. Please do not clean the hall before then.
 Street party in Saska Kepa, everybody brings a dish. Last year we had eleven potato salads. Please talk to each other.
 Welcome party for the new tenant tonight. New tenant, please tell us which door is yours.

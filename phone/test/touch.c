@@ -364,6 +364,7 @@ int main(int argc, char **argv)
 				n |= far[steps / 31][steps % 31] >= 0 && view_touch(VIEW_HOME, steps % 31, steps / 31, d);
 			if (!n) { CHECK(k == 0); continue; }	/* or he began in a yard */
 			CHECK(how == 0 && view_touch(VIEW_HOME, hx, hy, dir_of(k)));
+			for (n = 0; n < view_w * view_h; n++) CHECK(!V_POSTERS(&p, v[n / view_w][n % view_w]) || !view_touch(n + 1, hx, hy, dir_of(k)));
 			CHECK(!cell || !view_touch(cell, hx, hy, dir_of(k)));	/* he comes first */
 			if (V_PLAIN(v[VIEW_UP][VIEW_LEFT + 6])) {		/* only a house beside the door */
 				tx = 16 * VIEW_LEFT + 104 - view_side(fx);

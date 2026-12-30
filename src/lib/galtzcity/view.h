@@ -159,6 +159,8 @@ int view_step(const CcPlace *p, Street v, int *hx, int *hy, int dir);
 int view_door(const CcPlace *p, int hx, int hy);
 /* A step of who is at x, y towards hx, hy: 0 when no way leads there. */
 int view_hunt(Street v, int *x, int *y, int hx, int hy);
+/* Can who stands there walk to a way out? */
+int view_leads(const CcPlace *p, Street v, int hx, int hy);
 /* Do two who stand there touch? */
 int view_near(int x, int y, int hx, int hy);
 

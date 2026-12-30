@@ -1331,7 +1331,8 @@ int main(void)
 	cc_hide(&L.s, L.world, &L.w);
 	look();
 	hx = L.s.hx; hy = L.s.hy;
-	if (!view_open(view, hx, hy)) view_enter(-1, &hx, &hy);
+	/* a street may have looked different when the game was saved */
+	if (!view_open(view, hx, hy) || (L.p.kind == CC_STREET && !view_leads(&L.p, view, hx, hy))) view_enter(-1, &hx, &hy);
 	if (L.s.wampiurs) flock();		/* he only looked at his things */
 #ifdef LOTI_TOUCH_STREET
 	LOTI_TOUCH_STREET(&L.p, view, &hx, &hy, &drives, &drive_x, &drive_y, run_over);

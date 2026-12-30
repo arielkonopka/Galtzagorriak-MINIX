@@ -286,7 +286,8 @@ static int plain(const CcPlace *p, unsigned n, int x, int y)
 	int half = 2 * y >= view_h, col = x < view_w / 2 ? x : view_w - 1 - x, row, up = 0;
 	int road = p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE, along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
 	int here = along ? p->out[half ? CC_S : CC_N] != CC_NONE : road;	/* a road passes in this half */
-	uint32_t r = ((uint32_t) n * 4U + 1 + (uint32_t) half) * 2654435761UL;
+	/* the two rows of a house in the middle of a long street belong together */
+	uint32_t r = ((uint32_t) n * 4U + 1 + (uint32_t) (2 * y > view_h)) * 2654435761UL;
 	unsigned a = next(&r), b;
 
 	r += (uint32_t) (y * view_w + x) * 2246822519UL;
@@ -301,6 +302,29 @@ static int plain(const CcPlace *p, unsigned n, int x, int y)
 		return b % 5 == 0 ? V_BIN : b % 5 == 1 ? V_BENCH : (x + y + (int) (a / 8)) & 1 ? V_LAMP : V_TREE;
 	if (here && !along && col < 2 && a & 32) return b % 5 == 0 ? V_TREE : V_GRASS + (int) (b / 8 & 1);
 	return V_PAVE + (int) (b & 1);
+}
+
+/* Of the advertising columns of a street one stays, in a place of 16 columns or rows
+ * two that are never on the screen together, and none stands beside somebody, whom a
+ * step up would touch too; lamps stand where the others were. */
+static void few(const CcPlace *p, unsigned n, Street v)
+{
+	int all = view_w * view_h, most = all > 8 * VIEW_W ? 2 : 1, i, c, t, dx, dy, first = -1;
+
+	for (i = 0; i < all; i++) {
+		c = (int) ((n * 37U + (unsigned) i) % (unsigned) all);	/* not always the top one */
+		if (!V_POSTERS(p, v[c / view_w][c % view_w])) continue;
+		for (dx = -1; dx < 2; dx += 2)
+			if (c % view_w + dx >= 0 && c % view_w + dx < view_w) {
+				t = v[c / view_w][c % view_w + dx];
+				if (V_GUEST(t) || t == V_WAITS) v[c / view_w][c % view_w] = V_LAMP;
+			}
+		if (v[c / view_w][c % view_w] == V_LAMP) continue;
+		dx = c % view_w - first % view_w; dy = c / view_w - first / view_w;
+		if (first < 0) { first = c; most--; }
+		else if (most && (dx >= VIEW_W + 1 || dx <= -VIEW_W - 1 || dy > VIEW_H || dy < -VIEW_H)) most--;
+		else v[c / view_w][c % view_w] = V_LAMP;
+	}
 }
 
 void view_make(const CcPlace *p, unsigned n, int below, Street v)
@@ -362,6 +386,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 			else if (m->said || v[y][x] != V_COP) v[y][x] = V_WAITS;
 		}
 	if (p->poi == CC_KEBAB) v[VIEW_LOW][VIEW_LEFT + 2] = V_HERE;	/* the one opposite */
+	few(p, n, v);
 }
 
 int view_free(View v, int hx, int hy)
@@ -455,6 +480,21 @@ int view_hunt(Street v, int *x, int *y, int hx, int hy)
 			return 1;
 		}
 	} while (flood(may, on));
+	return 0;
+}
+
+int view_leads(const CcPlace *p, Street v, int hx, int hy)
+{
+	uint32_t may[ROWS], on[ROWS];
+	int x, y;
+
+	ground(v, may);
+	memset(on, 0, sizeof on);
+	on[hy] = (uint32_t) 1 << hx;
+	while (flood(may, on)) ;
+	for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++)
+		if (on[y] >> x & 1 && ((y == 0 && p->out[CC_N] != CC_NONE) || (y == 2 * view_h - 2 && p->out[CC_S] != CC_NONE) ||
+		    (x == 0 && p->out[CC_W] != CC_NONE) || (x == 2 * view_w - 2 && p->out[CC_E] != CC_NONE) || view_door(p, x, y))) return 1;
 	return 0;
 }
 

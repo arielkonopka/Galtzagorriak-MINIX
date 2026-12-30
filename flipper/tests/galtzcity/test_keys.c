@@ -1357,6 +1357,36 @@ static void columns(void)
 	CHECK(read == 24 && others == 24);
 }
 
+/* A game saved where a yard is shut now: he begins in the middle of the street. */
+static void shut_in(void)
+{
+	CcState s;
+	CcPlace p, q;
+	Street v;
+	const Run *r;
+	char path[200];
+	int city, i, k, x, y, found = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	city = open(path, O_RDONLY);
+	for (i = 0; i < world.places && found < 8; i++) {
+		if (!cc_place(city, &world, (unsigned) i, &p) || p.kind != CC_STREET || p.look) continue;
+		k = p.out[CC_V] != CC_NONE && cc_place(city, &world, p.out[CC_V], &q) ? q.kind : 0;
+		view_make(&p, (unsigned) i, k, v);
+		if (!view_leads(&p, v, VIEW_MIDX, VIEW_MID)) { CHECK(0); continue; }
+		for (y = x = k = 0; y < 2 * view_h - 1 && !k; y++) for (x = 0; x < 2 * view_w - 1 && !k; x++)
+			k = view_open(v, x, y) && !view_leads(&p, v, x, y);
+		if (!k) continue;
+		found++;
+		state(&s, i, 7, 2, CCS_WALK); s.hx = (uint8_t) (x - 1); s.hy = (uint8_t) (y - 1);
+		tap(100, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == QUITS && r->s.place == i && r->s.hx == VIEW_MIDX && r->s.hy == VIEW_MID);
+	}
+	close(city);
+	CHECK(found == 8);
+}
+
 /* Zlote Tarasy: in from Zlota, down three stairs to the apple and up again; a chip
  * costs a coin, and without one there is none. */
 /* The bars and Hala Koszyki: in through the wall of each, out by the door and by Back. */
@@ -2500,7 +2530,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); columns(); tarasy(); pubs(); movers(); born(); haunt(); patience(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); columns(); shut_in(); tarasy(); pubs(); movers(); born(); haunt(); patience(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);
