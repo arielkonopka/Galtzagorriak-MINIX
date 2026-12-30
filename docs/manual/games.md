@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.40.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.46.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -558,7 +558,7 @@ He buys no other paper, but he changes euro coins into gold, and anybody may ask
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
 One dollar (**Left**) and he never asks anybody again; **Back** walks away from the question.
 
-**Two more things for a Canadian dollar.** A **tram** waits in `Aleje Jerozolimskie`, west of Rondo de
+**Two more things for a Canadian dollar.** A **tram**, one of the PESA Swings of Warsaw, waits in `Aleje Jerozolimskie`, west of Rondo de
 Gaulle'a: one dollar for a ride, and it breaks down at the next stop. It stays there, so it takes a
 dollar only once. The **Bar Janusz** in Nowolipie wants a dollar the first time; then Loti is a
 regular. A mug of **cocoa** there is one gold coin and gives back all his life and magic, with a clear

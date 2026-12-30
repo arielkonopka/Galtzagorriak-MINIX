@@ -522,14 +522,15 @@ SEBASTIAN = ("     ######     ", "    ########    ", "   ##########   ", "    # 
              "    # #  # #    ", "    #      #    ", "    #  ### #    ", "     ######     ",
              "   ## #  # ##   ", "  # ## ## ## #  ", "  # ## ## ## #  ", "  # ## ## ## #  ",
              "    ########    ", "    # ## # #    ", "    # ## # #    ", " ############## ")
-TRAM = ("            ## #", "             #  ", "            # # ", "  ##############",
-        " ###############", " #              ", " # #### #### ###", " # #  # #  # #  ",
-        " # #  # #  # #  ", " # #### #### ###", " #              ", " ###############",
-        " # ## ## ## ## #", " ###############", "    ###    ###  ", "################")
-TRAM2 = ("# ##            ", " #              ", "# #             ", "############### ",
-         "################", "              ##", "# #### ######  #", "# #  # #    #  #",
-         "# #  # #    #  #", "# #### #    #  #", "       #    # ##", "################",
-         "# ## ## ## ## ##", "############### ", " ###    ###     ", "################")
+# a PESA Swing: a slanted cab, long dark windows, two bellows
+TRAM = ("         #######", "            ##  ", "              ##", "            ##  ",
+        "    ############", "   #############", "  #       # #   ", "  #  # ## # # ##",
+        " ##### ## # # ##", " ##### ## # # ##", " ##### ## # # ##", "#         # #   ",
+        "# #   ### # #   ", "#    #   ## #   ", "################", "   ##  ##       ")
+TRAM2 = ("                ", "                ", "                ", "                ",
+         "##############  ", "############### ", "     # #      # ", "#### # # ## ### ",
+         "#### # # ## ####", "#### # # ## ####", "#### # # ## ####", "     # #       #",
+         "     # # ###   #", "     # ##   #  #", "################", "     ##  ##     ")
 JANUSZ = ("################", "#              #", "# #  #   #  #  #", "#  ###   ###   #",
           "#              #", "################", " #            # ", " # ####  #### # ",
           " # #  #  #  # # ", " # #  #  #  # # ", " # ####  #  # # ", " #       # ## # ",
@@ -3651,22 +3652,10 @@ BEAR = ("   ##           ",
         "   ########     ",
         "   ###  ###     ",
         "  ####  ####    ")
-SITS = ("            ## #",
-        "             #  ",
-        "            # # ",
-        "  ##############",
-        " ###############",
-        " # ##           ",
-        " # ###### # ### ",
-        " #  # ## ## # # ",
-        " #  ######  # # ",
-        " #   ####   ### ",
-        " #  ######      ",
-        " ###############",
-        " # ## ## ## ## #",
-        " ###############",
-        "    ###    ###  ",
-        "################")
+SITS = ("         #######", "            ##  ", "              ##", "            ##  ",
+        "    ############", "   #############", "  # #   # # #   ", "  # ##### # # ##",
+        " #  # # # # # ##", " #  ##### # # ##", " #   ###  # # ##", "#   ##### # #   ",
+        "# # ##### # #   ", "#    #   ## #   ", "################", "   ##  ##       ")
 # inside the Main Building
 UP = ("                ", "   #            ", "  ###           ", " #####         #",
       "   #           #", "   #        ####", "            #   ", "         ####   ",
@@ -3702,8 +3691,11 @@ ALIEN_OFF = ("     ######     ", "   ##      ##   ", "  #          #  ", " #    
              "     ######     ", "   ###    ###   ", "  #  ######  #  ", "  #          #  ")
 
 
-def art(rows):
-    return lambda x, y: 0 if rows[y][x] == "#" else 1
+def art(rows, name="art"):    # the name is for phone/tools/mkcolour.py
+    def light(x, y):
+        return 0 if rows[y][x] == "#" else 1
+    light.__name__ = name
+    return light
 
 
 def siren(x, y):
@@ -3844,7 +3836,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BAT), art(BATPIT), art(CASTLE), art(PALACE), art(FOX),
          art(ANATOL), art(HORSE), art(BREAD),
          art(BISON), art(HILARY), art(MATTI), art(VALUTOR),
-         art(SEBASTIAN), art(TRAM), art(TRAM2), art(JANUSZ), art(HIPSTER), art(CLIPS), art(WIRE),
+         art(SEBASTIAN), art(TRAM, "tram"), art(TRAM2, "tram2"), art(JANUSZ), art(HIPSTER), art(CLIPS), art(WIRE),
          art(BULB), art(FRANCIS), art(DANDELION), art(ZBYSZEK), art(GRATE),
          art(TOLEK), art(STEELMAN), art(MOLE), art(SPADE), art(ROMEK),
          art(FURMAN), art(CLERK), art(GUIDE), art(CHAIRMAN), art(ANGEL),
@@ -3865,7 +3857,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(WAL), art(HAL), art(KIO), art(JOLA), art(ZYG), art(LEO), art(FEL), art(SLIP), art(PASTE), art(SPOKE), art(ENGR), art(GUC), art(CLOAK), art(FAF), art(KAZ), art(SLAB), art(PAF), art(BAL),
          art(OLE), art(LAMIA), art(CEL), art(WIE), art(ZEN), art(MAR), art(BOZ), art(IGN),
          art(PLUMB), art(CHOMP), art(GOAT), art(AGENT), art(GERALD), art(ZENON), art(MR_HOLE), art(MIETEK), art(WOOD),
-         art(REMOTE), art(SHELTER), art(LABDOOR), art(PREMIERE), art(GOODNIGHT), art(LAMPOUT), art(SITS), art(SAUCER2), art(HULL), art(WHEEL), art(METER), art(PINE), art(CASE),
+         art(REMOTE), art(SHELTER), art(LABDOOR), art(PREMIERE), art(GOODNIGHT), art(LAMPOUT), art(SITS, "sits"), art(SAUCER2), art(HULL), art(WHEEL), art(METER), art(PINE), art(CASE),
          art(CHALK), art(JAR), art(KETTLE), art(BLASTER), art(COSY), art(BARE),
          art(BENCHES), art(FIFTH), art(BOAR), art(BOAR2), art(HIPPO), art(HIPPO2), art(TUPTUS), art(SLOTH), art(AGENDA), art(BEAVER), art(ROSTRUM), art(BASIA), art(CROW),
          # V_HERE and V_WAITS are no pictures; then the second lot of view.h

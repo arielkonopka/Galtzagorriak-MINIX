@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.46: the trams of Warsaw.** They look like the PESA Swing now: a slanted cab,
+  long dark windows, bellows between the cars and a pantograph; on the phone yellow, with a red roof.
 - (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
   three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
   walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.
