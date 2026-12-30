@@ -863,6 +863,11 @@ OBJS_sh	 = $(SH_SRC:%=$(MB)/cmd/sh/%.o) $(MB)/cmd/sh/test.o
 OBJS_mined = $(MINED_SRC:%=$(MB)/cmd/mined/%.o)
 OBJS_halt = $(MB)/cmd/reboot/halt.c.o $(MB)/cmd/reboot/log.c.o
 $(foreach c,$(PORTCMDS),$(eval OBJS_$(c) = $(MB)/cmd/port/$(c).o))
+# beep -w: libapp's WAV converter, linked in (it is not in the shared library).
+$(MB)/cmd/port/beep.o: cmds/beep.c lib/app/include/app.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -Ilib/app/include -MMD -MP -c $< -o $@
+OBJS_beep = $(MB)/cmd/port/beep.o $(MB)/app/wav.o
 # the Bluetooth programs: bleio (the way to /dev/ble), bleown's routing, above
 OBJS_bleown += $(MB)/bleown/bleown.o
 OBJS_ble += $(MB)/bleio/bleio.o
@@ -2145,7 +2150,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.1
+BASE_VER := 10.2
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

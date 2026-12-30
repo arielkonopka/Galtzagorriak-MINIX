@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Samples through the piezo, and `beep -w FILE` plays a WAV.** `/dev/speaker` takes unsigned 8-bit samples (`<minix/speaker.h>`): TIM16's PWM at 250 kHz, fed by DMA from a 256-byte ring that is the notes' buffer, so no more kernel RAM for it. Notes play as before. This is the output a four-voice mixer needs next. System image 161896 of 176128 bytes. Not yet heard on a Flipper. Base 10.2.
 - (the user's request 2026-12-30) **Galtzagorriak 1.59: a register of quests.** The new page Quests among Loti's things lists
   the golden apple and up to fifty other things, each from the moment he begins it, with a hint for the next step. One of
   them can be the active one: the triangle that leads to it does not blink, while the others do. The triangle can also lead

@@ -5743,26 +5743,31 @@ void hal_ib_play_step(void)
  * a fraction of it for low notes, so ARR fits 16 bits); the fine count
  * keeps quiet volumes audible.  The duty is 50 % * (vol/100)^3, the cubic
  * curve of stock furi_hal_speaker_start: vol 100 is the old full sound. */
+static int spk_ready;
+
+static void spk_init(void)
+{
+	if (spk_ready) return;
+	RCC->APB2ENR |= RCC_APB2ENR_TIM16EN;
+	(void) RCC->APB2ENR;
+	TIM16->CCMR1 = (6u << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
+	TIM16->CCER = TIM_CCER_CC1E;
+	TIM16->BDTR = TIM_BDTR_MOE;
+	spk_ready = 1;
+}
+
 void hal_tone(unsigned hz, unsigned vol)
 {
-	static int ready;
 	uint32_t arr, psc, ccr;
 
 	if (hz == 0 || vol == 0) {
-		if (ready) {
+		if (spk_ready) {
 			TIM16->CR1 &= ~TIM_CR1_CEN;
 			gpio_cfg(GPIOB, 8, MODE_ANALOG, PULL_NONE, 0);
 		}
 		return;
 	}
-	if (!ready) {
-		RCC->APB2ENR |= RCC_APB2ENR_TIM16EN;
-		(void) RCC->APB2ENR;
-		TIM16->CCMR1 = (6u << TIM_CCMR1_OC1M_Pos) | TIM_CCMR1_OC1PE;
-		TIM16->CCER = TIM_CCER_CC1E;
-		TIM16->BDTR = TIM_BDTR_MOE;
-		ready = 1;
-	}
+	spk_init();
 	if (hz < 20) hz = 20;
 	if (vol > 100) vol = 100;
 	psc = SystemCoreClock / (hz * 65536u);	/* 0 above ~980 Hz at 64 MHz */
@@ -5781,6 +5786,58 @@ void hal_tone(unsigned hz, unsigned vol)
 	TIM16->EGR = TIM_EGR_UG;
 	gpio_cfg(GPIOB, 8, MODE_AF, PULL_NONE, 14);
 	TIM16->CR1 |= TIM_CR1_ARPE | TIM_CR1_CEN;
+}
+
+/* Samples (hal.h): TIM16's PWM at 250 kHz (ARR 255 at 64 MHz), far above
+ * hearing; its repetition counter makes an update, which asks DMA2 channel
+ * 1 for the next duty, once a sample. */
+int hal_pcm_irq(void) { return DMA2_Channel1_IRQn; }
+
+static unsigned pcm_n;
+
+void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
+{
+	uint32_t k = (SystemCoreClock / 256u + rate / 2) / rate;
+
+	if (k < 1) k = 1;
+	if (k > 256) k = 256;
+	spk_init();
+	RCC->AHB1ENR |= RCC_AHB1ENR_DMA2EN | RCC_AHB1ENR_DMAMUX1EN;
+	(void) RCC->AHB1ENR;
+	pcm_n = n;
+	DMA2_Channel1->CCR = 0;
+	DMA2->IFCR = DMA_IFCR_CGIF1;
+	DMAMUX1_Channel7->CCR = 34;			/* TIM16_UP */
+	DMA2_Channel1->CPAR = (uint32_t) &TIM16->CCR1;
+	DMA2_Channel1->CMAR = ring;
+	DMA2_Channel1->CNDTR = n;
+	DMA2_Channel1->CCR = DMA_CCR_DIR | DMA_CCR_CIRC | DMA_CCR_MINC
+		| DMA_CCR_PSIZE_0 | DMA_CCR_HTIE | DMA_CCR_TCIE | DMA_CCR_EN;
+	TIM16->CR1 = 0;
+	TIM16->PSC = 0;
+	TIM16->ARR = 255;
+	TIM16->RCR = k - 1;
+	TIM16->CCR1 = 128;
+	TIM16->EGR = TIM_EGR_UG;
+	gpio_cfg(GPIOB, 8, MODE_AF, PULL_NONE, 14);
+	TIM16->DIER = TIM_DIER_UDE;
+	TIM16->CR1 = TIM_CR1_ARPE | TIM_CR1_CEN;
+}
+
+unsigned hal_pcm_pos(void)
+{
+	DMA2->IFCR = DMA_IFCR_CGIF1;
+	return pcm_n - DMA2_Channel1->CNDTR;
+}
+
+void hal_pcm_stop(void)
+{
+	TIM16->DIER = 0;
+	DMA2_Channel1->CCR = 0;
+	DMA2->IFCR = DMA_IFCR_CGIF1;
+	DMAMUX1_Channel7->CCR = 0;
+	TIM16->RCR = 0;
+	hal_tone(0, 0);
 }
 
 

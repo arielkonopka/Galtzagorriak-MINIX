@@ -1255,6 +1255,26 @@ def main():
 			"/dev/speaker: the volume note, beep -v")
 		if fails: print(out)
 
+		# Samples (<minix/speaker.h>): a WAV of 0.5 s of 8 bit mono at
+		# 8000 Hz; a note after it and a file that is no WAV.  The
+		# header in pairs: text (1-5: the bytes 31, 16, 1, 8 and a
+		# space), then that many zero bytes.
+		r.sh("rm -f /tmp/t.wav; set -- RIFFd1 2 WAVEfmt52 3 3 1 3 1 @1 2 "
+		     "@1 2 3 1 4 1 data@1 2", 20)
+		r.sh("while test $# -gt 0; do echo -n $1 | tr 12345 "
+		     "'\\037\\020\\001\\010 ' >>/tmp/t.wav; dd if=/dev/zero bs=1 "
+		     "count=$2 2>/dev/null >>/tmp/t.wav; shift; shift; done", 60)
+		r.sh("dd if=/dev/zero bs=1000 count=8 2>/dev/null >>/tmp/t.wav", 30)
+		out = r.output("beep -w /tmp/t.wav; echo st=$?; "
+			"beep -v 40 -w /tmp/t.wav; echo st=$?; "
+			"beep 1000 50; echo st=$?; "
+			"beep -w /etc/passwd; echo st=$?", 60)
+		check(out is not None and out.count(b"st=0") == 3
+			and b"not a PCM WAV" in out,
+			"/dev/speaker: samples, beep -w")
+		if fails: print(out)
+		r.sh("rm -f /tmp/t.wav", 20)
+
 		# 7b.2: the next alarm; one that is off does not count.
 		now = int(time.time())
 		at1, at2 = now + 3 * 3600, now + 3600

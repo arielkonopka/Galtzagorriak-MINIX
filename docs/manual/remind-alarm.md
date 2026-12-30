@@ -221,7 +221,7 @@ Nothing is written to the internal flash at run time; the programs are written t
 
 ### Sound files as alarm tones (coming)
 
-After the watch melodies, an alarm will be able to play a WAV file from the SD card through the beeper: plain PCM, 8 or 16 bit, mono or stereo, 8 kHz is plenty (the piezo has no deep bass anyway). Short files only, a few seconds: a *kaixo* or a rooster. The file side is ready; the sound output arrives with the PCM driver.
+After the watch melodies, an alarm will be able to play a WAV file from the SD card through the beeper: plain PCM, 8 or 16 bit, mono or stereo, 8 kHz is plenty (the piezo has no deep bass anyway). Short files only, a few seconds: a *kaixo* or a rooster. `beep -w` already plays such files ([The speaker](devices.md#the-speaker-and-its-volume-devspeaker-beep)); alarms do not use them yet.
 
 **Notes on the tunes (2026-12-06).** `troll` is gone: an alarm that still says `Tone: troll` plays `bolero` and shows it in the Melody row. An alarm rings a tune for up to 45 s (a reminder 3 s), and a tune may now have up to 128 notes (it was 64). A repeated note is cut a little short so that you hear each stroke. Pitches are the nearest whole Hz of equal temperament (A4 = 440 Hz); the low notes of `bolero` (262 to 400 Hz) are quieter on the piezo than the high ones, as always. On 2026-12-07 `bolero` was set right against the sheet: one wrong note (B for A in the second bar), a missing bar (G F E D E F G A G) and a last C two bars long instead of an eighth.
 
