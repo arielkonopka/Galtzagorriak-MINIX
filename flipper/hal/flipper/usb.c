@@ -1,7 +1,10 @@
 /* USB CDC-ACM serial port ("virtual COM port"), a HID keyboard, mouse
  * and media keys (interface 2, T28b, R10.2, R11.3.1) and an MTP interface
  * for files (interface 3, T29b, R10.4) for the Flipper Zero,
- * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).
+ * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).  Or,
+ * instead of all of them, one device alone: mass storage (R10.3, usbdrive),
+ * a U2F security key (R17.1, the u2f app), a CCID smart card reader (the
+ * card is on the NFC side; usbreader) or a MIDI device (the midi app).
  *
  * The device appears on the host as /dev/ttyACM*.  Output is buffered in a
  * ring and sent once the host has opened the port (DTR set); what is
@@ -49,6 +52,14 @@
 #define TX_RING		512	/* power of 2 */
 #define RX_RING		256	/* power of 2 */
 
+struct hid_class {				/* the HID class descriptor */
+	uint8_t		bLength, bDescriptorType;
+	uint16_t	bcdHID;
+	uint8_t		bCountryCode, bNumDescriptors;
+	uint8_t		bReportType;
+	uint16_t	wReportLength;
+} __attribute__((packed));
+
 struct cdc_config {
 	struct usb_config_descriptor		config;
 	struct usb_iad_descriptor		comm_iad;
@@ -62,13 +73,7 @@ struct cdc_config {
 	struct usb_endpoint_descriptor		data_eprx;
 	struct usb_endpoint_descriptor		data_eptx;
 	struct usb_interface_descriptor		hid;
-	struct {				/* the HID class descriptor */
-		uint8_t		bLength, bDescriptorType;
-		uint16_t	bcdHID;
-		uint8_t		bCountryCode, bNumDescriptors;
-		uint8_t		bReportType;
-		uint16_t	wReportLength;
-	} __attribute__((packed))		hid_desc;
+	struct hid_class			hid_desc;
 	struct usb_endpoint_descriptor		hid_ep;
 	struct usb_interface_descriptor		mtp;
 	struct usb_endpoint_descriptor		mtp_out;
@@ -303,6 +308,265 @@ static const struct cdc_config config_desc =
 static const struct cdc_config config_nomtp =
 	CDC_CONFIG(offsetof(struct cdc_config, mtp), 3);
 
+/* "USB drive" (R10.3): mass storage and nothing else, as a BIOS wants it,
+ * under another product id (a PC keeps what it learnt of one).  Bulk-Only
+ * Transport of SCSI, served by usbdrive over /dev/mtpline: the packets go
+ * through MTP's two endpoints and its framing. */
+static const struct usb_device_descriptor msc_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,	/* ST "Mass Storage", as */
+	.idProduct		= 0x5720,	/* the stock firmware's */
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+static const struct {
+	struct usb_config_descriptor		config;
+	struct usb_interface_descriptor		msc;
+	struct usb_endpoint_descriptor		out;
+	struct usb_endpoint_descriptor		in;
+} __attribute__((packed)) msc_config = {
+	.config = {
+		.bLength		= sizeof(struct usb_config_descriptor),
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
+		.wTotalLength		= sizeof(msc_config),
+		.bNumInterfaces		= 1,
+		.bConfigurationValue	= 1,
+		.iConfiguration		= NO_DESCRIPTOR,
+		.bmAttributes		= USB_CFG_ATTR_RESERVED
+					| USB_CFG_ATTR_SELFPOWERED,
+		.bMaxPower		= USB_CFG_POWER_MA(100),
+	},
+	.msc = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bNumEndpoints		= 2,
+		.bInterfaceClass	= 0x08,		/* mass storage */
+		.bInterfaceSubClass	= 0x06,		/* SCSI */
+		.bInterfaceProtocol	= 0x50,		/* bulk only */
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.out = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_OUT_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+	.in = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_IN_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+};
+
+/* "U2F" (R17.1): a FIDO HID device and nothing else, as on stock.  The
+ * 64 byte reports go through MTP's two endpoints (here interrupt ones) and
+ * its framing to /dev/mtpline, where the u2f app reads and writes them. */
+static const uint8_t fido_report[] = {
+	0x06, 0xD0, 0xF1, 0x09, 0x01, 0xA1, 0x01,	/* FIDO, U2F device */
+	0x09, 0x20, 0x15, 0x00, 0x26, 0xFF, 0x00,	/* data in */
+	0x75, 0x08, 0x95, 0x40, 0x81, 0x02,
+	0x09, 0x21, 0x15, 0x00, 0x26, 0xFF, 0x00,	/* data out */
+	0x75, 0x08, 0x95, 0x40, 0x91, 0x02,
+	0xC0,
+};
+
+static const struct usb_device_descriptor u2f_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,	/* as the stock */
+	.idProduct		= 0x5741,	/* firmware's U2F */
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+static const struct {
+	struct usb_config_descriptor		config;
+	struct usb_interface_descriptor		hid;
+	struct hid_class			hid_desc;
+	struct usb_endpoint_descriptor		out;
+	struct usb_endpoint_descriptor		in;
+} __attribute__((packed)) u2f_config = {
+	.config = {
+		.bLength		= sizeof(struct usb_config_descriptor),
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
+		.wTotalLength		= sizeof(u2f_config),
+		.bNumInterfaces		= 1,
+		.bConfigurationValue	= 1,
+		.iConfiguration		= NO_DESCRIPTOR,
+		.bmAttributes		= USB_CFG_ATTR_RESERVED
+					| USB_CFG_ATTR_SELFPOWERED,
+		.bMaxPower		= USB_CFG_POWER_MA(100),
+	},
+	.hid = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bNumEndpoints		= 2,
+		.bInterfaceClass	= 0x03,		/* HID */
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.hid_desc = {
+		.bLength		= 9,
+		.bDescriptorType	= 0x21,		/* HID */
+		.bcdHID			= VERSION_BCD(1, 1, 1),
+		.bNumDescriptors	= 1,
+		.bReportType		= 0x22,		/* report */
+		.wReportLength		= sizeof(fido_report),
+	},
+	.out = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_OUT_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= MTP_SZ,
+		.bInterval		= 5,
+	},
+	.in = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_IN_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= MTP_SZ,
+		.bInterval		= 5,
+	},
+};
+
+/* "Smart card reader": a CCID device alone, one slot.  Its messages are
+ * usbreader's, over /dev/mtpline; the interrupt endpoint says that a card
+ * came or went (the line's event frames).  usbreader does the card: the NFC
+ * front end stays in user space.  The id is our own: Windows and macOS take
+ * the class, Linux needs it listed in libccid (docs/manual/usb-reader.md). */
+static const struct usb_device_descriptor ccid_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,
+	.idProduct		= 0x5742,
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+static const struct {
+	struct usb_config_descriptor		config;
+	struct usb_interface_descriptor		ccid;
+	uint8_t					ccid_desc[54];
+	struct usb_endpoint_descriptor		out;
+	struct usb_endpoint_descriptor		in;
+	struct usb_endpoint_descriptor		intr;
+} __attribute__((packed)) ccid_config = {
+	.config = {
+		.bLength		= sizeof(struct usb_config_descriptor),
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
+		.wTotalLength		= sizeof(ccid_config),
+		.bNumInterfaces		= 1,
+		.bConfigurationValue	= 1,
+		.iConfiguration		= NO_DESCRIPTOR,
+		.bmAttributes		= USB_CFG_ATTR_RESERVED
+					| USB_CFG_ATTR_SELFPOWERED,
+		.bMaxPower		= USB_CFG_POWER_MA(100),
+	},
+	.ccid = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bNumEndpoints		= 3,
+		.bInterfaceClass	= 0x0B,		/* smart card */
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.ccid_desc = {			/* CCID 1.1, table 5.1-1 */
+		54, 0x21, 0x10, 0x01,	/* length, type, bcdCCID 1.10 */
+		0, 0x07,		/* one slot; 5, 3 and 1.8 V */
+		0x02, 0, 0, 0,		/* protocols: T=1 */
+		0xFC, 0x0D, 0, 0,	/* default clock 3580 kHz */
+		0xFC, 0x0D, 0, 0,	/* maximum clock */
+		0,			/* clock list */
+		0x80, 0x25, 0, 0,	/* data rate 9600 */
+		0x80, 0x25, 0, 0,	/* maximum */
+		0,			/* rate list */
+		0xFE, 0, 0, 0,		/* IFSD 254 */
+		0, 0, 0, 0,		/* synchronous protocols: none */
+		0, 0, 0, 0,		/* mechanical: none */
+		0x7E, 0, 0x02, 0,	/* automatic everything, short APDUs */
+		0x0F, 0x01, 0, 0,	/* message of 271 bytes */
+		0xFF, 0xFF,		/* class bytes echoed */
+		0, 0,			/* no LCD */
+		0, 1,			/* no PIN pad; one busy slot */
+	},
+	.out = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_OUT_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+	.in = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_IN_EP,
+		.bmAttributes		= USB_EPTYPE_BULK,
+		.wMaxPacketSize		= MTP_SZ,
+	},
+	.intr = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_INT_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= MTP_INT_SZ,
+		.bInterval		= 0x20,
+	},
+};
+
+/* "MIDI": a USB-MIDI 1.0 device alone, one cable each way, which every
+ * system takes with its own driver.  The 4 byte event packets are the midi
+ * app's, over /dev/mtpline; no class requests. */
+static const struct usb_device_descriptor midi_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,
+	.idProduct		= 0x5743,
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+#define MIDI_CONFIG_LEN	101
+static const uint8_t midi_config[MIDI_CONFIG_LEN] = {
+	9, 2, MIDI_CONFIG_LEN, 0, 2, 1, 0, 0xC0, 50,	/* two interfaces */
+	9, 4, 0, 0, 0, 1, 1, 0, 0,		/* audio control, empty */
+	9, 0x24, 1, 0x00, 0x01, 9, 0, 1, 1,	/*   its header: 1 stream */
+	9, 4, 1, 0, 2, 1, 3, 0, 0,		/* MIDI streaming */
+	7, 0x24, 1, 0x00, 0x01, 65, 0,		/*   header */
+	6, 0x24, 2, 1, 1, 0,			/*   IN jack 1, embedded */
+	6, 0x24, 2, 2, 2, 0,			/*   IN jack 2, external */
+	9, 0x24, 3, 1, 3, 1, 2, 1, 0,		/*   OUT jack 3, from 2 */
+	9, 0x24, 3, 2, 4, 1, 1, 1, 0,		/*   OUT jack 4, from 1 */
+	9, 5, MTP_OUT_EP, 2, MTP_SZ, 0, 0, 0, 0,	/* bulk OUT ... */
+	5, 0x25, 1, 1, 1,			/*   ... into jack 1 */
+	9, 5, MTP_IN_EP, 2, MTP_SZ, 0, 0, 0, 0,	/* bulk IN ... */
+	5, 0x25, 1, 1, 3,			/*   ... from jack 3 */
+};
+
 static const struct usb_string_descriptor lang_desc =
 	USB_ARRAY_DESC(USB_LANGID_ENG_US);
 static const struct usb_string_descriptor manuf_desc =
@@ -336,7 +600,20 @@ static struct usb_cdc_line_coding line = {
 /* bytes, not ints: the kernel's static RAM is at its budget, and the HID
  * state (T28b) had to fit in what these gave back */
 static volatile uint8_t configured, dtr, tx_busy, last_full;
-static uint8_t mtp_files;		/* #572: the MTP interface is offered */
+/* what the Flipper enumerates as, in one byte (the kernel's RAM is at its
+ * budget): the MTP interface is offered (#572); mass storage (R10.3) or a
+ * U2F key (R17.1) instead of it all */
+#define AS_FILES	1
+#define AS_DRIVE	2
+#define AS_U2F		4
+#define AS_CCID		8
+#define AS_MIDI		16
+static uint8_t persona;
+#define mtp_files	(persona & AS_FILES)
+#define alone	(persona & (AS_DRIVE | AS_U2F | AS_CCID | AS_MIDI))	/* one device only */
+#define u2f		(persona & AS_U2F)
+#define ccid		(persona & AS_CCID)
+#define midi		(persona & AS_MIDI)
 static volatile uint8_t rx_paused;	/* a packet waits in the endpoint */
 static volatile uint8_t hid_busy;	/* a report is in the HID endpoint */
 static volatile uint8_t hid_led;	/* the host's LED byte (output report) */
@@ -561,10 +838,25 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 
 	switch (dtype) {
 	case USB_DTYPE_DEVICE:
-		desc = &device_desc;
+		desc = u2f ? &u2f_device_desc
+		     : ccid ? (const void *) &ccid_device_desc
+		     : midi ? (const void *) &midi_device_desc
+		     : alone ? (const void *) &msc_device_desc : (const void *) &device_desc;
 		break;
 	case USB_DTYPE_CONFIGURATION:
-		if (mtp_files) {
+		if (u2f) {
+			desc = &u2f_config;
+			len = sizeof(u2f_config);
+		} else if (ccid) {
+			desc = &ccid_config;
+			len = sizeof(ccid_config);
+		} else if (midi) {
+			desc = midi_config;
+			len = sizeof(midi_config);
+		} else if (alone) {
+			desc = &msc_config;
+			len = sizeof(msc_config);
+		} else if (mtp_files) {
 			desc = &config_desc;
 			len = sizeof(config_desc);
 		} else {			/* #572: MTP on demand */
@@ -574,7 +866,7 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 		break;
 	case USB_DTYPE_STRING:
 		if (dnumber == 0xEE) {			/* Microsoft OS string */
-			if (!mtp_files) return usbd_fail;
+			if (!mtp_files || alone) return usbd_fail;
 			desc = &os_desc;
 			break;
 		}
@@ -607,10 +899,13 @@ static usbd_respond hid_control(usbd_device *dev, usbd_ctlreq *req)
 	if (t == (USB_REQ_INTERFACE | USB_REQ_STANDARD)
 	    && req->bRequest == USB_STD_GET_DESCRIPTOR) {
 		if ((req->wValue >> 8) == 0x22) {
-			dev->status.data_ptr = (void *) report_desc;
-			dev->status.data_count = sizeof report_desc;
+			dev->status.data_ptr = (void *) (u2f ? fido_report
+							      : report_desc);
+			dev->status.data_count = u2f ? sizeof fido_report
+						     : sizeof report_desc;
 		} else if ((req->wValue >> 8) == 0x21) {
-			dev->status.data_ptr = (void *) &config_desc.hid_desc;
+			dev->status.data_ptr = (void *) (u2f
+				? &u2f_config.hid_desc : &config_desc.hid_desc);
 			dev->status.data_count = sizeof config_desc.hid_desc;
 		} else
 			return usbd_fail;
@@ -641,6 +936,24 @@ static usbd_respond hid_control(usbd_device *dev, usbd_ctlreq *req)
 	}
 }
 
+/* Mass storage's class requests (BOT 3): Get Max LUN (one unit) and the
+ * reset, which usbdrive sees as a gone host: it forgets the command. */
+static usbd_respond msc_control(usbd_device *dev, usbd_ctlreq *req)
+{
+	static const uint8_t lun0[1];
+
+	if ((req->bmRequestType & USB_REQ_TYPE) != USB_REQ_CLASS
+	    || req->wIndex != 0) return usbd_fail;
+	if (req->bRequest == 0xFE) {
+		dev->status.data_ptr = (void *) lun0;
+		dev->status.data_count = req->wLength < 1 ? 0 : 1;
+		return usbd_ack;
+	}
+	if (req->bRequest != 0xFF) return usbd_fail;
+	mtp_gone();
+	return usbd_ack;
+}
+
 static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 					usbd_rqc_callback *callback)
 {
@@ -667,10 +980,22 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 		line_event();
 		return usbd_ack;
 	}
+	if (alone && (req->bmRequestType & USB_REQ_RECIPIENT)
+						== USB_REQ_INTERFACE) {
+		if (ccid) {		/* Abort: the bulk message says it too */
+			return (req->bmRequestType & USB_REQ_TYPE)
+				== USB_REQ_CLASS && req->bRequest == 0x01
+				? usbd_ack : usbd_fail;
+		}
+		if (midi) return usbd_fail;
+		if (!u2f) return msc_control(dev, req);
+		return req->wIndex == 0 ? hid_control(dev, req) : usbd_fail;
+	}
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)
-	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files) {
+	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files
+	    && !alone) {
 		dev->status.data_ptr = (void *) compat_id;	/* extended compat ID */
 		dev->status.data_count = sizeof compat_id;
 		return usbd_ack;
@@ -727,6 +1052,24 @@ static usbd_respond cdc_setconf(usbd_device *dev, uint8_t cfg)
 		hid_event(HAL_HID_EV_STATE);
 		return usbd_ack;
 	case 1:
+		if (alone) {
+			uint8_t type = u2f ? USB_EPTYPE_INTERRUPT
+					   : USB_EPTYPE_BULK;
+
+			usbd_ep_config(dev, MTP_OUT_EP, type, MTP_SZ);
+			usbd_ep_config(dev, MTP_IN_EP, type, MTP_SZ);
+			usbd_reg_endpoint(dev, MTP_OUT_EP, mtp_bulk);
+			if (ccid) {
+				usbd_ep_config(dev, MTP_INT_EP,
+					USB_EPTYPE_INTERRUPT, MTP_INT_SZ);
+				usbd_reg_endpoint(dev, MTP_INT_EP,
+					mtp_int_done);
+			}
+			configured = 1;
+			mtp_gone();
+			hid_event(HAL_HID_EV_STATE);
+			return usbd_ack;
+		}
 		usbd_ep_config(dev, RXD_EP, USB_EPTYPE_BULK, DATA_SZ);
 		usbd_ep_config(dev, TXD_EP, USB_EPTYPE_BULK, DATA_SZ);
 		usbd_ep_config(dev, NTF_EP, USB_EPTYPE_INTERRUPT, NTF_SZ);
@@ -810,18 +1153,43 @@ static void usb_bus(usbd_device *dev, uint8_t event, uint8_t ep)
  * is a disconnect of the pull-up for 20 ms (a hub sees it in microseconds)
  * and a new enumeration with or without the interface; the console drops
  * for that moment too.  mtpd, if it runs, gets its hangup as on unplug. */
-int hal_usb_files(int on)
+/* Off the bus for a moment and on again as another device; what was
+ * configured is gone, and nobody has the console's port open. */
+static void usb_again(uint8_t next)
 {
-	if (on < 0 || (on != 0) == mtp_files || !started) {
-		if (on >= 0) mtp_files = on != 0;	/* before hal_usb_init */
-		return mtp_files;
-	}
-	usbd_connect(&udev, false);
-	mtp_files = on != 0;
+	if (started) usbd_connect(&udev, false);
+	persona = next;
+	configured = dtr = tx_busy = last_full = rx_paused = hid_busy = 0;
 	mtp_gone();
+	if (!started) return;
 	hal_delay_ms(20);
 	usbd_connect(&udev, true);
-	return mtp_files;
+	hid_event(HAL_HID_EV_STATE);
+}
+
+/* 0 the usual device, 1 mass storage, 2 a U2F key, 3 a smart card reader,
+ * 4 MIDI (<minix/usbfiles.h>). */
+int hal_usb_drive(int on)
+{
+	uint8_t next = persona & AS_FILES;
+
+	if (on >= 0) {
+		if (on == 2) next |= AS_U2F;
+		else if (on == 3) next |= AS_CCID;
+		else if (on == 4) next |= AS_MIDI;
+		else if (on != 0) next |= AS_DRIVE;
+		if (next != persona) usb_again(next);
+	}
+	return midi ? 4 : ccid ? 3 : u2f ? 2 : alone ? 1 : 0;
+}
+
+int hal_usb_files(int on)
+{
+	if (on >= 0 && (on != 0) != (mtp_files != 0)) {
+		if (alone) persona ^= AS_FILES;		/* for afterwards */
+		else usb_again(persona ^ AS_FILES);
+	}
+	return mtp_files != 0;
 }
 
 int hal_usb_awake(void)
@@ -942,7 +1310,7 @@ uint32_t hal_hid_state(void)
 			| (uint32_t) hid_led << 16;
 	if (hid_via == 2) return 0;		/* only Bluetooth: none */
 	if (started) st |= HAL_HID_ATTACHED;
-	if (configured) st |= HAL_HID_CONFIGURED;
+	if (configured && !alone) st |= HAL_HID_CONFIGURED;
 	if (started == 2) st |= HAL_HID_SUSPENDED;
 	return st | (uint32_t) hid_led << 16;
 }
@@ -955,7 +1323,7 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	if (hid_via != 1 && hal_ble_hid_send(kind, rep, n) == 0)
 		return 0;				/* #540 */
 	if (hid_via == 2) return -1;		/* only Bluetooth */
-	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured
+	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured || alone
 						|| started != 1) return -1;
 	pkt[0] = (uint8_t) (kind + RID_KBD);
 	memcpy(pkt + 1, rep, n);
@@ -979,15 +1347,19 @@ void hal_line_init(void) { }
 int hal_line_irq(void) { return -1; }	/* no interrupt of its own: the USB's */
 void hal_line_rx_irq(int on) { (void) on; }	/* the endpoint stays NAK */
 
-/* A new open of the line: whatever a dead mtpd left half written goes. */
+/* A new open of the line: whatever a dead mtpd left half written goes.
+ * Not while the line is usbdrive's, usbreader's or the u2f app's: devd opens it too,
+ * to wait for MTP, and would cut their frame in two. */
 void hal_line_open(void)
 {
 	uint32_t s = irq_save();
 
-	mtp_wh = mtp_en = 0;
-	mtp_wl = mtp_wf = 0;
-	mtp_tn = 0;
-	mtp_pend = 0;
+	if (!alone) {
+		mtp_wh = mtp_en = 0;
+		mtp_wl = mtp_wf = 0;
+		mtp_tn = 0;
+		mtp_pend = 0;
+	}
 	irq_restore(s);
 }
 
@@ -1054,6 +1426,19 @@ int hal_line_room(void)
 	return r;
 }
 
+/* MIDI is live: a write (one frame, whole event packets) never waits.  A
+ * computer that has no port open takes nothing, and the app must go on:
+ * what does not fit behind the packet in the endpoint is dropped.
+ * Interrupts masked. */
+static void midi_write(const uint8_t *p, unsigned n)
+{
+	if (!mtp_up() || mtp_tn + n > MTP_SZ - 4) return;
+	memcpy(mtp_tx + mtp_tn, p, n);
+	mtp_tn += n;
+	mtp_pend = 1;		/* now, or when the endpoint is free */
+	mtp_txgo();
+}
+
 /* mtpd's frames: take what can go now, the number of bytes used.  A full
  * packet buffer with the endpoint busy stops it (the rest is written when
  * line_event() says the endpoint is free).  -1: the host has gone and
@@ -1067,6 +1452,11 @@ int hal_line_write(const uint8_t *p, unsigned n)
 		mtp_wh = mtp_en = mtp_tn = mtp_pend = 0;
 		irq_restore(s);
 		return -1;
+	}
+	if (midi) {
+		midi_write(p + 2, n < 2 ? 0 : n - 2);
+		irq_restore(s);
+		return n;
 	}
 	while (done < n) {
 		if (mtp_wh < 2) {			/* the frame header */

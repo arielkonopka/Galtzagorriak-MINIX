@@ -3,7 +3,9 @@
  * /home/flipper/u2f, stock's /ext/u2f):
  *
  *  assets/cert.der	the attestation certificate (DER, at most U2F_MAXCERT
- *			B), the user's own: never shipped
+ *			B): never shipped.  With neither this nor its key,
+ *			both are made at the first start (self-signed); the
+ *			user's own pair may replace them
  *  assets/cert_key.u2f	its private key, stock's format with "Type: 2" (not
  *			encrypted):  Filetype: Flipper U2F Certificate Key
  *			File / Version: 1 / Type: 2 / Data: 32 hex bytes.
@@ -33,7 +35,8 @@
 
 struct u2f;
 
-/* Everything into u (cert into the caller's buffer of U2F_MAXCERT B);
+/* Everything into u (u->ops set; cert into the caller's buffer of
+ * U2F_MAXCERT B); a missing certificate pair is made,
  * a missing device key is made with rnd and saved, a missing counter is
  * 0.  U2FS_OK or the first error. */
 int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,

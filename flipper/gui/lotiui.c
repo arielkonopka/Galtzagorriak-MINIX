@@ -26,6 +26,7 @@ static int hx, hy, left, step;
 #define BLINK_MS	400
 static int blinks;
 static int under;			/* the tile where a being waits (L.s.stands) */
+static int spared;			/* he has said that there is no room for the bottle */
 /* What drives through the street: its being (0: nothing does), its left top
  * corner in pixels, the way, and when it moves on.  It is not saved:
  * while Loti looks at his things it is gone. */
@@ -63,6 +64,7 @@ static void scene(int n)
 {
 	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 	if (n != CCS_BAG && n != CCS_PLAN) L.s.hunt = 0;	/* indoors nobody follows him */
+	if (n == CCS_FIGHT) cc_ready(&L.s);
 	loti_scene(n);
 }
 
@@ -213,6 +215,7 @@ static void title(void)
 
 	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 2 * VIEW_LEFT + 10, 2 * VIEW_UP, &best, &far);
 	if (L.s.stands) closer(CCM_BEING + L.s.being, 2 * ((L.s.stands - 1) % view_w), 2 * ((L.s.stands - 1) / view_w), &best, &far);
+	if (L.s.lies) closer(CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
 	if (CC_HUNTS(&L.s)) closer(CCM_BEING + L.s.being, CC_HUNT_X(&L.s), CC_HUNT_Y(&L.s), &best, &far);
 	for (i = 0; (n = convoy(i, &x, &y)) != 0; i++) closer(CCM_BEING + n, x / 8, y / 8, &best, &far);
 	for (i = 0; i < (L.s.wampiurs & 3); i++)
@@ -244,6 +247,8 @@ static void draw(int being)
 	if (CC_POSTED(&L.p)) loti_tile(V_POST, side + 16 * ((VIEW_POST - 1) % view_w), sky + 16 * ((VIEW_POST - 1) / view_w));
 	for (x = 0; corner && x < 3; x++)
 		loti_tile(V_FOLK + folk.look[x], side + 16 * ((corner - 1) % view_w + x), sky + 16 * ((corner - 1) / view_w));
+	if (L.s.lies)
+		loti_sprite(SPRITE_BOTTLE, side + 16 * ((L.s.lies - 1) % view_w), sky + 16 * ((L.s.lies - 1) / view_w), 1, 0);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % view_w; y = (L.s.stands - 1) / view_w;
 		loti_being(L.s.being, side + 16 * x, sky + 16 * y, 1, 2 * x > hx);
@@ -360,6 +365,10 @@ static void waits(void)
 	uint8_t *t;
 	int n;
 
+	if (L.s.lies) {			/* a game saved elsewhere may know another place */
+		n = L.s.lies - 1;
+		if (n >= view_w * view_h || view[n / view_w][n % view_w] >= V_SOLID) L.s.lies = 0;
+	}
 	if (!L.s.stands) return;
 	n = (L.s.stands - 1) / view_w;
 	/* in a game saved when this place had another size */
@@ -731,6 +740,17 @@ static int swoop(int move)
 	return got_him;
 }
 
+/* Loti takes the bottle he walks over; the status line counts it.  With five he
+ * leaves it, and says so once. */
+static void pick(void)
+{
+	int n = L.s.lies - 1;
+
+	if (n < 0 || (hy + 1) / 2 != n / view_w || hx < 2 * (n % view_w) - 1 || hx > 2 * (n % view_w) + 1) return;
+	if (CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
+	else if (!spared) { spared = 1; say(SAY_PACK_FULL, -1); }
+}
+
 /* Loti has come to a place, the way dir. */
 static void arrive(int dir)
 {
@@ -745,6 +765,8 @@ static void arrive(int dir)
 		look();
 		view_enter(dir, &hx, &hy);
 		if (!view_open(view, hx, hy)) view_enter(-1, &hx, &hy);	/* from Praga */
+		spared = 0;
+		if (cc_dropped(&L.s, &L.p)) L.s.lies = (uint8_t) view_lies(view, hx, hy, (unsigned) (L.s.steps * 31 + L.s.place));
 		marks = cc_marks(L.graph, L.s.place);
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		draw(-1);
@@ -774,6 +796,11 @@ static void arrive(int dir)
 		given();
 		if (!(e.what & PW_FALL) || falls++ || !cc_go(&L.s, &L.p, CC_V)) break;
 		dir = CC_V;
+	}
+	if ((n = cc_legs(&L.s)) != 0) {
+		draw(-1);
+		sprintf(text, "%lu steps are in them.|Life: %d more, %d at most.", (unsigned long) L.s.steps, n, L.s.hpmax);
+		loti_popup("Strong legs", text);
 	}
 	blind = L.s.radek & CCK_STEPS && dir >= 0;	/* Radek's art: others are none of his business */
 	if (blind) {
@@ -825,6 +852,7 @@ static void arrive(int dir)
 				return;
 			}
 			L.s.stands = (uint8_t) view_spot(&L.p, view, hx, hy, (unsigned) cc_roll(&L.s, 2 * VIEW_W));
+			if (L.s.lies == L.s.stands) L.s.lies = 0;	/* it has taken it */
 			waits();
 		} else meet(n);
 	}
@@ -1211,6 +1239,7 @@ int main(void)
 				hx = x; hy = y;
 			}
 		}
+		if (k == 1) pick();
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
 			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir)) { poke(dir); whom = (char *) 0; }

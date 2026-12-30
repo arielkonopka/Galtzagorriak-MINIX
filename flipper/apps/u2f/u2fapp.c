@@ -9,12 +9,16 @@
  *
  * The logic is libu2f (src/lib/u2f: messages, U2FHID framing, P-256 from
  * micro-ecc); the files are u2fstore's, in /ext/u2f (/home/flipper/u2f).
- * The certificate and its key are the user's own: none is shipped.
+ * No certificate or key is shipped: a pair is made at the first start.
  *
- * Transport: the 64-byte U2FHID reports of a USB HID FIDO interface,
- * U2FDEV (one report per read and per write).  That interface is not
- * there yet (it comes with the USB work, like Bad USB's HID); until then
- * the open fails and the app says so: the transport stub.
+ * Transport: while the app is open the Flipper is a FIDO U2F HID device
+ * and nothing else (the console goes meanwhile): USBIOCSDRIVE USB_AS_U2F
+ * on /dev/mtpline, then one frame (a 2 byte length, little endian, and
+ * the bytes) per 64 byte report, both ways; a frame of length 0 means the
+ * computer has gone.  The line is root's (0600), so the program is set-uid
+ * root: it opens the line, gives root up for good, and only for root and
+ * the group usb.  SIGTERM (long Back) and friends stay blocked and are
+ * looked for once a second, so that the USB is switched back.
  *
  *	U2F:u2f:@usb:=/usr/bin/u2f	(/etc/apps; user u2f, group usb)
  *
@@ -23,7 +27,10 @@
  * (768 B) are .bss; P-256 runs on the stack.
  */
 #include <sys/types.h>
+#include <sys/ioctl.h>
 #include <sys/times.h>
+#include <minix/usbfiles.h>
+#include <signal.h>
 #include <fcntl.h>
 #include <limits.h>
 #include <poll.h>
@@ -36,13 +43,18 @@
 #include "p256.h"
 
 #define DIR	"/home/flipper/u2f"		/* /ext/u2f */
-#define U2FDEV	"/dev/u2fhid"			/* the USB interface */
+#define LINE	"/dev/mtpline"
+#define GID_USB	12
+#define PRESENT_MS	10000L		/* an OK counts this long */
 
 static struct u2f u;
 static struct u2fhid h;
 static unsigned char cert[U2F_MAXCERT];
-static int rfd = -1, dev = -1, err, asked, logins;
+static int rfd = -1, line = -1, usb, err, asked, logins;
 static char cur;				/* m(ain) a(sk) e(rror) */
+static unsigned char rx[2 + U2F_PKT];		/* a frame from the line */
+static unsigned have;
+static long ok_at, asked_at;
 
 static long now_ms(void)
 {
@@ -91,8 +103,13 @@ static void h_event(void *ctx, int ev)
 
 static void h_send(void *ctx, const unsigned char p[U2F_PKT])
 {
+	unsigned char f[2 + U2F_PKT];
+
 	(void) ctx;
-	if (dev >= 0) (void) write(dev, p, U2F_PKT);
+	f[0] = U2F_PKT;
+	f[1] = 0;
+	memcpy(f + 2, p, U2F_PKT);
+	if (usb) (void) write(line, f, sizeof f);
 }
 
 static const struct u2f_ops ops = { NULL, h_random, p256_pub, p256_sign,
@@ -103,9 +120,9 @@ static void w_error(void)
 	gm_win("error", "text", "U2F", 0, 0);
 	gm_line(u2fs_error(err));
 	if (err == U2FS_NOCERT || err == U2FS_NOKEY || err == U2FS_ENCRYPTED) {
-		gm_line("Put your own cert.der and");
-		gm_line("cert_key.u2f (Type: 2) in");
-		gm_line("/ext/u2f/assets");
+		gm_line("Both or neither file in");
+		gm_line("/ext/u2f/assets: with none");
+		gm_line("a new pair is made");
 	} else if (err == U2FS_COUNTER || err == U2FS_DEVKEY) {
 		gm_line("Not reset, so no counter");
 		gm_line("is used twice: see the");
@@ -121,10 +138,11 @@ static void w_main(void)
 	int v = logins;
 
 	gm_win("main", "text", "U2F", 0, 0);
-	if (dev < 0) {
-		gm_line("No USB U2F interface yet");
-		gm_line("(planned): the keys are");
-		gm_line("ready, the cable is not");
+	if (!usb) {
+		gm_line(line < 0 ? "Cannot use the USB"
+				 : "USB busy, or old system");
+		gm_line(line < 0 ? "(start it from the menu)"
+				 : "(end USB drive, update)");
 	} else {
 		gm_line("Ready: plug in and log in");
 		gm_line("on a site with U2F");
@@ -150,6 +168,73 @@ static void w_ask(void)
 	cur = 'a';
 }
 
+/* The Flipper as a U2F key (1) or as before (0); 1 when it is one. */
+static int usb_u2f(int on)
+{
+	int v = 0;
+
+	if (line < 0) return 0;
+	if (ioctl(line, USBIOCGDRIVE, &v) < 0) return 0;
+	if (on && v == USB_AS_DRIVE) return 0;	/* usbdrive's */
+	v = on ? USB_AS_U2F : USB_AS_NORMAL;
+	if (ioctl(line, USBIOCSDRIVE, &v) < 0
+	    || ioctl(line, USBIOCGDRIVE, &v) < 0) return 0;
+	if (on && v == USB_AS_DRIVE) {		/* a kernel without U2F */
+		v = USB_AS_NORMAL;
+		(void) ioctl(line, USBIOCSDRIVE, &v);
+		return 0;
+	}
+	return v == USB_AS_U2F;
+}
+
+/* One read from the line (it has bytes): a whole frame goes to libu2f. */
+static void from_host(void)
+{
+	unsigned want = have < 2 ? 2 : 2 + rx[0];
+	int n;
+
+	if ((n = (int) read(line, rx + have, want - have)) <= 0) return;
+	have += (unsigned) n;
+	if (have < 2) return;
+	if (rx[1] != 0 || rx[0] > U2F_PKT) {	/* MTP's cancel mark */
+		have = 0;
+		return;
+	}
+	if (have < 2 + (unsigned) rx[0]) return;
+	have = 0;
+	if (rx[0] == 0) {			/* unplugged */
+		u2fhid_reset(&h);
+		if (cur == 'a') {
+			asked = 0;
+			w_main();
+		}
+		return;
+	}
+	u2fhid_packet(&h, rx + 2, rx[0], now_ms());
+	if (cur == 'a') asked_at = now_ms();	/* the site is still asking */
+	if (asked && cur != 'a') {
+		asked_at = now_ms();
+		w_ask();
+	} else if (cur == 'm')
+		w_main();
+}
+
+/* Once a second: an OK nobody used is dropped, a question nobody repeats
+ * is taken down.  1: a signal waits, the app should end. */
+static int tick(void)
+{
+	sigset_t s;
+	long now = now_ms();
+
+	if (u.present && now - ok_at > PRESENT_MS) u.present = 0;
+	if (cur == 'a' && now - asked_at > PRESENT_MS) {
+		asked = 0;
+		w_main();
+	}
+	return sigpending(&s) == 0 && (sigismember(&s, SIGTERM) > 0
+		|| sigismember(&s, SIGINT) > 0 || sigismember(&s, SIGHUP) > 0);
+}
+
 static void redraw(void)
 {
 	if (cur == 'e') w_error();
@@ -160,16 +245,25 @@ static void redraw(void)
 int main(int argc, char **argv)
 {
 	char buf[128], ev[128], *f[GM_FIELDS];
-	unsigned char pkt[U2F_PKT];
 	static const char use[] = "u2f: start U2F from the launcher\n";
 	struct pollfd p[2];
-	int n;
+	sigset_t block;
+	long last = 0;
+
+	/* set-uid root for the line alone, and nothing before this */
+	if (getuid() == 0 || getgid() == GID_USB) line = open(LINE, O_RDWR);
+	if (setgid(getgid()) < 0 || setuid(getuid()) < 0) return 1;
 
 	(void) argv;
 	if (argc != 1 || gm_init(buf, sizeof buf) < 0) {
 		(void) write(2, use, sizeof use - 1);
 		return 1;
 	}
+	sigemptyset(&block);
+	sigaddset(&block, SIGINT);
+	sigaddset(&block, SIGTERM);
+	sigaddset(&block, SIGHUP);
+	sigprocmask(SIG_BLOCK, &block, (sigset_t *) 0);
 	rfd = open("/dev/random", O_RDONLY);
 	p256_rng(fill);
 	u.ops = &ops;
@@ -177,28 +271,23 @@ int main(int argc, char **argv)
 	if (err != U2FS_OK) w_error();
 	else {
 		u2fhid_init(&h, &u);
-		dev = open(U2FDEV, O_RDWR);	/* the stub: not there yet */
+		usb = usb_u2f(1);
 		w_main();
 	}
 	for (;;) {
+		if (now_ms() - last >= 1000) {
+			last = now_ms();
+			if (tick()) break;
+		}
 		if (!gm_pending(ev)) {
 			p[0].fd = GM_EVFD;
 			p[0].events = POLLIN;
 			p[0].revents = 0;
-			p[1].fd = dev;
+			p[1].fd = line;
 			p[1].events = POLLIN;
 			p[1].revents = 0;
-			if (poll(p, dev >= 0 ? 2 : 1, -1) <= 0) continue;
-			if (dev >= 0 && p[1].revents != 0) {
-				n = (int) read(dev, pkt, sizeof pkt);
-				if (n <= 0) {		/* unplugged */
-					u2fhid_reset(&h);
-					continue;
-				}
-				u2fhid_packet(&h, pkt, (unsigned) n, now_ms());
-				if (asked && cur != 'a') w_ask();
-				else if (cur == 'm') w_main();
-			}
+			if (poll(p, usb ? 2 : 1, 1000) <= 0) continue;
+			if (usb && p[1].revents != 0) from_host();
 			if (p[0].revents == 0) continue;
 		}
 		switch (gm_event(ev, sizeof ev, f, GM_FIELDS)) {
@@ -206,6 +295,7 @@ int main(int argc, char **argv)
 			if (cur == 'a' && f[2] != NULL
 			    && strcmp(f[2], "yes") == 0) {
 				u2f_present(&u);	/* the host asks again */
+				ok_at = now_ms();
 				asked = 0;
 				w_main();
 			} else
@@ -216,13 +306,16 @@ int main(int argc, char **argv)
 				asked = 0;
 				w_main();
 			} else
-				return 0;
+				goto end;
 			break;
 		case GM_REDRAW:
 			redraw();
 			break;
 		case GM_CLOSE:
-			return 0;
+			goto end;
 		}
 	}
+end:
+	if (usb) (void) usb_u2f(0);
+	return 0;
 }

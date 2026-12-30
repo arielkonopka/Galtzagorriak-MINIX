@@ -43,6 +43,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <minix/fg.h>
+#include <minix/gzversion.h>
 #include "gui.h"
 #include "cardlog.h"
 #include "askhost.h"
@@ -76,6 +77,35 @@ static int find(void)
 	}
 	closedir(d);
 	return found;
+}
+
+/* The file the running system came from: its size and its signed first
+ * sector, which holds the hashes of all the rest, are those of gzupdate's
+ * copy.  It needs no memory; check() found none at the first start of a new
+ * system, and the installed file was offered again (device, 2026-12-29).
+ * 1: it is, and it may go; 2: gzupdate holds it, but the new system has not
+ * started yet or gzupdate commit has not said yes to it; 0: another file. */
+#define CUR	"/usr/.gzupdate/cur.update"
+#define TRIAL	"/usr/.gzupdate/trial"
+
+static int ours(void)
+{
+	char a[2][512];
+	long size[2];
+	unsigned int epoch;
+	int i, fd, n;
+
+	for (i = 0; i < 2; i++) {
+		if ((fd = open(i ? CUR : path, O_RDONLY)) < 0) return 0;
+		n = read(fd, a[i], sizeof a[i]);
+		size[i] = (long) lseek(fd, (off_t) 0, SEEK_END);
+		close(fd);
+		if (n != sizeof a[i]) return 0;
+	}
+	if (size[0] != size[1] || memcmp(a[0], a[1], sizeof a[0]) != 0) return 0;
+	if (access(TRIAL, F_OK) == 0) return 2;
+	memcpy(&epoch, a[0] + 40, 4);		/* little endian, gzsig/gzu.c */
+	return epoch == GZ_EPOCH;		/* a cut apply: not installed */
 }
 
 static int mykey(void)
@@ -489,9 +519,14 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	go = going();
-	if (!force && !go && was_asked()) return 0;
-	r = check();
-	if (r == 1 && strstr(line[0], "already installed")) {
+	r = ours();
+	if (r == 2 && !force) return 0;	/* the next start removes it */
+	if (r != 1) {
+		if (!force && !go && was_asked()) return 0;
+		r = check();
+		if (r == 1 && !strstr(line[0], "already installed")) r = 3;
+	}
+	if (r == 1) {
 		unlink(path);		/* the update came: the file goes (#627) */
 		if (force) say3("System update", "Up to date.", NULL);
 		return 0;
@@ -514,7 +549,7 @@ int main(int argc, char **argv)
 			return 1;	/* an alert shows: the next boot asks */
 	}
 	if (gui_open() == 0) {
-		if (r == 1) {
+		if (r == 3) {
 			/* "gzupdate: why": one line, shown once */
 			remember(0);
 			ask("Update refused", "OK", 0);

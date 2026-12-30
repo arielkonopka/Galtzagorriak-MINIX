@@ -641,16 +641,20 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
-/* What Loti carries and does not use by himself: CC_PACK things in all. */
-#define CC_PACK		10
+/* What Loti carries and does not use by himself.  Of what is found and bought
+ * again and again he has CC_FEW of a kind; what somebody waits for takes no room. */
+#define CC_FEW		5
+#define CC_BOTTLE	19		/* a place with a crate of amarena; and the one that lies */
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
 	CCI_DANDELION, CCI_SPADE,
 	CCI_JAR, CCI_FORM, CCI_KEY, CCI_MEGAPHONE, CCI_PASSPORT,	/* trades.txt */
 	CCI_KINDS };	/* add at the end; pack has room for 16, so it is full */
+#define CC_PLAIN	(1U << CCI_WINE | 1U << CCI_BEER | 1U << CCI_BREAD | 1U << CCI_DANDELION)
+#define CC_FITS(s, i)	((s)->pack[i] < (CC_PLAIN >> (i) & 1 ? CC_FEW : 99))
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
-#define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
+#define CC_PUT(s, i)	(CC_FITS(s, i) ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
 #define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 typedef struct {
@@ -673,7 +677,8 @@ typedef struct {
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t bottles;		/* only in games of 1.2: the wine, now in pack */
+	uint8_t lies;			/* a bottle of amarena in this place: its cell,
+					 * view_lies.  In games of 1.2: the wine, now in pack */
 	uint8_t coins;			/* gold ones, for work at the Bat Pit */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
 	uint8_t known;			/* CCK_: what the guests tell each other */
@@ -763,10 +768,10 @@ typedef struct {
 	uint8_t way;			/* CCV_: the word about Loti */
 	uint8_t wampiurs;		/* here now, 1 to 3; CC_HIDDEN: they do not see him */
 	uint8_t euros;			/* the grant, in coins: only the Cantore Valutor takes them */
-	uint8_t empties;		/* beer bottles, empty: they take no room */
+	uint8_t empties;		/* beer bottles, empty: CC_FEW, but older games have more */
 	uint8_t home;			/* CCH_: the needle case from Lerga */
 	uint8_t home_at;		/* when home gave last: steps / 115 or / 23 */
-	uint8_t cider;			/* bottles of it, at most CC_CIDERS; they take no room */
+	uint8_t cider;			/* bottles of it, at most CC_CIDERS */
 	uint8_t yard;			/* CCJ_ */
 	uint8_t bikes;			/* CCJ_MET1 and so on */
 	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
@@ -779,6 +784,11 @@ typedef struct {
 	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
 	uint8_t bird;			/* and who last, + 1 */
 	uint8_t letter, posted;		/* CCL_: the letter he carries, and how he has done */
+	/* So far as games of 1.12 to 1.42 have it, CC_LATE bytes and their sum. */
+	uint8_t uses[16];		/* how often each spell (SP_) has worked: cc_level */
+	uint16_t hits;			/* strikes that landed: cc_fists */
+	uint8_t legs;			/* how often steps have made him tougher: cc_legs */
+	uint8_t spare[13];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -787,11 +797,13 @@ typedef struct {
 #define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
 #define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
 void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
-#define CC_MAGIC	0x33535A47UL	/* "GZS3" */
+#define CC_MAGIC	0x34535A47UL	/* "GZS4" */
+#define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
 #define CC_OLD		60
 #define CC_MID		124
+#define CC_LATE		188
 
 /* Hide the remote in a sewer of the left bank, if that is not done yet. */
 void cc_hide(CcState *s, int fd, const CcWorld *w);
@@ -872,6 +884,9 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
  * for every fifth. */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
+/* Has somebody left a bottle of amarena where Loti has just come to?  One street
+ * in 15, one park in 8.  No dice: the place and the steps tell. */
+int cc_dropped(const CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
  * each of his three places (0: he is elsewhere), and the bison get out. */
@@ -883,6 +898,11 @@ int cc_poi(const CcState *s, const CcPlace *p);
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
 int cc_go(CcState *s, const CcPlace *p, int dir);
+/* Walking makes him tougher: CC_LEGS_LIFE more for good at CC_LEGS steps, and each
+ * time they have doubled.  How much he has got now; an older game gets it all at once. */
+#define CC_LEGS		50UL
+#define CC_LEGS_LIFE	2
+int cc_legs(CcState *s);
 void cc_moved(CcState *s);	/* he is in another place: what was only for the
 				 * last one ends.  For who sets place himself */
 
@@ -1012,6 +1032,38 @@ typedef struct {
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
 #define CC_SPARK_MP	3
+
+/* The spells.  Loti is born with one to hurt and one to save himself, drawn once a
+ * game; CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
+ * and some stay with the other for turns. */
+enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKING, SP_INFERNO,
+	SP_KITCHEN, SP_LAUGHTER, SP_ATTACKS,
+	SP_BOLT = SP_ATTACKS, SP_VANISH, SP_FALLS, SP_PANTS, SP_MUSIC, SP_ADHD, SP_ALL };
+#define CC_ATTACK(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
+#define CC_GUARD(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_GUARD_MP	3
+/* In a fight nobody runs after Loti, so its two bytes are free for the spells:
+ * how many turns the other still suffers, and what is left of the guard: 0, it is
+ * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1, at most 127; else 1.  CC_HELPED:
+ * this casting has been of use, and is counted. */
+#define CC_ILL(s)	((s)->hunt_far & 7)
+#define CC_HELPED	0x80
+#define CC_ON(s)	((s)->hunt_at & ~CC_HELPED)
+/* Practice.  A casting that worked is a use: an attack that landed, a guard that
+ * was of some help.  Each level but the first takes three times the uses of the
+ * one before; what he was born with he learns in half of them.  0 to CC_TOP. */
+#define CC_TOP		4
+#define CC_BORN(s, k)	((k) == CC_ATTACK(s) || (k) == CC_GUARD(s))
+int cc_level(const CcState *s, int spell);
+int cc_goal(const CcState *s, int spell);	/* uses for the next level; 0: it is the last */
+/* One time in so many SP_ADHD fails. */
+#define CC_PEBBLED(s)	(5 + 2 * cc_level(s, SP_ADHD))
+void cc_ready(CcState *s);			/* a fight begins: neither */
+/* The guard: CCY_SOLD, CCY_POOR without the magic, CCY_NEEDLESS when it is on or
+ * torn.  It takes no turn.  SP_BOLT is cc_bolt then. */
+int cc_defend(CcState *s);
+/* Away, unhurt, over any edge of p but a guarded one; 0: there is none. */
+int cc_bolt(CcState *s, const CcPlace *p);
 enum { CCR_ON, CCR_WON, CCR_AWAY, CCR_DOWN, CCR_NOMAGIC };
 
 typedef struct {
@@ -1022,12 +1074,24 @@ typedef struct {
 	uint8_t stolen;
 	uint8_t eris;			/* a 5 on Loti's die: one magic back */
 	uint8_t again;			/* d20 is the second throw */
+	uint8_t lost;			/* SP_ADHD: he counts his pebbles instead */
+	uint8_t d20b, needb;		/* or strikes as well: that throw */
+	uint8_t ill;			/* what an earlier spell took now, in dealt too */
+	uint8_t held;			/* what the steel pants took */
+	uint8_t why;			/* the spell, + 1, for which it did nothing */
 } CcBlow;
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */
 int cc_chance(int bonus, int need);
+/* Strikes that land make the next ones a little surer: a percent at CC_HITS of them,
+ * and one more each time they have doubled, CC_SURE at most.  cc_odds: the chance of
+ * an action in percent, with that in it. */
+#define CC_HITS		8U
+#define CC_SURE		10
+int cc_fists(const CcState *s);
+int cc_odds(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 /* What Loti needs on the die for this action. */
-int cc_need(const CcBeing *b, const CcTurn *t, int action);
+int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action);
 
 #endif

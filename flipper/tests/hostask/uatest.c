@@ -1,5 +1,5 @@
 /* make -C tests/hostask test (#733): the question on the screen, updask -b
- * (gui/updask.c with gui/askhost.h).  The LCD, the backlight and the vibro
+ * (gui/updask.c with gui/askhost.h), and the update file that is installed.  The LCD, the backlight and the vibro
  * are files in a scratch directory, the keys a list. */
 #include <sys/types.h>
 #include <sys/ioctl.h>
@@ -31,6 +31,7 @@ static const char *here(const char *p)
 
 	i ^= 1;
 	q = strrchr(p, '/');
+	if (strcmp(q, "/cur.update") == 0) q = "/.cur";	/* hidden from find() */
 	sprintf(b[i], "%s/%s", dir, q + 1);
 	return b[i];
 }
@@ -83,7 +84,18 @@ static int t_execl(const char *p, const char *a0, const char *a1,
 	_exit(0);
 }
 
+/* the calls about an update file */
+static int t_access(const char *p, int m) { return access(here(p), m); }
+static int t_unlink(const char *p) { return unlink(here(p)); }
+static int t_stat(const char *p, struct stat *st) { return stat(here(p), st); }
+
+#include <dirent.h>
 #include <poll.h>
+#define opendir(p)	opendir(dir)
+#define geteuid()	0
+#define access	t_access
+#define unlink	t_unlink
+#define stat(p, s)	t_stat(p, s)
 #define ioctl	t_ioctl
 #define time(t)	t_time(t)
 #define poll	t_poll
@@ -95,6 +107,11 @@ static int t_execl(const char *p, const char *a0, const char *a1,
 #define main	updask_main
 #include "../../gui/updask.c"
 #undef main
+#undef opendir
+#undef geteuid
+#undef access
+#undef unlink
+#undef stat
 #undef ioctl
 #undef open
 #undef time
@@ -171,6 +188,38 @@ static int run(const int *k, int n, int mode)
 	nbl = get("/dev/backlight", bl, sizeof bl) - 4;
 	return WIFEXITED(s) ? WEXITSTATUS(s) : -1;
 }
+
+/* A start with an update file in the folder and gzupdate's copy: 1 when a
+ * question came on the screen.  diff: the byte in which they differ, or -1.
+ * execl() is not gzupdate here, so check() always finds "no memory". */
+static int start(int epoch, int diff, int more, int trial, const char *arg)
+{
+	char *av[] = { "updask", (char *) arg, 0 };
+	static const int back[] = { KEY_BACK };
+	static char f[2000];
+	pid_t p;
+	int s, r;
+
+	memset(f, 7, sizeof f);
+	memcpy(f + 40, &epoch, 4);
+	put("/x/.cur", f, 1500);
+	if (diff >= 0) f[diff] ^= 1;
+	put("/x/new.update", f, 1500 + more);
+	(void) unlink(here("/x/trial"));
+	if (trial) put("/x/trial", "1", 1);
+	(void) unlink(here("/x/.update-later"));
+	put("/dev/lcd", f, 1024);
+	put("/x/log", "", 0);
+	keys = back; nkeys = 1; at = 0;
+	fflush(stdout);
+	if ((p = fork()) == 0) { (void) updask_main(arg ? 2 : 1, av); _exit(fails ? 100 : 0); }
+	(void) waitpid(p, &s, 0);
+	CHECK(WIFEXITED(s) && WEXITSTATUS(s) == 0, "updask ends");
+	r = get("/x/log", out, sizeof out - 1);
+	out[r > 0 ? r : 0] = 0;
+	return strstr(out, "OK:install") != NULL;
+}
+static int there(void) { return access(here("/x/new.update"), F_OK) == 0; }
 
 static int restored(void)
 {
@@ -258,14 +307,23 @@ int main(void)
 	CHECK(ah_quiet("", 0, AH_DND) == AH_DND, "an empty file changes nothing");
 	CHECK(ah_quiet("Vibro:\tno\r\n", 0, 0) == AH_NOVIBRO, "a tab, as libapp takes it");
 
+	CHECK(!start(GZ_EPOCH, -1, 0, 0, 0) && !there() && !*out, "the installed file goes without a word");
+	CHECK(!start(GZ_EPOCH, -1, 0, 1, 0) && there() && !*out, "not before commit, and no question");
+	CHECK(!start(GZ_EPOCH + 1, -1, 0, 1, 0) && there(), "staged with apply -n: no question");
+	CHECK(start(GZ_EPOCH + 1, -1, 0, 0, 0) && there(), "a cut apply: the file stays, and it asks");
+	CHECK(start(GZ_EPOCH + 1, 100, 0, 0, 0) && there(), "another file: it asks");
+	CHECK(start(GZ_EPOCH, 511, 0, 0, 0) && there(), "one byte of the signed sector: another file");
+	CHECK(start(GZ_EPOCH, -1, 1, 0, 0) && there(), "another size: another file");
+	CHECK(!start(GZ_EPOCH, -1, 0, 0, "-f") && !there(), "the row in Settings: up to date");
 	{
-		static const char *const f[] = { "/lcd", "/backlight",
+		static const char *const f[] = { "/new.update", "/.cur", "/trial",
+			"/.update-later", "/lcd", "/backlight",
 			"/vibro", "/log", "/sound.conf", "/notify.conf",
 			"/notify" };
 
-		for (i = 0; i < 7; i++) (void) unlink(here(f[i]));
+		for (i = 0; i < 11; i++) (void) unlink(here(f[i]));
 	}
 	(void) rmdir(dir);
-	printf("updask -b: %d failure(s)\n", fails);
+	printf("updask: %d failure(s)\n", fails);
 	return fails != 0;
 }

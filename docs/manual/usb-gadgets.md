@@ -38,7 +38,7 @@ key code 0x0b) down until the next report, so every key needs a second report wi
 ### One USB persona at a time
 
 The USB port can be one thing at a time besides the console: the HID gadgets above, the USB
-canary (spec 11.2), a reader mode (11.1) or mass storage. While another one holds the port,
+canary (spec 11.2), a reader mode (11.1) or [mass storage](usb-drive.md). While another one holds the port,
 opening a HID file fails with **"Device busy"** (`EBUSY`) and a program that had it open gets
 `EBUSY` on its next write. The canary always wins: it never waits for a HID app.
 
@@ -58,7 +58,7 @@ The tests (`M2`, and `nattest` for the apps to come) check these lines.
 ## Teklatua: the Flipper as keyboard and mouse
 
 **Teklatua** (Basque for keyboard) is on the launcher once the `usbrem` package is installed
-(`pkg install /lib/pkg/usbrem_1.4.tar`). It is a window app, so the desktop draws it and it
+(`pkg install /lib/pkg/usbrem_1.5.tar`). It is a window app, so the desktop draws it and it
 takes about 4.5 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
 one user in group `usb` that may write the HID files.
 
@@ -130,7 +130,7 @@ Teklatua's **Scripts** page types a prepared script into the computer, as if som
 a keyboard. The stock firmware calls this Bad USB, and until base 9.1 it was an app of its own
 here too. **Run scripts only on computers you own or may use.** Install both packages:
 
-    pkg install /lib/pkg/usbrem_1.4.tar
+    pkg install /lib/pkg/usbrem_1.5.tar
     pkg install /lib/pkg/badusb_1.2.tar
 
 `badusb` brings the `badusb` command (which runs the scripts), the German layout and four example

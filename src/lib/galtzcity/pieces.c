@@ -289,7 +289,8 @@ int PIECE_FN(PieceEnv *e)
 			return 0;
 		}
 		if ((s->known & (CCK_CAMERA | CCK_PHOTO)) == CCK_CAMERA && !s->pack[CCI_CAMERA]) {
-			e->say = CC_PUT(s, CCI_CAMERA) ? SAY_BAT_CAMERA : SAY_PACK_FULL;
+			(void) CC_PUT(s, CCI_CAMERA);
+			e->say = SAY_BAT_CAMERA;
 			return 0;		/* Loti knows what to ask for */
 		}
 		s->known |= CCK_POKED;
@@ -334,8 +335,7 @@ int PIECE_FN(PieceEnv *e)
 				e->say = (uint16_t) (SAY_GUARD_ORDER + own[2] % 3);
 				own[2] = (uint8_t) ((own[2] + 1) % 3);
 			} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_PART_NONE;
-			else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
-			else { s->reactor = CCE_PALACE; e->say = SAY_TAKE_REACTOR; }
+			else { (void) CC_PUT(s, CCI_REACTOR); s->reactor = CCE_PALACE; e->say = SAY_TAKE_REACTOR; }
 			return 0;
 		}
 		if (e->event == PE_ENTER) {
@@ -396,7 +396,7 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event == PE_ENTER) { e->say = SAY_HILARY; return 0; }
 		n = s->known & CCK_BISON && !(s->quest & CCQ_BISON) && !s->pack[CCI_WINCH];
 		if (!CC_TAKE(s, CCI_BEER)) { e->say = n ? SAY_HILARY_ASKED : SAY_HILARY_DRY; return 0; }
-		if (n) (void) CC_PUT(s, CCI_WINCH);	/* where the beer was */
+		if (n) (void) CC_PUT(s, CCI_WINCH);
 		e->say = n ? SAY_HILARY_WINCH : SAY_HILARY_DRINKS;
 		return 0;
 	case MATTI:			/* their Bat Mateusz wants to take a picture */
@@ -552,7 +552,7 @@ int PIECE_FN(PieceEnv *e)
 			n = (s->quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE;
 			for (k = 0; k < CC_USED; k++) all += s->worn[k] != 0;
 			if (!n && !s->curious && !all) { e->say = SAY_FEET_HEAVY; return 0; }
-			if (!CC_PUT(s, CCI_REACTOR)) { e->say = SAY_PACK_FULL; return 0; }
+			(void) CC_PUT(s, CCI_REACTOR);
 			s->reactor = CCE_FEET;
 			if (n) e->say = SAY_FEET_APPLE;
 			else if (s->curious) { s->curious--; e->say = SAY_FEET_CURIOUS; }
@@ -576,7 +576,7 @@ int PIECE_FN(PieceEnv *e)
 			if (e->event == PE_THING) e->say = SAY_PART_NONE;
 		} else if (e->event == PE_ENTER) {
 			if (own[3] != 'P') { own[3] = 'P'; e->say = (uint16_t) (SAY_PART_CLIPS + n); }
-		} else e->say = CC_PUT(s, CCI_CLIP + n) ? (uint16_t) (SAY_TAKE_CLIP + n) : SAY_PACK_FULL;
+		} else { (void) CC_PUT(s, CCI_CLIP + n); e->say = (uint16_t) (SAY_TAKE_CLIP + n); }
 		return 0;
 	case FRANCIS:			/* flowers for a comb */
 		if (e->event == PE_ENTER) {
@@ -651,7 +651,7 @@ int PIECE_FN(PieceEnv *e)
 		if (s->trumpet || s->pack[CCI_SPADE]) return 0;
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPADE; }
-		} else e->say = CC_PUT(s, CCI_SPADE) ? SAY_TAKE_SPADE : SAY_PACK_FULL;
+		} else { (void) CC_PUT(s, CCI_SPADE); e->say = SAY_TAKE_SPADE; }
 		return 0;
 	case ROMEK:			/* the one guest who does not wait to be asked: he sings
 					 * his song at once, and one more time for who comes to him */
@@ -702,6 +702,7 @@ int PIECE_FN(PieceEnv *e)
 				for (n = 0; n < CC_USED && s->worn[n]; n++) ;
 				if (n == CC_USED) { e->say = SAY_CLERK_NAIL; return 0; }
 			}
+			if (r->give != CCI_NONE && !CC_FITS(s, r->give)) { e->say = SAY_PACK_FULL; return 0; }
 			if (!CC_TAKE(s, r->take)) return 0;
 			if (r->give != CCI_NONE) (void) CC_PUT(s, r->give);
 			own[1] = 0;
@@ -814,8 +815,7 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event == PE_ENTER) {
 			if (own[3] != 'E') { own[3] = 'E'; e->say = SAY_THESIS; }
 		} else if (s->pack[CCI_REACTOR] || CCH_HAS(s->hipster, 3)) e->say = SAY_THESIS_AFTER;
-		else if (!CC_PUT(s, CCI_REACTOR)) e->say = SAY_PACK_FULL;
-		else { s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
+		else { (void) CC_PUT(s, CCI_REACTOR); s->reactor = CCE_THESIS; e->say = SAY_THESIS_TAKE; }
 		return 0;
 	/*---- Praga ----*/
 	case UBU:			/* a tax each time he sees Loti, once in CC_STAY steps;
@@ -1779,7 +1779,7 @@ int PIECE_FN(PieceEnv *e)
 			e->say = SAY_BAL_ASKS_1 + own[1] + (s->pack[CCI_BEER] && !CC_FROZEN(s, CCI_BEER) ? 5 : 0);
 		} else if (e->arg == 3) {	/* and nothing happens */
 			(void) CC_TAKE(s, CCI_BEER);
-			UP(s->empties, 255, 1);
+			if (s->empties < CC_FEW) s->empties++;
 			e->say = SAY_BAL_BEER;
 		} else {
 			n = own[1] + e->arg - 1;

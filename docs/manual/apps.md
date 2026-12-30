@@ -132,22 +132,30 @@ Install the package again (`utils_1.7.tar`) to get the pet and its job list.
 
 U2F makes the Flipper a two-factor security key for websites, as on stock.
 
-    pkg install /lib/pkg/u2f_1.0.tar
+    pkg install /lib/pkg/u2f_1.1.tar
 
-The app runs as its own user `u2f` (group `usb`). **The USB part is still (planned):** the Flipper
-does not yet show up to the computer as a U2F key. Until it does, the app checks your files and
-says `No USB U2F interface yet`. Everything else is in place and tested on the PC
-(`make -C flipper/tests/u2f test`):
+It needs a system of the same release (a new kernel, not only the packages).
 
-- the U2F messages (registering a site, logging in, the version query) and the USB HID framing,
-  byte for byte in stock's format and with stock's key derivation;
-- the P-256 signatures, from micro-ecc (`src/lib/u2f/uecc`, BSD licence, which older stock firmware
-  used too), checked against the RFC 6979 key;
-- the key files below.
+1. Plug the USB cable into the computer and open **Tools > U2F**. While the app is open the
+   Flipper is a U2F key **and nothing else**: the serial console, files over USB and the USB
+   keyboard are away. Back ends it, and they return.
+2. On the site, choose to add a security key (or to log in with it). When the site asks, the
+   Flipper shows **Register** or **Log in**. OK on **Confirm** allows it, and Back refuses. The
+   OK counts for 10 seconds; the question goes away if the site stops asking.
 
-When a site asks, the app shows **Register** or **Log in**. OK on **Confirm** allows it (stock's
-"press OK"), and Back refuses. Nothing is signed without that OK, unless the site only checks
-whether a key is yours, or asks for a login without presence.
+Linux, Windows and macOS need no driver. A site may call it a "security key". Nothing is signed
+without your OK, unless the site only checks whether a key is yours, or asks for a login without
+presence. There is no PIN (U2F has none), and it is not a passkey (FIDO2): a site that wants
+FIDO2 only will not take it.
+
+*Giltza* (key): the Flipper is now yours to the sites you register.
+
+The app runs as its own user `u2f` (group `usb`). The program is set-uid root only to open the
+USB line, and gives that up before it does anything else.
+
+If the app says `USB busy, or old system`, end the USB drive (`usbdrive off`) or update the
+system. If the console does not come back after the app was killed, open U2F once more and leave
+it with Back, or run `usbdrive off` on the Flipper.
 
 ### The key files
 
@@ -155,14 +163,17 @@ All in `/ext/u2f` (on MINIX `/home/flipper/u2f`, owned by `u2f`, mode 700):
 
 | File | What | Who makes it |
 |---|---|---|
-| `assets/cert.der` | the attestation certificate, DER, at most 768 bytes | **you** |
-| `assets/cert_key.u2f` | its private key, stock's format with `Type: 2` (not encrypted) | **you** |
+| `assets/cert.der` | the attestation certificate, DER, at most 768 bytes | the app, at its first start (or you) |
+| `assets/cert_key.u2f` | its private key, stock's format with `Type: 2` (not encrypted) | the app, at its first start (or you) |
 | `minix.key` | the device key: 32 random bytes from `/dev/random` | the app, at its first start |
 | `minix.cnt` | the login counter | the app, at every login |
 
-- **No certificate or key is shipped.** Make your own pair, or use the one you already have. As
-  root, copy both files into `assets`, then `chown u2f` and `chmod 600` them. `cert_key.u2f` looks
-  like this (32 bytes in hex):
+- **No certificate or key is shipped.** At its first start the app makes its own pair: a
+  P-256 key and a self-signed certificate named `Galtzagorriak U2F`. Sites take it as it is.
+  To use a pair of your own instead, delete both files and copy yours as root, then
+  `chown u2f` and `chmod 600` them. Logins you registered keep working: they depend on
+  `minix.key`, not on the certificate. With only one of the two files there the app waits for the
+  other. `cert_key.u2f` looks like this (32 bytes in hex):
 
       Filetype: Flipper U2F Certificate Key File
       Version: 1

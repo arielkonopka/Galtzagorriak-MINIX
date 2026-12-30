@@ -253,6 +253,7 @@ static void fight(const CcWorld *w, const char *name)
 	s.scene = CCS_FIGHT;
 	s.being = 1;
 	s.foe_hp = 5;
+	cc_ready(&s);
 	if (fd < 0 || !cc_save(fd, &s)) fails++;
 }
 

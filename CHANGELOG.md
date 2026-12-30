@@ -6,18 +6,45 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
+  three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
+  walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.
+- (the user's request 2026-12-29) **The Flipper types iButton keys into a computer (base 10.0).** **USB reader** has **Type
+  iButton keys** (`usbreader keys -i`): the number of each key that touches the contacts is typed, with Enter, as RFID tags
+  and NFC cards are. Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-29) **The Flipper is a MIDI device (needs the new kernel; package usbrem 1.5).** **MIDI** in
+  Tools: a USB-MIDI controller (`0483:5743`) with three generators (the logistic map, an elementary cellular automaton,
+  a Euclidean drum beat), a five-note pad and a watch of the messages; the piezo plays along, also with no computer.
+  Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-29) **The Flipper is a card reader of a computer (base 9.9, needs the new kernel).** **USB reader**
+  in the launcher: a PC/SC smart card reader (USB CCID, `0483:5742`) for NFC-A cards, or a keyboard wedge that types the number
+  of each RFID tag or NFC card. Windows and macOS need nothing; Linux needs the reader listed in libccid once. Command
+  `usbreader`; `rfid -q` for a short read. Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-30) **Galtzagorriak 1.42: born with two spells.** Each game draws one spell that hurts, of ten (a
+  spark, a gamma flash, a terrible smell, a PhD in breakdance...), and one that saves, of six (blind flight, steel pants, music
+  from a pocket, ADHD...). Some hurt at once, some for turns. A fight has a sixth row for the guard. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.41: five of a kind, and amarena in the streets.** Loti carries up to five each of
+  amarena, beer, bread, dandelions, empties and cider, not ten things in all; what somebody waits for always fits.
+  Bottles of amarena lie about the city and he picks them up by walking over them. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.40: places of seven sizes.** A street
   along is one screen; bridges and tunnels are two screens wide; streets up and down and crossings are 8 x 8 tiles, long
   ones and the metro 8 x 16, squares 16 x 8, large roundabouts 16 x 16. The picture follows Loti both ways.
 - (the user's device update 2026-12-29) **Sub-GHz starts again after an update: its package is 1.2.** The program changed (iDo), but its
   package kept the number 1.1, so an update left the old program on the card. That one does not fit the new firmware and had
   no memory to start.
+- (the user's device update 2026-12-29) **An installed update file goes away by itself.** At the first start of a new system memory
+  was too short to check the file, so the Flipper offered the update it had just installed. It knows the file by its signed
+  first sector now, without memory: no question, and the file is removed at the next start (base 9.8).
 - (the user's request 2026-12-29) **Galtzagorriak 1.39: inside the Bat Pit.** A pub with a bat over its door stands in Tamka, and Bat
   Barbara is not in the street any more: Loti goes in and walks up to her, behind the bar. The taps on it start a shift, the crates
   beside it take empty bottles, and two guests have something to say. Saved games go on (#763). On the phone the wide
   roads and roundabouts of 1.38 have their colours.
 - (the user's request 2026-12-29) **Galtzagorriak 1.38: big crossings.** Where three streets or more meet the place is two screens
   tall and scrolls up and down with Loti; the road along has two rows, and roundabouts are round.
+- (the user's request 2026-12-29, R17.1, #420) **The Flipper is a U2F security key.** While **Tools > U2F** is open it is a
+  FIDO HID device and nothing else (0483:5741); Register and Log in are confirmed with OK. The app makes its own certificate at
+  the first start, so nothing has to be copied to the card. Package `u2f` 1.1, needs the new kernel. Also fixes a USB drive fault:
+  `devd` opening the line could cut a frame `usbdrive` was sending. Tried in QEMU, not on a Flipper.
 - (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
   the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.
 - (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in
@@ -45,6 +72,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-29) **Galtzagorriak 1.25: Who was that?** Loti's things have a new row, **People he has met**: a page for each person, animal or vampire with a picture, a place and a short story, filled in as he walks into them. And whoever talks to Loti in the street now has their name above the words. Saved games go on; the page begins empty in them.
 - (the user's request 2026-12-29) **Teklatua runs the Bad USB scripts.** A new **Scripts** page picks a script, asks "Run?" and stops it on Back; the separate Bad USB app is gone, and `badusb` 1.2 takes its launcher line away. The layout is now one for the whole app: any `.kl` file, kept with the default delay in `/etc/flipper/badusb.conf`. Scripts also go over Bluetooth with Via. Teklatua takes about 1.5 KB more RAM while open. Packages `usbrem` 1.3 and `badusb` 1.2: install both. Tested in QEMU, not yet on a Flipper (#109).
 - (the user's request 2026-12-29) **A game pad (base 9.4).** The Flipper is also a plain HID game pad over USB and Bluetooth: `/dev/hidpad` and a **Game pad** page in Teklatua (`usbrem` 1.4). Arrows are the stick, OK is button 1, Back with OK is 2, Back with Left and Right are 3 and 4. It needs the new `minix-base.bin`; a Bluetooth host paired before must pair again. Tested in QEMU, not yet on a Flipper or against a real computer (#109).
+- (the user's request 2026-12-29) **A USB drive from an image file (base 9.7).** The new **USB drive** app (command `usbdrive`) shows a disk or CD image in `/home/flipper/images` to the computer as a USB stick or CD-ROM drive, which a BIOS can boot from. Read-only unless you turn that off. While it runs the Flipper is nothing but the drive: no USB console, keyboard or USB files. It needs the new `minix-base.bin`. Tested on the PC and in QEMU, not yet on a Flipper or a real computer (#109).
 - (the user's request 2026-12-29) **Galtzagorriak 1.24: Neighbours.** Ordinary people in 46 streets and parks, put together from parts: who they are, small talk that is for once quite sensible, a favour for a pebble, and twenty tips that lead to the other characters. Who stands where changes from game to game. With them 32% of all places have somebody or something in them. And Bierut's devil can be lured out of the palace cellar into the sun: tell him that the May Day march has begun. The pigeons are now 25 birds with names around Eris: they fly on, each remembers whether it has seen Loti, and knows who saw him last. New drawings: the courier on foot with his box, the path seeker on a whole bicycle, a squirrel with a proper tail, and Wampiurs with a boot. Saved games go on.
 - (the user's request 2026-12-29) **Galtzagorriak 1.23: The court, the hour and a prescription.** Twenty-four more characters in three stories with fifteen ends in all, of which a game has three. What Loti gives and to whom decides who is ever seen; the seed leaves out one reader of the prescription, and either the pike or the auctioneer. A man with one plank crosses the river. Saved games go on.
 - (the user's request 2026-12-29) **Galtzagorriak 1.22: The Sphinx.** A restaurant in Krucza that Loti can walk into, with a Sphinx who asks one of twenty riddles a game. The right answer brings a pita bread and a crystal orange for a later mission. The woodchuck is a woodchuck now, not a he. Saved games go on. Not yet tried on a Flipper.

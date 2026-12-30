@@ -477,7 +477,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive usbreader
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -522,6 +522,10 @@ GUIAPPS	+= xakeui
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
 WINBASE	+= subghzui ibuttonui gpioui
+# "USB drive" (R10.3): a window over the usbdrive command.
+WINBASE	+= usbdiskui
+# "USB reader": a window over the usbreader command (card reader, wedge).
+WINBASE	+= usbreaderui
 # Stock app ports part 5 (issue #424): Snake, a window game (K.8); the game
 # loop is src/lib/snake (host-tested).  subrem: the Sub-GHz Remote (maps a
 # saved .sub to the pad's buttons, sends via the subghz command).
@@ -539,7 +543,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod blezarata bleown
+SUIDPROGS := passwd su guimod blezarata bleown usbdrive usbreader
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -715,6 +719,10 @@ CHMEM_bleown := 2048	# the one reader of /dev/ble: 100 B events, 96 B requests, 
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
+CHMEM_usbdrive := 2048	# R10.3: the 1 KB buffer is in .bss
+CHMEM_usbdiskui := 4096	# as gpioui: the picker, and usbdrive is its child
+CHMEM_usbreader := 2048	# the message buffers and libnfc's state are in .bss
+CHMEM_usbreaderui := 4096	# as usbdiskui: usbreader is its child
 CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
 			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
@@ -862,6 +870,12 @@ $(MB)/cmd/port/logger.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
 $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR) -I$(BLEIO_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
+# usbdrive (R10.3): the protocol (msc.c, tests/host msctest) and the line.
+$(MB)/cmd/port/msc.o: cmds/msc.c cmds/msc.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/usbdrive.o: cmds/msc.h
+OBJS_usbdrive += $(MB)/cmd/port/msc.o
 # blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
 $(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata -I$(BLEIO_DIR)
 $(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
@@ -996,7 +1010,7 @@ OBJS_archive = $(MB)/cmd/gui/archive.o $(GM_O)
 # issue #413: the window apps over subghz, ikey and gpio (gui/runwin.c:
 # the command's output on a pipe, live)
 $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
-		$(MB)/cmd/gui/gpioui.o: $(MB)/cmd/gui/%.o: gui/%.c \
+		$(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/usbdiskui.o $(MB)/cmd/gui/usbreaderui.o: $(MB)/cmd/gui/%.o: gui/%.c \
 		gui/runwin.h $(GM_DIR)/gm.h $(IBKEY_DIR)/ibkey.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
@@ -1004,6 +1018,8 @@ OBJS_subghzui = $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(GM_O) \
 	$(MB)/ibkey/ibkey.o	# the Dallas family table (libibkey)
 OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/runwin.o $(GM_O)
+OBJS_usbdiskui = $(MB)/cmd/gui/usbdiskui.o $(MB)/cmd/gui/runwin.o $(GM_O)
+OBJS_usbreaderui = $(MB)/cmd/gui/usbreaderui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # issue #424: Snake (gui/snakeui.c over src/lib/snake) and the Sub-GHz
 # Remote (gui/subrem.c, maps a .sub to the pad's buttons and runs the
 # subghz command through runwin.c).
@@ -1134,6 +1150,15 @@ $(MB)/cmd/gui/nfcloop.o: gui/nfcloop.c gui/nfcloop.h $(NFCL_HDR)
 	@$(CC) $(NFCL_CFLAGS) -MMD -MP -c $< -o $@
 OBJS_nfc = $(MB)/cmd/gui/nfc.o $(MB)/cmd/gui/nfcloop.o $(GM_O) \
 	   $(NFCL_SRC:%=$(MB)/libnfc/%.o)
+# usbreader: CCID and the card commands (ccid.c, tests/ccid) on libnfc, the
+# line, the keyboard wedge (libhid).
+$(MB)/cmd/port/usbreader.o $(MB)/cmd/port/ccid.o: $(MB)/cmd/port/%.o: cmds/%.c \
+		cmds/ccid.h $(NFCL_HDR) $(HID_DIR)/libhid.h \
+		$(MROOT)/include/minix/nfc.h $(MROOT)/include/minix/usbfiles.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(NFCL_CFLAGS) -Icmds -I$(HID_DIR) -c $< -o $@
+OBJS_usbreader = $(MB)/cmd/port/usbreader.o $(MB)/cmd/port/ccid.o \
+		 $(MB)/hid/hid.o $(NFCL_SRC:%=$(MB)/libnfc/%.o)
 $(MB)/cmd/app/gmdemo.o: apps/gmdemo.c $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -MMD -MP -c $< -o $@
@@ -1672,7 +1697,7 @@ CHMEM_dice := 1536
 CHMEM_passport := 2048	# struct utsname (~200 B) on the stack, the pet (~100 B) and a task in .bss
 # U2F (issue #420): the window app on libu2f (src/lib/u2f: the messages,
 # U2FHID, the key files, P-256 from micro-ecc in uecc/, which wants C99).
-# The USB FIDO interface is not there yet: the app says so.  Package u2f.
+# While it is open the Flipper is a FIDO HID device.  Package u2f.
 U2F_DIR	:= $(MROOT)/src/lib/u2f
 WINAPPS	+= u2f
 $(MB)/cmd/u2f/%.o: $(U2F_DIR)/%.c $(wildcard $(U2F_DIR)/*.h $(U2F_DIR)/uecc/*)
@@ -1686,6 +1711,15 @@ OBJS_u2f = $(addprefix $(MB)/cmd/u2f/,u2fapp.o u2f.o sha256.o p256.o u2fstore.o)
 CHMEM_u2f := 4096	# K.8: P-256 on the stack (micro-ecc, ~1.5 KB at most),
 			# the file text (384 B), the record buffers; no heap,
 			# no handler, so no MM gap
+# MIDI: the window app midi (apps/midi; the generators gen.c are host tested,
+# tests/midi).  While it is open the Flipper is a USB-MIDI device.  In the
+# package usbrem, with Teklatua (an update file has no room for one more).
+WINAPPS	+= midi
+$(MB)/cmd/win/midi/%.o: apps/midi/%.c apps/midi/gen.h $(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+OBJS_midi = $(MB)/cmd/win/midi/midi.o $(MB)/cmd/win/midi/gen.o $(GM_WIN_O)
+CHMEM_midi := 2048	# no heap, no handler, so no MM gap
 # Tag canary (issue #507): the window app tagcan on libgm; the table and the
 # follower rule (apps/canary/tagwatch.c, follow.c, host-tested) and blescan,
 # all built like the window apps (WIN_CFLAGS).  The radio is the `ble`
@@ -1800,7 +1834,7 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.40.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.43.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
@@ -1921,10 +1955,10 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
-	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.0.tar \
+	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.40.tar
+	   $(PKGDIR)/loti_1.43.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1963,14 +1997,15 @@ $(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 	   -D "Ordua: alarm clock with a desk clock (window app)" /usr/bin/alarm=$<,2755:10
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
-# (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.4.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+# (group usb), ended on Back; jiggle (R11.3.6) is its own command.  MIDI
+# (apps/midi, set-uid root for /dev/mtpline) runs as usbremote too.
+$(PKGDIR)/usbrem_1.5.tar: $(MB)/bin/usbremote $(MB)/bin/midi tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.4 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.5 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
-	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts (window app)" \
-	   /usr/bin/usbremote=$<
+	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts; MIDI (window apps)" \
+	   /usr/bin/usbremote=$< /usr/bin/midi=$(MB)/bin/midi$(COMMA)4755
 
 # Bad USB (spec R11.3.3): the badusb command, the example
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
@@ -1992,15 +2027,16 @@ $(PKGDIR)/subghz_1.2.tar: $(MB)/bin/subghz tools/mkpkg.py
 	python3 -I tools/mkpkg.py -n subghz -v 1.2 -o $(PKGDIR) --flash-required \
 	   -D "Sub-GHz remotes: rx, decode, tx, tx_from_file, chat (Unleashed protocols)" \
 	   /usr/bin/subghz=$(MB)/bin/subghz
-# U2F (issue #420): the app as the user u2f (group usb), its folder
+# U2F (issue #420): the app (set-uid root for /dev/mtpline, then the user
+# u2f, group usb), its folder
 # /ext/u2f/assets made by the postinst; no certificate or key shipped.
-$(PKGDIR)/u2f_1.0.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
+$(PKGDIR)/u2f_1.1.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
 		rootfs/u2f.prerm
-	python3 -I tools/mkpkg.py -n u2f -v 1.0 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n u2f -v 1.1 -o $(PKGDIR) --flash \
 	   --window --background exit -i @usb \
 	   --postinst rootfs/u2f.postinst --prerm rootfs/u2f.prerm \
-	   -D "U2F security key (window app; the USB interface is planned)" \
-	   /usr/bin/u2f=$(MB)/bin/u2f
+	   -D "U2F security key" \
+	   /usr/bin/u2f=$(MB)/bin/u2f$(COMMA)4755
 # Tag canary (issue #507): the app as the user tagcan (group ble, which
 # alone may open /dev/ble besides root); it needs the `ble` command of base.
 $(PKGDIR)/tagcan_1.1.tar: $(MB)/bin/tagcan tools/mkpkg.py rootfs/tagcan.postinst \
@@ -2065,9 +2101,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.40.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.43.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.40 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.43 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \
@@ -2087,7 +2123,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 9.6
+BASE_VER := 10.0
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

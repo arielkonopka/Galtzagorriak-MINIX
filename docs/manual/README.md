@@ -22,6 +22,9 @@ that brings them.
     the radio region, rolling codes and your own key file.
 14a. [Rescue and an encrypted /home](encrypted-home.md): the card's partitions, the key and its backup, the /home locked screen, `dckey`.
 14. [Files to a PC over USB](usb-files.md): MTP, Windows and Linux copy files with their own drivers (`mtpd` and the USB side).
+14d. [A USB drive from an image file](usb-drive.md): the Flipper as a USB stick or CD-ROM drive (`usbdrive`), also for booting a PC.
+14e. [The Flipper as a card reader](usb-reader.md): a PC/SC smart card reader for NFC cards, or a keyboard wedge that types RFID, NFC and iButton numbers (`usbreader`).
+14f. [The Flipper as a MIDI device](usb-midi.md): generators (logistic map, cellular automaton, Euclidean drums) and a small note pad (**MIDI**).
 14b. [NFC](nfc.md): reading, saving and emulating contactless cards, the MIFARE Classic dictionary, `mfkey` (the radio parts planned, spec Phase 14).
 14c. [Card detect](carddet.md): `Card detect` in Tools: is it an RFID tag, an NFC card or a dual-frequency fob? Reads and saves both, writes the pair.
 15. [Desktop and modules](desktop.md): the desktop's pages (HOME, NOTES, RUNNING), notifications, writing a module in shell or C.
@@ -32,7 +35,7 @@ that brings them.
 19b. [Encrypting files to your OpenPGP key](pgpenc.md): `pgpenc`, your public key on the card, `gpg -d` on the PC.
 20. [The GPIO header](gpio.md): the GPIO app (pin levels and modes).
 20b. [SPI flash chips](spiflash.md): `spiflash` (dump, program and verify 25xx chips), the RPC SPI commands.
-21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport (the galtzagorri pet); U2F (the USB part planned) and its key files.
+21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport (the galtzagorri pet); U2F (the Flipper as a security key) and its key files.
 22. [Games](games.md): Harriak, Leizea, Kaosa, Hegan, Meatzari, Biltegia, Muinoa, Espaziontzia, Xake and Snake.
 23. [Zarata](zarata.md): radio noise as a delay portrait, the ZRS1 RSSI log, the Bluetooth service for a phone or a PC.
 24. [S&B remote](sbctl.md): `sbctl`, a Bluetooth remote for Storz & Bickel Venty, Veazy, Volcano and Crafty (Venty first; the others untested).

@@ -135,4 +135,6 @@ gzupdate  19968
 # 2026-12-27: gzupdate 19456 -> 19968: it keeps what finish says of the packages for NOTES (+0.4 KB); local gcc 14 total 914996: 915456 -> 915968.
 # 2026-12-28 (security review: bleio and bleown check whose FIFO /tmp/bleown is; bleio is linked into seven programs): CI measured 916048: 915968 -> 916480.
 # 2026-12-29 (#774): spiflash 4508 B (the SPI flasher command) and rpcd +1116 B (the SPI RPC commands): 916480 -> 922104.
-total      922104
+# 2026-12-29 (USB drive from an image file, R10.3): usbdrive 5.5 KB and usbdiskui 3.6 KB (card programs, XIP flash; CI measured to confirm): 922104 -> 931840.
+# 2026-12-30 (USB card reader): usbreader 10.5 KB (CCID, libnfc, the wedge) and usbreaderui 2.6 KB, card programs (XIP flash); local gcc 13 total 945188: 931840 -> 946688.
+total      946688
