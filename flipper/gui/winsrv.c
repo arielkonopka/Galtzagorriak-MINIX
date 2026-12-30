@@ -978,6 +978,29 @@ static int clock_skin(struct tm *tm, const char *l1, const char *l2,
 	return skin_draw(path, sd, &skin_ops) > 0;
 }
 
+/* The desk clock's title bar: the date and the day of the week. */
+static void date_bar(const struct tm *tm)
+{
+	static const char *const wd[7] = { "SUNDAY", "MONDAY", "TUESDAY",
+		"WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY" };
+	char b[24];
+	int y = tm->tm_year + 1900, m = tm->tm_mon + 1, d = tm->tm_mday;
+
+	b[0] = (char) ('0' + y / 1000);
+	b[1] = (char) ('0' + y / 100 % 10);
+	b[2] = (char) ('0' + y / 10 % 10);
+	b[3] = (char) ('0' + y % 10);
+	b[4] = '.';
+	b[5] = (char) ('0' + m / 10);
+	b[6] = (char) ('0' + m % 10);
+	b[7] = '.';
+	b[8] = (char) ('0' + d / 10);
+	b[9] = (char) ('0' + d % 10);
+	b[10] = ' ';
+	strcpy(b + 11, wd[tm->tm_wday]);
+	gui_title(b);
+}
+
 static const unsigned char hourglass[5] = { 0xF8, 0x50, 0x20, 0x50, 0xF8 };
 
 static void title(struct ses *s, struct wr_win *w)
@@ -1154,6 +1177,7 @@ static void draw(struct ses *s)
 {
 	struct wr_win *w = s->cur >= 0 ? &wins[s->cur] : NULL;
 	char h[40];
+	const char *foot = NULL;	/* the desk clock's bottom line */
 	int i, y;
 
 	s->dirty = 0;
@@ -1206,9 +1230,9 @@ static void draw(struct ses *s)
 		 * armed: filled, else an outline) and two 5 px pies right of
 		 * it (the next alarm, the next reminder), worked out here at
 		 * every redraw so they follow the clock (an older Ordua sends
-		 * two pie letters instead); a line that is just "\2" is
-		 * today's holiday (the desktop knows it, Ordua has no stdio to
-		 * read the file). */
+		 * two pie letters instead).  The first line is the next alarm,
+		 * the second its label (for a skin: the standard layout leaves
+		 * it out). */
 		memset(&sd, 0, sizeof sd);
 		for (i = 0, y = 0; i < w->nrows && y < 2; i++)
 			if (w->row[i].kind == RK_LINE) {
@@ -1230,11 +1254,11 @@ static void draw(struct ses *s)
 						l += 4;
 					}
 				}
-				if (*l == '\2') l = holiday_today();
 				if (y++ == 0) l1 = l;
 				else l2 = l;
 			}
 		if (clock_skin(tm, l1, l2, &sd)) break;
+		date_bar(tm);		/* in place of the window's title */
 		t[0] = (char) ('0' + tm->tm_hour / 10);
 		t[1] = (char) ('0' + tm->tm_hour % 10);
 		t[2] = ':';
@@ -1251,14 +1275,20 @@ static void draw(struct ses *s)
 				pie5(107, c ? 25 : 14, sd.pie[c]);
 			}
 		}
-		center_n(38, l1);
-		center_n(45, l2);
+		center_n(38, holiday_only());
+		center_n(45, l1);
+		foot = nameday_today();
 		break;
 	}
 	}
 	gui_hline(0, GUI_W - 1, HINT_Y - 2, 1);
 	hints(s, w, h);
-	gui_text(1, HINT_Y, s->note != NULL ? s->note : h, 0);
+	if (s->note != NULL)
+		gui_text(1, HINT_Y, s->note, 0);
+	else if (foot != NULL && (*foot != 0 || s->locked))
+		center_n(HINT_Y, foot);
+	else
+		gui_text(1, HINT_Y, h, 0);
 	gui_flush();
 }
 

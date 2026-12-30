@@ -18,7 +18,10 @@ int win_next(char **label, char **file);
 int win_pending(void);
 void win_reap(int now);
 
-/* Today's holiday for the lock screen, "" for none (holidayui.c, #493). */
+/* Today's holiday and name day, "" for none; holiday_today() is the holiday,
+ * else the name day (holidayui.c, #493). */
+const char *holiday_only(void);
+const char *nameday_today(void);
 const char *holiday_today(void);
 
 #endif /* GUI_WINSRV_H */
