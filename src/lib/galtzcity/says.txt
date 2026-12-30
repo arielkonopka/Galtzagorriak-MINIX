@@ -1219,7 +1219,6 @@ HOMING_ASKS  Home, by the Vistula?|< do not think, come down|> no
 ANGEL_ASKS   "What happened?"|< today is no day. I overslept|> I miss my home in Lerga
 ANGEL_SLEPT  "Overslept. On a day that is|not one. I write it down."|He gives you nothing.
 ANGEL_NOSTALGIA "Lerga... I had a stairway|once." He gives you Nostalgia:|two steps now make one.
-NOSTALGIA_HOLD Every step is two: one goes|to Lerga. Those who see it|step aside. Few touch it.
 END_LERGA    You take the long way, two|steps for one. In Lerga the|light is on. Hail Eris.
 # They say: a word about Loti, whom he tells, and what becomes of it (written by Fable)
 WAL          A man sits by a lift, a shut|toolbox on his knees.|"Waldek. Lift man. It works."
@@ -2697,3 +2696,64 @@ JOB_DONE     "Straight as a queue before|opening. 25 gold coins, and|do not tell
 JOB_FALL     Crash! 23 jars of beetroot.|"That was art. Art is not|paid here."
 JOB_BUMP     "Mind the customer!" He is|well, he only asks where|the milk is. No pay today.
 JOB_LEFT     "The rest will stack itself,|you think? No pile, no pay."
+# a beat too many: from the tuner to one of three, and then to one of four
+TUNER        A man holds a tuning fork to|a lamp post. "A flat. The|whole street is a flat."
+TUNER_1      "My metronome beats 61 to the|minute. One is not mine.|Somebody must miss it."
+TUNER_ASKS   "Will you look for whose?"|< take the metronome|> leave it
+TUNER_GIVES  It ticks in his pocket. "Ask|who counts: trams, hours,|or up to eight."
+TUNER_WAITS  "Trams go in Chlodna, hours in|Grzybowska, eights by the|opera. One of them is off."
+TUNER_E1     "It beats 60 now. But I hear|feet, Loti. Yours are a beat|ahead of you."
+TUNER_E2     "It beats 60 now. Do you hear|how quiet it is? Cats. They|approve."
+TUNER_E3     "It beats 60 now. And you ring|a little. An A. Please do not|lean on anything."
+TUNER_E4     "It beats 60 now. Oh! Have you|been here long? I did not|see you there."
+TERESA       A woman with two watches looks|down the rails. "A minute|late. Always the same one."
+TERESA_1     "Once I cut a minute out of|the timetable. I hear it at|night. It looks for a tram."
+TERESA_ASKS  "That ticking! It is mine."|< give the metronome|> not to her
+TERESA_TAKES She holds it to her ear for|exactly one minute. "There|you are. We all waited."
+TERESA_GIVES "Take the paper I cut out. It|says 7:23. For somebody it|would be just in time."
+TERESA_WAITS "A man runs in Tamka, always a|minute short. And in Sienna|cats wait for 7:23."
+TERESA_AFTER "Every tram is on time now. I|had not thought how lonely|that would be."
+BOGUMIL      A night watchman, by day. "I|watch the night. When it is|out, I keep its place."
+BOGUMIL_1    "I count the hours. One is|missing since 1983: a small|one, just before dawn."
+BOGUMIL_ASKS "Is that my hour I hear?"|< give the metronome|> not to him
+BOGUMIL_TAKE He makes room on his chair and|they sit. "It has grown," he|says. "They do."
+BOGUMIL_GIVE "Have my lantern. It was never|lit. One sees more that way,|and is seen less."
+BOGUMIL_WAIT "Cats in Sienna like a dark|lamp. So does a glassblower|in Okopowa. Choose one."
+BOGUMIL_AFT  "The night is all there now. I|counted twice. Then I slept,|and nobody took it."
+RELEVE       A dance teacher in an empty|street: "Five, six, seven!"|And nobody comes on eight.
+RELEVE_1     "The eight is gone. I looked|under the piano. Without it|nobody can ever begin."
+RELEVE_ASKS  "Stop! That beat is an eight."|< give the metronome|> not to her
+RELEVE_TAKES "And EIGHT!" Three pigeons and|a waiter turn at once. She|wipes one eye, in time.
+RELEVE_GIVES "My chalk, for you. One cross|on the floor, and one knows|where one stands."
+RELEVE_WAITS "In Okopowa one draws on hot|glass. And in Piekna somebody|has never had a mark."
+RELEVE_AFTER "They all come on eight. Now|they ask what happens on|nine. Children!"
+NEARLY       A man runs on the spot. "I am|nearly there! I have been|nearly there since May."
+NEARLY_ASKS  "A minute! Have you got one?"|< give him the 7:23|> keep it
+NEARLY_TAKES He arrives. It is so quiet.|"So this is there," he says.|"I thought it was larger."
+NEARLY_GIVES "Take my hurry, I am done with|it. It goes far in one step.|People do run after it."
+NEARLY_AFTER "I sit now. It is like running|for a bus, only the bench is|already here."
+CATLADY      A bench, a lady, eleven cats.|"Twelve. One is not here. It|told me so itself."
+CATLADY_ASKS Eleven cats look at his hand.|< give it to the cats|> keep it
+CATLADY_TAKE The oldest one sits down on|it. That is how cats say|thanks, and everything else.
+CATLADY_GIVE "You have their manners now.|No beast will begin. People|will not leave it be."
+CATLADY_AFT  "They have talked about you.|One of them opened an eye.|Do not become vain."
+GLASSMAN     A man breathes out, and there|is a bowl. "I must not sigh.|I have no room for it."
+GLASSM_ASKS  "Give. I will melt it in."|< give it to the fire|> keep it
+GLASSM_TAKES The glass begins to hum, and|so does Loti. "Careful now.|You are both still warm."
+GLASSM_GIVES "Magic goes through you for|half now. So does the rest.|Glass does not choose."
+GLASSM_AFTER "Do not fall, do not sing high|notes, and stay out of the|dishwasher."
+STUDY        Somebody in full costume. "The|understudy. Nobody was ever|ill. I am glad. Mostly."
+STUDY_ASKS   "Chalk? For a mark of my own?"|< give the chalk|> keep it
+STUDY_TAKES  A cross on the pavement. The|understudy steps on it, and|the street claps. Once.
+STUDY_GIVES  "Then you have what I was. No|one looks, no one follows.|Friends do not see you."
+STUDY_AFTER  "They know my name now. Two of|them say it wrong. It is|wonderful."
+TICK_GONE    Somebody stood here and|counted. What is left goes|on without a number.
+TICK_HOLD_1  It ticks 61 to the minute.|Somebody who counts for a|living must miss one.
+TICK_HOLD_2  A cut-out line: 7:23. Smaller|than a ticket, and somebody|is always late for it.
+TICK_HOLD_3  A lantern that was never lit.|It is dark all round it, and|rather proud of that.
+TICK_HOLD_4  A stub of chalk. There is one|cross left in it.
+MOOD_1       Nostalgia: two presses for a|step, and nobody begins. A|gnome can hold it. Mostly.
+MOOD_2       Hurry: each step is one more.|Who waits will come, and they|run after him longer.
+MOOD_3       Cat manners: no beast begins.|People do, all of them, and|they do not give up soon.
+MOOD_4       Glass bones: magic for half,|and each blow that lands|hurts by two more.
+MOOD_5       Unnoticed: who runs after him|stays behind at the corner.|Friends do not see him.

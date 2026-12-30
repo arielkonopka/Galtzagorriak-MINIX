@@ -70,7 +70,7 @@ static void practice(char *line, int k)
 	int goal = cc_goal(&L.s, k);
 
 	strcpy(far, loti_levels[cc_level(&L.s, k)]);
-	if (goal) sprintf(far + strlen(far), " %d/%d", L.s.uses[k], goal);
+	if (goal) sprintf(far + strlen(far), " %d/%d", cc_uses(&L.s, k), goal);
 	sprintf(line, "%c %-29s", USED(k) ? '*' : ' ', loti_spells[k]);
 	strcpy(line + 31 - strlen(far), far);
 }
@@ -79,16 +79,16 @@ static void practice(char *line, int k)
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
 	LADDER, LIGHT, QUIET, POT, ORDER, SPIKE, THORN, CARD, INDEX, CRYSTAL, REMOTE, BLIP, TICKET, EARS, UMBRELLA, BLASTER, DEVICE, SPEECH, ACTS,
-	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
+	BOX, NOTE, LODZ, FEATHER, NUT, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, BEATS, FISTS = BEATS + 4, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
 	"Zogg's index", "Zogg Crystal", "Remote, one button", "A blip", "Tram ticket", "Ears full of rain", "Umbrella of Maybe", "Funky Blaster", "Doomsday Device", "Animal speech", "Acts of the House",
-	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut", "Nostalgia",
+	"Shut box", "Footnote", "Ticket to Lodz", "Famous feather", "Doughnut",
 	"The needle case", "A quiet case", "Home is a barrel", "Home is a bottle", "Home is a letter", "Home is a drawer",
 	"Word of the lift", "Word of locker 23", "Word of pebbles", "A tall story", "A cousin's word", "An old story", "A one-liner",
 	"You are a fact", "You are denied", "You are a legend", "You are a joke", "You are a secret",
@@ -100,7 +100,8 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987",
+	"Metronome", "The 7:23", "Dark lantern", "Stub of chalk", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
@@ -141,7 +142,6 @@ static int carries(void)
 	if (L.s.acts & CCA_HAS) row[n++] = ACTS;
 	for (i = 0; i < 5; i++)			/* the box, and the four from CCB_NOTE on */
 		if (L.s.box & (i ? CCB_NOTE << (i - 1) : CCB_BOX)) row[n++] = BOX + i;
-	if (L.s.angel == CCG_NOSTALGIA) row[n++] = NOSTALGIA;
 	i = CC_HOMED(&L.s);
 	if (i == CCO_CASE || i == CCO_STILL) row[n++] = i == CCO_CASE ? CASE : STILL;
 	else if (i >= CCO_BARREL) row[n++] = HOMED + (i >= CCO_LETTER ? i - CCO_LETTER + 2 : i - CCO_BARREL);
@@ -183,6 +183,7 @@ static int carries(void)
 	if (L.s.smokes & CCZ_LIGHTER) row[n++] = LIGHTER;
 	if (L.s.wares & CCW_BIRCH) row[n++] = BIRCH;
 	if (L.s.wares & CCW_BAJTEK) row[n++] = BAJTEK;
+	if (CC_TICK(&L.s) >= CCT_BEATS && CC_TICK(&L.s) <= CCT_CHALK) row[n++] = BEATS + CC_TICK(&L.s) - CCT_BEATS;
 	if (L.s.flasks) row[n++] = FLASKS;
 	row[n++] = SPELLS + CC_BORN_A(&L.s);
 	row[n++] = SPELLS + CC_BORN_G(&L.s);
@@ -211,7 +212,14 @@ static void toggle(int n)
 	}
 	end = n > CC_SKILLS ? CC_WORN : CC_USED;
 	for (i = n > CC_SKILLS ? CC_USED : 0; i < end; i++)
-		if (L.s.worn[i] == 0) { cc_wear(&L.s, i, n); return; }
+		if (L.s.worn[i] == 0) {
+			cc_wear(&L.s, i, n);
+			if (n >= CC_NOST && n <= CC_UNSEEN) {	/* what it does, each time */
+				loti_say(SAY_MOOD_1 + n - CC_NOST, text);
+				loti_popup("From now on", text);
+			}
+			return;
+		}
 	loti_say(SAY_FULL, text);
 	loti_popup("No room", text);
 }
@@ -349,7 +357,7 @@ static void use(int k)
 		SAY_LADDER_HOLD, SAY_LIGHT_HOLD, SAY_QUIET_HOLD, SAY_POT_HOLD, SAY_ORDER_HOLD,
 		SAY_SPIKE_HOLD, SAY_THORN_HOLD, SAY_CARD_HOLD,
 		SAY_INDEX_HOLD, SAY_CRYSTAL_HOLD, SAY_REMOTE_HOLD, SAY_BLIP_HOLD, SAY_TICKET_HOLD, SAY_EARS_HOLD, SAY_UMBRELLA_HOLD, SAY_BLASTER_HOLD, SAY_DOOM_HOLD, SAY_SPEECH_HOLD, SAY_ACT_HOLD,
-		SAY_BOX_HOLD, SAY_NOTE_HOLD, SAY_LODZ_HOLD, SAY_FEATHER_HOLD, 0, SAY_NOSTALGIA_HOLD,
+		SAY_BOX_HOLD, SAY_NOTE_HOLD, SAY_LODZ_HOLD, SAY_FEATHER_HOLD, 0,
 		SAY_CASE_HOLD, SAY_STILL_HOLD, SAY_HOME_END_1, SAY_HOME_END_2, SAY_HOME_END_3, SAY_HOME_END_4,
 		SAY_LIFTW_HOLD, SAY_LOCKW_HOLD, SAY_PEBW_HOLD, SAY_TALL_HOLD, SAY_COUSIN_HOLD, SAY_OLD_HOLD, SAY_LINER_HOLD,
 		SAY_WAY_END_1, SAY_WAY_END_2, SAY_WAY_END_3, SAY_WAY_END_4, SAY_WAY_END_5, SAY_JOY_HOLD, SAY_APPLE_LOOK, SAY_PIEROG_EATEN,
@@ -377,6 +385,7 @@ static void use(int k)
 		}
 		tell(WHAT(k), off[cc_wash(&L.s, 1)]);
 	}
+	else if (k >= BEATS && k < FISTS) tell(WHAT(k), SAY_TICK_HOLD_1 + k - BEATS);
 	else if (k == BAJTEK) tell(WHAT(k), SAY_BAJTEK_1 + (int) (L.s.steps % 3));
 	else if (k == SMOKES || k == LIGHTER) tell(WHAT(k), k == SMOKES ? SAY_SMOKES_HOLD : SAY_LIGHTER_HOLD);
 	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
@@ -472,6 +481,7 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
+	char on[GUI_COLS + 1];
 	const char *hint;
 	int sel = 0, top = 0, things = 0, count, at, i, k, n;
 
@@ -547,7 +557,7 @@ int main(void)
 				n = thing(top + i - FIRST);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
 				sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
-					n > CC_SKILLS ? "clothes" : "");
+					n > CC_SKILLS ? "clothes" : "skill");
 			}
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
@@ -558,6 +568,10 @@ int main(void)
 			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
 			at == BIRCH ? "OK wash   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
+		if (at < 0 && sel >= FIRST) {
+			for (i = n = 0; i < CC_USED; i++) n += L.s.worn[i] != 0;
+			if (thing(sel - FIRST) <= CC_SKILLS) { sprintf(on, "OK on/off   * %d of %d on   Back", n, CC_USED); hint = on; }
+		}
 		gui_text(1, 58, hint, 0);
 		gui_flush();
 		LOTI_TOUCH_LIST(21, 7, ROWS, GUI_W, &sel, top, count, 0, hint);

@@ -752,6 +752,12 @@ def praga(data, elements, south, xy, along):
     p = old[189]		# Ryszard the clochard, by the central station
     assert p.name == "Aleje Jerozolimskie" and p.kind == STREET and not p.poi
     p.poi = 224
+    # a beat too many: the tuner, the three who count, and four who want what they give
+    for i, k, street in ((697, 226, "Widok"), (1190, 227, "Chlodna"), (1124, 228, "Grzybowska"), (1838, 229, "Trebacka"),
+                         (1666, 230, "Tamka"), (705, 231, "Sienna"), (1536, 232, "Okopowa"), (220, 233, "Piekna")):
+        p = old[i]
+        assert p.name == street and p.kind == STREET and not p.poi and not getattr(p, "look", 0), (i, p.name, p.poi)
+        p.poi = k
     for i in map(int, PHONES.split()):          # as in citycore.c
         p = (old + new)[i]
         assert p.kind == STREET and not p.poi and not (i < 2953 and getattr(p, "look", 0)), i

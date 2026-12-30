@@ -206,20 +206,28 @@
 #define CC_KEBAB	223		/* a kiosk, and one opposite: */
 #define CC_RYSZARD	224		/* a clochard who knows the legend of the last one */
 #define CC_ROLLS	225		/* not in the file, view_make puts it there */
-#define CC_UNIQUE	224		/* the last in the file */
-#define CC_BEES		226		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	227		/* and for the court when it has risen */
-#define CC_LEMMINGS	228		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	229		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	230		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	231		/* nor this: George's door without him */
-#define CC_PREMIERE	232		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	233		/* the bear on another, */
-#define CC_LAMPOUT	234		/* Lena's lamp without light, */
-#define CC_SITS		235		/* and the bear in the broken tram */
-#define CC_BISON_OUT	236		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	237		/* nor this: Zbyszek with the comb */
-#define CC_MELT		238		/* nor these: the snowman, less of him each time */
+#define CC_TUNER	226		/* a beat too many: a piano tuner has it, */
+#define CC_TERESA	227		/* one of three gets it for something else, */
+#define CC_BOGUMIL	228
+#define CC_RELEVE	229
+#define CC_NEARLY	230		/* and one of four that; who has something for */
+#define CC_CATLADY	231		/* Loti is there, and nobody else is */
+#define CC_GLASSMAN	232
+#define CC_STUDY	233
+#define CC_UNIQUE	233		/* the last in the file */
+#define CC_BEES		234		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	235		/* and for the court when it has risen */
+#define CC_LEMMINGS	236		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	237		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	238		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	239		/* nor this: George's door without him */
+#define CC_PREMIERE	240		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	241		/* the bear on another, */
+#define CC_LAMPOUT	242		/* Lena's lamp without light, */
+#define CC_SITS		243		/* and the bear in the broken tram */
+#define CC_BISON_OUT	244		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	245		/* nor this: Zbyszek with the comb */
+#define CC_MELT		246		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -385,6 +393,15 @@ typedef struct {
 #define CC_STRENGTH	26		/* King Gong's: blows count twice, and so do steps */
 #define CC_BREAK	27		/* Magister Kreda's: a fight ends, and nobody has won */
 #define CC_THROW	28		/* Nike's: the first bad throw of a fight once more */
+/* These change how the city treats Loti, for good and for bad, while they are among
+ * the five in use (the pieces themselves do little). */
+#define CC_NOST		32		/* Nostalgia: two presses for a step, nobody begins */
+#define CC_HURRY	33		/* a step more in each; they run after him, and longer */
+#define CC_MANNERS	34		/* no beast begins, but every person does */
+#define CC_GLASS	35		/* spells for half, and blows hurt more */
+#define CC_UNSEEN	36		/* nobody follows him, and no friend sees him */
+#define CC_HAS_ON(s, k)	((s)->worn[0] == (k) || (s)->worn[1] == (k) || (s)->worn[2] == (k) || \
+			 (s)->worn[3] == (k) || (s)->worn[4] == (k))
 #define CC_HUDU		44		/* the straw doll: while it is worn CC_DOLL more magic at
 					 * most, and a point back every ten steps */
 #define CC_DOLL		10
@@ -538,6 +555,14 @@ enum { CCT_COURT, CCT_SUMMONS, CCT_BOOK, CCT_WALLET, CCT_SIGNED,
 enum { CCH_HOUR, CCH_BELL, CCH_HONEY, CCH_HUSH,
 	CCH_HUNG, CCH_BONG, CCH_STAR, CCH_BED, CCH_BED2, CCH_QUIET };
 enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TAKEN, CCX_MAYBE };
+/* The beat too many (tick), as the three above: from one stage only to a later one. */
+enum { CCT_LOST, CCT_BEATS, CCT_MINUTE, CCT_LANTERN, CCT_CHALK, CCT_HURRY, CCT_MANNERS, CCT_GLASS, CCT_UNSEEN };
+#define CC_TICK(s)	((s)->tick & 15)
+#define CC_HOLDER(s)	((s)->tick >> 4)
+#define CC_OFFBEAT(s)	((s)->cast / 9 % 3)	/* who of the three is not in this game */
+#define CC_COUNTS(s, k)	(CC_TICK(s) < CCT_MINUTE ? CC_OFFBEAT(s) != (k) : CC_HOLDER(s) == (k) + 1)
+/* The four: the stages that have them, 1 << stage. */
+#define CC_AWAITS(k)	((k) == 0 ? 0x024 : (k) == 1 ? 0x04C : (k) == 2 ? 0x098 : 0x110)
 #define CC_ROUND115(s)	((uint8_t) ((s)->steps / 115))
 #define CC_FIFTH(s)	((s)->steps / 23 % 5 == 0)	/* a stretch in five, one in each 115 */
 /* Which of the stages have him: a bit for each. */
@@ -825,7 +850,9 @@ typedef struct {
 	uint16_t later[CC_ROAMS - CC_ROAMED];
 	uint8_t smokes;			/* CCZ_PACKET and so on */
 	uint8_t wares;			/* CCW_BIRCH and so on */
-	uint8_t room[18];		/* 0: for new fields, without another layout */
+	uint8_t tick;			/* CC_TICK, and * 16 who of the three has it, + 1 */
+	uint8_t scale;			/* 1: uses[] is written as cc_uses() reads it, since 1.59 */
+	uint8_t room[16];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -975,7 +1002,8 @@ int cc_beer(CcState *s);
 /* What n points of magic cost Loti: n through his points of Joy, rounded
  * up, so nothing is ever free.  Everything he pays for goes through this. */
 #define CC_JOY		2		/* for Romek's song, heard twice */
-#define CC_COST(s, n)	((s)->joy > 1 && (s)->formal < CC_STIFF ? ((n) + (s)->joy - 1) / (s)->joy : (n))
+#define CC_COST(s, n)	(CC_HAS_ON(s, CC_GLASS) ? (CC_JOYED(s, n) + 1) / 2 : CC_JOYED(s, n))
+#define CC_JOYED(s, n)	((s)->joy > 1 && (s)->formal < CC_STIFF ? ((n) + (s)->joy - 1) / (s)->joy : (n))
 /* The magic trumpet makes a person throw a gold coin and go in peace, for
  * CC_TOOT magic.  1: it would play now; cc_trumpet plays it. */
 #define CC_TOOT		3
@@ -1240,8 +1268,17 @@ int cc_eat(CcState *s, uint8_t *what);
 #define CC_ON(s)	((s)->hunt_at & ~CC_HELPED)
 /* Practice.  A casting that worked is a use: an attack that landed, a guard that
  * was of some help.  Each level but the first takes three times the uses of the
- * one before; what he was born with he learns in half of them.  0 to CC_TOP. */
+ * one before; what he was born with he learns in half of them.  The last one is
+ * perfection: CC_PERFECT uses for anybody.  0 to CC_TOP.
+ * A byte holds that many: past CC_EXACT one use in CC_COARSE is written down. */
 #define CC_TOP		4
+#define CC_PERFECT	1000
+#define CC_EXACT	108
+#define CC_COARSE	8
+int cc_uses(const CcState *s, int spell);
+/* What an attack is worth then, times over: born with it, or learnt. */
+#define CC_TIMES	10
+#define CC_TIMES_L	5
 int cc_level(const CcState *s, int spell);
 int cc_goal(const CcState *s, int spell);	/* uses for the next level; 0: it is the last */
 /* What a level is worth: a learnt spell is as good as an inborn one two levels lower,

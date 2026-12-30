@@ -205,3 +205,11 @@ m:GRILL|KEBAB|Blaze, kebab|Wolnosc|One dish, one kiosk, and a furious sauce. Bla
 m:WOK|ROLLS|Ember, spring rolls|Wolnosc|The rolls are mild. The sauce came with a warning, and the warning melted. Ember has never looked away from the kiosk opposite.
 m:EDURNE|EDURNE|Edurne|Jazz club No Button|A galtzagorri from Donostia, on an exchange like Loti. She works in the Forge of Talents and listens to what came of it.
 RYSZARD|RYSZARD|Ryszard the clochard|Aleje Jerozolimskie|He has a bench, a coat and no cigarettes. What he has is a legend, and he tells it to whoever asks for one.
+TUNER|TUNER|Tuner Klemens|Widok|He tunes pianos and listens to lamp posts. His metronome has a beat that is not his own, and he would like it to go home.
+TERESA|TERESA|Timetable Teresa|Chlodna|She has two watches and one regret. She cut a minute out of the timetable, and it never found another tram.
+BOGUMIL|BOGUMIL|Watchman Bogumil|Grzybowska|He watches the night, and by day he keeps its place. By his count one hour of it is missing.
+RELEVE|RELEVE|Madame Releve|Trebacka|She teaches dancing behind the opera, up to seven. Somebody has taken her eight.
+NEARLY|NEARLY|Mr Nearly|Tamka|He has been nearly there since May. He needs one minute, and he has no time to look for it.
+CATLADY|CATLADY|The Lady of Twelve Cats|Sienna|Eleven of them are on the bench. She speaks for them, and they correct her with their ears.
+GLASSMAN|GLASSMAN|Glassblower Szymon|Okopowa|Whatever he breathes out becomes a bowl. He melts odd things in, to hear what they say.
+STUDY|STUDY|The Understudy|Piekna|In costume, word perfect, never once needed. All the understudy wants is a mark to stand on.

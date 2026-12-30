@@ -781,6 +781,15 @@ static void chase(void)
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1694 && r->s.coins == 1 && r->s.hp == 11);
 		CHECK(CC_HEAT(&r->s) == CC_HOT && !!CC_QUICK(&r->s) == ((n & 1) != (n >> 1 & 1)));
 	}
+	/* Hurry: each key is two steps */
+	for (k = 1; k < 4; k++) {
+		state(&s, 799, 2, 2, CCS_WALK); cc_give(&s, CC_HURRY);
+		for (n = 0; n < k; n++) tap(100 + 40 * n, KEY_RIGHT);
+		r = play(&s); CHECK(r->s.hx == 2 + 2 * k);
+	}
+	/* who took Nostalgia off walks as anybody */
+	state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA; cc_give(&s, CC_NOST); cc_wear(&s, 0, 0);
+	tap(100, KEY_RIGHT); r = play(&s); CHECK(r->s.hx == 9);
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;

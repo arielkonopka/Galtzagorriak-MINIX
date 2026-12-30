@@ -28,7 +28,8 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD,
+	MOOD, BRITTLE, TUNER, TERESA, BOGUMIL, RELEVE, NEARLY, CATLADY, GLASSMAN, STUDY };
 #endif
 
 #ifndef PIECE_FN
@@ -124,6 +125,10 @@ int PIECE_FN(PieceEnv *e)
 	case RERUN:			/* lotifight.c knows what was thrown */
 		t->rerun = 1;
 		return 1;
+	case BRITTLE:			/* the half of the magic is in CC_COST */
+		t->armor -= 2;
+		return 0;
+	case MOOD:			/* lotiui.c */
 	case HOMING:			/* lotibag.c, on a roof */
 		return 0;
 	/*---- clothes ----*/
@@ -727,6 +732,7 @@ int PIECE_FN(PieceEnv *e)
 			if (e->arg == 0) { e->what |= PW_ASK; e->say = SAY_ANGEL_ASKS; return 0; }
 			s->angel = e->arg == 2 ? CCG_NOSTALGIA : CCG_SLEPT;
 			e->say = e->arg == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT;
+			if (e->arg == 2) { e->what |= PW_GIFT; e->arg = CC_NOST; }
 		} else if (!(s->list & CCL_HAS)) { s->list |= CCL_HAS; e->say = SAY_ANGEL; }
 		else if (s->list & CCL_STAMP) e->say = SAY_ANGEL_AFTER;
 		else if (CCL_SIGNS(s->list) < CCL_ENOUGH) e->say = SAY_ANGEL_WAITS;
@@ -2358,6 +2364,48 @@ int PIECE_FN(PieceEnv *e)
 		if (e->arg == 0) { ONCE(SAY_ROBOT_1) ASK(SAY_ROBOT_ASKS); }
 		if (e->arg == 1) { s->cure = CCX_OILED; UP(s->coins, 250, 5); TALK(SAY_ROBOT_OILED, SAY_ROBOT_PAYS, 0); }
 		return 0;
+	/*---- a beat too many ----*/
+	case TUNER:
+		SPEAKS
+		HELLO('T', SAY_TUNER)
+		n = CC_TICK(s);
+		if (n == CCT_LOST) {
+			if (e->arg == 0) { ONCE(SAY_TUNER_1) ASK(SAY_TUNER_ASKS); }
+			if (e->arg == 1) { s->tick = CCT_BEATS; e->say = SAY_TUNER_GIVES; }
+		} else e->say = (uint16_t) (n < CCT_HURRY ? SAY_TUNER_WAITS : SAY_TUNER_E1 + n - CCT_HURRY);
+		return 0;
+	case TERESA: case BOGUMIL: case RELEVE:		/* seven lines each */
+#define WHO	((PIECE - TERESA) & 3)	/* in range for the other pieces too, which leave this out */
+#define LINE	(SAY_TERESA + 7 * WHO)
+		SPEAKS
+		n = CC_TICK(s);
+		if (!CC_COUNTS(s, WHO)) { if (n >= CCT_MINUTE && CC_OFFBEAT(s) != WHO) GONE(SAY_TICK_GONE); return 0; }
+		HELLO('T', LINE)
+		if (n == CCT_BEATS && e->arg == 0) ASK(LINE + 2);
+		if (n == CCT_BEATS) {
+			if (e->arg == 1) { s->tick = (uint8_t) (CCT_MINUTE + WHO + 16 * (WHO + 1)); TALK(LINE + 3, LINE + 4, 0); }
+		} else e->say = n == CCT_LOST ? LINE + 1 : n < CCT_HURRY ? LINE + 5 : LINE + 6;
+		return 0;
+#undef WHO
+#undef LINE
+	case NEARLY: case CATLADY: case GLASSMAN: case STUDY:	/* five lines */
+#define WHO	((PIECE - NEARLY) & 3)
+#define LINE	(SAY_NEARLY + 5 * WHO)
+		SPEAKS
+		n = CC_TICK(s);
+		if (!CC_IN(CC_AWAITS(WHO), n)) return 0;
+		HELLO('T', LINE)
+		if (n >= CCT_HURRY) e->say = LINE + 4;
+		else if (e->arg == 0) ASK(LINE + 1);
+		else if (e->arg == 1) {
+			s->tick = (uint8_t) ((s->tick & 0xF0) + CCT_HURRY + WHO);
+			TALK(LINE + 2, LINE + 3, 0);
+			e->what |= PW_GIFT;
+			e->arg = CC_HURRY + WHO;
+		}
+		return 0;
+#undef WHO
+#undef LINE
 	/*---- alone, or bridges ----*/
 	case PLANK:			/* the same man on both banks */
 		HELLO('T', SAY_BRIDGE)

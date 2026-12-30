@@ -156,6 +156,7 @@ static int old(int fd, int i, CcState *t)
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed)
 {
 	memset(s, 0, sizeof *s);
+	s->scale = 1;
 	s->magic = CC_MAGIC;
 	s->seed = seed ? seed : 1;
 	s->place = s->from = w->home;
@@ -179,6 +180,13 @@ int cc_load(int fd, CcState *s)
 		if (t.seed == 0) continue;
 		if (!ok || t.turn > s->turn) *s = t;
 		ok = 1;
+	}
+	/* before 1.59 Nostalgia was no skill, and always on */
+	if (ok && s->angel == CCG_NOSTALGIA) cc_give(s, CC_NOST);
+	if (ok && !s->scale) {		/* and every use past CC_EXACT was written down */
+		for (i = 0; i < SP_ALL; i++)
+			if (s->uses[i] > CC_EXACT) s->uses[i] = (uint8_t) (CC_EXACT + (s->uses[i] - CC_EXACT) / CC_COARSE);
+		s->scale = 1;
 	}
 	return ok;
 }
@@ -1011,6 +1019,9 @@ static int cc_cast(const CcState *s, int poi)
 		case CC_ROBOT: return CC_IN(CC_ROBOTED, s->cure);
 		case CC_LOAN: return !CC_GUSTAW(s);
 		case CC_AUCT: return CC_GUSTAW(s);
+		case CC_TERESA: case CC_BOGUMIL: case CC_RELEVE: return CC_COUNTS(s, poi - CC_TERESA);
+		case CC_NEARLY: case CC_CATLADY: case CC_GLASSMAN: case CC_STUDY:
+			return CC_IN(CC_AWAITS(poi - CC_NEARLY), CC_TICK(s));
 		}
 		return 1;
 	}
@@ -1215,21 +1226,28 @@ void cc_ready(CcState *s)
 	s->hunt_far &= (uint8_t) ~7;
 }
 
-int cc_goal(const CcState *s, int spell)
+int cc_uses(const CcState *s, int spell)
 {
-	int i, n = CC_BORN(s, spell) ? 4 : 8;
+	int n = s->uses[spell];
 
-	for (i = 0; i < CC_TOP; i++, n *= 3) if (s->uses[spell] < n) return n;
-	return 0;
+	return n <= CC_EXACT ? n : CC_EXACT + CC_COARSE * (n - CC_EXACT);
 }
 
 int cc_level(const CcState *s, int spell)
 {
-	int i, n = cc_goal(s, spell);
+	int i, n = CC_BORN(s, spell) ? 4 : 8, uses = cc_uses(s, spell);
 
-	if (n == 0) return CC_TOP;
-	for (i = 0; n > 8; i++) n /= 3;		/* 4 or 8 are the first ones */
-	return i;
+	for (i = 0; i < CC_TOP - 1 && uses >= n; i++) n *= 3;
+	return i == CC_TOP - 1 && uses >= CC_PERFECT ? CC_TOP : i;
+}
+
+int cc_goal(const CcState *s, int spell)
+{
+	int i, n = CC_BORN(s, spell) ? 4 : 8, level = cc_level(s, spell);
+
+	if (level >= CC_TOP - 1) return level == CC_TOP ? 0 : CC_PERFECT;
+	for (i = 0; i < level; i++) n *= 3;
+	return n;
 }
 
 int cc_power(const CcState *s, int spell)
@@ -1269,7 +1287,7 @@ int cc_learn(CcState *s)
 
 static void works(CcState *s, int spell)
 {
-	if (s->uses[spell] < 255) s->uses[spell]++;
+	if (s->uses[spell] < 255 && (s->uses[spell] < CC_EXACT || cc_roll(s, CC_COARSE) == 1)) s->uses[spell]++;
 }
 
 /* The guard was of some help: once in each casting. */
@@ -1334,9 +1352,13 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 {
 	CcBlow r;
 	int done, n, stun = t->stun, never = s->immortal > 0;
-	int which = CC_ATTACK(s), guard = CC_ON(s) ? CC_GUARD(s) : -1, ill = CC_ILL(s), sick = ill, all = 0;
+	int times = 1, which = CC_ATTACK(s), guard = CC_ON(s) ? CC_GUARD(s) : -1, ill = CC_ILL(s), sick = ill, all = 0;
 	int level = guard < 0 ? 0 : cc_power(s, guard), power = cc_power(s, which);
 
+	if (cc_level(s, which) == CC_TOP) {	/* so many times what level I does */
+		times = CC_BORN(s, which) ? CC_TIMES : CC_TIMES_L;
+		power = 0;
+	}
 	memset(&r, 0, sizeof r);
 	r.need = (uint8_t) (action == CCA_STRIKE ? fist(s, b, t) : cc_need(s, b, t, action));
 	if (action == CCA_SPARK && s->mp < CC_COST(s, CC_SPARK_MP)) { r.end = CCR_NOMAGIC; return r; }
@@ -1364,6 +1386,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 			if (done && action == CCA_SPARK) {
 				all += power;
 				if (all < (spell[which].die != 0)) all = spell[which].die != 0;
+				all *= times;
 				works(s, which);
 				if (which == SP_BREAKING) { stun = 1; r.why = SP_BREAKING + 1; }
 				if (spell[which].turns) ill += spell[which].turns - (power < 0) + (r.d20 == 20 ? 2 : 0);
@@ -1387,6 +1410,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 			n = cc_roll(s, 2) == 1 ? cc_roll(s, 4) : 0;
 			if (n) { stun = 1; r.why = SP_VISIONS + 1; }
 		}
+		n *= times;
 		r.ill = (uint8_t) n;
 		all += n;
 		ill--;
