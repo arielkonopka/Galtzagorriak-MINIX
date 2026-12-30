@@ -31,11 +31,9 @@ const struct srow power_rows[] = {
 	 * clock (the user's wish, 2026-11-27); watch and custom are the desk
 	 * clock drawn from a skin file (the 80s watch, /etc/flipper/skin) */
 	{ "Lock clock", S_ENUM, 0, 0, 3, 1, "", "small|desk clock|watch|custom" },
-	/* the desk clock's two lines under the time: the next alarm, today's
-	 * date, or today's holiday (read by Ordua, `alarm -c`); two 4 px circles
-	 * left of the time: alarms and reminders armed (filled) or not
-	 * (outline) (2026-12-17) */
-	{ "Lock info", S_ENUM, 0, 0, 2, 1, "", "alarm|date|holiday" },
+	/* on the desk clock, two 4 px circles left of the time: alarms and
+	 * reminders armed (filled) or not (outline), and two pies right of
+	 * it (2026-12-17) */
 	{ "Lock dots", S_ENUM, 0, 0, 1, 1, "", "on|off" },
 	{ "Charge LED", S_ENUM, S_NOSAVE, 0, 4, 1, "",
 	  "off|colour|morph|ikurrina|rainbow" },
@@ -45,7 +43,7 @@ const struct srow power_rows[] = {
 	{ "Full RGB", S_INPUT, S_NOSAVE, 0, 7, 0, "", "" },
 };
 
-enum { R_OFF, R_LOCK, R_CLOCK, R_INFO, R_DOT, R_MODE, R_COL1, R_COL2, R_FULL, R_FCOL };
+enum { R_OFF, R_LOCK, R_CLOCK, R_DOT, R_MODE, R_COL1, R_COL2, R_FULL, R_FCOL };
 
 static const char *const modes[] = { "off", "colour", "morph", "ikurrina",
 				     "rainbow" };

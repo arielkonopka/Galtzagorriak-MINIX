@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **A new desk clock layout.** The black bar shows the date and the weekday
+  (`2026.12.31 THURSDAY`) in place of "Desk clock"; under the time and its dots come today's holiday and the next
+  alarm, and the bottom line has the name day. The alarm's label is left out. The setting `Lock info` is gone, since
+  everything it chose between is on the screen; an old line in `power.conf` is ignored. Clock skins keep their
+  layout (base 10.2, alarm 2.4).
 - (the user's request 2026-12-30) **Galtzagorriak 1.59: a register of quests.** The new page Quests among Loti's things lists
   the golden apple and up to fifty other things, each from the moment he begins it, with a hint for the next step. One of
   them can be the active one: the triangle that leads to it does not blink, while the others do. The triangle can also lead
