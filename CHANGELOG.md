@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's device update 2026-12-29) **Sub-GHz starts again after an update: its package is 1.2.** The program changed (iDo), but its
+  package kept the number 1.1, so an update left the old program on the card. That one does not fit the new firmware and had
+  no memory to start.
 - (the user's request 2026-12-29) **Galtzagorriak 1.39: inside the Bat Pit.** A pub with a bat over its door stands in Tamka, and Bat
   Barbara is not in the street any more: Loti goes in and walks up to her, behind the bar. The taps on it start a shift, the crates
   beside it take empty bottles, and two guests have something to say. Saved games go on (#763). On the phone the wide
