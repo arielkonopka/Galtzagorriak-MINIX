@@ -9,6 +9,7 @@
 #include <unistd.h>
 #include "u2f.h"
 #include "u2fstore.h"
+#include "sha256.h"
 
 #define PATHMAX		128
 #define TXTMAX		384
@@ -124,11 +125,11 @@ static int header(const char *t, const char *type)
 	       && u2fs_num(t, "Version", &ver) == 0 && ver == 1 ? 0 : -1;
 }
 
-/* text into dir/name: name.tmp, mode 0600, sync, rename. */
-static int put(const char *dir, const char *name, const char *text)
+/* n bytes into dir/name: name.tmp, mode 0600, sync, rename. */
+static int put(const char *dir, const char *name, const void *text, int n)
 {
 	char p[PATHMAX], tmp[PATHMAX];
-	int fd, n = (int) strlen(text), ok;
+	int fd, ok;
 
 	if (path(p, dir, name) < 0) return -1;
 	strcpy(tmp, p);
@@ -159,16 +160,19 @@ int u2fs_counter_save(const char *dir, unsigned long c)
 	strcpy(t, "Filetype: " T_COUNTER "\nVersion: 1\nCounter: ");
 	strcat(t, ultoa10(d + 11, c));
 	strcat(t, "\n");
-	return put(dir, "minix.cnt", t) < 0 ? -1 : 0;
+	return put(dir, "minix.cnt", t, (int) strlen(t)) < 0 ? -1 : 0;
 }
 
-static int devkey_save(const char *dir, const unsigned char *k)
+/* A 32 byte key as a stock key file: head, then "Data: XX XX ...". */
+static int key_save(const char *dir, const char *name, const char *head,
+		    const unsigned char *k)
 {
 	static const char hx[] = "0123456789ABCDEF";
-	char t[160], *p;
+	char t[200], *p;
 	int i;
 
-	strcpy(t, "Filetype: " T_DEVKEY "\nVersion: 1\nData:");
+	strcpy(t, head);
+	strcat(t, "Data:");
 	p = t + strlen(t);
 	for (i = 0; i < 32; i++) {
 		*p++ = ' ';
@@ -177,9 +181,99 @@ static int devkey_save(const char *dir, const unsigned char *k)
 	}
 	*p++ = '\n';
 	*p = 0;
-	i = put(dir, "minix.key", t);
+	i = put(dir, name, t, (int) strlen(t));
 	memset(t, 0, sizeof t);
 	return i;
+}
+
+/* The key's own attestation certificate (no certificate is shipped): an
+ * X.509 v3, self-signed, "CN=Galtzagorriak U2F".  Fixed but for the
+ * serial number, the public key and the signature, so no DER builder. */
+#define NAME	0x30, 0x1C, 0x31, 0x1A, 0x30, 0x18, 0x06, 0x03, 0x55, 0x04, \
+		0x03, 0x0C, 0x11, 'G','a','l','t','z','a','g','o','r','r', \
+		'i','a','k',' ','U','2','F'
+#define ECDSA	0x30, 0x0A, 0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x04, \
+		0x03, 0x02			/* ecdsa-with-SHA256 */
+static const unsigned char tbs_head[] = {
+	0x30, 0x81, 0xD4,			/* the signed part */
+	0xA0, 0x03, 0x02, 0x01, 0x02,		/* v3 */
+	0x02, 0x08, 0, 0, 0, 0, 0, 0, 0, 0,	/* serial, at SERIAL */
+	ECDSA, NAME,
+	0x30, 0x20,				/* valid 2024 .. 9999 */
+	0x17, 0x0D, '2','4','0','1','0','1','0','0','0','0','0','0','Z',
+	0x18, 0x0F, '9','9','9','9','1','2','3','1','2','3','5','9','5','9',
+	'Z',
+	NAME,
+	0x30, 0x59, 0x30, 0x13,			/* the public key: P-256 */
+	0x06, 0x07, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x02, 0x01,
+	0x06, 0x08, 0x2A, 0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07,
+	0x03, 0x42, 0x00,			/* then its 65 bytes */
+};
+static const unsigned char sig_alg[] = { ECDSA };
+#define SERIAL	10
+
+/* A new certificate into cert (U2F_MAXCERT B), its key into u->cert_key;
+ * the length, or -1. */
+static int cert_make(struct u2f *u, unsigned char *cert,
+		     void (*rnd)(unsigned char *b, unsigned n))
+{
+	unsigned char pub[65], hash[32], sig[64], *tbs = cert + 4, *p;
+	struct sha256 s;
+	unsigned n, len;
+	int tries = 8;
+
+	do {
+		if (tries-- == 0) return -1;	/* no randomness */
+		rnd(u->cert_key, 32);
+	} while (u->ops->p256_pub(u->ops->ctx, u->cert_key, pub) < 0);
+	memcpy(tbs, tbs_head, sizeof tbs_head);
+	rnd(tbs + SERIAL, 8);
+	tbs[SERIAL] = (tbs[SERIAL] & 0x3F) | 0x40;	/* positive, minimal */
+	memcpy(tbs + sizeof tbs_head, pub, 65);
+	len = sizeof tbs_head + 65;
+	sha256_init(&s);
+	sha256_update(&s, tbs, len);
+	sha256_final(&s, hash);
+	if (u->ops->p256_sign(u->ops->ctx, u->cert_key, hash, sig) < 0)
+		return -1;
+	p = tbs + len;
+	memcpy(p, sig_alg, sizeof sig_alg);
+	p += sizeof sig_alg;
+	n = u2f_der_sig(p + 3, sig);
+	p[0] = 0x03;				/* BIT STRING */
+	p[1] = (unsigned char) (n + 1);
+	p[2] = 0;
+	p += 3 + n;
+	len = (unsigned) (p - tbs);
+	cert[0] = 0x30;
+	cert[1] = 0x82;
+	cert[2] = (unsigned char) (len >> 8);
+	cert[3] = (unsigned char) len;
+	return (int) len + 4;
+}
+
+#define OWN_KEY	"# made on this Flipper"
+
+/* The first start: no certificate and no key, or a pair of ours cut short.
+ * The key file goes first and says it is ours; the certificate last. */
+static int cert_first(const char *dir, struct u2f *u, unsigned char *cert,
+		      void (*rnd)(unsigned char *b, unsigned n))
+{
+	char p[PATHMAX], t[TXTMAX];
+	int n;
+
+	if (path(p, dir, "assets/cert.der") < 0) return U2FS_NOCERT;
+	if (access(p, F_OK) == 0) return U2FS_OK;
+	if (path(p, dir, "assets/cert_key.u2f") < 0) return U2FS_NOKEY;
+	n = slurp(p, t, sizeof t);
+	if (n != -1 && (n < 0 || strstr(t, OWN_KEY) == NULL))
+		return U2FS_OK;		/* the user's key: wait for theirs */
+	if ((n = cert_make(u, cert, rnd)) < 0) return U2FS_NOCERT;
+	if (key_save(dir, "assets/cert_key.u2f", "Filetype: " T_CERTKEY
+		     "\nVersion: 1\nType: 2\n" OWN_KEY "\n", u->cert_key) < 0
+	    || put(dir, "assets/cert.der", cert, n) < 0)
+		return U2FS_WRITE;
+	return U2FS_OK;
 }
 
 int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,
@@ -187,7 +281,9 @@ int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,
 {
 	char p[PATHMAX], t[TXTMAX];
 	unsigned long type, c;
-	int n, fd;
+	int n, fd, e;
+
+	if ((e = cert_first(dir, u, cert, rnd)) != U2FS_OK) return e;
 
 	/* the certificate: DER, a SEQUENCE */
 	if (path(p, dir, "assets/cert.der") < 0) return U2FS_NOCERT;
@@ -212,7 +308,9 @@ int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,
 	n = slurp(p, t, sizeof t);
 	if (n == -1) {
 		rnd(u->device_key, 32);
-		if (devkey_save(dir, u->device_key) < 0) return U2FS_WRITE;
+		if (key_save(dir, "minix.key", "Filetype: " T_DEVKEY
+			     "\nVersion: 1\n", u->device_key) < 0)
+			return U2FS_WRITE;
 	} else if (n < 0 || header(t, T_DEVKEY) < 0
 		   || u2fs_hex(t, "Data", u->device_key, 32) < 0)
 		return U2FS_DEVKEY;

@@ -2,7 +2,8 @@
  * and media keys (interface 2, T28b, R10.2, R11.3.1) and an MTP interface
  * for files (interface 3, T29b, R10.4) for the Flipper Zero,
  * on top of libusb_stm32 (flipper/vendor/libusb_stm32, Apache-2.0).  Or,
- * instead of all of them, a mass storage device alone (R10.3, usbdrive).
+ * instead of all of them, one device alone: mass storage (R10.3, usbdrive)
+ * or a U2F security key (R17.1, the u2f app).
  *
  * The device appears on the host as /dev/ttyACM*.  Output is buffered in a
  * ring and sent once the host has opened the port (DTR set); what is
@@ -50,6 +51,14 @@
 #define TX_RING		512	/* power of 2 */
 #define RX_RING		256	/* power of 2 */
 
+struct hid_class {				/* the HID class descriptor */
+	uint8_t		bLength, bDescriptorType;
+	uint16_t	bcdHID;
+	uint8_t		bCountryCode, bNumDescriptors;
+	uint8_t		bReportType;
+	uint16_t	wReportLength;
+} __attribute__((packed));
+
 struct cdc_config {
 	struct usb_config_descriptor		config;
 	struct usb_iad_descriptor		comm_iad;
@@ -63,13 +72,7 @@ struct cdc_config {
 	struct usb_endpoint_descriptor		data_eprx;
 	struct usb_endpoint_descriptor		data_eptx;
 	struct usb_interface_descriptor		hid;
-	struct {				/* the HID class descriptor */
-		uint8_t		bLength, bDescriptorType;
-		uint16_t	bcdHID;
-		uint8_t		bCountryCode, bNumDescriptors;
-		uint8_t		bReportType;
-		uint16_t	wReportLength;
-	} __attribute__((packed))		hid_desc;
+	struct hid_class			hid_desc;
 	struct usb_endpoint_descriptor		hid_ep;
 	struct usb_interface_descriptor		mtp;
 	struct usb_endpoint_descriptor		mtp_out;
@@ -364,6 +367,83 @@ static const struct {
 	},
 };
 
+/* "U2F" (R17.1): a FIDO HID device and nothing else, as on stock.  The
+ * 64 byte reports go through MTP's two endpoints (here interrupt ones) and
+ * its framing to /dev/mtpline, where the u2f app reads and writes them. */
+static const uint8_t fido_report[] = {
+	0x06, 0xD0, 0xF1, 0x09, 0x01, 0xA1, 0x01,	/* FIDO, U2F device */
+	0x09, 0x20, 0x15, 0x00, 0x26, 0xFF, 0x00,	/* data in */
+	0x75, 0x08, 0x95, 0x40, 0x81, 0x02,
+	0x09, 0x21, 0x15, 0x00, 0x26, 0xFF, 0x00,	/* data out */
+	0x75, 0x08, 0x95, 0x40, 0x91, 0x02,
+	0xC0,
+};
+
+static const struct usb_device_descriptor u2f_device_desc = {
+	.bLength		= sizeof(struct usb_device_descriptor),
+	.bDescriptorType	= USB_DTYPE_DEVICE,
+	.bcdUSB			= VERSION_BCD(2, 0, 0),
+	.bMaxPacketSize0	= EP0_SIZE,
+	.idVendor		= 0x0483,	/* as the stock */
+	.idProduct		= 0x5741,	/* firmware's U2F */
+	.bcdDevice		= VERSION_BCD(2, 0, 0),
+	.iManufacturer		= 1,
+	.iProduct		= 2,
+	.iSerialNumber		= INTSERIALNO_DESCRIPTOR,
+	.bNumConfigurations	= 1,
+};
+
+static const struct {
+	struct usb_config_descriptor		config;
+	struct usb_interface_descriptor		hid;
+	struct hid_class			hid_desc;
+	struct usb_endpoint_descriptor		out;
+	struct usb_endpoint_descriptor		in;
+} __attribute__((packed)) u2f_config = {
+	.config = {
+		.bLength		= sizeof(struct usb_config_descriptor),
+		.bDescriptorType	= USB_DTYPE_CONFIGURATION,
+		.wTotalLength		= sizeof(u2f_config),
+		.bNumInterfaces		= 1,
+		.bConfigurationValue	= 1,
+		.iConfiguration		= NO_DESCRIPTOR,
+		.bmAttributes		= USB_CFG_ATTR_RESERVED
+					| USB_CFG_ATTR_SELFPOWERED,
+		.bMaxPower		= USB_CFG_POWER_MA(100),
+	},
+	.hid = {
+		.bLength		= sizeof(struct usb_interface_descriptor),
+		.bDescriptorType	= USB_DTYPE_INTERFACE,
+		.bNumEndpoints		= 2,
+		.bInterfaceClass	= 0x03,		/* HID */
+		.iInterface		= NO_DESCRIPTOR,
+	},
+	.hid_desc = {
+		.bLength		= 9,
+		.bDescriptorType	= 0x21,		/* HID */
+		.bcdHID			= VERSION_BCD(1, 1, 1),
+		.bNumDescriptors	= 1,
+		.bReportType		= 0x22,		/* report */
+		.wReportLength		= sizeof(fido_report),
+	},
+	.out = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_OUT_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= MTP_SZ,
+		.bInterval		= 5,
+	},
+	.in = {
+		.bLength		= sizeof(struct usb_endpoint_descriptor),
+		.bDescriptorType	= USB_DTYPE_ENDPOINT,
+		.bEndpointAddress	= MTP_IN_EP,
+		.bmAttributes		= USB_EPTYPE_INTERRUPT,
+		.wMaxPacketSize		= MTP_SZ,
+		.bInterval		= 5,
+	},
+};
+
 static const struct usb_string_descriptor lang_desc =
 	USB_ARRAY_DESC(USB_LANGID_ENG_US);
 static const struct usb_string_descriptor manuf_desc =
@@ -398,13 +478,15 @@ static struct usb_cdc_line_coding line = {
  * state (T28b) had to fit in what these gave back */
 static volatile uint8_t configured, dtr, tx_busy, last_full;
 /* what the Flipper enumerates as, in one byte (the kernel's RAM is at its
- * budget): the MTP interface is offered (#572); mass storage instead of it
- * all (R10.3) */
+ * budget): the MTP interface is offered (#572); mass storage (R10.3) or a
+ * U2F key (R17.1) instead of it all */
 #define AS_FILES	1
 #define AS_DRIVE	2
+#define AS_U2F		4
 static uint8_t persona;
 #define mtp_files	(persona & AS_FILES)
-#define drive		(persona & AS_DRIVE)
+#define alone		(persona & (AS_DRIVE | AS_U2F))	/* one device only */
+#define u2f		(persona & AS_U2F)
 static volatile uint8_t rx_paused;	/* a packet waits in the endpoint */
 static volatile uint8_t hid_busy;	/* a report is in the HID endpoint */
 static volatile uint8_t hid_led;	/* the host's LED byte (output report) */
@@ -629,10 +711,14 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 
 	switch (dtype) {
 	case USB_DTYPE_DEVICE:
-		desc = drive ? &msc_device_desc : &device_desc;
+		desc = u2f ? &u2f_device_desc
+		     : alone ? (const void *) &msc_device_desc : (const void *) &device_desc;
 		break;
 	case USB_DTYPE_CONFIGURATION:
-		if (drive) {
+		if (u2f) {
+			desc = &u2f_config;
+			len = sizeof(u2f_config);
+		} else if (alone) {
 			desc = &msc_config;
 			len = sizeof(msc_config);
 		} else if (mtp_files) {
@@ -645,7 +731,7 @@ static usbd_respond cdc_getdesc(usbd_ctlreq *req, void **address,
 		break;
 	case USB_DTYPE_STRING:
 		if (dnumber == 0xEE) {			/* Microsoft OS string */
-			if (!mtp_files || drive) return usbd_fail;
+			if (!mtp_files || alone) return usbd_fail;
 			desc = &os_desc;
 			break;
 		}
@@ -678,10 +764,13 @@ static usbd_respond hid_control(usbd_device *dev, usbd_ctlreq *req)
 	if (t == (USB_REQ_INTERFACE | USB_REQ_STANDARD)
 	    && req->bRequest == USB_STD_GET_DESCRIPTOR) {
 		if ((req->wValue >> 8) == 0x22) {
-			dev->status.data_ptr = (void *) report_desc;
-			dev->status.data_count = sizeof report_desc;
+			dev->status.data_ptr = (void *) (u2f ? fido_report
+							      : report_desc);
+			dev->status.data_count = u2f ? sizeof fido_report
+						     : sizeof report_desc;
 		} else if ((req->wValue >> 8) == 0x21) {
-			dev->status.data_ptr = (void *) &config_desc.hid_desc;
+			dev->status.data_ptr = (void *) (u2f
+				? &u2f_config.hid_desc : &config_desc.hid_desc);
 			dev->status.data_count = sizeof config_desc.hid_desc;
 		} else
 			return usbd_fail;
@@ -756,14 +845,16 @@ static usbd_respond cdc_control(usbd_device *dev, usbd_ctlreq *req,
 		line_event();
 		return usbd_ack;
 	}
-	if (drive && (req->bmRequestType & USB_REQ_RECIPIENT)
-						== USB_REQ_INTERFACE)
-		return msc_control(dev, req);
+	if (alone && (req->bmRequestType & USB_REQ_RECIPIENT)
+						== USB_REQ_INTERFACE) {
+		if (!u2f) return msc_control(dev, req);
+		return req->wIndex == 0 ? hid_control(dev, req) : usbd_fail;
+	}
 	if ((req->bmRequestType & (USB_REQ_RECIPIENT | USB_REQ_TYPE
 				   | USB_REQ_DEVTOHOST))
 	    == (USB_REQ_DEVICE | USB_REQ_VENDOR | USB_REQ_DEVTOHOST)
 	    && req->bRequest == MTP_VENDOR && req->wIndex == 4 && mtp_files
-	    && !drive) {
+	    && !alone) {
 		dev->status.data_ptr = (void *) compat_id;	/* extended compat ID */
 		dev->status.data_count = sizeof compat_id;
 		return usbd_ack;
@@ -820,9 +911,12 @@ static usbd_respond cdc_setconf(usbd_device *dev, uint8_t cfg)
 		hid_event(HAL_HID_EV_STATE);
 		return usbd_ack;
 	case 1:
-		if (drive) {
-			usbd_ep_config(dev, MTP_OUT_EP, USB_EPTYPE_BULK, MTP_SZ);
-			usbd_ep_config(dev, MTP_IN_EP, USB_EPTYPE_BULK, MTP_SZ);
+		if (alone) {
+			uint8_t type = u2f ? USB_EPTYPE_INTERRUPT
+					   : USB_EPTYPE_BULK;
+
+			usbd_ep_config(dev, MTP_OUT_EP, type, MTP_SZ);
+			usbd_ep_config(dev, MTP_IN_EP, type, MTP_SZ);
 			usbd_reg_endpoint(dev, MTP_OUT_EP, mtp_bulk);
 			configured = 1;
 			mtp_gone();
@@ -926,19 +1020,26 @@ static void usb_again(uint8_t next)
 	hid_event(HAL_HID_EV_STATE);
 }
 
+/* 0 the usual device, 1 mass storage, 2 a U2F key (<minix/usbfiles.h>). */
+int hal_usb_drive(int on)
+{
+	uint8_t next = persona & AS_FILES;
+
+	if (on >= 0) {
+		if (on == 2) next |= AS_U2F;
+		else if (on != 0) next |= AS_DRIVE;
+		if (next != persona) usb_again(next);
+	}
+	return u2f ? 2 : alone ? 1 : 0;
+}
+
 int hal_usb_files(int on)
 {
 	if (on >= 0 && (on != 0) != (mtp_files != 0)) {
-		if (drive) persona ^= AS_FILES;		/* for afterwards */
+		if (alone) persona ^= AS_FILES;		/* for afterwards */
 		else usb_again(persona ^ AS_FILES);
 	}
 	return mtp_files != 0;
-}
-
-int hal_usb_drive(int on)
-{
-	if (on >= 0 && (on != 0) != (drive != 0)) usb_again(persona ^ AS_DRIVE);
-	return drive != 0;
 }
 
 int hal_usb_awake(void)
@@ -1059,7 +1160,7 @@ uint32_t hal_hid_state(void)
 			| (uint32_t) hid_led << 16;
 	if (hid_via == 2) return 0;		/* only Bluetooth: none */
 	if (started) st |= HAL_HID_ATTACHED;
-	if (configured && !drive) st |= HAL_HID_CONFIGURED;
+	if (configured && !alone) st |= HAL_HID_CONFIGURED;
 	if (started == 2) st |= HAL_HID_SUSPENDED;
 	return st | (uint32_t) hid_led << 16;
 }
@@ -1072,7 +1173,7 @@ int hal_hid_send(unsigned kind, const uint8_t *rep, unsigned n)
 	if (hid_via != 1 && hal_ble_hid_send(kind, rep, n) == 0)
 		return 0;				/* #540 */
 	if (hid_via == 2) return -1;		/* only Bluetooth */
-	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured || drive
+	if (kind > HAL_HID_PAD || n + 1 > HID_SZ || !configured || alone
 						|| started != 1) return -1;
 	pkt[0] = (uint8_t) (kind + RID_KBD);
 	memcpy(pkt + 1, rep, n);
@@ -1096,15 +1197,19 @@ void hal_line_init(void) { }
 int hal_line_irq(void) { return -1; }	/* no interrupt of its own: the USB's */
 void hal_line_rx_irq(int on) { (void) on; }	/* the endpoint stays NAK */
 
-/* A new open of the line: whatever a dead mtpd left half written goes. */
+/* A new open of the line: whatever a dead mtpd left half written goes.
+ * Not while the line is usbdrive's or the u2f app's: devd opens it too,
+ * to wait for MTP, and would cut their frame in two. */
 void hal_line_open(void)
 {
 	uint32_t s = irq_save();
 
-	mtp_wh = mtp_en = 0;
-	mtp_wl = mtp_wf = 0;
-	mtp_tn = 0;
-	mtp_pend = 0;
+	if (!alone) {
+		mtp_wh = mtp_en = 0;
+		mtp_wl = mtp_wf = 0;
+		mtp_tn = 0;
+		mtp_pend = 0;
+	}
 	irq_restore(s);
 }
 

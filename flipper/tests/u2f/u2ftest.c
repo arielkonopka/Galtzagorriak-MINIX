@@ -561,6 +561,60 @@ static void rndfill(unsigned char *b, unsigned n)
 	f_random(NULL, b, n);
 }
 
+/* The pair made at the first start: openssl takes the certificate as a
+ * self-signed one, and the key file is its key. */
+static void made(const char *dir)
+{
+	unsigned char cb[U2F_MAXCERT], cb2[U2F_MAXCERT], pub[65], h[32];
+	unsigned char sig[64];
+	struct u2f_ops r = ops;
+	struct u2f u, u2;
+	char cmd[700];
+	unsigned n;
+
+	r.p256_pub = p256_pub;
+	r.p256_sign = p256_sign;
+	p256_rng(r_fill);
+	memset(&u, 0, sizeof u);
+	u.ops = &r;
+	CHECK(u2fs_load(dir, &u, cb, rndfill) == U2FS_OK);
+	n = u.cert_len;
+	CHECK(n > 256 && n <= U2F_MAXCERT && cb[0] == 0x30);
+	snprintf(cmd, sizeof cmd, "cd %s/assets && openssl x509 -inform der "
+		 "-in cert.der -out c.pem && openssl verify -CAfile c.pem c.pem "
+		 ">/dev/null && openssl x509 -in c.pem -noout -pubkey | openssl "
+		 "ec -pubin -outform der 2>/dev/null | tail -c 65 > pub && "
+		 "rm c.pem", dir);
+	CHECK(system(cmd) == 0);
+	{
+		char p[300];
+		FILE *f;
+
+		snprintf(p, sizeof p, "%s/assets/pub", dir);
+		f = fopen(p, "rb");
+		CHECK(f != NULL && fread(pub, 1, 65, f) == 65);
+		if (f != NULL) fclose(f);
+		unlink(p);
+	}
+	memset(h, 0x5A, sizeof h);
+	CHECK(p256_sign(NULL, u.cert_key, h, sig) == 0
+	      && p256_verify(pub, h, sig) == 1);
+	/* the same pair the next time */
+	memset(&u2, 0, sizeof u2);
+	u2.ops = &r;
+	CHECK(u2fs_load(dir, &u2, cb2, rndfill) == U2FS_OK);
+	CHECK(u2.cert_len == n && memcmp(cb, cb2, n) == 0
+	      && memcmp(u.cert_key, u2.cert_key, 32) == 0);
+	/* cut short after the key: ours, made again */
+	snprintf(cmd, sizeof cmd, "%s/assets/cert.der", dir);
+	CHECK(unlink(cmd) == 0);
+	CHECK(u2fs_load(dir, &u2, cb2, rndfill) == U2FS_OK);
+	CHECK(memcmp(u.cert_key, u2.cert_key, 32) != 0);
+	CHECK(unlink(cmd) == 0);
+	snprintf(cmd, sizeof cmd, "%s/assets/cert_key.u2f", dir);
+	CHECK(unlink(cmd) == 0);
+}
+
 static void store(void)
 {
 	char dir[] = "/tmp/u2ftestXXXXXX", p[256], sub[300];
@@ -588,8 +642,8 @@ static void store(void)
 	if (mkdtemp(dir) == NULL) { fails++; return; }
 	snprintf(sub, sizeof sub, "%s/assets", dir);
 	mkdir(sub, 0700);
+	made(dir);
 	setup(&u);
-	CHECK(u2fs_load(dir, &u, cb, rndfill) == U2FS_NOCERT);
 	wfile(dir, "assets/cert.der", cert, sizeof cert);
 	CHECK(u2fs_load(dir, &u, cb, rndfill) == U2FS_NOKEY);
 	wfile(dir, "assets/cert_key.u2f", ck1, sizeof ck1 - 1);
