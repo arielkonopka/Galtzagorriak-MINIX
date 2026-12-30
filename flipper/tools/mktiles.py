@@ -194,6 +194,23 @@ def ring(col, row):                 # one of the 4 by 4 of a roundabout
     return light
 
 
+def ring12(col, row):               # one of the 12 by 12 of a large one
+    def light(x, y):
+        a, b = 16 * col + x - 95.5, 16 * row + y - 95.5
+        r = (a * a + b * b) ** .5
+        if r > 95.5 and abs(a) > 15 and abs(b) > 15:
+            return pave(x, y)
+        if r > 94.5 and abs(a) > 15 and abs(b) > 15:
+            return 0
+        if r < 62:
+            return 0 if r > 61 else grass(x, y)
+        if r < 63:
+            return 1
+        return 1 if 78 < r < 79 and (x + y) % 8 < 4 else tar(x, y)
+    light.__name__, light.at = "ring12", (col, row)
+    return light
+
+
 # ---- solid things ----
 def house(x, y):
     if y < 6:
@@ -3855,7 +3872,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)]
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)]
 
 
 def pack(rows):

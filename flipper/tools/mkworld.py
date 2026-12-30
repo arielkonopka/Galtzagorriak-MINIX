@@ -172,6 +172,11 @@ def ascii_(s):
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
 BRIDGE, QUAY, BORDER, ALIKE, RAILWAY, UNDERPASS = 1, 2, 3, 4, 5, 6         # CcPlace.look
+SMALL, WIDE, DEEP, SQUARE, TALL, ROUND_S, ROUND_L = range(7)   # CcPlace.size
+LONG = 115           # metres of a street with no crossing: as the shortest bridge
+# one place of each roundabout, though most are several; the first ones are large
+ROUNDS = {**dict.fromkeys((42, 158, 163, 186, 440, 463, 777, 885, 2213, 2615), ROUND_L),
+          **dict.fromkeys((474, 1413), ROUND_S)}
 MOUTH = 7                       # and more by the way (N to W) that leads into the tunnel
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
@@ -527,6 +532,37 @@ PHONES = """1252 1462 1738 457 943 1098 937 2230
 3060 1728 2141 335 2508 371 263 1937"""
 
 
+def sizes(data):
+    """The world with the size of each picture, CC_SIZE in citycore.h, in the upper byte
+    of its look.  It follows from the ways and the lengths alone."""
+    data = bytearray(data)
+    count, words = struct.unpack_from("<2H", data, 4)
+    at = 16 + 20 * count
+    names = [n.decode() for n in bytes(data[at + 2 * words:]).split(b"\0")[:words]]
+    row = [struct.unpack_from("<HhH2B6H", data, 16 + 20 * i) for i in range(count)]
+    got = collections.Counter()
+    for i, r in enumerate(row):
+        kind, look, name = r[3], r[10], names[r[2]]
+        n, e, s, w = (q != NONE for q in r[5:9])
+        size = SMALL
+        if look in (UNDERPASS, RAILWAY, BRIDGE):
+            size = WIDE if (e or w) and not (n and s) else SMALL if e or w else TALL
+        elif kind == STREET and look == 0:
+            if i in ROUNDS:
+                size = ROUNDS[i]
+            elif name.startswith("Plac ") and n + e + s + w > 2:
+                size = SQUARE
+            elif n and s and not e and not w:
+                size = TALL if sum(math.hypot(r[0] - row[q][0], r[1] - row[q][1])
+                                   for q in (r[5], r[7])) / 2 >= LONG else DEEP
+            elif n or s:
+                size = DEEP
+        got[size] += 1
+        data[16 + 20 * i + 19] = size
+    print("mkworld: sizes", dict(sorted(got.items())))
+    return bytes(data)
+
+
 def praga(data, elements, south, xy, along):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
@@ -848,7 +884,7 @@ def main(argv):
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
     along = [p.way for p in place], [[NONE if q is None else index[id(q)] for q in p.out[:4]] for p in place]
     along += [(index[id(a)], index[id(b)], n) for a, b, n in spare if id(a) in index and id(b) in index],
-    data = praga(data, east, south, xy, along)
+    data = sizes(praga(data, east, south, xy, along))
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %
