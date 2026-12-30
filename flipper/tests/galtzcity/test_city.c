@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "barcore.h"
+#include "forkcore.h"
 #include "discord.h"
 #include "piece.h"
 #include "pincore.h"
@@ -3512,7 +3513,7 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 19 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 29 && tiles == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -3826,6 +3827,58 @@ static void beer(void)
 	CHECK(b.end == BAR_THIRST && len > 150);
 	bar_new(&b, 5); bar_move(&b, 1); CHECK(b.row == 2); bar_move(&b, 1); CHECK(b.row == 0);
 	bar_move(&b, -1); CHECK(b.row == 2);
+}
+
+/* The forklift: somebody who looks before driving gets all pallets onto one. */
+static int moved(Fork *f, uint32_t seed, int hurry)
+{
+	int t, i, to, sum, wants;
+
+	fork_new(f, seed);
+	CHECK(f->pile[f->mark] == 1);
+	for (t = 0; t < 20000 && !f->end; t++) {
+		for (i = sum = 0; i < FORK_BAYS; i++) { sum += f->pile[i]; CHECK(i == f->mark || f->pile[i] <= 2); }
+		CHECK(sum + f->load == FORK_LOOSE + 1);
+		CHECK(f->who != FC_HERE || f->bay != f->x);
+		(void) fork_tick(f);
+		if (t % 3) continue;
+		for (to = f->mark, i = 0; !f->load && i < FORK_BAYS; i++)
+			if (i != f->mark && f->pile[i]) to = i;
+		wants = f->load ? f->pile[to] : f->pile[to] - 1;
+		if (f->x != to) {
+			i = to > f->x ? 1 : -1;
+			if (hurry || f->who == FC_AWAY || f->bay != f->x + i) fork_drive(f, i);
+		} else if (f->level != wants) fork_lift(f, wants > f->level ? 1 : -1);
+		else CHECK(fork_take(f));
+	}
+	return f->end;
+}
+
+static void forklift(void)
+{
+	Fork f;
+	int i, k, bumps = 0;
+
+	for (i = 0; i < 300; i++) {
+		CHECK(moved(&f, (uint32_t) i * 65537, 0) == FORK_DONE);
+		k = moved(&f, (uint32_t) i * 65537, 1);
+		CHECK(k == FORK_DONE || k == FORK_BUMP);
+		bumps += k == FORK_BUMP;
+	}
+	CHECK(bumps > 30 && bumps < 295);
+	fork_new(&f, 5);
+	for (i = 0; i < FORK_BAYS; i++) f.pile[i] = 0;
+	f.mark = 3; f.pile[3] = 1; f.pile[4] = 2; f.x = 3;
+	CHECK(!fork_take(&f));				/* the marked one stays */
+	fork_drive(&f, 1); CHECK(!fork_take(&f));	/* not from under another */
+	fork_lift(&f, 1); fork_lift(&f, 1); CHECK(!fork_take(&f));	/* nor out of the air */
+	fork_lift(&f, -1); CHECK(fork_take(&f) && f.load && f.pile[4] == 1);
+	fork_lift(&f, -1); CHECK(!fork_take(&f) && f.load);
+	fork_drive(&f, -1); fork_lift(&f, 1); CHECK(fork_take(&f) && !f.load && f.pile[3] == 2 && !f.end);
+	CHECK(fork_take(&f)); fork_lift(&f, 1); CHECK(fork_take(&f) && f.end == FORK_FALL);
+	fork_new(&f, 5);
+	for (i = 0; i < 20; i++) { fork_drive(&f, -1); fork_lift(&f, 1); }
+	CHECK(!f.x && f.level == FORK_TOP);
 }
 
 /* Somebody crosses the hall.  how 0: straight to the door; 1: never onto a
@@ -4660,7 +4713,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
+	calendar(); beer(); forklift(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
