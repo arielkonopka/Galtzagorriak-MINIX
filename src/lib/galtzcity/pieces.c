@@ -1744,17 +1744,32 @@ int PIECE_FN(PieceEnv *e)
 	case PAF:			/* a coin, and he looks for beer; nothing, and he hits */
 		if (s->place != CC_PAF_AT(s->cast >> 5 & 1) || CC_PAF_AWAY(s)) return 0;
 		s->paf = 0;
+		if (s->smokes & CCZ_PEACE) {	/* he has had his cigarette */
+			if (own[3] != 'P' || e->event != PE_ENTER) { own[3] = 'P'; e->say = SAY_PAF_PEACE; }
+			return 0;
+		}
 		if (e->event == PE_ENTER && s->angel == CCG_NOSTALGIA) {	/* he does not begin */
 			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PAF_QUIET; }
 			return 0;
 		}
 		n = s->pack[CCI_BEER] && !CC_FROZEN(s, CCI_BEER);
-		if (e->arg == 0 && (n || s->coins)) {
+		if (e->arg == 0 && (n || s->coins || s->smokes & CCZ_PACKET)) {
 			e->what |= PW_ASK;
-			e->say = n && s->coins ? SAY_PAF_BEER_ASKS : n ? SAY_PAF_BEER_ONLY : SAY_PAF_ASKS;
+			e->say = s->smokes & CCZ_PACKET ? SAY_PAF_SMOKE_ASKS : n && s->coins ? SAY_PAF_BEER_ASKS : n ? SAY_PAF_BEER_ONLY : SAY_PAF_ASKS;
 			return 0;
 		}
-		if (n && (e->arg == 3 || (e->arg == 1 && !s->coins))) {
+		if (e->arg == 1 && s->smokes & CCZ_PACKET) {
+			s->smokes &= (uint8_t) ~CCZ_PACKET;
+			if (s->smokes & CCZ_LIGHTER) {
+				s->smokes |= CCZ_PEACE;
+				s->mp = s->mpmax;
+				own[3] = 'P';
+				e->say = SAY_PAF_LIT;
+			} else {
+				s->paf = (uint16_t) (s->steps + 115);
+				e->say = SAY_PAF_UNLIT;
+			}
+		} else if (n && (e->arg == 3 || (e->arg == 1 && !s->coins))) {
 			(void) CC_TAKE(s, CCI_BEER);
 			UP(s->hp, s->hpmax, 5);
 			s->paf = (uint16_t) (s->steps + 115);

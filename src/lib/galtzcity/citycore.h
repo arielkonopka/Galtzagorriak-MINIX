@@ -665,8 +665,11 @@ enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 #define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 /* The buildings that move: a shop with magic junk, the Rolling Stone and the Flying
- * Dutchman.  Each stands in some street, and in another one after a visit (view.h). */
-#define CC_ROAMS	3
+ * Dutchman.  Each stands in some street, and in another one after a visit (view.h).
+ * And the last kiosk of Warsaw, which came after them: CC_ROAM(s, i) is where number i is. */
+#define CC_ROAMS	4
+#define CC_ROAMED	3		/* so many are in roams, the others in later */
+#define CC_ROAM(s, i)	(*((i) < CC_ROAMED ? &(s)->roams[i] : &(s)->later[(i) - CC_ROAMED]))
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -812,12 +815,15 @@ typedef struct {
 	uint8_t spare[1];		/* 0, as in room */
 	uint8_t pubs;			/* CCU_ */
 	/* So far as games of 1.43 to 1.52 have it, CC_THEN bytes and their sum. */
-	uint16_t roams[CC_ROAMS];	/* where each building that moves is now; 0: not drawn yet */
+	uint16_t roams[CC_ROAMED];	/* where each building that moves is now; 0: not drawn yet */
 	uint8_t slice;			/* whose side he took: CCS_SUN, CCS_PLAIN, or 0 */
 	uint8_t dined;			/* CCD_PEA */
 	uint8_t mused;			/* what he says when he finds a bottle: the next of
 					 * CC_MUSES, and * 16 the next for an empty one */
-	uint8_t room[23];		/* 0: for new fields, without another layout */
+	uint8_t paper;			/* the page of it that comes next, of CC_PAGES */
+	uint16_t later[CC_ROAMS - CC_ROAMED];
+	uint8_t smokes;			/* CCZ_PACKET and so on */
+	uint8_t room[19];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1144,6 +1150,21 @@ int cc_box(CcState *s);
  * (CCD_). */
 #define CC_GROG		3
 int cc_song(CcState *s);
+/* The last kiosk.  A battery for the pistol from the safe, CC_CELL more shots; it is
+ * CCY_NEEDLESS without the pistol, and while there are more than two in it (it holds
+ * seven).  A tram ticket for a coin, CC_FARES at most.  A paper: the page, or -1. */
+#define CC_BATTERY	8		/* gold coins */
+#define CC_CELL		5
+#define CC_PAGES	5
+/* Loti does not smoke; Pafnucy does (pieces.c).  With a light too he is content for good. */
+#define CCZ_PACKET	0x01
+#define CCZ_LIGHTER	0x02
+#define CCZ_PEACE	0x04
+#define CC_SMOKES	3		/* coins; the lighter is one */
+int cc_battery(CcState *s);
+int cc_ticket(CcState *s);
+int cc_smokes(CcState *s, int what);	/* CCZ_PACKET or CCZ_LIGHTER, one of each */
+int cc_paper(CcState *s);
 int cc_biscuit(CcState *s);
 int cc_grog(CcState *s);
 /* In Solec.  Drink n (0-2) of a drink bar, for CC_MIXED_n coins: ten points of magic,

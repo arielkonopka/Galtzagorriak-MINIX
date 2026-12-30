@@ -218,7 +218,7 @@ static const ViewMark marks[] = {
 	{ 2159, V_MARKS + 226, 0, 1, 3, 2, MARK_PUB + PUB_PIZZA },
 	{ 676, V_MARKS + 232, 0, 1, 3, 2, MARK_PUB + PUB_PEA },
 };
-const uint16_t *view_roaming;
+const CcState *view_roaming;
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 {
@@ -229,7 +229,7 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++)
 		if (m->place == n && (m->said || p->poi == CC_COP) && i-- == 0) return m;
 	for (k = 0; view_roaming && n && i == 0 && k < CC_ROAMS; k++)
-		if (view_roaming[k] == n) {
+		if (CC_ROAM(view_roaming, k) == n) {
 			moved.place = (uint16_t) n;
 			moved.tile = (uint16_t) (V_MARKS + 238 + 6 * k);
 			moved.said = (uint8_t) (MARK_PUB + PUB_JUNK + k);
@@ -258,9 +258,9 @@ void view_roams(CcState *s, int fd, const CcWorld *w, int i)
 		r = r * 1664525UL + 1013904223UL;
 		n = 1 + (unsigned) (r >> 8) % (w->places - 1U);
 		if (n == s->place || n == w->home || n == w->forge) continue;
-		for (k = 0; k < CC_ROAMS && s->roams[k] != n; k++) ;
+		for (k = 0; k < CC_ROAMS && CC_ROAM(s, k) != n; k++) ;
 		if (k == CC_ROAMS && cc_place(fd, w, n, &p) && view_room(&p, n)) {
-			s->roams[i] = (uint16_t) n;
+			CC_ROAM(s, i) = (uint16_t) n;
 			return;
 		}
 	}

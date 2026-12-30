@@ -7,8 +7,10 @@
  * cheap milk bar, and Grasshoper, a shop of 8 x 8 tiles with shelves and pallets.
  * There the till knows of work, the manager gives it: a shift on the forklift
  * (src/lib/galtzcity/forkcore.h).  Of the five other restaurants the Tired Belt is
- * a small game (beltcore.h).  The last three move: when Loti leaves, they are gone,
+ * a small game (beltcore.h).  The last four move: when Loti leaves, they are gone,
  * and stand in some other street (view_roams).  Those who sell beer know where.
+ * The last kiosk is one of them; nobody goes in, he stands at its window, and he
+ * asks for a battery only when he has the pistol that wants it.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -53,13 +55,14 @@ static const char *const rooms[PUBS] = {	/* the row at the wall, the one below t
 	"GHSCKhGH" "Qa    bQ",		/* Odds and Spells */
 	"BSCKTPxB" "at   btt",		/* The Rolling Stone */
 	"xLSCKTxB" "tb   a x",		/* The Flying Dutchman */
+	"HGhCKhGH" "        ",		/* The Last Kiosk */
 };
 static const char hoper[VIEW_W * VIEW_W + 1] =	/* Grasshoper */
 	"HGhHHhGH" "        " "GhQ HhG " "    b   " " QHG hHQ" "        " "R    MK " "QQ    aH";
 static const unsigned short keeper[PUBS] = { V_FOLK + 6, V_FOLK + 9, V_FOLK + 12, V_FOLK + 2, V_GHOST,
 	V_ROBOT, V_FOLK + 14, V_FOLK + 17, V_FOLK + 4, V_ALIEN, V_FOLK + 1, V_FOLK + 10, V_ADMIRAL, V_FOLK + 7, V_SHARK,
 	V_FOLK + 13, V_FOLK + 11, V_FOLK + 16, V_FOLK + 8,
-	V_FOLK + 10, V_FOLK + 5, V_FOLK + 3, V_FOLK + 12, V_FOLK + 18, V_FOLK + 14, V_FOLK + 6, V_GHOST };
+	V_FOLK + 10, V_FOLK + 5, V_FOLK + 3, V_FOLK + 12, V_FOLK + 18, V_FOLK + 14, V_FOLK + 6, V_GHOST, V_FOLK + 1 };
 
 static Street room;
 static int pub, sign, hx = 7, hy, left, step;
@@ -233,8 +236,9 @@ static void news(const char *who)
 	CcPlace p;
 	int i;
 
-	do i = (int) ((L.s.steps + (unsigned) heard++) % CC_ROAMS); while (PUB_JUNK + i == pub);
-	if (!L.s.roams[i] || !cc_place(L.world, &L.w, L.s.roams[i], &p)) return;
+	do i = (int) ((L.s.steps + (unsigned) heard) % CC_ROAMS); while (heard++, PUB_JUNK + i == pub);
+	if (heard == 1 && CC_FLAT(&L.s) && pub != PUB_KIOSK) i = PUB_KIOSK - PUB_JUNK;	/* they see what he carries */
+	if (!CC_ROAM(&L.s, i) || !cc_place(L.world, &L.w, CC_ROAM(&L.s, i), &p)) return;
 	cc_name(L.world, &L.w, p.name, street);
 	loti_say(SAY_MARK_1 + MARK_PUB - 1 + PUB_JUNK + i, text);
 	snprintf(says, sizeof says, "\"%s?|It is in %s.|Hurry, it moves.\"", text, street);
@@ -407,7 +411,7 @@ static void manager(void)
 }
 
 enum { DINNER, FEAST, BEER, NUTS, FLUID, WATER, SOUP, DUMPLINGS, BREAD, BOTTLE, AMARENA, WORK,
-	KHINKALI, CHEESE, DISH, DISH5 = DISH + 5, SUSHI, SUN, PLAIN, PEA, WISH, BOX, LUCK, FLASK, SONG, GROG, BISCUIT, NEWS, MIXED, MIXED6 = MIXED + 5, LEAVE };
+	KHINKALI, CHEESE, DISH, DISH5 = DISH + 5, SUSHI, SUN, PLAIN, PEA, WISH, BOX, LUCK, FLASK, SONG, GROG, BISCUIT, NEWS, BATTERY, TICKET, PAPER, SMOKES, LIGHTER, MIXED, MIXED6 = MIXED + 5, LEAVE };
 
 #define MENU_ROWS	5
 static void counter(void)
@@ -420,6 +424,8 @@ static void counter(void)
 		"To the belt, 6 gold coins", "Pizza with pineapple", "Pizza without", "The pea, 10 gold coins",
 		"A used wish, 5 coins", "A box of maybe, 3 coins", "A rat's luck, 8 coins", "A bright flask, 23 coins",
 		"The jukebox, 1 gold coin", "Grog, 3 gold coins", "Ship's biscuit, 1 coin", "Any news?",
+		"A battery for this, 8 coins", "A tram ticket, 1 gold coin", "The paper, 1 gold coin",
+		"Cigarettes, 3 gold coins", "A lighter, 1 gold coin",
 		"Fog in a Glass, 15 coins", "The Eighth Bridge, 25 coins", "Midnight Solec, 40 coins",
 		"Mermaid's Alibi, 15 coins", "Low Water Mark, 25 coins", "Liquid Gold, 40 coins", "Nothing, thank you" };
 	static const unsigned char bar[] = { BEER, NUTS, NEWS, LEAVE }, robot[] = { BEER, NUTS, FLUID, LEAVE },
@@ -430,9 +436,9 @@ static void counter(void)
 		old[] = { DISH, DISH + 1, DISH + 2, DISH + 3, DISH + 4, DISH + 5, LEAVE },
 		rides[] = { SUSHI, LEAVE }, slices[] = { SUN, PLAIN, LEAVE }, peas[] = { PEA, LEAVE },
 		junk[] = { BOX, WISH, LUCK, FLASK, NEWS, LEAVE }, stone[] = { BEER, NUTS, SONG, NEWS, LEAVE },
-		dutch[] = { GROG, BISCUIT, NEWS, LEAVE };
+		dutch[] = { GROG, BISCUIT, NEWS, LEAVE }, kiosk[] = { BATTERY, PAPER, TICKET, SMOKES, LIGHTER, NEWS, LEAVE };
 	static const unsigned char *const rest[] = { olive, milk, gill, shop, georgian, old, rides, slices, peas,
-		junk, stone, dutch };
+		junk, stone, dutch, kiosk };
 	static const unsigned char thing[] = { CCI_BREAD, CCI_BEER, CCI_WINE };
 	static const unsigned short grog[] = { SAY_GROG_POOR, SAY_GROG, SAY_GROG_MORE, SAY_DRINK_NAP };
 	static const unsigned short beer[] = { SAY_INN_POOR, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
@@ -441,10 +447,11 @@ static void counter(void)
 		pub < PUB_OLIVE ? sea : rest[pub - PUB_OLIVE];
 	const char *who = pub == PUB_KOSZYKI ? "The bar" : pub == PUB_HOPER ? "The till" :
 		pub == PUB_MILK ? "The hatch" : pub == PUB_CUTLET || pub == PUB_PEA ? "The waiter" :
-		pub == PUB_JUNK ? "The keeper" : pub == PUB_DUTCH ? "The captain" :
+		pub == PUB_JUNK ? "The keeper" : pub == PUB_DUTCH ? "The captain" : pub == PUB_KIOSK ? "The window" :
 		(pub >= PUB_PARLOR && pub < PUB_OLIVE) || (pub >= PUB_TOAST && pub < PUB_JUNK) ? "The host" : "Behind the bar";
 	int items, sel = 0, top = 0, i, k;
 
+	if (pub == PUB_KIOSK && !(L.s.haunt & CCG_PISTOL)) menu++;	/* nothing of his wants one */
 	for (items = 1; menu[items - 1] != LEAVE; items++) ;
 	tell(who, SAY_INN_1 + pub);
 	for (;;) {
@@ -524,6 +531,24 @@ static void counter(void)
 			tell("Ship's biscuit", k == CCY_POOR ? SAY_GROG_POOR : k == CCY_SOLD ? SAY_BISCUIT : SAY_NOT_HUNGRY);
 			break;
 		case NEWS: news(who); break;
+		case BATTERY:
+			k = cc_battery(&L.s);
+			tell("A battery", k == CCY_POOR ? SAY_KIOSK_POOR : k == CCY_SOLD ? SAY_KIOSK_CELL : SAY_KIOSK_HUMS);
+			break;
+		case TICKET:
+			k = cc_ticket(&L.s);
+			tell("A tram ticket", k == CCY_POOR ? SAY_KIOSK_POOR : k == CCY_SOLD ? SAY_KIOSK_RIDE : SAY_KIOSK_RIDES);
+			break;
+		case SMOKES: case LIGHTER:
+			i = menu[sel] == SMOKES;
+			k = cc_smokes(&L.s, i ? CCZ_PACKET : CCZ_LIGHTER);
+			tell(i ? "Cigarettes" : "A lighter", k == CCY_POOR ? SAY_KIOSK_POOR : k != CCY_SOLD ? SAY_KIOSK_HAS :
+				i ? SAY_KIOSK_SMOKES : SAY_KIOSK_LIGHTER);
+			break;
+		case PAPER:
+			k = cc_paper(&L.s);
+			tell("The paper", k < 0 ? SAY_KIOSK_POOR : SAY_PAPER_1 + k);
+			break;
 		default:
 			if (menu[sel] < MIXED) { cutlet(menu[sel] - DISH); break; }
 			i = menu[sel] - MIXED;
@@ -593,14 +618,15 @@ int main(void)
 	int k, dir, x, y;
 
 	loti_start(LF_ART);
-	view_roaming = L.s.roams;
+	view_roaming = &L.s;
 	m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_PUB || m->said >= MARK_PUB + PUBS) loti_scene(CCS_WALK);
 	pub = m->said - MARK_PUB;
 	sign = m->tile + 1;			/* the middle of the building, over the door */
 	enter();
 	hy = 2 * view_h - 2;
-	for (;;) {
+	if (pub == PUB_KIOSK) { hx = 8; hy = 1; inside(); counter(); }
+	else for (;;) {
 		inside();
 		k = loti_key(KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 		if (k == KEY_BACK) break;

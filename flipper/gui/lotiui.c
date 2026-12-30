@@ -535,8 +535,8 @@ static void look(void)
 	int below = 0, i;
 
 	blinks = BLINKS;
-	view_roaming = L.s.roams;
-	for (i = 0; i < CC_ROAMS; i++) if (!L.s.roams[i]) view_roams(&L.s, L.world, &L.w, i);
+	view_roaming = &L.s;
+	for (i = 0; i < CC_ROAMS; i++) if (!CC_ROAM(&L.s, i)) view_roams(&L.s, L.world, &L.w, i);
 	lights = 0; train_due = 0;
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;

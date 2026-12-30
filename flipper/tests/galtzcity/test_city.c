@@ -122,7 +122,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
-	CHECK(sizeof(CcState) == 256 && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, roams) == CC_THEN && offsetof(CcState, sum) == 252);
+	CHECK(sizeof(CcState) == 256 && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, roams) == CC_THEN && offsetof(CcState, later) == CC_THEN + 10 && offsetof(CcState, sum) == 252);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
 	cc_new(&s, &w, 42);
@@ -257,12 +257,12 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + half * (CC_THEN + 4);
 
 			s.turn += 9; s.steps = 6000 + (uint32_t) half; s.magic = CC_MAGIC4; s.pubs = 15; s.hits = 99; s.uses[3] = 41;
-			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = s.mused = 7; memset(s.room, 7, sizeof s.room);
+			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = s.mused = s.paper = s.smokes = 7; s.later[0] = 7; memset(s.room, 7, sizeof s.room);
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_THEN; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_THEN, from) == CC_THEN && pwrite(fd, &h, 4, from + CC_THEN) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.pubs == 15 && n.hits == 99 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_THEN - 4));
-			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined && !n.mused);
+			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined && !n.mused && !n.paper && !n.smokes && !n.later[0]);
 			for (unsigned i = 0; i < sizeof n.room; i++) CHECK(!n.room[i]);
 			n.roams[1] = 1234; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.roams[1] == 1234 && n.steps == s.steps);
@@ -1998,6 +1998,23 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_QUIET && !e.what);
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(!e.say && !e.what);
 			POKE(PAF, 0); CHECK(e.what == PW_ASK);
+			/* cigarettes: without a light he goes to look for one; a lighter alone is nothing to
+			 * him; with both he is content for good, and never hits again */
+			s.angel = CCG_SLEPT; s.coins = 0; s.mp = 1; s.mpmax = 9; s.smokes = CCZ_PACKET; CC_PUT(&s, CCI_BEER);
+			POKE(PAF, 0); CHECK(e.say == SAY_PAF_SMOKE_ASKS && e.what == PW_ASK && s.smokes == CCZ_PACKET);
+			POKE(PAF, 2); CHECK(e.say == SAY_PAF_ANGRY && e.what == PW_FIGHT && s.smokes == CCZ_PACKET);
+			s.steps += 23; POKE(PAF, 1);
+			CHECK(e.say == SAY_PAF_UNLIT && !e.what && !s.smokes && s.mp == 1 && s.pack[CCI_BEER] == 1 && !cc_poi(&s, &q));
+			s.steps += 114; CHECK(!cc_poi(&s, &q)); s.steps++; CHECK(cc_poi(&s, &q));
+			(void) CC_TAKE(&s, CCI_BEER);
+			s.smokes = CCZ_LIGHTER; POKE(PAF, 0); CHECK(e.say == SAY_PAF_POOR && e.what == PW_FIGHT && s.smokes == CCZ_LIGHTER);
+			s.steps += 23; s.smokes |= CCZ_PACKET; POKE(PAF, 0); CHECK(e.say == SAY_PAF_SMOKE_ASKS);
+			POKE(PAF, 1); CHECK(e.say == SAY_PAF_LIT && !e.what && s.smokes == (CCZ_LIGHTER | CCZ_PEACE) && s.mp == 9 && cc_poi(&s, &q));
+			for (n = 0; n < 50; n++) {
+				e.arg = 0; here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(!e.say && !e.what);
+				POKE(PAF, n % 4); CHECK(e.say == SAY_PAF_PEACE && !e.what && cc_poi(&s, &q));
+				s.steps += 23;
+			}
 			s.cast ^= 32; CHECK(!cc_poi(&s, &q));
 		}
 		{	/* Wartosz Balaszek: each question gets its answer, no sense and no reward */
@@ -3992,6 +4009,54 @@ static void meals(void)
 	CHECK(seen == (1U << CCB_THINGS) - 1);
 }
 
+/* The last kiosk: a battery only for the pistol from the safe, and never more than it
+ * holds; tickets, and all pages of the paper. */
+static void kiosk(void)
+{
+	CcState s, was;
+	int i, n, rest;
+
+	for (rest = 0; rest < 16; rest++) for (n = 0; n < 8; n++) for (i = 0; i < 20; i++) {
+		memset(&s, 0, sizeof s);
+		s.haunt = (uint8_t) (rest | n << 4); s.coins = (uint8_t) i; s.hp = 3; s.hpmax = 20;
+		was = s;
+		switch (cc_battery(&s)) {
+		case CCY_SOLD:
+			CHECK(rest & CCG_PISTOL && n <= 2 && i >= CC_BATTERY);
+			CHECK(CC_SHOTS(&s) == n + CC_CELL && s.coins == i - CC_BATTERY && (s.haunt & 0x8F) == rest && !CC_FLAT(&s));
+			was.haunt = s.haunt; was.coins = s.coins;
+			break;
+		case CCY_POOR: CHECK(rest & CCG_PISTOL && n <= 2 && i < CC_BATTERY); break;
+		default: CHECK(!(rest & CCG_PISTOL) || n > 2);
+		}
+		CHECK(!memcmp(&s, &was, sizeof s));	/* and nothing else changes */
+	}
+	/* one after another, as long as he shoots: no end of them, unlike the drill's */
+	memset(&s, 0, sizeof s); s.haunt = CCG_PISTOL | CCG_DRILL | CCG_VOTE; s.coins = 3 * CC_BATTERY;
+	for (i = 0; i < 3; i++) {
+		CHECK(CC_FLAT(&s) && cc_battery(&s) == CCY_SOLD && CC_SHOTS(&s) == CC_CELL && cc_battery(&s) == CCY_NEEDLESS);
+		s.haunt &= (uint8_t) ~CCG_SHOTS;
+	}
+	CHECK(s.coins == 0 && cc_battery(&s) == CCY_POOR);
+	memset(&s, 0, sizeof s); s.coins = 9;
+	for (i = 0; i < CC_FARES; i++) CHECK(cc_ticket(&s) == CCY_SOLD);
+	CHECK(cc_ticket(&s) == CCY_NEEDLESS && s.tickets == CC_FARES && s.coins == 9 - CC_FARES);
+	s.tickets = 0; s.coins = 0; CHECK(cc_ticket(&s) == CCY_POOR && !s.tickets && cc_paper(&s) == -1 && !s.paper);
+	/* cigarettes and a lighter: one of each, and neither touches the other */
+	for (n = 0; n < 8; n++) for (i = 0; i < 5; i++) for (rest = CCZ_PACKET; rest <= CCZ_LIGHTER; rest++) {
+		int cost = rest == CCZ_PACKET ? CC_SMOKES : 1, k;
+
+		memset(&s, 0, sizeof s); s.smokes = (uint8_t) n; s.coins = (uint8_t) i;
+		k = cc_smokes(&s, rest);
+		CHECK(k == (n & rest ? CCY_NEEDLESS : i < cost ? CCY_POOR : CCY_SOLD));
+		CHECK(s.smokes == (k == CCY_SOLD ? n | rest : n) && s.coins == (k == CCY_SOLD ? i - cost : i));
+	}
+	memset(&s, 0, sizeof s);
+	s.coins = 12;
+	for (i = 0; i < 12; i++) CHECK(cc_paper(&s) == i % CC_PAGES);
+	CHECK(s.coins == 0 && SAY_PAPER_5 - SAY_PAPER_1 == CC_PAGES - 1);
+}
+
 /* The buildings that move: wherever one may stand it is whole and can be walked up to,
  * each draw is another street with room for it, never his own nor that of another
  * one, and in time they come all over the city. */
@@ -4008,13 +4073,13 @@ static void roams(int wfd)
 
 	CHECK(cc_world(wfd, &w) && w.places < 4096);
 	cc_new(&s, &w, 77);
-	view_roaming = s.roams;
+	view_roaming = &s;
 	for (n = 1; n < w.places; n++) {
 		CHECK(cc_place(wfd, &w, n, &p));
 		if (!view_room(&p, n)) continue;
 		rooms++;
 		k = (int) (n % CC_ROAMS);
-		s.roams[k] = (uint16_t) n;
+		CC_ROAM(&s, k) = (uint16_t) n;
 		m = view_mark(&p, n, 0);
 		CHECK(m && m->said == MARK_PUB + PUB_JUNK + k && m->place == n && m->tile + 6 <= V_TILES && !view_mark(&p, n, 1));
 		if (!m) continue;
@@ -4024,22 +4089,23 @@ static void roams(int wfd)
 		for (near = a = 0; a < 2 * view_w - 1; a++) for (b = 0; b < 2 * view_h - 1; b++) for (x = m->col; x < m->col + m->w; x++)
 			near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 		CHECK(near);
-		s.roams[k] = 0;
+		CC_ROAM(&s, k) = 0;
 		CHECK(!view_mark(&p, n, 0));
 	}
 	CHECK(rooms > 900);
-	memset(s.roams, 0, sizeof s.roams);
+	for (i = 0; i < CC_ROAMS; i++) CC_ROAM(&s, i) = 0;
 	for (i = 0; i < 6000; i++) {
 		k = i % CC_ROAMS;
-		n = s.roams[k];
+		n = CC_ROAM(&s, k);
 		s.steps++; (void) cc_roll(&s, 6);
 		x = (int) s.seed;
 		view_roams(&s, wfd, &w, k);
 		CHECK((int) s.seed == x);		/* the dice are for the rest */
-		CHECK(s.roams[k] && s.roams[k] != n && s.roams[k] != s.place && s.roams[k] != s.roams[(k + 1) % CC_ROAMS] && s.roams[k] != s.roams[(k + 2) % CC_ROAMS]);
-		CHECK(cc_place(wfd, &w, s.roams[k], &p) && view_room(&p, s.roams[k]));
-		if (!been[s.roams[k]]) { been[s.roams[k]] = 1; all++; }
-		if (i % 7 == 0) s.place = s.roams[k];	/* he goes there */
+		CHECK(CC_ROAM(&s, k) && CC_ROAM(&s, k) != n && CC_ROAM(&s, k) != s.place);
+		for (x = 1; x < CC_ROAMS; x++) CHECK(CC_ROAM(&s, k) != CC_ROAM(&s, (k + x) % CC_ROAMS));
+		CHECK(cc_place(wfd, &w, CC_ROAM(&s, k), &p) && view_room(&p, CC_ROAM(&s, k)));
+		if (!been[CC_ROAM(&s, k)]) { been[CC_ROAM(&s, k)] = 1; all++; }
+		if (i % 7 == 0) s.place = CC_ROAM(&s, k);	/* he goes there */
 	}
 	CHECK(all > rooms * 9 / 10);
 	printf("roams: %u streets with room, %u of them seen\n", rooms, all);
@@ -4878,7 +4944,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); forklift(); belts(); meals(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
+	calendar(); beer(); forklift(); belts(); meals(); kiosk(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));

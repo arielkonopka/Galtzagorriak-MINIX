@@ -1483,31 +1483,72 @@ static void movers(void)
 	state(&s, 1306, 2, 5, CCS_WALK);
 	tap(60, KEY_BACK);
 	r = play(&s);
-	for (i = 0; i < CC_ROAMS; i++) CHECK(r->s.roams[i] && r->s.roams[i] != 1306 && r->s.roams[i] != r->s.roams[(i + 1) % CC_ROAMS]);
+	for (i = 0; i < CC_ROAMS; i++) CHECK(CC_ROAM(&r->s, i) && CC_ROAM(&r->s, i) != 1306 && CC_ROAM(&r->s, i) != CC_ROAM(&r->s, (i + 1) % CC_ROAMS));
 	for (i = 0; i < CC_ROAMS; i++) {
 		state(&s, 1306, 2, 5, CCS_WALK);
-		s.roams[0] = 2168; s.roams[1] = 1458; s.roams[2] = 942; s.roams[i] = 1306;
+		CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1024; CC_ROAM(&s, i) = 1306;
 		tap(60, KEY_UP); tap(120, KEY_OK);
-		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.roams[i] == 1306);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && CC_ROAM(&r->s, i) == 1306);
 		s = r->s; s.coins = 30; s.hp = 3; s.mp = 1;
 		t = asks_for(60);
-		tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);		/* a box, a beer, grog */
+		tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);		/* a box, a beer, grog, the paper */
 		tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);
 		r = play(&s);
-		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1306 && r->s.coins == (i == 1 ? 28 : 27));
-		for (k = 0; k < CC_ROAMS; k++) CHECK(k == i ? r->s.roams[k] && r->s.roams[k] != 1306 : r->s.roams[k] == s.roams[k]);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1306 && r->s.coins == (i == 1 ? 28 : i == 3 ? 29 : 27));
+		for (k = 0; k < CC_ROAMS; k++) CHECK(k == i ? CC_ROAM(&r->s, k) && CC_ROAM(&r->s, k) != 1306 : CC_ROAM(&r->s, k) == CC_ROAM(&s, k));
 		s = r->s;						/* and the wall is a wall again */
 		tap(60, KEY_UP); tap(120, KEY_BACK);
 		r = play(&s); CHECK(r->end == QUITS && r->s.scene == CCS_WALK);
 	}
 	/* news of them behind a bar: it costs nothing and moves nothing */
 	state(&s, 1326, 2, 5, CCS_PUB); s.coins = 3;
-	s.roams[0] = 2168; s.roams[1] = 1458; s.roams[2] = 942;
+	CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1024;
 	t = asks_for(60);
 	tap(t += 40, KEY_DOWN); tap(t += 40, KEY_DOWN);
 	for (i = 0; i < 6; i++) tap(t += 40, KEY_OK);
 	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
-	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 3 && !memcmp(r->s.roams, s.roams, sizeof s.roams));
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 3 && !memcmp(r->s.roams, s.roams, sizeof s.roams) && r->s.later[0] == s.later[0]);
+	/* the last kiosk: what is first in the window.  Without the pistol, the paper; he
+	 * does not ask for a battery, whatever else he has.  With it, a battery: for a flat
+	 * one, for one that still hums, and without the coins */
+	for (i = 0; i < 6; i++) {
+		static const uint8_t has[] = { 0, CCG_BOOK, CCG_PISTOL, CCG_PISTOL | CCG_DRILL | CCG_VOTE | 1 << 4, CCG_PISTOL | 3 << 4, CCG_PISTOL };
+		static const uint8_t then[] = { 0, CCG_BOOK, CCG_PISTOL | 5 << 4, CCG_PISTOL | CCG_DRILL | CCG_VOTE | 6 << 4, CCG_PISTOL | 3 << 4, CCG_PISTOL };
+		static const uint8_t coins[] = { 19, 19, 12, 12, 20, 7 };
+
+		state(&s, 1306, 2, 5, CCS_WALK);
+		CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1306;
+		s.haunt = has[i]; s.coins = i == 5 ? 7 : 20;
+		tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB);
+		s = r->s;
+		t = 60;
+		for (k = 0; k < 3; k++) tap(t += 40, KEY_OK);		/* a word; the first row; and what came of it */
+		tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.haunt == then[i] && r->s.coins == coins[i] && r->s.paper == (i < 2));
+		CHECK(CC_ROAM(&r->s, 3) && CC_ROAM(&r->s, 3) != 1306 && r->s.roams[0] == 2168);
+	}
+	/* the row below it is the same for both: a ticket, with one row less to go */
+	for (i = 0; i < 2; i++) {
+		state(&s, 1306, 2, 5, CCS_PUB); CC_ROAM(&s, 3) = 1306;
+		s.haunt = i ? CCG_PISTOL : 0; s.coins = 3;
+		t = 60; tap(t += 40, KEY_OK);
+		for (k = 0; k < 1 + i; k++) tap(t += 40, KEY_DOWN);
+		tap(t += 40, KEY_OK); tap(t += 40, KEY_OK); tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.tickets == 1 && r->s.coins == 2 && r->s.haunt == s.haunt);
+	}
+	/* and below that, cigarettes and a lighter, once each: the second time he has them */
+	for (i = 0; i < 4; i++) {
+		state(&s, 1306, 2, 5, CCS_PUB); CC_ROAM(&s, 3) = 1306;
+		s.haunt = i & 2 ? CCG_PISTOL : 0; s.coins = 9;
+		t = 60; tap(t += 40, KEY_OK);
+		for (k = 0; k < 2 + (i & 1) + (i >> 1); k++) tap(t += 40, KEY_DOWN);
+		for (k = 0; k < 4; k++) tap(t += 40, KEY_OK);
+		tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.smokes == (i & 1 ? CCZ_LIGHTER : CCZ_PACKET) && r->s.coins == (i & 1 ? 8 : 9 - CC_SMOKES));
+	}
 }
 
 static void tarasy(void)

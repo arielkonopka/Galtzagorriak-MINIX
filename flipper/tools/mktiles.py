@@ -4263,6 +4263,25 @@ def pub(n):
     return make
 
 
+# The last kiosk: a hut with a striped awning, a window, and the papers beside it.
+def kiosk():
+    c = Canvas(3, 2)
+    c.fill(3, 4, 44, 30, "o"); c.line(3, 4, 3, 30); c.line(44, 4, 44, 30)
+    c.fill(1, 1, 46, 3)                                         # the roof, and what is on it
+    c.box(14, 0, 33, 7, "#", "o"); c.fill(17, 3, 21, 4); c.fill(24, 3, 30, 4)
+    for x in range(2, 46):                                      # the awning
+        c.fill(x, 9, x, 13 + (x // 4 % 2), "#" if x // 4 % 2 else "o")
+    c.line(2, 9, 45, 9)
+    c.box(16, 16, 31, 24, "#", "o"); c.fill(21, 18, 26, 24)     # the window, somebody in it
+    c.fill(22, 19, 25, 20, "o"); c.fill(13, 25, 34, 26)
+    for x in (5, 10, 36, 40):                                   # papers and magazines
+        for y in (16, 21):
+            c.box(x, y, x + 3, y + 3, "#", "o")
+    c.line(5, 27, 11, 27); c.line(36, 27, 42, 27)
+    c.fill(0, 31, 47, 31)
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
@@ -4275,7 +4294,8 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("BLUE", "GREEN"), ("GOLD", "RED"), ("BLUE", "BROWN"), ("BLUE", "BLUE"), ("BLUE", "RED"), ("BLUE", "GREY"),
             ("GREEN", "BROWN"), ("GREY", "BLUE"), ("GOLD", "BLUE"), ("GOLD", "GREEN"),
             ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"),
-            ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN"))))
+            ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
+        ((kiosk, "GREEN", "BROWN", "pave"),)
 
 
 def marks():

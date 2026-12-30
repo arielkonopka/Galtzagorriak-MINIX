@@ -792,6 +792,39 @@ int cc_box(CcState *s)
 	return n;
 }
 
+int cc_battery(CcState *s)
+{
+	if (!(s->haunt & CCG_PISTOL) || CC_SHOTS(s) + CC_CELL > 7) return CCY_NEEDLESS;
+	if (!pays(s, CC_BATTERY)) return CCY_POOR;
+	s->haunt = (uint8_t) (s->haunt + (CC_CELL << 4));
+	return CCY_SOLD;
+}
+
+int cc_ticket(CcState *s)
+{
+	if (s->tickets >= CC_FARES) return CCY_NEEDLESS;
+	if (!pays(s, 1)) return CCY_POOR;
+	s->tickets++;
+	return CCY_SOLD;
+}
+
+int cc_smokes(CcState *s, int what)
+{
+	if (s->smokes & what) return CCY_NEEDLESS;
+	if (!pays(s, what == CCZ_PACKET ? CC_SMOKES : 1)) return CCY_POOR;
+	s->smokes |= (uint8_t) what;
+	return CCY_SOLD;
+}
+
+int cc_paper(CcState *s)
+{
+	int page = s->paper % CC_PAGES;
+
+	if (!pays(s, 1)) return -1;
+	s->paper = (uint8_t) ((page + 1) % CC_PAGES);
+	return page;
+}
+
 int cc_grog(CcState *s)
 {
 	if (!pays(s, CC_GROG)) return CCD_NONE;
