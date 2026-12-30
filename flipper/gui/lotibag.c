@@ -82,7 +82,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -100,7 +100,7 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
@@ -182,6 +182,7 @@ static int carries(void)
 	row[n++] = SPELLS + CC_BORN_A(&L.s);
 	row[n++] = SPELLS + CC_BORN_G(&L.s);
 	for (i = 0; i < SP_ALL; i++) if (L.s.learnt >> i & 1) row[n++] = SPELLS + i;
+	if (CC_HEAT(&L.s)) row[n++] = HOT;
 	row[n++] = FISTS; row[n++] = LEGS;
 	return n;
 }
@@ -357,6 +358,7 @@ static void use(int k)
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
 	if (k == FISTS) loti_popup(WHAT(k), "Each blow that lands makes|the next ones a little surer.");
+	else if (k == HOT) tell(WHAT(k), CC_QUICK(&L.s) ? SAY_HOT_QUICK : SAY_HOT_SLOW);
 	else if (k == LEGS) loti_popup(WHAT(k), "Walking makes him tougher:|at 50 steps, and whenever|they have doubled.");
 	else if (k == SOY) tell(WHAT(k), cc_eat(&L.s, &L.s.soy) ? SAY_SOY_EATS : SAY_NOT_HUNGRY);
 	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
@@ -489,6 +491,7 @@ int main(void)
 					at == SOY ? L.s.soy : at == DINNERS ? L.s.dinners : L.s.empties, CC_FEW);
 				if (at == SOY || at == DINNERS) sprintf(line + n, "  life %d/%d", L.s.hp, L.s.hpmax);
 			}
+			else if (at == HOT) sprintf(line, "  %-12s%2d/%d  %s", WHAT(at), CC_HEAT(&L.s), CC_HOT, CC_QUICK(&L.s) ? "quick" : "slow");
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);

@@ -68,7 +68,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_BEES, V_RISEN, V_LEMMINGS,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_KEBAB, V_ROLLS, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
@@ -141,6 +141,7 @@ int view_lies(Street v, int hx, int hy, unsigned r);
  * V_WAITS in a Street. */
 #define VIEW_POST	(1 + VIEW_LEFT + 5 + VIEW_LOW * view_w)
 /* The guard's booth and the barrier of a CC_BORDER, a small place, as cells. */
+#define VIEW_ACROSS	(1 + VIEW_LEFT + 2 + VIEW_LOW * view_w)	/* the kiosk opposite (CC_KEBAB) */
 #define VIEW_BOOTH	(1 + 4)
 #define VIEW_BARRIER	(1 + 5 + VIEW_W)
 #define V_WAITS		0xFF		/* in a View: not to be walked on */

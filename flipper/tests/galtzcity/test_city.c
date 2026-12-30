@@ -236,13 +236,13 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.trucks = 7; s.hits = s.learnt = 777;
+			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.trucks = s.hot = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
-			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon && !n.trucks);
+			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon && !n.trucks && !n.hot);
 			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
@@ -722,7 +722,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY, KEBAB };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -852,7 +852,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_KEBAB ? KEBAB : pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -2473,6 +2473,37 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			r = cc_ramen(&s);
 			CHECK(r == (i < 3 ? CCY_POOR : k == 3 ? CCY_NEEDLESS : CCY_SOLD) && s.coins == i - (r == CCY_SOLD ? 3 : 0));
 			CHECK(s.hp == (r == CCY_SOLD || k & 1 ? s.hpmax : 3) && s.mp == (r == CCY_SOLD || k & 2 ? s.mpmax : 1));
+		}
+		/* two kiosks, one on each side; the first bite draws which is the quick one */
+		FRESH(); CHECK(LIVES(CC_KEBAB) == CC_KEBAB && pl[1694].poi == CC_KEBAB);
+		here(&f, &e, AT(KEBAB), PE_ENTER, 0); CHECK(e.say == SAY_KIOSK_DOOR);
+		here(&f, &e, AT(KEBAB), PE_ENTER, 0); CHECK(!e.say);
+		POKE(KEBAB, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_MILK && !e.say);
+		{
+			Street v;
+			int x, y, up = 0, low = 0, kebab = 0;
+
+			view_make(&pl[1694], 1694, 0, v);
+			CHECK(v[VIEW_UP][VIEW_LEFT + 5] == V_HERE && v[VIEW_LOW][VIEW_LEFT + 2] == V_HERE && v[VIEW_LOW][VIEW_LEFT + 5] == V_WAITS);
+			for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++) if (view_open(v, x, y)) {
+				up += view_touch(VIEW_HOME, x, y, CC_N); low += view_touch(VIEW_ACROSS, x, y, CC_S);
+				CHECK(!(view_touch(VIEW_HOME, x, y, CC_N) && view_touch(VIEW_ACROSS, x, y, CC_N)));
+			}
+			CHECK(up && low);
+			for (i = 0; i < 400; i++) {
+				int first;
+
+				s.hot = 0; s.coins = 3; s.hp = 1; s.hpmax = 20;
+				first = cc_hot(&s, i & 1); CHECK(first == 1 || first == 2);
+				CHECK(s.coins == 2 && s.hp == 11 && CC_HEAT(&s) == CC_HOT && !!CC_QUICK(&s) == (first == 1) && !!CC_SLOW(&s) == (first == 2));
+				kebab += (first == 1) == !(i & 1);
+				for (k = 1; k < CC_HOT; k++) CHECK(!cc_cool(&s) && CC_HEAT(&s) == CC_HOT - k);
+				CHECK(cc_cool(&s) && !CC_QUICK(&s) && !CC_SLOW(&s) && !cc_cool(&s));
+				CHECK(cc_hot(&s, i & 1) == first && cc_hot(&s, !(i & 1)) == 3 - first && s.hp == 20 && CC_HEAT(&s) == CC_HOT);
+				CHECK(!cc_hot(&s, 0) && !s.coins);
+			}
+			CHECK(kebab > 150 && kebab < 250);
+			s.hot = 0;
 		}
 		/* a snack from a truck: half of the one or of the other, and it leaves a smell */
 		for (i = 0; i < 2; i++) for (k = 0; k <= 20; k++) for (n = 0; n < 2; n++) {
@@ -4441,7 +4472,7 @@ static void people(int w, int b, int f)
 		CC_GRATE, CC_GRATE + 1, CC_GRATE + 2, CC_GRATE + 3, CC_GRATE + 4, CC_SPADE, CC_CABINET,
 		CC_READING, CC_MILKBAR, CC_MUSEUM, CC_THESIS, CC_ALIEN, CC_LETTUCE, CC_SHIP, CC_SECRET,
 		CC_CULTURE, CC_SAUCER, CC_TICKETS, CC_BEAMER, CC_TRAPIST, CC_PARL, CC_SLAB, CC_SLAB + 1,
-		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH, CC_HAUNT, CC_BOOTH, CC_DINNERS, CC_RAMEN, CC_CHERRY };
+		CC_SLAB + 2, CC_SPHINX, CC_HOOK, CC_POSTBOX, CC_HUSH, CC_HAUNT, CC_BOOTH, CC_DINNERS, CC_RAMEN, CC_CHERRY, CC_KEBAB };
 	uint8_t index[CC_PEOPLE_AT], seen[256];
 	CcPerson who;
 	CcWorld h;
