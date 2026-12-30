@@ -278,8 +278,7 @@ static int thing(uint32_t *r)
 /* A plain street, all but its roads.  Beside a road there is a pavement that one can
  * walk along: only lamps stand on it, every third step.  Behind it stands one row of houses, low ones or blocks
  * of two storeys, and never two rows of them on the screen at once; the rest of a long
- * street is lawns and yards.  A small one has its houses to the north.  An advertising
- * column stands in a gap between houses. */
+ * street is lawns and yards.  An advertising column stands in a gap between houses. */
 static int plain(const CcPlace *p, unsigned n, int x, int y)
 {
 	static const uint8_t house[5][2] = {	/* what stands above its ground floor */
@@ -293,14 +292,14 @@ static int plain(const CcPlace *p, unsigned n, int x, int y)
 
 	r += (uint32_t) (y * view_w + x) * 2246822519UL;
 	next(&r); b = next(&r);
-	if (view_h == VIEW_H) row = y == 0;
+	if (!VIEW_BROAD) row = y == 0 || y == VIEW_SMALL - 1;	/* one storey */
 	else {
 		row = y < 2 || y >= view_h - 2 || (view_h > 8 && (y == view_h / 2 || y == view_h / 2 - 1));
 		up = y == 0 || y == view_h - 2 || y == view_h / 2 - 1;
 	}
 	if (row && !(here && col > 1)) {
 		if (a >> 6 & 1 && x == (here && !along ? (a >> 7 & 1 ? 1 : view_w - 2) : (int) (a >> 7) % view_w)) return up ? V_PAVE : V_BIN;
-		if (view_h == VIEW_H && b % 6 == 0) return V_TREE;
+		if (!VIEW_BROAD && b % 6 == 0) return V_TREE;
 	}
 	if (row && !(here && col > 1)) return house[(a + (unsigned) x * (1 + a / 8 % 4)) % 5][!up];
 	if (here && col == 2 ? (y + (int) a) % 3 == 0 : (y == VIEW_UP || y == VIEW_LOW) && (x + (int) a) % 3 == 0)
@@ -345,6 +344,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	int x, y, i, j, t, dx, dy, tidy;
 
 	view_w = wide[p->size][0]; view_h = wide[p->size][1];
+	if (p->size == CC_SMALL && p->kind == CC_STREET && !p->look) view_h = VIEW_SMALL;
 	memset(v, V_BRICK, sizeof(Street));
 	/* without who lives here and the door this is what the picture is stretched of */
 	q.poi = 0; q.out[CC_V] = CC_NONE;

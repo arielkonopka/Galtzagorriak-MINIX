@@ -1336,7 +1336,7 @@ static void columns(void)
 		view_make(&p, (unsigned) i, k, v);
 		for (j = 0; j < view_w * view_h; j++) {
 			x = 2 * (j % view_w); y = 2 * (j / view_w) + 1;	/* from below, in no road */
-			if (V_POSTERS(&p, v[y / 2][x / 2]) && y < 2 * view_h - 2 && view_open(v, x, y) && v[y / 2 + 1][x / 2] <= V_PAVE2) break;
+			if (V_POSTERS(&p, v[y / 2][x / 2]) && y < 2 * view_h - 2 && view_leads(&p, v, x, y) && view_open(v, x, y) && v[y / 2 + 1][x / 2] <= V_PAVE2) break;
 		}
 		if (j == view_w * view_h) continue;
 		read++;

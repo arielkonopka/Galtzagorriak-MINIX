@@ -3530,8 +3530,8 @@ static void views(int wfd)
 			int along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
 
 			for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
-				e = p->out[2 * y < view_h ? CC_N : CC_S] != CC_NONE && (x == VIEW_LEFT + 2 || x == VIEW_LEFT + 5) && view_h > VIEW_H;
-				if (along && (y == VIEW_LOW || (y == VIEW_UP && view_h > VIEW_H))) e = 1;
+				e = p->out[2 * y < view_h ? CC_N : CC_S] != CC_NONE && (x == VIEW_LEFT + 2 || x == VIEW_LEFT + 5);
+				if (along && (y == VIEW_LOW || y == VIEW_UP)) e = 1;
 				if (e && v[y][x] < V_WAITS && !V_GUEST(v[y][x])) CHECK(v[y][x] < V_SOLID);
 			}
 		}

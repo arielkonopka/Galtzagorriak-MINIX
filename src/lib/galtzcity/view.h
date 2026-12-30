@@ -14,6 +14,7 @@
 #define VIEW_W	8
 #define VIEW_H	3
 #define VIEW_MOST	16		/* a street: columns and rows, at most */
+#define VIEW_SMALL	5		/* rows of a plain one: houses, pavement, road, the same again */
 
 /* The order of TILES in flipper/tools/mktiles.py. */
 enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
@@ -103,14 +104,15 @@ typedef uint8_t View[VIEW_H][VIEW_W];			/* a room */
 typedef uint8_t Street[VIEW_MOST][VIEW_MOST];	/* a place of the city */
 
 /* The columns and rows of the Street that view_make made last (CcPlace.size).  Its
- * middle is as the 8 x 3 of a small one: with more than three rows the road along
- * has two of them.  A cell is 1 + column + view_w * row. */
+ * middle is as the 8 x 3 of a room: with an even number of rows the road along has
+ * two of them (VIEW_BROAD).  A cell is 1 + column + view_w * row. */
 extern int view_w, view_h;
+#define VIEW_BROAD	(!(view_h & 1))
 #define VIEW_MIDX	(view_w - 1)		/* hx in the middle of the road up and down */
 #define VIEW_MID	(view_h - 1)		/* hy in the middle of the road along */
 #define VIEW_LEFT	(view_w / 2 - 4)	/* where the 8 columns begin */
-#define VIEW_UP		(view_h > VIEW_H ? view_h / 2 - 2 : 0)	/* the row above the road, who lives here, */
-#define VIEW_LOW	(view_h > VIEW_H ? view_h / 2 + 1 : 2)	/* the one below it, the post, */
+#define VIEW_UP		((view_h - 1) / 2 - 1)	/* the row above the road, who lives here, */
+#define VIEW_LOW	(view_h / 2 + 1)	/* the one below it, the post, */
 #define VIEW_WAY	(view_h / 2)		/* and the one of the door */
 #define VIEW_DOOR	(VIEW_LEFT + 2)		/* to another level: its column */
 #define VIEW_HOME	(1 + VIEW_LEFT + 5 + VIEW_UP * view_w)	/* a cell: who lives here */

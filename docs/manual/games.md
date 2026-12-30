@@ -363,7 +363,8 @@ How large a place is depends on what it is:
 
 | Place | Tiles |
 |---|---|
-| a street from left to right | 8 x 3, one screen |
+| a street from left to right | 8 x 5: houses, pavement, road, pavement, houses |
+| the same under a bridge, by the river or at the border | 8 x 3, one screen |
 | a bridge or a tunnel from left to right | 16 x 3 |
 | a street up and down, a crossing, a small roundabout | 8 x 8 |
 | a square where streets meet (`Plac Bankowy`) | 16 x 8 |
