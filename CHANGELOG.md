@@ -12,8 +12,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   there too: Loti does not smoke, but Pafnucy has asked for years, and with a light he lets Loti pass for good.
   Ryszard the clochard, in Aleje Jerozolimskie by the central station, has none, but he tells whoever asks him the legend
   of the last kiosk and the evil wizard Calber. The kiosk is shut a fifth of the time and opens while Loti waits, and who
-  passes it by does not find it there again. It has two looks, and the first visit settles which one it is: one
-  sells birch water, which washes off venom, sauce or paint, the other a computer magazine of 1987. Saved games go on.
+  passes it by does not find it there again. It has two looks, of the 1970s and of the early
+  2000s, and the first visit settles which one it is: the newer one sells birch water, which washes off venom, sauce or paint, the older one a computer magazine of 1987. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.54: Loti has a word for each bottle.** When he finds amarena he says one of
   five things about it. Of five bottles that lie in the streets only one is full now, the others are empty; he has five words
   for those, too, and Bat Barbara a gold coin for five. Saved games go on.

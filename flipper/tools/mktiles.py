@@ -4270,35 +4270,44 @@ def pub(n):
 
 
 # The last kiosk: a hut with a striped awning, a window, and the papers beside it.
-def kiosk():
+def modern():
+    """And as the last ones were in the early 2000s: a dark band with stripes and the name,
+    shelves behind glass from top to bottom, a counter with stickers under it, and a door
+    with a poster."""
     c = Canvas(3, 2)
-    c.fill(3, 4, 44, 30, "o"); c.line(3, 4, 3, 30); c.line(44, 4, 44, 30)
-    c.fill(1, 1, 46, 3)                                         # the roof, and what is on it
-    c.box(14, 0, 33, 7, "#", "o"); c.fill(17, 3, 21, 4); c.fill(24, 3, 30, 4)
-    for x in range(2, 46):                                      # the awning
-        c.fill(x, 9, x, 13 + (x // 4 % 2), "#" if x // 4 % 2 else "o")
-    c.line(2, 9, 45, 9)
-    c.box(16, 16, 31, 24, "#", "o"); c.fill(21, 18, 26, 24)     # the window, somebody in it
-    c.fill(22, 19, 25, 20, "o"); c.fill(13, 25, 34, 26)
-    for x in (5, 10, 36, 40):                                   # papers and magazines
-        for y in (16, 21):
-            c.box(x, y, x + 3, y + 3, "#", "o")
-    c.line(5, 27, 11, 27); c.line(36, 27, 42, 27)
-    c.fill(0, 31, 47, 31)
+    c.fill(0, 0, 47, 7)                                         # the band
+    for x in range(2, 20, 2):
+        c.line(x, 2, x, 5, "o")
+    c.text(21, 1, "MOTION", "o")
+    c.box(1, 8, 46, 31, "#", "o"); c.fill(1, 29, 46, 31)
+    for x in (2, 27):                                           # shelves on both sides
+        for y in (13, 18, 23, 28):
+            c.line(x, y, x + 9, y)
+            for k in range(3):
+                c.fill(x + 1 + 3 * k, y - 3 + (k + y) % 2, x + 2 + 3 * k, y - 1)
+    c.line(12, 8, 12, 30); c.line(26, 8, 26, 30); c.line(37, 8, 37, 30)
+    c.fill(14, 10, 24, 17); c.fill(17, 11, 21, 14, "o"); c.fill(15, 15, 23, 17, "o")   # who sells
+    c.fill(18, 12, 18, 12); c.fill(20, 12, 20, 12)
+    c.fill(11, 19, 27, 20)                                      # the counter, and stickers
+    for x, y in ((14, 22), (18, 22), (22, 22), (14, 26), (18, 26), (22, 26)):
+        c.box(x, y, x + 2, y + 2, "#", "o" if (x + y) % 4 else "#")
+    c.fill(38, 9, 45, 28); c.fill(39, 11, 44, 25, "o")          # the door, and its poster
+    c.line(40, 21, 43, 13); c.line(41, 22, 44, 14); c.line(40, 24, 43, 24); c.dot(38, 19, "o")
     return c
 
 
-def kiosk_shut():
-    c = kiosk()
-    c.box(12, 15, 35, 27, "#", "o")                             # the shutter, and a card on it
-    for y in (17, 19, 21, 23, 25):
-        c.line(13, y, 34, y)
-    c.box(20, 18, 28, 23, "#", "o"); c.line(22, 20, 26, 20)
+def modern_shut():
+    c = modern()
+    c.fill(2, 9, 36, 28, "o")                                   # shutters, and a card
+    for y in range(10, 29, 2):
+        c.line(2, y, 36, y)
+    c.line(12, 8, 12, 30); c.line(26, 8, 26, 30)
+    c.box(13, 14, 25, 21, "#", "o"); c.line(15, 16, 23, 16); c.line(15, 18, 21, 18)
     return c
 
 
 def glass():
-    """As they stood at every crossing: a flat roof wider than all below it, the name on a
+    """The last kiosk as they stood at every crossing in the 1970s: a flat roof wider than all below it, the name on a
     band, glass all round with a small window to buy at, and a ribbed foot."""
     c = Canvas(3, 2)
     c.fill(0, 1, 47, 4)                                         # the roof, and its rivets
@@ -4347,7 +4356,7 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("GREEN", "BROWN"), ("GREY", "BLUE"), ("GOLD", "BLUE"), ("GOLD", "GREEN"),
             ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"),
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
-        ((kiosk, "GREEN", "BROWN", "pave"), (kiosk_shut, "GREEN", "BROWN", "pave"),
+        ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"))
 
 

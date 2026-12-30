@@ -4079,10 +4079,11 @@ static void kiosk(void)
 	for (rest = 0; rest < 40; rest++) {
 		int glass = 0, look;
 
-		memset(&s, 0, sizeof s); s.seed = 1234567UL * (unsigned) (rest + 1);
+		memset(&s, 0, sizeof s); s.cast = (uint8_t) (6 * rest);
 		for (i = 1; i <= 1000; i++) { CC_ROAM(&s, 3) = (uint16_t) i; glass += CC_KIOSK_LOOK(&s); }
 		CHECK(glass > 350 && glass < 650);
 		CC_ROAM(&s, 3) = (uint16_t) (100 + rest); s.smokes = CCZ_LIGHTER; look = CC_KIOSK_LOOK(&s);
+		for (i = 0; i < 50; i++) { (void) cc_roll(&s, 23); CHECK(CC_KIOSK_LOOK(&s) == look); }	/* not before his eyes */
 		cc_looked(&s); CHECK(s.smokes == (CCZ_LIGHTER | CCZ_LOOKED | (look ? CCZ_GLASS : 0)));
 		was = s;
 		for (i = 1; i <= 1000; i++) { CC_ROAM(&s, 3) = (uint16_t) i; CHECK(CC_KIOSK_LOOK(&s) == look); cc_looked(&s); CHECK(s.smokes == was.smokes); }

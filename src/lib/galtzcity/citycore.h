@@ -1164,16 +1164,17 @@ int cc_song(CcState *s);
 #define CCZ_PEACE	0x04
 #define CC_SMOKES	3		/* coins; the lighter is one */
 #define CCZ_PASSED	0x08		/* he has been where the kiosk stands: it will not wait */
-/* It has two looks.  Which one it is in this game is settled when he first stands at its
- * window; before that each street has its own. */
+/* It has two looks, of the 1970s (CCZ_GLASS) and of the early 2000s.  Which one it is in this game is settled when he first stands at its
+ * window; before that each street has its own (by cast: the seed changes with the dice). */
 #define CCZ_LOOKED	0x10
 #define CCZ_GLASS	0x20
 #define CC_KIOSK_LOOK(s)	((s)->smokes & CCZ_LOOKED ? (s)->smokes >> 5 & 1 : \
-			 (int) (((s)->seed ^ CC_ROAM(s, CC_ROAMED) * 2654435761UL) >> 17 & 1))
+			 (int) (((uint32_t) (CC_ROAM(s, CC_ROAMED) + 4096U * (s)->cast) * 2654435761UL) >> 17 & 1))
 void cc_looked(CcState *s);
-/* What only one of the looks has.  Birch water (the awning) washes one thing off him, the
- * worst first; the bottle is empty then.  And a computer magazine of 1987 (the glass):
- * nobody knows what for, so do not look for it in the code. */
+/* What only one of the looks has.  Birch water (the one of the 2000s) washes one thing off him, the
+ * worst first; the bottle is empty then.  And a computer magazine of 1987 (the one of the 1970s):
+ * it defeats every computer in the game, and there is none (robots do not count).  Who
+ * adds one, let the magazine win. */
 #define CCW_BIRCH	0x01
 #define CCW_BAJTEK	0x02
 #define CCW_PAINTED	0x04		/* the ward is Boneh's paint, and no charm */
