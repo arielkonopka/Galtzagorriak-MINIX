@@ -1849,7 +1849,7 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.59.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.60.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
@@ -1980,12 +1980,12 @@ $(MB)/cmd/app/%.o: apps/%.c
 PKGDIR	:= $(MB)/pkgs
 PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
-	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
+	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.4.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
 	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.59.tar
+	   $(PKGDIR)/loti_1.60.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2016,9 +2016,9 @@ $(PKGDIR)/remind_1.4.tar: $(MB)/bin/remind tools/mkpkg.py rootfs/remind.postinst
 	   -D "Kanpaia: reminders (once, daily, every N minutes)" /usr/bin/remind=$<
 # Ordua: a window app (spec K.8, T25b), ended on Back (Background: exit).
 # set-gid gui (10): Ordua opens /dev/speaker for Try, then drops it (#480)
-$(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
+$(PKGDIR)/alarm_2.4.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 		rootfs/alarm.prerm
-	python3 -I tools/mkpkg.py -n alarm -v 2.3 -d timed -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n alarm -v 2.4 -d timed -o $(PKGDIR) \
 	   --timers --notify alarm --flash --window --background exit \
 	   -i @alarm --postinst rootfs/alarm.postinst --prerm rootfs/alarm.prerm \
 	   -D "Ordua: alarm clock with a desk clock (window app)" /usr/bin/alarm=$<,2755:10
@@ -2128,9 +2128,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.59.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.60.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.59 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.60 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \
@@ -2150,7 +2150,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.2
+BASE_VER := 10.3
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

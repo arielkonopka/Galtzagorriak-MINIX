@@ -587,7 +587,7 @@ void hal_tone(unsigned hz, unsigned vol);
  * asked every clock tick. */
 int hal_pcm_irq(void);
 void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate);
-unsigned hal_pcm_pos(void);
+unsigned hal_pcm_pos(unsigned n);		/* n as started */
 void hal_pcm_stop(void);
 void hal_halt(int status) __attribute__((noreturn));
 /* Power off (T14c): the charger's ship mode, as stock furi_hal_power_off;

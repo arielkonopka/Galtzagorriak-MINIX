@@ -348,7 +348,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 950 KB on the card:
 
-    pkg install /lib/pkg/loti_1.59.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.60.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -467,8 +467,9 @@ saved before 1.42 he finds out now what he has always had. The title of a fight 
 how many turns more.
 
 **Practice.** A spell has five levels, I to V, and grows with use. A casting counts once, and only when it worked: a spell that
-landed, a guard that was of some help. The spells he was born with reach the next level at 4, 12, 36 and 108 uses. His things
-show the level and the way to the next one (`III 17/36`). Each level gives
+landed, a guard that was of some help. The spells he was born with reach the next level at 4, 12 and 36 uses, and the
+fifth, which is perfection, takes a **thousand**. His things show the level and the way to the next one (`III 17/36`).
+At level V a spell that hurts does **ten times** what it did at level I (a learnt one five times). Up to there each level gives
 
 - a spell that hurts: one point more at once, whichever it is;
 - `Bolt`: two points of life back on the way;
@@ -949,7 +950,29 @@ It is asked once a game and the answer stays. Until then it is as if Loti had ov
 | Answer | What comes of it |
 |---|---|
 | I overslept | nothing at all: Loti walks as before, and cats and people run after him |
-| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. The end of the game is another one too |
+| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. It is a skill as any other: it takes one of the five places and can be put off and on among his things. The answer itself stays, and the end of the game is another one too |
+
+### Skills that change the rules
+
+These are among the five in use as well, and each gives something and takes something. His things tell what, each time
+one is put on. A skill that he gets while five are in use waits among his things: take another one off first. That holds
+for the Nostalgia of an older saved game too.
+
+| Skill | For | Against |
+|---|---|---|
+| **Nostalgia** | nobody begins a fight | two presses for a step |
+| **Hurry** | each press is one step more | a squirrel always comes, and whoever runs after him does so for longer |
+| **Cat manners** | no beast begins | every person does, and does not give up soon |
+| **Glass bones** | spells cost half the magic | each blow that lands hurts by two points more |
+| **Unnoticed** | who runs after him stays behind at the next corner | friends do not see him either |
+
+### A beat too many
+
+**Tuner Klemens** in `Widok` has a metronome with a beat that is not its own. Loti can take it and give it to somebody who
+counts: **Timetable Teresa** in `Chlodna`, **Watchman Bogumil** in `Grzybowska` or **Madame Releve** in `Trebacka`. Two of the
+three are there in a game. Each gives another thing for it, and that thing has takers of its own: **Mr Nearly** in `Tamka`,
+**the Lady of Twelve Cats** in `Sienna`, **Glassblower Szymon** in `Okopowa` or **the Understudy** in `Piekna`. Each of the four
+teaches one of the skills above, so a game has one of them at most. Nothing can be taken back.
 
 **The chase.** A cat or a person comes from the edge of the picture and runs towards Loti; a squirrel in a park does so
 now and then. They are faster than he is, but stop for breath. When one touches him, the fight opens. Loti may
@@ -999,7 +1022,7 @@ at once and ask "And now what?" The story can be played one way in a game; nothi
 | a barrel | Celina, *txotx*; then Plank Zenek in `Hoza` | in one of every five stretches of 23 steps a free glass there fills life and magic; Loti can take one drink more before he falls asleep, but then he sleeps 46 steps |
 | a bottle | Celina, for five empty bottles; then Marian in `Poznanska` | Marian swaps an empty bottle for a **cellar cider** (life and magic), up to five at a time |
 | a letter | Wiesia, then Bozena at the post in `Swietokrzyska` (5 euros or a coin) | five euros there, once in every 115 steps |
-| a drawer | Wiesia, then Tailor Ignacy in `Nowogrodzka`; only with Nostalgia | who runs out of life wakes there, and a nap with him fills life and magic, once in every 23 steps |
+| a drawer | Wiesia, then Tailor Ignacy in `Nowogrodzka`; only for who misses Lerga | who runs out of life wakes there, and a nap with him fills life and magic, once in every 23 steps |
 
 ### Between two sequels, and more neighbours
 
@@ -1198,7 +1221,7 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
 - **Wampiurs** (*Wampiurius patologicus monopedes*, one leg each) come two or three at a time in the sewers, and one in a space
   suit on the roofs. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
   They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
-  amarena for each of them. With Nostalgia they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
+  amarena for each of them. With Nostalgia in use they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
 - **Ryszard the clochard** sits in `Aleje Jerozolimskie` by the central station. Ask him for cigarettes: he has none,
   but he tells the legend of the last kiosk in Warsaw (see *Buildings that move*).
 - **Wartosz Balaszek** in `Mokotowska` answers one of two questions, drawn from five. It makes no sense and earns nothing. He drinks as many beers as he is given, and nothing happens, but

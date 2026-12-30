@@ -696,7 +696,7 @@ static void chase(void)
 	CcBeing b;
 	const Run *r;
 	char path[200], graph[200];
-	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0, calms = 0;
+	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, shaken = 0, lost = 0, still = 0, sprang = 0, sat = 0, calms = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	snprintf(graph, sizeof graph, "%s/graph", home);
@@ -761,13 +761,22 @@ static void chase(void)
 			if (k > 1) { CHECK(r->s.being == 0 && r->s.hunt_at == CC_BEHIND); followed++; }
 			else lost++;
 		}
+		/* Unnoticed shakes it off, also when it is put on in the middle of a chase */
+		for (k = 2; k <= CC_CHASE + 3; k++) {
+			state(&s, i, 14, 2, CCS_WALK); cc_give(&s, CC_UNSEEN);
+			s.hunt = (uint8_t) k; s.being = 0; cc_hunt_at(&s, 0, VIEW_MID);
+			tap(60, KEY_RIGHT); tap(80, KEY_BACK);
+			r = play(&s);
+			if (r->s.place != p.out[CC_E] || r->end != QUITS) continue;
+			CHECK(!(r->s.hunt == k - 1 && r->s.hunt_at == CC_BEHIND)); shaken++;
+		}
 		/* the bag does not shake it off */
 		state(&s, i, 7, 2, CCS_WALK); s.hunt = 3; s.being = 0; cc_hunt_at(&s, 0, VIEW_MID);
 		tap(60, KEY_OK); r = play(&s);
 		if (r->end == BECOMES && r->s.scene == CCS_BAG) CHECK(r->s.hunt == 3);
 	}
 	close(fd); close(beings); unlink(graph);
-	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
+	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && shaken > 10 && lost > 3 && still > runs / 2);
 	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat, %d calm cats\n", runs, got_him, followed, sprang, sat, calms);
 	/* from the quick kiosk each key is two steps, from the slow one two keys are one */
 	for (k = 1; k < 5; k++) for (n = 0; n < 2; n++) {
@@ -786,6 +795,62 @@ static void chase(void)
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1694 && r->s.coins == 1 && r->s.hp == 11);
 		CHECK(CC_HEAT(&r->s) == CC_HOT && !!CC_QUICK(&r->s) == ((n & 1) != (n >> 1 & 1)));
 	}
+	/* Pafnucy keeps the same rules: he runs longer after a hurried or a well-mannered one, and
+	 * only Nostalgia in use holds him, not the answer to Mr. Angel */
+	fd = open(path, O_RDONLY);
+	for (n = k = 0; n < 2; n++) for (dir = 0; dir < 4; dir++) {
+		static const unsigned char skill[] = { 0, CC_HURRY, CC_MANNERS, CC_UNSEEN, CC_NOST, CC_NOST };
+
+		if (!cc_place(fd, &world, (unsigned) CC_PAF_AT(n), &p) || p.out[dir ^ 2] == CC_NONE) continue;
+		if (!cc_place(fd, &world, p.out[dir ^ 2], &q) || q.out[dir] != CC_PAF_AT(n) || q.poi || q.look || q.kind != CC_STREET) continue;
+		x = dir == CC_E ? 14 : dir == CC_W ? 0 : 7; y = dir == CC_S ? 4 : dir == CC_N ? 0 : 2;
+		for (i = 0; i < 6; i++) {
+			unlink(graph);
+			state(&s, p.out[dir ^ 2], x, y, CCS_WALK);
+			if (dir == CC_N) s.hy = 0;
+			s.cast = (uint8_t) (n << 5); s.angel = CCG_SLEPT;
+			if (skill[i]) cc_give(&s, skill[i]);
+			if (i == 5) { s.angel = CCG_NOSTALGIA; cc_wear(&s, 0, 0); }
+			for (seed = 0; seed < 2; seed++)	/* two presses for a step, with Nostalgia */
+				if (seed == 0 || i == 4) tap(60 + 40 * seed, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+			tap(400, KEY_OK); tap(406, KEY_BACK);
+			r = play(&s);
+			if (r->s.place != CC_PAF_AT(n)) continue;
+			if (i == 4) CHECK(!r->s.hunt && r->s.scene != CCS_FIGHT);	/* or OK has opened his things */
+			else if (r->s.scene == CCS_FIGHT) CHECK(r->s.being == CC_PAFNUCY);	/* Loti came in beside him */
+			else { CHECK(r->s.being == CC_PAFNUCY && r->s.hunt == CC_CHASE + (i == 1 || i == 2 ? 3 : 0)); k++; }
+		}
+	}
+	close(fd); unlink(graph);
+	CHECK(k >= 5);
+	printf("keys: Pafnucy ran %d times\n", k);
+	/* a gift that finds five skills in use says so: of all the messages after the answer to
+	 * Mr. Angel only that one is another than with room for it */
+	for (n = i = 0; n < 5; n++) {
+		static unsigned char lcd[sizeof run->lcd];
+
+		for (k = 0; k < 2; k++) {
+			state(&s, 394, 8, 1, CCS_WALK);
+			for (x = 1; x <= CC_USED && k; x++) cc_give(&s, x);
+			tap(100, KEY_UP); tap(120, KEY_RIGHT); tap(140, KEY_UP); tap(300, KEY_RIGHT);
+			for (x = 0; x < n; x++) tap(400 + 100 * x, KEY_OK);
+			r = play(&s);
+			CHECK(r->s.angel == CCG_NOSTALGIA && cc_owns(&r->s, CC_NOST) && (CC_HAS_ON(&r->s, CC_NOST) != 0) == !k);
+			if (k == 0) memcpy(lcd, r->lcd, sizeof lcd);
+			else i += memcmp(lcd, r->lcd, sizeof lcd) != 0;
+			if (r->end != WAITS || r->s.scene != CCS_WALK) break;
+		}
+	}
+	CHECK(i == 1);
+	/* Hurry: each key is two steps */
+	for (k = 1; k < 4; k++) {
+		state(&s, 799, 2, 2, CCS_WALK); cc_give(&s, CC_HURRY);
+		for (n = 0; n < k; n++) tap(100 + 40 * n, KEY_RIGHT);
+		r = play(&s); CHECK(r->s.hx == 2 + 2 * k);
+	}
+	/* who took Nostalgia off walks as anybody */
+	state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA; cc_give(&s, CC_NOST); cc_wear(&s, 0, 0);
+	tap(100, KEY_RIGHT); r = play(&s); CHECK(r->s.hx == 9);
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;

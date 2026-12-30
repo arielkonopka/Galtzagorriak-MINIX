@@ -649,6 +649,7 @@ static int gift(int lo)
 {
 	int n;
 
+	if (lo >= CC_NOST && lo <= CC_UNSEEN) return lo;	/* these have no levels */
 	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
 	return loti_fresh(1, CC_GIFTS);
 }
@@ -711,6 +712,10 @@ static void more(PieceEnv *e)
 	}
 }
 
+/* For how many places it runs after him.  Unnoticed is asked for in leave: it can
+ * be put on and off while somebody runs. */
+#define RUNS()	(CC_HAS_ON(&L.s, CC_HURRY) || CC_HAS_ON(&L.s, CC_MANNERS) ? CC_CHASE + 3 : CC_CHASE)
+
 static void attack(int n)
 {
 	CcBeing b;
@@ -720,7 +725,7 @@ static void attack(int n)
 	L.s.stands = 0;
 	L.s.foe_hp = b.hp;
 	if (n == CC_PAFNUCY && !view_near(2 * VIEW_LEFT + 10, 2 * VIEW_UP, hx, hy)) {	/* Loti has a chance to run */
-		L.s.hunt = CC_CHASE;
+		L.s.hunt = RUNS();
 		cc_hunt_at(&L.s, 2 * VIEW_LEFT + 10, 2 * VIEW_UP);
 		hunt_run = 0; hunt_due = 0; hunt_wait = 600; hunt_dir = -1;
 		look();				/* his corner is empty */
@@ -764,7 +769,7 @@ static void hunt(int n, int dir)
 	int i, d, x, y;
 
 	L.s.being = (uint8_t) n;
-	L.s.hunt = CC_CHASE;
+	L.s.hunt = RUNS();
 	cc_hunt_at(&L.s, -1, 0);
 	hunt_run = 0; hunt_due = 0; hunt_wait = 1200; hunt_dir = dir;
 	if (n == CC_UTOPIEC) {			/* out of the water */
@@ -790,6 +795,8 @@ static void prowl(void)
 	int x = CC_HUNT_X(&L.s), y = CC_HUNT_Y(&L.s), d = hunt_dir;
 
 	hunt_wait = HUNT_MS;
+	/* a finger's way goes in single steps, so there it is the others who are slow */
+	if (LOTI_TOUCH_WALKS() && CC_HAS_ON(&L.s, CC_HURRY)) hunt_wait += HUNT_MS / 2;
 	if (!CC_HUNTS(&L.s)) {
 		if (d < 0) for (d = 0; d < CC_V && L.p.out[d ^ 2] == CC_NONE; d++) ;
 		view_enter(d, &x, &y);
@@ -965,7 +972,7 @@ static void arrive(int dir)
 		L.s.wampiurs = (uint8_t) (L.p.kind == CC_ROOF ? 1 : 1 + cc_roll(&L.s, 2));
 		flock();
 		(void) loti_met(L.p.kind == CC_ROOF ? CCM_SPACE : CCM_WAMPIUR);
-		say(L.s.wampiurs & CC_HIDDEN ? SAY_WAMP_BLIND : L.s.angel == CCG_NOSTALGIA ? SAY_WAMP_CALM :
+		say(L.s.wampiurs & CC_HIDDEN ? SAY_WAMP_BLIND : CC_HAS_ON(&L.s, CC_NOST) ? SAY_WAMP_CALM :
 		    L.p.kind == CC_ROOF ? SAY_WAMP_ROOF : SAY_WAMP_SEWER, -1);
 		return;
 	}
@@ -979,13 +986,18 @@ static void arrive(int dir)
 
 		if (L.s.hunt) { draw(-1); return; }	/* one at a time */
 		n = cc_meet(&L.s, L.beings, &L.p, marks);
+		if (n >= 0 && CC_HAS_ON(&L.s, CC_UNSEEN) && cc_being(L.beings, n & 0xFF, &b) && b.flags & CCB_FRIEND) {
+			draw(-1);			/* it looks past him */
+			return;
+		}
 		if (n >= 0 && !(n & CC_PASSED) && cc_being(L.beings, n & 0xFF, &b)) {
 			if (drive(n & 0xFF)) { draw(-1); return; }
 			/* with Nostalgia nobody begins, no cat troubles a secret, and a calm one sits */
-			if (L.s.angel != CCG_NOSTALGIA && !(b.flags & CCB_TEMPER && piece_calm(&L.f, L.s.place)) &&
+			if (!CC_HAS_ON(&L.s, CC_NOST) && !(b.flags & CCB_TEMPER && piece_calm(&L.f, L.s.place)) &&
+			    !(CC_HAS_ON(&L.s, CC_MANNERS) && !CC_PERSON(b.flags)) &&
 			    (b.flags & CCB_COMES ?
-			    CC_PERSON(b.flags) ? !(L.s.posted & CCL_TOLD) : CC_END(&L.s) != CCE_SECRET :
-			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || cc_roll(&L.s, 3) == 1))) {
+			    CC_PERSON(b.flags) ? !(L.s.posted & CCL_TOLD) || CC_HAS_ON(&L.s, CC_MANNERS) : CC_END(&L.s) != CCE_SECRET :
+			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || CC_HAS_ON(&L.s, CC_HURRY) || cc_roll(&L.s, 3) == 1))) {
 				hunt(n & 0xFF, dir);
 				draw(-1);
 				return;
@@ -1141,7 +1153,7 @@ static void poke(int dir)
 	}
 	whom = L.p.poi == CC_BATPIT ? (char *) 0 : loti_met(L.p.poi);	/* she is inside */
 	/* a pigeon says its own name, and the neighbours have too many */
-	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD)) whom = (char *) 0;
+	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD && (L.p.poi < CC_TUNER || L.p.poi > CC_STUDY))) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -1184,8 +1196,8 @@ static void leave(int dir)
 		L.s.tale = CCT_MALL;
 		scene(CCS_MALL);
 	}
-	/* not down a ladder, not to where it never is, not home */
-	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
+	/* not down a ladder, not to where it never is, not home, and not after one unnoticed */
+	if (left_on > 1 && dir != CC_V && !CC_HAS_ON(&L.s, CC_UNSEEN) && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
 	    b.where >> q.kind & 1 && (q.poi != CC_HOLE || L.s.haunt & CCG_DRILL)) {
 		L.s.hunt = (uint8_t) (left_on - 1);
@@ -1274,7 +1286,7 @@ static int key(void)
 again:
 	while (L.s.wampiurs && !(L.s.wampiurs & CC_HIDDEN)) {
 		if (swoop(0)) { bitten(); continue; }
-		if (L.s.angel == CCG_NOSTALGIA) break;	/* they do not begin */
+		if (CC_HAS_ON(&L.s, CC_NOST)) break;	/* they do not begin */
 		now = (long) times(&t);
 		if (wamp_due == 0) wamp_due = now + CLK_TCK;
 		if (now < wamp_due) {
@@ -1457,7 +1469,7 @@ int main(void)
 		if (dir == CC_E) left = 0;
 		if (crash(dir)) { draw(-1); continue; }
 		step ^= 1;
-		if (L.s.angel == CCG_NOSTALGIA || CC_SLOW(&L.s)) {	/* his thoughts are in Lerga, or it was too hot: two for one */
+		if (CC_HAS_ON(&L.s, CC_NOST) || CC_SLOW(&L.s)) {	/* his thoughts are in Lerga, or it was too hot: two for one */
 			int x = hx, y = hy;
 
 			if (view_step(&L.p, view, &x, &y, dir) == 1 && (half ^= 1)) { draw(-1); continue; }
@@ -1465,7 +1477,7 @@ int main(void)
 		k = view_step(&L.p, view, &hx, &hy, dir);
 		if (k == 2) { leave(dir); continue; }
 		/* two steps in one, or three, but not out of the place */
-		if (k == 1 && !LOTI_TOUCH_WALKS()) for (more_steps = strong() + CC_QUICK(&L.s); more_steps; more_steps--) {
+		if (k == 1 && !LOTI_TOUCH_WALKS()) for (more_steps = strong() + CC_QUICK(&L.s) + CC_HAS_ON(&L.s, CC_HURRY); more_steps; more_steps--) {
 			int x = hx, y = hy;
 
 			if (view_step(&L.p, view, &x, &y, dir) != 1 || (drives && run_over(drive_x, drive_y, x, y))) break;

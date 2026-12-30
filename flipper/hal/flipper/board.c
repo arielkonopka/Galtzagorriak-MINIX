@@ -5793,8 +5793,6 @@ void hal_tone(unsigned hz, unsigned vol)
  * 1 for the next duty, once a sample. */
 int hal_pcm_irq(void) { return DMA2_Channel1_IRQn; }
 
-static unsigned pcm_n;
-
 void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
 {
 	uint32_t k = (SystemCoreClock / 256u + rate / 2) / rate;
@@ -5804,7 +5802,6 @@ void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
 	spk_init();
 	RCC->AHB1ENR |= RCC_AHB1ENR_DMA2EN | RCC_AHB1ENR_DMAMUX1EN;
 	(void) RCC->AHB1ENR;
-	pcm_n = n;
 	DMA2_Channel1->CCR = 0;
 	DMA2->IFCR = DMA_IFCR_CGIF1;
 	DMAMUX1_Channel7->CCR = 34;			/* TIM16_UP */
@@ -5824,10 +5821,10 @@ void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
 	TIM16->CR1 = TIM_CR1_ARPE | TIM_CR1_CEN;
 }
 
-unsigned hal_pcm_pos(void)
+unsigned hal_pcm_pos(unsigned n)
 {
 	DMA2->IFCR = DMA_IFCR_CGIF1;
-	return pcm_n - DMA2_Channel1->CNDTR;
+	return n - DMA2_Channel1->CNDTR;
 }
 
 void hal_pcm_stop(void)

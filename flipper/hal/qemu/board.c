@@ -496,7 +496,7 @@ void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
 	pcm_half = n / 2;
 	pcm_at = 0;
 }
-unsigned hal_pcm_pos(void) { return pcm_at ^= pcm_half; }
+unsigned hal_pcm_pos(unsigned n) { (void) n; return pcm_at ^= pcm_half; }
 void hal_pcm_stop(void) { }
 void hal_vibro(int on) { (void) on; }
 /* GPIO: remembered levels only, so programs can be tried in QEMU. */

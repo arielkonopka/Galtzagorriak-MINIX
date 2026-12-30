@@ -202,14 +202,29 @@ PRIVATE u8_t sp_quiet;		/* /dev/speaker: 100 - the volume (0: full);
  * memory holds the infrared transmit ring while a frame goes out (one or
  * the other: EBUSY), so it costs no RAM. */
 #define IR_TXQ		64		/* transmit ring (power of 2: u8 indices) */
+#define PCM_HALF	120		/* samples: 7.7 ms at SPK_PCM_RATE */
 PRIVATE union {
   struct { u16_t hz[NNOTES], ticks[NNOTES]; } sp;
-  u8_t pcm[4 * NNOTES];		/* or the ring of samples (<minix/speaker.h>) */
+  struct {			/* or samples (<minix/speaker.h>) */
+	u8_t ring[2 * PCM_HALF];
+	phys_bytes src;		/* the writer's samples still to take */
+	unsigned left;
+	u16_t gain;		/* 0..256, from the volume's cube */
+	u8_t half, at;		/* the half being filled, and how far */
+	u8_t idle;		/* halves that got nothing, in a row */
+  } pcm;
   struct { u16_t txq[IR_TXQ]; } ir;
 } sbuf;
 #define note_hz		sbuf.sp.hz
 #define note_ticks	sbuf.sp.ticks
 #define ir_txq		sbuf.ir.txq
+#define pcm_ring	sbuf.pcm.ring
+#define pcm_src		sbuf.pcm.src
+#define pcm_left	sbuf.pcm.left
+#define pcm_gain	sbuf.pcm.gain
+#define pcm_half	sbuf.pcm.half
+#define pcm_at		sbuf.pcm.at
+#define pcm_idle	sbuf.pcm.idle
 PRIVATE volatile int note_n, note_i;	/* count, current; note_i == note_n:
 					 * done */
 PRIVATE volatile unsigned note_left;	/* ticks left of the current one;
@@ -226,15 +241,9 @@ PRIVATE int sp_waiting, sp_caller, sp_proc, sp_count;
 /* Samples (SPK_PCM): the ring is played by DMA half by half; while one
  * half sounds the other is filled from the writer's memory, where it is
  * pinned until the last sample is taken. */
-#define PCM_HALF	(2 * NNOTES)	/* 8 ms at SPK_PCM_RATE */
 #define PCM_SILENCE	128
 #define PCM_END		3		/* halves without data, then stop */
-PRIVATE phys_bytes pcm_src;	/* the writer's samples still to take */
-PRIVATE unsigned pcm_left;
-PRIVATE u16_t pcm_gain;		/* 0..256, from the volume's cube */
-PRIVATE u8_t pcm_on;		/* the ring is playing */
-PRIVATE u8_t pcm_half, pcm_at;	/* the half being filled, and how far */
-PRIVATE u8_t pcm_idle;		/* halves that got nothing, in a row */
+PRIVATE u8_t pcm_on;		/* the ring is playing: sbuf.pcm is valid */
 
 /* Infrared (/dev/ir).  Durations in the rings are 16 bits: microseconds
  * below 32768, else bit 15 and units of 64 us (up to 2 s). */
@@ -3070,7 +3079,7 @@ PRIVATE void do_hardint()
 	lc_dirty = FALSE;
 	if (hal_lcd_flush(fbuf) < 0) lc_dirty = TRUE;
   }
-  if (sp_waiting && note_i >= note_n && pcm_left == 0) {	/* over */
+  if (sp_waiting && note_i >= note_n && !(pcm_on && pcm_left != 0)) {	/* over */
 	sp_waiting = FALSE;
 	proc_addr(sp_proc)->p_physio = FALSE;	/* samples were read */
 	reply(REVIVE, sp_caller, sp_proc, sp_count);
@@ -3137,7 +3146,7 @@ PRIVATE void pcm_fill()
 /* Take the writer's samples into the free half, at the volume.  Called with
  * interrupts off, or from an interrupt.
  */
-  u8_t *p = sbuf.pcm + pcm_half * PCM_HALF + pcm_at;
+  u8_t *p = pcm_ring + pcm_half * PCM_HALF + pcm_at;
   unsigned n = PCM_HALF - pcm_at, i;
 
   if (n > pcm_left) n = pcm_left;
@@ -3159,7 +3168,7 @@ PRIVATE void pcm_turn()
 /* A half of the ring has been played (the DMA's interrupt; the clock tick
  * on a board without one): refill it, or stop when nothing has come.
  */
-  unsigned done = hal_pcm_pos() < PCM_HALF;	/* the half not playing */
+  unsigned done = hal_pcm_pos(sizeof(pcm_ring)) < PCM_HALF;	/* the half not playing */
 
   if (done == pcm_half) return;
   pcm_idle = pcm_at == 0 ? pcm_idle + 1 : 0;
@@ -3169,7 +3178,7 @@ PRIVATE void pcm_turn()
   }
   pcm_half = done;
   pcm_at = 0;
-  memset(sbuf.pcm + done * PCM_HALF, PCM_SILENCE, PCM_HALF);
+  memset(pcm_ring + done * PCM_HALF, PCM_SILENCE, PCM_HALF);
   pcm_fill();
   if (sp_waiting && pcm_left == 0) interrupt(PRINTER);	/* go on */
 }
@@ -3182,7 +3191,6 @@ PRIVATE void pcm_stop()
 {
   hal_pcm_stop();
   pcm_on = FALSE;
-  pcm_left = 0;
 }
 
 
@@ -3203,15 +3211,17 @@ unsigned rate;
 
   if (rate < SPK_PCM_MIN || rate > SPK_PCM_MAX) return(EINVAL);
   lock();
+  if (!pcm_on) {
+	note_i = note_n;		/* a tune's tail is cut */
+	note_left = 0;
+  }
   pcm_src = user + 4;
   pcm_left = count - 4;
   pcm_gain = v * v * v / 100 * 256 / 10000;
   if (pcm_on) {
 	pcm_fill();
   } else if (pcm_left != 0) {
-	note_i = note_n;		/* a tune's tail is cut */
-	note_left = 0;
-	memset(sbuf.pcm, PCM_SILENCE, sizeof(sbuf.pcm));
+	memset(pcm_ring, PCM_SILENCE, sizeof(pcm_ring));
 	pcm_half = 0;
 	pcm_at = 0;
 	pcm_fill();
@@ -3220,7 +3230,7 @@ unsigned rate;
 	pcm_fill();
 	pcm_idle = 0;
 	pcm_on = TRUE;
-	hal_pcm_start((u32_t) vir2phys(sbuf.pcm), sizeof(sbuf.pcm), rate);
+	hal_pcm_start((u32_t) vir2phys(pcm_ring), sizeof(pcm_ring), rate);
   }
   wait = pcm_left != 0;
   if (wait) {

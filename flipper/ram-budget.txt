@@ -83,7 +83,9 @@
 # and the kept opcode (8 B) that read() sends.
 # Task stacks (table.c): kernel +128 B: MEMORY +128 and SYS +192, whose
 # deepest path did not fit when an interrupt came; FLOPPY -128, SYN_AL -64.
-kernel    164    15144  15308
+# 2026-12-30 (samples through the piezo): kernel +4 B, the flag that a ring
+# plays; the rest of its state lives in the notes' buffer.
+kernel    164    15148  15312
 # LCD frame by DMA (#498): kernel +8 B (the frame in flight: pointer, page,
 # busy = 8 B in the HAL; the ms timer table has a seventh client, MT_LCD).
 # No interrupt slot taken.

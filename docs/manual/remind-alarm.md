@@ -10,7 +10,7 @@ done today, or use the desk clock.
 ```
 pkg install /lib/pkg/timed_2.6.tar     # needed by both
 pkg install /lib/pkg/remind_1.4.tar
-pkg install /lib/pkg/alarm_2.3.tar
+pkg install /lib/pkg/alarm_2.4.tar
 ```
 
 Each package adds its own user (`remind`, uid 21; `alarm`, uid 22; both in group `timers`), a line
@@ -183,9 +183,11 @@ An alarm that is **off** is kept as `/home/flipper/apps_data/alarm/alarm-N.off`,
 never looks at it; switching it on moves it back to `/var/timers/alarm-N`. Ordua uses the ids
 `alarm-1` to `alarm-14`.
 
-**Desk clock:** the launcher draws a large clock and keeps it to the minute; Ordua gives the two
-lines under it: the next alarm (`Next today 07:00`, or `Next Tue 07:00` when it is on another day;
-`No alarm on`) and its label. Ordua sleeps meanwhile (no wake-ups). Back returns to the
+**Desk clock:** the launcher draws a large clock and keeps it to the minute, with the date and
+weekday in the title bar, today's holiday under the time and the name day on the bottom line; Ordua
+gives the next alarm (`Next today 07:00`, or `Next Tue 07:00` when it is on another day;
+`No alarm on`). The alarm's label is shown only by a clock skin that asks for it. See *The desk
+clock* in the Launcher chapter. Ordua sleeps meanwhile (no wake-ups). Back returns to the
 list. The backlight follows the system setting (Settings → Display). When an alarm has rung
 over the desk clock, the clock is drawn again at once when the alarm screen goes (it used to
 show the old time until the next minute).
@@ -193,7 +195,7 @@ The time is in seven-segment digits. The desk clock can also be the launcher's l
 (Settings → Auto off → `Lock clock: desk clock`): the launcher then opens Ordua at the desk clock
 when it locks, and only Back, OK, Back in a row leave it.
 
-The lines under the time and the two small circles are configurable (Settings → Auto off): `Lock info` is `alarm` (the next alarm), `date` or `holiday`; `Lock dots` draws a circle for the alarms and one for the reminders (filled when armed, an outline when not) and, right of the time, a 5-pixel pie for each: the time left to the next alarm or reminder over two 12-hour laps (see the Launcher chapter). `Lock clock: watch` or `custom` draws the desk clock from a layout file (an 80s digital watch, or your own): see *Clock skins* in the Launcher chapter.
+The two small circles are configurable (Settings → Auto off): `Lock dots` draws a circle for the alarms and one for the reminders (filled when armed, an outline when not) and, right of the time, a 5-pixel pie for each: the time left to the next alarm or reminder over two 12-hour laps (see the Launcher chapter). `Lock clock: watch` or `custom` draws the desk clock from a layout file (an 80s digital watch, or your own): see *Clock skins* in the Launcher chapter.
 
 From the shell:
 
