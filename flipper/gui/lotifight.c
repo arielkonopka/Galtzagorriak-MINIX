@@ -240,7 +240,7 @@ static void play(int action)
 		sprintf(said[0], "%d of %d: %s", r.d20, r.need, hit[CC_ATTACK(&L.s)]);
 	else {
 		sprintf(said[0], "You: %d of %d%s", r.d20, r.need, r.eris ? ", hail Eris!" : "");
-		if (!r.dealt && !r.eris) strcat(said[0], r.d20 >= r.need && r.d20 != 1 ? ", done" : ", missed");
+		if (!blow && !r.eris) strcat(said[0], r.d20 >= r.need && r.d20 != 1 ? ", done" : ", missed");
 		else if (blow) strcat(said[0], ", hit");
 	}
 	if (r.dealt) sprintf(said[0] + strlen(said[0]), " -%d", r.dealt);
