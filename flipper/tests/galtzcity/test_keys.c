@@ -762,6 +762,23 @@ static void chase(void)
 	close(fd); close(beings); unlink(graph);
 	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
 	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat, %d calm cats\n", runs, got_him, followed, sprang, sat, calms);
+	/* from the quick kiosk each key is two steps, from the slow one two keys are one */
+	for (k = 1; k < 5; k++) for (n = 0; n < 2; n++) {
+		state(&s, 799, 2, 2, CCS_WALK); s.hot = (uint8_t) (CC_HOT_DRAWN | (n ? 0 : CC_HOT_QUICK) | 9);
+		for (i = 0; i < k; i++) tap(100 + 40 * i, KEY_RIGHT);
+		r = play(&s);
+		x = r->s.hx;
+		CHECK(r->s.place == 799 && x == 2 + (n ? k / 2 : 2 * k) && CC_HEAT(&r->s) == 9);
+	}
+	/* both windows, from the middle of the road */
+	for (n = 0; n < 8; n++) {
+		state(&s, 1694, n & 1 ? 4 : 10, 2, CCS_WALK); s.hot = (uint8_t) (CC_HOT_DRAWN | (n & 2 ? CC_HOT_KEBAB : 0)); s.coins = 2; s.hp = 1;
+		for (i = 0; i < 3; i++) tap(100 + 40 * i, n & 1 ? KEY_DOWN : KEY_UP);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MILK && r->s.foe_hp == (n & 1));
+		s = r->s; tap(100, KEY_OK); tap(200, KEY_OK); tap(300, n & 4 ? KEY_UP : KEY_BACK); if (n & 4) tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1694 && r->s.coins == 1 && r->s.hp == 11);
+		CHECK(CC_HEAT(&r->s) == CC_HOT && !!CC_QUICK(&r->s) == ((n & 1) != (n >> 1 & 1)));
+	}
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;

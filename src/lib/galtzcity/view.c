@@ -276,6 +276,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	for (i = 0; (m = view_mark(p, n, i)) != 0; i++)
 		for (y = m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
 			if (m->said || v[y][x] != V_COP) v[y][x] = V_WAITS;
+	if (p->poi == CC_KEBAB) v[VIEW_LOW][VIEW_LEFT + 2] = V_HERE;	/* the one opposite */
 }
 
 int view_free(View v, int hx, int hy)
