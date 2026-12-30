@@ -106,13 +106,16 @@ static void guard(void)
 		return;
 	}
 	if (n == SP_BOLT) {
+		/* the fight is over for this place too, as in over() */
+		e.event = PE_AFTER; e.arg = CCR_AWAY;
+		piece_place(&L.f, &piece, &e, L.s.place);
 		loti_place();
 		if (!cc_bolt(&L.s, &L.p)) L.s.place = L.s.from;
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		loti_popup(loti_spells[n], "Eyes shut, and off! You are|unhurt, and somewhere.");
 		better();
-		e.event = PE_AFTER;
 		loti_scene(CCS_WALK);
+		return;			/* not reached: the walk takes over */
 	}
 	strcpy(said[0], now[n - SP_VANISH]);
 	said[1][0] = 0;

@@ -477,7 +477,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive usbreader
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -524,6 +524,8 @@ WINBASE	:= archive nfc
 WINBASE	+= subghzui ibuttonui gpioui
 # "USB drive" (R10.3): a window over the usbdrive command.
 WINBASE	+= usbdiskui
+# "USB reader": a window over the usbreader command (card reader, wedge).
+WINBASE	+= usbreaderui
 # Stock app ports part 5 (issue #424): Snake, a window game (K.8); the game
 # loop is src/lib/snake (host-tested).  subrem: the Sub-GHz Remote (maps a
 # saved .sub to the pad's buttons, sends via the subghz command).
@@ -541,7 +543,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod blezarata bleown usbdrive
+SUIDPROGS := passwd su guimod blezarata bleown usbdrive usbreader
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -719,6 +721,8 @@ CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
 CHMEM_usbdrive := 2048	# R10.3: the 1 KB buffer is in .bss
 CHMEM_usbdiskui := 4096	# as gpioui: the picker, and usbdrive is its child
+CHMEM_usbreader := 2048	# the message buffers and libnfc's state are in .bss
+CHMEM_usbreaderui := 4096	# as usbdiskui: usbreader is its child
 CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
 			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
@@ -1006,7 +1010,7 @@ OBJS_archive = $(MB)/cmd/gui/archive.o $(GM_O)
 # issue #413: the window apps over subghz, ikey and gpio (gui/runwin.c:
 # the command's output on a pipe, live)
 $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
-		$(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/usbdiskui.o: $(MB)/cmd/gui/%.o: gui/%.c \
+		$(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/usbdiskui.o $(MB)/cmd/gui/usbreaderui.o: $(MB)/cmd/gui/%.o: gui/%.c \
 		gui/runwin.h $(GM_DIR)/gm.h $(IBKEY_DIR)/ibkey.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
@@ -1015,6 +1019,7 @@ OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(GM_O) \
 	$(MB)/ibkey/ibkey.o	# the Dallas family table (libibkey)
 OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 OBJS_usbdiskui = $(MB)/cmd/gui/usbdiskui.o $(MB)/cmd/gui/runwin.o $(GM_O)
+OBJS_usbreaderui = $(MB)/cmd/gui/usbreaderui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # issue #424: Snake (gui/snakeui.c over src/lib/snake) and the Sub-GHz
 # Remote (gui/subrem.c, maps a .sub to the pad's buttons and runs the
 # subghz command through runwin.c).
@@ -1145,6 +1150,15 @@ $(MB)/cmd/gui/nfcloop.o: gui/nfcloop.c gui/nfcloop.h $(NFCL_HDR)
 	@$(CC) $(NFCL_CFLAGS) -MMD -MP -c $< -o $@
 OBJS_nfc = $(MB)/cmd/gui/nfc.o $(MB)/cmd/gui/nfcloop.o $(GM_O) \
 	   $(NFCL_SRC:%=$(MB)/libnfc/%.o)
+# usbreader: CCID and the card commands (ccid.c, tests/ccid) on libnfc, the
+# line, the keyboard wedge (libhid).
+$(MB)/cmd/port/usbreader.o $(MB)/cmd/port/ccid.o: $(MB)/cmd/port/%.o: cmds/%.c \
+		cmds/ccid.h $(NFCL_HDR) $(HID_DIR)/libhid.h \
+		$(MROOT)/include/minix/nfc.h $(MROOT)/include/minix/usbfiles.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(NFCL_CFLAGS) -Icmds -I$(HID_DIR) -c $< -o $@
+OBJS_usbreader = $(MB)/cmd/port/usbreader.o $(MB)/cmd/port/ccid.o \
+		 $(MB)/hid/hid.o $(NFCL_SRC:%=$(MB)/libnfc/%.o)
 $(MB)/cmd/app/gmdemo.o: apps/gmdemo.c $(GM_DIR)/gm.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -MMD -MP -c $< -o $@
@@ -2099,7 +2113,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 9.8
+BASE_VER := 10.0
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
