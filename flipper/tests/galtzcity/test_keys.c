@@ -1307,7 +1307,7 @@ static void tarasy(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MALL && r->s.place == CC_TARASY && r->s.tale == CCT_MALL);
 	/* two floors of cars, up to the shops; Back is the street */
 	state(&s, CC_TARASY, 2, 5, CCS_MALL); s.tale = CCT_MALL;
-	for (i = 0; i < 70; i++) { tap(t += 40, KEY_UP); if (i == 1) tap(t += 40, KEY_LEFT); }
+	for (i = 0; i < 70; i++) tap(t += 40, KEY_UP);
 	tap(t + 400, KEY_BACK); tap(t + 800, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == CC_TARASY && r->s.tale == CCT_START);
 }

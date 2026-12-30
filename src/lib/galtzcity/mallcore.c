@@ -55,7 +55,7 @@ static const char cars[VIEW_MOST][VIEW_MOST + 1] = {
 	"................",
 	".XxVvXx..XxXxXx.",
 	"................",
-	"BBBBBBBBDBBBBBBB" };
+	"BBBBBBBDBBBBBBBB" };
 static const char inside[VIEW_H][VIEW_W + 1] = {
 	"HH*fHHHH",
 	"........",
