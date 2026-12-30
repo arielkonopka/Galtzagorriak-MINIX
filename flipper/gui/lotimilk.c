@@ -3,7 +3,8 @@
  * A milk bar, on the corner of Solidarnosci and Jana Pawla II: a plain dinner,
  * cheap and at any hour, or five in jars (cc_dine).  Vegan ramen, two crossings
  * north of it (cc_ramen).  The Tipsy Cherry in Nowy Swiat, liqueur by the glass
- * (cc_cherry).  Loti walks up to the counter, and has a word for each the first time.
+ * (cc_cherry).  And two kiosks in Wolnosc, with nothing but a window: a kebab and
+ * spring rolls, both very hot (cc_hot).  Loti walks up to the counter, and has a word for each the first time.
  */
 #include <stdio.h>
 #include <string.h>
@@ -43,7 +44,12 @@ static const Bar bars[] = {
 	  "The Tipsy Cherry", "Miss Morello", { "A guest", "A reader" },
 	  { "A glass, 1 gold coin", 0, "What is in it?", "Nothing, thank you" },
 	  { V_MENU, V_JARS, V_HOST, V_JARS, V_TABLE, V_FOLK + 5, V_FOLK + 18 },
-	  SAY_CHERRY_FIRST, SAY_CHERRY_MENU, SAY_CHERRY_DISH_1, SAY_CHERRY_GUEST_1 } };
+	  SAY_CHERRY_FIRST, SAY_CHERRY_MENU, SAY_CHERRY_DISH_1, SAY_CHERRY_GUEST_1 },
+	/* of the kiosks only the window is ever seen */
+	{ CCM_GRILL, CC_KEBAB, 0, 2, 0, "Blaze, kebab", { 0, 0 },
+	  { "A kebab, 1 gold coin", 0, "What is in it?", "Nothing, thank you" }, { 0 }, 0, 0, SAY_KEBAB_1, 0 },
+	{ CCM_WOK, CC_ROLLS, 0, 2, 0, "Ember, spring rolls", { 0, 0 },
+	  { "Spring rolls, 1 gold coin", 0, "What is in it?", "Nothing, thank you" }, { 0 }, 0, 0, SAY_ROLLS_1, 0 } };
 static const Bar *b = bars;
 static int hx = 7, hy = 2 * VIEW_H - 2, left, step;
 
@@ -92,7 +98,10 @@ static void order(int act)
 	static const unsigned short cherry[] = { SAY_CHERRY_NONE, SAY_CHERRY_EATS, SAY_CHERRY_MORE, SAY_DRINK_NAP };
 	int r;
 
-	if (b->poi == CC_CHERRY) {
+	if (b->poi >= CC_KEBAB) {
+		r = cc_hot(&L.s, b->poi == CC_ROLLS);
+		say(r ? b->item[act] : b->host, r == 0 ? SAY_HOT_POOR : r == 1 ? SAY_HOT_QUICK : SAY_HOT_SLOW);
+	} else if (b->poi == CC_CHERRY) {
 		r = L.s.coins;
 		loti_drunk(r ? b->item[act] : b->host, cc_cherry(&L.s), cherry);
 	} else if (b->poi == CC_RAMEN) {
@@ -153,8 +162,13 @@ int main(void)
 	int k, dir, x, y;
 
 	loti_start(LF_ART);
-	if (L.p.poi < CC_DINNERS || L.p.poi > CC_CHERRY) loti_scene(CCS_WALK);
+	if (L.p.poi < CC_DINNERS || L.p.poi > CC_KEBAB) loti_scene(CCS_WALK);
 	b = &bars[L.p.poi - CC_DINNERS];
+	if (L.p.poi == CC_KEBAB) {	/* lotiui.c says at which window he stands */
+		if (L.s.foe_hp == 1) b++;
+		counter();
+		loti_scene(CCS_WALK);
+	}
 	inside();
 	if (!(L.s.spoon & b->knows)) {
 		L.s.spoon |= b->knows;

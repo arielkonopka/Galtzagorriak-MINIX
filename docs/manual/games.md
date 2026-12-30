@@ -399,6 +399,11 @@ gold coin, and all his magic is back. A glass counts as half a bottle of amarena
 both he walks up to the counter, as in the milk bar. The phone booth of that corner now stands a few steps west, in
 `Nowolipki`.
 
+**Two kiosks** face each other in `Wolnosc`: a furiously hot kebab, and spring rolls with a sauce that is no milder. Each
+costs a gold coin and gives back half of his life. One of them makes Loti quick for 23 steps (each key is two steps), the
+other one slow (each step takes two keys). Which is which is drawn at the first bite and stays so for the whole game. His
+things show how long it burns; eating at the other one changes it at once.
+
 **Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
 for five gold coins. A game saved before 1.18 has no grant.
 

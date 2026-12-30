@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB };
 #endif
 
 #ifndef PIECE_FN
@@ -2038,9 +2038,9 @@ int PIECE_FN(PieceEnv *e)
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
 		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
 		return 0;
-	case DINNERS: case RAMEN: case CHERRY:	/* lotimilk.c */
+	case DINNERS: case RAMEN: case CHERRY: case KEBAB:	/* lotimilk.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_MILK; }
-		else if (own[3] != 'D') { own[3] = 'D'; e->say = PIECE == RAMEN ? SAY_RAMEN_DOOR : PIECE == CHERRY ? SAY_CHERRY_DOOR : SAY_MILK_DOOR; }
+		else if (own[3] != 'D') { own[3] = 'D'; e->say = PIECE == RAMEN ? SAY_RAMEN_DOOR : PIECE == CHERRY ? SAY_CHERRY_DOOR : PIECE == KEBAB ? SAY_KIOSK_DOOR : SAY_MILK_DOOR; }
 		return 0;
 	case HUDU:			/* a doll does not fight: cc_wear and cc_go know it */
 		return 0;

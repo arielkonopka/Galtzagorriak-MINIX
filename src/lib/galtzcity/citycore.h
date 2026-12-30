@@ -203,20 +203,22 @@
 #define CC_DINNERS	220		/* a milk bar that is open at any hour, lotimilk.c */
 #define CC_RAMEN	221		/* and, in the same scene, noodles without an animal, */
 #define CC_CHERRY	222		/* and cherry liqueur by the glass */
-#define CC_UNIQUE	222		/* the last in the file */
-#define CC_BEES		223		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	224		/* and for the court when it has risen */
-#define CC_LEMMINGS	225		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	226		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	227		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	228		/* nor this: George's door without him */
-#define CC_PREMIERE	229		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	230		/* the bear on another, */
-#define CC_LAMPOUT	231		/* Lena's lamp without light, */
-#define CC_SITS		232		/* and the bear in the broken tram */
-#define CC_BISON_OUT	233		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	234		/* nor this: Zbyszek with the comb */
-#define CC_MELT		235		/* nor these: the snowman, less of him each time */
+#define CC_KEBAB	223		/* a kiosk, and one opposite: */
+#define CC_ROLLS	224		/* not in the file, view_make puts it there */
+#define CC_UNIQUE	223		/* the last in the file */
+#define CC_BEES		225		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	226		/* and for the court when it has risen */
+#define CC_LEMMINGS	227		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	228		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	229		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	230		/* nor this: George's door without him */
+#define CC_PREMIERE	231		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	232		/* the bear on another, */
+#define CC_LAMPOUT	233		/* Lena's lamp without light, */
+#define CC_SITS		234		/* and the bear in the broken tram */
+#define CC_BISON_OUT	235		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	236		/* nor this: Zbyszek with the comb */
+#define CC_MELT		237		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -332,7 +334,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_EDURNE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -802,7 +804,8 @@ typedef struct {
 	uint8_t spoon;			/* where he has had his first word: 1 the milk bar,
 					 * 2 the ramen, 4 the Tipsy Cherry */
 	uint8_t trucks;			/* CCV_ */
-	uint8_t spare[2];		/* 0: for new fields, without another layout */
+	uint8_t hot;			/* CC_HEAT */
+	uint8_t spare[1];		/* 0: for new fields, without another layout */
 	uint8_t pubs;			/* CCU_ */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -1087,6 +1090,18 @@ int cc_ramen(CcState *s);
 /* A glass of cherry liqueur for a gold coin: all his magic is back.  It is a small
  * one, half a sip (cc_drink); CCD_. */
 int cc_cherry(CcState *s);
+/* The two kiosks: one of them makes him quick for CC_HOT steps, the other one slow,
+ * and the first bite tells which in this game.  Half of his life is back, too.
+ * 0: no coin, 1: quick, 2: slow. */
+#define CC_HOT		23
+#define CC_HOT_DRAWN	0x80
+#define CC_HOT_KEBAB	0x40		/* the kebab is the quick one */
+#define CC_HOT_QUICK	0x20		/* what he had last was */
+#define CC_HEAT(s)	((s)->hot & 31)	/* the steps that are left */
+#define CC_QUICK(s)	(CC_HEAT(s) && (s)->hot & CC_HOT_QUICK)
+#define CC_SLOW(s)	(CC_HEAT(s) && !((s)->hot & CC_HOT_QUICK))
+int cc_hot(CcState *s, int rolls);
+int cc_cool(CcState *s);		/* a step; 1: that was the last one */
 /* The two food trucks: a hot dog gives back half of his life, a falafel half of his
  * magic.  CCY_SOLD, CCY_POOR, CCY_NEEDLESS.  Each notices where he ate last. */
 #define CC_SNACK	1
