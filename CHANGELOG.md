@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.53: buildings that move, and five more restaurants.** A shop with magic
+  junk, the Rolling Stone and the Flying Dutchman stand in streets drawn from the whole city; after a visit each is
+  somewhere else, and behind a bar one hears where. The restaurants: khinkali, a long menu with one cutlet, sushi to catch
+  off a belt, a quarrel about pineapple, and one pea. Saved games go on (in a new layout, so an older game cannot read them).
 - (the user's request 2026-12-30) **Galtzagorriak 1.52: Solec.** Two bars with dear mixed drinks, a cheap milk bar and
   Grasshoper, a discount shop with shelves, a till and pallets in the way. The till knows of work: on the manager's
   forklift Loti piles all pallets on the marked one for 25 gold coins. Saved games go on.

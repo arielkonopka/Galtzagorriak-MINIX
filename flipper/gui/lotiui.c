@@ -531,9 +531,11 @@ static int chat(int dir)
 static void look(void)
 {
 	CcPlace q;
-	int below = 0;
+	int below = 0, i;
 
 	blinks = BLINKS;
+	view_roaming = L.s.roams;
+	for (i = 0; i < CC_ROAMS; i++) if (!L.s.roams[i]) view_roams(&L.s, L.world, &L.w, i);
 	lights = 0; train_due = 0;
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;

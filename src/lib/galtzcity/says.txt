@@ -2247,6 +2247,14 @@ MARK_25      The Foggy Olive
 MARK_26      Milk bar Skimmed
 MARK_27      The Gilded Gill
 MARK_28      Grasshoper
+MARK_29      The Endless Toast
+MARK_30      Under the Cutlet
+MARK_31      The Tired Belt
+MARK_32      Pizza Discordia
+MARK_33      Le Petit Pea
+MARK_34      Odds and Spells
+MARK_35      The Rolling Stone
+MARK_36      The Flying Dutchman
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2377,6 +2385,14 @@ INN_16       "The prices are in small|print, so that they do not|frighten the ic
 INN_17       "Next! Soup or dumplings.|Take a tray, and take it|back."
 INN_18       "Every drink has a story.|You pay for the story. The|glass is on loan."
 INN_19       "Have you got our card? Our|app? A good reason? Then|just the coin."
+INN_20       "Gamarjoba! Sit! First we|drink to you, then to the|one who made you that cap."
+INN_21       "Here since 1974, the menu|and I. One of us has been|washed."
+INN_22       "The belt never stops. It|has seen things. Five tries|for six coins."
+INN_23       "With pineapple or without?|Think well. I have lost two|cooks and a brother."
+INN_24       "Good evening. Have you|booked? No matter. Nobody|ever has."
+INN_25       "You found it! Do not get|used to that. When you go,|it goes, too."
+INN_26       "No moss in here. We never|stay that long. What will it|be?"
+INN_27       "Aboard with you! We drop|anchor for one guest. Then|the wind takes us."
 INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
 INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
 INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
@@ -2415,6 +2431,22 @@ INN_G_35     "There is an umbrella in my|drink. It must know|something about Jul
 INN_G_36     "I asked for something|simple. He looked at me as|if I had hurt him."
 INN_G_37     "I came in for milk. Now I|have a tent, a drill and|six candles. No milk."
 INN_G_38     "Do you see a second till? I|have dreamt of one since|spring."
+INN_G_39     "The toast began on Friday.|We have come as far as the|grandparents."
+INN_G_40     "One holds it by the tail,|like a mouse. The tail stays|on the plate."
+INN_G_41     "I ordered veal in 1981. It|has left the kitchen, they|say."
+INN_G_42     "The cutlet is as big as the|plate. The plate is from the|railway."
+INN_G_43     "That one with the cucumber|has passed nine times. We|nod to each other."
+INN_G_44     "I took a plastic one, and I|was too proud to give it|back. Chewy."
+INN_G_45     "Pineapple is the sun on a|pizza! That one over there|calls it a crime."
+INN_G_46     "Fruit. On a pizza. Warm! I|came here for peace, and|then I saw that table."
+INN_G_47     "I have finished. I think.|It is hard to be sure."
+INN_G_48     "Last year it was half a|pea. The place has grown."
+INN_G_49     "I only came in for a|button. I have had the|button since March."
+INN_G_50     "Do not touch the clock. It|is yesterday in there."
+INN_G_51     "I fell asleep in one street|and woke up in another. I|did not leave my chair."
+INN_G_52     "We asked them to settle|down. They played louder."
+INN_G_53     "I came aboard in 1641. The|soup was better, the talk is|the same."
+INN_G_54     "Land? We have seen it. It|is all right. Too many|corners."
 INN_POOR     "That is too few coins. It is|Warsaw, dear. Even the air|has a price list."
 INN_NUTS     Salted, from a glass that has|seen many hands. Three|points of life.
 INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WILL KNOW."
@@ -2431,6 +2463,62 @@ EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots.
 EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
 EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
 EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."
+# The five restaurants that came later, and the three places that move (lotipub.c).
+TOAST_HOW    They steam. How to eat them?|< with his hands|> with a fork
+TOAST_HANDS  "A bite, a sip, a twist! You|are from Tbilisi!" All of|his life is back.
+TOAST_FORK   "A FORK? The juice is on the|table, and my grandmother|weeps." Five of life.
+TOAST_CHEESE A boat of bread, a lake of|cheese, an egg for the sun.|Ten of life, six of magic.
+TOAST_POOR   "No coins? Then hold the|horn, and I say the toast.|It takes an hour."
+CUT_NO_1     "Veal is out. It went out in|1981, and did not say when|it will be back."
+CUT_NO_2     "Duck is for a delegation.|Are you one? There is too|little of you."
+CUT_NO_3     "Carp? We had one. He has a|name now, and lives in the|bath upstairs."
+CUT_NO_4     "There was tripe on Tuesday.|You should have seen|Tuesday."
+CUT_NO_5     "That one is on the menu for|the look. He was a count,|after all."
+CUT_YES      Bigger than the plate, with|potatoes and cabbage. All of|his life is back.
+CUT_POOR     "Three coins. In 1974 it was|eleven zloty, but bring me|1974 first."
+BELT_RULES   Plates ride by. OK takes the|one under the sticks. Five|tries. Back ends it.
+BELT_RULES_2 Cucumber is good, the golden|one is best. The ball is|wasabi, the shiny plastic.
+BELT_POOR    "Six gold coins. For the|belt, for the sticks, and|for the view."
+BELT_DONE    "Thank you! The belt bows,|too. One cannot see it, for|it is flat."
+PIZZA_ASKS   Is this guest right?|< of course|> not at all
+PIZZA_THANKS "Ha! I knew it by the cap.|Tell the cook: your pizza is|one coin from now on."
+PIZZA_TURNS  "You said the opposite just|now! Never mind. Better late|than with them."
+PIZZA_OFFENDED "Then go and sit over there.|I am eating, and I do not|see you."
+PIZZA_FRIEND "We are right, and we know|it. It is quiet up here."
+PIZZA_SUN    With pineapple. Sweet, salt,|and somebody sighs. Half of|his life, some magic.
+PIZZA_PLAIN  Tomato, cheese, and nobody|to be ashamed of. Half of|his life, some magic.
+PIZZA_POOR   "No coins, no pizza. That is|the one thing they agree|on."
+PEA_1        "It comes from a garden of|one square metre. The|gardener sings to it."
+PEA_2        "It had eleven brothers. We|do not speak of them at the|table."
+PEA_3        "It was picked at dawn, with|two fingers, by somebody who|had slept well."
+PEA_4        "It came by train, first|class, by the window. It saw|the Vistula."
+PEA_5        "And now it is looking at|you. Please chew slowly. It|would want that."
+PEA_EATEN    One pea. It was very good.|All of his magic is back,|and he feels like a guest.
+PEA_FIRST    He has heard it all to the|end. That makes him patient:|a point of magic, for good.
+PEA_POOR     "Ten gold coins for the pea.|The plate is not for sale,|and neither am I."
+JUNK_BOX_1   A moth. It says thank you,|and leaves.
+JUNK_BOX_2   A pebble. It looks at him as|if he were late.
+JUNK_BOX_3   Bread, still warm. The shop|has no oven. Better not|ask.
+JUNK_BOX_4   A bottle of beer, and a|note: "For later." It is|later.
+JUNK_BOX_5   A soy bar, best before the|year 3000.
+JUNK_BOX_6   A bright flask! Who drinks|it learns a spell.
+JUNK_WISH    Somebody wished for a hat,|and got one. What was left|fills all of his magic.
+JUNK_FULL    "You are full of magic. A|wish would only run down|your sleeve."
+JUNK_LUCK    From a rat who died of old|age. The next venom will not|kill who carries it.
+JUNK_FLASK   It hums in three colours.|Who drinks it learns a|spell, or at least a song.
+JUNK_HAS     "You have that already. If|there are too many, they|begin to argue."
+JUNK_POOR    "The prices are not magic. I|am sorry. I have tried."
+SONG_1       It plays about a street that|it has just left. Three|points of magic.
+SONG_2       All sing the chorus. Nobody|knows the rest. Three points|of magic.
+SONG_3       Nine minutes of drums. The|glasses walk to the edge.|Three points of magic.
+SONG_FULL    That song is in him already,|and goes round. The coin|stays in his pocket.
+GROG         Hot, with a storm in it. His|life is full again, and the|floor begins to roll.
+GROG_MORE    This one has waves. All|hands sing. One more, and he|will fall asleep.
+GROG_POOR    "No gold, no grog. We tried|credit once. It swam off."
+BISCUIT      Baked for the trip of 1641.|He breaks it on the table.|The table gives in.
+GONE_1       He turns round. There is a|wall, and a smell of old|candles. The shop has gone.
+GONE_2       Behind him something rolls|away over the cobbles, with|music in it.
+GONE_3       An anchor chain rattles. A|gust of salt, and the street|is empty again.
 # vegan ramen on the corner of Nowolipki and Jana Pawla II, and cherries in Nowy Swiat (lotimilk.c)
 RAMEN_DOOR   Vegan ramen. The window is|all steam. Somebody inside|slurps, and is not ashamed.
 RAMEN_FIRST  "No pig, no cow, no egg, and|it smells like THAT? What|else have they hidden?"
