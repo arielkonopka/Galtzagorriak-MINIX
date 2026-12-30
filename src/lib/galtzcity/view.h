@@ -68,7 +68,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_BEES, V_RISEN, V_LEMMINGS,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_KEBAB, V_ROLLS, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
@@ -77,6 +77,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RING, V_RING144 = V_RING + 143,	/* and a large one, 12 by 12 */
 	V_SPOOK, V_SPOOK2, V_BED, V_BED2,	/* in the haunted house (lotihaunt.c) */
 	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
+	V_LADLE, V_POTS, V_MENU,	/* and in the milk bar, over the ramen, and in the Tipsy Cherry (lotimilk.c) */
+	V_COOK, V_BOWLS, V_HOST, V_JARS,
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -139,6 +141,7 @@ int view_lies(Street v, int hx, int hy, unsigned r);
  * V_WAITS in a Street. */
 #define VIEW_POST	(1 + VIEW_LEFT + 5 + VIEW_LOW * view_w)
 /* The guard's booth and the barrier of a CC_BORDER, a small place, as cells. */
+#define VIEW_ACROSS	(1 + VIEW_LEFT + 2 + VIEW_LOW * view_w)	/* the kiosk opposite (CC_KEBAB) */
 #define VIEW_BOOTH	(1 + 4)
 #define VIEW_BARRIER	(1 + 5 + VIEW_W)
 #define V_WAITS		0xFF		/* in a View: not to be walked on */

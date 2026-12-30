@@ -200,20 +200,25 @@
 #define CC_HAUNT	217		/* an empty house by the stock exchange, lotihaunt.c */
 #define CC_BOOTH	218		/* a phone booth, lotibooth.c: the places are cc_booth's */
 #define CC_STALL	219		/* the last stall of the bazaar: the Hudu doll */
-#define CC_UNIQUE	219		/* the last in the file */
-#define CC_BEES		220		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	221		/* and for the court when it has risen */
-#define CC_LEMMINGS	222		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	223		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	224		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	225		/* nor this: George's door without him */
-#define CC_PREMIERE	226		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	227		/* the bear on another, */
-#define CC_LAMPOUT	228		/* Lena's lamp without light, */
-#define CC_SITS		229		/* and the bear in the broken tram */
-#define CC_BISON_OUT	230		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	231		/* nor this: Zbyszek with the comb */
-#define CC_MELT		232		/* nor these: the snowman, less of him each time */
+#define CC_DINNERS	220		/* a milk bar that is open at any hour, lotimilk.c */
+#define CC_RAMEN	221		/* and, in the same scene, noodles without an animal, */
+#define CC_CHERRY	222		/* and cherry liqueur by the glass */
+#define CC_KEBAB	223		/* a kiosk, and one opposite: */
+#define CC_ROLLS	224		/* not in the file, view_make puts it there */
+#define CC_UNIQUE	223		/* the last in the file */
+#define CC_BEES		225		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	226		/* and for the court when it has risen */
+#define CC_LEMMINGS	227		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	228		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	229		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	230		/* nor this: George's door without him */
+#define CC_PREMIERE	231		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	232		/* the bear on another, */
+#define CC_LAMPOUT	233		/* Lena's lamp without light, */
+#define CC_SITS		234		/* and the bear in the broken tram */
+#define CC_BISON_OUT	235		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	236		/* nor this: Zbyszek with the comb */
+#define CC_MELT		237		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -306,8 +311,8 @@ enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 #define CC_LOST		16		/* and one who does not find it again */
 /* Traffic with a word to say (lotitalk.c). */
 enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
-enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER };
-#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_OFFICER)	/* have a word to say */
+enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER, CC_HOTDOG, CC_FALAFEL };
+#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_FALAFEL)	/* have a word to say */
 #define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
@@ -328,7 +333,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -386,7 +391,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -784,6 +789,21 @@ typedef struct {
 	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
 	uint8_t bird;			/* and who last, + 1 */
 	uint8_t letter, posted;		/* CCL_: the letter he carries, and how he has done */
+	/* So far as games of 1.12 to 1.42 have it, CC_LATE bytes and their sum. */
+	uint8_t uses[16];		/* how often each spell (SP_) has worked: cc_level */
+	uint16_t hits;			/* strikes that landed: cc_fists */
+	uint8_t legs;			/* how often steps have made him tougher: cc_legs */
+	uint8_t flasks;			/* of the liquid that teaches: cc_learn */
+	uint16_t learnt;		/* bit SP_: a spell he was not born with */
+	uint8_t attack, guard;		/* the two in use: SP_ + 1; 0: what he was born with */
+	uint8_t sort;			/* what lies here: CCB_AMARENA and so on */
+	uint8_t soy;			/* bars of it, */
+	uint8_t dinners;		/* and dinners in jars: each is all his life */
+	uint8_t spoon;			/* where he has had his first word: 1 the milk bar,
+					 * 2 the ramen, 4 the Tipsy Cherry */
+	uint8_t trucks;			/* CCV_ */
+	uint8_t hot;			/* CC_HEAT */
+	uint8_t spare[2];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -792,11 +812,13 @@ typedef struct {
 #define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
 #define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
 void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
-#define CC_MAGIC	0x33535A47UL	/* "GZS3" */
+#define CC_MAGIC	0x34535A47UL	/* "GZS4" */
+#define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
 #define CC_OLD		60
 #define CC_MID		124
+#define CC_LATE		188
 
 /* Hide the remote in a sewer of the left bank, if that is not done yet. */
 void cc_hide(CcState *s, int fd, const CcWorld *w);
@@ -878,7 +900,10 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
 /* Has somebody left a bottle of amarena where Loti has just come to?  One street
- * in 15, one park in 8.  No dice: the place and the steps tell. */
+ * in 15, one park in 8.  One of eight that lie there is a flask
+ * that teaches, and one a soy bar.  CCB_ and 1, or 0.  No dice: the place and the
+ * steps tell. */
+enum { CCB_AMARENA, CCB_FLASK, CCB_SOY };
 int cc_dropped(const CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
@@ -891,6 +916,11 @@ int cc_poi(const CcState *s, const CcPlace *p);
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
 int cc_go(CcState *s, const CcPlace *p, int dir);
+/* Walking makes him tougher: CC_LEGS_LIFE more for good at CC_LEGS steps, and each
+ * time they have doubled.  How much he has got now; an older game gets it all at once. */
+#define CC_LEGS		50UL
+#define CC_LEGS_LIFE	2
+int cc_legs(CcState *s);
 void cc_moved(CcState *s);	/* he is in another place: what was only for the
 				 * last one ends.  For who sets place himself */
 
@@ -1022,19 +1052,71 @@ enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
 #define CC_SPARK_MP	3
 
 /* The spells.  Loti is born with one to hurt and one to save himself, drawn once a
- * game; CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
+ * game, and may learn the others; one of each sort is in use, CC_ATTACK and CC_GUARD.
+ * CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
  * and some stay with the other for turns. */
 enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKING, SP_INFERNO,
 	SP_KITCHEN, SP_LAUGHTER, SP_ATTACKS,
 	SP_BOLT = SP_ATTACKS, SP_VANISH, SP_FALLS, SP_PANTS, SP_MUSIC, SP_ADHD, SP_ALL };
-#define CC_ATTACK(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
-#define CC_GUARD(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_BORN_A(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
+#define CC_BORN_G(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_BORN(s, k)	((k) == CC_BORN_A(s) || (k) == CC_BORN_G(s))
+#define CC_KNOWS(s, k)	(CC_BORN(s, k) || (s)->learnt >> (k) & 1)
+#define CC_ATTACK(s)	((s)->attack ? (s)->attack - 1 : CC_BORN_A(s))
+#define CC_GUARD(s)	((s)->guard ? (s)->guard - 1 : CC_BORN_G(s))
+void cc_choose(CcState *s, int spell);		/* into use, when he knows it */
+/* A flask of the liquid: he learns a spell, one he does not know.  SP_ALL: he knows
+ * them all, and has his magic back; -1: there is no flask. */
+int cc_learn(CcState *s);
+/* A milk bar: dinner here, or CC_FEW of them in jars.  CCY_SOLD, CCY_POOR,
+ * CCY_NEEDLESS when he is not hungry, CCY_FULL when he still has jars. */
+#define CC_DINNER	2		/* gold coins, and no discount */
+int cc_dine(CcState *s, int jars);
+/* A bowl of ramen: all his life and all his magic.  CCY_SOLD, CCY_POOR, or
+ * CCY_NEEDLESS when he lacks neither. */
+#define CC_BOWL		3
+int cc_ramen(CcState *s);
+/* A glass of cherry liqueur for a gold coin: all his magic is back.  It is a small
+ * one, half a sip (cc_drink); CCD_. */
+int cc_cherry(CcState *s);
+/* The two kiosks: one of them makes him quick for CC_HOT steps, the other one slow,
+ * and the first bite tells which in this game.  Half of his life is back, too.
+ * 0: no coin, 1: quick, 2: slow. */
+#define CC_HOT		23
+#define CC_HOT_DRAWN	0x80
+#define CC_HOT_KEBAB	0x40		/* the kebab is the quick one */
+#define CC_HOT_QUICK	0x20		/* what he had last was */
+#define CC_HEAT(s)	((s)->hot & 31)	/* the steps that are left */
+#define CC_QUICK(s)	(CC_HEAT(s) && (s)->hot & CC_HOT_QUICK)
+#define CC_SLOW(s)	(CC_HEAT(s) && !((s)->hot & CC_HOT_QUICK))
+int cc_hot(CcState *s, int rolls);
+int cc_cool(CcState *s);		/* a step; 1: that was the last one */
+/* The two food trucks: a hot dog gives back half of his life, a falafel half of his
+ * magic.  CCY_SOLD, CCY_POOR, CCY_NEEDLESS.  Each notices where he ate last. */
+#define CC_SNACK	1
+enum { CCV_DOG = 1, CCV_BALLS, CCV_MET = 4 };	/* he ate that last; CCV_MET << which he knows */
+int cc_snack(CcState *s, int falafel);
+/* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
+int cc_eat(CcState *s, uint8_t *what);
 #define CC_GUARD_MP	3
 /* In a fight nobody runs after Loti, so its two bytes are free for the spells:
  * how many turns the other still suffers, and what is left of the guard: 0, it is
- * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1; else 1. */
+ * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1, at most 127; else 1.  CC_HELPED:
+ * this casting has been of use, and is counted. */
 #define CC_ILL(s)	((s)->hunt_far & 7)
-#define CC_ON(s)	((s)->hunt_at)
+#define CC_HELPED	0x80
+#define CC_ON(s)	((s)->hunt_at & ~CC_HELPED)
+/* Practice.  A casting that worked is a use: an attack that landed, a guard that
+ * was of some help.  Each level but the first takes three times the uses of the
+ * one before; what he was born with he learns in half of them.  0 to CC_TOP. */
+#define CC_TOP		4
+int cc_level(const CcState *s, int spell);
+int cc_goal(const CcState *s, int spell);	/* uses for the next level; 0: it is the last */
+/* What a level is worth: a learnt spell is as good as an inborn one two levels lower,
+ * so -2 at first, and never quite CC_TOP. */
+int cc_power(const CcState *s, int spell);
+/* One time in so many SP_ADHD fails. */
+int cc_pebbled(const CcState *s);
 void cc_ready(CcState *s);			/* a fight begins: neither */
 /* The guard: CCY_SOLD, CCY_POOR without the magic, CCY_NEEDLESS when it is on or
  * torn.  It takes no turn.  SP_BOLT is cc_bolt then. */
@@ -1060,6 +1142,13 @@ typedef struct {
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */
 int cc_chance(int bonus, int need);
+/* Strikes that land make the next ones a little surer: a percent at CC_HITS of them,
+ * and one more each time they have doubled, CC_SURE at most.  cc_odds: the chance of
+ * an action in percent, with that in it. */
+#define CC_HITS		8U
+#define CC_SURE		10
+int cc_fists(const CcState *s);
+int cc_odds(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 /* What Loti needs on the die for this action. */
 int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action);

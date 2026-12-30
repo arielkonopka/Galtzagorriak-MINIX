@@ -10,9 +10,30 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   launcher, or the command `jtag`: every order of the signals on the chosen header pins is tried until a chip answers with its
   ID code. A wiring note is on the page; nothing is driven before Start. Tried against a simulated chip on the PC and in
   QEMU, not on a Flipper or a real target.
+- (the user's request 2026-12-30) **Galtzagorriak 1.48: two hot kiosks.** In Wolnosc a kebab kiosk faces one with spring
+  rolls. One makes Loti quick for 23 steps, the other slow; the first bite draws which. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.47: two food trucks.** Frank sells hot dogs (half of his life), Alfie
+  falafel (half of his magic), a gold coin each. They drive about the city, sometimes one stands in a street, and each
+  complains about the other. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.46: ramen and cherries.** Vegan ramen where Nowolipki crosses Aleja Jana
+  Pawla II: three gold coins, all his life and magic. The Tipsy Cherry in Nowy Swiat: a glass of cherry liqueur, one gold
+  coin, all his magic. The phone booth of that corner moved a few steps west. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.45: a milk bar and a soy bar.** Where Aleja Solidarnosci crosses Aleja Jana
+  Pawla II Loti can go into a milk bar at any hour: a dinner for two gold coins, or five in jars for ten. Soy bars lie about
+  the city. Either gives all his life back. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.44: a flask that teaches.** Now and then a bright flask lies in the street.
+  Who drinks it learns one more spell. A learnt spell is weaker than an inborn one and takes twice the practice; his things
+  show which two are in use, and OK puts another one into use. Saved games go on.
+- (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
+  three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
+  walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.
 - (the user's request 2026-12-29) **The Flipper types iButton keys into a computer (base 10.0).** **USB reader** has **Type
   iButton keys** (`usbreader keys -i`): the number of each key that touches the contacts is typed, with Enter, as RFID tags
   and NFC cards are. Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-29) **The Flipper is a MIDI device (needs the new kernel; package usbrem 1.5).** **MIDI** in
+  Tools: a USB-MIDI controller (`0483:5743`) with three generators (the logistic map, an elementary cellular automaton,
+  a Euclidean drum beat), a five-note pad and a watch of the messages; the piezo plays along, also with no computer.
+  Tried on the PC and in QEMU, not on a Flipper.
 - (the user's request 2026-12-29) **The Flipper is a card reader of a computer (base 9.9, needs the new kernel).** **USB reader**
   in the launcher: a PC/SC smart card reader (USB CCID, `0483:5742`) for NFC-A cards, or a keyboard wedge that types the number
   of each RFID tag or NFC card. Windows and macOS need nothing; Linux needs the reader listed in libccid once. Command

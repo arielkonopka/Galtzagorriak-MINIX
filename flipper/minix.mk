@@ -1721,6 +1721,15 @@ OBJS_u2f = $(addprefix $(MB)/cmd/u2f/,u2fapp.o u2f.o sha256.o p256.o u2fstore.o)
 CHMEM_u2f := 4096	# K.8: P-256 on the stack (micro-ecc, ~1.5 KB at most),
 			# the file text (384 B), the record buffers; no heap,
 			# no handler, so no MM gap
+# MIDI: the window app midi (apps/midi; the generators gen.c are host tested,
+# tests/midi).  While it is open the Flipper is a USB-MIDI device.  In the
+# package usbrem, with Teklatua (an update file has no room for one more).
+WINAPPS	+= midi
+$(MB)/cmd/win/midi/%.o: apps/midi/%.c apps/midi/gen.h $(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+OBJS_midi = $(MB)/cmd/win/midi/midi.o $(MB)/cmd/win/midi/gen.o $(GM_WIN_O)
+CHMEM_midi := 2048	# no heap, no handler, so no MM gap
 # Tag canary (issue #507): the window app tagcan on libgm; the table and the
 # follower rule (apps/canary/tagwatch.c, follow.c, host-tested) and blescan,
 # all built like the window apps (WIN_CFLAGS).  The radio is the `ble`
@@ -1835,12 +1844,12 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.42.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.48.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth
+	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth lotimilk
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1863,6 +1872,7 @@ CHMEM_lotipeople := 4096
 CHMEM_lotiplan := 4096
 CHMEM_lotihaunt := 4096
 CHMEM_lotibooth := 4096
+CHMEM_lotimilk := 4096
 CHMEM_lotilocal := 4096
 CHMEM_lotihall := 4096	# as lotiui
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h
@@ -1891,6 +1901,7 @@ OBJS_loticab += $(LOTI_GEN)/cabcore.o $(LOTI_GEN)/view.o
 OBJS_lotiparl += $(LOTI_GEN)/parlcore.o $(LOTI_GEN)/view.o
 OBJS_lotisphinx += $(LOTI_GEN)/sphinxcore.o $(LOTI_GEN)/view.o
 OBJS_lotihaunt += $(LOTI_GEN)/view.o
+OBJS_lotimilk += $(LOTI_GEN)/view.o
 OBJS_lotilab += $(LOTI_GEN)/labcore.o $(LOTI_GEN)/view.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
@@ -1956,10 +1967,10 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
-	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
+	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.42.tar
+	   $(PKGDIR)/loti_1.48.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -1998,14 +2009,15 @@ $(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 	   -D "Ordua: alarm clock with a desk clock (window app)" /usr/bin/alarm=$<,2755:10
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
-# (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.4.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+# (group usb), ended on Back; jiggle (R11.3.6) is its own command.  MIDI
+# (apps/midi, set-uid root for /dev/mtpline) runs as usbremote too.
+$(PKGDIR)/usbrem_1.5.tar: $(MB)/bin/usbremote $(MB)/bin/midi tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.4 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.5 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
-	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts (window app)" \
-	   /usr/bin/usbremote=$<
+	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts; MIDI (window apps)" \
+	   /usr/bin/usbremote=$< /usr/bin/midi=$(MB)/bin/midi$(COMMA)4755
 
 # Bad USB (spec R11.3.3): the badusb command, the example
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
@@ -2101,9 +2113,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.42.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.48.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.42 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.48 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui \

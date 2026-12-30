@@ -24,6 +24,7 @@ that brings them.
 14. [Files to a PC over USB](usb-files.md): MTP, Windows and Linux copy files with their own drivers (`mtpd` and the USB side).
 14d. [A USB drive from an image file](usb-drive.md): the Flipper as a USB stick or CD-ROM drive (`usbdrive`), also for booting a PC.
 14e. [The Flipper as a card reader](usb-reader.md): a PC/SC smart card reader for NFC cards, or a keyboard wedge that types RFID, NFC and iButton numbers (`usbreader`).
+14f. [The Flipper as a MIDI device](usb-midi.md): generators (logistic map, cellular automaton, Euclidean drums) and a small note pad (**MIDI**).
 14b. [NFC](nfc.md): reading, saving and emulating contactless cards, the MIFARE Classic dictionary, `mfkey` (the radio parts planned, spec Phase 14).
 14c. [Card detect](carddet.md): `Card detect` in Tools: is it an RFID tag, an NFC card or a dual-frequency fob? Reads and saves both, writes the pair.
 15. [Desktop and modules](desktop.md): the desktop's pages (HOME, NOTES, RUNNING), notifications, writing a module in shell or C.

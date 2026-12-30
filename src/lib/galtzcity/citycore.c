@@ -100,7 +100,7 @@ int cc_extra(int fd, const CcWorld *w, unsigned n, CcExtra to[CC_EXTRAS])
 	return got;
 }
 
-static const uint16_t booth[CC_BOOTHS] = { 1252, 1462, 1738, 457, 943, 1098, 937, 2230, 3060, 1728, 2141, 335, 2508, 371, 263, 1937 };	/* as BOOTH_1 on in says.txt */
+static const uint16_t booth[CC_BOOTHS] = { 1252, 1525, 1738, 457, 943, 1098, 937, 2230, 3060, 1728, 2141, 335, 2508, 371, 263, 1937 };	/* as BOOTH_1 on in says.txt */
 
 unsigned cc_booth_at(int n) { return booth[n]; }
 
@@ -131,19 +131,21 @@ static uint32_t sum(const void *s, unsigned n)
 }
 
 #define SUMMED	(sizeof(CcState) - 4)
-#define COPY(i)	(2L * (CC_OLD + 4) + 2L * (CC_MID + 4) + (long) (i) * (long) sizeof(CcState))
+#define COPY(i)	(2L * (CC_OLD + 4) + 2L * (CC_MID + 4) + 2L * (CC_LATE + 4) + (long) (i) * (long) sizeof(CcState))
 
-/* A copy as 1.0 to 1.2 (i 0, 1) or 1.3 to 1.11 (2, 3) wrote it, made into a
- * new one. */
+/* A copy as 1.0 to 1.2 (i 0, 1), 1.3 to 1.11 (2, 3) or 1.12 to 1.42 (4, 5) wrote
+ * it, made into a new one.  It keeps its sum: a phone may have started from it. */
 static int old(int fd, int i, CcState *t)
 {
-	int n = i < 2 ? CC_OLD : CC_MID;
-	uint32_t s;
+	static const struct { uint8_t size; uint32_t magic; } was[3] = {
+		{ CC_OLD, CC_MAGIC1 }, { CC_MID, CC_MAGIC2 }, { CC_LATE, CC_MAGIC3 } };
+	int n = was[i / 2].size, k;
+	long from = (long) (i & 1) * (n + 4);
 
+	for (k = 0; k < i / 2; k++) from += 2L * (was[k].size + 4);
 	memset(t, 0, sizeof *t);
-	if (!at(fd, i < 2 ? (long) i * (CC_OLD + 4) : 2L * (CC_OLD + 4) + (i - 2L) * (CC_MID + 4), t, n) ||
-	    read(fd, (char *) &s, sizeof s) != (int) sizeof s ||
-	    t->magic != (i < 2 ? CC_MAGIC1 : CC_MAGIC2) || s != sum(t, (unsigned) n)) return 0;
+	if (!at(fd, from, t, n) || read(fd, (char *) &t->sum, 4) != 4 ||
+	    t->magic != was[i / 2].magic || t->sum != sum(t, (unsigned) n)) return 0;
 	t->magic = CC_MAGIC;
 	if (i > 1) return 1;
 	t->packed = t->pack[CCI_WINE] = t->lies;
@@ -171,7 +173,7 @@ int cc_load(int fd, CcState *s)
 	CcState t;
 	int i, ok = 0;
 
-	for (i = 0; i < 6; i++) {
+	for (i = 0; i < 8; i++) {
 		if (i < 2 ? !at(fd, COPY(i), &t, sizeof t) || t.magic != CC_MAGIC ||
 		    t.sum != sum(&t, SUMMED) : !old(fd, i - 2, &t)) continue;
 		if (t.seed == 0) continue;
@@ -354,6 +356,18 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 	return 1;
 }
 
+int cc_legs(CcState *s)
+{
+	int got = 0;
+
+	while (s->legs < 24 && s->steps >= CC_LEGS << s->legs) {
+		s->legs++;
+		if (s->hpmax <= 250 - CC_LEGS_LIFE) got += CC_LEGS_LIFE, s->hpmax += CC_LEGS_LIFE;
+	}
+	if (s->hp) s->hp = (uint8_t) (s->hp + got);
+	return got;
+}
+
 void cc_home(CcState *s, const CcWorld *w)
 {
 	s->place = s->from = CC_HOMED(s) == CCO_DRAWER ? CC_TAILOR : w->home;
@@ -376,11 +390,11 @@ int cc_venom(CcState *s)
 	return s->hp == 0;
 }
 
-static int sip(CcState *s)
+static int sip(CcState *s, int much)
 {
 	int i, life, barrel = CC_HOMED(s) == CCO_BARREL, nap = CC_NAP << barrel;
 
-	s->tipsy += CC_SIP;
+	s->tipsy = (uint8_t) (s->tipsy + much);
 	if (s->tipsy <= (1 + barrel) * CC_SIP) return CCD_FINE;	/* one more with the barrel, */
 	if (s->tipsy <= (2 + barrel) * CC_SIP) return CCD_TIPSY;
 	s->mp /= 2;
@@ -403,7 +417,7 @@ int cc_drink(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_WINE)) return CCD_NONE;
 	s->mp = s->mpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_cider(CcState *s)
@@ -412,7 +426,7 @@ int cc_cider(CcState *s)
 	s->cider--;
 	s->hp = s->hpmax;
 	s->mp = s->mpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_beer(CcState *s)
@@ -420,7 +434,7 @@ int cc_beer(CcState *s)
 	if (s->coins == 0) return CCD_NONE;
 	s->coins--;
 	s->hp = s->hpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
 }
 
 int cc_trumpet(CcState *s)
@@ -634,7 +648,79 @@ int cc_takeaway(CcState *s)
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
 	if (s->empties < CC_FEW) s->empties++;	/* a sixth one stays where he drank */
 	s->hp = s->hpmax;
-	return sip(s);
+	return sip(s, CC_SIP);
+}
+
+int cc_eat(CcState *s, uint8_t *what)
+{
+	if (!*what || s->hp >= s->hpmax) return 0;
+	--*what;
+	s->hp = s->hpmax;
+	return 1;
+}
+
+int cc_dine(CcState *s, int jars)
+{
+	int price = CC_DINNER * (jars ? CC_FEW : 1);
+
+	if (s->coins < price) return CCY_POOR;
+	if (jars && s->dinners) return CCY_FULL;
+	if (!jars && s->hp >= s->hpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - price);
+	if (jars) s->dinners = CC_FEW;
+	else s->hp = s->hpmax;
+	return CCY_SOLD;
+}
+
+int cc_hot(CcState *s, int rolls)
+{
+	int quick, life = s->hp + (s->hpmax + 1) / 2;
+
+	if (s->coins == 0) return 0;
+	if (!(s->hot & CC_HOT_DRAWN)) s->hot = (uint8_t) (CC_HOT_DRAWN | (cc_roll(s, 2) == 1 ? CC_HOT_KEBAB : 0));
+	quick = !rolls == !!(s->hot & CC_HOT_KEBAB);
+	s->hot = (uint8_t) ((s->hot & (CC_HOT_DRAWN | CC_HOT_KEBAB)) | (quick ? CC_HOT_QUICK : 0) | CC_HOT);
+	s->coins--;
+	s->hp = (uint8_t) (life > s->hpmax ? s->hpmax : life);
+	return quick ? 1 : 2;
+}
+
+int cc_cool(CcState *s)
+{
+	if (!CC_HEAT(s)) return 0;
+	s->hot--;
+	return !CC_HEAT(s);
+}
+
+int cc_snack(CcState *s, int falafel)
+{
+	uint8_t *has = falafel ? &s->mp : &s->hp, most = falafel ? s->mpmax : s->hpmax;
+	int n = *has + (most + 1) / 2;
+
+	if (s->coins < CC_SNACK) return CCY_POOR;
+	if (*has >= most) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_SNACK);
+	*has = (uint8_t) (n > most ? most : n);
+	s->trucks = (uint8_t) ((s->trucks & ~(CCV_DOG | CCV_BALLS)) | (falafel ? CCV_BALLS : CCV_DOG));
+	return CCY_SOLD;
+}
+
+int cc_ramen(CcState *s)
+{
+	if (s->coins < CC_BOWL) return CCY_POOR;
+	if (s->hp >= s->hpmax && s->mp >= s->mpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_BOWL);
+	s->hp = s->hpmax;
+	s->mp = s->mpmax;
+	return CCY_SOLD;
+}
+
+int cc_cherry(CcState *s)
+{
+	if (s->coins == 0) return CCD_NONE;
+	s->coins--;
+	s->mp = s->mpmax;
+	return sip(s, CC_SIP / 2);
 }
 
 int cc_buy(CcState *s, int local, int item)
@@ -733,7 +819,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_KEBAB)) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
@@ -782,10 +868,12 @@ int cc_pebble(CcState *s, const CcPlace *p)
 
 int cc_dropped(const CcState *s, const CcPlace *p)
 {
-	uint32_t r = (s->place * 7919UL + s->steps + 1) * 2654435761UL;
+	uint32_t r = (s->place * 7919UL + s->steps + 1) * 2654435761UL, n;
 
 	if ((p->kind != CC_STREET && p->kind != CC_PARK) || p->look == CC_ALIKE) return 0;
-	return (r >> 16) % (p->kind == CC_PARK || p->look == CC_QUAY ? 8 : 15) == 0;
+	n = p->kind == CC_PARK || p->look == CC_QUAY ? 8 : 15;
+	r = (r >> 16) % (8 * n);
+	return r == 0 ? CCB_FLASK + 1 : r == n ? CCB_SOY + 1 : r % n == 0;
 }
 
 int cc_pass(CcState *s, const CcBeing *b)
@@ -851,20 +939,121 @@ int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	return need;
 }
 
+int cc_fists(const CcState *s)
+{
+	int n = 0;
+
+	while (n < CC_SURE && s->hits >= CC_HITS << n) n++;
+	return n;
+}
+
+int cc_odds(const CcState *s, const CcBeing *b, const CcTurn *t, int action)
+{
+	int n = cc_chance(0, cc_need(s, b, t, action));
+
+	if (action == CCA_STRIKE && (n += cc_fists(s)) > 95) n = 95;
+	return n;
+}
+
+/* What a strike has to reach.  A face of the die is five percent: of what is left
+ * over he gets one more face now and then. */
+static int fist(CcState *s, const CcBeing *b, const CcTurn *t)
+{
+	int n = cc_fists(s), need = cc_need(s, b, t, CCA_STRIKE) - n / 5;
+
+	if (n % 5 && cc_roll(s, 5) <= n % 5) need--;
+	return need < 2 ? 2 : need;
+}
+
+static void lands(CcState *s)
+{
+	if (s->hits < 0xFFFF) s->hits++;
+}
+
 void cc_ready(CcState *s)
 {
 	s->hunt_at = 0;
 	s->hunt_far &= (uint8_t) ~7;
 }
 
+int cc_goal(const CcState *s, int spell)
+{
+	int i, n = CC_BORN(s, spell) ? 4 : 8;
+
+	for (i = 0; i < CC_TOP; i++, n *= 3) if (s->uses[spell] < n) return n;
+	return 0;
+}
+
+int cc_level(const CcState *s, int spell)
+{
+	int i, n = cc_goal(s, spell);
+
+	if (n == 0) return CC_TOP;
+	for (i = 0; n > 8; i++) n /= 3;		/* 4 or 8 are the first ones */
+	return i;
+}
+
+int cc_power(const CcState *s, int spell)
+{
+	return cc_level(s, spell) - (CC_BORN(s, spell) ? 0 : 2);
+}
+
+int cc_pebbled(const CcState *s)
+{
+	int n = 5 + 2 * cc_power(s, SP_ADHD);
+
+	return n < 2 ? 2 : n;
+}
+
+void cc_choose(CcState *s, int spell)
+{
+	uint8_t n = (uint8_t) (CC_BORN(s, spell) ? 0 : spell + 1);
+
+	if (!CC_KNOWS(s, spell)) return;
+	if (spell < SP_ATTACKS) s->attack = n;
+	else s->guard = n;
+}
+
+int cc_learn(CcState *s)
+{
+	int i, n = 0;
+
+	if (!s->flasks) return -1;
+	s->flasks--;
+	for (i = 0; i < SP_ALL; i++) n += !CC_KNOWS(s, i);
+	if (n == 0) { s->mp = s->mpmax; return SP_ALL; }
+	n = cc_roll(s, n);
+	for (i = 0; i < SP_ALL; i++) if (!CC_KNOWS(s, i) && --n == 0) break;
+	s->learnt |= (uint16_t) (1U << i);
+	return i;
+}
+
+static void works(CcState *s, int spell)
+{
+	if (s->uses[spell] < 255) s->uses[spell]++;
+}
+
+/* The guard was of some help: once in each casting. */
+static void helps(CcState *s, int spell)
+{
+	if (!(s->hunt_at & CC_HELPED)) works(s, spell);
+	s->hunt_at |= CC_HELPED;
+}
+
 int cc_defend(CcState *s)
 {
-	int which = CC_GUARD(s);
+	int which = CC_GUARD(s), level = cc_power(s, which);
 
 	if (which != SP_BOLT && CC_ON(s)) return CCY_NEEDLESS;
 	if (s->mp < CC_COST(s, CC_GUARD_MP)) return CCY_POOR;
 	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_GUARD_MP));
-	s->hunt_at = (uint8_t) (which == SP_VANISH ? 2 : which == SP_PANTS ? s->hpmax + 1 : which != SP_BOLT);
+	if (which == SP_PANTS) {
+		level = s->hpmax + 5 * level + 1;
+		s->hunt_at = (uint8_t) (level > 127 ? 127 : level);
+		return CCY_SOLD;
+	}
+	s->hunt_at = (uint8_t) (which == SP_VANISH ? (4 + level) / 2 : which != SP_BOLT);
+	if (which == SP_VANISH && level & 1 && cc_roll(s, 2) == 1) s->hunt_at++;
 	return CCY_SOLD;
 }
 
@@ -877,6 +1066,9 @@ int cc_bolt(CcState *s, const CcPlace *p)
 		if (p->out[d] == CC_NONE || (p->look == CC_BORDER && d == CC_E)) continue;
 		(void) cc_go(s, p, d);
 		s->hx = CC_CENTRE;
+		i = s->hp + 2 * cc_power(s, SP_BOLT);	/* the wind does him good, or a chimney not */
+		s->hp = (uint8_t) (i > s->hpmax ? s->hpmax : i < 1 ? 1 : i);
+		works(s, SP_BOLT);
 		return 1;
 	}
 	return 0;
@@ -904,12 +1096,13 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	CcBlow r;
 	int done, n, stun = t->stun, never = s->immortal > 0;
 	int which = CC_ATTACK(s), guard = CC_ON(s) ? CC_GUARD(s) : -1, ill = CC_ILL(s), sick = ill, all = 0;
+	int level = guard < 0 ? 0 : cc_power(s, guard), power = cc_power(s, which);
 
 	memset(&r, 0, sizeof r);
-	r.need = (uint8_t) cc_need(s, b, t, action);
+	r.need = (uint8_t) (action == CCA_STRIKE ? fist(s, b, t) : cc_need(s, b, t, action));
 	if (action == CCA_SPARK && s->mp < CC_COST(s, CC_SPARK_MP)) { r.end = CCR_NOMAGIC; return r; }
 	/* it works four times of five, for what needs it */
-	if (guard == SP_ADHD && !t->fixed && (action == CCA_SPARK || action == CCA_FLEE)) r.lost = cc_roll(s, 5) == 1;
+	if (guard == SP_ADHD && !t->fixed && (action == CCA_SPARK || action == CCA_FLEE)) r.lost = cc_roll(s, cc_pebbled(s)) == 1;
 	if (!r.lost) {
 		if (action == CCA_SPARK) s->mp = (uint8_t) (s->mp - CC_COST(s, CC_SPARK_MP));
 		r.d20 = t->fixed ? t->fixed : (uint8_t) cc_roll(s, 20);
@@ -920,20 +1113,32 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
 		done = LANDS(r.d20, r.need);
 		if (t->denied && action <= CCA_SPARK) done = 0;
-		if (action == CCA_FLEE && (done || guard == SP_ADHD)) { r.end = CCR_AWAY; return r; }
+		if (action == CCA_FLEE && (done || guard == SP_ADHD)) {
+			if (guard == SP_ADHD) helps(s, guard);
+			r.end = CCR_AWAY;
+			return r;
+		}
 		if (done && action == CCA_TRICK) stun = 1;
 		if (action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {
+			if (done && action == CCA_STRIKE) lands(s);
 			if (done) all = blow(s, t, action == CCA_SPARK ? which : -1, r.d20 == 20);
 			if (done && action == CCA_SPARK) {
+				all += power;
+				if (all < (spell[which].die != 0)) all = spell[which].die != 0;
+				works(s, which);
 				if (which == SP_BREAKING) { stun = 1; r.why = SP_BREAKING + 1; }
-				if (spell[which].turns) ill += spell[which].turns + (r.d20 == 20 ? 2 : 0);
+				if (spell[which].turns) ill += spell[which].turns - (power < 0) + (r.d20 == 20 ? 2 : 0);
 				if (ill > 7) ill = 7;
 				if (!spell[which].die) sick = ill;	/* it begins at once */
 			}
 			if (guard == SP_ADHD && action == CCA_SPARK) {	/* and the fist too */
-				r.needb = (uint8_t) cc_need(s, b, t, CCA_STRIKE);
+				r.needb = (uint8_t) fist(s, b, t);
 				r.d20b = (uint8_t) cc_roll(s, 20);
-				if (LANDS(r.d20b, r.needb) && !t->denied) all += blow(s, t, -1, r.d20b == 20);
+				if (LANDS(r.d20b, r.needb) && !t->denied) {
+					all += blow(s, t, -1, r.d20b == 20);
+					lands(s);
+					helps(s, guard);
+				}
 			}
 		}
 	}
@@ -957,8 +1162,17 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	if (s->immortal) s->immortal--;
 	n = s->hp + t->heal;
 	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);
-	if (guard == SP_VANISH) { s->hunt_at--; stun = 1; r.why = SP_VANISH + 1; }
-	if (guard == SP_MUSIC && !stun && cc_roll(s, b->flags & CCB_MACHINE ? 4 : 2) == 1) { stun = 1; r.why = SP_MUSIC + 1; }
+	if (guard == SP_VANISH) {
+		s->hunt_at--;
+		if (!stun) helps(s, guard);
+		stun = 1;
+		r.why = SP_VANISH + 1;
+	}
+	if (guard == SP_MUSIC && !stun && cc_roll(s, 20) <= (b->flags & CCB_MACHINE ? 5 : 10) + level) {
+		helps(s, guard);
+		stun = 1;
+		r.why = SP_MUSIC + 1;
+	}
 	if (stun) return r;
 	r.foe_need = (uint8_t) (DEFENCE + (t->hidden ? 8 : 0));
 	r.foe_d20 = (uint8_t) cc_roll(s, 20);
@@ -972,10 +1186,14 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	}
 	n = cc_roll(s, b->die) - t->armor;
 	if (n < 0) n = 0;
-	if (guard == SP_FALLS) n = (n + 1) / 2;
+	if (guard == SP_FALLS && n) {	/* half of it, and a twentieth less with each level */
+		n = (n * (10 - level) + cc_roll(s, 20) - 1) / 20;
+		helps(s, guard);
+	}
 	if (guard == SP_PANTS) {
-		r.held = (uint8_t) (n < s->hunt_at - 1 ? n : s->hunt_at - 1);
+		r.held = (uint8_t) (n < CC_ON(s) - 1 ? n : CC_ON(s) - 1);
 		s->hunt_at = (uint8_t) (s->hunt_at - r.held);
+		if (r.held) helps(s, guard);
 		n -= r.held;
 	}
 	if (n > s->hp) n = s->hp;

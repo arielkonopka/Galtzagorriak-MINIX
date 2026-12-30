@@ -78,6 +78,9 @@ void ph_touch_fresh(void)
 	touch_drop();
 }
 
+static int quick;
+void ph_touch_quick(int on) { quick = on != 0; }
+
 int ph_touch_walks(void) { return means == TOUCH_STREET && goal != NOWHERE; }
 
 void ph_touch_street(const struct touch_street *s)
@@ -423,6 +426,6 @@ int touch_key(long ms)
 		if (--patience <= 0) goal = NOWHERE;
 	} else if (k == 0)
 		goal = NOWHERE;
-	due = ms + (means == TOUCH_LIST ? ROW_MS : STEP_MS);
+	due = ms + (means == TOUCH_LIST ? ROW_MS : means == TOUCH_STREET && quick ? STEP_MS / 2 : STEP_MS);
 	return k;
 }

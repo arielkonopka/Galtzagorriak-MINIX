@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -260,7 +260,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -465,7 +465,7 @@ static void begins(void)
 	/* the pita is eaten, the orange stays */
 	state(&s, 799, 8, 2, CCS_BAG); s.sphinx = 1 | CCR_OVER | CCR_ORANGE | CCR_PITA; s.hp = 1; s.joy = 0; s.euros = 0;
 	s.absurd = s.formal = s.curious = 0;
-	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(150, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
+	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(125, KEY_UP); tap(150, KEY_UP); tap(175, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.sphinx == (1 | CCR_OVER | CCR_ORANGE) && r->s.hp == r->s.hpmax);
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
@@ -762,6 +762,23 @@ static void chase(void)
 	close(fd); close(beings); unlink(graph);
 	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
 	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat, %d calm cats\n", runs, got_him, followed, sprang, sat, calms);
+	/* from the quick kiosk each key is two steps, from the slow one two keys are one */
+	for (k = 1; k < 5; k++) for (n = 0; n < 2; n++) {
+		state(&s, 799, 2, 2, CCS_WALK); s.hot = (uint8_t) (CC_HOT_DRAWN | (n ? 0 : CC_HOT_QUICK) | 9);
+		for (i = 0; i < k; i++) tap(100 + 40 * i, KEY_RIGHT);
+		r = play(&s);
+		x = r->s.hx;
+		CHECK(r->s.place == 799 && x == 2 + (n ? k / 2 : 2 * k) && CC_HEAT(&r->s) == 9);
+	}
+	/* both windows, from the middle of the road */
+	for (n = 0; n < 8; n++) {
+		state(&s, 1694, n & 1 ? 4 : 10, 2, CCS_WALK); s.hot = (uint8_t) (CC_HOT_DRAWN | (n & 2 ? CC_HOT_KEBAB : 0)); s.coins = 2; s.hp = 1;
+		for (i = 0; i < 3; i++) tap(100 + 40 * i, n & 1 ? KEY_DOWN : KEY_UP);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MILK && r->s.foe_hp == (n & 1));
+		s = r->s; tap(100, KEY_OK); tap(200, KEY_OK); tap(300, n & 4 ? KEY_UP : KEY_BACK); if (n & 4) tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1694 && r->s.coins == 1 && r->s.hp == 11);
+		CHECK(CC_HEAT(&r->s) == CC_HOT && !!CC_QUICK(&r->s) == ((n & 1) != (n >> 1 & 1)));
+	}
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;
@@ -940,6 +957,12 @@ static void waiting(void)
 			tap(400, KEY_BACK);
 			r = play(&s);
 			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2));
+			/* and a flask: with a word each time */
+			s.sort = found % 2 ? CCB_FLASK : CCB_SOY; s.soy = s.flasks = (uint8_t) (k ? CC_FEW : 1);
+			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+			tap(300, KEY_OK); tap(400, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 1 + found % 2) && r->s.soy == (k ? CC_FEW : 2 - found % 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
 		}
 	}
 	CHECK(found == 60);
@@ -1170,6 +1193,58 @@ static void bar(void)
 	frame_ticks = 3;
 }
 
+/* The milk bar: in from the street, a word the first time, dinner, five jars, and out;
+ * and what he carries is eaten from his things, but not when he is well. */
+static void milk(void)
+{
+	CcState s;
+	const Run *r;
+	int i, k, n;
+
+	state(&s, 1256, 8, 2, CCS_WALK); s.hx = 8; s.hy = 4; tap(200, KEY_RIGHT);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_MILK && !r->s.spoon);
+	s = r->s; tap(200, KEY_OK); tap(300, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.spoon && r->s.place == 1256 && r->s.hx == 8 && r->s.hy == 4);
+	for (i = 0; i < 6; i++) {	/* poor, dinner, not hungry, jars, jars again, what there is */
+		static const struct { int coins, hp, jars, row, left, hp2, jars2; } w[6] = { { 1, 3, 0, 0, 1, 3, 0 }, { 7, 3, 0, 0, 5, 20, 0 },
+			{ 7, 20, 0, 0, 7, 20, 0 }, { 11, 3, 0, 1, 1, 3, 5 }, { 11, 3, 1, 1, 11, 3, 1 }, { 11, 3, 0, 2, 11, 3, 0 } };
+
+		state(&s, 1256, 8, 2, CCS_MILK); s.coins = (uint8_t) w[i].coins; s.hp = (uint8_t) w[i].hp; s.dinners = (uint8_t) w[i].jars;
+		k = 100; if (i % 2 == 0) tap(k += 40, KEY_OK); else s.spoon = 1;	/* his word */
+		for (n = 0; n < 4; n++) tap(k += 40, KEY_UP);
+		for (n = 0; n < w[i].row; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 40, KEY_OK); tap(k += 40, KEY_OK);
+		tap(k += 40, KEY_BACK); tap(k += 40, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1256 && r->s.spoon == 1);
+		CHECK(r->s.coins == w[i].left && r->s.hp == w[i].hp2 && r->s.dinners == w[i].jars2);
+	}
+	/* the ramen and the cherry: his word once in each, then what is sold, and what is not */
+	for (i = 0; i < 8; i++) {
+		static const struct { int place, coins, hp, mp, row, left, hp2, mp2, tipsy; } w[8] = {
+			{ 1462, 7, 3, 1, 0, 4, 20, 10, 0 }, { 1462, 2, 3, 1, 0, 2, 3, 1, 0 }, { 1462, 7, 20, 10, 0, 7, 20, 10, 0 }, { 1462, 7, 3, 1, 1, 7, 3, 1, 0 },
+			{ 1167, 7, 3, 1, 0, 6, 3, 10, 7 }, { 1167, 0, 3, 1, 0, 0, 3, 1, 0 }, { 1167, 7, 3, 1, 1, 7, 3, 1, 0 }, { 1167, 7, 3, 1, 2, 7, 3, 1, 0 } };
+		int bit = i < 4 ? 2 : 4;
+
+		state(&s, w[i].place, 8, 2, CCS_MILK); s.coins = (uint8_t) w[i].coins; s.hp = (uint8_t) w[i].hp; s.mp = (uint8_t) w[i].mp; s.mpmax = 10; s.tipsy = 0;
+		k = 100; s.spoon = 1; if (i % 4 == 0) tap(k += 40, KEY_OK); else s.spoon = (uint8_t) (1 | bit);
+		for (n = 0; n < 4; n++) tap(k += 40, KEY_UP);
+		for (n = 0; n < w[i].row; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 40, KEY_OK); if (i != 7) tap(k += 40, KEY_OK), tap(k += 40, KEY_BACK);
+		tap(k += 40, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == w[i].place && r->s.spoon == (1 | bit));
+		CHECK(r->s.coins == w[i].left && r->s.hp == w[i].hp2 && r->s.mp == w[i].mp2 && r->s.tipsy == w[i].tipsy && !r->s.dinners);
+	}
+	for (i = 0; i < 4; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.hp = i & 1 ? 20 : 4;
+		if (i & 2) s.soy = 3; else s.dinners = 3;
+		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == 20 && r->s.soy + r->s.dinners == (i & 1 ? 3 : 2));
+	}
+}
+
 /*---- the bag, the exchange and the forge ---------------------------------*/
 /* The post: he walks up to it and reads, OK opens the plan, a key there brings him back
  * to where he stood; Back, or any step, only closes it. */
@@ -1253,6 +1328,62 @@ static void born(void)
 		CHECK(r->s.mp <= 9 && (r->end == QUITS || r->end == BECOMES) && CC_ILL(&r->s) <= 7);
 	}
 	CHECK(seen == (1 << SP_ALL) - 1);
+	/* the spell that brings a new level tells it, in a window more than one that does not */
+	for (n = 0, i = 1; i <= 40; i++) {
+		int level[2], landed[2];
+
+		for (k = 0; k < 2; k++) {
+			state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 60; s.hp = s.hpmax = 60; s.mp = 12; s.joy = 0;
+			s.cast = 1; s.seed = (uint32_t) i * 7919; cc_ready(&s); s.uses[CC_ATTACK(&s)] = k ? 3 : 1;
+			tap(100, KEY_DOWN); tap(200, KEY_OK);
+			tap(400, KEY_BACK);			/* the window, or the game */
+			r = play(&s);
+			landed[k] = r->s.uses[CC_ATTACK(&s)] - s.uses[CC_ATTACK(&s)];
+			level[k] = r->end;
+			CHECK(cc_level(&r->s, CC_ATTACK(&s)) == (k && landed[k]));
+		}
+		CHECK(landed[0] == landed[1] && level[0] == QUITS && level[1] == (landed[1] ? WAITS : QUITS));
+		n += landed[1];
+	}
+	CHECK(n > 15);
+	/* the last four rows of his things: each has a window, at the start and at the end */
+	for (i = 0; i < 8; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0;
+		if (i & 1) { memset(s.uses, 255, sizeof s.uses); s.hits = 0xFFFF; s.steps = 0xFFFFFFFFUL; s.legs = 24; }
+		for (k = 0; k <= i / 2; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_BAG);
+	}
+	/* he drinks a flask, and then takes what he has learnt into use, and the other back */
+	for (i = 1; i <= 20; i++) {
+		int learnt, attack;
+
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.flasks = 1; s.seed = (uint32_t) i * 7919;
+		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		r = play(&s);
+		for (learnt = 0; learnt < SP_ALL && !(r->s.learnt >> learnt & 1); learnt++) ;
+		CHECK(r->end == BECOMES && !r->s.flasks && learnt < SP_ALL && r->s.learnt == 1U << learnt && !r->s.attack && !r->s.guard);
+		s = r->s; s.scene = CCS_BAG; attack = learnt < SP_ATTACKS;
+		for (n = 0; n < 2; n++) {		/* it is the third row from the end; what he is born with above it */
+			for (k = 0; k < (n ? attack ? 5 : 4 : 3); k++) tap(50 + 50 * k, KEY_UP);
+			tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.attack == (n || !attack ? 0 : learnt + 1) && r->s.guard == (n || attack ? 0 : learnt + 1));
+			s = r->s; s.scene = CCS_BAG;
+		}
+	}
+	/* fifty steps: two points more, once; 49 are not enough */
+	for (n = 0, i = 800; i < 1000 && n < 30; i++) {
+		state(&s, i, 14, 2, CCS_WALK); s.steps = n % 3 ? 49 : 48; s.legs = n % 3 == 2; s.hp = 9;
+		tap(100, KEY_RIGHT); tap(200, KEY_RIGHT);
+		tap(300, KEY_BACK); tap(400, KEY_BACK);	/* who greets him there, first */
+		r = play(&s);
+		if (r->s.steps != s.steps + 1) continue;
+		CHECK(r->s.hpmax == (n % 3 == 1 ? 22 : 20) && r->s.legs == (n % 3 > 0) && r->s.hp >= (n % 3 == 1 ? 11 : 9));
+		n++;
+	}
+	CHECK(n == 30);
 }
 
 static void haunt(void)
@@ -1623,6 +1754,32 @@ static void things(void)
 			      r->s.posted == g[i].posted2 && (r->s.place != 674) == g[i].rides);
 		}
 
+		/* the food trucks: a word the first time, a complaint or a sniff, and a snack */
+		{
+			static const struct { int being, coins, hp, mp, trucks; const char *keys; int coins2, hp2, mp2, trucks2; } v[] = {
+				{ CC_HOTDOG, 2, 3, 1, 0, "oolo", 1, 13, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 3, 1, 4, "olo", 1, 13, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 3, 1, 12 | CCV_BALLS, "oro", 2, 3, 1, 12 },
+				{ CC_HOTDOG, 0, 3, 1, 4 | CCV_DOG, "olo", 0, 3, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 20, 1, 4, "olo", 2, 20, 1, 4 },
+				{ CC_FALAFEL, 2, 3, 1, 4 | CCV_DOG, "oolo", 1, 3, 6, 12 | CCV_BALLS },
+				{ CC_FALAFEL, 2, 3, 1, 8 | CCV_BALLS, "olo", 1, 3, 6, 8 | CCV_BALLS },
+				{ CC_FALAFEL, 2, 3, 1, 8, "obo", 2, 3, 1, 8 },
+				{ CC_FALAFEL, 2, 3, 10, 8, "olo", 2, 3, 10, 8 },
+			};
+
+			for (i = 0; i < (int) (sizeof v / sizeof *v); i++) {
+				state(&s, 674, 8, 2, CCS_TALK);
+				s.being = (uint8_t) v[i].being; s.foe_hp = CC_E + 1; s.coins = (uint8_t) v[i].coins; s.hp = (uint8_t) v[i].hp; s.hpmax = 20;
+				s.mp = (uint8_t) v[i].mp; s.mpmax = 10; s.trucks = (uint8_t) v[i].trucks; s.steps = 1150 + (unsigned) i;
+				for (j = 0; v[i].keys[j]; j++)
+					tap(100 + 100 * j, v[i].keys[j] == 'o' ? KEY_OK : v[i].keys[j] == 'l' ? KEY_LEFT : v[i].keys[j] == 'r' ? KEY_RIGHT : KEY_BACK);
+				r = play(&s);
+				if (r->s.trucks != v[i].trucks2) printf("truck %d: %d\n", i, r->s.trucks);
+				CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 674 && r->s.coins == v[i].coins2);
+				CHECK(r->s.hp == v[i].hp2 && r->s.mp == v[i].mp2 && r->s.trucks == v[i].trucks2);
+			}
+		}
 		for (i = 0; i < (int) (sizeof c / sizeof *c); i++) {
 			state(&s, 674, 8, 2, CCS_TALK);
 			s.being = (uint8_t) c[i].being; s.foe_hp = 0; s.hp = 3; s.coins = (uint8_t) c[i].coins; s.pebbles = 0;
@@ -1740,7 +1897,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

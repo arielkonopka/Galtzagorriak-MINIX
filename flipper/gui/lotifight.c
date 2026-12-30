@@ -59,8 +59,8 @@ static void draw(void)
 			else sprintf(line, "%-9son", what);
 		} else if (i <= CCA_SPARK && b.flags & CCB_NOFIGHT) sprintf(line, "%-9sno use", what);
 		else {
-			sprintf(line, "%-9s%2d%%", what, i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 80 :
-				cc_chance(0, cc_need(&L.s, &b, &t, i)));
+			sprintf(line, "%-9s%2d%%", what, i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 100 - 100 / cc_pebbled(&L.s) :
+				cc_odds(&L.s, &b, &t, i));
 			if (i == CCA_SPARK) sprintf(line + strlen(line), " -%d magic", CC_COST(&L.s, CC_SPARK_MP));
 		}
 		if (i == sel) gui_fill(0, TOP + ROW * i, 85, TOP + 6 + ROW * i, 1);
@@ -71,6 +71,26 @@ static void draw(void)
 	gui_text(1, 51, said[1], 0);
 	loti_status();
 	gui_flush();
+}
+
+/* Practice: a spell that is at a new level now. */
+static int known[2];
+
+static void better(void)
+{
+	char text[LOTI_TEXT];
+	int i, k, n;
+
+	for (i = 0; i < 2; i++) {
+		k = i ? CC_GUARD(&L.s) : CC_ATTACK(&L.s);
+		n = cc_level(&L.s, k);
+		if (n > known[i]) {
+			sprintf(text, "Practice pays: level %s.|%s", loti_levels[n],
+				n == CC_TOP ? "Nobody does it better." : "He does it better now.");
+			loti_popup(loti_spells[k], text);
+		}
+		known[i] = n;
+	}
 }
 
 /* The spell that saves him: magic, but no turn. */
@@ -90,9 +110,13 @@ static void guard(void)
 		e.event = PE_AFTER; e.arg = CCR_AWAY;
 		piece_place(&L.f, &piece, &e, L.s.place);
 		loti_place();
+		n = L.s.hp;
 		if (!cc_bolt(&L.s, &L.p)) L.s.place = L.s.from;
+		n -= L.s.hp;
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
-		loti_popup(loti_spells[n], "Eyes shut, and off! You are|unhurt, and somewhere.");
+		loti_popup(loti_spells[SP_BOLT], n > 0 ? "Eyes shut, and off! Into a|chimney. Learnt is not born." :
+			"Eyes shut, and off! You are|unhurt, and somewhere.");
+		better();
 		loti_scene(CCS_WALK);
 		return;			/* not reached: the walk takes over */
 	}
@@ -253,6 +277,7 @@ static void play(int action)
 	else if (r.taken) sprintf(said[1], "It: %d of %d, hurt you for %d", r.foe_d20, r.foe_need, r.taken);
 	else sprintf(said[1], "It: %d of %d, no harm", r.foe_d20, r.foe_need);
 	draw();
+	better();
 	if (r.end != CCR_ON) over(r.end, action == CCA_FLEE);
 	turn();
 }
@@ -262,6 +287,8 @@ int main(void)
 	int k;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
+	known[0] = cc_level(&L.s, CC_ATTACK(&L.s));
+	known[1] = cc_level(&L.s, CC_GUARD(&L.s));
 	if (!cc_being(L.beings, L.s.being, &b) || L.s.foe_hp == 0) loti_scene(CCS_WALK);
 	piece.code = (uint8_t *) room;
 	piece.room = sizeof room;

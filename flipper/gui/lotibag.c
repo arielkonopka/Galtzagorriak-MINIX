@@ -62,6 +62,19 @@ static void tell(const char *title, int n)
 	loti_popup(title, text);
 }
 
+#define USED(k)	((k) == CC_ATTACK(&L.s) || (k) == CC_GUARD(&L.s))
+/* A spell, its level, and how far it is to the next. */
+static void practice(char *line, int k)
+{
+	char far[16];
+	int goal = cc_goal(&L.s, k);
+
+	strcpy(far, loti_levels[cc_level(&L.s, k)]);
+	if (goal) sprintf(far + strlen(far), " %d/%d", L.s.uses[k], goal);
+	sprintf(line, "%c %-29s", USED(k) ? '*' : ' ', loti_spells[k]);
+	strcpy(line + 31 - strlen(far), far);
+}
+
 /* The rows below his things: the kinds he carries (CCI_), then what
  * takes no room: pebbles, and what he won on a side quest. */
 enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, GUM, COMB, TORCH, TRUMPET, FLOWER, LETTUCE,
@@ -69,8 +82,8 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, BORN, BORN2, ROWS_MORE };
-static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
 	"Rail spike", "Steel thorn", "Sindbad's card",
@@ -87,7 +100,7 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "", "" };	/* the last two: loti_spells */
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
@@ -163,7 +176,14 @@ static int carries(void)
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
 	if (L.s.curious) row[n++] = CURIOUS;
-	row[n++] = BORN; row[n++] = BORN2;
+	if (L.s.soy) row[n++] = SOY;
+	if (L.s.dinners) row[n++] = DINNERS;
+	if (L.s.flasks) row[n++] = FLASKS;
+	row[n++] = SPELLS + CC_BORN_A(&L.s);
+	row[n++] = SPELLS + CC_BORN_G(&L.s);
+	for (i = 0; i < SP_ALL; i++) if (L.s.learnt >> i & 1) row[n++] = SPELLS + i;
+	if (CC_HEAT(&L.s)) row[n++] = HOT;
+	row[n++] = FISTS; row[n++] = LEGS;
 	return n;
 }
 
@@ -334,12 +354,25 @@ static void use(int k)
 		SAY_HOUR_END_1, SAY_HOUR_END_2, SAY_HOUR_END_3, SAY_HOUR_END_4, SAY_HOUR_END_5,
 		SAY_CURE_END_1, SAY_CURE_END_2, SAY_CURE_END_3, SAY_CURE_END_4, SAY_CURE_END_5,
 		SAY_LOAN_HOLD, SAY_CAPITAL_HOLD, SAY_PISTOL_HOLD,
-		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD, 0, 0 };
+		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
-	if (k >= BORN) {
-		k = k == BORN ? CC_ATTACK(&L.s) : CC_GUARD(&L.s);
-		tell(loti_spells[k], SAY_SPELL_1 + k);
+	if (k == FISTS) loti_popup(WHAT(k), "Each blow that lands makes|the next ones a little surer.");
+	else if (k == HOT) tell(WHAT(k), CC_QUICK(&L.s) ? SAY_HOT_QUICK : SAY_HOT_SLOW);
+	else if (k == LEGS) loti_popup(WHAT(k), "Walking makes him tougher:|at 50 steps, and whenever|they have doubled.");
+	else if (k == SOY) tell(WHAT(k), cc_eat(&L.s, &L.s.soy) ? SAY_SOY_EATS : SAY_NOT_HUNGRY);
+	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
+	else if (k == FLASKS) {
+		k = cc_learn(&L.s);
+		tell(k < SP_ALL ? loti_spells[k] : WHAT(FLASKS), k < SP_ALL ? SAY_FLASK_LEARN : SAY_FLASK_OLD);
+	}
+	else if (k >= SPELLS) {
+		char how[GUI_COLS];
+
+		k -= SPELLS;
+		cc_choose(&L.s, k);
+		sprintf(how, "%s, %s", loti_spells[k], CC_BORN(&L.s, k) ? "born" : "learnt");
+		tell(how, SAY_SPELL_1 + k);
 	}
 	else if (k < CCI_KINDS && CC_FROZEN(&L.s, k)) tell(WHAT(k), SAY_FROZEN);
 	else if (k == CCI_REACTOR && L.s.reactor) tell(WHAT(k), SAY_HOLD_FEET + L.s.reactor - 1);
@@ -420,7 +453,7 @@ int main(void)
 	Discord d;
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
-	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 1];
+	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
 	const char *hint;
 	int sel = 0, top = 0, things = 0, count, at, i, k, n;
 
@@ -453,8 +486,12 @@ int main(void)
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
 					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros : (unsigned) L.s.dollars);
-			else if (at == EMPTIES || at == CIDER)
-				sprintf(line, "  %-13s%d/%d", WHAT(at), at == CIDER ? L.s.cider : L.s.empties, CC_FEW);
+			else if (at == EMPTIES || at == CIDER || (at >= FLASKS && at <= DINNERS)) {
+				n = sprintf(line, "  %-13s%d/%d", WHAT(at), at == CIDER ? L.s.cider : at == FLASKS ? L.s.flasks :
+					at == SOY ? L.s.soy : at == DINNERS ? L.s.dinners : L.s.empties, CC_FEW);
+				if (at == SOY || at == DINNERS) sprintf(line + n, "  life %d/%d", L.s.hp, L.s.hpmax);
+			}
+			else if (at == HOT) sprintf(line, "  %-12s%2d/%d  %s", WHAT(at), CC_HEAT(&L.s), CC_HOT, CC_QUICK(&L.s) ? "quick" : "slow");
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
@@ -464,7 +501,12 @@ int main(void)
 			}
 			else if (at == PISTOL) sprintf(line, "  %-12s%3d shot%s", WHAT(at), CC_SHOTS(&L.s), CC_SHOTS(&L.s) == 1 ? "" : "s");
 			else if (at == TICKET) sprintf(line, "  %-12s%2d", WHAT(at), L.s.tickets);
-			else if (at >= BORN) sprintf(line, "  %-19sborn", loti_spells[at == BORN ? CC_ATTACK(&L.s) : CC_GUARD(&L.s)]);
+			else if (at == FISTS) {
+				n = cc_fists(&L.s);
+				sprintf(line, n < CC_SURE ? "  %-14s+%d%%  %u/%u" : "  %-14s+%d%%", WHAT(at), n, (unsigned) L.s.hits, CC_HITS << n);
+			} else if (at == LEGS) sprintf(line, "  %-14s+%d  %u/%u", WHAT(at), CC_LEGS_LIFE * L.s.legs,
+				(unsigned) L.s.steps, (unsigned) (CC_LEGS << L.s.legs));
+			else if (at >= SPELLS) practice(line, at - SPELLS);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
 				(L.s.sparks & 15) - (L.s.sparks >> 4));
@@ -495,7 +537,7 @@ int main(void)
 		at = sel >= FIRST + things ? row[sel - FIRST - things] : -1;
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel < FIRST ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
-			"OK play   < comb hair   Back" : at == CIDER ? "OK drink   Back" : at == PIEROG || at == PITA ? "OK eat   Back" :
+			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
 			at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		gui_text(1, 58, hint, 0);

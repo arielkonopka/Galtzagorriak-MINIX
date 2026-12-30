@@ -33,6 +33,7 @@ struct touch_street {
 	int (*hits)(int vx, int vy, int hx, int hy);
 };
 void ph_touch_street(const struct touch_street *s);
+void ph_touch_quick(int on);	/* he takes the steps of the finger's way twice as fast */
 int ph_touch_walks(void);	/* he is on a finger's way: each button is one step of it */
 
 /* A list, its rows from y down; the game says it again each time it draws.  The

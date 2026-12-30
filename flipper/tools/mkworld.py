@@ -528,7 +528,7 @@ BOXES = """
 2182"""
 
 
-PHONES = """1252 1462 1738 457 943 1098 937 2230
+PHONES = """1252 1525 1738 457 943 1098 937 2230
 3060 1728 2141 335 2508 371 263 1937"""
 
 
@@ -729,6 +729,18 @@ def praga(data, elements, south, xy, along):
     p = (old + new)[2433]	# the old bazaar was behind these houses
     assert p.name == "Targowa" and not p.poi
     p.poi = 219
+    p = old[1256]		# a milk bar, where Solidarnosci crosses Jana Pawla II
+    assert p.name == "Aleja Solidarnosci" and not p.poi
+    p.poi = 220
+    p = old[1462]		# vegan ramen, where Nowolipki crosses Jana Pawla II
+    assert p.name == "Aleja Jana Pawla II" and not p.poi
+    p.poi = 221
+    p = old[1167]		# cherry liqueur, next to the old milk bar
+    assert p.name == "Nowy Swiat" and not p.poi
+    p.poi = 222
+    p = old[1694]		# a kebab kiosk, and spring rolls opposite
+    assert p.name == "Wolnosc" and not p.poi
+    p.poi = 223
     for i in map(int, PHONES.split()):          # as in citycore.c
         p = (old + new)[i]
         assert p.kind == STREET and not p.poi and not (i < 2953 and getattr(p, "look", 0)), i

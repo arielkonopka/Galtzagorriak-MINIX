@@ -235,6 +235,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 		if (b[y][x] != a[y][x])
 			v[y == 0 ? VIEW_UP : y == 1 ? VIEW_WAY : VIEW_LOW][VIEW_LEFT + x] = b[y][x];
 	if (CC_POSTED(p)) v[VIEW_LOW][VIEW_LEFT + 5] = V_WAITS;
+	if (p->poi == CC_KEBAB) v[VIEW_LOW][VIEW_LEFT + 2] = V_HERE;	/* the one opposite */
 }
 
 int view_free(View v, int hx, int hy)

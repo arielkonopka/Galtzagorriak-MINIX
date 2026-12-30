@@ -388,6 +388,22 @@ Some crossings of Warsaw have more streets than a screen has sides. Those are on
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
 more than two he falls asleep). Money, bottles and the glass are only there when there is more than none of them.
 
+**The milk bar** where `Aleja Solidarnosci` crosses `Aleja Jana Pawla II` is a canteen with a plain dinner, as at home, and
+it never closes. Walk into its door, and up to the counter: a dinner costs two gold coins and gives all his life back. Five
+dinners in jars to take along cost ten; he can have five, and buys more when all are eaten. Who is not hungry pays nothing.
+The lady with the ladle says what there is today, and the guests at the tables have something to say.
+
+**Vegan ramen** is sold where `Nowolipki` crosses `Aleja Jana Pawla II`. A bowl costs three gold coins and gives back all his
+life and all his magic. **The Tipsy Cherry** in `Nowy Swiat`, next to the old milk bar, has cherry liqueur by the glass: one
+gold coin, and all his magic is back. A glass counts as half a bottle of amarena, so the fifth in a row puts him to sleep. In
+both he walks up to the counter, as in the milk bar. The phone booth of that corner now stands a few steps west, in
+`Nowolipki`.
+
+**Two kiosks** face each other in `Wolnosc`: a furiously hot kebab, and spring rolls with a sauce that is no milder. Each
+costs a gold coin and gives back half of his life. One of them makes Loti quick for 23 steps (each key is two steps), the
+other one slow (each step takes two keys). Which is which is drawn at the first bite and stays so for the whole game. His
+things show how long it burns; eating at the other one changes it at once.
+
 **Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
 for five gold coins. A game saved before 1.18 has no grant.
 
@@ -428,6 +444,34 @@ somebody once more and they are there.
 keeps them for the whole game. They are the last two rows of his things (`born`), and OK there tells what they do. In a game
 saved before 1.42 he finds out now what he has always had. The title of a fight shows what the other suffers from, and for
 how many turns more.
+
+**Practice.** A spell has five levels, I to V, and grows with use. A casting counts once, and only when it worked: a spell that
+landed, a guard that was of some help. The spells he was born with reach the next level at 4, 12, 36 and 108 uses. His things
+show the level and the way to the next one (`III 17/36`). Each level gives
+
+- a spell that hurts: one point more at once, whichever it is;
+- `Bolt`: two points of life back on the way;
+- `Vanish`: half a turn more, so at an odd extra half the dice decide;
+- `Tumble`: a twentieth less of every blow;
+- `Pants`: five points more armour;
+- `Music`: one more chance in twenty that the other listens;
+- `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
+
+**A bright flask.** Rarely, where a bottle of amarena may lie there is a flask of something bright instead: one time in eight.
+Loti takes it along, five at most, and drinks it from his things. It teaches him one of the spells he does not know, whichever
+it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his things; OK on another one
+puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
+at a chimney and costs up to four points of life, never the last one), and it needs twice the uses for each level. When Loti
+knows all sixteen, a flask gives all his magic back.
+
+**A soy bar** lies about as often as a flask. Loti takes up to five, and one of them gives all his life back. No cow had
+anything to do with it.
+
+**Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
+they have doubled, ten percent at most.
+
+**Strong legs.** Walking makes Loti tougher: two points more of his most life at 50 steps, and again at 100, 200, 400 and so
+on. In a game saved before 1.43 he gets all that he has walked for with the next step.
 
 | Hurts | In a fight | Does |
 |---|---|---|
@@ -848,6 +892,10 @@ it asks once in a game which way the scooters went:
 | the other way | takes a gold coin | offers him the lift | no patrol follows the scooters |
 
 There is also **a policeman**. He walks, and he is.
+
+**Two food trucks** drive slowly through the city, and now and then one of them stands in a street. Walk into it. **Frank**
+sells hot dogs: one gold coin, and half of Loti's life is back. **Alfie** sells falafel: one gold coin, and half of his magic
+is back. Each complains about the other, and each can smell it when Loti has just eaten at the other one.
 
 ### The crowd and the silence
 
