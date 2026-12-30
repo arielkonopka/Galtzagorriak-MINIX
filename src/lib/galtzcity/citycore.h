@@ -234,7 +234,8 @@ typedef struct {
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
-	uint16_t look;			/* CC_BRIDGE to CC_MOUTH + CC_W, or 0: as its kind */
+	uint8_t look;			/* CC_BRIDGE to CC_MOUTH + CC_W, or 0: as its kind */
+	uint8_t size;			/* of its picture, CC_SMALL to CC_ROUND_L (mkworld.py) */
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
@@ -256,6 +257,9 @@ typedef struct {
 #define CC_NEXT_STOP(n)	((n) == 43 ? 502 : (n) == 502 ? 1320 : (n) == 1320 ? 885 : (n) == 885 ? 192 : 43)
 /* Is there a post with the names of the streets? */
 #define CC_POSTED(p)	((p)->kind <= CC_PARK && ((p)->look == 0 || (p)->look == CC_QUAY || (p)->look == CC_ALIKE))
+enum { CC_SMALL, CC_WIDE, CC_DEEP, CC_SQUARE, CC_TALL, CC_ROUND_S, CC_ROUND_L, CC_SIZES };
+				/* 8 x 3 tiles, 16 x 3, 8 x 8, 16 x 8, 8 x 16; the
+				 * roundabouts: 8 x 8 and 16 x 16 */
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
@@ -720,8 +724,10 @@ typedef struct {
 	uint8_t radek_at;		/* CC_ROUND115 when his council last paid */
 	uint8_t haunt;			/* CCG_: the book under the bed, and what it leads to */
 	uint8_t booths[2];		/* a bit for each phone booth he has been in */
-	uint8_t more[1];		/* 0: for what comes next.  New fields must take 0
-					 * for an answer: older saved games go on */
+	uint8_t hunt_far;		/* what hunt_at has no room for: 1: hx + 16, 2: hy + 16,
+					 * 4: it is not CC_BEHIND.  The rest is 0, for what comes
+					 * next: new fields must take 0 for an answer, as older
+					 * saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	/* So far as games of 1.3 to 1.11 have it, CC_MID bytes and their sum. */
 	uint8_t zogg;			/* CCO_ */
@@ -750,7 +756,7 @@ typedef struct {
 	uint8_t bear;			/* CCM_ */
 	uint8_t angel;			/* CCG_ */
 	uint8_t hunt;			/* being runs after Loti: places to go, + 1 */
-	uint8_t hunt_at;		/* where it is, as hx + 16 * hy, or CC_BEHIND */
+	uint8_t hunt_at;		/* where it is, as hx + 16 * hy, or CC_BEHIND: cc_hunt_at */
 	uint8_t cast;			/* who is in this game, drawn once: CC_OPENER */
 	uint16_t paf;			/* the step when Pafnucy is back; 0: he is there */
 	uint8_t way;			/* CCV_: the word about Loti */
@@ -774,6 +780,12 @@ typedef struct {
 	uint8_t letter, posted;		/* CCL_: the letter he carries, and how he has done */
 	uint32_t sum;			/* of everything above */
 } CcState;
+
+/* Who runs after Loti: is it in this place, and where, in half tiles? */
+#define CC_HUNTS(s)	((s)->hunt && ((s)->hunt_at != CC_BEHIND || (s)->hunt_far & 4))
+#define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
+#define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
+void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
 #define CC_MAGIC	0x33535A47UL	/* "GZS3" */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */

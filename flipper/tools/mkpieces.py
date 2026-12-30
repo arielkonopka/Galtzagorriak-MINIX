@@ -161,7 +161,7 @@ def pins(src, world, out):
             got = [number[siren]] + [number["Under review"]] * (data[16 + 20 * i + 7] == 60)
             if siren[:5] != "Siren" and kind in CATS:   # the dice of later places stay the same
                 rnd.random()
-        elif struct.unpack_from("<H", data, 16 + 20 * i + 18)[0] == 4:
+        elif data[16 + 20 * i + 18] == 4:
             got = []            # Wilanow: nothing there is unlike the rest
         if not siren and kind in CATS:
             k = rnd.random() * 100

@@ -2853,18 +2853,18 @@ static void calendar(void)
 }
 
 /* Around the cell c to every way out, to the one who lives here, and into c. */
-static int walk(const CcPlace *p, View v, int hx, int hy, int c)
+static int walk(const CcPlace *p, Street v, int hx, int hy, int c)
 {
-	uint8_t on[2 * VIEW_TALL - 1][15];
+	uint8_t on[2 * VIEW_MOST - 1][2 * VIEW_MOST - 1];
 	int more = 1, x, y, a, b, d, e, out = 0, home = 0, met = 0, near = 0;
 	Street u;
 
-	memcpy(u, v, VIEW_W * (size_t) view_h);
+	memcpy(u, v, sizeof(Street));
 	memset(on, 0, sizeof on);
-	if (!view_free(v, hx, hy)) return 0;
+	if (!view_open(v, hx, hy)) return 0;
 	on[hy][hx] = 1;
 	while (more)
-		for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++) {
+		for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++) {
 			if (!on[y][x]) continue;
 			if (view_door(p, x, y)) out |= 1 << CC_V;
 			for (d = 0; d < 4; d++) {
@@ -2921,14 +2921,14 @@ static void views(int wfd)
 		const CcPlace *p = &pl[i];
 		below = p->out[CC_V] == CC_NONE ? 0 : pl[p->out[CC_V]].kind;
 		view_make(p, i, below, v); view_make(p, i, below, u);
-		if (memcmp(u, v, VIEW_W * (size_t) view_h) != 0) bad++;
-		for (y = 0; y < view_h; y++) for (x = 0; x < VIEW_W; x++) used[v[y][x]]++;
+		if (memcmp(u, v, sizeof(Street)) != 0) bad++;
+		for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) used[v[y][x]]++;
 		/* a way up or down from a street is a street that one can see */
 		for (d = 0; p->kind == CC_STREET && !p->look && d < 2; d++)
-			if ((v[d * (view_h - 1)][3] == V_LANE_W && v[d * (view_h - 1)][4] == V_LANE_E) !=
+			if ((v[d * (view_h - 1)][view_w / 2 - 1] == V_LANE_W && v[d * (view_h - 1)][view_w / 2] == V_LANE_E) !=
 			    (p->out[d ? CC_S : CC_N] != CC_NONE)) bad++;
 		for (from = -1; from <= CC_V; from++) {
-			uint8_t on[2 * VIEW_TALL - 1][15];
+			uint8_t on[2 * VIEW_MOST - 1][2 * VIEW_MOST - 1];
 			int more = 1, out = 0;
 			/* he came the way `from`, so the way back is there */
 			if (from >= 0 && p->out[from == CC_V ? CC_V : from ^ 2] == CC_NONE) continue;
@@ -2936,10 +2936,10 @@ static void views(int wfd)
 			view_enter(from, &x, &y);
 			/* from Praga he comes before the barrier, as arrive() does it */
 			if (from == CC_W && p->look == CC_BORDER) view_enter(-1, &x, &y);
-			if (!view_free(v, x, y)) { bad++; continue; }
+			if (!view_open(v, x, y)) { bad++; continue; }
 			on[y][x] = 1;
 			while (more)
-				for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++) {
+				for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++) {
 					if (!on[y][x]) continue;
 					if (view_door(p, x, y)) out |= 1 << CC_V;
 					for (d = 0; d < 4; d++) {
@@ -2954,17 +2954,39 @@ static void views(int wfd)
 			/* one who waits is in nobody's way */
 			asked[p->kind]++;
 			view_enter(from, &x, &y);
-			if (!view_free(v, x, y)) view_enter(-1, &x, &y);
+			if (!view_open(v, x, y)) view_enter(-1, &x, &y);
 			if ((d = view_spot(p, v, x, y, i + (unsigned) from)) != 0) {
 				spots[p->kind]++;
-				if (memcmp(u, v, VIEW_W * (size_t) view_h)) bad++;	/* it only looked */
-				v[(d - 1) / VIEW_W][(d - 1) % VIEW_W] = V_WAITS;
+				if (memcmp(u, v, sizeof(Street))) bad++;	/* it only looked */
+				v[(d - 1) / view_w][(d - 1) % view_w] = V_WAITS;
 				if (!walk(p, v, x, y, d)) bad++;
-				memcpy(v, u, VIEW_W * (size_t) view_h);
+				memcpy(v, u, sizeof(Street));
 			}
 		}
 	}
 	CHECK(bad == 0);
+	{	/* the sizes: along over a bridge, up and down in the metro, and the rest */
+		unsigned size[CC_SIZES] = { 0 };
+		CcState s;
+
+		for (i = 0; i < w.places; i++) {
+			const CcPlace *p = &pl[i];
+
+			size[p->size]++;
+			if (p->look == CC_BRIDGE) CHECK(p->size == CC_WIDE);
+			if (p->kind == CC_STREET && !p->look)
+				CHECK((p->size == CC_SMALL) == (p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE));
+			else CHECK(p->size == CC_SMALL || p->size == CC_WIDE || p->size == CC_TALL);
+		}
+		printf("views: %u small, %u wide, %u deep, %u squares, %u tall, %u + %u roundabouts\n", size[0], size[1], size[2], size[3], size[4], size[5], size[6]);
+		CHECK(size[CC_ROUND_S] == 2 && size[CC_ROUND_L] == 10 && size[CC_SQUARE] > 30 && size[CC_TALL] > 60);
+		memset(&s, 0, sizeof s);
+		for (x = 0; x < 31; x++) for (y = 0; y < 31; y++) {	/* who runs, anywhere */
+			s.hunt = 1; s.hunt_far = 0xF8;
+			cc_hunt_at(&s, x, y); CHECK(CC_HUNTS(&s) && CC_HUNT_X(&s) == x && CC_HUNT_Y(&s) == y && s.hunt_far >> 3 == 0x1F);
+			cc_hunt_at(&s, -1, 0); CHECK(!CC_HUNTS(&s) && s.hunt_far == 0xF8);
+		}
+	}
 	for (i = 0; i < CC_VAULT; i++) {
 		if (getenv("SPOTS")) printf("kind %u: a spot in %d of %d\n", i, spots[i], asked[i]);
 		CHECK(spots[i] * 100 >= asked[i] * 99);
@@ -2999,14 +3021,14 @@ static void posts(int wfd)
 		for (d = e = 0; d < 4; d++) e += way[d] != CC_NONE;
 		bad += e == 0;				/* it would be empty */
 		for (from = -1; from < CC_V; from++) {
-			uint8_t on[2 * VIEW_TALL - 1][15];
+			uint8_t on[2 * VIEW_MOST - 1][2 * VIEW_MOST - 1];
 			int more = 1;
 
 			if (from >= 0 && p.out[from ^ 2] == CC_NONE) continue;
 			memset(on, 0, sizeof on);
 			view_enter(from, &x, &y);
 			on[y][x] = 1;
-			for (got = 0; more; ) for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++)
+			for (got = 0; more; ) for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++)
 				for (d = 0; on[y][x] && d < 4; d++) {
 					int a = x, b = y;
 
@@ -3073,7 +3095,7 @@ static void bridge(int wfd)
 			int cx, cy, brick = 0, road = 0, pave = 0;
 
 			view_make(p, (unsigned) i, 0, v);
-			for (cy = 0; cy < VIEW_H; cy++) for (cx = 0; cx < VIEW_W; cx++) {
+			for (cy = 0; cy < view_h; cy++) for (cx = 0; cx < view_w; cx++) {
 				brick += v[cy][cx] == V_BRICK; pave += v[cy][cx] == V_PAVE;
 				road += v[cy][cx] == V_ROAD || (v[cy][cx] >= V_LANE_W && v[cy][cx] <= V_CROSS);
 				CHECK(v[cy][cx] < V_GRASS || v[cy][cx] > V_PATH);
@@ -3089,7 +3111,7 @@ static void bridge(int wfd)
 		if (p->look >= CC_MOUTH) {
 			mouths++;
 			view_make(p, i, 0, v);
-			for (k = y = 0; y < view_h; y++) for (x = 0; x < VIEW_W; x++) k += v[y][x] == V_BRICK;
+			for (k = y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) k += v[y][x] == V_BRICK;
 			CHECK(k >= 2);
 		}
 		view_make(p, i, 0, v);
@@ -3101,9 +3123,9 @@ static void bridge(int wfd)
 			CHECK(i >= CC_PRAGA || p->look == CC_BORDER || p->out[CC_E] < CC_PRAGA);
 			if (p->look == CC_BORDER) CHECK(p->out[CC_E] >= CC_PRAGA);
 			ends += p->look == CC_BORDER;
-			for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 13; x++)
-				CHECK(view_free(v, x, y) == ((y == 1 || y == 2) && (x < 9 || p->look != CC_BORDER)));
-			CHECK(view_free(v, 14, 2) == (p->look != CC_BORDER));
+			for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 3; x++)
+				CHECK(view_open(v, x, y) == ((y == 1 || y == 2) && (x < 9 || p->look != CC_BORDER)));
+			CHECK(view_open(v, 2 * view_w - 2, 2) == (p->look != CC_BORDER));
 			CHECK(i >= CC_PRAGA || CC_ON_BRIDGE(&pl[p->out[CC_E]]));
 		} else if (p->look == CC_QUAY) {
 			quay++;
@@ -3111,6 +3133,7 @@ static void bridge(int wfd)
 			for (y = 0; y < 3; y++) CHECK(v[y][7] == V_WATER);
 		} else CHECK(strcmp(name, "Bulwary Wislane"));
 	}
+	if (0) CHECK(0);
 	CHECK(mouths == 6);
 	CHECK(tunnels == 16);		/* Wislostrada, and the W-Z route under the Old Town */
 	CHECK(pl[1995].look == CC_UNDERPASS && pl[1995].out[CC_E] == 2036 && pl[2036].look == CC_UNDERPASS);
@@ -3148,7 +3171,7 @@ static void bridge(int wfd)
 	CHECK(v[0][4] == V_BOOTH && v[1][5] == V_BARRIER && v[0][5] == V_BOARD && v[0][7] == V_BOARD + 2);
 	CHECK(view_touch(VIEW_BARRIER, 8, 2, CC_E) && view_touch(VIEW_BOOTH, 8, 1, CC_N));
 	k = pl[i].out[CC_V];
-	view_make(&pl[i], i, CC_STREET, v); CHECK(v[1][VIEW_DOOR] == V_STAIRS);
+	view_make(&pl[i], i, CC_STREET, v); CHECK(v[VIEW_WAY][VIEW_DOOR] == V_STAIRS);
 	CHECK(pl[k].out[CC_W] != CC_NONE && pl[k].out[CC_N] != CC_NONE);
 	while (pl[k].out[CC_N] != CC_NONE) k = pl[k].out[CC_N];
 	CHECK(pl[k].look == CC_QUAY && pl[k].out[CC_W] != CC_NONE && !pl[pl[k].out[CC_W]].look);
@@ -4008,18 +4031,18 @@ static void folk(int w, int fd)
 		view_make(&p, h.place[i], p.out[CC_V] != CC_NONE && cc_place(w, &world_, p.out[CC_V], &q) ? q.kind : 0, v);
 		memcpy(bare, v, sizeof v);
 		c = view_folk(&p, h.place[i], v);
-		CHECK(c && (c - 1) % VIEW_W <= 5 && ((c - 1) / VIEW_W == VIEW_UP || (c - 1) / VIEW_W == VIEW_LOW));
-		for (y = n = 0; y < view_h; y++) for (x = 0; x < VIEW_W; x++) {
-			if (y * VIEW_W + x >= c - 1 && y * VIEW_W + x < c + 2) { CHECK(v[y][x] == V_WAITS && bare[y][x] < V_APPLE); continue; }
+		CHECK(c && (c - 1) % view_w <= VIEW_LEFT + 5 && ((c - 1) / view_w == VIEW_UP || (c - 1) / view_w == VIEW_LOW));
+		for (y = n = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
+			if (y * view_w + x >= c - 1 && y * view_w + x < c + 2) { CHECK(v[y][x] == V_WAITS && bare[y][x] < V_APPLE); continue; }
 			CHECK(v[y][x] == bare[y][x]);
 		}
-		for (k = 0; k < 3; k++) for (hx = 0, a = 1; a && hx <= 14; hx++) for (hy = 0; a && hy <= 2 * view_h - 2; hy++)
-			if (view_free(v, hx, hy))
+		for (k = 0; k < 3; k++) for (hx = 0, a = 1; a && hx <= 2 * view_w - 2; hx++) for (hy = 0; a && hy <= 2 * view_h - 2; hy++)
+			if (view_open(v, hx, hy))
 				for (d = 0; a && d < CC_V; d++) if (view_touch(c + k, hx, hy, d)) { n++; a = 0; }
 		CHECK(n >= 2);
 		for (d = -1; d <= CC_V; d++) {
 			if (d >= 0 && p.out[d == CC_V ? CC_V : d ^ 2] == CC_NONE) continue;
-			view_enter(d, &hx, &hy); a = view_free(bare, hx, hy); b = view_free(v, hx, hy);
+			view_enter(d, &hx, &hy); a = view_open(bare, hx, hy); b = view_open(v, hx, hy);
 			CHECK(a && b);
 		}
 	}
