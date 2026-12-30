@@ -2011,13 +2011,16 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			s.steps += 23; POKE(PAF, 0); POKE(PAF, 3);
 			CHECK(e.say == SAY_PAF_BEER && s.hp == 10 && !s.pack[CCI_BEER] && !s.packed && s.coins == 1 && !e.what);
 			s.steps += 114; CHECK(!cc_poi(&s, &q)); s.steps++; CHECK(cc_poi(&s, &q));
-			s.angel = CCG_NOSTALGIA; e.arg = 0;
+			/* the answer alone does not hold him, only the skill in use */
+			s.angel = CCG_NOSTALGIA; e.arg = 0; memset(s.worn, 0, sizeof s.worn);
+			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_ASKS && e.what == PW_ASK);
+			s.worn[0] = CC_NOST; e.arg = 0;
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_QUIET && !e.what);
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(!e.say && !e.what);
 			POKE(PAF, 0); CHECK(e.what == PW_ASK);
 			/* cigarettes: without a light he goes to look for one; a lighter alone is nothing to
 			 * him; with both he is content for good, and never hits again */
-			s.angel = CCG_SLEPT; s.coins = 0; s.mp = 1; s.mpmax = 9; s.smokes = CCZ_PACKET; CC_PUT(&s, CCI_BEER);
+			s.angel = CCG_SLEPT; s.worn[0] = 0; s.coins = 0; s.mp = 1; s.mpmax = 9; s.smokes = CCZ_PACKET; CC_PUT(&s, CCI_BEER);
 			POKE(PAF, 0); CHECK(e.say == SAY_PAF_SMOKE_ASKS && e.what == PW_ASK && s.smokes == CCZ_PACKET);
 			POKE(PAF, 2); CHECK(e.say == SAY_PAF_ANGRY && e.what == PW_FIGHT && s.smokes == CCZ_PACKET);
 			s.steps += 23; POKE(PAF, 1);
@@ -2692,6 +2695,8 @@ clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
 					for (i = 0; i < 5 && s.tick == holder * 16 + stage; i++) {
 						POKE(TUNER + p, 0);
 						CHECK(there ? e.say != 0 : !e.say || e.say == SAY_TICK_GONE);
+						if (p == 0 && stage) CHECK(e.say == (stage == CCT_BEATS ? SAY_TUNER_WAITS :
+							stage < CCT_HURRY ? SAY_TUNER_GIVEN : SAY_TUNER_E1 + stage - CCT_HURRY));
 						if (e.what & PW_ASK) {
 							CHECK(e.what == PW_ASK && s.tick == holder * 16 + stage);
 							if (a) POKE(TUNER + p, a);

@@ -955,12 +955,13 @@ It is asked once a game and the answer stays. Until then it is as if Loti had ov
 ### Skills that change the rules
 
 These are among the five in use as well, and each gives something and takes something. His things tell what, each time
-one is put on.
+one is put on. A skill that he gets while five are in use waits among his things: take another one off first. That holds
+for the Nostalgia of an older saved game too.
 
 | Skill | For | Against |
 |---|---|---|
 | **Nostalgia** | nobody begins a fight | two presses for a step |
-| **Hurry** | each press is one step more | who waits for Loti always comes, and runs after him longer |
+| **Hurry** | each press is one step more | a squirrel always comes, and whoever runs after him does so for longer |
 | **Cat manners** | no beast begins | every person does, and does not give up soon |
 | **Glass bones** | spells cost half the magic | each blow that lands hurts by two points more |
 | **Unnoticed** | who runs after him stays behind at the next corner | friends do not see him either |
