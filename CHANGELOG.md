@@ -6,7 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
-- (the user's request 2026-12-30, on its own branch to be judged) **Galtzagorriak 1.40: places of seven sizes.** A street
+- (the user's request 2026-12-30) **Galtzagorriak 1.40: places of seven sizes.** A street
   along is one screen; bridges and tunnels are two screens wide; streets up and down and crossings are 8 x 8 tiles, long
   ones and the metro 8 x 16, squares 16 x 8, large roundabouts 16 x 16. The picture follows Loti both ways.
 - (the user's request 2026-12-29) **Galtzagorriak 1.39: inside the Bat Pit.** A pub with a bat over its door stands in Tamka, and Bat
