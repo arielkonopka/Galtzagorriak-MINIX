@@ -191,10 +191,7 @@ static const unsigned char things[][3] = {
 	THING(BEAMER) }, { 111, 111, THING(SHELTER) }, { 118, 118, THING(PARL) }, { 119, 120,
 	THING(PIGEON) }, { 160, 162, THING(SLAB) }, { 183, 183, THING(SPHINX) }, { 195, 195,
 	THING(HOOK) }, { 209, 213, THING(NEIGH) }, { 214, 214, THING(POSTBOX) }, { 215, 215,
-	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) }, { 220, 220, THING(BEES) }, { 221, 221, THING(RISEN) }, { 222, 222,
-	THING(LEMMINGS) }, { 223, 223, THING(REMOTE) }, { 224, 224, THING(SHELTER) }, { 225, 225,
-	THING(LABDOOR) }, { 226, 226, THING(BOX) }, { 227, 227, THING(BEAR) }, { 228, 228,
-	THING(LAMP) }, { 229, 229, THING(BEAR) }
+	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) }, { 220, 220, THING(MILKBAR) }, { 221, 221, THING(BEES) }, { 222, 222, THING(RISEN) }, { 223, 223, THING(LEMMINGS) }, { 224, 224, THING(REMOTE) }, { 225, 225, THING(SHELTER) }, { 226, 226, THING(LABDOOR) }, { 227, 227, THING(BOX) }, { 228, 228, THING(BEAR) }, { 229, 229, THING(LAMP) }, { 230, 230, THING(BEAR) }
 };
 
 static void call(int who)
@@ -232,7 +229,7 @@ static void closer(int who, int x, int y, int *best, int *far)
  * post tells the streets, and elsewhere it is the name of the place. */
 #define FOLK_NAME	1000			/* and which of the three */
 #define MARK_NAME	2000			/* a monument: its SAY_MARK_ */
-#define FLASK_NAME	999
+#define LIES_NAME	990			/* + CCB_ */
 static int called = -1, called_at = -1;
 static void title(void)
 {
@@ -241,7 +238,7 @@ static void title(void)
 
 	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 2 * VIEW_LEFT + 10, 2 * VIEW_UP, &best, &far);
 	if (L.s.stands) closer(CCM_BEING + L.s.being, 2 * ((L.s.stands - 1) % view_w), 2 * ((L.s.stands - 1) / view_w), &best, &far);
-	if (L.s.lies) closer(L.s.flask ? FLASK_NAME : CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
+	if (L.s.lies) closer(L.s.sort ? LIES_NAME + L.s.sort : CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
 	if (CC_HUNTS(&L.s)) closer(CCM_BEING + L.s.being, CC_HUNT_X(&L.s), CC_HUNT_Y(&L.s), &best, &far);
 	for (i = 0; (n = convoy(i, &x, &y)) != 0; i++) closer(CCM_BEING + n, x / 8, y / 8, &best, &far);
 	for (i = 0; i < (L.s.wampiurs & 3); i++)
@@ -264,7 +261,7 @@ static void title(void)
 		t[sizeof name - 1] = 0;
 		strcpy(name, t);
 	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
-	else if (best == FLASK_NAME) strcpy(name, "A flask");
+	else if (best > LIES_NAME) strcpy(name, best == LIES_NAME + CCB_SOY ? "A soy bar" : "A flask");
 	else if (best) call(best);
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
 }
@@ -287,7 +284,7 @@ static void draw(int being)
 	for (x = 0; corner && x < 3; x++)
 		loti_tile(V_FOLK + folk.look[x], side + 16 * ((corner - 1) % view_w + x), sky + 16 * ((corner - 1) / view_w));
 	if (L.s.lies)
-		loti_sprite(L.s.flask ? SPRITE_FLASK : SPRITE_BOTTLE, side + 16 * ((L.s.lies - 1) % view_w), sky + 16 * ((L.s.lies - 1) / view_w), 1, 0);
+		loti_sprite(SPRITE_BOTTLE + L.s.sort, side + 16 * ((L.s.lies - 1) % view_w), sky + 16 * ((L.s.lies - 1) / view_w), 1, 0);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % view_w; y = (L.s.stands - 1) / view_w;
 		loti_being(L.s.being, side + 16 * x, sky + 16 * y, 1, 2 * x > hx);
@@ -785,15 +782,17 @@ static int swoop(int move)
 static void pick(void)
 {
 	int n = L.s.lies - 1;
+	uint8_t *has;
 
 	if (n < 0 || (hy + 1) / 2 != n / view_w || hx < 2 * (n % view_w) - 1 || hx > 2 * (n % view_w) + 1) return;
-	if (L.s.flask && L.s.flasks < CC_FEW) {
-		L.s.flasks++;
-		L.s.lies = L.s.flask = 0;
+	has = L.s.sort == CCB_SOY ? &L.s.soy : &L.s.flasks;
+	if (L.s.sort && *has < CC_FEW) {
+		++*has;
+		L.s.lies = 0;
+		loti_say(L.s.sort == CCB_SOY ? SAY_SOY_GET : SAY_FLASK_GET, text);
 		draw(-1);
-		loti_say(SAY_FLASK_GET, text);
-		loti_popup("A flask", text);
-	} else if (!L.s.flask && CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
+		loti_popup(L.s.sort == CCB_SOY ? "A soy bar" : "A flask", text);
+	} else if (!L.s.sort && CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
 	else if (!spared) { spared = 1; say(SAY_PACK_FULL, -1); }
 }
 
@@ -801,19 +800,19 @@ static void pick(void)
 static void arrive(int dir)
 {
 	PieceEnv e;
-	int marks, n, falls = 0, quiet, blind;
+	int marks, n, was, falls = 0, quiet, blind;
 
 	for (;;) {
+		was = area;			/* where he comes from */
 		drives = 0;
 		said = 0;
-		n = area;			/* where he comes from */
 		LOTI_TOUCH_FRESH();
 		look();
 		view_enter(dir, &hx, &hy);
 		if (!view_open(view, hx, hy)) view_enter(-1, &hx, &hy);	/* from Praga */
 		spared = 0;
-		L.s.flask = cc_dropped(&L.s, &L.p) == 2;
-		if (cc_dropped(&L.s, &L.p)) L.s.lies = (uint8_t) view_lies(view, hx, hy, (unsigned) (L.s.steps * 31 + L.s.place));
+		if ((n = cc_dropped(&L.s, &L.p)) != 0) L.s.sort = (uint8_t) (n - 1), L.s.lies = (uint8_t) view_lies(view, hx, hy, (unsigned) (L.s.steps * 31 + L.s.place));
+		n = was;
 		marks = cc_marks(L.graph, L.s.place);
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		draw(-1);

@@ -178,6 +178,8 @@ def sprite(name, rows, mask):
                     c = code(GREY, 14)
                 else:
                     c = code(GOLD, 12) if y < 6 else code(RED, 9 if y in (10, 11) else 5)
+            elif name == "Soy bar":             # a green wrapper, a cream stripe
+                c = code(GREEN, 6 if x % 5 else 9) if ch == "#" else code(GOLD, 14)
             elif name == "Flask":               # clear glass, a bright green in it
                 if y < 4:
                     c = code(BROWN, 6)          # the cork

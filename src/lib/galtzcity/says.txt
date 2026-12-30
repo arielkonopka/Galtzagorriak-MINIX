@@ -2235,6 +2235,28 @@ MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a b
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
 FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
 FLASK_OLD    Nothing new in it for him,|but all his magic is back.
+SOY_GET      A soy bar, still wrapped. No|cow had anything to do with|it.
+SOY_EATS     Soy, nuts, caramel. All of|his life is back.
+DINNER_EATS  Still warm, or he thinks so.|All of his life is back.
+NOT_HUNGRY   Not a scratch on him, and he|is not hungry. Later.
+# the milk bar on the corner of Solidarnosci and Jana Pawla II (lotimilk.c)
+MILK_DOOR    A milk bar. A cheap dinner,|as at home. The door has no|lock: it never needs one.
+MILK_FIRST   "At any hour? Dinner when I|WANT it?! At last somebody|thinks like an imp!"
+MILK_EATS    Hot, plain, and plenty. All|of his life is back. Then he|returns the plate.
+MILK_FULL    "You have just eaten, dear.|Come when you are hungry. We|do not close."
+MILK_POOR    "Two gold coins, dear. The|Bat Pit always looks for|hands."
+MILK_JARS    Five dinners in five jars.|Ten coins. "Bring the jars|back when you can."
+MILK_STILL   "Eat what you have first,|dear. Dinner does not like|to wait."
+MILK_DISH_1  Tomato soup with rice. Then|a pork chop, potatoes, and|fried cabbage.
+MILK_DISH_2  Lazy dumplings with butter|and sugar. Ask for more|sugar. Everybody does.
+MILK_DISH_3  Sour rye soup with an egg.|Then buckwheat, a roulade|and beetroot.
+MILK_DISH_4  Pancakes with white cheese,|and stewed fruit. The fruit|stays in the glass.
+MILK_DISH_5  Pea soup, then pierogi with|potato and cheese. Somebody|made each one by hand.
+MILK_GUEST_1 "I come for the soup. I stay|for the second soup."
+MILK_GUEST_2 "I had a ministry once. The|dinners there were worse."
+MILK_GUEST_3 "Exam at eight. Pierogi at|four. One has to know what|matters."
+MILK_GUEST_4 "She remembers how I like my|eggs. My bank does not know|my name."
+MILK_MENU    PRICES: dinner 2 coins. Five|dinners 10 coins. Discount:|the sixth is as good.
 MARKED_9     "Glass in waves. Everybody|goes in for one thing and|comes out with three."
 # Zlote Tarasy (lotimall.c): a name, then what they say.  MALL_S: the shops one
 # walks into, five a floor; MALL_C the counters, MALL_G two customers a floor.

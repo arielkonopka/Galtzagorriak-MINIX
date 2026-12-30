@@ -200,20 +200,21 @@
 #define CC_HAUNT	217		/* an empty house by the stock exchange, lotihaunt.c */
 #define CC_BOOTH	218		/* a phone booth, lotibooth.c: the places are cc_booth's */
 #define CC_STALL	219		/* the last stall of the bazaar: the Hudu doll */
-#define CC_UNIQUE	219		/* the last in the file */
-#define CC_BEES		220		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	221		/* and for the court when it has risen */
-#define CC_LEMMINGS	222		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	223		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	224		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	225		/* nor this: George's door without him */
-#define CC_PREMIERE	226		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	227		/* the bear on another, */
-#define CC_LAMPOUT	228		/* Lena's lamp without light, */
-#define CC_SITS		229		/* and the bear in the broken tram */
-#define CC_BISON_OUT	230		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	231		/* nor this: Zbyszek with the comb */
-#define CC_MELT		232		/* nor these: the snowman, less of him each time */
+#define CC_DINNERS	220		/* a milk bar that is open at any hour, lotimilk.c */
+#define CC_UNIQUE	220		/* the last in the file */
+#define CC_BEES		221		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	222		/* and for the court when it has risen */
+#define CC_LEMMINGS	223		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	224		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	225		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	226		/* nor this: George's door without him */
+#define CC_PREMIERE	227		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	228		/* the bear on another, */
+#define CC_LAMPOUT	229		/* Lena's lamp without light, */
+#define CC_SITS		230		/* and the bear in the broken tram */
+#define CC_BISON_OUT	231		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	232		/* nor this: Zbyszek with the comb */
+#define CC_MELT		233		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -329,7 +330,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -387,7 +388,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MALL, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -793,8 +794,11 @@ typedef struct {
 	uint8_t flasks;			/* of the liquid that teaches: cc_learn */
 	uint16_t learnt;		/* bit SP_: a spell he was not born with */
 	uint8_t attack, guard;		/* the two in use: SP_ + 1; 0: what he was born with */
-	uint8_t flask;			/* what lies here is such a flask, no amarena */
-	uint8_t spare[7];		/* 0: for new fields, without another layout */
+	uint8_t sort;			/* what lies here: CCB_AMARENA and so on */
+	uint8_t soy;			/* bars of it, */
+	uint8_t dinners;		/* and dinners in jars: each is all his life */
+	uint8_t spoon;			/* he knows that the milk bar never closes */
+	uint8_t spare[4];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -891,8 +895,10 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
 /* Has somebody left a bottle of amarena where Loti has just come to?  One street
- * in 15, one park in 8.  2: a flask that teaches, one of eight that lie there.
- * No dice: the place and the steps tell. */
+ * in 15, one park in 8.  One of eight that lie there is a flask
+ * that teaches, and one a soy bar.  CCB_ and 1, or 0.  No dice: the place and the
+ * steps tell. */
+enum { CCB_AMARENA, CCB_FLASK, CCB_SOY };
 int cc_dropped(const CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
@@ -1057,6 +1063,12 @@ void cc_choose(CcState *s, int spell);		/* into use, when he knows it */
 /* A flask of the liquid: he learns a spell, one he does not know.  SP_ALL: he knows
  * them all, and has his magic back; -1: there is no flask. */
 int cc_learn(CcState *s);
+/* A milk bar: dinner here, or CC_FEW of them in jars.  CCY_SOLD, CCY_POOR,
+ * CCY_NEEDLESS when he is not hungry, CCY_FULL when he still has jars. */
+#define CC_DINNER	2		/* gold coins, and no discount */
+int cc_dine(CcState *s, int jars);
+/* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
+int cc_eat(CcState *s, uint8_t *what);
 #define CC_GUARD_MP	3
 /* In a fight nobody runs after Loti, so its two bytes are free for the spells:
  * how many turns the other still suffers, and what is left of the guard: 0, it is

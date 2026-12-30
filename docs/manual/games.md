@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.48.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.49.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -387,6 +387,11 @@ Some crossings of Warsaw have more streets than a screen has sides. Those are on
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
 more than two he falls asleep). Money, bottles and the glass are only there when there is more than none of them.
+
+**The milk bar** where `Aleja Solidarnosci` crosses `Aleja Jana Pawla II` is a canteen with a plain dinner, as at home, and
+it never closes. Walk into its door, and up to the counter: a dinner costs two gold coins and gives all his life back. Five
+dinners in jars to take along cost ten; he can have five, and buys more when all are eaten. Who is not hungry pays nothing.
+The lady with the ladle says what there is today, and the guests at the tables have something to say.
 
 **Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
 for five gold coins. A game saved before 1.18 has no grant.
@@ -447,6 +452,9 @@ it is. Of the spells he knows one that hurts and one that saves are in use, mark
 puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
 at a chimney and costs up to four points of life, never the last one), and it needs twice the uses for each level. When Loti
 knows all sixteen, a flask gives all his magic back.
+
+**A soy bar** lies about as often as a flask. Loti takes up to five, and one of them gives all his life back. No cow had
+anything to do with it.
 
 **Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
 they have doubled, ten percent at most.

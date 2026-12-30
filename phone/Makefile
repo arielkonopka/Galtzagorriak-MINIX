@@ -13,7 +13,7 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
-	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth mall=mall
+	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall
 CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore sync
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
 FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa pins registry \
@@ -38,7 +38,7 @@ $(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h engin
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -c $(GUI)/loti.c -o $(B)/obj/loti.o
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -I../flipper/hal/common \
 		-c $(GUI)/gui.c -o $(B)/obj/gui.o
-	$(CC) $(CFLAGS) $(ALL) $(LDFLAGS) -o $@ engine/phone.c engine/touch.c $(B)/gen/native.c \
+	$(CC) $(CFLAGS) -Werror $(ALL) $(LDFLAGS) -o $@ engine/phone.c engine/touch.c $(B)/gen/native.c \
 		$(patsubst %,$(B)/obj/%.o,$(foreach s,$(SCENES),$(lastword $(subst =, ,$(s)))) $(CORE) loti gui)
 
 $(B)/touch: test/touch.c engine/touch.c engine/touch.h $(wildcard $(GAME)/*.[ch])
