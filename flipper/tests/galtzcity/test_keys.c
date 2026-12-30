@@ -940,6 +940,12 @@ static void waiting(void)
 			tap(400, KEY_BACK);
 			r = play(&s);
 			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2));
+			/* and a flask: with a word each time */
+			s.flask = 1; s.flasks = (uint8_t) (k ? CC_FEW : 1);
+			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+			tap(300, KEY_OK); tap(400, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
 		}
 	}
 	CHECK(found == 60);
@@ -1215,6 +1221,26 @@ static void posts(void)
 	}
 }
 
+/* A monument: Loti looks up at it, any key, what there is to say of it, OK; and he
+ * stands where he stood.  Back while he looks does not leave the game. */
+static void landmarks(void)
+{
+	static const struct { short place, hx; } at[] = { { 1979, 2 }, { 503, 12 }, { 567, 24 }, { 792, 6 }, { 792, 24 }, { 2261, 8 } };
+	CcState s;
+	const Run *r;
+	int i, k;
+
+	for (i = 0; i < (int) (sizeof at / sizeof at[0]); i++) for (k = 0; k < 4; k++) {
+		state(&s, at[i].place, at[i].hx, 5, CCS_WALK);
+		tap(60, KEY_UP);
+		if (k) tap(120, k == 1 ? KEY_BACK : KEY_DOWN);
+		if (k > 1) tap(180, KEY_OK);
+		if (k > 2) tap(240, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == (k > 2 ? QUITS : WAITS) && r->s.place == s.place && r->s.hx == s.hx && r->s.hy == s.hy);
+	}
+}
+
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
  * the book under the bed is taken once; in the cellar its number opens the inner
  * door of the safe, and no other does; in a fight a shot is a shot. */
@@ -1278,6 +1304,25 @@ static void born(void)
 		for (k = 0; k <= i / 2; k++) tap(50 + 50 * k, KEY_UP);
 		tap(400, KEY_OK);
 		r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_BAG);
+	}
+	/* he drinks a flask, and then takes what he has learnt into use, and the other back */
+	for (i = 1; i <= 20; i++) {
+		int learnt, attack;
+
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.flasks = 1; s.seed = (uint32_t) i * 7919;
+		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		r = play(&s);
+		for (learnt = 0; learnt < SP_ALL && !(r->s.learnt >> learnt & 1); learnt++) ;
+		CHECK(r->end == BECOMES && !r->s.flasks && learnt < SP_ALL && r->s.learnt == 1U << learnt && !r->s.attack && !r->s.guard);
+		s = r->s; s.scene = CCS_BAG; attack = learnt < SP_ATTACKS;
+		for (n = 0; n < 2; n++) {		/* it is the third row from the end; what he is born with above it */
+			for (k = 0; k < (n ? attack ? 5 : 4 : 3); k++) tap(50 + 50 * k, KEY_UP);
+			tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.attack == (n || !attack ? 0 : learnt + 1) && r->s.guard == (n || attack ? 0 : learnt + 1));
+			s = r->s; s.scene = CCS_BAG;
+		}
 	}
 	/* fifty steps: two points more, once; 49 are not enough */
 	for (n = 0, i = 800; i < 1000 && n < 30; i++) {
@@ -1777,7 +1822,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); landmarks(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

@@ -77,6 +77,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RING, V_RING144 = V_RING + 143,	/* and a large one, 12 by 12 */
 	V_SPOOK, V_SPOOK2, V_BED, V_BED2,	/* in the haunted house (lotihaunt.c) */
 	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
+	V_MARKS, V_MARKS85 = V_MARKS + 84,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -106,6 +107,16 @@ extern int view_w, view_h;
  * Loti is at hy, hx. */
 int view_top(int hy);
 int view_side(int hx);
+
+/* What one knows Warsaw by: a monument or a building of w by h tiles, its left top
+ * one at col, row of the Street (V_WAITS there).  said: which SAY_MARK_1 names it and
+ * which SAY_MARKED_1 tells of it, or 0 when somebody lives in it. */
+typedef struct {
+	uint16_t place, tile;
+	uint8_t col, row, w, h, said;
+} ViewMark;
+/* The one number i (0, 1) of place n, or 0. */
+const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 
 /* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */
 void view_make(const CcPlace *p, unsigned n, int below, Street v);

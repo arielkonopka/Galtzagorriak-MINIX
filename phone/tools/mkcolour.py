@@ -85,6 +85,14 @@ def tile(t, f):
             if r < 61:
                 return grass(t, x, y)
             return (GREY, 3 if r < 62 else 12 if r < 63 else 13 if 78 < r < 79 and v else 6)
+        if name == "mark":                      # a monument, or a building (mktiles.py)
+            s = f.shape(x, y)
+            if s == " " and f.ground == "lawn":     # light, or the leaves are lost in it
+                return (GREEN, 11)
+            if s == " ":
+                return grass(t, x, y) if f.ground == "grass" else pave(t, x, y)
+            light, dark = (globals()[h] for h in f.hues)
+            return (light, 12) if s == "o" else (dark, 3 if f.ground != "lawn" else 2)
         if name == "zebra":
             return (GREY, 14 if v and 1 < y < 14 else 2 if y in (0, 15) else 5)
         if name in ("grass", "grass2"):
@@ -143,6 +151,11 @@ def tile(t, f):
     return shaded(t, look)
 
 
+def mask_inner(rows, x, y):
+    """Is this ink of the liquid, with glass on both sides of it?"""
+    return "." in rows[y][:x] and "." in rows[y][x + 1:]
+
+
 def sprite(name, rows, mask):
     img = bytearray([CLEAR] * 256)
     for y in range(16):
@@ -164,6 +177,13 @@ def sprite(name, rows, mask):
                     c = code(GREY, 14)
                 else:
                     c = code(GOLD, 12) if y < 6 else code(RED, 9 if y in (10, 11) else 5)
+            elif name == "Flask":               # clear glass, a bright green in it
+                if y < 4:
+                    c = code(BROWN, 6)          # the cork
+                elif ch == ".":
+                    c = code(GREEN, 14) if (y, x) == (12, 7) else code(GREY, 14)
+                else:
+                    c = code(GREEN, 10) if y in (9, 10, 11, 12, 13) and mask_inner(rows, x, y) else code(GREY, 7)
             elif name == "Cantore Valutor":     # a green eyeshade, a black tie
                 if ch == ".":
                     c = code(SKIN, 12) if y < 12 else code(GREY, 14)

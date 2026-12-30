@@ -6,8 +6,14 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.47: what one knows Warsaw by.** Sigismund's Column, the palm, Chopin under
+  his willow, the Rotunda, the Wars, Sawa and Junior stores, Hala Mirowska with Hala Gwardii and the National Stadium stand
+  where they stand in the city, and Copernicus is four times as big. Walk up to one, and Loti looks up at all of it.
 - (the user's request 2026-12-30) **Galtzagorriak 1.46: the trams of Warsaw.** They look like the PESA Swing now: a slanted cab,
   long dark windows, bellows between the cars and a pantograph; on the phone yellow, with a red roof.
+- (the user's request 2026-12-30) **Galtzagorriak 1.44: a flask that teaches.** Now and then a bright flask lies in the street.
+  Who drinks it learns one more spell. A learnt spell is weaker than an inborn one and takes twice the practice; his things
+  show which two are in use, and OK puts another one into use. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
   three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
   walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.

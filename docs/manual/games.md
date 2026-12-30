@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.46.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.47.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -440,6 +440,13 @@ show the level and the way to the next one (`III 17/36`). Each level gives
 - `Pants`: five points more armour;
 - `Music`: one more chance in twenty that the other listens;
 - `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
+
+**A bright flask.** Rarely, where a bottle of amarena may lie there is a flask of something bright instead: one time in eight.
+Loti takes it along, five at most, and drinks it from his things. It teaches him one of the spells he does not know, whichever
+it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his things; OK on another one
+puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
+at a chimney and costs up to four points of life, never the last one), and it needs twice the uses for each level. When Loti
+knows all sixteen, a flask gives all his magic back.
 
 **Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
 they have doubled, ten percent at most.
@@ -631,6 +638,22 @@ What is inside nobody sees. It gives back all life and magic, once in 23 steps, 
 stands at the end of `Grojecka`, where Rakowiec begins and the map ends. He drives a tram, but not today: it is
 Boomtime, and in Chaos at that. What the calendar in Loti's bag says does not change it.
 Who listens to him four times hears of a tram without a number.
+
+### Monuments and buildings
+
+These stand where they stand in Warsaw. The top bar names them. Walk into one and Loti looks up, so that all of it
+is on the screen; any key, and there is something to read.
+
+| What | Where |
+|---|---|
+| Sigismund's Column | `Plac Zamkowy` |
+| Copernicus, on his plinth | `Krakowskie Przedmiescie` |
+| The palm | `Rondo Generala Charles'a de Gaulle'a` |
+| Chopin under his willow | `Aleje Ujazdowskie`, by the park |
+| The Rotunda | `Rondo Romana Dmowskiego`, the north-east corner |
+| Wars, Sawa and Junior | `Marszalkowska`, north of the Rotunda |
+| Hala Mirowska and Hala Gwardii | `Plac Mirowski` |
+| The National Stadium | `Aleja Zieleniecka` in Praga |
 
 ### The secret tram and Wilanow
 

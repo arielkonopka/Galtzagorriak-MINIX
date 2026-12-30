@@ -68,6 +68,24 @@ static void scene(int n)
 	loti_scene(n);
 }
 
+/* The first line and column on the screen: they follow Loti, or he looks up at a
+ * monument that is higher than what he can walk up to. */
+static const ViewMark *up;
+
+static int top_line(void)
+{
+	int top = view_top(hy);
+
+	return up && 16 * up->row < top ? 16 * up->row : top;
+}
+
+static int left_line(void)
+{
+	int x = up ? 16 * up->col + 8 * up->w - GUI_W / 2 : view_side(hx), most = 16 * (view_w - VIEW_W);
+
+	return x < 0 ? 0 : x > most ? most : x;
+}
+
 /* Triangle d as at an edge, 11 pixels by 6, its point at x, y. */
 static void arrow(int d, int x, int y)
 {
@@ -81,7 +99,12 @@ static void arrow(int d, int x, int y)
 /* The picture of the cell x, y. */
 static int picture(int x, int y)
 {
-	int t = view[y][x];
+	int t = view[y][x], i;
+	const ViewMark *m;
+
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++)
+		if (x >= m->col && x < m->col + m->w && y >= m->row && y < m->row + m->h)
+			return m->tile + (y - m->row) * m->w + x - m->col;
 
 	if (t == V_HERE) return V_FAR(L.p.poi);
 	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
@@ -99,7 +122,7 @@ static int picture(int x, int y)
 static void ways(int on)
 {
 	unsigned char b[2][32];
-	int d, j, w, x, y, pass, ink, dark, two, top = view_top(hy), side = view_side(hx);
+	int d, j, w, x, y, pass, ink, dark, two, top = top_line(), side = left_line();
 	int mid = 8 * VIEW_MID + 8 - top, midx = 8 * VIEW_MIDX + 8 - side;
 
 	for (d = CC_N; d <= CC_W; d++) {
@@ -208,24 +231,40 @@ static void closer(int who, int x, int y, int *best, int *far)
 /* The top line: the one nearest to Loti.  With nobody about it is empty where a
  * post tells the streets, and elsewhere it is the name of the place. */
 #define FOLK_NAME	1000			/* and which of the three */
+#define MARK_NAME	2000			/* a monument: its SAY_MARK_ */
+#define FLASK_NAME	999
 static int called = -1, called_at = -1;
 static void title(void)
 {
 	int best = 0, far = 99, i, x, y, n;
+	const ViewMark *m;
 
 	if (L.p.poi >= CC_SIREN) closer(L.p.poi, 2 * VIEW_LEFT + 10, 2 * VIEW_UP, &best, &far);
 	if (L.s.stands) closer(CCM_BEING + L.s.being, 2 * ((L.s.stands - 1) % view_w), 2 * ((L.s.stands - 1) / view_w), &best, &far);
-	if (L.s.lies) closer(CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
+	if (L.s.lies) closer(L.s.flask ? FLASK_NAME : CC_BOTTLE, 2 * ((L.s.lies - 1) % view_w), 2 * ((L.s.lies - 1) / view_w), &best, &far);
 	if (CC_HUNTS(&L.s)) closer(CCM_BEING + L.s.being, CC_HUNT_X(&L.s), CC_HUNT_Y(&L.s), &best, &far);
 	for (i = 0; (n = convoy(i, &x, &y)) != 0; i++) closer(CCM_BEING + n, x / 8, y / 8, &best, &far);
 	for (i = 0; i < (L.s.wampiurs & 3); i++)
 		closer(L.p.kind == CC_ROOF ? CCM_SPACE : CCM_WAMPIUR, wamp_x[i], wamp_y[i], &best, &far);
 	for (i = 0; corner && i < 3; i++)
 		closer(FOLK_NAME + i, 2 * ((corner - 1) % view_w + i), 2 * ((corner - 1) / view_w), &best, &far);
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++) {
+		if (!m->said) continue;
+		x = 2 * m->col; y = 2 * (m->row + m->h - 1);	/* its bottom row, where he can be */
+		if (hx > x) x = hx < x + 2 * m->w - 2 ? hx : x + 2 * m->w - 2;
+		closer(MARK_NAME + m->said, x, y, &best, &far);
+	}
 	if (best == called && called_at == L.s.place) return;	/* the card is read once for each */
 	called = best; called_at = L.s.place;
 	memset(name, 0, sizeof name);
-	if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
+	if (best >= MARK_NAME) {
+		char t[LOTI_TEXT];
+
+		loti_say(SAY_MARK_1 + best - MARK_NAME - 1, t);
+		t[sizeof name - 1] = 0;
+		strcpy(name, t);
+	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
+	else if (best == FLASK_NAME) strcpy(name, "A flask");
 	else if (best) call(best);
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
 }
@@ -235,8 +274,8 @@ static void draw(int being)
 	int x, y, n, sky, side;
 
 	title();
-	sky = 7 - view_top(hy);		/* where the first row is, */
-	side = -view_side(hx);		/* and the first column */
+	sky = 7 - top_line();		/* where the first row is, */
+	side = -left_line();		/* and the first column */
 	gui_clear();
 	gui_title(name);
 	for (y = 0; y < view_h; y++) {
@@ -248,7 +287,7 @@ static void draw(int being)
 	for (x = 0; corner && x < 3; x++)
 		loti_tile(V_FOLK + folk.look[x], side + 16 * ((corner - 1) % view_w + x), sky + 16 * ((corner - 1) / view_w));
 	if (L.s.lies)
-		loti_sprite(SPRITE_BOTTLE, side + 16 * ((L.s.lies - 1) % view_w), sky + 16 * ((L.s.lies - 1) / view_w), 1, 0);
+		loti_sprite(L.s.flask ? SPRITE_FLASK : SPRITE_BOTTLE, side + 16 * ((L.s.lies - 1) % view_w), sky + 16 * ((L.s.lies - 1) / view_w), 1, 0);
 	if (L.s.stands) {
 		x = (L.s.stands - 1) % view_w; y = (L.s.stands - 1) / view_w;
 		loti_being(L.s.being, side + 16 * x, sky + 16 * y, 1, 2 * x > hx);
@@ -747,7 +786,13 @@ static void pick(void)
 	int n = L.s.lies - 1;
 
 	if (n < 0 || (hy + 1) / 2 != n / view_w || hx < 2 * (n % view_w) - 1 || hx > 2 * (n % view_w) + 1) return;
-	if (CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
+	if (L.s.flask && L.s.flasks < CC_FEW) {
+		L.s.flasks++;
+		L.s.lies = L.s.flask = 0;
+		draw(-1);
+		loti_say(SAY_FLASK_GET, text);
+		loti_popup("A flask", text);
+	} else if (!L.s.flask && CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
 	else if (!spared) { spared = 1; say(SAY_PACK_FULL, -1); }
 }
 
@@ -766,6 +811,7 @@ static void arrive(int dir)
 		view_enter(dir, &hx, &hy);
 		if (!view_open(view, hx, hy)) view_enter(-1, &hx, &hy);	/* from Praga */
 		spared = 0;
+		L.s.flask = cc_dropped(&L.s, &L.p) == 2;
 		if (cc_dropped(&L.s, &L.p)) L.s.lies = (uint8_t) view_lies(view, hx, hy, (unsigned) (L.s.steps * 31 + L.s.place));
 		marks = cc_marks(L.graph, L.s.place);
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
@@ -906,6 +952,31 @@ static int bump(int dir)
 	L.s.foe_hp = b.hp;
 	meet(L.s.being | cc_pass(&L.s, &b));
 	return 1;
+}
+
+/* Loti walks into a monument: what there is to say of it.  0: none is there. */
+static int monument(int dir)
+{
+	const ViewMark *m;
+	int i, x, y;
+
+	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++)
+		for (y = m->row; m->said && y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
+			if (view_touch(1 + x + view_w * y, hx, hy, dir)) {
+				if (!L.s.hunt && !drives) {	/* all of it first */
+					up = m;
+					draw(-1);
+					LOTI_TOUCH(TOUCH_OK);
+					(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
+					LOTI_TOUCH(TOUCH_BEFORE);
+				}
+				whom = name;
+				say(SAY_MARKED_1 + m->said - 1, -1);
+				whom = (char *) 0;
+				up = 0;
+				return 1;
+			}
+	return 0;
 }
 
 /* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
@@ -1242,7 +1313,7 @@ int main(void)
 		if (k == 1) pick();
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir)) { poke(dir); whom = (char *) 0; }
+			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}

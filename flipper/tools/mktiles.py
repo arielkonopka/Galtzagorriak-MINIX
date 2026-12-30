@@ -8,6 +8,7 @@ order of the V_ names of view.h.  sprites: 64 bytes each, the picture and
 then its mask.  A tile is a function that gives the light of a pixel, 0 to 1;
 0 and 1 stay as they are, greys are shaded by Riemersma's method: the error
 is carried along a Hilbert curve, with 16 steps of memory."""
+import math
 import struct
 import sys
 
@@ -3827,6 +3828,243 @@ BOOTH_ = ("   ##########   ",
 
 
 # view.h has the same order
+# ---- the monuments and buildings one knows Warsaw by (marks[] in view.c)
+class Canvas:
+    """16 w by 16 h pixels: "#" is dark, "o" its light, " " the ground around it."""
+
+    def __init__(self, w, h):
+        self.w, self.h, self.at = 16 * w, 16 * h, {}
+
+    def dot(self, x, y, c="#"):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.at[int(x), int(y)] = c
+
+    def box(self, x0, y0, x1, y1, c="#", inside=None):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                edge = x in (x0, x1) or y in (y0, y1)
+                if edge or inside:
+                    self.dot(x, y, c if edge else inside)
+
+    def fill(self, x0, y0, x1, y1, c="#"):
+        self.box(x0, y0, x1, y1, c, c)
+
+    def line(self, x0, y0, x1, y1, c="#"):
+        n = max(abs(x1 - x0), abs(y1 - y0), 1)
+        for i in range(n + 1):
+            self.dot(math.floor(x0 + (x1 - x0) * i / n + .5), math.floor(y0 + (y1 - y0) * i / n + .5), c)
+
+    def disc(self, cx, cy, rx, ry, c="#", inside=None, top=-99, low=99):
+        def isin(x, y):
+            return ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 and top <= y <= low
+        for y in range(self.h):
+            for x in range(self.w):
+                if isin(x, y):
+                    edge = not all(isin(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                    if edge or inside:
+                        self.dot(x, y, c if edge else inside)
+
+    def rows(self, x, y, rows):
+        for j, r in enumerate(rows):
+            for i, c in enumerate(r):
+                if c != " ":
+                    self.dot(x + i, y + j, c)
+
+    def text(self, x, y, s, c="#"):
+        font = {"A": "25755", "R": "75755", "S": "74717", "J": "11157", "U": "55557",
+                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655"}
+        for ch in s:
+            if ch == "W":                       # it needs five
+                self.rows(x, y, [r.replace("#", c) for r in ("#   #", "#   #", "# # #", "## ##", "#   #")])
+                x += 6
+                continue
+            for j, d in enumerate(font[ch]):
+                for i in range(3):
+                    if int(d) >> (2 - i) & 1:
+                        self.dot(x + i, y + j, c)
+            x += 4
+
+
+def copernicus():
+    c = Canvas(2, 2)
+    c.box(7, 23, 24, 31, "#", "o"); c.fill(5, 30, 26, 31)       # the plinth
+    c.fill(10, 26, 21, 26); c.fill(12, 28, 19, 28)
+    for y in range(10, 23):                                     # the gown
+        w = 4 + (y - 10) // 3
+        c.fill(15 - w, y, 16 + w, y)
+    c.line(14, 13, 12, 21, "o"); c.line(18, 14, 20, 21, "o"); c.line(16, 16, 16, 21, "o")
+    c.rows(12, 2, ["  ####  ", " ###### ", " #oooo# ", "##o#o###", "##oooo##", " #o##o# ", "  oooo  ", "  ####  "])
+    c.line(20, 12, 25, 12); c.line(20, 13, 25, 13)              # the sphere in his left hand
+    c.disc(26, 7, 4.6, 4.6, "#", "o"); c.line(22, 9, 30, 5); c.line(26, 3, 26, 11)
+    c.line(11, 13, 7, 17); c.line(11, 14, 7, 18)                # the compasses in the right one
+    c.line(6, 14, 4, 21); c.line(6, 14, 8, 21)
+    return c
+
+
+def sigismund():
+    c = Canvas(2, 3)
+    for i in range(3):
+        c.box(3 + 2 * i, 45 - 2 * i, 28 - 2 * i, 47 - 2 * i, "#", "o")
+    c.box(9, 33, 22, 42, "#", "o"); c.fill(12, 36, 19, 39); c.fill(8, 33, 23, 33)
+    c.box(13, 17, 18, 32, "#", "o"); c.line(16, 18, 16, 31)
+    c.box(11, 14, 20, 16, "#", "o")
+    c.rows(9, 0, [" #            ", " #    # #     ", "###   ###     ", " #   #oo#     ", " #   #oo#     ",
+                  " #  ######  # ", " ####o##o## # ", " #  ##o##o### ", " #  ##o## o#  ", " #  ##o##  #  ",
+                  " # ###o### #  ", " # ########   ", " # ########   ", "   ########   "])
+    return c
+
+
+def palm():
+    c = Canvas(2, 3)
+    c.disc(15.5, 47, 12, 4, "#", "o")
+    for y in range(13, 45):                                     # the trunk
+        x = 15 + int(round(1.6 * math.sin((y - 13) / 12)))
+        for i in range(3):
+            c.dot(x + i, y, "o" if i == 1 and y % 3 else "#")
+    for dx, up, down in ((-15, 5, 9), (-14, 9, 1), (-9, 11, -6), (15, 5, 9), (14, 9, 1), (9, 11, -6), (-10, 3, 15), (10, 3, 15)):
+        last = None
+        for i in range(17):                                     # a leaf, with its fingers
+            t = i / 16
+            x, y = 16 + dx * t, 12 - up * 4 * t * (1 - t) * .8 + down * t * t
+            if last:
+                c.line(int(last[0]), int(last[1]), int(x), int(y))
+            if i > 3 and i % 2:
+                c.line(int(x), int(y), int(x), int(y) + 3)
+            last = x, y
+    return c
+
+
+def chopin():
+    c = Canvas(3, 2)
+    c.box(3, 27, 45, 31, "#", "o"); c.fill(1, 31, 46, 31); c.fill(9, 29, 38, 29)
+    for y in range(4, 27):                                      # the willow, bent by the wind
+        x = 39 - int(round(3.5 * math.sin((y - 4) / 7)))
+        c.fill(x, y, x + 3, y); c.dot(x + 1, y, "o" if y % 4 else "#")
+    for k in range(5):
+        a = [(41 - i, 5 - k + int(round(2.2 * math.sin(i / 5 + k * .5) + k * .8 + (i / 11) ** 2))) for i in range(0, 38 - 3 * k)]
+        for (x, y), (p, q) in zip(a, a[1:]):
+            c.line(x, y, p, q)
+    for x, y in ((4, 14), (7, 12), (10, 11)):
+        c.line(x, y - 4, x - 1, y + 2)
+    c.rows(15, 11, ["   ####       ", "  ######      ", "  ##ooo#      ", "  ##o#oo      ", "   #ooo#      ",
+                    "    ###       ", "  #######     ", " ####o####    ", " ####o#####   ", " ###o## ####oo",
+                    " ###o##  ###  ", " ########     ", " ###########  ", " ############ ", " ####    #### ", " ####    ###  "])
+    return c
+
+
+def rotunda():
+    c = Canvas(3, 2)
+    c.box(3, 9, 44, 29, "#", "o"); c.fill(1, 30, 46, 31)
+    for x in range(48):                                         # the folded roof
+        z = abs((x + 3) % 6 - 3)
+        for y in range(4 + z, 10):
+            c.dot(x, y, "#" if y < 6 + z or y == 9 else "o")
+    for x in (6, 9, 13, 18, 23, 24, 29, 34, 38, 41):            # glass, closer at the sides
+        c.line(x, 10, x, 29)
+    c.fill(3, 18, 44, 24, "o"); c.box(3, 17, 44, 25)
+    c.text(18, 19, "PKO")
+    c.fill(21, 26, 26, 29); c.line(23, 26, 23, 29, "o")
+    return c
+
+
+def stores():
+    c = Canvas(7, 3)
+    for a, b, s in ((1, 34, "WARS"), (38, 71, "SAWA"), (75, 110, "JUNIOR")):
+        w = 4 * len(s) - 1 + 2 * s.count("W")
+        x = (a + b - w) // 2 + 1
+        c.text(x, 3, s)
+        c.line(x + 1, 9, x + 1, 11); c.line(x + w - 2, 9, x + w - 2, 11)
+        c.box(a, 12, b, 46, "#", "o")
+        c.fill(a, 12, b, 13)
+        for y in (15, 21, 27):                                  # three rows of narrow windows
+            for i in range(a + 3, b - 2, 3):
+                c.fill(i, y, i + 1, y + 4)
+        c.fill(a - 1, 33, b + 1, 34)                            # the roof over the pavement
+        c.fill(a + 2, 36, b - 2, 45)
+        for i in range(a + 7, b - 3, 7):
+            c.line(i, 36, i, 45, "o")
+        c.line(a + 4, 43, a + 6, 38, "o")
+    for a in (35, 72):                                          # what joins them
+        c.fill(a, 20, a + 2, 46, "o"); c.fill(a, 20, a + 2, 20); c.fill(a, 33, a + 2, 34)
+        c.line(a + 1, 21, a + 1, 32)
+    c.fill(0, 47, 111, 47)
+    return c
+
+
+def hall():
+    c = Canvas(5, 3)
+    c.box(1, 26, 78, 46, "#", "o"); c.fill(0, 24, 79, 26)       # the wings
+    for x in (5, 13, 61, 69):
+        c.disc(x + 2.5, 33, 3, 3, "#", "#", low=33); c.fill(x, 33, x + 5, 40); c.line(x + 2, 32, x + 2, 40, "o")
+    for y in range(6, 25):                                      # the gable
+        w = 2 + (y - 6)
+        c.fill(40 - w, y, 39 + w, y, "o"); c.fill(40 - w, y, 41 - w, y); c.fill(38 + w, y, 39 + w, y)
+    c.fill(22, 25, 57, 46, "o"); c.line(22, 25, 22, 46); c.line(57, 25, 57, 46)
+    c.disc(39.5, 28, 13, 13, "#", "#", low=28)                  # the great window
+    for x in (33, 39, 40, 46):
+        c.line(x, 17, x, 28, "o")
+    c.line(28, 23, 51, 23, "o")
+    c.fill(26, 31, 53, 31)
+    for x in (27, 36, 46):                                      # the gates
+        c.fill(x, 35, x + 6, 46); c.dot(x, 35, "o"); c.dot(x + 6, 35, "o"); c.line(x + 3, 36, x + 3, 46, "o")
+    for x in (18, 56):                                          # two turrets
+        c.box(x, 10, x + 5, 46, "#", "o"); c.fill(x + 2, 14, x + 3, 20); c.fill(x + 2, 28, x + 3, 34)
+        for i in range(5):
+            c.fill(x + 2 - i // 2, 5 + i, x + 3 + i // 2, 5 + i)
+        c.line(x + 2, 2, x + 2, 5)
+    c.line(39, 1, 39, 6); c.fill(40, 1, 43, 3)
+    c.fill(0, 47, 79, 47)
+    return c
+
+
+def stadium():
+    c = Canvas(7, 3)
+    for y in range(18, 45):                                     # the basket, wider at the top
+        w = 54 - (y - 18) * 12 // 27
+        for x in range(56 - w, 56 + w):
+            weave = (x // 5 + (y - 18) // 4) % 3
+            c.dot(x, y, "o" if weave == 0 or (x + y) % 2 and weave == 1 else "#")
+        c.dot(56 - w, y); c.dot(55 + w, y)
+    c.disc(55.5, 18, 54.5, 5, "#", "o")
+    c.disc(55.5, 18, 44, 2.6, "#", "#")
+    for i in range(12):                                         # the masts lean out
+        x = 4 + i * 103 // 11
+        lean = (x - 55) // 14
+        c.line(x, 17, x + lean, 7); c.line(x + 1, 17, x + 1 + lean, 9)
+    c.line(55, 0, 55, 17); c.line(56, 3, 56, 17)                # and the needle in the middle
+    for x in (18, 37, 74, 93):
+        c.line(x, 13, 55, 5) if x < 55 else c.line(56, 5, x, 13)
+    c.fill(10, 45, 101, 45)
+    for x in range(14, 98, 12):
+        c.fill(x, 41, x + 5, 45); c.fill(x + 2, 42, x + 3, 45, "o")
+    c.fill(2, 46, 109, 47, "o"); c.fill(0, 47, 111, 47)
+    return c
+
+
+# In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
+# colours are for its light, its dark and its ground (hues of mkcolour.py).
+MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
+         (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
+         (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"))
+
+
+def marks():
+    got = []
+    for make, light, dark, ground in MARKS:
+        c = make()
+        for row in range(c.h // 16):
+            for col in range(c.w // 16):
+                def shape(x, y, c=c, col=col, row=row):
+                    return c.at.get((16 * col + x, 16 * row + y), " ")
+
+                def f(x, y, shape=shape, ground=ground):
+                    s = shape(x, y)
+                    return 0 if s == "#" else 1 if s == "o" else grass(x, y) if ground != "pave" else 1
+                f.__name__, f.shape, f.hues, f.ground = "mark", shape, (light, dark), ground
+                got.append(f)
+    return got
+
+
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
          track_w, track_e, lane_w, lane_e, cross,
@@ -3864,7 +4102,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)]
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)] + marks()
 
 
 def pack(rows):
