@@ -1,14 +1,15 @@
-# The Flipper as a card reader of a computer (NFC and RFID)
+# The Flipper as a card reader of a computer (NFC, RFID, iButton)
 
 Start **USB reader** in the launcher, plug the Flipper into a computer, and it is one of two
 things:
 
 - **Smart card reader (NFC)**: a standard USB (CCID) contactless reader, as PC/SC programs know
   them.
-- **Type RFID tags** / **Type NFC card IDs**: a "keyboard wedge". The number of each tag you hold
-  to the Flipper is typed into whatever has the cursor, followed by Enter.
+- **Type RFID tags** / **Type NFC card IDs** / **Type iButton keys**: a "keyboard wedge", as a
+  code scanner is. The number of each tag you hold to the Flipper, or of each key that touches its
+  contacts, is typed into whatever has the cursor, followed by Enter.
 
-It needs base 9.9 (a new `minix-base.bin`). Tested on the PC and in QEMU, **not yet on a Flipper**
+It needs base 9.9 (a new `minix-base.bin`); iButton typing needs base 10.0. Tested on the PC and in QEMU, **not yet on a Flipper**
 or against a real computer.
 
 ## Smart card reader
@@ -63,6 +64,12 @@ a 14443-4 card does with its own commands.
 **Typed as**: *Hex* types all the data bytes (`0102A3B4C5`); *Decimal* the last four bytes as ten
 digits, as most office readers do. A tag is typed once; take it away and hold it again to repeat.
 
+**Type iButton keys** reads Dallas, Cyfral and Metakom keys on the pad at the top edge (or wired
+to pin 17, data, and pin 18, GND, as in [iButton](ibutton.md#hookup)). *Hex* types the number as
+the iButton app shows it: a Dallas key is 16 digits, family code first and CRC last (the lid of a
+key prints it the other way round). *Decimal* types ten digits: for a Dallas key the low 32 bits
+of its serial number. A 1-Wire thermometer is not typed.
+
 The Flipper stays a normal USB device meanwhile (console, keyboard), and if a computer is
 listening over Bluetooth the number goes there instead. The keys are those of a US keyboard
 layout: on a computer set to a layout with other digit keys (French AZERTY, for one), the digits
@@ -75,7 +82,7 @@ the **RFID** or **NFC** app is reading.
 
 ```
 usbreader card [-w]          # the smart card reader, -w: may write
-usbreader keys [-n] [-d]     # the wedge; -n NFC cards, -d decimal
+usbreader keys [-n|-i] [-d]  # the wedge; -n NFC cards, -i iButton keys, -d decimal
 usbreader off                # stop a card reader that runs
 usbreader status
 ```

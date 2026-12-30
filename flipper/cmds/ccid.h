@@ -51,6 +51,10 @@ size_t ccid_apdu(struct ccid *c, const uint8_t *a, size_t n, uint8_t *r,
  * "NAME B0 B1 ..."; their number (at most room), 0 when there is none. */
 int ccid_tag_line(const char *out, uint8_t *id, int room);
 
+/* The same for `ikey read`: the key's line is "Dallas|Cyfral|Metakom HEX";
+ * a thermometer is no key. */
+int ccid_key_line(const char *out, uint8_t *id, int room);
+
 /* The ATR of the card in the field (PC/SC part 3), at most 32 bytes. */
 size_t ccid_atr(const struct ccid *c, uint8_t *atr);
 

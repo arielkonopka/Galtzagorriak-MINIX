@@ -454,3 +454,24 @@ int ccid_tag_line(const char *out, uint8_t *id, int room)
 				   | digit(p[3 * k + 2]));
 	return got;
 }
+
+int ccid_key_line(const char *out, uint8_t *id, int room)
+{
+	static const char *const names[] = { "Dallas ", "Cyfral ", "Metakom " };
+	const char *p, *q;
+	int i, got;
+
+	/* a 1-Wire thermometer is not a key */
+	if (strstr(out, "thermometer") != NULL) return 0;
+	for (p = out; p != NULL && *p; p = (q = strchr(p, '\n')) ? q + 1 : NULL)
+		for (i = 0; i < 3; i++) {
+			if (strncmp(p, names[i], strlen(names[i]))) continue;
+			q = p + strlen(names[i]);
+			for (got = 0; got < room && digit(q[0]) >= 0
+					&& digit(q[1]) >= 0; got++, q += 2)
+				id[got] = (uint8_t) (digit(q[0]) << 4
+						     | digit(q[1]));
+			return got;
+		}
+	return 0;
+}
