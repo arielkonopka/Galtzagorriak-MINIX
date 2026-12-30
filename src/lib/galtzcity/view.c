@@ -29,7 +29,26 @@ static unsigned next(uint32_t *r)
 	return (unsigned) (*r >> 9);
 }
 
-void view_make(const CcPlace *p, unsigned n, int below, View v)
+int view_h = VIEW_H;
+
+/* One for each roundabout, though most are several places. */
+int view_round(unsigned n)
+{
+	static const uint16_t round[] = { 42, 158, 163, 186, 440, 463, 474, 777, 885, 1413, 2213, 2615 };
+	unsigned i;
+
+	for (i = 0; i < sizeof round / sizeof round[0]; i++) if (round[i] == n) return 1;
+	return 0;
+}
+
+int view_top(int hy)
+{
+	int y = 8 * (hy - 2);
+
+	return y < 0 ? 0 : y > 16 * (view_h - VIEW_H) ? 16 * (view_h - VIEW_H) : y;
+}
+
+static void make(const CcPlace *p, unsigned n, int below, View v)
 {
 	const uint8_t *k = look[p->look == CC_QUAY ? CC_PARK : p->kind];
 	uint32_t r = ((uint32_t) n + 1) * 2654435761UL;
@@ -56,6 +75,23 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 				x == 2 || x == 5 ? V_NICHE : V_BRICK);
 		if (!t && p->out[CC_W] == CC_NONE) v[0][0] = v[1][0] = v[2][0] = V_BRICK;
 		if (!t && p->out[CC_E] == CC_NONE) v[0][VIEW_W - 1] = v[1][VIEW_W - 1] = v[2][VIEW_W - 1] = V_BRICK;
+		goto lives;
+	}
+	if (p->look == CC_UNDERPASS) {	/* brick, a road, and a pavement to let cars by */
+		int along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
+		int across = p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE;
+
+		for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) {
+			t = V_BRICK;
+			if (along && y && !(x == 0 && p->out[CC_W] == CC_NONE) &&
+			    !(x == VIEW_W - 1 && p->out[CC_E] == CC_NONE)) t = y == 1 ? V_ROAD : V_PAVE;
+			if (across && x > 1 && x < 6 && !(y == 0 && p->out[CC_N] == CC_NONE) &&
+			    !(y == 2 && p->out[CC_S] == CC_NONE))
+				t = x == 2 || x == 5 ? (along && y == 1 ? V_ROAD : V_PAVE) :
+				    along && y == 1 ? V_CROSS : x == 3 ? V_LANE_W : V_LANE_E;
+			v[y][x] = (uint8_t) t;
+		}
+		if (p->out[CC_V] != CC_NONE) v[1][VIEW_DOOR] = below == CC_ROOF ? V_LADDER : V_STAIRS;
 		goto lives;
 	}
 	next(&r);
@@ -99,6 +135,11 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[(VIEW_BOOTH - 1) / VIEW_W][(VIEW_BOOTH - 1) % VIEW_W] = V_BOOTH;
 		v[(VIEW_BARRIER - 1) / VIEW_W][(VIEW_BARRIER - 1) % VIEW_W] = V_BARRIER;
 	}
+	if (p->look >= CC_MOUTH) {	/* a wall of brick with the road going in */
+		t = p->look - CC_MOUTH;
+		for (x = 0; x < VIEW_W; x++) if (!(t & 1) && x != 3 && x != 4) v[t][x] = V_BRICK;
+		for (y = 0; t & 1 && y < VIEW_H; y += 2) v[y][t == CC_E ? VIEW_W - 1 : 0] = V_BRICK;
+	}
 	for (y = 0; p->look == CC_QUAY && y < VIEW_H; y++) v[y][VIEW_W - 1] = V_WATER;
 	if (p->out[CC_V] != CC_NONE) {
 		t = V_LADDER;			/* up again */
@@ -108,7 +149,9 @@ void view_make(const CcPlace *p, unsigned n, int below, View v)
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
 	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
-lives:	/* who or what stands at 5, 0 */
+lives:
+	if (CC_POSTED(p)) v[2][5] = V_WAITS;
+	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
 	else if (p->poi == CC_HAIRY) x = V_HAIRY;
 	else if (p->poi >= CC_MELT) x = V_MELT + p->poi - CC_MELT;
@@ -138,7 +181,7 @@ lives:	/* who or what stands at 5, 0 */
 	else if (p->poi >= CC_ANATOL) x = V_ANATOL;
 	else if (p->poi >= CC_KLOBUK) x = V_KLOBUK + p->poi - CC_KLOBUK;
 	else if (p->poi >= CC_SIREN) x = V_SIREN;
-	else return;
+	else return;	/* nobody */
 	v[0][5] = (uint8_t) x;
 	if (x == V_ANATOL) v[0][6] = V_HORSE;
 	if (x == V_TRAM || x == V_SITS) v[0][6] = V_TRAM2;
@@ -146,18 +189,45 @@ lives:	/* who or what stands at 5, 0 */
 	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
 
+void view_make(const CcPlace *p, unsigned n, int below, Street v)
+{
+	uint32_t r = ((uint32_t) n + 7) * 2654435761UL;
+	int x, y, t, ways;
+
+	make(p, n, below, v);
+	for (ways = t = 0; t < CC_V; t++) ways += p->out[t] != CC_NONE;
+	view_h = p->kind == CC_STREET && p->look == 0 && ways > 2 ? VIEW_TALL : VIEW_H;
+	if (view_h == VIEW_H) return;
+	memcpy(v[4], v[2], VIEW_W);
+	memcpy(v[3], v[1], VIEW_W);
+	memcpy(v[2], v[1], VIEW_W);
+	memcpy(v[1], v[0], VIEW_W);
+	if (p->out[CC_V] != CC_NONE) v[2][VIEW_DOOR] = V_ROAD;
+	for (y = 0; y < VIEW_TALL; y += VIEW_TALL - 1)	/* and a row more at each end */
+		for (x = 0; x < VIEW_W; x++) {
+			t = look[CC_STREET][4 + next(&r) % 8];
+			v[y][x] = (uint8_t) (x == 3 || x == 4 ? v[y ? 4 : 1][x] : t != V_PAVE ? t : (int) (next(&r) & 1));
+		}
+	if (!view_round(n)) return;
+	for (y = 1; y < 5; y++) for (x = 2; x < 6; x++) {
+		t = v[y][x];
+		if (V_GUEST(t) || t == V_WAITS || (y == VIEW_WAY && x == VIEW_DOOR && p->out[CC_V] != CC_NONE)) continue;
+		v[y][x] = x > 2 && x < 5 && y > 1 && y < 4 ? V_GRASS : V_ROAD;
+	}
+}
+
 int view_free(View v, int hx, int hy)
 {
 	int y = (hy + 1) / 2;
 
-	return hx >= 0 && hx <= 2 * VIEW_W - 2 && hy >= 0 && hy <= 2 * VIEW_H - 2 &&
+	return hx >= 0 && hx <= 2 * VIEW_W - 2 && hy >= 0 && hy <= 2 * view_h - 2 &&
 	       v[y][hx / 2] < V_SOLID && v[y][(hx + 1) / 2] < V_SOLID;
 }
 
 void view_enter(int dir, int *hx, int *hy)
 {
 	*hx = dir == CC_E ? 0 : dir == CC_W ? 2 * VIEW_W - 2 : dir == CC_V ? 2 * VIEW_DOOR : 7;
-	*hy = dir == CC_N ? 2 * VIEW_H - 2 : dir == CC_S ? 0 : 2;
+	*hy = dir == CC_N ? 2 * view_h - 2 : dir == CC_S ? 0 : VIEW_MID;
 }
 
 int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir)
@@ -165,7 +235,7 @@ int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir)
 	int x = *hx + (dir == CC_E) - (dir == CC_W);
 	int y = *hy + (dir == CC_S) - (dir == CC_N);
 
-	if (x < 0 || x > 2 * VIEW_W - 2 || y < 0 || y > 2 * VIEW_H - 2)
+	if (x < 0 || x > 2 * VIEW_W - 2 || y < 0 || y > 2 * view_h - 2)
 		return p->out[dir] == CC_NONE ? 0 : 2;
 	if (!view_free(v, x, y)) return 0;
 	*hx = x; *hy = y;
@@ -174,7 +244,7 @@ int view_step(const CcPlace *p, View v, int *hx, int *hy, int dir)
 
 int view_door(const CcPlace *p, int hx, int hy)
 {
-	return p->out[CC_V] != CC_NONE && (hy + 1) / 2 == 1 &&
+	return p->out[CC_V] != CC_NONE && (hy + 1) / 2 == VIEW_WAY &&
 	       hx >= 2 * VIEW_DOOR - 1 && hx <= 2 * VIEW_DOOR + 1;
 }
 
@@ -188,7 +258,7 @@ int view_near(int x, int y, int hx, int hy)
 /* The ground is flooded from Loti on, a step at a time, until it gets there. */
 int view_hunt(View v, int *x, int *y, int hx, int hy)
 {
-	uint16_t on[2 * VIEW_H - 1], was[2 * VIEW_H - 1];
+	uint16_t on[2 * VIEW_TALL - 1], was[2 * VIEW_TALL - 1];
 	int i, j, d, more = 1;
 
 	memset(on, 0, sizeof on);
@@ -196,15 +266,15 @@ int view_hunt(View v, int *x, int *y, int hx, int hy)
 	while (more) {
 		for (d = 0; d < 4; d++) {
 			i = *x + (d == CC_E) - (d == CC_W); j = *y + (d == CC_S) - (d == CC_N);
-			if (i < 0 || j < 0 || i > 2 * VIEW_W - 2 || j > 2 * VIEW_H - 2 || !(on[j] >> i & 1)) continue;
+			if (i < 0 || j < 0 || i > 2 * VIEW_W - 2 || j > 2 * view_h - 2 || !(on[j] >> i & 1)) continue;
 			*x = i; *y = j;
 			return 1;
 		}
 		memcpy(was, on, sizeof was);
-		for (more = j = 0; j < 2 * VIEW_H - 1; j++) for (i = 0; i < 2 * VIEW_W - 1; i++) {
+		for (more = j = 0; j < 2 * view_h - 1; j++) for (i = 0; i < 2 * VIEW_W - 1; i++) {
 			if (on[j] >> i & 1 || !view_free(v, i, j)) continue;
 			if (!((i && was[j] >> (i - 1) & 1) || was[j] >> (i + 1) & 1 || (j && was[j - 1] >> i & 1) ||
-			      (j < 2 * VIEW_H - 2 && was[j + 1] >> i & 1))) continue;
+			      (j < 2 * view_h - 2 && was[j + 1] >> i & 1))) continue;
 			on[j] |= (uint16_t) (1 << i);
 			more = 1;
 		}
@@ -225,14 +295,14 @@ int view_touch(int cell, int hx, int hy, int dir)
  * 64 for the cell. */
 static unsigned reach(const CcPlace *p, View v, int hx, int hy, int cell)
 {
-	uint16_t on[2 * VIEW_H - 1];
+	uint16_t on[2 * VIEW_TALL - 1];
 	unsigned got = 0;
 	int more = 1, x, y, a, b, d, e;
 
 	memset(on, 0, sizeof on);
 	on[hy] = (uint16_t) (1 << hx);
 	while (more)
-		for (more = y = 0; y < 2 * VIEW_H - 1; y++) for (x = 0; x < 2 * VIEW_W - 1; x++) {
+		for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * VIEW_W - 1; x++) {
 			if (!(on[y] >> x & 1)) continue;
 			if (view_door(p, x, y)) got |= 1 << CC_V;
 			for (d = 0; d < CC_V; d++) {
@@ -241,7 +311,7 @@ static unsigned reach(const CcPlace *p, View v, int hx, int hy, int cell)
 				if (e == 2) got |= 1 << d;
 				if (e == 1 && !(on[b] >> a & 1)) { on[b] |= (uint16_t) (1 << a); more = 1; }
 				if (e == 0 && view_touch(cell, x, y, d)) got |= 64;
-				if (e == 0 && (view_touch(6, x, y, d) || view_touch(7, x, y, d))) got |= 32;
+				if (e == 0 && (view_touch(VIEW_HOME, x, y, d) || view_touch(VIEW_HOME + 1, x, y, d))) got |= 32;
 			}
 		}
 	return got;
@@ -258,14 +328,31 @@ int view_spot(const CcPlace *p, View v, int hx, int hy, unsigned r)
 	/* on free ground, or else in the place of a tree or a wall */
 	for (i = 0; i < VIEW_W * 4; i++) {
 		c = (int) ((r + (unsigned) i) % (VIEW_W * 2));
-		x = c % VIEW_W; y = c / VIEW_W * 2;	/* the upper or the lower row */
+		x = c % VIEW_W; y = c / VIEW_W ? VIEW_LOW : VIEW_UP;
 		if (x == 3 || x == 4 || ((t = v[y][x]) >= V_SOLID) != (i >= VIEW_W * 2)) continue;
-		if (y == 0 && p->poi >= CC_SIREN && (x == 5 || x == 6)) continue;
+		if (t == V_WAITS || (y == VIEW_UP && p->poi >= CC_SIREN && (x == 5 || x == 6))) continue;
 		if (p->look == CC_QUAY && x == VIEW_W - 1) continue;	/* the river */
 		v[y][x] = V_WAITS;
 		got = view_free(v, hx, hy) ? reach(p, v, hx, hy, 1 + x + VIEW_W * y) : 0;
 		v[y][x] = (uint8_t) t;
 		if (got == (all | 64)) return 1 + x + VIEW_W * y;
+	}
+	return 0;
+}
+
+int view_folk(const CcPlace *p, unsigned n, View v)
+{
+	int i, c, east, y;
+
+	for (i = 0; i < 8; i++) {	/* at first not by a closed end */
+		c = (int) ((n * 7 / 3 + (unsigned) i) & 3);
+		east = c & 1; y = c & 2 ? VIEW_LOW : VIEW_UP;
+		if (east && y == VIEW_UP && p->poi >= CC_SIREN) continue;	/* somebody lives there */
+		if (east && y == VIEW_LOW && CC_POSTED(p)) continue;		/* the post */
+		if (i < 4 && p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
+		c = (east ? 5 : 0) + VIEW_W * y;
+		memset(&v[y][c % VIEW_W], V_WAITS, 3);
+		return c + 1;
 	}
 	return 0;
 }

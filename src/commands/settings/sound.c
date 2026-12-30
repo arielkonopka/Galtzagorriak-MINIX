@@ -2,8 +2,8 @@
  * /dev/speaker's default-volume note (0xFFFE: kept by the kernel in a
  * backup register, used whenever a program has not set its own), the
  * vibration of notifications (on/off: /etc/flipper/sound.conf on the card,
- * read by timed's alert at each ring, as stock's Vibro setting), and a
- * test beep. */
+ * read by timed's alert at each ring, as stock's Vibro setting), the same
+ * for games (flipper/gui/loti.c reads it), and a test beep. */
 #include <sys/types.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -12,10 +12,11 @@
 const struct srow sound_rows[] = {
 	{ "Volume", S_INT, 0, 0, 100, 10, "%", "" },
 	{ "Vibro", S_ENUM, 0, 0, 1, 1, "", "on|off" },
+	{ "Game vibro", S_ENUM, 0, 0, 1, 1, "", "on|off" },
 	{ "Test beep", S_ACT, S_NOSAVE, 0, 0, 0, "", "" },
 };
 
-enum { R_VOL, R_VIBRO, R_TEST };
+enum { R_VOL, R_VIBRO, R_GAME, R_TEST };
 
 static void buzz(void)			/* Vibro on: a short buzz to feel */
 {
@@ -26,19 +27,12 @@ static void buzz(void)			/* Vibro on: a short buzz to feel */
 	close(fd);
 }
 
-static void notes(const unsigned short *n, int k)
+static void notes(const unsigned short *n, int k)	/* low byte first, as here */
 {
-	unsigned char b[4 * 4];
-	int fd, i;
+	int fd;
 
-	for (i = 0; i < k; i++) {
-		b[4 * i] = (unsigned char) (n[2 * i] & 0xFF);
-		b[4 * i + 1] = (unsigned char) (n[2 * i] >> 8);
-		b[4 * i + 2] = (unsigned char) (n[2 * i + 1] & 0xFF);
-		b[4 * i + 3] = (unsigned char) (n[2 * i + 1] >> 8);
-	}
 	if ((fd = open("/dev/speaker", O_WRONLY)) < 0) return;
-	(void) write(fd, (char *) b, 4 * k);
+	(void) write(fd, (const char *) n, 4 * k);
 	close(fd);
 }
 
@@ -66,11 +60,13 @@ static void apply(int row)
 
 int sound_fn(int op, int row, void *buf)
 {
+	int i;
+
 	(void) buf;
 	if (op == SG_LOAD) {		/* the file's value (read before), or
 					 * 100 (sg_val[] starts at -1) */
 		if (sg_val[R_VOL] < 0) sg_val[R_VOL] = 100;
-		if (sg_val[R_VIBRO] < 0) sg_val[R_VIBRO] = 0;
+		for (i = R_VIBRO; i <= R_GAME; i++) if (sg_val[i] < 0) sg_val[i] = 0;
 	} else if (op == SG_APPLY) apply(row);
 	return 0;
 }

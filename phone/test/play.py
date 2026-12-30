@@ -5,6 +5,7 @@ through its pipes: the title, a new game, a few steps, and the game is kept
 when the app goes away.  The saved game stays in a new folder under /tmp."""
 import colorsys
 import os
+import re
 import select
 import shutil
 import subprocess
@@ -22,9 +23,9 @@ def check(ok, what):
 
 
 class Game:
-    def __init__(self, prog, data, home):
+    def __init__(self, prog, data, home, name="loti"):
         env = dict(os.environ, LOTI_DATA=data, LOTI_HOME=home)
-        self.p = subprocess.Popen(["loti"], executable=prog, env=env, bufsize=0,
+        self.p = subprocess.Popen([name], executable=prog, env=env, bufsize=0,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE)
 
     def frame(self, wait=3.0):
@@ -86,7 +87,18 @@ def main():
     prog, data = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
     home = tempfile.mkdtemp(prefix="lotiphone")
     g = Game(prog, data, home)
-    check(g.frame() is not None, "no title screen")
+    first = g.frame()
+    check(first is not None, "no title screen")
+    title = g.frame(0.5) or first
+    # each program loti.c starts is known here: one that is not would show the title
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../flipper/gui/loti.c")) as f:
+        names = re.findall(r'"/usr/bin/(loti\w+)"', f.read())
+    check(len(names) > 20, "no list of scenes")
+    for name in names:
+        s = Game(prog, data, tempfile.mkdtemp(prefix="lotiphone"), name)
+        check(s.frame() not in (None, title), "%s shows the title screen" % name)
+        s.p.stdin.close()
+        s.p.wait(timeout=10)
     with open(os.path.join(home, "version")) as f:
         check(f.read().startswith("1."), "version file")
     for _ in range(20):                         # New game, prologue, map

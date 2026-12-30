@@ -20,6 +20,7 @@ const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "
 	"Megaphone", "Mossy passport" };
 static int state;
 static int fresh;			/* a new picture: no key was for it yet */
+static int felt;			/* his life when the motor last looked */
 
 static int data(const char *name)
 {
@@ -54,6 +55,38 @@ void loti_settle(void)
 	memset(L.in.t, 0, sizeof L.in.t);
 }
 
+/* The switch of Settings > Sound: Vibro (all of it) and Game vibro. */
+static int may_buzz(void)
+{
+	char b[100], *s;
+	int fd = open("/etc/flipper/sound.conf", O_RDONLY), n;
+
+	if (fd < 0) return 1;
+	n = read(fd, b, sizeof b - 1);
+	close(fd);
+	b[n > 0 ? n : 0] = 0;
+	for (s = b; s; s = strchr(s, '\n')) {
+		if (*s == '\n') s++;
+		if (!strncmp(s, "Vibro: off", 10) || !strncmp(s, "Game vibro: off", 15)) return 0;
+	}
+	return 1;
+}
+
+/* Life lost since the last look shakes the Flipper, the longer the more it
+ * was.  The kernel ends the buzz: nobody waits for it. */
+static void feel(int now)
+{
+	char ms[12];
+	int lost = felt - now, fd;
+
+	felt = now;
+	if (lost <= 0 || !may_buzz() || (fd = open("/dev/vibro", O_WRONLY)) < 0) return;
+	lost = 40 + 30 * lost;		/* less than 70 ms is hardly felt */
+	sprintf(ms, "%d", lost < 500 ? lost : 500);
+	(void) write(fd, ms, strlen(ms));
+	close(fd);
+}
+
 int loti_start(int files)
 {
 	int old;
@@ -84,6 +117,7 @@ int loti_start(int files)
 	old = cc_load(state, &L.s) && L.s.place < L.w.places;
 	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	loti_place();
+	felt = L.s.hp;
 	fresh = 1;
 	return old;
 }
@@ -102,6 +136,7 @@ void loti_new(void)
 	}
 	state = own(name[3]);
 	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	felt = L.s.hp;
 	loti_place();
 }
 
@@ -135,9 +170,13 @@ void loti_scene(int scene)
 		"/usr/bin/lotihall", "/usr/bin/lotilocal", "/usr/bin/lotigong",
 		"/usr/bin/loticab", "/usr/bin/lotilab",
 		"/usr/bin/lotiparl", "/usr/bin/lotisphinx",
-		"/usr/bin/lotipeople" };
+		"/usr/bin/lotipeople", "/usr/bin/lotiplan",
+		"/usr/bin/lotihaunt", "/usr/bin/lotibooth" };
 	int fd;
 
+	/* his life ran out: he is half well at home by now, so say it here */
+	if (scene == CCS_TALE && (L.s.tale == CCT_DOWN || L.s.tale == CCT_VENOM)) felt = 255, feel(0);
+	else feel(L.s.hp);
 	L.s.scene = (uint8_t) scene;
 	if (!cc_save(state, &L.s)) loti_popup("Not saved", "The card is full or|cannot be written.");
 	gui_close();
@@ -165,6 +204,7 @@ int loti_rest(int clicks, int rep, int ms)
 	long end;
 	int k;
 
+	feel(L.s.hp);
 	if (fresh) loti_settle();
 	L.in.rep = (unsigned char) rep;
 	L.in.rep_ms = 90;
@@ -194,7 +234,10 @@ int loti_wait(int ms)
 {
 	struct tms t;
 	long end = (long) times(&t) + ((long) ms * CLK_TCK + 999) / 1000;
-	int k = gui_input(&L.in, 0, ms) & ~KEY_LONG;
+	int k;
+
+	feel(L.s.hp);
+	k = gui_input(&L.in, 0, ms) & ~KEY_LONG;
 
 	if (k == 0 && (long) times(&t) < end) L.in.down = L.in.spoilt = 0;
 	return k;
@@ -230,22 +273,34 @@ void loti_lines(int y, const char *t)
 	}
 }
 
+/* The person who is, or CC_NOBODY; to: LOTI_WHOSE bytes for the name. */
+static int person(int who, char *to)
+{
+	uint8_t n = CC_NOBODY;
+	int fd, k = 0;
+
+	if ((fd = open(loti_data("people"), O_RDONLY)) >= 0) {
+		if (lseek(fd, (off_t) who, SEEK_SET) >= 0 && read(fd, (char *) &n, 1) == 1 && n != CC_NOBODY &&
+		    lseek(fd, (off_t) (CC_PEOPLE_AT + (long) sizeof(CcPerson) * n + 4), SEEK_SET) >= 0)
+			k = read(fd, to, LOTI_WHOSE - 1);
+		close(fd);
+	}
+	to[k > 0 ? k : 0] = 0;
+	return to[0] ? n : CC_NOBODY;
+}
+
+int loti_who(int who, char *to) { return person(who, to) != CC_NOBODY; }
+
 const char *loti_met(int who)
 {
-	static char name[sizeof ((CcPerson *) 0)->name + 1];
+	static char name[LOTI_WHOSE];
 	static int last = -1;
-	uint8_t n = CC_NOBODY, bits = 0;
-	int fd;
+	uint8_t bits = 0;
+	int fd, n;
 
 	if (who == last) return name[0] ? name : (char *) 0;
 	last = who;
-	name[0] = 0;
-	if ((fd = open(loti_data("people"), O_RDONLY)) < 0) return (char *) 0;
-	if (lseek(fd, (off_t) who, SEEK_SET) >= 0 && read(fd, (char *) &n, 1) == 1 && n != CC_NOBODY &&
-	    lseek(fd, (off_t) (CC_PEOPLE_AT + (long) sizeof(CcPerson) * n + 4), SEEK_SET) >= 0)
-		(void) read(fd, name, sizeof name - 1);
-	close(fd);
-	if (!name[0]) return (char *) 0;
+	if ((n = person(who, name)) == CC_NOBODY) return (char *) 0;
 	if ((fd = own(loti_home("rats"))) < 0) return name;
 	if (lseek(fd, (off_t) (CC_MET_AT + n / 8), SEEK_SET) >= 0) {
 		(void) read(fd, (char *) &bits, 1);

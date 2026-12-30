@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU };
 #endif
 
 #ifndef PIECE_FN
@@ -133,22 +133,27 @@ int PIECE_FN(PieceEnv *e)
 	case BOOTS:			/* sure feet */
 		t->hit++;
 		return 0;
-	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings ----*/
+	/*---- tempers; own[0]: what it thinks of Loti, own[1]: meetings.  Who ran
+	 * after him (arg) came from another street (piece_calm) and fights; who
+	 * wants no fight has a piece of advice for him every other time. ----*/
 	case SLEEPY:			/* wakes up one time in four */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		UP(own[1], 255, 1);
+		if (e->arg) { e->what |= PW_FIGHT; return 0; }
 		if (e->roll(s, 4) == 1) { e->what |= PW_FIGHT; e->say = SAY_CAT_WOKEN; }
-		else { e->what |= PW_PASS; e->say = SAY_CAT_SLEEPS; }
+		else { e->what |= PW_PASS; e->say = own[1] & 1 ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_SLEEPS; }
 		return 0;
 	case PROUD:			/* once beaten, it respects Loti */
 		if (!(e->being & CCB_TEMPER)) return 0;
 		if (e->event == PE_AFTER) { if (e->arg == CCR_WON) own[0] = 1; return 0; }
 		UP(own[1], 255, 1);
-		if (own[0]) { e->what |= PW_PASS; e->say = SAY_CAT_NODS; }
+		if (e->arg && own[0]) { e->what |= PW_FIGHT; return 0; }
+		if (own[0]) { e->what |= PW_PASS; e->say = own[1] & 1 ? SAY_CAT_TIP1 + e->roll(s, 8) - 1 : SAY_CAT_NODS; }
 		else { e->what |= PW_FIGHT; e->say = SAY_CAT_PROUD; }
 		return 0;
 	case PLAYFUL:			/* takes some magic, leaves some warmth */
 		if (!(e->being & CCB_TEMPER)) return 0;
+		if (e->arg) { e->what |= PW_FIGHT; return 0; }
 		UP(own[1], 255, 1);
 		DOWN(s->mp, 2);
 		UP(s->hp, s->hpmax, 2);
@@ -296,16 +301,18 @@ int PIECE_FN(PieceEnv *e)
 			if (own[0] > 1 || !(s->known & CCK_BARBARA)) own[0] = 0;
 			own[3] = 'W';
 		}
-		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
-		if (e->event == PE_ENTER) {
-			if (!(s->known & CCK_JOHN) && own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
-		} else if (s->known & CCK_JOHN && own[1] == 0 && CC_PUT(s, CCI_WINE)) {
-			own[1] = 1;
-			e->say = SAY_BARBARA_KNOWS;
-		} else {			/* until there is room she waits with it */
-			if (s->known & CCK_JOHN && own[1] == 0) e->say = SAY_PACK_FULL;
+		if (e->event != PE_THING) return 0;	/* own[1]: and thanked for news of him */
+		if (e->thing != PT_PUB) {	/* from the street: only the door */
 			e->what |= PW_SCENE;
 			e->arg = CCS_BAR;
+			return 0;
+		}
+		s->known |= CCK_BARBARA;
+		if (!(s->known & CCK_JOHN)) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
+		} else if (own[1] == 0) {	/* until there is room she waits with it */
+			if (CC_PUT(s, CCI_WINE)) { own[1] = 1; e->say = SAY_BARBARA_KNOWS; }
+			else e->say = SAY_PACK_FULL;
 		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
@@ -1977,6 +1984,11 @@ int PIECE_FN(PieceEnv *e)
 		return 0;
 	case HOLE:			/* cc_meet knows what the noise is good for */
 		HELLO('D', SAY_HOLE)
+		if (s->haunt & CCG_DRILL) { e->say = SAY_HOLE_STILL; return 0; }
+		if (CC_FLAT(s)) {
+			if (e->arg == 0) ASK(SAY_HOLE_ASKS);
+			if (e->arg == 1) { s->haunt |= CCG_DRILL | 5 << 4; e->say = SAY_HOLE_GIVES; return 0; }
+		} else if (e->arg) return 0;
 		e->say = (uint16_t) (SAY_HOLE_1 + own[2]);	/* HOLE_QUIET is the fifth */
 		own[2] = (uint8_t) ((own[2] + 1) % 5);
 		return 0;
@@ -2021,6 +2033,38 @@ int PIECE_FN(PieceEnv *e)
 	case SPHINX:			/* a door; who is behind it: lotisphinx.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_SPHINX; }
 		else if (own[3] != 'S') { own[3] = 'S'; e->say = SAY_SPHX_DOOR; }
+		return 0;
+	case HAUNT:			/* another: lotihaunt.c */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
+		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
+		return 0;
+	case HUDU:			/* a doll does not fight: cc_wear and cc_go know it */
+		return 0;
+	case STALL:			/* the story takes his magic, or gold: either way the doll; own[0]: what she says next */
+		HELLO('S', SAY_STALL)
+		if (s->bag[(CC_HUDU - 1) / 8] >> (CC_HUDU - 1) % 8 & 1) {
+			e->say = SAY_STALL_1 + own[0];
+			own[0] = (uint8_t) ((own[0] + 1) % 5);
+		} else if (own[1]) {		/* she is telling it */
+			e->say = SAY_STALL_TOLD_1 + own[1];
+			if (own[1]++ < 2) { e->what |= PW_MORE; return 0; }
+			own[1] = 0;
+			s->mp = 0;
+			e->what |= PW_GIFT;
+			e->arg = CC_HUDU;
+		} else if (e->arg == 0) ASK(SAY_STALL_ASKS);
+		else if (e->arg == 1) { own[1] = 1; e->what |= PW_MORE; e->say = SAY_STALL_TOLD_1; }
+		else if (s->coins < 5) e->say = SAY_STALL_POOR;
+		else {
+			s->coins = (uint8_t) (s->coins - 5);
+			e->what |= PW_GIFT;
+			e->arg = CC_HUDU;
+			e->say = SAY_STALL_SOLD;
+		}
+		return 0;
+	case BOOTH:			/* it flies: lotibooth.c */
+		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_BOOTH; }
+		else if (!(s->booths[0] | s->booths[1]) && own[3] != 'B') { own[3] = 'B'; e->say = SAY_BOOTH_DOOR; }
 		return 0;
 	/*---- the court sits: a summons, whom it names, and where the evidence goes ----*/
 	case JUDGE:
@@ -2307,6 +2351,11 @@ int PIECE_FN(PieceEnv *e)
 	case CLOCK:
 		SPEAKS
 		HELLO('T', SAY_CLOCK)
+		if (s->haunt & CCG_VOTE) { e->say = SAY_CLOCK_TIE; return 0; }
+		if (CC_FLAT(s)) {
+			if (e->arg == 0) ASK(SAY_CLOCK_ASKS);
+			if (e->arg == 1) { s->haunt |= CCG_VOTE | 3 << 4; e->say = SAY_CLOCK_GIVES; return 0; }
+		}
 		n = (int) (s->steps / 23 % 5);
 		TALK(n == 0 ? SAY_CLOCK_NOW : n == 4 ? SAY_CLOCK_NEXT : SAY_CLOCK_FAR,
 			s->hour == CCH_HUNG ? SAY_CLOCK_BELL : s->hour == CCH_QUIET ? SAY_CLOCK_HUSH : SAY_CLOCK_1, 0);
@@ -2396,7 +2445,7 @@ int PIECE_FN(PieceEnv *e)
 				return 0;
 			}
 			n = s->letter & CCL_READ;
-			s->letter = 0;
+			s->letter &= (uint8_t) ~CCL_LETTER;
 			if (s->pebbles < 0xFFFB) s->pebbles += 5;
 			if (s->posted & CCL_READER) { UP(s->coins, 250, 1); e->say = SAY_BOX_HUSH; return 0; }
 			if (s->posted & CCL_POSTMAN) { e->say = SAY_BOX_PAID; return 0; }
@@ -2406,14 +2455,14 @@ int PIECE_FN(PieceEnv *e)
 			else { s->posted |= CCL_POSTMAN; e->say = SAY_BOX_POSTMAN; }
 			return 0;
 		}
-		if (s->letter) { if (!e->arg) e->say = SAY_BOX_WRONG; return 0; }
+		if (s->letter & CCL_LETTER) { if (!e->arg) e->say = SAY_BOX_WRONG; return 0; }
 		if (e->arg == 0) {
 			if (!own[0] && own[1] != 2) { own[1] = 1; ASK((uint16_t) (SAY_BOX_TO1 + CC_BOX_NEXT(s, n))); }
 			if (s->posted & CCL_POSTMAN) { own[1] = 2; ASK(SAY_BOX_TUBE); }
 			own[1] = 0;
 			e->say = SAY_BOX_EMPTY;
 		} else if (own[1] == 1) {
-			if (e->arg == 1) { own[0] = 1; own[1] = 0; s->letter = (uint8_t) (CC_BOX_NEXT(s, n) + 1); e->say = SAY_BOX_TAKEN; }
+			if (e->arg == 1) { own[0] = 1; own[1] = 0; s->letter |= (uint8_t) (CC_BOX_NEXT(s, n) + 1); e->say = SAY_BOX_TAKEN; }
 			else { own[1] = s->posted & CCL_POSTMAN ? 2 : 0; e->say = SAY_BOX_LEFT; }
 		} else if (own[1] == 2) {
 			own[1] = 0;
@@ -2424,6 +2473,63 @@ int PIECE_FN(PieceEnv *e)
 			s->stands = 0;
 			e->say = SAY_BOX_RIDE;
 		}
+		return 0;
+	case HUSH:			/* where the silence ends, one way or the other */
+		if (e->event == PE_ENTER) {
+			if (!(s->letter & (CCL_KEPT | CCL_SHOUTED))) e->say = SAY_HUSH_SEE;
+			return 0;
+		}
+		if (s->letter & CCL_SHOUTED) { if (!e->arg) e->say = SAY_HUSH_FULL; return 0; }
+		if (!(s->letter & CCL_KEPT)) {
+			if (e->arg == 0) ASK(SAY_HUSH_ASK);
+			if (e->arg == 2) {
+				s->letter |= CCL_SHOUTED;
+				UP(s->coins, 250, 5);
+				e->say = SAY_HUSH_SHOUT;
+				return 0;
+			}
+			if (e->arg != 1) return 0;
+			s->letter |= CCL_KEPT;
+			e->say = SAY_HUSH_SAT;
+		} else if (e->arg) return 0;
+		else e->say = (uint16_t) (SAY_HUSH_REST1 + s->steps % 3);
+		if (s->hp < s->hpmax) s->hp = s->hpmax;
+		if (s->mp < s->mpmax) s->mp = s->mpmax;
+		return 0;
+	case RADEK:			/* to know nothing, or to know the neighbour */
+		if (e->event == PE_ENTER) {
+			if (!own[1]) { own[1] = 1; e->say = SAY_RADEK_SEE; }
+			return 0;
+		}
+		if (s->radek & CCK_DEAF) {
+			if (e->arg) return 0;
+			own[1] ^= 2;
+			e->say = own[1] & 2 ? SAY_RADEK_ART1 : SAY_RADEK_ART2;
+		} else if (s->radek & CCK_COUNCIL) {
+			if (e->arg) return 0;
+			if (DUE(s->radek_at)) { PAY(s->radek_at); UP(s->coins, 250, 1); e->say = SAY_RADEK_PAYS; return 0; }
+			e->say = (uint16_t) (SAY_RADEK_ROW1 + own[0]);
+			own[0] = (uint8_t) ((own[0] + 1) % 3);
+			return 0;
+		} else {
+			if (own[0] < 4) { if (!e->arg) e->say = (uint16_t) (SAY_RADEK_1 + own[0]++); return 0; }
+			if (e->arg == 0) ASK(SAY_RADEK_ASK);
+			if (e->arg == 2) {
+				own[0] = 0;
+				s->radek |= CCK_COUNCIL;
+				PAY(s->radek_at);
+				UP(s->coins, 250, 3);
+				e->say = SAY_RADEK_RING;
+				return 0;
+			}
+			if (e->arg != 1) return 0;
+			if (s->pebbles < 2) { own[0] = 2; e->say = SAY_RADEK_POOR; return 0; }
+			s->pebbles -= 2;
+			s->radek |= CCK_DEAF;
+			e->say = SAY_RADEK_DEAF;
+		}
+		s->hunt = 0;
+		s->radek = (uint8_t) ((s->radek & ~CCK_STEPS) | CCK_ART);
 		return 0;
 	case RADIO:			/* a new transmission each time, then static */
 		if ((s->bear & (CCM_HOME | CCM_RADIO)) == CCM_HOME) {

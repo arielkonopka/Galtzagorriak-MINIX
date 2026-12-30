@@ -30,6 +30,7 @@ int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p)
 		return 0;
 	/* a damaged card must not lead out of the world */
 	if (p->kind >= CC_KINDS) return 0;
+	if (p->look >= CC_UNDERPASS) p->kind = CC_STREET;
 	for (i = 0; i < 5; i++)
 		if (p->out[i] >= w->places) p->out[i] = CC_NONE;
 	return 1;
@@ -48,6 +49,59 @@ int cc_name(int fd, const CcWorld *w, unsigned name, char *to)
 	n = read(fd, to, CC_NAME - 1);
 	to[n > 0 ? n : 0] = 0;		/* the next names follow its own NUL */
 	return n > 0;
+}
+
+int cc_ways(int fd, const CcWorld *w, unsigned n, uint16_t way[4])
+{
+	long tab = (long) sizeof *w + (long) w->places * (long) sizeof(CcPlace) + 2L * w->names +
+		   w->text + (w->text & 1);
+	int d;
+
+	if (n >= w->places || !at(fd, tab + 8L * (long) n, way, 8)) n = CC_NONE;
+	for (d = 0; d < 4; d++) if (n == CC_NONE || way[d] >= w->names) way[d] = CC_NONE;
+	return n != CC_NONE;
+}
+
+int cc_extras(int fd, const CcWorld *w, unsigned first, CcExtra *to, int most)
+{
+	long tab = (long) sizeof *w + (long) w->places * (long) (sizeof(CcPlace) + 8) + 2L * w->names +
+		   w->text + (w->text & 1);
+	uint16_t n;
+	int i;
+
+	if (!at(fd, tab, &n, 2) || first >= n) return 0;
+	if (most > (int) (n - first)) most = (int) (n - first);
+	if (!at(fd, tab + 2 + (long) first * (long) sizeof *to, to, (unsigned) most * sizeof *to)) return 0;
+	for (i = 0; i < most; i++)
+		if (to[i].from >= w->places || to[i].to >= w->places || to[i].name >= w->names) return i;
+	return most;
+}
+
+int cc_extra(int fd, const CcWorld *w, unsigned n, CcExtra to[CC_EXTRAS])
+{
+	CcExtra row[16];
+	unsigned first = 0;
+	int i, k, got = 0;
+
+	while ((k = cc_extras(fd, w, first, row, 16)) > 0) {
+		for (i = 0; i < k && row[i].from <= n; i++)
+			if (row[i].from == n && got < CC_EXTRAS) to[got++] = row[i];
+		if (i < k) break;
+		first += (unsigned) k;
+	}
+	return got;
+}
+
+static const uint16_t booth[CC_BOOTHS] = { 1252, 1462, 1738, 457, 943, 1098, 937, 2230, 3060, 1728, 2141, 335, 2508, 371, 263, 1937 };	/* as BOOTH_1 on in says.txt */
+
+unsigned cc_booth_at(int n) { return booth[n]; }
+
+int cc_booth(unsigned place)
+{
+	int i;
+
+	for (i = 0; i < CC_BOOTHS; i++) if (booth[i] == place) return i;
+	return -1;
 }
 
 int cc_being(int fd, unsigned n, CcBeing *b)
@@ -168,6 +222,24 @@ int cc_owns(const CcState *s, int gift)
 	       (s->bag[(gift - 1) / 8] >> ((gift - 1) % 8) & 1);
 }
 
+static int on(const CcState *s, int gift)
+{
+	int i;
+
+	for (i = 0; i < CC_WORN; i++) if (s->worn[i] == gift) return 1;
+	return 0;
+}
+
+/* The doll goes on (was: it was on before) or off. */
+static void doll(CcState *s, int was)
+{
+	int is = on(s, CC_HUDU);
+
+	if (is && !was) s->mpmax = (uint8_t) (s->mpmax > 255 - CC_DOLL ? 255 : s->mpmax + CC_DOLL);
+	if (was && !is) s->mpmax = (uint8_t) (s->mpmax > CC_DOLL + 5 ? s->mpmax - CC_DOLL : 5);
+	if (s->mp > s->mpmax) s->mp = s->mpmax;
+}
+
 void cc_give(CcState *s, int gift)
 {
 	int i;
@@ -176,12 +248,16 @@ void cc_give(CcState *s, int gift)
 	s->bag[(gift - 1) / 8] |= (uint8_t) (1 << (gift - 1) % 8);
 	i = gift > CC_SKILLS ? CC_USED : 0;
 	for (; i < (gift > CC_SKILLS ? CC_WORN : CC_USED); i++)
-		if (s->worn[i] == 0) { s->worn[i] = (uint8_t) gift; return; }
+		if (s->worn[i] == 0) {
+			s->worn[i] = (uint8_t) gift;
+			if (gift == CC_HUDU) { doll(s, 0); s->mp = (uint8_t) (s->mp > s->mpmax - CC_DOLL ? s->mpmax : s->mp + CC_DOLL); }
+			return;
+		}
 }
 
 int cc_wear(CcState *s, int slot, int gift)
 {
-	int i;
+	int i, was = on(s, CC_HUDU);
 
 	if (slot < 0 || slot >= CC_WORN || (gift && !cc_owns(s, gift))) return 0;
 	if (gift && (gift > CC_SKILLS) != (slot >= CC_USED)) return 0;
@@ -189,6 +265,7 @@ int cc_wear(CcState *s, int slot, int gift)
 		if (s->worn[i] == gift && i != slot) return 0;
 	if (slot < CC_USED && s->worn[slot] && s->worn[slot] != gift) (void) CC_CLINK(s);
 	s->worn[slot] = (uint8_t) gift;
+	doll(s, was);
 	return 1;
 }
 
@@ -259,6 +336,7 @@ int cc_go(CcState *s, const CcPlace *p, int dir)
 		if (s->hp < s->hpmax) s->hp++;
 		if (s->mp < s->mpmax) s->mp++;
 	}
+	if (s->steps % 10 == 0 && s->mp < s->mpmax && on(s, CC_HUDU)) s->mp++;	/* venom or not */
 	if (s->hour == CCH_HUNG && s->hour_at != CC_ROUND115(s)) {	/* the bell, wherever he is */
 		s->hour_at = CC_ROUND115(s);
 		if (s->mp < s->mpmax) s->mp++;
@@ -647,7 +725,8 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX) return CC_POSTBOX;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH) return p->poi;
+	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;
 	if (p->poi >= CC_ANATOL && p->poi < CC_BREAD &&
@@ -708,9 +787,11 @@ int cc_meet(CcState *s, int fd, const CcPlace *p, int marks)
 	CcBeing b;
 	int n, all = 0, pick, where = p->look == CC_QUAY ? 1 << CC_PARK | 0x80 : 1 << p->kind;	/* no cars there */
 
-	if (marks & CCG_CLEAR || p->poi == CC_HOLE) return -1;	/* nobody likes the drill */
+	if (marks & CCG_CLEAR || (p->poi == CC_HOLE && !(s->haunt & CCG_DRILL))) return -1;	/* nobody likes the drill */
 	/* a place seen before is mostly quiet: wandering stays a pleasure */
-	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 : 25)) return -1;
+	/* in a street more of those who come only pass by */
+	n = p->kind == CC_STREET ? 6 : 0;
+	if (cc_roll(s, 100) > (marks & CCG_SEEN ? 8 + n / 3 : 25 + n)) return -1;
 	for (n = 0; cc_being(fd, n, &b); n++)
 		if (b.where & where) all += b.weight;
 	if (all == 0) return -1;
@@ -802,4 +883,40 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	s->hp = (uint8_t) (s->hp - n);
 	if (s->hp == 0) r.end = CCR_DOWN;
 	return r;
+}
+
+/*---- crowds and silences -------------------------------------------------*/
+
+int cc_area(int fd, const CcState *s, unsigned place, int *group)
+{
+	CcFolkHead h;
+	unsigned i, n, all;
+
+	*group = -1;
+	if (lseek(fd, (off_t) 0, SEEK_SET) < 0 || read(fd, (char *) &h, sizeof h) != (int) sizeof h) return CCA_NOWHERE;
+	all = h.crowds + h.silences;
+	if (all > CC_FOLK_AREA) return CCA_NOWHERE;
+	for (i = 0; i < all && h.place[i] != place; i++) ;
+	if (i == all) return CCA_NOWHERE;
+	if (i >= h.crowds && !(s->letter & CCL_SHOUTED)) return CCA_SILENT;
+	/* another round in each game, and on they go; the corners without a group
+	 * are spread among the others */
+	n = (i + (s->cast >> 1 & 3) * 6u + s->steps / CC_FOLK_STEPS) % all;
+	if (n * (all - h.groups) % all >= all - h.groups) *group = (int) (n - 1 - n * (all - h.groups) / all);
+	return CCA_CROWD;
+}
+
+#define FOLK_SIZE	(sizeof(CcFolk) + CC_FOLK_LINES * sizeof(CcFolkLine))
+
+int cc_folk(int fd, int group, CcFolk *f)
+{
+	return lseek(fd, (off_t) (sizeof(CcFolkHead) + (unsigned) group * FOLK_SIZE), SEEK_SET) >= 0 &&
+	       read(fd, (char *) f, sizeof *f) == (int) sizeof *f;
+}
+
+int cc_folk_line(int fd, int group, int n, CcFolkLine *l)
+{
+	return lseek(fd, (off_t) (sizeof(CcFolkHead) + (unsigned) group * FOLK_SIZE + sizeof(CcFolk) +
+				  (unsigned) n * sizeof *l), SEEK_SET) >= 0 &&
+	       read(fd, (char *) l, sizeof *l) == (int) sizeof *l;
 }

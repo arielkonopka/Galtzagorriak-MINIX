@@ -42,6 +42,7 @@ Bike bell              BELL       1     u      1
 Red cap                CAP        1     t      0
 Thick coat             SHIELD     1     t      0
 Felt boots             BOOTS      1     t      0
+Hudu doll              HUDU       1     t      0
 # from 65: tempers of cats
 = 65
 Sleepy                 SLEEPY     1     m      0
@@ -243,3 +244,8 @@ Detective Junior       DET        1     ex     0
 The Last One           LAST       1     ex     0
 Neighbour              NEIGH      1     ex     0
 Letter box             POSTBOX    1     ex     0
+The silent bench       HUSH       1     ex     0
+Lemming Radek          RADEK      1     ex     0
+Haunted house          HAUNT      1     ex     0
+Phone booth            BOOTH      1     ex     0
+Mrs. Pelagia           STALL      1     ex     0

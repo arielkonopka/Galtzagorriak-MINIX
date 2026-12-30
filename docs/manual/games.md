@@ -348,18 +348,30 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.26.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.38.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
 
 | Button | Does |
 |---|---|
-| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way |
+| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way. A crossing and a roundabout are two screens tall: the picture goes up and down with him |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
 
 Questions and messages wait for a new press: the arrow Loti was walking with answers nothing.
+
+**The top line** names the person or the thing Loti could walk into here; it is empty when there is nobody. Where no post
+stands (in tunnels, on bridges and on the roofs) it names the place.
+
+**The post** at the corner of each street tells where Loti is. Walk into it: a board shows the arrow and the street
+for each way that leads on. **OK** there opens the plan of the neighbourhood, with north at the top and the streets as they
+really lie: the circle is Loti, the thick line is the street he came along. **Up** goes nearer and **Down** farther; any other
+button goes back, and reading takes no step. On the **map** in Loti's things **Left** and **Right** change between the centre and
+Praga, and **Up** goes nearer to where Loti is: this plan, in two steps. **Down** leads back to the whole map. On the crossing the four ways are always up, right, down and left; the plan shows which of them bend.
+
+Some crossings of Warsaw have more streets than a screen has sides. Those are on the board too, below the arrows, with a `+`:
+**Down** picks one and **OK** sends Loti along it, one step like any other. It leads to another post, and back from there.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
@@ -370,6 +382,8 @@ for five gold coins. A game saved before 1.18 has no grant.
 
 Every fifth step gives a little of both back, and
 friends give more. When life runs out nothing is lost: a rat pulls Loti home by the hood.
+The Flipper vibrates each time he loses life, the more the longer (half a second at most); `Game vibro` in
+Settings > Sound turns it off.
 
 **Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
 and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
@@ -398,6 +412,7 @@ somebody once more and they are there.
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.
+A cat that wants no fight does not run after Loti: it sits. Walk into it, and it may have a piece of advice before it walks off.
 
 **Traffic.** Two cars, robots or taxis of three are on their way somewhere: they drive through the
 street and out of it, also up and down the streets that cross. They brake for Loti; he meets one only
@@ -433,7 +448,7 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 | Twardowski, the sorcerer from the Moon | on a roof by Stanislawa Moniuszki | his mirror swaps life and magic |
 | Luce Brie, a master from the other side of the disc | Plac Grzybowski | see below |
 | Bat John | the Bat Hole, in the sewers by the Palace of Culture | nothing, but he looks dangerous; walking into him pokes him |
-| Bat Barbara, his wife | her bar, the Bat Pit in Tamka | see below; whoever met her John gets a bottle of amarena on his tab |
+| Bat Barbara, his wife | behind the bar of the Bat Pit, in Tamka | see below; whoever met her John gets a bottle of amarena on his tab |
 
 **Luce Brie** wants *amarena*, a cheap cherry wine. Walk into him with a bottle and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
@@ -444,7 +459,11 @@ He can also drink it himself: it is in a row below his skills and clothes. A bot
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
-**The Bat Pit.** Walk into Bat Barbara to go in (once Loti has met her John and has room for it, she first gives him a bottle). A **beer** costs one gold coin and fills Loti's
+**The Bat Pit** is a pub in `Tamka`, with a bat over the door. Walk into it to go in. Bat Barbara stands
+behind the bar: walk up to her, and she sells beer, buys empties and has work. (She asks for her John; once Loti
+has met him and has room for it, she first gives him a bottle.) The taps on the bar start the work at once, and the
+crates on the left take the empties. The guests at the tables say a word when Loti walks into them. The way out is
+below, or **Back**. A **beer** costs one gold coin and fills Loti's
 **life**; it counts with amarena, so the third drink in a row is sleep. Gold coins come from **work**:
 there are three bars with a tap at the end of each, and guests walk along them towards the taps.
 **Up/Down** jump to another bar, **OK** fills a mug and lets it slide to the first thirsty guest.
@@ -569,6 +588,15 @@ over its door. Walk into it to go in. Everything costs **five pebbles**:
 
 Nothing is paid for what Loti does not need or has no room for. **Ask the way** is free, and worth it.
 The map has a third sheet, Wilanow, for one who has been there (**Right** of Praga).
+
+**Lemming Radek** lives two streets from the tram, in `Prymasa Augusta Hlonda`. Too many have moved in, he says; he used to
+know nothing of the other lemmings; and that anybody should come here by tram is unthinkable. When he has said it all, Loti
+can help him, once a game:
+
+- **two pebbles, for his ears**: he hears nobody and is happy, and teaches Loti the same. For 23 steps nobody comes up to
+  Loti and nothing runs after him, but he sees no pebbles either. Walk into Radek to begin again.
+- **ring at his neighbour's**: it is another lemming, and another Radek. They found a council, which gives three gold coins
+  now and one more every 115 steps, and quarrels.
 
 ### The cab in the sewers
 
@@ -718,6 +746,11 @@ in his things.
 
 ### The metro runs
 
+Two road tunnels have brick walls, a road and a pavement: Wislostrada by the river, and Aleja Solidarnosci under the Old
+Town. At the east end of that one an escalator goes up to `Plac Zamkowy`: stand on the stairs and press OK.
+At Wislostrada the road (`Wybrzeze Kosciuszkowskie`) leads into the tunnel by a mouth of brick. To go over the top, turn east just before the
+north end, or west just before the south end, and follow the street past `Most Swietokrzyski`.
+
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
 to Zlote Tarasy has no trains.
@@ -759,6 +792,30 @@ pebbles for a doughnut. The path seeker asks the way and gives a pebble for the 
 lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
 Machines do not hear it.
 
+**The kukiriniarze** are a gang of teenagers on electric scooters, up to three in a row, whose parents have everything. A
+**police patrol** drives about the city too, and when it sees a scooter it drives after it. Walk into the patrol, and
+it asks once in a game which way the scooters went:
+
+| Loti says | The patrol | The gang | The streets |
+|---|---|---|---|
+| the truth | offers him a lift to the end of the street | takes a pebble | the patrol is always behind the scooters, and passers-by no longer run after Loti |
+| the other way | takes a gold coin | offers him the lift | no patrol follows the scooters |
+
+There is also **a policeman**. He walks, and he is.
+
+### The crowd and the silence
+
+Around **Plac Mirowski**, from the market halls to Elektoralna, the city is crowded: at most corners three people stand who
+know each other. Walk into any of them and the next thing in their talk is said; walk again and it goes on. It is mostly
+quite ordinary talk. They do not stand there for ever: after a while each three moves to another corner, and in the next
+game they begin somewhere else.
+
+One turn off Elektoralna the crowd ends, all at once. In six places nobody comes, nothing drives, and whoever ran after
+Loti stops at the corner. At the end stands a bench, and there he chooses, once a game:
+
+- **sit down and keep it**: all his life and magic are back, and the bench does the same each time he returns;
+- **shout, just to see**: five gold coins fall out of the echo, and the crowd comes in. The silence is over for this game.
+
 ### The letter boxes
 
 Twenty-five red **letter boxes** stand where the city is empty, so that a long walk has an aim: fifteen on the left bank,
@@ -785,6 +842,43 @@ knows twenty riddles and asks one of them, once in a game; the game draws which.
 Who is right gets a warm **pita bread** (eaten from Loti's things it gives back all life) and the **crystal orange**: an
 ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
 version will tell.
+
+### The haunted house
+
+In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Ghost of Enterprise** floats about in it
+and speaks; its speech runs along the bottom line. It does nothing else. When it has said all it draws a breath, and
+any step of Loti's wakes it again. Walk into the furniture, too.
+
+Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's things. The
+number is that of the inner door of the safe under the Palace of Culture, behind the five coins; each game has its own.
+**Left/Right** choose a wheel, **Up/Down** turn it, **OK** tries the door.
+
+In it lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once:
+
+| Battery | Shots | What it costs |
+|---|---|---|
+| of Mr One More Hole's drill | 5 | he drills no more, and people come up to Loti in his street again |
+| of one of the five clocks that vote | 3 | two to two: they never again say when the fifth stretch comes |
+
+In a fight the pistol is the first row under **Skill**: a shot takes ten and never misses, one a turn. There is a new battery
+only when the pistol is empty.
+
+### The phone booths
+
+Walk into a phone booth. The first one takes Loti up among the stars; it hangs there until **OK** brings him back. After that the booths are a net: from any booth
+he can fly to every booth he has already been in, for **one point of magic**. `The stars, and back` stays free.
+
+There are sixteen: `Plac Bankowy`; `Nowolipki` at `Jana Pawla II`; the north end of `Jana Pawla II`, towards `Rondo Radoslawa`;
+`Rondo ONZ`; `Swietokrzyska` at `Marszalkowska`; `Chmielna` at `Nowy Swiat`; `Kolejowa`; `Waszyngtona` and `Bialostocka` in
+Praga; Wilanow; the end of `Senatorska`; `Wybrzeze Gdanskie`; `Plac Starynkiewicza`; `Aleja Roz`; `Wawelska`; and
+`Plac Zofii Woycickiej`.
+
+### The Hudu doll
+
+A straw doll from a world that is no more. **Mrs. Pelagia** has it, at the last stall of the old bazaar in `Targowa`, Praga. She gives
+it for listening to its story, which takes all of Loti's magic, or for five gold coins and no talk. The doll takes a place
+among his clothes, and there are three. While he wears it he can hold ten points of magic more, and one point more comes back
+every ten steps, also with venom in him.
 
 ### The court, the hour and a prescription
 
@@ -862,7 +956,8 @@ floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** an
 
 The other stair goes **down**. The woman at the desk advises against it, for **Bierut's devil** lives there. He
 comes nearer with every third step of Loti's, through pillars too, and whom he catches loses half his life and up to
-five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game.
+five gold coins. At the far end of his cellar stands a safe with five gold coins, once a game, and a second door behind
+them (see *The haunted house*).
 He has one weakness: tell him (**Left**) that the May Day march has begun, and he runs out into the sun and is gone for good.
 
 On the last floor **King Gong** protects **Jagna**, who has her own opinion about that, from small shining planes.
@@ -1007,7 +1102,7 @@ does a finger on the picture:
 | Somebody, or a car | he walks up to them and into them |
 | Stairs, a manhole, a pipe, a ladder | he walks there and takes them |
 | Loti | OK: his things, or down the stairs he stands on |
-| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the street's name at the top, the bottom line below |
+| The rim of the picture, where Loti covers a triangle | he goes out there: the outermost edge at the sides, the top line above, the bottom line below |
 | A message | OK |
 | An answer (`<` or `>`) | that answer |
 | A row in a fight or a menu | the row lights up; the finger may slide to another one, and lifting it chooses. Slide off the list to choose nothing |

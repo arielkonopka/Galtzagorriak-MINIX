@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -55,6 +55,7 @@ typedef struct {
 	int end;
 	CcState s;
 	unsigned char lcd[GUI_W * GUI_H / 8];
+	int buzz, buzzes;		/* the last one, ms; how many */
 } Run;
 static Run *run, last;
 
@@ -66,7 +67,8 @@ static void over(int end)
 }
 
 /*---- the card, the buttons and the clock ---------------------------------*/
-enum { LCD = 900, BUTTONS, BUTTONS_NB };
+enum { LCD = 900, BUTTONS, BUTTONS_NB, VIBRO };
+static const char *sound;		/* sound.conf, or 0: no such file */
 static char home[] = "/tmp/lotiXXXXXX";
 static const char *source;		/* src/lib/galtzcity */
 
@@ -77,7 +79,16 @@ int fake_open(const char *name, int flags, int mode)
 
 	if (!strcmp(name, "/dev/lcd")) return LCD;
 	if (!strcmp(name, "/dev/buttons")) return flags & O_NONBLOCK ? BUTTONS_NB : BUTTONS;
+	if (!strcmp(name, "/dev/vibro")) return VIBRO;
 	if (!strncmp(name, "/dev/", 5)) return -1;
+	if (!strcmp(name, "/etc/flipper/sound.conf")) {
+		int p[2];
+
+		if (!sound || pipe(p) < 0) return -1;
+		(void) !write(p[1], sound, strlen(sound));
+		(close)(p[1]);
+		return p[0];
+	}
 	if (!strncmp(name, "/home/", 6)) snprintf(path, sizeof path, "%s/%s", home, file);
 	else if (!strcmp(file, "world")) snprintf(path, sizeof path, "%s/warsaw.world", source);
 	else if (!strcmp(file, "apple.pbm") || !strcmp(file, "map.pbm") || !strcmp(file, "praga.pbm") || !strcmp(file, "wilanow.pbm")) snprintf(path, sizeof path, "%s/%s", source, file);
@@ -101,6 +112,10 @@ int fake_read(int fd, void *to, unsigned n)
 
 int fake_write(int fd, const void *from, unsigned n)
 {
+	if (fd == VIBRO) {
+		run->buzz = atoi(from); run->buzzes++;
+		return (int) n;
+	}
 	if (fd != LCD) return (int) write(fd, from, n);
 	memcpy(run->lcd, from, n);
 	now += frame_ticks;
@@ -129,6 +144,23 @@ void fake_exit(int code) { over(code ? 99 : QUITS); }
 /*--------------------------------------------------------------------------*/
 static CcWorld world;
 
+/* Is the place a crossing, with twice the rows?  Then the hy of a script, 0 beside
+ * who lives here, 1 under them, 2 on the road, 4 at the lower edge, is another. */
+static int deep(int place)
+{
+	char path[200];
+	CcPlace p;
+	Street v;
+	int fd;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	CHECK(cc_place(fd, &world, (unsigned) place, &p));
+	(close)(fd);
+	view_make(&p, (unsigned) place, 0, v);
+	return view_h > VIEW_H;
+}
+
 static void state(CcState *s, int place, int hx, int hy, int now_playing)
 {
 	cc_new(s, &world, 9);
@@ -136,6 +168,7 @@ static void state(CcState *s, int place, int hx, int hy, int now_playing)
 	s->hx = (uint8_t) hx; s->hy = (uint8_t) hy;
 	s->scene = (uint8_t) now_playing;
 	s->remote = 1;			/* no sewer: the dice are for the rest */
+	if (now_playing == CCS_WALK && hy < 5 && deep(place)) s->hy = "\2\3\5\10\12"[hy];
 }
 
 /* Play the saved scene with the script, as a program of its own; then the
@@ -211,6 +244,7 @@ static void begins(void)
 	CcState s;
 	Run plain, a;
 	const Run *r;
+	enum { CC_BATPIT_AT = 1563 };
 	int n, i, local = CC_WILANOW, fd;
 	char path[300];
 	CcPlace p;
@@ -221,10 +255,10 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
-		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB;
+		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
 		for (i = 0; i < 3; i++) (void) CC_PUT(&s, CCI_WINE);
 		plain = *play(&s);
 		CHECK(plain.end == WAITS);
@@ -510,12 +544,19 @@ static void begins(void)
 static int dark(const Run *r, int x, int y) { return r->lcd[y / 8 * GUI_W + x] >> (y % 8) & 1; }
 
 /* The ground at x, y of the picture, from the tiles. */
+static unsigned round_at;		/* the place */
 static int ground(View v, int x, int y)
 {
 	unsigned char b[32];
+	int top = view_top(VIEW_MID), t, col = x / 16, row;
+
+	y += top; row = (y - 7) / 16;
+	t = v[row][col];
+	if (view_h > VIEW_H && t == V_ROAD) t = V_ROAD_N + (row == VIEW_WAY);
+	if (view_h > VIEW_H && view_round(round_at) && col > 1 && col < 6 && row > 0 && row < 5) t = V_ROUND + 4 * (row - 1) + col - 2;
 	int fd = open("tiles", O_RDONLY);
 
-	CHECK(fd >= 0 && lseek(fd, 32L * v[(y - 7) / 16][x / 16], SEEK_SET) >= 0 && read(fd, b, 32) == 32);
+	CHECK(fd >= 0 && lseek(fd, 32L * t, SEEK_SET) >= 0 && read(fd, b, 32) == 32);
 	close(fd);
 	return b[(y - 7) % 16 * 2 + x / 8 % 2] >> (7 - x % 8) & 1;
 }
@@ -543,7 +584,7 @@ static void ways_out(void)
 	CcPlace p, q;
 	CcState s;
 	Run plain;
-	View v;
+	Street v;
 	const Run *r;
 	char path[200];
 	int fd, i, d, seen[CC_KINDS], bad = 0;
@@ -559,7 +600,7 @@ static void ways_out(void)
 		q.kind = 0;
 		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
 		view_make(&p, (unsigned) i, q.kind, v);
-		for (d = CC_N; d <= CC_W; d++) bad += marked(r, v, d) != (p.out[d] != CC_NONE);
+		for (d = CC_N; d <= CC_W; d++) round_at = (unsigned) i, bad += marked(r, v, d) != (p.out[d] != CC_NONE);
 	}
 	close(fd);
 	CHECK(bad == 0);
@@ -590,7 +631,7 @@ static void traffic(void)
 	CcBeing b;
 	const Run *r;
 	char path[200], graph[200];
-	int fd, beings, i, k, d, dir, from, seed, open_ways, drove = 0, stood = 0, hit = 0;
+	int fd, beings, i, k, d, dir, from, seed, open_ways, drove = 0, stood = 0, hit = 0, after = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	snprintf(graph, sizeof graph, "%s/graph", home);
@@ -609,6 +650,7 @@ static void traffic(void)
 			state(&s, from, dir == CC_E ? 14 : dir == CC_W ? 0 : 7,
 			      dir == CC_S ? 4 : dir == CC_N ? 0 : 2, CCS_WALK);
 			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k);
 			r = play(&s);
 			if (r->end != WAITS || r->s.place != i || r->s.being == 0xFF ||
@@ -620,7 +662,7 @@ static void traffic(void)
 			event(100, k, 1); event(160, k, 0);
 			tap(400, KEY_OK);
 			r = play(&s);
-			if (r->end == BECOMES && r->s.scene == CCS_TALK && CC_CYCLES(r->s.being)) { CHECK(!r->s.stands && r->s.foe_hp >= 1 && r->s.foe_hp <= 4); hit++; }
+			if (r->end == BECOMES && r->s.scene == CCS_TALK && CC_RIDES(r->s.being)) { if (r->s.being == CC_PATROL && b.name[0] == 'K') after++; CHECK(!r->s.stands && r->s.foe_hp >= 1 && r->s.foe_hp <= 4); hit++; }
 			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { CHECK(!r->s.stands && CC_DRIVES(b.flags)); hit++; }
 		}
 	}
@@ -628,7 +670,7 @@ static void traffic(void)
 	unlink(graph);
 	CHECK(drove + stood >= 400 && drove > stood * 3 / 2 && drove < stood * 3);
 	CHECK(hit > 0);
-	printf("keys: %d vehicles drove on, %d stood, Loti caught %d\n", drove, stood, hit);
+	printf("keys: %d vehicles drove on, %d stood, Loti caught %d, %d times the patrol after a scooter\n", drove, stood, hit, after);
 }
 
 /*---- who runs after Loti ------------------------------------------------*/
@@ -639,7 +681,7 @@ static void chase(void)
 	CcBeing b;
 	const Run *r;
 	char path[200], graph[200];
-	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0;
+	int fd, beings, i, k, n, x, y, dir, seed, runs = 0, got_him = 0, followed = 0, lost = 0, still = 0, sprang = 0, sat = 0, calms = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	snprintf(graph, sizeof graph, "%s/graph", home);
@@ -658,9 +700,19 @@ static void chase(void)
 			unlink(graph);
 			state(&s, p.out[dir ^ 2], x, y, CCS_WALK);
 			s.seed = (uint32_t) (seed + 40 * i) * 7919; s.being = 0xFF;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k); tap(106, KEY_BACK);	/* look who is there, at once */
 			r = play(&s);
 			if (r->end != QUITS || r->s.being == 0xFF || !cc_being(beings, r->s.being, &b)) continue;
+			if (b.flags & CCB_TEMPER) {	/* a calm cat sits */
+				int pin = open("pins", O_RDONLY), calm;
+				PieceFiles f;
+
+				memset(&f, -1, sizeof f); f.pins = pin;
+				calm = piece_calm(&f, (unsigned) i); close(pin);
+				CHECK(calm ? !r->s.hunt && r->s.stands : r->s.hunt == CC_CHASE);
+				calms += calm;
+			}
 			if (!r->s.hunt) { sat += (b.flags & CCB_SPRINGS) != 0; continue; }
 			CHECK(b.flags & (CCB_COMES | CCB_SPRINGS) && !r->s.stands && r->s.hunt == CC_CHASE);
 			sprang += (b.flags & CCB_SPRINGS) != 0;
@@ -669,6 +721,7 @@ static void chase(void)
 			unlink(graph); tap(100, k); tap(9000, KEY_OK); tap(9060, KEY_OK);
 			r = play(&s);
 			CHECK(!r->s.hunt);
+			if (b.flags & CCB_TEMPER) CHECK(r->end == BECOMES && r->s.scene == CCS_FIGHT);	/* a cat that ran fights */
 			if (r->end == BECOMES && r->s.scene == CCS_FIGHT) { got_him++; CHECK(r->s.foe_hp == b.hp); }
 			/* with Nostalgia the same one stays where it is */
 			unlink(graph); s.angel = CCG_NOSTALGIA; tap(100, k); event(9000, NOTHING, 0);
@@ -699,8 +752,8 @@ static void chase(void)
 		if (r->end == BECOMES && r->s.scene == CCS_BAG) CHECK(r->s.hunt == 3);
 	}
 	close(fd); close(beings); unlink(graph);
-	CHECK(runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
-	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat\n", runs, got_him, followed, sprang, sat);
+	CHECK(calms > 10 && runs >= 150 && sprang > 5 && sat > sprang && got_him > runs / 2 && followed > 10 && lost > 3 && still > runs / 2);
+	printf("keys: %d ran after Loti, %d caught him, %d followed, %d squirrels sprang and %d sat, %d calm cats\n", runs, got_him, followed, sprang, sat, calms);
 	/* with Nostalgia each step takes two */
 	for (k = 1; k < 7; k++) {
 		state(&s, 799, 8, 2, CCS_WALK); s.angel = CCG_NOSTALGIA;
@@ -816,9 +869,9 @@ static void waiting(void)
 	CcPlace p, q;
 	CcState s;
 	const Run *r;
-	View v;
+	Street v;
 	char path[200];
-	int fd, i, k, hx, hy, dir, cell, found = 0;
+	int fd, i, k, hx = 0, hy = 0, dir = 0, cell, found = 0;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	fd = open(path, O_RDONLY);
@@ -827,16 +880,16 @@ static void waiting(void)
 		q.kind = 0;
 		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
 		view_make(&p, (unsigned) i, q.kind, v);
-		if ((cell = view_spot(&p, v, 8, 2, (unsigned) i)) == 0) continue;
+		if ((cell = view_spot(&p, v, 8, VIEW_MID, (unsigned) i)) == 0) continue;
 		v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
 		/* a place next to it from which one step touches it */
-		for (k = 0; k < 15 * 5 * 4; k++) {
+		for (k = 0; k < 15 * (2 * view_h - 1) * 4; k++) {
 			hx = k / 4 % 15; hy = k / 60; dir = k % 4;
 			if (view_free(v, hx, hy) && view_touch(cell, hx, hy, dir)) break;
 		}
-		if (k == 15 * 5 * 4) { CHECK(0); continue; }
+		if (k == 15 * (2 * view_h - 1) * 4) { CHECK(0); continue; }
 		found++;
-		state(&s, i, hx, hy, CCS_WALK);
+		state(&s, i, hx, hy, CCS_WALK); s.hy = (uint8_t) hy;
 		s.being = who[found % 5]; s.stands = (uint8_t) cell;
 		/* it waits: also after the bag was open, and the game shut */
 		r = play(&s); CHECK(r->end == WAITS && r->s.stands == cell);
@@ -872,6 +925,7 @@ static void waiting(void)
 			unlink(path);			/* he has not seen Loti yet */
 			state(&s, p.out[(k == KEY_UP ? CC_S : k == KEY_RIGHT ? CC_W : k == KEY_DOWN ? CC_N : CC_E)], hx, hy, CCS_WALK);
 			s.seed = (uint32_t) (cell + 1) * 7919;
+			if (k == KEY_UP) s.hy = 0;
 			tap(100, k);
 			for (fd = 0; fd < dir; fd++) tap(300 + 60 * fd, KEY_OK);
 			r = play(&s);
@@ -1013,32 +1067,61 @@ static void cellar(void)
 	unlink(path);
 }
 
+/* Into the Bat Pit and up to Bat Barbara; the time of the last key. */
+static int counter(void)
+{
+	int i, k = 100;
+
+	for (i = 0; i < 4; i++) tap(k += 20, KEY_UP);
+	return k;
+}
+
 static void bar(void)
 {
 	CcState s;
 	Run plain;
 	const Run *r;
-	int i, k;
+	int i, k, n;
 
-	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
+	/* from the street: she is not there, only her door; and back to where he stood */
+	state(&s, 1563, 9, 1, CCS_WALK); tap(200, KEY_UP);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_BAR && !(r->s.known & CCK_BARBARA));
+	s = r->s; tap(200, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1563 && r->s.hx == s.hx && r->s.hy == s.hy);
+	/* the other end of the floor: nobody walks behind the counter, or into a table */
 	state(&s, 1563, 8, 2, CCS_BAR);
+	for (k = 200, i = 0; i < 9; i++) tap(k += 20, KEY_LEFT);
+	r = play(&s); CHECK(r->end == WAITS && !(r->s.known & CCK_BARBARA));
+	/* she asks for her John once, sells a beer, and the way out is Back twice */
+	state(&s, 1563, 8, 2, CCS_BAR); s.coins = 2; s.hp = 3;
+	k = counter();
+	tap(k += 40, KEY_OK); tap(k += 40, KEY_OK); tap(k += 40, KEY_OK);
+	tap(k += 40, KEY_BACK); tap(k += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.known & CCK_BARBARA);
+	CHECK(r->s.coins == 1 && r->s.hp == r->s.hpmax);
+	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
 	for (i = 0; i < 2; i++) {
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK);	/* Work */
-		tap(200, KEY_OK);
-		event(260, KEY_OK, 1); event(261, KEY_OK, 0);
-		for (k = 0; i && k < 40; k++) { event(262 + 4 * k, KEY_OK, 1); event(264 + 4 * k, KEY_OK, 0); }
+		state(&s, 1563, 8, 2, CCS_BAR); s.known = CCK_JOHN | CCK_BARBARA; s.packed = CC_PACK;
+		k = counter();
+		tap(k += 40, KEY_OK);			/* the bag is full, she says */
+		tap(k += 40, KEY_DOWN); tap(k += 20, KEY_DOWN); tap(k += 20, KEY_OK);	/* Work */
+		tap(k += 60, KEY_OK);
+		event(k += 60, KEY_OK, 1); event(k + 1, KEY_OK, 0);
+		for (n = 0; i && n < 40; n++) { event(k + 2 + 4 * n, KEY_OK, 1); event(k + 4 + 4 * n, KEY_OK, 0); }
 		r = play(&s); CHECK(r->end == WAITS);
 		if (i == 0) plain = *r;
 	}
 	CHECK(!memcmp(plain.lcd, r->lcd, sizeof plain.lcd));
 	/* an alert takes the release of a held key: Back still ends the shift,
-	 * and a game of pinball */
+	 * and a game of pinball.  Here he goes to the taps and asks nobody. */
 	for (i = 0; i < 30; i++) {
 		frame_ticks = i % 5;		/* also slower than the game's tick */
 		state(&s, 1563, 8, 2, CCS_BAR);
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_OK); tap(200, KEY_OK);
-		event(260, KEY_UP, 1); event(275 + i / 5, 0, 0);
-		tap(290, KEY_BACK); tap(500, KEY_BACK); tap(700, KEY_BACK);
+		for (k = 100, n = 0; n < 3; n++) tap(k += 20, KEY_UP);
+		tap(k += 20, KEY_LEFT); tap(k += 20, KEY_LEFT); tap(k += 20, KEY_UP);	/* the taps */
+		tap(k += 60, KEY_OK);
+		event(k += 60, KEY_UP, 1); event(k + 15 + i / 5, 0, 0);
+		tap(k += 30, KEY_BACK); tap(k += 210, KEY_BACK); tap(k += 200, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		state(&s, 799, 8, 2, CCS_PIN); s.coins = 1;
 		tap(100, KEY_OK); event(160, KEY_LEFT, 1); event(181 + i / 5, 0, 0);
@@ -1049,6 +1132,243 @@ static void bar(void)
 }
 
 /*---- the bag, the exchange and the forge ---------------------------------*/
+/* The post: he walks up to it and reads, OK opens the plan, a key there brings him back
+ * to where he stood; Back, or any step, only closes it. */
+static void posts(void)
+{
+	CcState s;
+	const Run *r;
+	int key, i;
+
+	for (i = 0; i < 3; i++) {
+		key = i == 0 ? KEY_OK : i == 1 ? KEY_BACK : KEY_UP;
+		state(&s, 1000, 10, 2, CCS_WALK);
+		event(40, KEY_DOWN, 1); event(140, KEY_DOWN, 0);	/* held for long: it is not read away */
+		tap(200, key);
+		if (i) tap(240, KEY_BACK);
+		r = play(&s);
+		if (i == 0) CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.hx == 10 && r->s.hy == 2 && r->s.place == 1000);
+		else CHECK(r->end == QUITS && r->s.place == 1000 && r->s.hx == 10 && r->s.hy == 2);
+	}
+	/* the plan, everywhere */
+	for (i = 0; i < world.places; i += 41) {
+		state(&s, i, 10, 2, CCS_PLAN);
+		tap(60, i & 1 ? KEY_BACK : KEY_LEFT);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == i);
+	}
+	/* from the post Down goes farther once and not off the plan; from the map Up goes
+	 * nearer twice, and Down the same way back to the map: roofs, tunnels and all */
+	for (i = 0; i < world.places; i += 67) {
+		state(&s, i, 10, 2, CCS_PLAN);
+		tap(60, KEY_DOWN); tap(120, KEY_DOWN); tap(180, KEY_UP); tap(240, KEY_UP);
+		r = play(&s); CHECK(r->end == WAITS);
+		state(&s, i, 10, 2, CCS_MAP); s.mapped = 1;
+		tap(700, KEY_UP);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.tale == CCT_ZOOM);
+		for (key = 0; key < 3; key++) {
+			state(&s, i, 10, 2, CCS_PLAN); s.mapped = 1; s.tale = CCT_ZOOM;
+			if (key) { tap(60, KEY_UP); tap(120, KEY_UP); }
+			tap(180, key == 2 ? KEY_BACK : KEY_DOWN);
+			if (key == 1) { r = play(&s); CHECK(r->end == WAITS); state(&s, i, 10, 2, CCS_PLAN); s.tale = CCT_ZOOM; tap(60, KEY_UP); tap(180, KEY_DOWN); tap(240, KEY_DOWN); }
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_MAP && r->s.tale != CCT_ZOOM && r->s.place == i && r->s.steps == s.steps);
+		}
+	}
+}
+
+/* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
+ * the book under the bed is taken once; in the cellar its number opens the inner
+ * door of the safe, and no other does; in a fight a shot is a shot. */
+static void haunt(void)
+{
+	CcState s;
+	const Run *r;
+	int i, k, n, code;
+
+	for (i = 0; i < 4; i++) {
+		state(&s, 998, 6, 1, CCS_HAUNT);
+		s.haunt = i == 2 ? CCG_BOOK : 0;
+		n = 200;
+		for (k = 0; k < 9; k++) tap(n += 20, KEY_LEFT);		/* from 11 to 2 */
+		for (k = 0; k < 4; k++) tap(n += 20, KEY_UP);		/* and into the bed */
+		tap(n += 60, i == 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i != 1) tap(n += 60, KEY_OK);
+		if (i < 3) tap(n += 60, KEY_BACK);
+		r = play(&s);
+		if (i < 3) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		else CHECK(r->end == WAITS);		/* it has said all, and the machine may sleep */
+		CHECK(r->s.haunt == (i == 1 ? 0 : CCG_BOOK));
+	}
+	/* down and out */
+	state(&s, 998, 6, 1, CCS_HAUNT); tap(200, KEY_DOWN);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+
+	for (i = 0; i < 6; i++) {
+		state(&s, 520, 10, 1, CCS_CULTURE); s.coins = 7; s.hp = 20; s.alone = CCA_MARCH; s.cast = (uint8_t) (41 * i);
+		if (i) s.tour = CCU_SAFE;
+		if (i == 5) s.haunt = CCG_PISTOL;
+		code = (int) CC_CODE(&s) + (i == 2);
+		n = 200;
+		for (k = 0; k < 2; k++) tap(n += 20, KEY_UP);
+		for (k = 0; k < 5; k++) tap(n += 20, KEY_LEFT);
+		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);	/* the stair down */
+		tap(n += 60, KEY_OK);				/* the flag */
+		for (k = 0; k < 3; k++) tap(n += 20, KEY_DOWN);
+		for (k = 0; k < 22; k++) tap(n += 20, KEY_RIGHT);
+		tap(n += 20, KEY_UP); tap(n += 20, KEY_UP);
+		for (k = 0; k < 3; k++) tap(n += 20, KEY_RIGHT);	/* the safe */
+		tap(n += 60, KEY_OK);
+		if (i && i < 5) {
+			for (k = 100; k; k /= 10) {
+				int d;
+
+				for (d = 0; d < code / k % 10; d++) tap(n += 20, KEY_UP);
+				tap(n += 20, KEY_RIGHT);
+			}
+			tap(n += 60, i == 3 ? KEY_BACK : KEY_OK);
+			if (i != 3) tap(n += 60, KEY_OK);
+		}
+		tap(n += 60, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.tour == CCU_SAFE && r->s.coins == (i ? 7 : 12));
+		CHECK(r->s.haunt == (i == 1 || i == 4 || i == 5 ? CCG_PISTOL : 0));
+	}
+	/* three shots: one a turn, ten each, and a win is a win */
+	for (i = 0; i < 2; i++) {
+		state(&s, 799, 8, 2, CCS_FIGHT);
+		s.being = 0; s.foe_hp = i ? 10 : 15; s.haunt = CCG_PISTOL | CCG_VOTE | 3 << 4;
+		tap(100, KEY_UP); tap(150, KEY_OK); tap(200, KEY_OK);	/* Skill, the first row */
+		if (i) tap(300, KEY_OK); else tap(300, KEY_BACK);
+		r = play(&s);
+		CHECK(CC_SHOTS(&r->s) == 2);
+		if (i) CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.wins == 1);
+		else CHECK(r->end == QUITS && r->s.foe_hp == 5 && r->s.scene == CCS_FIGHT);
+	}
+}
+
+/* The phone booths: the first takes him up and back for nothing, then any he has been in
+ * is one point of magic away, there and back; and at a post the streets that found no
+ * side of the screen are ways like the others. */
+static void booths(void)
+{
+	CcState s;
+	CcExtra row[CC_EXTRAS];
+	const Run *r;
+	char path[200];
+	int i, k, n, fd, from = 910;
+
+	state(&s, 1252, 10, 1, CCS_BOOTH); s.mp = 4;
+	r = play(&s); CHECK(r->end == WAITS);		/* up there it hangs until a button */
+	state(&s, 1252, 10, 1, CCS_BOOTH); s.mp = 4; tap(5000, KEY_OK);
+	r = play(&s);
+	CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1252 && r->s.mp == 4 && r->s.booths[0] == 1 && r->s.tale == CCT_STARS);
+	/* he says it in the street, once */
+	s = r->s; tap(200, KEY_OK); tap(300, KEY_OK); tap(400, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == 1252 && r->s.tale != CCT_STARS);
+	s = r->s; s.scene = CCS_WALK; tap(200, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS);
+	for (i = 0; i < CC_BOOTHS; i++) for (k = 0; k < 4; k++) {	/* k: which row, and is there magic */
+		int to = (i + 5) % CC_BOOTHS;
+
+		state(&s, (int) cc_booth_at(i), 10, 1, CCS_BOOTH); s.mp = k == 2 ? 0 : 3;
+		s.booths[to / 8] = (uint8_t) (1 << to % 8);
+		if (k) tap(100, KEY_DOWN);
+		if (k == 3) tap(200, KEY_BACK); else tap(200, KEY_OK);
+		if (k == 2) tap(300, KEY_OK);
+		if (k == 0) tap(5000, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.place == (k == 1 ? cc_booth_at(to) : cc_booth_at(i)) && r->s.mp == (k == 1 ? 2 : k == 2 ? 0 : 3));
+		CHECK(r->s.booths[i / 8] >> i % 8 & 1 && r->s.booths[to / 8] >> to % 8 & 1);
+		CHECK((r->s.tale == CCT_STARS) == (k == 0));
+	}
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY);
+	n = cc_extra(fd, &world, (unsigned) from, row);
+	close(fd);
+	CHECK(n > 0);
+	for (i = 0; i < 4; i++) {	/* no row: the plan; the row: there; and Up again; Back */
+		state(&s, from, 10, 2, CCS_WALK); s.angel = CCG_SLEPT; s.hy = (uint8_t) (s.hy + (s.hy == 5));
+		tap(100, KEY_DOWN);
+		if (i) tap(200, KEY_DOWN);
+		if (i == 2) tap(250, KEY_UP);
+		tap(300, i == 3 ? KEY_BACK : KEY_OK);
+		if (i & 1) for (k = 0; k < 6; k++) tap(500 + 60 * k, KEY_BACK);
+		r = play(&s);
+		if (i & 1) CHECK(r->s.place == (i == 1 ? row[0].to : from) && r->s.steps == s.steps + (i == 1));
+		else CHECK(r->end == BECOMES && r->s.scene == CCS_PLAN && r->s.place == from);
+	}
+}
+
+/* The crowd: whoever of the three he walks into, the next line is said; the page
+ * of people knows them.  In the silence nobody comes, and after a shout they do. */
+static void folk(void)
+{
+	static const int places[] = { 873, 962, 1037, 716, 793, 1181, 1253, 1322, 1392, 1459, 1393 };
+	int i, k, c, d, x, y, n, fd = open("folk", O_RDONLY), wfd, group, talked = 0, alone = 0;
+	CcPlace p, q;
+	CcState s;
+	const Run *r;
+	Run one, two;
+	Street v;
+	char path[200], graph[200];
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	snprintf(graph, sizeof graph, "%s/graph", home);
+	wfd = open(path, O_RDONLY);
+	CHECK(wfd >= 0);
+	CHECK(fd >= 0);
+	for (i = 0; i < 2 * (int) (sizeof places / sizeof *places); i++) {
+		n = places[i / 2];
+		state(&s, n, 7, 2, CCS_WALK); s.steps = (uint16_t) (300 + 300 * i); s.letter = i & 1 ? CCL_SHOUTED : 0;
+		CHECK(cc_place(wfd, &world, (unsigned) n, &p));
+		view_make(&p, (unsigned) n, p.out[CC_V] != CC_NONE && cc_place(wfd, &world, (unsigned) p.out[CC_V], &q) ? q.kind : 0, v);
+		k = cc_area(fd, &s, (unsigned) n, &group);
+		c = view_folk(&p, (unsigned) n, v);
+		for (x = k = 0; c && !k && x <= 14; x++) for (d = 0; !k && d < CC_V; d += 2)
+			if ((y = d == CC_N ? VIEW_MID - 1 - VIEW_UP : VIEW_MID + VIEW_UP) && view_free(v, x, y) && (view_touch(c, x, y, d) || view_touch(c + 1, x, y, d))) k = 1 + 8 * x + d;
+		CHECK(k); k--;
+		s.hx = (uint8_t) (k / 8); s.hy = (uint8_t) (k % 8 == CC_N ? VIEW_MID - 1 - VIEW_UP : VIEW_MID + VIEW_UP); d = k % 8 == CC_N ? KEY_UP : KEY_DOWN;
+		if (group < 0) { alone++; r = play(&s); CHECK(r->end == WAITS && !r->s.stands && !r->s.hunt); continue; }
+		one = *(r = play(&s)); CHECK(r->end == WAITS);
+		for (k = 0; k < 7; k++) {	/* open and closed, all five and round again */
+			tap(100 + 100 * k, d); if (k < 6) tap(150 + 100 * k, KEY_OK);
+		}
+		two = *play(&s);
+		CHECK(two.end == WAITS && two.s.hx == s.hx && two.s.hp == s.hp && two.s.place == s.place);
+		talked++; CHECK(memcmp(one.lcd, two.lcd, sizeof one.lcd));
+	}
+	CHECK(talked > 8 && alone > 5);
+	/* he who runs after Loti stays outside the silence, and nobody meets him there */
+	for (i = n = 0; i < 60; i++) {
+		unlink(graph);
+		state(&s, 1181, 0, 2, CCS_WALK); s.seed = 7919u * (unsigned) (i + 1); s.being = 0xFF; s.letter = i & 1 ? CCL_SHOUTED : 0;
+		if (i < 8) { s.being = 0; s.hunt = CC_CHASE; s.hunt_at = CC_BEHIND; }
+		tap(100, KEY_LEFT); tap(106, KEY_BACK);
+		r = play(&s);
+		if (r->s.place != 1253) continue;
+		if (i & 1) { n += r->s.being != 0xFF; continue; }
+		CHECK(!r->s.hunt && !r->s.stands && (i < 8 || r->s.being == 0xFF));
+	}
+	CHECK(n > 0);
+	/* and what Radek teaches: the same walk with and without it */
+	for (i = n = k = 0; i < 60; i++) for (d = 0; d < 2; d++) {
+		unlink(graph);
+		state(&s, 873, 0, 2, CCS_WALK); s.seed = 7919u * (unsigned) (i + 1); s.steps = 40; s.being = 0xFF;
+		CHECK(cc_place(wfd, &world, 873, &p));
+		s.radek = (uint8_t) (d ? CCK_DEAF | (i & 1 ? 1 : 9) : 0);
+		tap(100, KEY_LEFT); tap(106, KEY_BACK);
+		r = play(&s);
+		if (r->s.place == 873) continue;
+		if (!d) { n += r->s.being != 0xFF; continue; }
+		k++;
+		CHECK(!r->s.hunt && !r->s.stands && r->s.being == 0xFF && r->s.pebbles == s.pebbles && r->s.radek == (CCK_DEAF | (i & 1 ? 0 : 8)));
+	}
+	CHECK(n > 5 && k == 60);
+	unlink(graph); close(fd); close(wfd);
+}
+
 /* Whom he walks into is on the People page, with a story, until a new game. */
 static void people(void)
 {
@@ -1109,7 +1429,7 @@ static void things(void)
 	CcPlace p;
 	const Run *r;
 	char path[200];
-	int i, fd, valutor = -1;
+	int i, k, n, fd, valutor = -1;
 
 	snprintf(path, sizeof path, "%s/warsaw.world", source);
 	fd = open(path, O_RDONLY);
@@ -1163,13 +1483,23 @@ static void things(void)
 		static const int had[5] = { 7, 26, 4, 24, 30 }, left[5] = { 2, 1, 4, 24, 30 }, paid[5] = { 1, 5, 0, 0, 0 };
 
 		state(&s, 1563, 8, 2, CCS_BAR); s.empties = (uint8_t) had[i]; s.coins = 0;
-		tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(140, KEY_DOWN); tap(200, KEY_OK);
-		tap(300, i == 4 ? KEY_BACK : i & 1 ? KEY_RIGHT : KEY_LEFT);
-		if (i < 4) tap(400, KEY_OK);
-		tap(500, KEY_BACK);
+		s.known = CCK_JOHN; s.packed = CC_PACK;
+		k = counter();
+		tap(k += 40, KEY_OK);			/* no room for her bottle */
+		for (n = 0; n < 3; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 60, KEY_OK);
+		tap(k += 100, i == 4 ? KEY_BACK : i & 1 ? KEY_RIGHT : KEY_LEFT);
+		if (i < 4) tap(k += 100, KEY_OK);
+		tap(k += 100, KEY_BACK); tap(k += 40, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
 		CHECK(r->s.empties == left[i] && r->s.coins == paid[i]);
 	}
+	/* the crates at the end of the counter ask the same, without the menu */
+	state(&s, 1563, 8, 2, CCS_BAR); s.empties = 7; s.coins = 0;
+	for (k = 100, n = 0; n < 3; n++) tap(k += 20, KEY_UP);
+	for (n = 0; n < 7; n++) tap(k += 20, KEY_LEFT);
+	tap(k += 20, KEY_UP); tap(k += 60, KEY_LEFT); tap(k += 60, KEY_OK); tap(k += 60, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.empties == 2 && r->s.coins == 1);
 	/* the cyclists, each with a bag, a question and an answer */
 	{
 		static const struct { int being, coins, nut, bulb, bikes; const char *keys;
@@ -1188,8 +1518,34 @@ static void things(void)
 			{ CC_WALKER, 0, 0, 1, 8, "olooo", 0, 0, 0, 8 | CCJ_BELL, 1 },
 			{ CC_WALKER, 0, 0, 1, 8 | CCJ_BELL, "o", 0, 0, 0, 8 | CCJ_BELL | CCJ_RUNG, 0 },
 		};
+		static const struct { int being, steps, posted; const char *keys; int coins, pebbles, posted2, rides; } g[] = {
+			{ CC_SCOOTER, 1150, 0, "o", 1, 1, 0, 0 },
+			{ CC_PATROL, 1150, 0, "olo", 1, 1, CCL_TOLD, 0 },
+			{ CC_PATROL, 1150, 5, "oro", 1, 1, CCL_LIED | 5, 0 },
+			{ CC_PATROL, 1150, 0, "obo", 1, 1, 0, 0 },
+			{ CC_SCOOTER, 1151, CCL_TOLD, "o", 1, 0, CCL_TOLD, 0 },
+			{ CC_SCOOTER, 1152, CCL_LIED, "lo", 1, 1, CCL_LIED, 1 },
+			{ CC_SCOOTER, 1152, CCL_LIED, "ro", 1, 1, CCL_LIED, 0 },
+			{ CC_PATROL, 1152, CCL_TOLD, "lo", 1, 1, CCL_TOLD, 1 },
+			{ CC_PATROL, 1152, CCL_TOLD, "ro", 1, 1, CCL_TOLD, 0 },
+			{ CC_PATROL, 1152, CCL_LIED, "o", 0, 1, CCL_LIED, 0 },
+			{ CC_OFFICER, 1153, 0, "o", 1, 1, 0, 0 },
+			{ CC_OFFICER, 1154, CCL_LIED, "o", 1, 1, CCL_LIED, 0 },
+		};
 		CcPlace p, q;
 		int fd, j, d, at, rode = 0;
+
+		/* the gang, the patrol and the policeman */
+		for (i = 0; i < (int) (sizeof g / sizeof *g); i++) {
+			state(&s, 674, 8, 2, CCS_TALK);
+			s.being = (uint8_t) g[i].being; s.foe_hp = CC_E + 1; s.coins = 1; s.pebbles = 1;
+			s.steps = (uint16_t) g[i].steps; s.posted = (uint8_t) g[i].posted;
+			for (j = 0; g[i].keys[j]; j++)
+				tap(100 + 100 * j, g[i].keys[j] == 'o' ? KEY_OK : g[i].keys[j] == 'l' ? KEY_LEFT : g[i].keys[j] == 'r' ? KEY_RIGHT : KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == g[i].coins && r->s.pebbles == g[i].pebbles &&
+			      r->s.posted == g[i].posted2 && (r->s.place != 674) == g[i].rides);
+		}
 
 		for (i = 0; i < (int) (sizeof c / sizeof *c); i++) {
 			state(&s, 674, 8, 2, CCS_TALK);
@@ -1266,6 +1622,32 @@ static void things(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_TALE && r->s.quest & CCQ_DONE);
 }
 
+/* The motor: every loss of life is felt, a bigger one longer, half a second at
+ * most; a gain or nothing lost is not; Settings > Sound can turn it off. */
+static void buzzes(void)
+{
+	CcState s;
+	const Run *r;
+	int seed, i, felt = 0, fell = 0, calm = 0;
+
+	for (seed = 1; seed < 60; seed++) for (i = 0; i < 4; i++) {
+		sound = i == 1 ? "Volume: 40\nVibro: off\nGame vibro: on\n" : i == 2 ? "Volume: 40\nVibro: on\nGame vibro: off\n"
+			: i == 3 ? "Volume: 40\nVibro: on\nGame vibro: on\n" : 0;
+		state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 5; s.hp = seed % 3 ? 15 : 1; s.seed = (uint32_t) seed * 7919;
+		tap(100, KEY_OK);
+		r = play(&s);
+		if (r->end == BECOMES && r->s.scene == CCS_TALE) {
+			fell++;
+			CHECK(i == 1 || i == 2 ? !r->buzzes : r->buzz == 500 && r->buzzes <= 2);
+		} else if (r->s.hp < s.hp) {
+			felt++;
+			CHECK(i == 1 || i == 2 ? !r->buzzes : r->buzzes == 1 && r->buzz == 40 + 30 * (s.hp - r->s.hp));
+		} else { calm++; CHECK(!r->buzzes); }
+	}
+	CHECK(felt > 8 && fell && calm > 8);
+	sound = 0;
+}
+
 int main(int argc, char **argv)
 {
 	char path[200];
@@ -1281,7 +1663,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

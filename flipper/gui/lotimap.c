@@ -3,7 +3,7 @@
  * loti.h).  Once a game it tells where Loti lives, where the apple is and
  * where the forge; later the places he has been to are drawn in full over
  * the dotted streets.  Left and Right change between the centre, Praga and, for one
- * who has been there, Wilanow.
+ * who has been there, Wilanow.  Up goes nearer: lotiplan.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -218,7 +218,7 @@ static void sheet(void)
 	mark(&home, house);
 	if (!(L.s.quest & (CCQ_APPLE | CCQ_DONE))) mark(&vault, apple);
 	mark(&forge, anvil);
-	if (L.s.letter) mark(&box, envelope);
+	if (L.s.letter & CCL_LETTER) mark(&box, envelope);
 	gui_vline(SIZE, 0, GUI_H - 1, 1);
 	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
 	/* 23 letters in two lines, parted at the last space that fits */
@@ -226,15 +226,15 @@ static void sheet(void)
 	if (k > 0) name[k] = '|';
 	beside(1, name);
 	legend(17, here, "Loti");
-	if (L.s.letter) legend(25, envelope, "his letter");
+	if (L.s.letter & CCL_LETTER) legend(25, envelope, "his letter");
 	else legend(25, house, "home");
 	legend(33, apple, L.s.quest & CCQ_DONE ? "in the forge" :
 		L.s.quest & CCQ_APPLE ? "Loti has it" : "the apple");
 	legend(41, anvil, "the forge");
 	sprintf(text, "%u/%u seen", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);
-	gui_text(SIDE, 57, part == SOUTH ? "< Praga    Back" : part == CENTRE ? "> Praga    Back" :
-		 last() == SOUTH ? "< Maps >   Back" : "< Centre   Back", 0);
+	gui_text(SIDE, 57, part == SOUTH ? "< Praga  ^ zoom" : part == CENTRE ? "> Praga  ^ zoom" :
+		 last() == SOUTH ? "< Maps > ^ zoom" : "< Centre ^ zoom", 0);
 	gui_flush();
 }
 
@@ -263,7 +263,7 @@ int main(void)
 	cc_place(L.world, &L.w, L.w.home, &home);
 	cc_place(L.world, &L.w, L.w.vault, &vault);
 	cc_place(L.world, &L.w, L.w.forge, &forge);
-	if (L.s.letter) cc_place(L.world, &L.w, CC_BOX_AT((L.s.letter & CCL_BOX) - 1), &box);
+	if (L.s.letter & CCL_LETTER) cc_place(L.world, &L.w, CC_BOX_AT((L.s.letter & CCL_BOX) - 1), &box);
 	if (first) {
 		intro();
 		L.s.mapped = 1;
@@ -276,10 +276,11 @@ int main(void)
 	for (;;) {				/* he blinks, for 5 minutes */
 		loti(on);
 		gui_flush();
-		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT | KEY_RIGHT, 0);
+		if (on && blinks >= 600) k = loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_LEFT | KEY_RIGHT, 0);
 		else k = loti_wait(500);
 		blinks = k ? 0 : blinks + 1;
 		if (k == KEY_OK || k == KEY_BACK) loti_scene(CCS_BAG);
+		if (k == KEY_UP) { L.s.tale = CCT_ZOOM; loti_scene(CCS_PLAN); }
 		on = !on;
 		if ((k == KEY_LEFT && part > CENTRE) || (k == KEY_RIGHT && part < last())) {
 			part += k == KEY_RIGHT ? 1 : -1;

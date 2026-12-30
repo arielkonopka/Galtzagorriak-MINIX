@@ -712,7 +712,10 @@ PIG_NAME25   "Coo. Pentabarf. Named|after a rule. I broke it."
 PIG_FIRST    "Nobody has seen you yet. So|I am the first. I shall tell|the other twenty-four."
 PIG_SAME     "And I saw you last. Nobody|else since. I would have|heard."
 SAFE         A safe: PROPERTY OF ALL. All|are not here. Five gold coins|are.
-SAFE_EMPTY   The safe is empty. Somebody|has nationalised it.
+SAFE_INNER   Behind the coins is a second|door with three wheels. On it|in red pencil: PRIVATE.
+SAFE_WRONG   The wheels click. The door|stays what it was: private.
+SAFE_GUN     It opens. On red velvet lies|a LASER PISTOL. The battery|is as dead as the plan.
+SAFE_EMPTY   Both doors stand open. The|velvet still has the shape|of a pistol.
 XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
 XMAS_ASKS    "One kind act, and I happened|a little. I return things.|Have you lost one?"
 XMAS_NONE    "Never left a thing behind?|Then leave one somewhere. I|can wait. It is all I do."
@@ -1987,3 +1990,210 @@ LETTER_22    We found your glove. We are|looking for the other one of|us who has
 LETTER_23    Dear Hania, the plum tree has|plums. That is all. I wanted|to tell somebody.
 LETTER_24    If you read this, you are not|Janek. Please close it, and|have a nice day.
 LETTER_25    I am writing to say that I|have nothing to say. It took|me the whole evening.
+
+# The scooter gang, the patrol after it, and a policeman (lotitalk.c)
+SCOOT        "Nice hat. Is it a limited|edition? Mine is limited to|me."
+SCOOT_1      "The scooter? Dad bought the|company. I only wanted a new|bell."
+SCOOT_2      "Mum has a boat, a horse and|a street. She has not got the|time."
+SCOOT_3      "We have everything. That is|why we ride round in circles."
+SCOOT_4      "My room has a room. I do not|go there. My brother may be|in it."
+SCOOT_5      "Is it cold? I never noticed.|The jacket has its own|weather."
+SCOOT_LIFT   "You sent them the wrong way!|Respect. Hop on."|< hop on  > no, thank you
+SCOOT_RODE   Wind in the ears. "That is|the end of my street. All of|it is ours."
+SCOOT_NO     "Fine. It is more fun with|two, though. Do not tell|anybody I said it."
+SCOOT_TOLD   "You told. Dad was so cross|that he bought the police a|new car. A pebble, please."
+SCOOT_POOR   "You told. And you have not|even a pebble." They look|worried. "Is that legal?"
+PATROL       A patrol. "Good day. We are|looking for scooters. They|are faster than the budget."
+PATROL_ASKS  "Did you see which way?"|< that way, over there|> the other way
+PATROL_TRUE  "Much obliged. If anybody in|the street bothers you, say|that you know us."
+PATROL_LIE   "Much obliged." They turn|round with all the lights on.|Somewhere a bell laughs.
+PATROL_LATER "Think about it. We drive|here all day. We have been|round five times."
+PATROL_LIFT  "Our witness! Shall we take|you up the street?"|< yes, please  > I will walk
+PATROL_RODE  "Here we are. We are not|allowed the siren. But we did|hum it."
+PATROL_WALK  "Very healthy. Mind the|scooters."
+PATROL_FINE  "The other way was a wall. We|remember you. One gold coin,|and here is the receipt."
+PATROL_BROKE "The other way was a wall. No|coins? Then we shake our|heads." They do, both.
+OFFICER      A policeman. He walks. He is.
+OFFICER_1    "Good day."
+OFFICER_2    "I walk as far as the corner,|and then I walk back."
+OFFICER_3    "Quiet today." He listens to|it for a while.
+OFFICER_4    "My shift ends at six. Then I|walk home."
+OFFICER_5    "New shoes. They are good|shoes." He looks at them, and|goes on.
+# A cat that wants no fight, when Loti walks up to it: pieces.c counts eight of them.
+CAT_TIP1     "Keep to the left side of the|street," says the cat, and|walks off.
+CAT_TIP2     "Never run from a cat. We|only want to talk."|It walks off.
+CAT_TIP3     "The tram sees you. You do|not see the tram."|It walks off.
+CAT_TIP4     "Sleep when it rains. Sleep|when it does not."|It walks off.
+CAT_TIP5     "One pigeon knows half of it.|Do not ask the other."|It walks off.
+CAT_TIP6     "Do not look into the window|on the third floor."|It walks off.
+CAT_TIP7     "When all streets look alike,|sit down. One will come."|It walks off.
+CAT_TIP8     "You run like somebody who is|late." It looks at you, and|walks off.
+
+# The crowd round Plac Mirowski and the silence behind it (folk.txt)
+HUSH_IN      One turn, and the market is|gone. He hears his own steps,|and he has only two feet.
+HUSH_IN2     Nobody. A curtain moves, and|then thinks better of it.
+HUSH_IN3     A tap drips in some kitchen.|It has the street to itself.
+HUSH_IN4     So quiet that his cap makes a|noise.
+HUSH_STOP    The steps behind him stop at|the corner. Nobody runs in|here.
+HUSH_SEE     The street ends. There is a|bench, and nothing else for|it to look at.
+HUSH_ASK     Such a silence. What now?|< sit down and keep it|> shout, just to see
+HUSH_SAT     He sits. The silence sits|down next to him. It is not|heavy. All his life is back.
+HUSH_REST1   They sit together. Nobody has|to begin.
+HUSH_REST2   A leaf comes down. They both|watch it to the end.
+HUSH_REST3   The silence has kept his|place.
+HUSH_SHOUT   "AUPA!" It comes back with|five coins people lost here,|and with the people.
+HUSH_FULL    The bench is taken. They talk|about how quiet it used to be.
+FOLK_HEARD   "It was you who shouted! We|heard it over the onions."
+FOLK_HEARD2  "We moved round the corner.|Such a quiet street, we said."
+FOLK_HEARD3  "Would you shout again? I|did not catch the end."
+RADEK_SEE    A lemming with a laptop bag|tries his key in a gate. It|is not his gate.
+RADEK_1      "So many moved in here! One|cannot be a lemming in peace|any more."
+RADEK_2      "I used to know nothing of|the other lemmings. Now I|hear them through the wall."
+RADEK_3      "A tram? Here? Unthinkable!|Decent people stand in a|jam, each in his own car."
+RADEK_4      "You came by... no. I did not|hear that."
+RADEK_ASK    "I want to know nothing!"|< two pebbles, for his ears|> ring at his neighbour's
+RADEK_POOR   He has two ears, and Loti has|not got two pebbles. One ear|would only make it worse.
+RADEK_DEAF   "How new it is here!" Now Loti|can do it: for 23 steps no|others, and no pebbles.
+RADEK_ART1   "WHAT?" he says, and smiles.|Loti looks at his own shoes:|23 steps of nobody.
+RADEK_ART2   He waves to a wall. It is a|good wall. Loti forgets the|others for 23 steps.
+RADEK_OVER   There are other people in the|city after all. One of them|is looking at Loti.
+RADEK_RING   The neighbour is a lemming,|and a Radek. They found a|council: 3 coins for Loti.
+RADEK_PAYS   "The council has met. We|agreed on nothing. Here is a|coin, for coming."
+RADEK_ROW1   "He parks on my place."|"It is my place."|"It is the same place."
+RADEK_ROW2   "We voted against the tram."|"There is no tram."|"Then we have won."
+RADEK_ROW3   "Too many moved in."|"You moved in after me."|"On the same day!"
+
+# The names of things on the top line; the THING lines must stand together, in the
+# order of things[] in lotiui.c.
+THING_BOTTLE     A bottle
+THING_CASTLE     The Royal Castle
+THING_PALACE     The Palace
+THING_BREAD      Stale bread
+THING_TRAM       A tram
+THING_JANUSZ     Bar Janusz
+THING_CLIPS      Paper clips
+THING_WIRE       Copper wire
+THING_BULB       A bulb
+THING_DANDELION  Dandelions
+THING_GRATE      A steel grate
+THING_SPADE      A spade
+THING_CABINET    The Cabinet
+THING_READING    The reading room
+THING_MILKBAR    A milk bar
+THING_MUSEUM     The Pinball Museum
+THING_FUSES      A fuse cabinet
+THING_MAIN       The Main Building
+THING_LETTUCE    A head of lettuce
+THING_SHIP       A ship
+THING_BAR        A bar
+THING_RESTAURANT A restaurant
+THING_CAFE       A cafe
+THING_SHOP       A shop
+THING_PHARMACY   A pharmacy
+THING_CULTURE    The Palace of Culture
+THING_SAUCER     A flying saucer
+THING_TICKETS    A ticket machine
+THING_BEAMER     A booth
+THING_SHELTER    A bus shelter
+THING_PARL       The Animal Parliament
+THING_PIGEON     A pigeon
+THING_SLAB       A stone slab
+THING_SPHINX     A restaurant: Sphinx
+THING_HOOK       A hook
+THING_NEIGH      Somebody from round here
+THING_POSTBOX    A letter box
+THING_HUSH       A bench
+THING_BEES       A telescope
+THING_RISEN      An empty court
+THING_LEMMINGS   Two lemmings
+THING_REMOTE     A remote control
+THING_LABDOOR    A door with five bolts
+THING_BOX        A television set
+THING_LAMP       A lamp
+THING_BEAR       Mis Uszaczek
+POST_KEYS    OK the plan   Back
+POST_MORE    OK the plan  v more ways  Back
+POST_GO      OK go there   Back
+THING_HAUNT  A haunted house
+THING_BOOTH  A phone booth
+THING_BATPIT Bat Pit
+# Who sits in the Bat Pit (lotibar.c)
+PUB_1        "Three taps and one Barbara. I|have counted them twice."
+PUB_2        "John? He was here. Or it was|a coat stand. It did not move|either."
+PUB_3        "My mug slid past me and fell.|Since then I sit by the wall."
+PUB_4        "The bat over the door? The|landlord. It never asks for|the rent."
+# The haunted house (lotihaunt.c).  What the ghost says runs along the bottom line
+HAUNT_DOOR   An empty house by the stock|exchange. Behind the shutters|somebody gives a speech.
+HAUNT_1      Everyone is the smith of|their own fate! Adam Smith.|It is in the name.
+HAUNT_2      There is no such thing as a|free lunch. Friedman. He said|it at a dinner.
+HAUNT_3      The invisible hand will see|to it. I have two of them.|Look. You cannot.
+HAUNT_4      Get up at five! I have not|slept since 1991, and look|how far I have come.
+HAUNT_5      It is not from the kindness|of the baker that we get our|pierogi. Ask the baker.
+HAUNT_6      Whoever wants to finds a|way. Whoever does not finds a|door. I use the wall.
+HAUNT_7      A crisis is a chance. This|house has had five chances.|Mind the ceiling.
+HAUNT_8      Think outside the box! They|put me in one, and look at me|now.
+HAUNT_9      The first million is the|hardest. That is why I began|with the second.
+HAUNT_10     The market knows best. I|asked it about the damp. It|is still thinking.
+HAUNT_11     Invest in yourself! I put in|all I had. The yield is what|you see.
+HAUNT_12     Be your own boss! Mine never|lets me go home. We share a|sheet.
+HAUNT_13     Nobody spends other people's|money as carefully as their|own. Lend me five.
+HAUNT_14     To be honest: a small shop,|good neighbours and eight|hours of sleep would do.
+HAUNT_15     This bed comes in a plan:|nine a month, and eleven if|you want the pillow, too.
+HAUNT_16     We are a family here! That|is why nobody is paid. Would|you bill your mother?
+HAUNT_17     I am not dead. I am between|opportunities, and open to|new walls.
+HAUNT_18     The first 30 days of this|haunting are free. After|that it renews itself.
+HAUNT_19     We had to let the floor go.|The ceiling does both jobs|now, for the experience.
+HAUNT_20     It is Fruit Thursday! One|apple. Please share it with|the whole department.
+HAUNT_21     Please rate this haunting|from one to five. A four is|a warning.
+HAUNT_22     Your scream is important to|us. You are number 23 in the|queue.
+HAUNT_LAST   Nobody looks under that bed.|I would not either. I have a|meeting.
+HAUNT_GONE   The book is gone?! For years|I floated over it so that the|young would not find it.
+HAUNT_GONE2  Well, take it. Supply and|demand. Nobody has demanded|it since 1989.
+BED          Something thick and red lies|under the bed.|< pull it out  > leave it
+CONTRACT     A lease: the tenant rents the|door. The handle comes with|the premium plan.
+BED_BOOK     KARL MARX: CAPITAL. Dust|flies up, and one page is|folded down.
+BED_EMPTY    Under the bed: dust, and one|slipper. Whoever swept here|was not paid.
+CAPITAL_HOLD The folded page is ###. In|red pencil: "My safe. Do not|tell the citizens."
+PISTOL_FLAT  Its battery is dead. It would|take one from a clock that|votes, or from a drill.
+PISTOL_HOLD  It hums. A shot never misses.|In a fight it is the first|row under Skill.
+HOLE_ASKS    "My battery? Then the hole|stays the last one."|< take it   > let him drill
+HOLE_GIVES   FIVE SHOTS. He looks at the|drill, then at the wall. It|gets quiet in the street.
+HOLE_STILL   No drill. He holds the|picture up by hand. It is|straight, for the first time.
+CLOCK_ASKS   "One of my five runs on a|battery. It votes, too."|< take it   > leave it
+CLOCK_GIVES  THREE SHOTS. One clock stops|at five to five. "Its seat|stays empty," he says.
+CLOCK_TIE    "Two to two. No decision. The|time will be told when there|is a majority."
+# The last stall of the bazaar: the Hudu doll
+STALL        One stall of the old bazaar is|still open. A straw doll looks|over the edge.
+STALL_ASKS   "Hudu. Hear where it is from,|or five gold and no talk?"|< hear it     > buy it
+STALL_TOLD_1 "From the old world. It had|lamplighters, ice men, and|hats with opinions."
+STALL_TOLD_2 "It is no more. Nobody closed|it. One day we all came home|and it was another one."
+STALL_TOLD_3 "The story takes your magic.|The doll gives it back, bit|by bit. Wear it."
+STALL_SOLD   "No talk, then. Wear it. It is|straw, but it holds more magic|than you do."
+STALL_POOR   "Five, I said. I count slowly,|but I do count."
+STALL_1      "Keep it dry. It is straw."
+STALL_2      "I close at four. I sweep.|Then I open again."
+STALL_3      "Do you need buttons? I have|a box of buttons. They are|good buttons."
+STALL_4      "My sister sold hats here. She|was right to stop."
+STALL_5      "Cold today. Have you had|something warm?"
+# The phone booths (lotibooth.c), BOOTH_1 on in the order of cc_booth
+BOOTH_DOOR   A phone booth. The receiver|swings on its cord, though|there is no wind.
+SKY          I was sky high.
+BOOTH_LAMP   In the booth a small lamp|burns now, by the name of|this street.
+BOOTH_POOR   The dial tone asks for one|point of magic. Loti has|none.
+BOOTH_SKY    The stars, and back
+BOOTH_1      Plac Bankowy
+BOOTH_2      Nowolipki, Jana Pawla II
+BOOTH_3      Rondo Radoslawa
+BOOTH_4      Rondo ONZ
+BOOTH_5      Swietokrzyska, Marszalkowska
+BOOTH_6      Chmielna, Nowy Swiat
+BOOTH_7      Kolejowa
+BOOTH_8      Waszyngtona, Praga
+BOOTH_9      Somewhere in Wilanow
+BOOTH_10     End of Senatorska
+BOOTH_11     Wybrzeze Gdanskie
+BOOTH_12     Plac Starynkiewicza
+BOOTH_13     Bialostocka, Praga
+BOOTH_14     Sieroszewskiego, Aleja Roz
+BOOTH_15     Wawelska, Ochota
+BOOTH_16     Plac Zofii Woycickiej

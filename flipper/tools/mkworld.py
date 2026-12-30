@@ -29,6 +29,8 @@ import unicodedata
 
 NONE = 0xFFFF
 STREET, PARK, STATION, TUNNEL, SEWER, ROOF, VAULT = range(7)
+WALKED = STREET, PARK
+POSTED = 2           # kinds with streets that have names
 N, E, S, W, V = range(5)            # the ways out; V changes the level
 DX, DY = (0, 1, 0, -1), (-1, 0, 1, 0)
 POI = ["", "bar", "restaurant", "cafe", "shop", "pharmacy", "bank", "school",
@@ -169,7 +171,8 @@ def ascii_(s):
 # The data ends at the river by Aleje Jerozolimskie, so the bridge there is three places more.
 # At the far end of every bridge is border control, and behind it Praga (praga()).
 # number: (name it has, x, y, {way: number or None}, its new name or None, how it looks)
-BRIDGE, QUAY, BORDER, ALIKE, RAILWAY = 1, 2, 3, 4, 5         # CcPlace.look
+BRIDGE, QUAY, BORDER, ALIKE, RAILWAY, UNDERPASS = 1, 2, 3, 4, 5, 6         # CcPlace.look
+MOUTH = 7                       # and more by the way (N to W) that leads into the tunnel
 MOST, BULWARY = "Most Swietokrzyski", "Bulwary Wislane"
 PONIATOWSKI = "Most Poniatowskiego"
 MEND = {
@@ -242,10 +245,11 @@ class Place:
     def __init__(self, x, y, name, kind):
         self.x, self.y, self.name, self.kind = x, y, name, kind
         self.poi, self.out = 0, [None] * 5
+        self.way = [None] * 4           # the street each way goes along
 
 
-def join(a, b, dirs=None):
-    """Join two places by opposite sides; False if no fitting pair is free."""
+def join(a, b, dirs=None, name=None):
+    """Join two places by opposite sides, along a street; False if no fitting pair is free."""
     if a is b or b in a.out[:4]:
         return False
     if dirs is None:
@@ -254,6 +258,7 @@ def join(a, b, dirs=None):
     for d in dirs:
         if a.out[d] is None and b.out[d ^ 2] is None:
             a.out[d], b.out[d ^ 2] = b, a
+            a.way[d] = b.way[d ^ 2] = name
             return True
     return False
 
@@ -316,7 +321,7 @@ def streets(elements, xy):
                 last, run = h, 0.0
     place = [Place(x, y, votes[i].most_common(1)[0][0] if votes[i] else "", STREET)
              for i, (x, y) in enumerate(centre)]
-    dropped = 0
+    dropped, spare = 0, []
     # the long streets first: they carry the player across the city
     for (a, b), (length, name) in sorted(edges.items(), key=lambda t: (-t[1][0], t[0])):
         a, b, k = place[a], place[b], int(length // STEP)
@@ -331,13 +336,15 @@ def streets(elements, xy):
             free.sort(key=lambda d: -(DX[d] * dx + DY[d] * dy))
             if not free or DX[free[0]] * dx + DY[free[0]] * dy <= 0:
                 dropped += 1
+                spare.append((a, b, name))
                 continue
             for p, q in zip(chain, chain[1:]):
-                join(p, q, free[:1])
+                join(p, q, free[:1], name)
             place += chain[1:-1]
-        elif not join(a, b):
+        elif not join(a, b, None, name):
             dropped += 1
-    return place, len(edges), dropped
+            spare.append((a, b, name))
+    return place, len(edges), dropped, spare
 
 
 def largest(place):
@@ -369,7 +376,7 @@ def chain(a, b, n, name, kind):
     row = [a] + [Place(a.x + dx * i / (n + 1), a.y + dy * i / (n + 1), name, kind)
                  for i in range(1, n + 1)] + [b]
     for p, q in zip(row, row[1:]):
-        assert join(p, q, [d])
+        assert join(p, q, [d], name)
     return row[1:-1]
 
 
@@ -470,7 +477,7 @@ DEPOT, LOCALS, SECRET = 432, ("bar", "restaurant", "cafe", "shop", "pharmacy"), 
 
 def wilanow(elements, xy):
     """Streets only, all alike; the first place is where the tram stops."""
-    place, _, dropped = streets(elements, xy)
+    place, _, dropped, _ = streets(elements, xy)
     city = largest(place)
     count = collections.defaultdict(collections.Counter)
     for e in elements:
@@ -516,7 +523,11 @@ BOXES = """
 2182"""
 
 
-def praga(data, elements, south, xy):
+PHONES = """1252 1462 1738 457 943 1098 937 2230
+3060 1728 2141 335 2508 371 263 1937"""
+
+
+def praga(data, elements, south, xy, along):
     """The world with the right bank after it.  Some of it lies north of the corner the
     metres count from: its y is below 0."""
     head = list(struct.unpack_from("<4s6H", data))
@@ -531,8 +542,11 @@ def praga(data, elements, south, xy):
         old.append(p)
     for p in old:
         p.out = [None if q == NONE else old[q] for q in p.link]
+    spare = [(old[a], old[b], n) for a, b, n in along[2]]
+    for p, way, was in zip(old, *along[:2]):       # what MEND did not turn elsewhere
+        p.way = [w if q == o else None for w, q, o in zip(way, p.link, was)]
     rnd = random.Random(23)
-    place, _, dropped = streets(elements, xy)
+    place, _, dropped, more = streets(elements, xy)
     city = largest(place)
     print("mkworld: Praga: %d of %d street places kept, %d links dropped" %
           (len(city), len(place), dropped))
@@ -667,14 +681,70 @@ def praga(data, elements, south, xy):
         p = (old + new)[i]
         assert p.kind in (STREET, PARK) and not p.poi, i
         p.poi = 214
+    p = old[1460]		# the end of the silence (folk.txt)
+    assert p.kind == STREET and not p.poi
+    p.poi = 215
+    p = (old + new)[2960]
+    assert p.name.startswith("Prymasa") and not p.poi	# two streets from the tram
+    p.poi = 216
+    p = old[998]		# by the stock exchange: a haunted house
+    assert p.name == "Ksiazeca" and not p.poi
+    p.poi = 217
+    p = (old + new)[2433]	# the old bazaar was behind these houses
+    assert p.name == "Targowa" and not p.poi
+    p.poi = 219
+    for i in map(int, PHONES.split()):          # as in citycore.c
+        p = (old + new)[i]
+        assert p.kind == STREET and not p.poi and not (i < 2953 and getattr(p, "look", 0)), i
+        p.poi = 218
     for p in new:
         p.name = short(p.name)
     for p in old + new:
         if p.kind == TUNNEL and p.name == "Metro tunnel":
             p.look = RAILWAY
+        if p.name == "Tunel Wislostrady":     # the map's data has some of it as a park
+            p.look = UNDERPASS
+    # the tunnel of the W-Z route under the Old Town, from one mouth to the other; by the
+    # east one an escalator goes up to Plac Zamkowy
+    west, east, castle = old[1995], old[2036], old[1979]
+    assert west.out[E] is east and east.kind == west.kind == castle.kind == STREET
+    assert castle.name == "Plac Zamkowy" and castle.out[V] is None and east.out[V] is None
+    west.look = east.look = UNDERPASS
+    east.out[V], castle.out[V] = castle, east
+    # over the tunnel of Wislostrada: the street above it comes back to the road at the south
+    # mouth (on the map a path without a name joins them), as it leaves it at the north one
+    above, road = old[2014], old[1938]
+    assert above.name == "Stefana Jaracza" and road.name.startswith("Wybrzeze Kosciuszk")
+    assert above.out[E] is None and road.out[W] is None and road.out[N].look == UNDERPASS
+    above.out[E], road.out[W] = road, above
+    # the road before a tunnel has its mouth on the side where it goes in
+    for i, d in ((1964, S), (1966, E), (1938, N), (1759, N), (1955, E), (2071, W)):
+        p = old[i]
+        assert not getattr(p, "look", 0) and p.kind in (STREET, PARK) and p.out[d].look == UNDERPASS, i
+        p.look = MOUTH + d
     place = old + new
     index = {id(p): i for i, p in enumerate(place)}
-    names = sorted({p.name for p in place})
+    # the street of a way: what the map says; where it says nothing, what both ends are called
+    for p in place:
+        for d, q in enumerate(p.out[:4]):
+            if q is None or not (p.kind in WALKED and q.kind in WALKED):
+                p.way[d] = None
+            elif p.way[d] is None:
+                p.way[d] = min(p, q, key=lambda r: (r.name != p.name or r.name != q.name, index[id(r)])).name
+            else:
+                p.way[d] = short(p.way[d])
+    # the streets that found no free side: from post to post, POSTED of them at a place at
+    # most; not in Wilanow, where one is lost on purpose
+    extra = []
+    for a, b, name in spare + more:
+        if a is b or b in a.out or not all(id(p) in index and p.kind in WALKED and getattr(p, "look", 0) in (0, 2)
+                                           for p in (a, b)):
+            continue
+        i, j = sorted((index[id(a)], index[id(b)]))
+        if any(e[:2] == (i, j) for e in extra) or any(sum(k in e[:2] for e in extra) >= POSTED for k in (i, j)):
+            continue
+        extra.append((i, j, short(name or min(a.name, b.name))))
+    names = sorted({p.name for p in place} | {w for p in place for w in p.way if w} | {e[2] for e in extra})
     nid = {n: i for i, n in enumerate(names)}
     blob, off = b"", []
     for n in names:
@@ -688,7 +758,12 @@ def praga(data, elements, south, xy):
         body += struct.pack("<HhH2B6H", int(max(0, p.x)), int(p.y), nid[p.name], p.kind,
                             p.poi, *out, getattr(p, "look", 0))
     head[1], head[2], head[6] = len(place), len(names), len(blob)
-    return struct.pack("<4s6H", *head) + body + struct.pack("<%dH" % len(off), *off) + blob
+    ways = b"".join(struct.pack("<H", NONE if w is None else nid[w]) for p in place for w in p.way)
+    print("mkworld: %d streets more, from post to post" % len(extra))
+    table = sorted([(i, j, nid[n]) for i, j, n in extra] + [(j, i, nid[n]) for i, j, n in extra])
+    ways += struct.pack("<H", len(table)) + b"".join(struct.pack("<3H", *e) for e in table)
+    return (struct.pack("<4s6H", *head) + body + struct.pack("<%dH" % len(off), *off) + blob +
+            b"\0" * (len(blob) & 1) + ways)
 
 
 def main(argv):
@@ -698,7 +773,7 @@ def main(argv):
     pois = json.load(open(argv[4]))["elements"] if len(argv) == 6 else []
     rnd = random.Random(1223)
     xy = metres(centre)
-    place, nedges, dropped = streets(centre, xy)
+    place, nedges, dropped, spare = streets(centre, xy)
     total = len(place)
     city = place = largest(place)
     parks(centre, city, xy)
@@ -771,7 +846,9 @@ def main(argv):
                                 *[NONE if q is None else index[id(q)] for q in p.out], 0)
                     for p in place)
     data = mend(head + body + struct.pack("<%dH" % len(off), *off) + blob)
-    data = praga(data, east, south, xy)
+    along = [p.way for p in place], [[NONE if q is None else index[id(q)] for q in p.out[:4]] for p in place]
+    along += [(index[id(a)], index[id(b)], n) for a, b, n in spare if id(a) in index and id(b) in index],
+    data = praga(data, east, south, xy, along)
     open(argv[-1], "wb").write(data)
     kinds = collections.Counter(p.kind for p in place)
     print("mkworld: %d of %d street places kept, %d of %d links dropped" %

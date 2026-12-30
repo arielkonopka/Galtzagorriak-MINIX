@@ -4,7 +4,7 @@ Put a disk image or a CD image on the SD card, start **USB drive** on the Flippe
 on the cable sees an ordinary USB stick or a USB CD-ROM drive holding it. Nothing is installed on
 the computer, and its BIOS can boot from it (spec R10.3).
 
-It needs base 9.5 (a new `minix-base.bin`). Tested on the PC and in QEMU, **not yet on a Flipper**
+It needs base 9.7 (a new `minix-base.bin`). Tested on the PC and in QEMU, **not yet on a Flipper**
 or against a real computer.
 
 ## On the Flipper

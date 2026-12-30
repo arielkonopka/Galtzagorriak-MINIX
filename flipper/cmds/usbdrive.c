@@ -268,7 +268,7 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (ioctl(line, USBIOCGDRIVE, &v) < 0) {
-		say("usbdrive: the kernel has no USB drive (base 9.5)\n");
+		say("usbdrive: the kernel has no USB drive (base 9.7)\n");
 		return 1;
 	}
 	if (!strcmp(name, "status")) {

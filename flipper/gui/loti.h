@@ -74,6 +74,8 @@ void loti_drunk(const char *what, int how, const unsigned short *say);
 /* Loti turns to somebody (a poi, CCM_): from now on they are on the People page.
  * The name, or 0 for a thing.  Asked again for the same one it reads nothing. */
 const char *loti_met(int who);
+#define LOTI_WHOSE	25
+int loti_who(int who, char *to);	/* only the name, LOTI_WHOSE bytes; 0: a thing */
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
 void loti_given(int n);			/* tell of a gift */
 int loti_bits(int n, unsigned char *b);	/* a tile: 16 rows of 2 bytes */
@@ -84,14 +86,14 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or both */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
-#define SPRITE_FRONT	23		/* the train, from before */
-#define SPRITE_WAMPIUR	24		/* and one in a space suit after it */
-#define SPRITE_KNIGHT	26		/* and a mannequin after him */
-#define SPRITE_MIREK	28
-#define SPRITE_VALUTOR	29
-#define SPRITE_LOCAL	30
-#define SPRITE_GONG	31
-#define SPRITE_JAGNA	32
-#define SPRITE_DEVIL	33
-#define SPRITE_FORK	34		/* the front half of the path seeker's bicycle */
+#define SPRITE_FRONT	26		/* the train, from before */
+#define SPRITE_WAMPIUR	27		/* and one in a space suit after it */
+#define SPRITE_KNIGHT	29		/* and a mannequin after him */
+#define SPRITE_MIREK	31
+#define SPRITE_VALUTOR	32
+#define SPRITE_LOCAL	33
+#define SPRITE_GONG	34
+#define SPRITE_JAGNA	35
+#define SPRITE_DEVIL	36
+#define SPRITE_FORK	37		/* the front half of the path seeker's bicycle */
 #endif

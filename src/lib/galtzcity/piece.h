@@ -29,7 +29,7 @@
 
 /* What happens; a pin's mask has bit e set to hear of event e. */
 enum { PE_ENTER,	/* Loti comes to the place */
-	PE_MEET,	/* a being is met, before any fight */
+	PE_MEET,	/* a being is met, before any fight; arg 1: it ran after Loti */
 	PE_TURN,	/* every turn of a fight */
 	PE_AFTER,	/* the fight is over: arg is CCR_ */
 	PE_USE,		/* a skill is chosen and paid for (cost) */
@@ -40,7 +40,8 @@ enum { PE_ENTER,	/* Loti comes to the place */
 
 /* What can stand in the way, for PE_THING; the thing's level is in arg. */
 enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR,
-	PT_DESK };	/* inside the Main Building; PW_PASS: he does not work */
+	PT_DESK,	/* inside the Main Building; PW_PASS: he does not work */
+	PT_PUB };	/* at the counter of the Bat Pit */
 
 /* What a piece asks of the scene. */
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */
@@ -114,6 +115,11 @@ typedef struct {
  * own bytes are read before and, when changed, written after.  Returns how
  * many ran. */
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place);
+/* The cats' tempers, by their numbers in pieces.txt. */
+enum { PIECE_SLEEPY = 65, PIECE_PROUD, PIECE_PLAYFUL, PIECE_HUNTER };
+/* 1: the cat of this place wants no fight, so it does not run after Loti
+ * either: it sleeps, or plays, or Loti has beaten it once. */
+int piece_calm(const PieceFiles *f, unsigned place);
 /* The same for what Loti wears: skills and clothes. */
 int piece_loti(const PieceFiles *f, Piece *g, PieceEnv *e);
 /* Loti uses skill n: its cost is paid and it runs with PE_USE.  Returns what

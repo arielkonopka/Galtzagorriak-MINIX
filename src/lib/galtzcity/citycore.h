@@ -17,8 +17,9 @@
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
 #define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
-					 * 19: a bottle, 20: Bat John, 21: Bat Barbara,
+					 * 19: a bottle, 20: Bat John, 21: the Bat Pit,
 					 * 24: the fox */
+#define CC_BATPIT	21		/* Bat Barbara is inside (lotibar.c) */
 #define CC_CASTLE	22
 #define CC_PALACE	23
 #define CC_ANATOL	25		/* to 27: Mr Anatol and his horse, who walk from
@@ -194,19 +195,25 @@
 #define CC_NEIGH	209		/* somebody from round here, in many places; which of the
 					 * five looks, 209 to 213, cc_poi says (CC_WHO) */
 #define CC_POSTBOX	214		/* a letter box, where the city is empty (CC_BOX_AT) */
-#define CC_UNIQUE	214		/* the last in the file */
-#define CC_BEES		215		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	216		/* and for the court when it has risen */
-#define CC_REMOTE	217		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	218		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	219		/* nor this: George's door without him */
-#define CC_PREMIERE	220		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	221		/* the bear on another, */
-#define CC_LAMPOUT	222		/* Lena's lamp without light, */
-#define CC_SITS		223		/* and the bear in the broken tram */
-#define CC_BISON_OUT	224		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	225		/* nor this: Zbyszek with the comb */
-#define CC_MELT		226		/* nor these: the snowman, less of him each time */
+#define CC_HUSH		215		/* the bench at the end of the silence */
+#define CC_RADEK	216		/* Lemming Radek, in Wilanow */
+#define CC_HAUNT	217		/* an empty house by the stock exchange, lotihaunt.c */
+#define CC_BOOTH	218		/* a phone booth, lotibooth.c: the places are cc_booth's */
+#define CC_STALL	219		/* the last stall of the bazaar: the Hudu doll */
+#define CC_UNIQUE	219		/* the last in the file */
+#define CC_BEES		220		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	221		/* and for the court when it has risen */
+#define CC_LEMMINGS	222		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	223		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	224		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	225		/* nor this: George's door without him */
+#define CC_PREMIERE	226		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	227		/* the bear on another, */
+#define CC_LAMPOUT	228		/* Lena's lamp without light, */
+#define CC_SITS		229		/* and the bear in the broken tram */
+#define CC_BISON_OUT	230		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	231		/* nor this: Zbyszek with the comb */
+#define CC_MELT		232		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -228,13 +235,18 @@ typedef struct {
 	uint8_t kind, poi;		/* poi: CC_SIREN to CC_UNIQUE, or what a
 					 * shop there is (mkworld.py) */
 	uint16_t out[5];		/* the place each way leads to */
-	uint16_t look;			/* CC_BRIDGE to CC_BORDER, or 0: as its kind */
+	uint16_t look;			/* CC_BRIDGE to CC_MOUTH + CC_W, or 0: as its kind */
 } CcPlace;
 #define CC_BRIDGE	1		/* over the river: only along */
 #define CC_QUAY		2		/* a path, and the river to the east */
 #define CC_BORDER	3		/* a barrier: east only with the passport */
 #define CC_ALIKE	4		/* Wilanow, where every street looks like the others */
 #define CC_RAILWAY	5		/* a wide tunnel: trains in the middle, ways beside */
+#define CC_UNDERPASS	6		/* a road tunnel: walls, a road, a pavement.  Always a
+					 * street, though the file has some as parks: the
+					 * dice of the pins need its kinds as they were */
+#define CC_MOUTH	7		/* and + CC_N to CC_W: the road before it, a street
+					 * too, with the tunnel's mouth on that side */
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
@@ -243,11 +255,27 @@ typedef struct {
 #define CC_BEAM_IN	2380		/* and the one in Targowa */
 /* The stop after the one in place n. */
 #define CC_NEXT_STOP(n)	((n) == 43 ? 502 : (n) == 502 ? 1320 : (n) == 1320 ? 885 : (n) == 885 ? 192 : 43)
+/* Is there a post with the names of the streets? */
+#define CC_POSTED(p)	((p)->kind <= CC_PARK && ((p)->look == 0 || (p)->look == CC_QUAY || (p)->look == CC_ALIKE))
 #define CC_ON_BRIDGE(p)	((p)->look == CC_BRIDGE || (p)->look == CC_BORDER)
 
 int cc_world(int fd, CcWorld *w);			/* 1: it is one */
 int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p);
 int cc_name(int fd, const CcWorld *w, unsigned name, char *to);	/* CC_NAME */
+/* The names of the streets that lead out of place n, CC_N to CC_W; CC_NONE where
+ * none does.  A crossing has one name, its ways may have others. */
+int cc_ways(int fd, const CcWorld *w, unsigned n, uint16_t way[4]);
+
+/* The streets that found no side of the screen, from post to post: most of them
+ * from row first on, sorted by from; how many there were. */
+#define CC_EXTRAS	2		/* that begin in one place, at most */
+typedef struct { uint16_t from, to, name; } CcExtra;
+int cc_extras(int fd, const CcWorld *w, unsigned first, CcExtra *to, int most);
+/* Those that begin in place n: CC_EXTRAS of them at most. */
+int cc_extra(int fd, const CcWorld *w, unsigned n, CcExtra to[CC_EXTRAS]);
+#define CC_BOOTHS	16
+int cc_booth(unsigned place);		/* the number of the phone booth there, or -1 */
+unsigned cc_booth_at(int n);
 
 /*---- the beings file (flipper/tools/mkbeings.py) ------------------------*/
 #define CCB_FRIEND	0x01		/* gives gifts or rest, never fights */
@@ -274,6 +302,8 @@ enum { CC_RAT = 8, CC_GULIK, CC_TURTLE, CC_CYBORG,
 #define CC_LOST		16		/* and one who does not find it again */
 /* Traffic with a word to say (lotitalk.c). */
 enum { CC_COURIER = 17, CC_CARGO, CC_SEEKER, CC_WALKER };
+enum { CC_SCOOTER = CC_WALKER + 1, CC_PATROL, CC_OFFICER };
+#define CC_RIDES(n)	((n) >= CC_COURIER && (n) <= CC_OFFICER)	/* have a word to say */
 #define CC_CYCLES(n)	((n) >= CC_COURIER && (n) <= CC_WALKER)
 
 typedef struct {
@@ -294,7 +324,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -306,6 +336,26 @@ typedef struct {
 	char name[24], where[28];
 	char story[200];		/* '|' parts the lines, five at most */
 } CcPerson;
+
+/*---- the folk file (flipper/tools/mkfolk.py): crowds and silences --------*/
+/* A crowded place has a group of three who know each other, a silent one has
+ * nobody at all, until Loti shouts there. */
+#define CC_FOLK_AREA	32		/* places in the file */
+#define CC_FOLK_LINES	5
+#define CC_FOLK_STEPS	230		/* then the groups go on to other places */
+enum { CCA_NOWHERE, CCA_CROWD, CCA_SILENT };
+typedef struct {
+	uint8_t crowds, silences, groups, spare;
+	uint16_t place[CC_FOLK_AREA];
+} CcFolkHead;
+typedef struct {
+	uint8_t look[3], spare;		/* tiles from V_FOLK on */
+	char name[3][14];
+} CcFolk;
+typedef struct {
+	uint8_t who;			/* 0 to 2 */
+	char text[85];
+} CcFolkLine;
 
 /*---- the state: one file, two copies written in turn --------------------*/
 /* The file begins with the two copies of the games of 1.0 to 1.2 (128 bytes),
@@ -324,15 +374,21 @@ typedef struct {
 #define CC_STRENGTH	26		/* King Gong's: blows count twice, and so do steps */
 #define CC_BREAK	27		/* Magister Kreda's: a fight ends, and nobody has won */
 #define CC_THROW	28		/* Nike's: the first bad throw of a fight once more */
+#define CC_HUDU		44		/* the straw doll: while it is worn CC_DOLL more magic at
+					 * most, and a point back every ten steps */
+#define CC_DOLL		10
 #define CC_USED		5		/* skills in use at once */
 #define CC_WORN		8		/* those, then three clothes */
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
-	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE, CCS_SCENES };	/* the
+	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
+#define CCT_STARS	(CCT_PARABLE + CC_PARABLES)	/* no page: he is back in the street, and says it there */
+#define CCT_ZOOM	(CCT_STARS + 1)		/* no page either: lotiplan goes back to the map */
 #define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
 #define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
 #define CCR_OVER	0x40		/* he has answered */
@@ -542,11 +598,30 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_BOX_NEXT(s, n)	((n) < CC_BOXES_L ? ((n) + CC_BOX_HOP(s, CC_BOXES_L)) % CC_BOXES_L : \
 	CC_BOXES_L + ((n) - CC_BOXES_L + CC_BOX_HOP(s, CC_BOXES - CC_BOXES_L)) % (CC_BOXES - CC_BOXES_L))
 #define CCL_BOX		0x1F		/* in letter: the box it is for, + 1; 0: he has none */
+#define CCL_KEPT	0x40		/* the silence (folk.txt): he has kept it, */
+#define CCL_SHOUTED	0x80		/* or it is over; one of the two, once a game */
+#define CCL_LETTER	0x3F		/* 0: no letter */
+#define CCK_DEAF	0x80		/* in radek: he has a pebble in each ear, */
+#define CCK_COUNCIL	0x40		/* or he has met his neighbour; one of the two */
+#define CCK_STEPS	0x1F		/* so long Loti knows nothing of others: nobody
+					 * comes up to him, and he sees no pebbles */
+#define CCK_ART		23
+#define CCG_BOOK	0x01		/* in haunt: Loti has Capital, with a number in it, */
+#define CCG_PISTOL	0x02		/* and what the number was for; it is flat, */
+#define CCG_DRILL	0x04		/* but the drill's battery fits, */
+#define CCG_VOTE	0x08		/* and that of one of the five clocks */
+#define CCG_SHOTS	0x70		/* left in it */
+#define CC_SHOTS(s)	((s)->haunt >> 4 & 7)
+#define CC_FLAT(s)	((s)->haunt & CCG_PISTOL && !CC_SHOTS(s))	/* it wants a battery */
+#define CC_ZAP		10		/* what a shot takes */
+#define CC_CODE(s)	(((s)->cast * 397U + 523U) % 1000U)	/* the three wheels, in this game */
 #define CCL_READ	0x20		/* he has read it */
 #define CCL_COUNT	0x07		/* in posted: letters delivered, up to 5 */
 #define CCL_PRIED	0x08		/* he has opened one, before the fifth */
 #define CCL_POSTMAN	0x10		/* five, and none opened: the tube takes him too */
 #define CCL_READER	0x20		/* five, and he knows too much: they pay him */
+#define CCL_TOLD	0x40		/* also here: he has told the patrol where the scooters went, */
+#define CCL_LIED	0x80		/* or the other way; one of the two, once a game */
 /* There are 25 pigeons, and in 115 steps each has flown on to other places. */
 #define CC_BIRDS	25
 #define CC_BIRD(s)	((unsigned) ((s)->place * 7U + (s)->cast + (s)->steps / 115 * 3U) % CC_BIRDS)
@@ -642,7 +717,11 @@ typedef struct {
 	uint8_t ring;			/* CCR_: who began it, and is it closed */
 	uint16_t snow;			/* when Loti met the snowman: steps / 23 + 1 */
 	uint8_t tour;			/* the tourists: CCU_ */
-	uint8_t more[6];		/* 0: for what comes next.  New fields must take 0
+	uint8_t radek;			/* CCK_: Lemming Radek, and what he teaches */
+	uint8_t radek_at;		/* CC_ROUND115 when his council last paid */
+	uint8_t haunt;			/* CCG_: the book under the bed, and what it leads to */
+	uint8_t booths[2];		/* a bit for each phone booth he has been in */
+	uint8_t more[1];		/* 0: for what comes next.  New fields must take 0
 					 * for an answer: older saved games go on */
 	uint8_t stands;			/* being waits in this place: its cell, view_spot */
 	/* So far as games of 1.3 to 1.11 have it, CC_MID bytes and their sum. */
@@ -707,6 +786,10 @@ void cc_hide(CcState *s, int fd, const CcWorld *w);
 /* The cab sets Loti down before the forge (1), or before the Main Building. */
 void cc_cab(CcState *s, int fd, const CcWorld *w, int forge);
 void cc_new(CcState *s, const CcWorld *w, uint32_t seed);
+/* What kind of area is the place in now, and which group is there (-1: none)? */
+int cc_area(int fd, const CcState *s, unsigned place, int *group);
+int cc_folk(int fd, int group, CcFolk *f);
+int cc_folk_line(int fd, int group, int n, CcFolkLine *l);
 int cc_load(int fd, CcState *s);	/* the newest whole copy; 0: none */
 int cc_save(int fd, CcState *s);	/* over the older copy; 0: failed */
 

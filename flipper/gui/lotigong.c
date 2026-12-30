@@ -242,12 +242,50 @@ static void caught(void)
 	go(PAL_HALL, PA_LIFT);
 }
 
+/* The three wheels of the inner door: the number he leaves there, -1: Back. */
+static int wheels(void)
+{
+	static int wheel[3];		/* as he left them */
+	char t[2] = "0";
+	int i, k, at = 0;
+
+	for (;;) {
+		gui_clear();
+		gui_title("PRIVATE");
+		for (i = 0; i < 3; i++) {
+			t[0] = (char) ('0' + wheel[i]);
+			gui_frame(31 + 24 * i, 17, 48 + 24 * i, 43);
+			gui_text_big(34 + 24 * i, 21, t, 3);
+			if (i == at) { gui_text(38 + 24 * i, 10, "^", 0); gui_text(38 + 24 * i, 46, "v", 0); }
+		}
+		gui_text(1, 58, "< > wheel   OK open   Back", 0);
+		gui_flush();
+		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
+		if (k == KEY_BACK) return -1;
+		if (k == KEY_OK) return 100 * wheel[0] + 10 * wheel[1] + wheel[2];
+		if (k == KEY_LEFT) at = (at + 2) % 3;
+		if (k == KEY_RIGHT) at = (at + 1) % 3;
+		if (k == KEY_UP) wheel[at] = (wheel[at] + 1) % 10;
+		if (k == KEY_DOWN) wheel[at] = (wheel[at] + 9) % 10;
+	}
+}
+
+/* Coins, and behind them what the devil kept for himself. */
 static void safe(void)
 {
-	if (L.s.tour & CCU_SAFE) { tell((char *) 0, SAY_SAFE_EMPTY); return; }
-	L.s.tour |= CCU_SAFE;
-	L.s.coins = (uint8_t) (L.s.coins > 250 ? 255 : L.s.coins + 5);
-	tell((char *) 0, SAY_SAFE);
+	int n;
+
+	if (!(L.s.tour & CCU_SAFE)) {
+		L.s.tour |= CCU_SAFE;
+		L.s.coins = (uint8_t) (L.s.coins > 250 ? 255 : L.s.coins + 5);
+		tell((char *) 0, SAY_SAFE);
+		return;
+	}
+	if (L.s.haunt & CCG_PISTOL) { tell((char *) 0, SAY_SAFE_EMPTY); return; }
+	tell((char *) 0, SAY_SAFE_INNER);
+	if ((n = wheels()) < 0) return;
+	if (n == (int) CC_CODE(&L.s)) L.s.haunt |= CCG_PISTOL;
+	tell((char *) 0, L.s.haunt & CCG_PISTOL ? SAY_SAFE_GUN : SAY_SAFE_WRONG);
 }
 
 int main(void)
