@@ -12,20 +12,20 @@
 #
 # A line's number is its bit in saved games: add new people AT THE END ONLY.
 SIREN+2|SIREN|The two Sirens|By the river, the Old Town|They are sisters, and each has a kiss for Loti. One of the kisses does him good.
-KLOBUK|KLOBUK|Klobuk|Ogrod Saski|A wet black hen who is really a spirit from Warmia. It steals for whoever takes it in.
+KLOBUK|KLOBUK|Klobuk|Saxon Garden|A wet black hen who is really a spirit from Warmia. It steals for whoever takes it in.
 GIEWONT|GIEWONT|Giewont|A sewer in the centre|A knight asleep on his sword, who wakes only to give advice. It is good, but meant for another universe.
 16|SKARBNIK|Skarbnik|The metro, Swietokrzyska|A mine's ghost who turned down the wrong gallery and got into the metro. He shares his bread.
 17|TWARDOWSKI|Pan Twardowski|A roof in Moniuszki|He came from the Moon on a rooster and has a mirror with him. Not everything in it is the right way round.
 18|LUCE|Luce Brie|Plac Grzybowski|A fighter from the other side of the disc, who fell into Warsaw and took to Amarena. He teaches for a bottle.
 24|FOX|The fox|Plac Pieciu Rogow|It has stars in its fur and chews nothing at all. It thinks that side quests are the road.
-m:KNIGHT|s31|The mad knight|Zamek Krolewski|A chess piece that jumps about the castle floor. Whoever is still there at the end gets a bow.
-m:DUMMY|s32|The mannequin|Palac Prezydencki|At the ball everybody dances, and one mannequin blinks. It has gum that glows.
+m:KNIGHT|s31|The mad knight|Royal Castle|A chess piece that jumps about the castle floor. Whoever is still there at the end gets a bow.
+m:DUMMY|s32|The mannequin|Presidential Palace|At the ball everybody dances, and one mannequin blinks. It has gum that glows.
 20|BAT|Bat John|The Bat Hole|He hangs in the dark, does nothing and looks dangerous. He remembers every visit.
 21|BARBARA|Bat Barbara|The Bat Pit, Tamka|John's wife, who runs a bar with three taps. She pays for a shift, and for empty bottles too.
 MATTI|MATTI|Bat Mateusz|Foksal|He wants a photo of the whole bat family. The camera, of course, is with John.
 ANATOL+3|ANATOL+HORSE|Mr Anatol and his horse|Mariensztat and about|They walk together and ask for stale bread. The horse is a philosopher and pays in parables.
-BISON BISON_OUT|BISON|Four bison|Ogrod Saski|They are stuck in the mud and take it calmly. Without a winch they are not going anywhere.
-30|HILARY|Mr Hilary|Barbakan|He accepts any beer, with a reason or without. After it he remembers what is in his shed.
+BISON BISON_OUT|BISON|Four bison|Saxon Garden|They are stuck in the mud and take it calmly. Without a winch they are not going anywhere.
+30|HILARY|Mr Hilary|Barbican|He accepts any beer, with a reason or without. After it he remembers what is in his shed.
 32 m:VALUTOR|s34|Cantore Valutor|Chmielna|Five euros for a gold coin, or twenty-five for five: he calls that an offer. He also collects one kind of valentine.
 SEBASTIAN+3|SEBASTIAN|Sebastian|Zelazna|He walks up and down in a tracksuit and asks if Loti has a problem. A Canadian dollar solves it.
 m:MIREK|s33|Mirek Zacier|Bar Janusz, Nowolipie|He knows a hundred tips on how to make cocoa. Now and then he has to borrow a coin.
@@ -168,7 +168,7 @@ NURSE|NURSE|Night Nurse Wera|Swietej Barbary|She has worked with the doctor for 
 ROBOT|ROBOT|The Robot of 1974|Inzynierska|It took a prescription to the wrong shop in 1974 and has gathered moss since. It is waiting for drops.
 PLANK|PLANK|Mr One Plank|Both banks of the river|The river is four hundred planks wide, and he has one. So he builds the bridge four hundred times.
 CLOCK|CLOCK|The Keeper of 5 Clocks|Plac Krasinskich|Each of his clocks says something else, so he holds a meeting and they vote. Sometimes it is five.
-SHADOW|SHADOW|The Lost Shadow Office|Ogrod Saski|At noon shadows shrink and people lose them. He gives them back at dusk, against a signature.
+SHADOW|SHADOW|The Lost Shadow Office|Saxon Garden|At noon shadows shrink and people lose them. He gives them back at dusk, against a signature.
 LOAN|LOAN|The Loan Pike|Brzeska|They call him a shark, but this river has only pike. He lends five pebbles and worries.
 AUCT|AUCT|Going Twice Gustaw|Stalowa|He has been selling one chair since Tuesday. He cannot say the third time, for that ends it.
 DET|DET|Detective Junior|Stalowa|He has his grandfather's coat and his grandfather's one case, a wallet of 1931. The suspect is not tall.
@@ -205,6 +205,7 @@ m:GRILL|KEBAB|Blaze, kebab|Wolnosc|One dish, one kiosk, and a furious sauce. Bla
 m:WOK|ROLLS|Ember, spring rolls|Wolnosc|The rolls are mild. The sauce came with a warning, and the warning melted. Ember has never looked away from the kiosk opposite.
 m:EDURNE|EDURNE|Edurne|Jazz club No Button|A galtzagorri from Donostia, on an exchange like Loti. She works in the Forge of Talents and listens to what came of it.
 RYSZARD|RYSZARD|Ryszard the clochard|Aleje Jerozolimskie|He has a bench, a coat and no cigarettes. What he has is a legend, and he tells it to whoever asks for one.
+m:NERD|NERD|The nerd|The Bat Pit, Tamka|He knows all about pinball, from books. Every experiment costs a gold coin, and he has never got one back.
 TUNER|TUNER|Tuner Klemens|Widok|He tunes pianos and listens to lamp posts. His metronome has a beat that is not his own, and he would like it to go home.
 TERESA|TERESA|Timetable Teresa|Chlodna|She has two watches and one regret. She cut a minute out of the timetable, and it never found another tram.
 BOGUMIL|BOGUMIL|Watchman Bogumil|Grzybowska|He watches the night, and by day he keeps its place. By his count one hour of it is missing.

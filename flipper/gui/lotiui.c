@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * thirteen programs (loti.h) and the one the launcher starts: it reads the state
- * and, when another scene was left open, becomes that one.
+ * loti - Galtzagorriak: Loti wanders through the city.  One of the
+ * programs of loti.h: it reads the state and, when another scene was left open,
+ * becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
  * Back saves and ends.
@@ -14,8 +14,14 @@
 #include <time.h>
 #include <unistd.h>
 #include "loti.h"
+#include "questcore.h"
 #include "says.h"
 #include "view.h"
+#include "waycore.h"
+
+#ifndef LOTI_QUESTS		/* the tests of the walk do without */
+#define LOTI_QUESTS	1
+#endif
 
 static uint32_t room[PIECE_MOST / 4];	/* the one buffer for pieces */
 static Piece piece;
@@ -24,6 +30,7 @@ static char name[LOTI_WHOSE], text[LOTI_TEXT], who[20];
 static int hx, hy, left, step;
 #define BLINKS	10		/* an even number of */
 #define BLINK_MS	400
+#define LED_BLINKS	40		/* with an active quest: after them only the way there is left */
 static int blinks;
 static int under;			/* the tile where a being waits (L.s.stands) */
 static int spared;			/* he has said that there is no room for the bottle */
@@ -117,13 +124,50 @@ static int picture(int x, int y)
 	return t == V_ROAD ? V_ROAD_N + (y == VIEW_WAY) : t;
 }
 
+/* The way to the goal of the active quest (lotiquests.c): CC_N to CC_V, WAY_HERE, or
+ * WAY_NONE.  sure: what the tests of the quests look at was the same then. */
+static int lead = WAY_NONE;
+static unsigned sure;
+static void led(void)
+{
+	WayHead h;
+	int fd = open(loti_home("way"), O_RDONLY);
+
+	lead = WAY_NONE;
+	sure = 0x10000;				/* no number of quest_sig */
+	if (L.s.ask == 2) {			/* there is no room for the file: do not ask for ever */
+		L.s.ask = 0;
+		sure = quest_sig(&L.s);
+	} else if (fd >= 0 && way_head(fd, &L.w, &h) && h.follow == L.s.follow) {
+		sure = h.sig;
+		if (h.goal != CC_NONE) lead = way_read(fd, L.s.place);
+		if (lead == WAY_HERE && h.how & WAY_HOME) L.s.ask = 1;	/* he is with them */
+	}
+	if (fd >= 0) close(fd);
+}
+#define LEADS	(lead <= CC_V)		/* a triangle to follow */
+
+/* The way there where its own triangle is not on the screen: at the nearest corner of
+ * that edge; and the stairs, from above.  Dark with a light rim, it needs no ground. */
+static void beacon(int x, int y, int d)
+{
+	int i, j, w;
+
+	for (i = 0; i < 8; i++) for (j = -i; j <= i; j++) {
+		w = i < 7 && i > 0 && j > -i && j < i;
+		if (d == CC_N || d == CC_S) gui_pixel(x + j, d == CC_N ? y + i : y - i, w);
+		else gui_pixel(d == CC_W ? x + i : x - i, y + j, w);
+	}
+}
+
 /* A small triangle at each edge that leads out of the place: much ground at the
  * edges looks open and is not.  It is dark on light ground and light on dark,
- * with a rim; on 0 puts the ground back.  Loti covers the one he stands at. */
+ * with a rim; on 0 puts the ground back, but not under the one that leads to the goal of
+ * the active quest.  Loti covers the one he stands at. */
 static void ways(int on)
 {
 	unsigned char b[2][32];
-	int d, j, w, x, y, pass, ink, dark, two, top = top_line(), side = left_line();
+	int d, j, w, x, y, pass, ink, dark, two, top = top_line(), side = left_line(), up_there;
 	int mid = 8 * VIEW_MID + 8 - top, midx = 8 * VIEW_MIDX + 8 - side;
 
 	for (d = CC_N; d <= CC_W; d++) {
@@ -131,12 +175,18 @@ static void ways(int on)
 		two = d == CC_E || d == CC_W;
 		if (!two) {			/* in the middle of two tiles */
 			if (8 * hy - top == (d == CC_N ? 0 : 16 * VIEW_H - 16) && hx >= VIEW_MIDX - 1 && hx <= VIEW_MIDX + 1) continue;
-			if (midx < 5 || midx > GUI_W - 6) continue;		/* not on the screen */
+			if (midx < 5 || midx > GUI_W - 6) {			/* not on the screen */
+				if (d == lead) beacon(midx < 5 ? 8 : GUI_W - 9, d == CC_N ? 7 : 6 + 16 * VIEW_H, d);
+				continue;
+			}
 			y = (top + (d == CC_N ? 0 : 16 * VIEW_H - 1)) / 16;
 			if (!loti_bits(picture(view_w / 2 - 1, y), b[0]) || !loti_bits(picture(view_w / 2, y), b[1])) continue;
 		} else {			/* of one, or of two in a wide road */
 			if (8 * hx - side == (d == CC_W ? 0 : GUI_W - 16) && hy >= VIEW_MID - 1 && hy <= VIEW_MID + 1) continue;
-			if (mid < 5 || mid > 16 * VIEW_H - 6) continue;
+			if (mid < 5 || mid > 16 * VIEW_H - 6) {
+				if (d == lead) beacon(d == CC_W ? 0 : GUI_W - 1, mid < 5 ? 15 : 16 * VIEW_H - 2, d);
+				continue;
+			}
 			x = (side + (d == CC_W ? 0 : GUI_W - 1)) / 16;
 			if (!loti_bits(picture(x, VIEW_MID / 2), b[0]) || !loti_bits(picture(x, VIEW_WAY), b[1])) continue;
 		}
@@ -147,10 +197,14 @@ static void ways(int on)
 				ink = b[two ? (y + top) / 16 == VIEW_WAY : (x + side) / 16 == view_w / 2]
 				       [(y + top) % 16 * 2 + ((x + side) >> 3 & 1)] >> (7 - (x & 7)) & 1;
 				if (pass == 0) { dark += ink ? 1 : -1; continue; }
-				if (on) ink = (dark > 0) ^ (j > 0 && j < 5 && w > -j && w < j);
+				if (on || d == lead) ink = (dark > 0) ^ (j > 0 && j < 5 && w > -j && w < j);
 				gui_pixel(x, 7 + y, ink);
 			}
 	}
+	/* the stairs: its point is on their upper edge */
+	x = 16 * VIEW_DOOR + 8 - side; y = 7 + 16 * VIEW_WAY - top;
+	up_there = view_door(&L.p, hx, hy);
+	if (lead == CC_V && !up_there && x > 7 && x < GUI_W - 8 && y >= 7 && y < 7 + 16 * VIEW_H) beacon(x, y + 3, CC_S);
 }
 
 /* A step of n pixels the way dir. */
@@ -257,7 +311,8 @@ static void title(void)
 		closer(FOLK_NAME + i, 2 * ((corner - 1) % view_w + i), 2 * ((corner - 1) / view_w), &best, &far);
 	for (i = 0; (m = view_mark(&L.p, L.s.place, i)) != 0; i++) {
 		if (!m->said) continue;
-		x = 2 * m->col; y = 2 * (m->row + m->h - 1);	/* its bottom row, where he can be */
+		x = 2 * m->col; y = 2 * (m->row + m->h - 1);	/* its bottom row, where he can be, */
+		if (hy < 2 * m->row) y = 2 * m->row;		/* or the top one */
 		if (hx > x) x = hx < x + 2 * m->w - 2 ? hx : x + 2 * m->w - 2;
 		closer(MARK_NAME + m->said, x, y, &best, &far);
 	}
@@ -338,7 +393,7 @@ static void draw(int being)
 	loti_sprite(step, side + 8 * hx, sky + 8 * hy, 1, left);
 	if (drives || view_h > VIEW_H) gui_title(name);	/* they come in under it */
 	if (view_h > VIEW_H) gui_fill(0, 7 + 16 * VIEW_H, GUI_W - 1, 7 + 16 * VIEW_H, 0);
-	ways(1);
+	ways(blinks || !LEADS);
 	blinks += blinks & 1;		/* the last blink leaves them on */
 	loti_status();
 	gui_flush();
@@ -549,7 +604,8 @@ static void look(void)
 	CcPlace q;
 	int below = 0, i;
 
-	blinks = BLINKS;
+	led();
+	blinks = LEADS ? LED_BLINKS : BLINKS;
 	view_roaming = &L.s;
 	for (i = 0; i < CC_ROAMS; i++) if (!CC_ROAM(&L.s, i)) view_roams(&L.s, L.world, &L.w, i);
 	/* who passes the last kiosk by does not find it there again */
@@ -590,6 +646,7 @@ static int gift(int lo)
 {
 	int n;
 
+	if (lo >= CC_NOST && lo <= CC_UNSEEN) return lo;	/* these have no levels */
 	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
 	return loti_fresh(1, CC_GIFTS);
 }
@@ -850,6 +907,7 @@ static void arrive(int dir)
 		if ((n = cc_dropped(&L.s, &L.p)) != 0) L.s.sort = (uint8_t) (n - 1), L.s.lies = (uint8_t) view_lies(view, hx, hy, (unsigned) (L.s.steps * 31 + L.s.place));
 		n = was;
 		marks = cc_marks(L.graph, L.s.place);
+		if (!(marks & CCG_SEEN) && quest_watched(L.s.place)) L.s.ask = 1;
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		draw(-1);
 		memset(&e, 0, sizeof e);
@@ -1021,7 +1079,7 @@ static int monument(int dir)
 					up = 0;
 					return 1;
 				}
-				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; scene(CCS_PUB); }
+				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; L.s.foe_hp = (uint8_t) i; scene(CCS_PUB); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
 				whom = (char *) 0;
@@ -1044,6 +1102,14 @@ static int notices(int dir)
 		if (V_POSTERS(&L.p, view[i / view_w][i % view_w]) && view_touch(i + 1, hx, hy, dir)) break;
 	if (i == view_w * view_h) return 0;
 	last = (last + 1 + (unsigned) (times(&t) + time((time_t *) 0)) % (NOTICES - 1)) % NOTICES;
+	if (CC_ALFRED(&L.s) == CCA_FOUND) {	/* this time it is he who has something to tell */
+		cc_alfred(&L.s, CCA_WRITTEN);
+		L.s.coins = (uint8_t) (L.s.coins > 255 - CC_FINDER ? 255 : L.s.coins + CC_FINDER);
+		say(SAY_ALFRED_WRITE, -1);
+		say(SAY_ALFRED_COINS, -1);
+		return 1;
+	}
+	if (!CC_ALFRED(&L.s) && last % 5 == 0) last = 0;	/* the snake: one of five until he has read it */
 	if ((fd = open(loti_data("notices"), O_RDONLY)) >= 0) {
 		if (lseek(fd, (off_t) last * NOTICE_SIZE, SEEK_SET) >= 0) k = read(fd, note, NOTICE_SIZE);
 		close(fd);
@@ -1051,6 +1117,7 @@ static int notices(int dir)
 	if (k <= 0) return 0;
 	note[k] = 0;
 	draw(-1);
+	if (last == 0 && !CC_ALFRED(&L.s)) cc_alfred(&L.s, CCA_READ);
 	loti_popup("Advertising column", note);
 	return 1;
 }
@@ -1283,7 +1350,7 @@ again:
 	while (blinks) {
 		k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, BLINK_MS);
 		if (k) return k;
-		ways(!(--blinks & 1));
+		ways(!(--blinks & 1) && (blinks || !LEADS));
 		gui_flush();
 	}
 	while (trains) {			/* the metro; after three it is night, until a key */
@@ -1364,7 +1431,12 @@ int main(void)
 	for (;;) {
 		L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 		LOTI_TOUCH_QUICK(CC_QUICK(&L.s));
+		if (LOTI_QUESTS && (L.s.ask || quest_sig(&L.s) != sure) && !L.s.hunt && !L.s.wampiurs && !drives) {
+			L.s.tale = CCT_NEWS;		/* it comes back here */
+			scene(CCS_QUESTS);
+		}
 		k = key();
+		if (LEADS) blinks = LED_BLINKS;
 		if (L.p.look == CC_RAILWAY) trains = TRAINS;
 		if (k == 0) {			/* it has him */
 			CcBeing b;
@@ -1409,7 +1481,7 @@ int main(void)
 		}
 		if (k == 1) pick();
 		if (k == 0) {
-			blinks = BLINKS;	/* no way here: look where they are */
+			blinks = LEADS ? LED_BLINKS : BLINKS;	/* no way here: look where they are */
 			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir) && !notices(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);

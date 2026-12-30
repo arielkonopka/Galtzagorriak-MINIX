@@ -4353,6 +4353,8 @@ PUB_SIGNS = (
      "    # ## #    ", "    #    #    ", "     #  #     ", "      ##      "),
     ("              ", "     ####     ", "    ##  ##    ", "    # ## #    ", "    #    #    ", "     ####     ",
      "              ", " ############ ", "  ##########  ", "    ######    "),
+    ("         #  # ", "       ###### ", "     ######## ", "   #### ## ###", "  ############", " ####  #######", " ###   #######",
+     "      ########", "     #########", "    ##########"),
     ("   ##         ", "  #  #   #    ", "     #  ###   ", "    #    #    ", "   #       #  ", "   #      ### ",
      "           #  ", "   #   #      ", "      ###     ", "       #      "),
     ("     ####     ", "   ########   ", "  ## #######  ", " ##  ### ###  ", " ###########  ", " ####  #####  ",
@@ -4374,6 +4376,9 @@ SHELVES = tuple(
      ("              ", "     ######   ", " ### #    # # ", " # # # ## # # ", " # # #    # # ", " ### ###### # ")),
     (("              ", " ######  #### ", " # ## #  #  # ", " # ## #  #  # ", " ######  #### "),
      ("              ", "              ", "  #    #      ", " ###  ###     ", " ###  ###  ## ", " ###  ###  ## "))))
+NERD_ = ("     #  # #      ", "    ########    ", "   ##########   ", "   #        #   ", "  ############  ", "  #    ##    #  ",
+         "  # ## ## ## #  ", "  ############  ", "   #        #   ", "   #  ####  #   ", "    ########    ", "  ############  ",
+         " ##  #  #  #### ", " ## ##  ##  ### ", " ##  #### # ### ", " ############## ")
 PALLET_ = ("                ", "                ", "                ", "    ########### ", "   #  #  #  # # ", "  #  #  #  #  # ",
            " #  #  #  #  ## ", "############# # ", "#           ### ", "############## #", "##   ###   ## ##", "##   ###   ####  "[:16],
            "##   ###   ###  ", "#############   ", "                ", "                ")
@@ -4500,7 +4505,7 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("GREEN", "GREEN"), ("GOLD", "BROWN"), ("GREEN", "RED"),
             ("BLUE", "GREEN"), ("GOLD", "RED"), ("BLUE", "BROWN"), ("BLUE", "BLUE"), ("BLUE", "RED"), ("BLUE", "GREY"),
             ("GREEN", "BROWN"), ("GREY", "BLUE"), ("GOLD", "BLUE"), ("GOLD", "GREEN"),
-            ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"),
+            ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"), ("BROWN", "BROWN"),
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"))
@@ -4560,7 +4565,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, RAMEN_, CHERRY_, KEBAB_, RYSZARD_, ROLLS_, TUNER_, TERESA_, BOGUMIL_, RELEVE_, NEARLY_, CATLADY_, GLASSMAN_, STUDY_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + [art(COLUMN, "column")] + marks()
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + [art(COLUMN, "column"), art(NERD_)] + marks()
 
 
 def pack(rows):

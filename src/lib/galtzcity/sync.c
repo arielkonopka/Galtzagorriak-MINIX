@@ -155,6 +155,7 @@ int cs_apply(const char *dir)
 		if (rename(from, to) < 0) return 0;
 	}
 	(void) unlink(path(from, dir, "inbox", ""));
+	(void) unlink(path(from, dir, "way", ""));	/* of the other game: it is worked out again */
 	return 1;
 }
 

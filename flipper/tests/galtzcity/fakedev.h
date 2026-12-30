@@ -16,6 +16,9 @@
 #include <time.h>
 #include <unistd.h>
 
+extern int fake_quests;		/* does the walk ask for new quests? */
+#define LOTI_QUESTS	fake_quests
+
 int fake_open(const char *name, int flags, int mode);
 int fake_close(int fd);
 int fake_read(int fd, void *to, unsigned n);

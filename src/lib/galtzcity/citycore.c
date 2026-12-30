@@ -181,7 +181,7 @@ int cc_load(int fd, CcState *s)
 		if (!ok || t.turn > s->turn) *s = t;
 		ok = 1;
 	}
-	/* before 1.59 Nostalgia was no skill, and always on */
+	/* before 1.60 Nostalgia was no skill, and always on */
 	if (ok && s->angel == CCG_NOSTALGIA) cc_give(s, CC_NOST);
 	if (ok && !s->scale) {		/* and every use past CC_EXACT was written down */
 		for (i = 0; i < SP_ALL; i++)
@@ -806,6 +806,7 @@ int cc_battery(CcState *s)
 	if (!(s->haunt & CCG_PISTOL) || CC_SHOTS(s) + CC_CELL > 7) return CCY_NEEDLESS;
 	if (!pays(s, CC_BATTERY)) return CCY_POOR;
 	s->haunt = (uint8_t) (s->haunt + (CC_CELL << 4));
+	s->once |= CC_ONCE_SHOT;
 	return CCY_SOLD;
 }
 
@@ -1184,9 +1185,42 @@ int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	if (action == CCA_SPARK) need -= spell[CC_ATTACK(s)].ease;
 	if (action == CCA_TRICK) need = 12 - t->hit;
 	if (action == CCA_FLEE) need = 8 - (t->hidden ? 6 : 0) - (t->stun ? 6 : 0);
+	need -= CC_LUCKY(s);
 	if (need < 2) need = 2;
 	if (need > 20) need = 20;
 	return need;
+}
+
+void cc_nerd(CcState *s, int stage) { s->nerd = (uint8_t) ((s->nerd & ~7) | stage); }
+void cc_alfred(CcState *s, int stage) { s->nerd = (uint8_t) ((s->nerd & ~0x30) | stage << 4); }
+
+void cc_shoe_job(CcState *s)
+{
+	if (CC_SHOD(s)) return;
+	s->shoes = CCK_WANTS << 4;
+	s->coins = (uint8_t) (s->coins > 255 - CC_SHOE_MONEY ? 255 : s->coins + CC_SHOE_MONEY);
+}
+
+int cc_shoe_buy(CcState *s)
+{
+	if (CC_SHOD(s) != CCK_WANTS) return CCY_NEEDLESS;
+	if (s->coins < CC_SHOE_SET) return CCY_POOR;
+	s->coins = (uint8_t) (s->coins - CC_SHOE_SET);
+	s->shoes = CCK_BOUGHT << 4 | CC_SHOE_SET;
+	return CCY_SOLD;
+}
+
+void cc_shoe_put(CcState *s)
+{
+	if (CC_SHOD(s) == CCK_BOUGHT) s->shoes = CCK_SHOD << 4 | (CC_SHOE_SET - 1);
+}
+
+int cc_shoe_give(CcState *s)
+{
+	if (!CC_LUCKY(s)) return 0;
+	s->shoes--;
+	if (s->mpmax < 255) s->mpmax++;
+	return 1;
 }
 
 int cc_fists(const CcState *s)

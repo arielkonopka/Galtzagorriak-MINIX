@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
  * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * above them is the map (lotimap.c), below them what he carries, ten things at most: OK drinks the wine and
+ * above them are the map, the people and the quests, below them what he carries, ten things at most: OK drinks the wine and
  * the beer, Left leaves one thing behind.
  */
 #include <sys/types.h>
@@ -82,7 +82,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, BEATS, FISTS = BEATS + 4, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, SHOES, BEATS, FISTS = BEATS + 4, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -100,10 +100,10 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987",
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Horseshoes",
 	"Metronome", "The 7:23", "Dark lantern", "Stub of chalk", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
-#define FIRST	2			/* the map and the people come before his things */
+#define FIRST	3			/* the map, the people and the quests come before his things */
 static int row[ROWS_MORE];
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
 
@@ -184,6 +184,7 @@ static int carries(void)
 	if (L.s.wares & CCW_BIRCH) row[n++] = BIRCH;
 	if (L.s.wares & CCW_BAJTEK) row[n++] = BAJTEK;
 	if (CC_TICK(&L.s) >= CCT_BEATS && CC_TICK(&L.s) <= CCT_CHALK) row[n++] = BEATS + CC_TICK(&L.s) - CCT_BEATS;
+	if (CC_SHOES(&L.s)) row[n++] = SHOES;
 	if (L.s.flasks) row[n++] = FLASKS;
 	row[n++] = SPELLS + CC_BORN_A(&L.s);
 	row[n++] = SPELLS + CC_BORN_G(&L.s);
@@ -346,6 +347,20 @@ static void doom(void)
 	loti_scene(CCS_WALK);
 }
 
+/* A horseshoe goes to whoever lives here, and the luck with it. */
+static void shoe(void)
+{
+	char text[LOTI_TEXT], who[LOTI_WHOSE];
+	int poi = cc_poi(&L.s, &L.p);
+
+	if (!CC_LUCKY(&L.s)) { tell(WHAT(SHOES), SAY_SHOE_OWED); return; }
+	if (poi < CC_SIREN || !loti_who(poi, who)) { tell(WHAT(SHOES), SAY_SHOE_ALONE); return; }
+	loti_say(SAY_SHOE_GIVE, text);
+	if (loti_asks(who, text) != 1 || !cc_shoe_give(&L.s)) return;
+	tell(who, SAY_SHOE_GIVEN_1 + poi % 5);
+	tell(WHAT(SHOES), SAY_SHOE_MAGIC);
+}
+
 static void use(int k)
 {
 	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
@@ -386,6 +401,7 @@ static void use(int k)
 		tell(WHAT(k), off[cc_wash(&L.s, 1)]);
 	}
 	else if (k >= BEATS && k < FISTS) tell(WHAT(k), SAY_TICK_HOLD_1 + k - BEATS);
+	else if (k == SHOES) shoe();
 	else if (k == BAJTEK) tell(WHAT(k), SAY_BAJTEK_1 + (int) (L.s.steps % 3));
 	else if (k == SMOKES || k == LIGHTER) tell(WHAT(k), k == SMOKES ? SAY_SMOKES_HOLD : SAY_LIGHTER_HOLD);
 	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
@@ -511,6 +527,7 @@ int main(void)
 			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
 			else if (top + i == 1) strcpy(line, "  People he has met");
+			else if (top + i == 2) strcpy(line, "  Quests");
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
 					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros : (unsigned) L.s.dollars);
@@ -534,6 +551,7 @@ int main(void)
 				sprintf(line, n < CC_SURE ? "  %-14s+%d%%  %u/%u" : "  %-14s+%d%%", WHAT(at), n, (unsigned) L.s.hits, CC_HITS << n);
 			} else if (at == LEGS) sprintf(line, "  %-14s+%d  %u/%u", WHAT(at), CC_LEGS_LIFE * L.s.legs,
 				(unsigned) L.s.steps, (unsigned) (CC_LEGS << L.s.legs));
+			else if (at == SHOES) sprintf(line, CC_LUCKY(&L.s) ? "  %-14s%d  luck +%d%%" : "  %-14s%d", WHAT(at), CC_SHOES(&L.s), 5 * CC_LUCKY(&L.s));
 			else if (at >= SPELLS) practice(line, at - SPELLS);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
@@ -566,7 +584,7 @@ int main(void)
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel < FIRST ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
-			at == BIRCH ? "OK wash   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		if (at < 0 && sel >= FIRST) {
 			for (i = n = 0; i < CC_USED; i++) n += L.s.worn[i] != 0;
@@ -592,7 +610,7 @@ int main(void)
 		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS && CC_TAKE(&L.s, at)) L.s.left = (uint8_t) (at + 1);
 		if (k == KEY_LEFT && at == COMB) tell(WHAT(COMB), SAY_COMB_HAIR);
 		if (k == KEY_OK) {
-			if (sel < FIRST) loti_scene(sel ? CCS_PEOPLE : CCS_MAP);
+			if (sel < FIRST) loti_scene(sel == 2 ? CCS_QUESTS : sel ? CCS_PEOPLE : CCS_MAP);
 			if (at >= 0) use(at);
 			else toggle(thing(sel - FIRST));
 		}

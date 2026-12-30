@@ -211,12 +211,13 @@ static const ViewMark marks[] = {
 	{ 1770, V_MARKS + 184, 0, 1, 3, 2, MARK_PUB + PUB_OLIVE },
 	{ 1710, V_MARKS + 190, 0, 1, 3, 2, MARK_PUB + PUB_MILK },
 	{ 1711, V_MARKS + 196, 0, 1, 3, 2, MARK_PUB + PUB_GILL },
-	{ 1773, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
+	{ CC_GRASSHOPER, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
 	{ 289, V_MARKS + 208, 0, 1, 3, 2, MARK_PUB + PUB_TOAST },
 	{ 1714, V_MARKS + 214, 0, 1, 3, 2, MARK_PUB + PUB_CUTLET },
 	{ 1024, V_MARKS + 220, 0, 1, 3, 2, MARK_PUB + PUB_BELT },
 	{ 2159, V_MARKS + 226, 0, 1, 3, 2, MARK_PUB + PUB_PIZZA },
 	{ 676, V_MARKS + 232, 0, 1, 3, 2, MARK_PUB + PUB_PEA },
+	{ CC_SADDLER, V_MARKS + 238, 0, 6, 3, 2, MARK_PUB + PUB_HORSE },	/* on the other side */
 };
 const CcState *view_roaming;
 int view_shut;
@@ -232,7 +233,7 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 	for (k = 0; view_roaming && n && i == 0 && k < CC_ROAMS; k++)
 		if (CC_ROAM(view_roaming, k) == n) {
 			moved.place = (uint16_t) n;
-			moved.tile = (uint16_t) (V_MARKS + 238 + 6 * (k + (k == VIEW_KIOSK ? 2 * CC_KIOSK_LOOK(view_roaming) + view_shut : 0)));
+			moved.tile = (uint16_t) (V_MARKS + 244 + 6 * (k + (k == VIEW_KIOSK ? 2 * CC_KIOSK_LOOK(view_roaming) + view_shut : 0)));
 			moved.said = (uint8_t) (MARK_PUB + PUB_JUNK + k);
 			return &moved;
 		}
