@@ -3650,14 +3650,13 @@ static void friends(int wfd, int bfd, int rfd)
 	CHECK(rat_meet(&s, mem, 1, &r, &z) == RAT_NOBODY);	/* told once */
 	/* every rat: all it has to say in ten meetings, each line once */
 	for (i = 0; i < f.rats; i++) {
-		int said = 0, gift = 0;
+		int gift = 0;
 		CHECK(rat_facts(rfd, &f, i, &r));
 		s.quest = 0;
 		for (k = 0; k < 10; k++) {
 			if (k == 8) s.quest = CCQ_APPLE;
 			rat_meet(&s, mem, i, &r, &m);
 			for (n = 0; rat_says(&s, rfd, &f, &r, &m, &l) && !l.again; n++) {
-				said++;
 				if (l.gift) { gift++; CHECK(l.gift <= 24 && cc_owns(&s, l.gift)); }
 			}
 			rat_part(mem, i, &m);
