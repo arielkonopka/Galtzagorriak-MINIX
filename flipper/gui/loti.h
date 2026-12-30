@@ -88,15 +88,15 @@ void loti_sprite(int n, int x, int y, int k, int flip);	/* k times larger */
 void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or both */
 
 #define SPRITE_BEINGS	2		/* Loti, Loti steps, then the beings */
-#define SPRITE_FRONT	26		/* the train, from before */
-#define SPRITE_WAMPIUR	27		/* and one in a space suit after it */
-#define SPRITE_KNIGHT	29		/* and a mannequin after him */
-#define SPRITE_MIREK	31
-#define SPRITE_VALUTOR	32
-#define SPRITE_LOCAL	33
-#define SPRITE_GONG	34
-#define SPRITE_JAGNA	35
-#define SPRITE_DEVIL	36
-#define SPRITE_FORK	37		/* the front half of the path seeker's bicycle */
-#define SPRITE_BOTTLE	38		/* amarena, in the street; then CCB_FLASK and CCB_SOY */
+#define SPRITE_FRONT	28		/* the train, from before */
+#define SPRITE_WAMPIUR	29		/* and one in a space suit after it */
+#define SPRITE_KNIGHT	31		/* and a mannequin after him */
+#define SPRITE_MIREK	33
+#define SPRITE_VALUTOR	34
+#define SPRITE_LOCAL	35
+#define SPRITE_GONG	36
+#define SPRITE_JAGNA	37
+#define SPRITE_DEVIL	38
+#define SPRITE_FORK	39		/* the front half of the path seeker's bicycle */
+#define SPRITE_BOTTLE	40		/* amarena, in the street; then CCB_FLASK and CCB_SOY */
 #endif

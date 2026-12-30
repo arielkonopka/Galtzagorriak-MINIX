@@ -199,6 +199,25 @@ static void traffic(void)
 	}
 }
 
+/* The food trucks: a word, what this one has against the other, and a snack. */
+static void truck(void)
+{
+	int k = L.s.being - CC_HOTDOG, r;
+	const char *who = k ? "Alfie, falafel" : "Frank, hot dogs";
+
+	if (!(L.s.trucks & CCV_MET << k)) says(who, k ? SAY_ALFIE : SAY_FRANK);
+	L.s.trucks |= (uint8_t) (CCV_MET << k);
+	if (L.s.trucks & (k ? CCV_DOG : CCV_BALLS)) {	/* he can smell it, once */
+		L.s.trucks &= (uint8_t) ~(CCV_DOG | CCV_BALLS);
+		says(who, k ? SAY_ALFIE_SMELL : SAY_FRANK_SMELL);
+	} else says(who, (k ? SAY_ALFIE_1 : SAY_FRANK_1) + (int) (L.s.steps % 5));
+	if (asks(who, k ? SAY_ALFIE_ASKS : SAY_FRANK_ASKS) != 1) { says(who, k ? SAY_ALFIE_NO : SAY_FRANK_NO); return; }
+	r = cc_snack(&L.s, k);
+	if (r == CCY_POOR) says(who, k ? SAY_ALFIE_POOR : SAY_FRANK_POOR);
+	else if (r == CCY_NEEDLESS) says(who, k ? SAY_ALFIE_FULL : SAY_FRANK_FULL);
+	else says(who, k ? SAY_ALFIE_SOLD : SAY_FRANK_SOLD);
+}
+
 int main(void)
 {
 	char text[LOTI_TEXT];
@@ -230,6 +249,10 @@ int main(void)
 	case CC_PATROL:
 	case CC_OFFICER:
 		traffic();
+		break;
+	case CC_HOTDOG:
+	case CC_FALAFEL:
+		truck();
 		break;
 	case CC_TURTLE:
 	case CC_CYBORG:

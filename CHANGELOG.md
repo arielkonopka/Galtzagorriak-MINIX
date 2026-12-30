@@ -18,6 +18,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   where they stand in the city, and Copernicus is four times as big. Walk up to one, and Loti looks up at all of it.
 - (the user's request 2026-12-30) **Galtzagorriak 1.49: the trams of Warsaw.** They look like the PESA Swing now: a slanted cab,
   long dark windows, bellows between the cars and a pantograph; on the phone yellow, with a red roof.
+- (the user's request 2026-12-30) **Galtzagorriak 1.47: two food trucks.** Frank sells hot dogs (half of his life), Alfie
+  falafel (half of his magic), a gold coin each. They drive about the city, sometimes one stands in a street, and each
+  complains about the other. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.46: ramen and cherries.** Vegan ramen where Nowolipki crosses Aleja Jana
   Pawla II: three gold coins, all his life and magic. The Tipsy Cherry in Nowy Swiat: a glass of cherry liqueur, one gold
   coin, all his magic. The phone booth of that corner moved a few steps west. Saved games go on.

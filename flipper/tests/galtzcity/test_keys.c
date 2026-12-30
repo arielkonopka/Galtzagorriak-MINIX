@@ -1842,6 +1842,32 @@ static void things(void)
 			      r->s.posted == g[i].posted2 && (r->s.place != 674) == g[i].rides);
 		}
 
+		/* the food trucks: a word the first time, a complaint or a sniff, and a snack */
+		{
+			static const struct { int being, coins, hp, mp, trucks; const char *keys; int coins2, hp2, mp2, trucks2; } v[] = {
+				{ CC_HOTDOG, 2, 3, 1, 0, "oolo", 1, 13, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 3, 1, 4, "olo", 1, 13, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 3, 1, 12 | CCV_BALLS, "oro", 2, 3, 1, 12 },
+				{ CC_HOTDOG, 0, 3, 1, 4 | CCV_DOG, "olo", 0, 3, 1, 4 | CCV_DOG },
+				{ CC_HOTDOG, 2, 20, 1, 4, "olo", 2, 20, 1, 4 },
+				{ CC_FALAFEL, 2, 3, 1, 4 | CCV_DOG, "oolo", 1, 3, 6, 12 | CCV_BALLS },
+				{ CC_FALAFEL, 2, 3, 1, 8 | CCV_BALLS, "olo", 1, 3, 6, 8 | CCV_BALLS },
+				{ CC_FALAFEL, 2, 3, 1, 8, "obo", 2, 3, 1, 8 },
+				{ CC_FALAFEL, 2, 3, 10, 8, "olo", 2, 3, 10, 8 },
+			};
+
+			for (i = 0; i < (int) (sizeof v / sizeof *v); i++) {
+				state(&s, 674, 8, 2, CCS_TALK);
+				s.being = (uint8_t) v[i].being; s.foe_hp = CC_E + 1; s.coins = (uint8_t) v[i].coins; s.hp = (uint8_t) v[i].hp; s.hpmax = 20;
+				s.mp = (uint8_t) v[i].mp; s.mpmax = 10; s.trucks = (uint8_t) v[i].trucks; s.steps = 1150 + (unsigned) i;
+				for (j = 0; v[i].keys[j]; j++)
+					tap(100 + 100 * j, v[i].keys[j] == 'o' ? KEY_OK : v[i].keys[j] == 'l' ? KEY_LEFT : v[i].keys[j] == 'r' ? KEY_RIGHT : KEY_BACK);
+				r = play(&s);
+				if (r->s.trucks != v[i].trucks2) printf("truck %d: %d\n", i, r->s.trucks);
+				CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 674 && r->s.coins == v[i].coins2);
+				CHECK(r->s.hp == v[i].hp2 && r->s.mp == v[i].mp2 && r->s.trucks == v[i].trucks2);
+			}
+		}
 		for (i = 0; i < (int) (sizeof c / sizeof *c); i++) {
 			state(&s, 674, 8, 2, CCS_TALK);
 			s.being = (uint8_t) c[i].being; s.foe_hp = 0; s.hp = 3; s.coins = (uint8_t) c[i].coins; s.pebbles = 0;
