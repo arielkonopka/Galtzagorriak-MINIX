@@ -1755,7 +1755,7 @@ int PIECE_FN(PieceEnv *e)
 			if (own[3] != 'P' || e->event != PE_ENTER) { own[3] = 'P'; e->say = SAY_PAF_PEACE; }
 			return 0;
 		}
-		if (e->event == PE_ENTER && s->angel == CCG_NOSTALGIA) {	/* he does not begin */
+		if (e->event == PE_ENTER && CC_HAS_ON(s, CC_NOST)) {	/* he does not begin */
 			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PAF_QUIET; }
 			return 0;
 		}
@@ -2374,7 +2374,7 @@ int PIECE_FN(PieceEnv *e)
 		if (n == CCT_LOST) {
 			if (e->arg == 0) { ONCE(SAY_TUNER_1) ASK(SAY_TUNER_ASKS); }
 			if (e->arg == 1) { s->tick = CCT_BEATS; e->say = SAY_TUNER_GIVES; }
-		} else e->say = (uint16_t) (n < CCT_HURRY ? SAY_TUNER_WAITS : SAY_TUNER_E1 + n - CCT_HURRY);
+		} else e->say = (uint16_t) (n == CCT_BEATS ? SAY_TUNER_WAITS : n < CCT_HURRY ? SAY_TUNER_GIVEN : SAY_TUNER_E1 + n - CCT_HURRY);
 		return 0;
 	case TERESA: case BOGUMIL: case RELEVE:		/* seven lines each */
 #define WHO	((PIECE - TERESA) & 3)	/* in range for the other pieces too, which leave this out */

@@ -2754,6 +2754,7 @@ TUNER_1      "My metronome beats 61 to the|minute. One is not mine.|Somebody mus
 TUNER_ASKS   "Will you look for whose?"|< take the metronome|> leave it
 TUNER_GIVES  It ticks in his pocket. "Ask|who counts: trams, hours,|or up to eight."
 TUNER_WAITS  "Trams go in Chlodna, hours in|Grzybowska, eights by the|opera. One of them is off."
+TUNER_GIVEN  "So it went home. Now you have|something else. Somebody in|town waits for that."
 TUNER_E1     "It beats 60 now. But I hear|feet, Loti. Yours are a beat|ahead of you."
 TUNER_E2     "It beats 60 now. Do you hear|how quiet it is? Cats. They|approve."
 TUNER_E3     "It beats 60 now. And you ring|a little. An A. Please do not|lean on anything."
@@ -2805,7 +2806,7 @@ TICK_HOLD_2  A cut-out line: 7:23. Smaller|than a ticket, and somebody|is always
 TICK_HOLD_3  A lantern that was never lit.|It is dark all round it, and|rather proud of that.
 TICK_HOLD_4  A stub of chalk. There is one|cross left in it.
 MOOD_1       Nostalgia: two presses for a|step, and nobody begins. A|gnome can hold it. Mostly.
-MOOD_2       Hurry: each step is one more.|Who waits will come, and they|run after him longer.
+MOOD_2       Hurry: each step is one more.|Squirrels always come, and all|run after him longer.
 MOOD_3       Cat manners: no beast begins.|People do, all of them, and|they do not give up soon.
 MOOD_4       Glass bones: magic for half,|and each blow that lands|hurts by two more.
 MOOD_5       Unnoticed: who runs after him|stays behind at the corner.|Friends do not see him.

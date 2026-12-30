@@ -733,6 +733,10 @@ static void more(PieceEnv *e)
 	}
 }
 
+/* For how many places it runs after him.  Unnoticed is asked for in leave: it can
+ * be put on and off while somebody runs. */
+#define RUNS()	(CC_HAS_ON(&L.s, CC_HURRY) || CC_HAS_ON(&L.s, CC_MANNERS) ? CC_CHASE + 3 : CC_CHASE)
+
 static void attack(int n)
 {
 	CcBeing b;
@@ -742,7 +746,7 @@ static void attack(int n)
 	L.s.stands = 0;
 	L.s.foe_hp = b.hp;
 	if (n == CC_PAFNUCY && !view_near(2 * VIEW_LEFT + 10, 2 * VIEW_UP, hx, hy)) {	/* Loti has a chance to run */
-		L.s.hunt = CC_CHASE;
+		L.s.hunt = RUNS();
 		cc_hunt_at(&L.s, 2 * VIEW_LEFT + 10, 2 * VIEW_UP);
 		hunt_run = 0; hunt_due = 0; hunt_wait = 600; hunt_dir = -1;
 		look();				/* his corner is empty */
@@ -786,9 +790,7 @@ static void hunt(int n, int dir)
 	int i, d, x, y;
 
 	L.s.being = (uint8_t) n;
-	L.s.hunt = CC_CHASE;
-	if (CC_HAS_ON(&L.s, CC_HURRY) || CC_HAS_ON(&L.s, CC_MANNERS)) L.s.hunt = CC_CHASE + 3;
-	if (CC_HAS_ON(&L.s, CC_UNSEEN)) L.s.hunt = 1;	/* only here */
+	L.s.hunt = RUNS();
 	cc_hunt_at(&L.s, -1, 0);
 	hunt_run = 0; hunt_due = 0; hunt_wait = 1200; hunt_dir = dir;
 	if (n == CC_UTOPIEC) {			/* out of the water */
@@ -1257,8 +1259,8 @@ static void leave(int dir)
 		L.s.tale = CCT_MALL;
 		scene(CCS_MALL);
 	}
-	/* not down a ladder, not to where it never is, not home */
-	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
+	/* not down a ladder, not to where it never is, not home, and not after one unnoticed */
+	if (left_on > 1 && dir != CC_V && !CC_HAS_ON(&L.s, CC_UNSEEN) && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
 	    b.where >> q.kind & 1 && (q.poi != CC_HOLE || L.s.haunt & CCG_DRILL)) {
 		L.s.hunt = (uint8_t) (left_on - 1);
