@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.57: tidier streets, and notices to read.** A street has a pavement beside
+  its road, with lamps and trees at even steps, and one row of houses behind it, not several rows on one screen. The
+  advertising columns are no longer only a picture: Loti walks into one and reads one of 368 notices, another one each
+  time. Somebody has lost a long thin snake, and somebody sells an Opel. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.56: patience is the last lock.** Behind the three wheels of the safe
   under the Palace of Culture lies a game of FreeCell, and the laser pistol is for who wins it. The number from the folded
   page of Capital is the number of the deal; all thousand can be won. Moves can be taken back, and the cards wait for who

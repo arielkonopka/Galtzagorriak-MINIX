@@ -294,7 +294,7 @@ static void street(int x, int y)
 	x += view_side(*st.hx);			/* from the screen into the street */
 	y += view_top(*st.hy);
 	t = VIEWS[y / 16][x / 16];
-	if (V_GUEST(t) || t == V_WAITS) {	/* somebody */
+	if (V_GUEST(t) || t == V_WAITS || (d < 0 && V_POSTERS(p, t))) {	/* somebody, or notices */
 		goal = TOUCH_CELL; goal_a = 1 + x / 16 + y / 16 * view_w;
 	} else if (x >= 8 * *st.hx && x < 8 * *st.hx + 16 && y >= 8 * *st.hy && y < 8 * *st.hy + 16)
 		press(KEY_OK);

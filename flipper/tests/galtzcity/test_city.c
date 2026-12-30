@@ -5090,6 +5090,23 @@ static void folk(int w, int fd)
 	CHECK(border == 1);			/* one turn, and nobody is there */
 }
 
+/* The notices of the advertising columns: each fits into the box, no two are the same. */
+static void notices(int fd)
+{
+	static char note[NOTICES][NOTICE_SIZE];
+	int i, k, rows, col;
+
+	CHECK(NOTICES >= 300 && read(fd, note, sizeof note) == (ssize_t) sizeof note && read(fd, &k, 1) == 0);
+	for (i = 0; i < NOTICES; i++) {
+		for (k = col = 0, rows = 1; k < NOTICE_SIZE && note[i][k]; k++) {
+			if (note[i][k] == '|') { rows++; col = 0; continue; }
+			CHECK(note[i][k] >= ' ' && note[i][k] < 127 && ++col <= 30);
+		}
+		CHECK(k > 0 && k < NOTICE_SIZE && rows <= 6);
+		for (k = 0; k < i; k++) CHECK(strcmp(note[i], note[k]) != 0);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
@@ -5103,6 +5120,7 @@ int main(int argc, char **argv)
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
+	notices(open("notices", O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

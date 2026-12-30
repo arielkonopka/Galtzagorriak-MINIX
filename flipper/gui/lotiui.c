@@ -108,6 +108,7 @@ static int picture(int x, int y)
 
 	if (t == V_HERE) return y == VIEW_LOW && L.p.poi == CC_KEBAB ? V_FAR(CC_ROLLS) : V_FAR(L.p.poi);	/* the kiosk opposite */
 	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
+	if (V_POSTERS(&L.p, t)) return V_COLUMN;
 	if (view_h == VIEW_H) return t;
 	if (t == V_ROAD || t == V_GRASS) {
 		if (L.p.size == CC_ROUND_S && x > 1 && x < 6 && y > 1 && y < 6) return V_ROUND + 4 * (y - 2) + x - 2;
@@ -1021,6 +1022,30 @@ static int monument(int dir)
 	return 0;
 }
 
+/* Loti walks into an advertising column and reads one of its notices, any of them.
+ * 0: no column is there. */
+static int notices(int dir)
+{
+	static unsigned last;			/* the one before */
+	char note[NOTICE_SIZE + 1];
+	struct tms t;
+	int i, k = -1, fd;
+
+	for (i = 0; i < view_w * view_h; i++)
+		if (V_POSTERS(&L.p, view[i / view_w][i % view_w]) && view_touch(i + 1, hx, hy, dir)) break;
+	if (i == view_w * view_h) return 0;
+	last = (last + 1 + (unsigned) (times(&t) + time((time_t *) 0)) % (NOTICES - 1)) % NOTICES;
+	if ((fd = open(loti_data("notices"), O_RDONLY)) >= 0) {
+		if (lseek(fd, (off_t) last * NOTICE_SIZE, SEEK_SET) >= 0) k = read(fd, note, NOTICE_SIZE);
+		close(fd);
+	}
+	if (k <= 0) return 0;
+	note[k] = 0;
+	draw(-1);
+	loti_popup("Advertising column", note);
+	return 1;
+}
+
 /* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
  * and those who need more room right of it too). */
 static void poke(int dir)
@@ -1375,7 +1400,7 @@ int main(void)
 		if (k == 1) pick();
 		if (k == 0) {
 			blinks = BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir)) { poke(dir); whom = (char *) 0; }
+			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir) && !notices(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}

@@ -275,6 +275,34 @@ static int thing(uint32_t *r)
 	return next(r) % 6 ? (int) (next(r) & 1) : some[next(r) % sizeof some];
 }
 
+/* A plain street, all but its roads.  Beside a road there is a pavement, with a lamp
+ * or a tree every third step.  Behind it stands one row of houses, low ones or blocks
+ * of two storeys, and never two rows of them on the screen at once; the rest of a long
+ * street is lawns and yards.  A small one has its houses to the north. */
+static int plain(const CcPlace *p, unsigned n, int x, int y)
+{
+	static const uint8_t house[5][2] = {	/* what stands above its ground floor */
+		{ V_TOWER, V_TOWER }, { V_TREE, V_HOUSE }, { V_TOWER, V_SHOP }, { V_PAVE, V_FRONT }, { V_TREE, V_SHOP } };
+	int half = 2 * y >= view_h, col = x < view_w / 2 ? x : view_w - 1 - x, row, up = 0;
+	int road = p->out[CC_N] != CC_NONE || p->out[CC_S] != CC_NONE, along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
+	int here = along ? p->out[half ? CC_S : CC_N] != CC_NONE : road;	/* a road passes in this half */
+	uint32_t r = ((uint32_t) n * 4U + 1 + (uint32_t) half) * 2654435761UL;
+	unsigned a = next(&r), b;
+
+	r += (uint32_t) (y * view_w + x) * 2246822519UL;
+	next(&r); b = next(&r);
+	if (view_h == VIEW_H) row = y == 0;
+	else {
+		row = y < 2 || y >= view_h - 2 || (view_h > 8 && (y == view_h / 2 || y == view_h / 2 - 1));
+		up = y == 0 || y == view_h - 2 || y == view_h / 2 - 1;
+	}
+	if (row && !(here && col > 1)) return house[(a + (unsigned) x * (1 + a / 8 % 4)) % 5][!up];
+	if (here && col == 2 ? (y + (int) a) % 3 == 0 : (y == VIEW_UP || y == VIEW_LOW) && (x + (int) a) % 3 == 0)
+		return b % 5 == 0 ? V_BIN : b % 5 == 1 ? V_BENCH : (x + y + (int) (a / 8)) & 1 ? V_LAMP : V_TREE;
+	if (here && !along && col < 2 && a & 32) return b % 5 == 0 ? V_TREE : V_GRASS + (int) (b / 8 & 1);
+	return V_PAVE + (int) (b & 1);
+}
+
 void view_make(const CcPlace *p, unsigned n, int below, Street v)
 {
 	static const uint8_t wide[CC_SIZES][2] = {
@@ -284,27 +312,31 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	const ViewMark *m;
 	CcPlace q = *p;
 	View a, b;
-	int x, y, i, j, t, dx, dy;
+	int x, y, i, j, t, dx, dy, tidy;
 
 	view_w = wide[p->size][0]; view_h = wide[p->size][1];
 	memset(v, V_BRICK, sizeof(Street));
 	/* without who lives here and the door this is what the picture is stretched of */
 	q.poi = 0; q.out[CC_V] = CC_NONE;
 	make(&q, n, below, a);
+	tidy = p->kind == CC_STREET && p->look == 0 && p->size != CC_SQUARE && p->size != CC_ROUND_L;
 	for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
 		i = x - VIEW_LEFT;
 		i = i < 0 ? 0 : i >= VIEW_W ? VIEW_W - 1 : i;
 		j = view_h == VIEW_H ? y : y <= VIEW_UP ? 0 : y < VIEW_LOW ? 1 : 2;
 		t = a[j][i];
+		if (tidy) {
+			dx = i == 3 || i == 4; dy = j == 1;
+			if (dy && p->out[CC_E] == CC_NONE && p->out[CC_W] == CC_NONE) dy = 0;
+			if (!dy && (!dx || (j != 1 && p->out[j ? CC_S : CC_N] == CC_NONE))) t = plain(p, n, x, y);
+		}
 		if (p->look == 0 && view_h > VIEW_H) {
 			dx = 2 * x - view_w + 1; dy = 2 * y - view_h + 1;
 			if (dx < 0) dx = -dx;
 			if (dy < 0) dy = -dy;
 			if (dx == 1 || dy == 1) ;		/* the roads, and what closes them */
-			else if (p->size != CC_SQUARE && p->size != CC_ROUND_L) {
-				if (y == VIEW_UP || y == VIEW_LOW) ;
-				else if ((t = k[4 + next(&r) % 8]) == V_PAVE) t = (int) (next(&r) & 1);
-			} else if (dy == view_h - 1) t = k[4 + next(&r) % 4];
+			else if (p->size != CC_SQUARE && p->size != CC_ROUND_L) ;
+			else if (dy == view_h - 1) t = k[4 + next(&r) % 4];
 			else if ((t = thing(&r)) <= V_PAVE2) t = k[t];
 			/* an open square has a wall only where it ends */
 			if (view_w > VIEW_W && dy == 1 && dx < view_w - 1 && t >= V_SOLID) t = p->size == CC_SQUARE ? V_PAVE : V_ROAD;
@@ -320,10 +352,15 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
 		if (b[y][x] != a[y][x])
 			v[y == 0 ? VIEW_UP : y == 1 ? VIEW_WAY : VIEW_LOW][VIEW_LEFT + x] = b[y][x];
+	/* one walks up to who lives here from both sides */
+	if (tidy && p->poi && v[VIEW_UP][VIEW_LEFT + 7] >= V_SOLID && v[VIEW_UP][VIEW_LEFT + 7] <= V_BENCH)
+		v[VIEW_UP][VIEW_LEFT + 7] = V_PAVE;
 	if (CC_POSTED(p)) v[VIEW_LOW][VIEW_LEFT + 5] = V_WAITS;
 	for (i = 0; (m = view_mark(p, n, i)) != 0; i++)
-		for (y = m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
-			if (m->said || v[y][x] != V_COP) v[y][x] = V_WAITS;
+		for (y = tidy && m->row == 1 ? 0 : m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++) {
+			if (y < m->row) v[y][x] = V_PAVE;	/* no storey over what is not there */
+			else if (m->said || v[y][x] != V_COP) v[y][x] = V_WAITS;
+		}
 	if (p->poi == CC_KEBAB) v[VIEW_LOW][VIEW_LEFT + 2] = V_HERE;	/* the one opposite */
 }
 

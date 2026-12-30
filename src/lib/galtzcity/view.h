@@ -84,6 +84,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_PIANO, V_EDURNE, V_SHARK,	/* in the bars and restaurants (lotipub.c), */
 	V_SHELF, V_SHELF3 = V_SHELF + 2, V_PALLET, V_TILL, V_FORK,	/* and in Grasshoper */
 	V_BELT, V_BELT4 = V_BELT + 3,	/* plates of the Tired Belt: BP_RICE and so on */
+	V_COLUMN,			/* with notices on it (lotiui.c) */
 	V_MARKS, V_MARKS280 = V_MARKS + 279,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
@@ -91,6 +92,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 /* Somebody, or a thing to walk into, on a street or in a sewer. */
 #define V_GUEST(t)	(((t) >= V_APPLE && (t) < V_BOARD && !V_PLAIN(t)) || \
 			 ((t) >= V_ZOGG && (t) <= V_SAUCER2) || (t) == V_HERE)
+/* What is a bin in a station is an advertising column in a street (V_COLUMN). */
+#define V_POSTERS(p, t)	((t) == V_BIN && (p)->kind == CC_STREET)
 /* A tile from V_APPLE on is somebody, or a thing to touch; not these two, the
  * plain house and the closed way of Wilanow. */
 #define V_PLAIN(t)	((t) == V_BLOCK || (t) == V_GATE)

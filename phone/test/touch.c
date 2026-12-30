@@ -377,8 +377,10 @@ int main(int argc, char **argv)
 			}
 			live++;
 		}
-		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY, VIEW_DOOR)) {
-			tx = VIEW_DOOR * 16 + 8 - view_side(fx); ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
+		tx = VIEW_DOOR * 16 + 8 - view_side(fx);
+		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY, VIEW_DOOR) &&	/* and not under a triangle */
+		    !(tx < 12 && p.out[CC_W] != CC_NONE) && !(tx >= GUI_W - 12 && p.out[CC_E] != CC_NONE)) {
+			ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
 			k = go(&how, &steps);
 			if (k) { CHECK(k == KEY_OK && (view_door(&p, hx, hy) || (hx == fx && hy == fy))); doors++; }
 		}
