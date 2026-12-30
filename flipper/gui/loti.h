@@ -60,6 +60,7 @@ void loti_settle(void);		/* drop the keys of the picture before (loti_key does i
 #define LOTI_TOUCH_ANSWER(text)
 #define LOTI_TOUCH_ANSWERED(k)
 #define LOTI_TOUCH_LIST(...)
+#define LOTI_TOUCH_CARDS(sel)
 #define LOTI_TOUCH_WALKS()	0	/* a finger's way, planned step by step */
 #define LOTI_TOUCH_QUICK(on)	((void) 0)	/* and at twice the pace */
 #endif
@@ -71,6 +72,10 @@ void loti_lines(int y, const char *text);
 void loti_popup(const char *title, const char *text);	/* until OK or Back */
 int loti_ask(const char *text);		/* Left 1, Right 2, Back 0; Up 3 with a ^ in it */
 int loti_asks(const char *title, const char *text);
+/* The cards behind the wheels of the safe (lotifree.c, linked with lotigong): 1 when he
+ * has won the deal; and whether that game has been begun and waits. */
+int loti_cards(int deal);
+int loti_dealt(int deal);
 void loti_status(void);			/* the bottom line: life, magic, money, bottles */
 /* What a drink did (CCD_): say has a line for each up to CCD_ASLEEP. */
 void loti_drunk(const char *what, int how, const unsigned short *say);

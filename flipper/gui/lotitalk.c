@@ -169,7 +169,7 @@ static void cyclist(void)
  * little.  The policeman only is. */
 static void traffic(void)
 {
-	const char *who = L.s.being == CC_SCOOTER ? "A kukiriniarz" : L.s.being == CC_PATROL ? "A police patrol" : "A policeman";
+	const char *who = L.s.being == CC_SCOOTER ? "A scooter brat" : L.s.being == CC_PATROL ? "A police patrol" : "A policeman";
 	int n = (int) (L.s.steps % 6), friend = L.s.being == CC_SCOOTER ? CCL_LIED : CCL_TOLD;
 
 	if (L.s.being == CC_OFFICER) {

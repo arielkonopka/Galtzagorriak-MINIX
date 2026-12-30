@@ -65,6 +65,7 @@ int ph_exec(const char *name);
 		struct touch_list rows = { __VA_ARGS__ }; \
 		ph_touch_list(&rows); \
 	} while (0)
+#define LOTI_TOUCH_CARDS(sel)	ph_touch_cards(sel)
 #define LOTI_TOUCH_STREET(...)	do { \
 		struct touch_street at = { __VA_ARGS__ }; \
 		ph_touch_street(&at); \

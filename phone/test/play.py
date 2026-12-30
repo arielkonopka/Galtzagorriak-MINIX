@@ -133,6 +133,18 @@ def main():
     g.p.stdin.close()
     check(g.p.wait(timeout=10) == 0, "exit code after the walk")
 
+    with open(os.path.join(home, "cards"), "w") as f:
+        f.write("of the game before")
+    g = Game(prog, data, home)                  # New game puts all of the old one away
+    g.frame()
+    for key in (RIGHT, OK, LEFT):
+        g.tap(key)
+    g.p.stdin.close()
+    check(g.p.wait(timeout=10) == 0, "exit code after New game")
+    for name in ("state", "cards"):
+        check(os.path.exists(os.path.join(home, name + ".old")), "New game left the old %s" % name)
+    check(not os.path.exists(os.path.join(home, "cards")), "New game goes on with the old cards")
+
     home = tempfile.mkdtemp(prefix="lotiphone")     # a new game, only by fingers
     g = Game(prog, data, home)
     g.frame()

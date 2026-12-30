@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 850 KB on the card:
 
-    pkg install /lib/pkg/loti_1.55.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.56.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -999,7 +999,7 @@ pebbles for a doughnut. The path seeker asks the way and gives a pebble for the 
 lamp by the river; who owns up learns **Bike bell**, a skill for 1 magic: in a fight a person or an animal steps aside.
 Machines do not hear it.
 
-**The kukiriniarze** are a gang of teenagers on electric scooters, up to three in a row, whose parents have everything. A
+**The scooter brats** are a gang of teenagers on electric scooters, up to three in a row, whose parents have everything. A
 **police patrol** drives about the city too, and when it sees a scooter it drives after it. Walk into the patrol, and
 it asks once in a game which way the scooters went:
 
@@ -1064,7 +1064,25 @@ Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is fold
 number is that of the inner door of the safe under the Palace of Culture, behind the five coins; each game has its own.
 **Left/Right** choose a wheel, **Up/Down** turn it, **OK** tries the door.
 
-In it lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once; the last kiosk sells
+Behind the wheels is the last lock: one game of **FreeCell**. The number of the wheels is the number of the deal, dealt as
+in the FreeCell of old Windows, so every game has its own; all thousand deals can be won. The 52 cards lie open in eight
+columns. The four places at the top left hold one card each, the four at the top right take the suits (clubs, diamonds,
+hearts, spades) from the ace up to the king. In the columns a card goes on one that is one higher and of the other colour;
+clubs and spades are white on black here.
+
+| Button | What it does |
+|---|---|
+| arrows | go to another column; **Up** from a column goes to the row above it |
+| **OK** | take the card, and with it all below it that are in order; **OK** again puts them where the arrow is |
+| **OK** twice | the card goes to its suit, or else to a free place |
+| **Up** in a long column | look at the cards that do not fit (`+3`) |
+| **Back** | put back what Loti holds; else take a move back, leave, or deal again |
+
+An empty arrow or a dotted line says that the card may not go there. Several cards need as much room as they would one by one.
+Cards that nobody needs any more go to their suit by themselves. Who leaves finds the cards as they were, and the wheels
+open. On the phone a touch chooses a column, and a second one says where to.
+
+In the safe lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once; the last kiosk sells
 them (see *Buildings that move*):
 
 | Battery | Shots | What it costs |

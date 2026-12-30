@@ -189,7 +189,7 @@ m:SPACE|s30|The Wampiur in space|Roofs|One leg, three feelers and a helmet. It i
 b:food_robot|s6|The food robot|The streets|It carries somebody's dinner and is in a hurry. It hears no trumpet, but it does hear Gulik.
 b:sweeper_robot|s9|The sweeper robot|Stations and tunnels|It sweeps the platforms, and somebody small in red looks to it like something to sweep up.
 LOCAL+5|s35|The same person|Wilanow|Keeps a bar, a restaurant, a cafe, a shop and a pharmacy, all at once. In Wilanow everything looks alike.
-b:Kukiriniarz|s23|The kukiriniarze|The streets|A gang on electric scooters. Their parents have everything, so there is nothing left to want but a faster scooter.
+b:Scooter_brat|s23|The scooter brats|The streets|A gang on electric scooters. Their parents have everything, so there is nothing left to want but a faster scooter.
 b:Police_patrol|s24|The police patrol|The streets|They drive about the city, and when they see a scooter they drive after it. The scooter is faster.
 b:Policeman|s25|The policeman|The streets|He walks to the corner and back. That is all, and he does it well.
 b:hot_dog_truck|s26|Frank's hot dogs|The streets|Buns, sausages and one sauce, on wheels. Frank has opinions on chickpeas, and they are really about Alfie.

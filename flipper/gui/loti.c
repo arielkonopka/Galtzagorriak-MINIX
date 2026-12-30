@@ -129,12 +129,12 @@ int loti_start(int files)
 void loti_new(void)
 {
 	static const char *const name[] = { loti_home("graph"), loti_home("pins"),
-		loti_home("rats"), loti_home("state") };
+		loti_home("rats"), loti_home("state"), loti_home("cards") };
 	char to[40];
 	int i;
 
 	if (state >= 0) close(state);
-	for (i = 0; i < 4; i++) {
+	for (i = 0; i < 5; i++) {
 		sprintf(to, "%s.old", name[i]);
 		if (rename(name[i], to) < 0) unlink(name[i]);
 	}

@@ -14,7 +14,7 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
 	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub
-CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync
+CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
 FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa pins registry \
 	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
@@ -36,10 +36,11 @@ $(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h engin
 	for c in $(CORE); do $(CC) $(CFLAGS) $(ALL) -include engine/phone.h \
 		-c $(GAME)/$$c.c -o $(B)/obj/$$c.o || exit 1; done
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -c $(GUI)/loti.c -o $(B)/obj/loti.o
+	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -c $(GUI)/lotifree.c -o $(B)/obj/lotifree.o
 	$(CC) $(CFLAGS) $(ALL) -include engine/phone.h -I../flipper/hal/common \
 		-c $(GUI)/gui.c -o $(B)/obj/gui.o
 	$(CC) $(CFLAGS) -Werror $(ALL) $(LDFLAGS) -o $@ engine/phone.c engine/touch.c $(B)/gen/native.c \
-		$(patsubst %,$(B)/obj/%.o,$(foreach s,$(SCENES),$(lastword $(subst =, ,$(s)))) $(CORE) loti gui)
+		$(patsubst %,$(B)/obj/%.o,$(foreach s,$(SCENES),$(lastword $(subst =, ,$(s)))) $(CORE) loti lotifree gui)
 
 $(B)/touch: test/touch.c engine/touch.c engine/touch.h $(wildcard $(GAME)/*.[ch])
 	@mkdir -p $(B)

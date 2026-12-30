@@ -257,6 +257,31 @@ static void fight(const CcWorld *w, const char *name)
 	if (fd < 0 || !cc_save(fd, &s)) fails++;
 }
 
+/* The card game: from any of the sixteen piles to any other, and OK there; high: a
+ * long column takes so many more Ups before it lets him go. */
+static void cards(void)
+{
+	int sel, from, to, high, up, k, n, row;
+
+	for (from = 0; from < 16; from++) for (to = 0; to < 16; to++) for (high = 0; high < 3; high++) for (row = 0; row < 2; row++) {
+		sel = from; up = high;
+		ph_touch_cards(&sel);
+		touch_at(FINGER_DOWN, 16 * (to & 7) + (row ? 15 : 0), to & 8 ? row * 9 : 10 + row * 53, now += 1000);
+		for (n = 0; n < 12; n++) {
+			CHECK(touch_due(now) >= 0);
+			k = touch_key(now += 100);
+			if (k == KEY_OK) break;
+			if (k == KEY_UP) { CHECK(sel < 8); if (up) up--; else sel += 8; }
+			else if (k == KEY_DOWN) { CHECK(sel >= 8); sel -= 8; }
+			else if (k == KEY_LEFT) sel = (sel & 8) | ((sel + 7) & 7);
+			else if (k == KEY_RIGHT) sel = (sel & 8) | ((sel + 1) & 7);
+			else CHECK(0);
+		}
+		CHECK(k == KEY_OK && sel == to && n <= 5 + high && touch_due(now) < 0);
+	}
+	ph_touch(TOUCH_NOTHING);
+}
+
 int main(int argc, char **argv)
 {
 	CcWorld w;
@@ -267,6 +292,7 @@ int main(int argc, char **argv)
 	if (argc < 2 || (fd = open(argv[1], O_RDONLY)) < 0 || !cc_world(fd, &w)) return 2;
 	answers();
 	lists();
+	cards();
 	if (argc > 2) fight(&w, argv[2]);
 	ph_touch_street(&at);
 	srand(1);
