@@ -333,29 +333,29 @@ the city lies a golden apple, and the forge needs it before the morning shift. B
 you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
 with sewers and roofs that no map shows.
 
-**Most Swietokrzyski** is one way from Zajecza to the river. Over the water Loti can only walk along the
-bridge. Just before it stairs lead down to the boulevards (`Bulwary Wislane`), and from there he can go
-south to the siren or north along the river. **Most Slasko-Dabrowski** goes on from Aleja Solidarnosci, and **Most
-Poniatowskiego** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
+The **Swietokrzyski Bridge** is one way from Zajecza to the river. Over the water Loti can only walk along the
+bridge. Just before it stairs lead down to the `Vistula Boulevards`, and from there he can go
+south to the siren or north along the river. The **Slasko-Dabrowski Bridge** goes on from Aleja Solidarnosci, and the **Poniatowski
+Bridge** from the end of Aleje Jerozolimskie. At the far end of each bridge is border control, with a billboard behind
 the barrier: *Welcome to Praga*. Walk into the booth or the barrier and the guard asks for a passport. Only the
 **mossy passport** (see *Swaps*) opens the barrier; Loti keeps it, and on the way back nobody asks.
 
 **Praga**, the right bank, is open too: about 800 more places from Rondo Starzynskiego and Szwedzka to Grochowska
-and Saska Kepa, with its own sewers, roofs and parks. The metro asks for no passport: from `Centrum Nauki Kopernik` a tunnel goes
-under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game saved before goes on as it was.
+and Saska Kepa, with its own sewers, roofs and parks. The metro asks for no passport: from `Copernicus Centre` a tunnel goes
+under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game saved before goes on as it was.
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 900 KB on the card:
+It is a package of its own, about 950 KB on the card:
 
-    pkg install /lib/pkg/loti_1.58.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.59.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
 
 | Button | Does |
 |---|---|
-| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way. Many places are larger than the screen, and the picture goes with him (see below) |
+| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way. The one that leads to the active quest (see *Quests* below) does not blink, and stays. Many places are larger than the screen, and the picture goes with him (see below) |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
 
@@ -387,7 +387,7 @@ Some crossings of Warsaw have more streets than a screen has sides. Those are on
 
 **The advertising columns**, round, with a cap and bills on them, are for reading. They stand between the houses or on
 a square; a street has one at most, a large one two. Walk into it, and Loti reads one of its 369 notices, another one the
-next time. Reading takes no step and costs nothing. The street lamps on the pavement are not in his way.
+next time. Reading takes no step and costs nothing, but what one of them says may be worth remembering. The street lamps on the pavement are not in his way.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
@@ -432,7 +432,23 @@ a park, and is so glad that a point of magic comes back. They are a row in his t
 counts them, but does not tell how many are still to be met. OK opens a page with a picture, the place and a short story, **Left** and **Right** go to the next
 one. The stories tell who somebody is and what they want, not how it ends. People in the street also have their
 name above their words. A new game begins with an empty page, and so does a game saved before 1.25: walk into
-somebody once more and they are there.
+somebody once more and they are there. **OK** on the page of somebody who lives in the city asks whether the triangle
+shall lead Loti to them.
+
+**Quests** is the third row. It lists the golden apple and every other thing that Loti has begun: by a talk, by something
+he has found or put on, or by a place where something has to be done later. What he has not begun is not there, and the
+page does not say how many are missing. Below the list is a hint for the chosen quest, about its next step. A tick marks
+what is over; those rows are at the end.
+
+- **OK** makes a quest the **active** one, marked with a triangle in the list; OK again ends that. There is one at a time.
+- In the streets the triangle that leads to its next step **does not blink and does not go out**, while the others blink
+  and go. Where that edge of a large place is not on the screen, a dark triangle at the rim of the picture shows the side,
+  and where the way goes up or down it stands by the stairs.
+- When a quest becomes active Loti says how many streets it is, and names the phone booth that he knows when the way from
+  there is much shorter. The way leads over the bridges to Praga only when he has the passport.
+- Some steps have no place, or one that nobody has told him. Then the hint is all there is, and no triangle stays.
+- When a quest begins, a message says so at once, and **Left** follows it. In a game from before 1.59 one message counts all that
+  he had begun already.
 
 **Fights** go by turns with a 20-sided die, and each choice shows its chance.
 
@@ -531,7 +547,7 @@ on a string, and while he wears it venom hurts but does not kill, and wears off 
 together with the tooth. If you are already poisoned, find a **Gulik**, who cures it, or the kind sister.
 
 **The Klobuk** (Polish *Kłobuk*) comes from the tales of Warmia: a spirit that looks like a wet black
-hen and steals for whoever takes it in. It sits in the Saxon Garden (`Ogrod Saski`). Walk into it to warm it with 3
+hen and steals for whoever takes it in. It sits in the `Saxon Garden`. Walk into it to warm it with 3
 points of magic, then come back after 23 steps or more and walk into it again: it fills Loti's magic and gives 5 points of
 life, and the first time, and every fifth time after that, it brings a skill he does not have.
 
@@ -575,8 +591,8 @@ offers five coins for 25, though an imp carries no more than five.
 time, and it is in a row of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
 of five parables; none comes twice before all five are told.
 
-**Four bison** are stuck in a pit of mud in the Saxon Garden (`Ogrod Saski`, by Aleksandra Fredry). It
-takes a **winch** to get them out, and **Mr Hilary** under the `Barbakan` has one. He always asks for a
+**Four bison** are stuck in a pit of mud in the `Saxon Garden` (by Aleksandra Fredry). It
+takes a **winch** to get them out, and **Mr Hilary** under the `Barbican` has one. He always asks for a
 beer and takes every beer he is given, with or without a reason: walk into him with a beer to go
 *after* you have seen the bison, and he remembers the winch. Then walk into the pit. The saved bison
 let Loti lean on them: walk into them for all his life back, once in 23 steps.
@@ -618,7 +634,7 @@ There are three reactors, and any of them will do:
   Joy. With 1 of 2 left, magic costs the full price; Romek's song, twice, brings it back. Encore's silence keeps
   it quiet, and so does the review stamp.
 
-**The Main Building** of the Politechnika (`Gmach Glowny`, off `Nowowiejska`) can be entered: walk into its door. In the hall
+**The Main Building** of the Politechnika (off `Nowowiejska`) can be entered: walk into its door. In the hall
 one stair goes up to the gallery and one down to the cellar; walk into a stair to take it. Walk out at the bottom of
 the hall, or press **Back**.
 
@@ -633,7 +649,7 @@ which a Galtzagorriak does not have.
   once in 23 steps; without a coin he takes a pebble, and without a pebble he taxes the air. Give him a flower and he
   forgets the tax for 115 steps.
 - **The flower seller** stands on the same square, to the west of him. A flower costs one gold coin, and Loti carries one at a time.
-- **Baldy the pit pony** waits in the metro tunnel north of `Stadion Narodowy`. For stale bread he carries Loti on to the
+- **Baldy the pit pony** waits in the metro tunnel north of `National Stadium`. For stale bread he carries Loti on to the
   next place, and for a while nobody attacks: who looks at a pit pony?
 - **Bohdan Boneh** (`Brzeska`) does exorcisms and renovations, preferably without an invoice. For two gold coins he drives
   out the venom; if there is none, he paints Loti over, and the next venom does not kill.
@@ -658,7 +674,7 @@ to eat, for which it pays five pebbles, or **Johnny the Brave** in `Stalowa`, wh
 (tell him once you have seen it; he will not pay). The Train Bot then has a **rail spike** for Loti. **Ernest**
 welds a huge steel Cactus in the middle of the crossing by the palm, `Rondo Generala Charles'a de Gaulle'a`
 (cut short on the screen), and has a **steel thorn** for the spike. **Sindbad**, a tourist himself, rests on
-`Bulwary Wislane`; for the thorn he gives **his card**, and the card opens **his ship**, moored one step north.
+`Vistula Boulevards`; for the thorn he gives **his card**, and the card opens **his ship**, moored one step north.
 What is inside nobody sees. It gives back all life and magic, once in 23 steps, and Loti keeps the card.
 
 **Andrew the Manager** on `Rondo ONZ` wants to know how you measure your people. **Irek from Rakowiec**
@@ -716,6 +732,7 @@ counter and guests who talk. Beer costs 2 gold coins (all of Loti's life, and he
 | Lowest Bar, `Gruzinska` | |
 | Bar Too High, `Kameralna` | |
 | Hala Koszyki, `Koszykowa` | narrow and full of tables; tiny plates, 3 gold coins for 5 points of life and 5 of magic |
+| The Horse Shop, opposite Hala Koszyki | a shop, not a bar: the door is on the lower side of the street. Oats, 1 gold coin for 3 points of life, and horseshoes, for whoever has somebody to shoe |
 
 ### Restaurants
 
@@ -742,7 +759,8 @@ Grasshoper has work, too. Ask about it at the till, then talk to the manager, wh
 Left and Right drive, Up and Down move the forks, and OK takes the top pallet of a pile or puts one on a pile. When all
 five stand on the marked one, the dark one, the pay is 25 gold coins. A pallet let go above the pile falls, and a "!"
 in the aisle says that a customer is about to step out there: let them pass. Either accident ends the shift with no pay;
-so does Back. One may try again at once.
+so does Back. One may try again at once. After the first visit **A shift at Grasshoper** is on the page Quests, and it stays there:
+that one is never over.
 
 ### Five more restaurants
 
@@ -918,7 +936,7 @@ follows is a good night, a reward from the set with the empty armchair, and the 
 | **Rerun** | in a fight, for 2 magic: the last throw of the die counts once more, for the same choice |
 | **Homing** | on a roof, for 3 magic: press OK on it among Loti's things while it is on, and he is at home by the Vistula |
 
-Also about: the Pendulum Keeper at Centrum Nauki Kopernik, whose news a bronze Copernicus waits for; the Night
+Also about: the Pendulum Keeper at the Copernicus Centre, whose news a bronze Copernicus waits for; the Night
 Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands in a queue for doughnuts (OK in the
 things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
 what the weather woman on television cannot see.
@@ -958,10 +976,10 @@ in his things.
 
 ### The metro runs
 
-Two road tunnels have brick walls, a road and a pavement: Wislostrada by the river, and Aleja Solidarnosci under the Old
+Two road tunnels have brick walls, a road and a pavement: the `Vistulaway Tunnel` by the river, and Aleja Solidarnosci under the Old
 Town. At the east end of that one an escalator goes up to `Plac Zamkowy`: stand on the stairs and press OK.
-At Wislostrada the road (`Wybrzeze Kosciuszkowskie`) leads into the tunnel by a mouth of brick. To go over the top, turn east just before the
-north end, or west just before the south end, and follow the street past `Most Swietokrzyski`.
+At the `Vistulaway Tunnel` the road (`Wybrzeze Kosciuszkowskie`) leads into the tunnel by a mouth of brick. To go over the top, turn east just before the
+north end, or west just before the south end, and follow the street past the `Swietokrzyski Bridge`.
 
 Metro tunnels have rails in the middle and room on both sides. Lights come first, a second later the **train**: step aside.
 It costs four to ten points of life. Three trains pass, then it is quiet until Loti moves again. The old service tunnel
@@ -972,7 +990,7 @@ to Zlote Tarasy has no trains.
 Loti's mother in Lerga has run out of work, so she sends him the needle case with his five cousins in it. They do any job
 at once and ask "And now what?" The story can be played one way in a game; nothing in it is taken back.
 
-- **Olentzero** in `Chlodna` or **a lamia** on `Bulwary Wislane` brings the case. The game draws which of them is there.
+- **Olentzero** in `Chlodna` or **a lamia** on the `Vistula Boulevards` brings the case. The game draws which of them is there.
 - The case goes to **Press Celina** (`Wilcza`), whose work ends, or to **Caretaker Wiesia** (also `Wilcza`), whose work does
   not. The other one is gone for good.
 
@@ -1190,7 +1208,7 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
 
 ### The Palace of Culture
 
-Walk into the tower in `Palac Kultury i Nauki`, on the west side of the palace. In the hall one stair goes up, thirty
+Walk into the tower in the `Palace of Culture`, on the west side of the palace. In the hall one stair goes up, thirty
 floors, with something to see on some of them. The **lift** in the middle goes there faster: **Up/Down** choose a
 floor, **OK** gets out. Walk out at the bottom of the hall, or press **Back** anywhere.
 
@@ -1306,14 +1324,21 @@ each, but from 3 on the Joy does not work; a whole song of Romek's takes one awa
 **The Pinball Museum** has a table to play on, for one gold coin. **Left** and **Right** are the flippers (hold them
 to keep them up), **Up** nudges the table, three times a ball, **Back** walks off. There are three balls. Bumpers give 23 points, the letters
 `E R I S !` 55 each, and all five of them 555 more. Every 2300 points earn a gold coin, five at most, and the best score is kept.
+A **nerd** at a table of the Bat Pit has something to do with this table, and may have a fourth ball for Loti.
 
-**A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
+**A side quest** begins in the `Royal Castle`. Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof
 costs 4 points of life and starts the crossing again; the door is the gap on the right. Behind it is a
-**diploma** in ballroom dancing. It opens the dance in the palace on Krakowskie Przedmiescie (`Palac
-Prezydencki`), where one of the five mannequins is worth walking into. What she gives you is for the
+**diploma** in ballroom dancing. It opens the dance in the `Presidential
+Palace` on Krakowskie Przedmiescie, where one of the five mannequins is worth walking into. What she gives you is for the
 **fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
+
+**The knight wants a horseshoe.** Whoever has the diploma is asked for one at the way out of the castle, also in a game where he has had it for long:
+walk into the gate again. He gives five gold coins, the Horse Shop sells four horseshoes for four, and he has one foot.
+The other three are Loti's, and the coin too. Each brings **5 % more luck in a fight**: strikes, spells, tricks and flights
+all work more often. A horseshoe can be given away: OK on their row, in the place where somebody lives. The luck
+goes with it, and Loti can hold one point of magic more.
 
 **The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
 calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the

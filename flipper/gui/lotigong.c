@@ -125,7 +125,7 @@ static void draw(int floor)
 	int i, y;
 
 	gui_clear();
-	gui_title("Palac Kultury i Nauki");
+	gui_title("Palace of Culture");
 	/* the tower: 30 floors, 1 pixel and a bit each, and the lift in it */
 	gui_vline(24, 9, 16, 1);
 	gui_frame(20, 16, 28, 22);
@@ -168,7 +168,7 @@ static void walk(void)
 
 	gui_clear();
 	if (deck > 0) sprintf(t, "Floor %d", deck);
-	else strcpy(t, deck ? "The cellar" : "Palac Kultury i Nauki");
+	else strcpy(t, deck ? "The cellar" : "Palace of Culture");
 	gui_title(t);
 	for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++)
 		loti_tile(view[y][x] == V_WAITS ? V_FLOOR : view[y][x], 16 * x, 7 + 16 * y);

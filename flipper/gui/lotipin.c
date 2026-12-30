@@ -2,7 +2,8 @@
  * lotipin - Galtzagorriak: the Pinball Museum in Kolejowa (scene of loti.h).
  * A game costs a gold coin.  Left and Right are the flippers, Up nudges the
  * table, Back walks off.  The table (src/lib/galtzcity/pincore.h) is taller
- * than the screen, which follows the ball.
+ * than the screen, which follows the ball.  The nerd of the Bat Pit has lost a coin to
+ * it: Loti may play for that one three times, and the table keeps it.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -113,6 +114,7 @@ static void play(void)
 	L.s.seed += (uint32_t) now();
 	LOTI_TOUCH(TOUCH_NOTHING);
 	pin_new(&pin, (uint32_t) cc_roll(&L.s, 30000) * 65537);
+	pin.balls = (uint8_t) (pin.balls + (CC_NERD(&L.s) == CCN_LOST));	/* the nerd's spare one */
 	L.in.rep = 0;
 	next = now();
 	draw();
@@ -145,6 +147,12 @@ static void play(void)
 	sprintf(t, "%lu points: %d gold coin%s.|One for every %d points,|%d at most.",
 		(unsigned long) pin.score, pay, pay == 1 ? "" : "s", PIN_COIN, PIN_COINS);
 	loti_popup("Game over", t);
+	k = CC_NERD(&L.s);
+	if (k >= CCN_COIN && k < CCN_TOLD) {
+		cc_nerd(&L.s, k + 1);
+		draw();
+		say(SAY_NERD_PIN_1 + k - CCN_COIN);
+	}
 }
 
 int main(void)
@@ -172,7 +180,7 @@ int main(void)
 		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;
 		if (k == KEY_BACK || (k == KEY_OK && sel == 2)) loti_scene(CCS_WALK);
 		if (k != KEY_OK) continue;
-		if (sel == 1) say(SAY_PIN_RULES);
+		if (sel == 1) say(CC_NERD(&L.s) == CCN_LOST ? SAY_PIN_FOUR : SAY_PIN_RULES);
 		else if (L.s.coins == 0) say(SAY_PIN_BROKE);
 		else play();
 	}

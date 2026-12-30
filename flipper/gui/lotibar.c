@@ -20,13 +20,13 @@
 
 /* In this View the codes from V_ZOGG on, which are somebody or something to walk
  * into for the phone's finger too, are the tiles of own[]. */
-enum { CRATES = V_ZOGG, TAPS, COUNTER, BARB, TABLE, GUEST, GUEST2, OWN_END };
+enum { CRATES = V_ZOGG, TAPS, COUNTER, BARB, TABLE, GUEST, GUEST2, NERD, OWN_END };
 static const unsigned short own[OWN_END - CRATES] = { V_CRATES, V_TAPS, V_COUNTER,
-	V_BARBARA, V_TABLE, V_FOLK + 6, V_FOLK + 13 };
+	V_BARBARA, V_TABLE, V_FOLK + 6, V_FOLK + 13, V_NERD };
 #define F		V_FLOOR
 static Street room = {
 	{ CRATES, COUNTER, TAPS, COUNTER, BARB, COUNTER, COUNTER, V_BRICK },
-	{ F, F, F, F, F, F, F, F },
+	{ F, F, F, F, F, F, F, NERD },		/* at his table */
 	{ TABLE, GUEST, F, F, F, F, GUEST2, TABLE } };	/* the way out is below */
 static int hx = 7, hy = 2 * VIEW_H - 2, left, steps;
 
@@ -237,13 +237,44 @@ static void barbara(void)
 	menu();
 }
 
+/* The nerd: a coin for science, and what comes of it (lotipin.c). */
+static void nerd(void)
+{
+	static const char who[] = "A nerd";
+	char text[LOTI_TEXT];
+
+	(void) loti_met(CCM_NERD);
+	switch (CC_NERD(&L.s)) {
+	case 0:
+		if (!L.s.coins) { say(who, SAY_NERD_POOR); return; }
+		loti_say(SAY_NERD_ASK, text);
+		if (loti_asks(who, text) != 1) { say(who, SAY_NERD_NO); return; }
+		L.s.coins--;
+		cc_nerd(&L.s, CCN_COIN);
+		inside();
+		say((char *) 0, SAY_NERD_GONE);
+		inside();
+		say(who, SAY_NERD_JOB);
+		return;
+	case CCN_TOLD:
+		cc_nerd(&L.s, CCN_LOST);
+		say(who, SAY_NERD_LOST);
+		inside();
+		say(who, SAY_NERD_BALL);
+		return;
+	case CCN_LOST: say(who, SAY_NERD_AFTER); return;
+	default: say(who, SAY_NERD_WAITS);
+	}
+}
+
 /* He walks into something at x, y: beside the counter it comes first. */
 static void meets(int x, int y)
 {
 	static unsigned char told[2];
 	int a = room[(y + 1) / 2][x / 2], b = room[(y + 1) / 2][(x + 1) / 2], who;
 
-	if (a == TAPS || b == TAPS) shift();
+	if (a == NERD || b == NERD) nerd();
+	else if (a == TAPS || b == TAPS) shift();
 	else if (a == CRATES || b == CRATES) sell();
 	else if (a == COUNTER || b == COUNTER || a == BARB) barbara();
 	else if (y > 1) {				/* a guest, or the table */

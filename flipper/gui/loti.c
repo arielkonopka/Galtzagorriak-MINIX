@@ -138,6 +138,7 @@ void loti_new(void)
 		sprintf(to, "%s.old", name[i]);
 		if (rename(name[i], to) < 0) unlink(name[i]);
 	}
+	unlink(loti_home("way"));
 	state = own(name[3]);
 	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	felt = L.s.hp;
@@ -176,7 +177,8 @@ void loti_scene(int scene)
 		"/usr/bin/lotiparl", "/usr/bin/lotisphinx",
 		"/usr/bin/lotipeople", "/usr/bin/lotiplan",
 		"/usr/bin/lotihaunt", "/usr/bin/lotibooth",
-		"/usr/bin/lotimilk", "/usr/bin/lotimall", "/usr/bin/lotipub" };
+		"/usr/bin/lotimilk", "/usr/bin/lotimall", "/usr/bin/lotipub",
+		"/usr/bin/lotiquests" };
 	int fd;
 
 	/* his life ran out: he is half well at home by now, so say it here */
@@ -311,6 +313,7 @@ const char *loti_met(int who)
 		(void) read(fd, (char *) &bits, 1);
 		if (!(bits >> n % 8 & 1)) {	/* the card is written once for each */
 			bits |= (uint8_t) (1 << n % 8);
+			L.s.ask = 1;		/* a quest may begin with that */
 			if (lseek(fd, (off_t) (CC_MET_AT + n / 8), SEEK_SET) >= 0)
 				(void) write(fd, (char *) &bits, 1);
 		}
