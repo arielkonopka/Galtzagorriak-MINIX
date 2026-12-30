@@ -84,7 +84,8 @@ Jam canary:nobody:@subghz:/bin/jamcan' /etc/apps >/etc/apps.new && chmod 644 /et
 # Issue #413: the Sub-GHz, iButton and GPIO window apps on the launcher.
 for a in 'Sub-GHz:nobody:@subghz:=/bin/subghzui' \
 	 'iButton:nobody:@ibutton:=/bin/ibuttonui' 'GPIO:nobody:@gpio:=/bin/gpioui' \
-	 'USB drive:nobody:@usb:=/bin/usbdiskui'
+	 'USB drive:nobody:@usb:=/bin/usbdiskui' \
+	 'USB reader:nobody:@nfc:=/bin/usbreaderui'
 do
 	n=`echo "$a" | sed 's/:.*//'`
 	# an empty name (sed could not start: no RAM at that moment) would

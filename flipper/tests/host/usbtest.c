@@ -653,6 +653,48 @@ static void drive_test(void)
 	set_config();
 }
 
+/* "MIDI": a USB-MIDI device alone; a write never waits. */
+static void midi_test(void)
+{
+	static const uint8_t dev[] = { 0x80, 6, 0, 1, 0, 0, 18, 0 };
+	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
+	static const uint8_t ev[4] = { 0x09, 0x90, 60, 100 };
+	uint8_t f[6] = { 4, 0x40, 0x09, 0x90, 60, 100 }, b[80];
+	int n, i, total;
+
+	session();
+	CHECK(hal_usb_drive(4) == 4, "MIDI on");
+	(void) line_read(b, sizeof b);		/* mtpd's hangup */
+	bus_reset();
+	n = ctl_get(dev);
+	CHECK(n == 18 && cap[10] == 0x43 && cap[11] == 0x57, "product 5743");
+	n = ctl_get(cfg);
+	CHECK(n == 101 && cap[2] == 101 && cap[4] == 2, "two interfaces");
+	for (i = 0, total = 0; i < n && cap[i] != 0; i += cap[i]) total += cap[i];
+	CHECK(total == 101, "the descriptor lengths add up");
+	for (i = 0, total = 0; i < n && cap[i] != 0; i += cap[i])
+		if (i >= 36) total += cap[i];
+	CHECK(total == 65, "the streaming header's total length");
+	set_config();
+	CHECK(ep[4].size == 64 && !ep[3].size && !ep[2].size, "only the bulk pair");
+	pk_n = 0;
+	host_packet(ev, 4);
+	n = line_read(b, sizeof b);
+	CHECK(n == 6 && b[0] == 4 && !memcmp(b + 2, ev, 4), "a note from the host");
+	CHECK(hal_line_write(f, 6) == 6 && pk_n == 1 && pk[0].ep == 4
+	      && pk[0].len == 4, "a note to the host");
+	/* nobody reads: every write returns, the excess is dropped */
+	for (i = 0, total = 0; i < 40; i++) total += hal_line_write(f, 6);
+	CHECK(total == 240 && pk_n == 1, "a deaf host blocks nothing");
+	in_done(0x84);
+	CHECK(pk_n == 2 && pk[1].len == 60, "what was kept goes in one packet");
+	in_done(0x84);
+	CHECK(pk_n == 2, "and no more");
+	CHECK(hal_usb_drive(0) == 0, "MIDI off");
+	bus_reset();
+	set_config();
+}
+
 int main(int argc, char **argv)
 {
 	long steps = argc > 1 ? atol(argv[1]) : 2000000;
@@ -683,6 +725,7 @@ int main(int argc, char **argv)
 	mtp_test();
 	gone_test();
 	drive_test();
+	midi_test();
 	if (fails) {
 		printf("%d failure(s) in the MTP test\n", fails);
 		return 1;

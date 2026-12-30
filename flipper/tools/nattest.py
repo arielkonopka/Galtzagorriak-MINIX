@@ -426,7 +426,7 @@ def ordua(r):
 
 def teklatua(r):
 	"""AC11.3.2, ACK8.3: Teklatua through the launcher of /etc/rc."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
 		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
@@ -685,7 +685,7 @@ def badusb(r):
 	     20)
 	check(r.sh("pkg install /lib/pkg/badusb_1.2.tar", 120) == 0,
 		"install the badusb package")
-	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c badusb-gui /etc/apps; test -f /usr/bin/badusb-gui"
 		" || echo gone", 60)
@@ -824,7 +824,7 @@ def sg_values(path):
 def password(r):
 	"""#587: Teklatua's Password page: the password and what became of it
 	are on the screen; a changed setting takes the old password off it."""
-	check(r.sh("pkg install /lib/pkg/usbrem_1.4.tar", 120) == 0,
+	check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 120) == 0,
 		"install the usbrem package")
 	win_only(r, "usbremote")
 	win_tap(r, "ok", rb"gui< win\tmain\t.*?gui< show")	# Teklatua
