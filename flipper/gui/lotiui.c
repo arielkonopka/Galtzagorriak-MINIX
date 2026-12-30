@@ -1112,7 +1112,7 @@ again:
 			roll_on(drive_dir, 4, &x, &y);
 			if (run_over(x, y, hx, hy)) roll_on(drive_dir, -4, &x, &y);
 		}
-		pace = drives == CC_CARGO || drives == CC_WALKER || drives == CC_OFFICER ? 2 * DRIVE_MS : DRIVE_MS;
+		pace = drives == CC_CARGO || drives == CC_WALKER || drives >= CC_OFFICER ? 2 * DRIVE_MS : DRIVE_MS;
 		now = (long) times(&t);
 		if (drive_due == 0) drive_due = now + pace * CLK_TCK / 1000;
 		if (now < drive_due) {
