@@ -2224,6 +2224,15 @@ MARK_6       Hala Mirowska
 MARK_7       Hala Gwardii
 MARK_8       National Stadium
 MARK_9       Zlote Tarasy
+MARK_10      Bar Magnetic
+MARK_11      Bar Romantic
+MARK_12      Bilbao Atletic Bar
+MARK_13      Jazz club No Button
+MARK_14      The Corpse Bar
+MARK_15      Robot Bar
+MARK_16      Lowest Bar
+MARK_17      Bar Too High
+MARK_18      Hala Koszyki
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2334,3 +2343,47 @@ MALL_E_7     Beech and birch. It holds|him together.
 MALL_SEEK_1  "Silver. It was silver. Or|was that the one before?"
 MALL_SEEK_2  "By the pillar, I said. I|will remember it, I said."
 MALL_SEEK_3  "It beeped! I heard it beep.|Somewhere."
+# The bars (lotipub.c): INN_ the one behind the counter, INN_G_ two guests in each.
+INN_1        "Everybody sticks here. Mind|the spoons, they come to you|by themselves."
+INN_2        "A table for one? That is the|most romantic one. Nobody|disagrees."
+INN_3        "Here we play only with our|own. Today that is four men|and a dog."
+INN_4        "The piano lost a key in|1987. We play around it."
+INN_5        "Dead calm tonight. Lie down|if you like, somebody just|got up."
+INN_6        "GREETING NUMBER FIVE. PLEASE|INSERT A SMILE. THANK YOU."
+INN_7        "It goes no lower. The river|has tried."
+INN_8        "Sorry about the stools. The|architect was thinking of|giraffes."
+INN_9        "Beer here, plates over there.|Breathe in, somebody wants|to pass."
+INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
+INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
+INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
+INN_G_4      "I wrote her a poem on a|napkin. She wiped her hands.|Still, she used it."
+INN_G_5      "We lost five to nil. But|what a nil it was!"
+INN_G_6      "My father sat on this stool.|I sit on it. The stool has|no say."
+INN_G_7      "Ssh. This is the part where|he does not play."
+INN_G_8      "I do not understand jazz. I|come so that it gets used to|me."
+INN_G_9      "I am not dead. I work in an|office. People mix it up."
+INN_G_10     "My doctor said: one glass a|day. I have outlived him, so|now I pour for two."
+INN_G_11     "I am human. I just like|clear prices."
+INN_G_12     "BEEP. That was a joke. My|daughter says I need more|of them."
+INN_G_13     "From here every way is up.|You would not believe how|that calms me."
+INN_G_14     "I had a view once. It wanted|too much rent."
+INN_G_15     "Do not look down. Look at|the peanuts, that is what|I do."
+INN_G_16     "I ordered an hour ago. The|beer is still on its way|up."
+INN_G_17     "This is my chair, my elbow|is at his table, and my soup|is somewhere there."
+INN_G_18     "I only wanted to cross to|the other side. That was|before lunch."
+INN_POOR     "That is too few coins. It is|Warsaw, dear. Even the air|has a price list."
+INN_NUTS     Salted, from a glass that has|seen many hands. Three|points of life.
+INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WILL KNOW."
+INN_FLUID_HAS "YOU HAVE A CAN. TWO WOULD BE|A HOBBY."
+FLUID_HOLD   Bearing fluid. The can is|sealed and hums a little. It|waits for a bearing.
+INN_PLATE    A tiny plate on a large one.|< eat, 3 gold coins|> no, thank you
+INN_PLATED   Three peas, a leaf and an|idea. It helps, he does not|know why.
+EDURNE_MET_1 "A red cap, here?! Aupa! I am|Edurne, from Donostia. On an|exchange, like you."
+EDURNE_MET_2 "Mine is the Forge of Talents.|There we hammer out what|people can."
+EDURNE_MET_3 "Today a plumber who whistles.|He took nine heats. Listen,|that is him, outside."
+EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|All of his magic is back.
+EDURNE_1     "To make a talent is easy. To|make them notice it takes|the whole winter."
+EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots."
+EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
+EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
+EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."

@@ -193,6 +193,15 @@ static const ViewMark marks[] = {
 	{ 792, V_MARKS + 49, 10, 0, 5, 3, 7 },
 	{ 2261, V_MARKS + 64, 0, 0, 7, 3, 8 },		/* the National Stadium */
 	{ CC_TARASY, V_MARKS + 85, 0, 0, 3, 3, MARK_TARASY },
+	{ 1326, V_MARKS + 94, 0, 1, 3, 2, MARK_PUB + PUB_MAGNETIC },
+	{ 322, V_MARKS + 100, 0, 1, 3, 2, MARK_PUB + PUB_ROMANTIC },
+	{ 583, V_MARKS + 106, 0, 1, 3, 2, MARK_PUB + PUB_BILBAO },
+	{ 1645, V_MARKS + 112, 0, 1, 3, 2, MARK_PUB + PUB_BUTTON },
+	{ 2655, V_MARKS + 118, 0, 1, 3, 2, MARK_PUB + PUB_CORPSE },
+	{ 2357, V_MARKS + 124, 0, 1, 3, 2, MARK_PUB + PUB_ROBOT },
+	{ 2188, V_MARKS + 130, 0, 1, 3, 2, MARK_PUB + PUB_LOWEST },
+	{ 2502, V_MARKS + 136, 0, 1, 3, 2, MARK_PUB + PUB_HIGH },
+	{ 182, V_MARKS + 142, 0, 1, 3, 2, MARK_PUB + PUB_KOSZYKI },
 };
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)

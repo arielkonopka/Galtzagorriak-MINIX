@@ -237,13 +237,13 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = 7; s.hits = s.learnt = 777;
+			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.pubs = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
-			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon);
+			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon && !n.pubs);
 			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
@@ -3443,7 +3443,7 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 10 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 19 && tiles == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };

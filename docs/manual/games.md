@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.49.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.50.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -680,6 +680,23 @@ Walk into the building from `Zlota`. Every floor is one large place that scrolls
 
 Floors 0 to 3 have five shops to walk into and five counters each. **Back** leaves a shop, and from a floor it goes
 to the street. The stairs from the cellars lead back to the lower car park; the old way through the metro is open too.
+
+### The bars and Hala Koszyki
+
+Walk into the building to go in; the sign over the door shows which one it is. Everywhere there is somebody behind the
+counter and guests who talk. Beer costs 2 gold coins (all of Loti's life, and he gets tipsy), nuts 1 (3 points of life).
+
+| Where | What else |
+|---|---|
+| Bar Magnetic, `Aleja Solidarnosci` | |
+| Bar Romantic, `Mokotowska` | |
+| Bilbao Atletic Bar, `Platynowa` | |
+| Jazz club No Button, `Pasaz Arnolda Szyfmana` | Edurne, a galtzagorri from Donostia. The first talk with her gives all magic back |
+| The Corpse Bar, `Radzyminska` | |
+| Robot Bar, `Andrzeja Frycza Modrzewskiego` | bearing fluid to go, 3 gold coins; one can at a time, it takes no room |
+| Lowest Bar, `Gruzinska` | |
+| Bar Too High, `Kameralna` | |
+| Hala Koszyki, `Koszykowa` | narrow and full of tables; tiny plates, 3 gold coins for 5 points of life and 5 of magic |
 
 ### The secret tram and Wilanow
 

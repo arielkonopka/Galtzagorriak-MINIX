@@ -971,6 +971,7 @@ static int monument(int dir)
 					LOTI_TOUCH(TOUCH_BEFORE);
 				}
 				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
+				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; scene(CCS_PUB); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
 				whom = (char *) 0;
