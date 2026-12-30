@@ -987,13 +987,14 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks, %d soy bars, %d empty\n",
 		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks, soy, empty);
 		n = got[CC_STREET] + got[CC_PARK];
-		CHECK(empty * 4 > n && empty * 2 < n);
+		k = n - empty - flasks - soy;			/* the full ones: one of five */
+		CHECK(empty > 3 * k && empty < 5 * k && k > 100);
 		for (i = 0; i < CC_KINDS; i++) CHECK(i == CC_STREET || i == CC_PARK || !got[i]);
 		CHECK(got[CC_STREET] * 12 > all[CC_STREET] && got[CC_STREET] * 8 < all[CC_STREET]);
 		CHECK(got[CC_PARK] * 7 > all[CC_PARK] && got[CC_PARK] * 4 < all[CC_PARK]);
 		CHECK(none * 5 < got[CC_STREET] + got[CC_PARK] && cells > 40);
-		CHECK(soy * 11 > n - empty && soy * 6 < n - empty);
-		CHECK(flasks * 11 > n - empty && flasks * 6 < n - empty);
+		CHECK(soy * 16 > n && soy * 9 < n);
+		CHECK(flasks * 16 > n && flasks * 9 < n);
 		memset(&s, 0, sizeof s);		/* all five in turn, each kind for itself */
 		for (i = 0; i < 12; i++) { CHECK(cc_muse(&s, 0) == i % CC_MUSES); if (i & 1) CHECK(cc_muse(&s, 1) == i / 2 % CC_MUSES); }
 	}

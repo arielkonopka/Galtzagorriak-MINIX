@@ -457,7 +457,7 @@ show the level and the way to the next one (`III 17/36`). Each level gives
 - `Music`: one more chance in twenty that the other listens;
 - `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
 
-**A bright flask.** Rarely, where a bottle of amarena may lie there is a flask of something bright instead: one time in eight.
+**A bright flask.** Rarely, where a bottle may lie there is a flask of something bright instead: one time in twelve.
 Loti takes it along, five at most, and drinks it from his things. It teaches him one of the spells he does not know, whichever
 it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his things; OK on another one
 puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
@@ -467,8 +467,8 @@ knows all sixteen, a flask gives all his magic back.
 **A soy bar** lies about as often as a flask. Loti takes up to five, and one of them gives all his life back. No cow had
 anything to do with it.
 
-**Empty bottles** lie in one street of thirty and one park of sixteen; Loti takes up to five, and Bat Barbara gives a gold
-coin for them. Whenever he finds a bottle, full or empty, he has a word for it.
+**Empty bottles.** Of five bottles that lie about the city four are empty, and one is a nearly full amarena. Loti takes up to
+five of either, and Bat Barbara gives a gold coin for five empty ones. He has a word for each bottle that he finds.
 
 **Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
 they have doubled, ten percent at most.

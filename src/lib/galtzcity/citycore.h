@@ -915,10 +915,9 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
  * for every fifth. */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
-/* Has somebody left a bottle of amarena where Loti has just come to?  One street
- * in 15, one park in 8.  One of eight that lie there is a flask
- * that teaches, and one a soy bar.  Half as often as all of these an empty bottle
- * lies there.  CCB_ and 1, or 0.  No dice: the place and the
+/* Has somebody left a bottle where Loti has just come to?  One street in 12, two
+ * parks in 13; of five bottles four are empty, and one has amarena in it.  Of twelve
+ * things that lie about one is a flask that teaches, and one a soy bar.  CCB_ and 1, or 0.  No dice: the place and the
  * steps tell. */
 enum { CCB_AMARENA, CCB_FLASK, CCB_SOY, CCB_EMPTY };
 int cc_dropped(const CcState *s, const CcPlace *p);

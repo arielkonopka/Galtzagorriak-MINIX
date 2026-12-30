@@ -7,8 +7,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 ## Unreleased
 
 - (the user's request 2026-12-30) **Galtzagorriak 1.54: Loti has a word for each bottle.** When he finds amarena he says one of
-  five things about it. Empty bottles lie in the streets now, too, half as often as all the rest; he has five words for
-  those, and Bat Barbara a gold coin for five. Saved games go on.
+  five things about it. Of five bottles that lie in the streets only one is full now, the others are empty; he has five words
+  for those, too, and Bat Barbara a gold coin for five. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.53: buildings that move, and five more restaurants.** A shop with magic
   junk, the Rolling Stone and the Flying Dutchman stand in streets drawn from the whole city; after a visit each is
   somewhere else, and behind a bar one hears where. The restaurants: khinkali, a long menu with one cutlet, sushi to catch
