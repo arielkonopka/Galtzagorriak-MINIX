@@ -12,6 +12,7 @@
 
 #define VIEW_W	8
 #define VIEW_H	3
+#define VIEW_TALL	6		/* a crossing: the screen shows VIEW_H of them */
 #define VIEW_DOOR	2		/* the way to another level: column, row 1 */
 
 /* The order of TILES in flipper/tools/mktiles.py. */
@@ -25,7 +26,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BIN, V_BENCH, V_POND, V_PILLAR, V_METRO, V_BRICK, V_WATER, V_CHIMNEY,
 	V_ANTENNA, V_SKYLIGHT, V_GAP, V_APPLE, V_SIREN, V_KLOBUK,
 	V_GIEWONT, V_SKARBNIK, V_TWARDOWSKI, V_LUCE,
-	V_BOTTLE, V_BAT, V_BARBARA,
+	V_BOTTLE, V_BAT, V_BATPIT,
 	V_CASTLE, V_PALACE, V_FOX,
 	V_ANATOL, V_HORSE, V_BREAD,
 	V_BISON, V_HILARY, V_MATTI, V_VALUTOR, V_SEBASTIAN, V_TRAM, V_TRAM2, V_JANUSZ, V_HIPSTER, V_CLIPS, V_WIRE,
@@ -71,7 +72,10 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
+	V_ROAD_N, V_ROAD_S,		/* the two rows of a wide road */
+	V_ROUND, V_ROUND16 = V_ROUND + 15,
 	V_SPOOK, V_SPOOK2, V_BED, V_BED2,	/* in the haunted house (lotihaunt.c) */
+	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -83,9 +87,24 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 #define V_PLAIN(t)	((t) == V_BLOCK || (t) == V_GATE)
 
 typedef uint8_t View[VIEW_H][VIEW_W];
+typedef uint8_t Street[VIEW_TALL][VIEW_W];	/* room for each place of the city */
 
-/* n: the place's number; below: the kind of the place out[CC_V] leads to. */
-void view_make(const CcPlace *p, unsigned n, int below, View v);
+/* The rows of the View that view_make made last: VIEW_H, or VIEW_TALL where three
+ * streets or more meet.  Then the road along has two rows and all else is twice
+ * as deep.  The rooms are always VIEW_H. */
+extern int view_h;
+#define VIEW_MID	(view_h - 1)		/* hy in the middle of the road along */
+#define VIEW_UP		(view_h / VIEW_TALL)	/* the row above it, who lives here, */
+#define VIEW_LOW	(view_h * 2 / 3)	/* the one below it, the post, */
+#define VIEW_WAY	(view_h / 2)		/* and the one of the door */
+#define VIEW_HOME	(1 + 5 + VIEW_UP * VIEW_W)	/* a cell: who lives here */
+/* The first line of the View that is on the screen, when Loti is at hy. */
+int view_top(int hy);
+/* Is place n a roundabout?  Its ring and island are 4 by 4 cells from 2, 1 on. */
+int view_round(unsigned n);
+
+/* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */
+void view_make(const CcPlace *p, unsigned n, int below, Street v);
 /* May Loti stand at hx, hy? */
 int view_free(View v, int hx, int hy);
 /* Where he appears when he came the way dir (CC_V: at the door). */
@@ -110,7 +129,7 @@ int view_folk(const CcPlace *p, unsigned n, View v);
 int view_ground(const CcPlace *p);	/* the tile under it there */
 /* The post with the names of the streets, where CC_POSTED: always the same cell,
  * V_WAITS in a View. */
-#define VIEW_POST	(1 + 5 + 2 * VIEW_W)
+#define VIEW_POST	(1 + 5 + VIEW_LOW * VIEW_W)
 /* The guard's booth and the barrier of a CC_BORDER, as cells. */
 #define VIEW_BOOTH	(1 + 4)
 #define VIEW_BARRIER	(1 + 5 + VIEW_W)
