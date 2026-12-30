@@ -1711,6 +1711,15 @@ OBJS_u2f = $(addprefix $(MB)/cmd/u2f/,u2fapp.o u2f.o sha256.o p256.o u2fstore.o)
 CHMEM_u2f := 4096	# K.8: P-256 on the stack (micro-ecc, ~1.5 KB at most),
 			# the file text (384 B), the record buffers; no heap,
 			# no handler, so no MM gap
+# MIDI: the window app midi (apps/midi; the generators gen.c are host tested,
+# tests/midi).  While it is open the Flipper is a USB-MIDI device.  In the
+# package usbrem, with Teklatua (an update file has no room for one more).
+WINAPPS	+= midi
+$(MB)/cmd/win/midi/%.o: apps/midi/%.c apps/midi/gen.h $(GM_DIR)/gm.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(WIN_CFLAGS) -MMD -MP -c $< -o $@
+OBJS_midi = $(MB)/cmd/win/midi/midi.o $(MB)/cmd/win/midi/gen.o $(GM_WIN_O)
+CHMEM_midi := 2048	# no heap, no handler, so no MM gap
 # Tag canary (issue #507): the window app tagcan on libgm; the table and the
 # follower rule (apps/canary/tagwatch.c, follow.c, host-tested) and blescan,
 # all built like the window apps (WIN_CFLAGS).  The radio is the `ble`
@@ -1946,7 +1955,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.4.tar $(PKGDIR)/alarm_2.3.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
-	   $(PKGDIR)/usbrem_1.4.tar $(PKGDIR)/subghz_1.2.tar \
+	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.43.tar
@@ -1988,14 +1997,15 @@ $(PKGDIR)/alarm_2.3.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 	   -D "Ordua: alarm clock with a desk clock (window app)" /usr/bin/alarm=$<,2755:10
 # Teklatua (spec R11.3.5, T28d), package usbrem (a tar name is at most 14
 # characters): a window app as the user usbremote
-# (group usb), ended on Back; jiggle (R11.3.6) is its own command.
-$(PKGDIR)/usbrem_1.4.tar: $(MB)/bin/usbremote tools/mkpkg.py \
+# (group usb), ended on Back; jiggle (R11.3.6) is its own command.  MIDI
+# (apps/midi, set-uid root for /dev/mtpline) runs as usbremote too.
+$(PKGDIR)/usbrem_1.5.tar: $(MB)/bin/usbremote $(MB)/bin/midi tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.4 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.5 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
-	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts (window app)" \
-	   /usr/bin/usbremote=$<
+	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts; MIDI (window apps)" \
+	   /usr/bin/usbremote=$< /usr/bin/midi=$(MB)/bin/midi$(COMMA)4755
 
 # Bad USB (spec R11.3.3): the badusb command, the example
 # scripts in /ext/badusb (/home/flipper/badusb: the package's files, an
