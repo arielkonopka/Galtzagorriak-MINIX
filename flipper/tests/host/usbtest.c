@@ -597,6 +597,62 @@ static void gone_test(void)
 	set_config();
 }
 
+/* R10.3: "USB drive", a mass storage device and nothing else; its packets
+ * are the line's. */
+static void drive_test(void)
+{
+	static const uint8_t dev[] = { 0x80, 6, 0, 1, 0, 0, 18, 0 };
+	static const uint8_t cfg[] = { 0x80, 6, 0, 2, 0, 0, 0xFF, 0 };
+	static const uint8_t maxlun[] = { 0xA1, 0xFE, 0, 0, 0, 0, 1, 0 };
+	static const uint8_t reset[] = { 0x21, 0xFF, 0, 0, 0, 0, 0, 0 };
+	uint8_t p[31], b[80], f[15];
+	int n;
+
+	CHECK(hal_usb_drive(-1) == 0, "USB drive off at start");
+	session();
+	CHECK(hal_usb_drive(1) == 1, "USB drive on");
+	n = line_read(b, sizeof b);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 0, "mtpd gets its hangup");
+	bus_reset();
+	n = ctl_get(dev);
+	CHECK(n == 18 && cap[4] == 0 && cap[10] == 0x20 && cap[11] == 0x57,
+	      "device: per interface, product 5720");
+	n = ctl_get(cfg);
+	CHECK(n == 32 && cap[2] == 32 && cap[4] == 1, "one interface");
+	CHECK(n == 32 && cap[14] == 8 && cap[15] == 6 && cap[16] == 0x50,
+	      "mass storage, SCSI, bulk only");
+	CHECK(n == 32 && cap[20] == 0x04 && cap[27] == 0x84, "its endpoints");
+	set_config();
+	CHECK(ep[4].size == 64 && !ep[3].size && !ep[5].size && !ep[2].size,
+	      "only the bulk pair");
+	CHECK(!(hal_hid_state() & HAL_HID_CONFIGURED), "no keyboard");
+	CHECK(!hal_usb_connected(), "no console");
+	CHECK(ctl_get(maxlun) == 1 && cap[0] == 0, "Get Max LUN: one unit");
+	/* a command in, data and a status out */
+	memset(p, 0x42, sizeof p);
+	pk_n = 0;
+	host_packet(p, 31);
+	n = line_read(b, sizeof b);
+	CHECK(n == 33 && b[0] == 31 && !memcmp(b + 2, p, 31), "the command's frame");
+	memset(f, 0, sizeof f);
+	f[0] = 13; f[1] = 0x40;
+	CHECK(hal_line_write(f, 15) == 15 && pk_n == 1 && pk[0].ep == 4
+	      && pk[0].len == 13, "the status, a short packet");
+	in_done(0x84);
+	/* USB files may be switched meanwhile: the drive stays */
+	CHECK(hal_usb_files(0) == 0 && hal_usb_drive(-1) == 1, "files off, drive on");
+	CHECK(hal_usb_files(1) == 1, "files on again");
+	/* the class reset is a hangup */
+	ctl_put(reset, NULL, 0);
+	n = line_read(b, sizeof b);
+	CHECK(n == 2 && b[0] == 0 && b[1] == 0, "reset: the hangup frame");
+	CHECK(hal_usb_drive(0) == 0, "USB drive off");
+	bus_reset();
+	n = ctl_get(cfg);
+	CHECK(n > 32 && cap[4] == 4, "as before: four interfaces");
+	set_config();
+}
+
 int main(int argc, char **argv)
 {
 	long steps = argc > 1 ? atol(argv[1]) : 2000000;
@@ -626,6 +682,7 @@ int main(int argc, char **argv)
 	files_off_test();
 	mtp_test();
 	gone_test();
+	drive_test();
 	if (fails) {
 		printf("%d failure(s) in the MTP test\n", fails);
 		return 1;

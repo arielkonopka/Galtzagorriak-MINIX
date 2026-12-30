@@ -38,7 +38,7 @@ key code 0x0b) down until the next report, so every key needs a second report wi
 ### One USB persona at a time
 
 The USB port can be one thing at a time besides the console: the HID gadgets above, the USB
-canary (spec 11.2), a reader mode (11.1) or mass storage. While another one holds the port,
+canary (spec 11.2), a reader mode (11.1) or [mass storage](usb-drive.md). While another one holds the port,
 opening a HID file fails with **"Device busy"** (`EBUSY`) and a program that had it open gets
 `EBUSY` on its next write. The canary always wins: it never waits for a HID app.
 

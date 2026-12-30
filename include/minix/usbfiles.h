@@ -14,4 +14,9 @@
 #define USBIOCSFILES	_IOW('U', 1, int)
 #define USBIOCGFILES	_IOR('U', 2, int)
 
+/* "USB drive" (spec R10.3, usbdrive): 1 enumerates again as a mass storage
+ * device alone, whose packets are the line's; 0 as before. */
+#define USBIOCSDRIVE	_IOW('U', 3, int)
+#define USBIOCGDRIVE	_IOR('U', 4, int)
+
 #endif /* _MINIX__USBFILES_H */

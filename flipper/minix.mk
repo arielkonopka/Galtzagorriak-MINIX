@@ -477,7 +477,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 # Commands written for the port (flipper/cmds).
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
-	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash
+	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -522,6 +522,8 @@ GUIAPPS	+= xakeui
 WINBASE	:= archive nfc
 # Stock app ports part 2 (issue #413): window apps over the commands.
 WINBASE	+= subghzui ibuttonui gpioui
+# "USB drive" (R10.3): a window over the usbdrive command.
+WINBASE	+= usbdiskui
 # Stock app ports part 5 (issue #424): Snake, a window game (K.8); the game
 # loop is src/lib/snake (host-tested).  subrem: the Sub-GHz Remote (maps a
 # saved .sub to the pad's buttons, sends via the subghz command).
@@ -539,7 +541,7 @@ UPROGS	+= furitest furihello gmdemo fptest guiflood spinfifo
 endif
 # Set-uid root programs, and the password helper of crypt(3) in /lib
 # (on the root file system, so login works before /usr is mounted).
-SUIDPROGS := passwd su guimod blezarata bleown
+SUIDPROGS := passwd su guimod blezarata bleown usbdrive
 # Set-gid programs, PROG:GID: infrared opens /dev/ir as group ir (13) when
 # the user is in that group, then goes back to its own (AC7.3, issue #389).
 SGIDPROGS := infrared:13 nfc:14
@@ -715,6 +717,8 @@ CHMEM_bleown := 2048	# the one reader of /dev/ble: 100 B events, 96 B requests, 
 CHMEM_blehid := 4096	# #540 HID bring-up: 84 B packets, a 70 B update, no stdio
 			# (258 B), stdio, stack
 CHMEM_usbfiles := 1024	# #572: two ioctls and a 128 B read
+CHMEM_usbdrive := 2048	# R10.3: the 1 KB buffer is in .bss
+CHMEM_usbdiskui := 4096	# as gpioui: the picker, and usbdrive is its child
 CHMEM_devd     := 768	# T29b: poll() and wait(), no buffers; the child's
 			# exec is mtpd's own CHMEM_mtpd
 CHMEM_jiggle   := 768	# R11.3.6: <= 1 KB with data + bss (188 B); all
@@ -862,6 +866,12 @@ $(MB)/cmd/port/logger.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR)
 $(MB)/cmd/port/blehid.o: CFLAGS_EXTRA = -I$(CARDLOG_DIR) -I$(BLEIO_DIR)
 OBJS_logger += $(MB)/cardlog/cardlog.o
 OBJS_blehid += $(MB)/cardlog/cardlog.o
+# usbdrive (R10.3): the protocol (msc.c, tests/host msctest) and the line.
+$(MB)/cmd/port/msc.o: cmds/msc.c cmds/msc.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
+$(MB)/cmd/port/usbdrive.o: cmds/msc.h
+OBJS_usbdrive += $(MB)/cmd/port/msc.o
 # blezarata: Zarata's GATT service over /dev/ble, started by the app (set-uid: /dev/ble is root's)
 $(MB)/cmd/port/blezarata.o: CFLAGS_EXTRA = -I$(MROOT)/src/lib/zarata -I$(BLEIO_DIR)
 $(MB)/cmd/port/blezarata.o: $(MROOT)/src/lib/zarata/zaratagatt.h
@@ -996,7 +1006,7 @@ OBJS_archive = $(MB)/cmd/gui/archive.o $(GM_O)
 # issue #413: the window apps over subghz, ikey and gpio (gui/runwin.c:
 # the command's output on a pipe, live)
 $(MB)/cmd/gui/runwin.o $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/ibuttonui.o \
-		$(MB)/cmd/gui/gpioui.o: $(MB)/cmd/gui/%.o: gui/%.c \
+		$(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/usbdiskui.o: $(MB)/cmd/gui/%.o: gui/%.c \
 		gui/runwin.h $(GM_DIR)/gm.h $(IBKEY_DIR)/ibkey.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(GM_DIR) -I$(IBKEY_DIR) -MMD -MP -c $< -o $@
@@ -1004,6 +1014,7 @@ OBJS_subghzui = $(MB)/cmd/gui/subghzui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 OBJS_ibuttonui = $(MB)/cmd/gui/ibuttonui.o $(MB)/cmd/gui/runwin.o $(GM_O) \
 	$(MB)/ibkey/ibkey.o	# the Dallas family table (libibkey)
 OBJS_gpioui = $(MB)/cmd/gui/gpioui.o $(MB)/cmd/gui/runwin.o $(GM_O)
+OBJS_usbdiskui = $(MB)/cmd/gui/usbdiskui.o $(MB)/cmd/gui/runwin.o $(GM_O)
 # issue #424: Snake (gui/snakeui.c over src/lib/snake) and the Sub-GHz
 # Remote (gui/subrem.c, maps a .sub to the pad's buttons and runs the
 # subghz command through runwin.c).
@@ -2087,7 +2098,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 9.6
+BASE_VER := 9.7
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

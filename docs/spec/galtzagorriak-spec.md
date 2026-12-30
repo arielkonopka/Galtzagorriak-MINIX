@@ -4786,10 +4786,13 @@ Acceptance:
   - Endpoint buffers in the USB PMA only (A.6).
   - Descriptors are `const`.
 - **R10.2** `/dev/hidkbd`, `/dev/hidmouse`: write reports; LED (caps lock) state readable.
-- **R10.3** Mass storage: exposes `/dev/hd4` (`/home`) as a USB drive.
-  - Only when `/home` is unmounted (`EBUSY` otherwise).
-  - SCSI READ/WRITE stream sector by sector through the shared sector buffer.
-  - For Windows and macOS, which do not read MINIX file systems, use MTP (R10.4) instead.
+- **R10.3** Mass storage (changed 2026-12-29, the user's decision): the Flipper shows an **image
+  file** from the card as a USB disk or CD-ROM drive (`usbdrive`, the USB drive app), not a
+  partition; `/home` stays mounted.
+  - Read-only by default; a disk may be made writable. A `.iso` is a CD-ROM.
+  - A persona of its own, mass storage alone (`0483:5720`), so that a PC's BIOS can boot it.
+  - The kernel moves packets (`/dev/mtpline`); Bulk-Only Transport and SCSI are the program's.
+  - For the Flipper's own files use MTP (R10.4).
 - **R10.4 Files over MTP (user decision, 2026-11-18): the way to copy files to and from a PC.**
   Windows and macOS do not read MINIX file systems (section O), and the user wants nothing
   installed on the PC. MTP (Media Transfer Protocol, the protocol phones use) has a built-in driver
