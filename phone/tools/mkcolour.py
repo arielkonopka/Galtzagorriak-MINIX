@@ -136,6 +136,11 @@ def tile(t, f):
     return shaded(t, look)
 
 
+def mask_inner(rows, x, y):
+    """Is this ink of the liquid, with glass on both sides of it?"""
+    return "." in rows[y][:x] and "." in rows[y][x + 1:]
+
+
 def sprite(name, rows, mask):
     img = bytearray([CLEAR] * 256)
     for y in range(16):
@@ -157,6 +162,13 @@ def sprite(name, rows, mask):
                     c = code(GREY, 14)
                 else:
                     c = code(GOLD, 12) if y < 6 else code(RED, 9 if y in (10, 11) else 5)
+            elif name == "Flask":               # clear glass, a bright green in it
+                if y < 4:
+                    c = code(BROWN, 6)          # the cork
+                elif ch == ".":
+                    c = code(GREEN, 14) if (y, x) == (12, 7) else code(GREY, 14)
+                else:
+                    c = code(GREEN, 10) if y in (9, 10, 11, 12, 13) and mask_inner(rows, x, y) else code(GREY, 7)
             elif name == "Cantore Valutor":     # a green eyeshade, a black tie
                 if ch == ".":
                     c = code(SKIN, 12) if y < 12 else code(GREY, 14)
