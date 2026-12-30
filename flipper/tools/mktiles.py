@@ -3910,6 +3910,11 @@ JARS_ = ("  ####    ####  ", " ######  ###### ", " #    #  #    # ", " #    #  #
          " # ## #  # ## # ", " # ## #  ##  ## ", " ##  ##  ##  ## ", " ##  ##  # ## # ",
          " # ## #  # ## # ", " # ## #  ##  ## ", " ######  ###### ", " ######  ###### ",
          "################", "                ", "# #  #  #  #  # ", "################")
+# Ryszard the clochard on his bench.
+RYSZARD_ = ("    #####       ", "   #######      ", "  #########     ", "    # # #       ",
+            "    #   #       ", "    #####       ", "   #######      ", "  #########     ",
+            "  ## ### ##     ", "  ## ### ###    ", "  ##########    ", " #############  ",
+            "################", " #  ##   ##   # ", " #  ##   ##   # ", " #  ###  ###  # ")
 # The two kiosks in Wolnosc.
 KEBAB_ = ("################", "## ## ## ## ## #", "## ## ## ## ## #", "################",
           "#      ##      #", "#    ######    #", "#   ########   #", "#   # #### #   #",
@@ -3965,10 +3970,11 @@ class Canvas:
 
     def text(self, x, y, s, c="#"):
         font = {"A": "25755", "R": "75755", "S": "74717", "J": "11157", "U": "55557",
-                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655"}
+                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655", "T": "72222"}
         for ch in s:
-            if ch == "W":                       # it needs five
-                self.rows(x, y, [r.replace("#", c) for r in ("#   #", "#   #", "# # #", "## ##", "#   #")])
+            if ch in "WM":                      # they need five
+                rows = ("#   #", "#   #", "# # #", "## ##", "#   #")
+                self.rows(x, y, [r.replace("#", c) for r in rows[::1 if ch == "W" else -1]])
                 x += 6
                 continue
             for j, d in enumerate(font[ch]):
@@ -4263,6 +4269,80 @@ def pub(n):
     return make
 
 
+# The last kiosk: a hut with a striped awning, a window, and the papers beside it.
+def modern():
+    """And as the last ones were in the early 2000s: a dark band with stripes and the name,
+    shelves behind glass from top to bottom, a counter with stickers under it, and a door
+    with a poster."""
+    c = Canvas(3, 2)
+    c.fill(0, 0, 47, 7)                                         # the band
+    for x in range(2, 20, 2):
+        c.line(x, 2, x, 5, "o")
+    c.text(21, 1, "MOTION", "o")
+    c.box(1, 8, 46, 31, "#", "o"); c.fill(1, 29, 46, 31)
+    for x in (2, 27):                                           # shelves on both sides
+        for y in (13, 18, 23, 28):
+            c.line(x, y, x + 9, y)
+            for k in range(3):
+                c.fill(x + 1 + 3 * k, y - 3 + (k + y) % 2, x + 2 + 3 * k, y - 1)
+    c.line(12, 8, 12, 30); c.line(26, 8, 26, 30); c.line(37, 8, 37, 30)
+    c.fill(14, 10, 24, 17); c.fill(17, 11, 21, 14, "o"); c.fill(15, 15, 23, 17, "o")   # who sells
+    c.fill(18, 12, 18, 12); c.fill(20, 12, 20, 12)
+    c.fill(11, 19, 27, 20)                                      # the counter, and stickers
+    for x, y in ((14, 22), (18, 22), (22, 22), (14, 26), (18, 26), (22, 26)):
+        c.box(x, y, x + 2, y + 2, "#", "o" if (x + y) % 4 else "#")
+    c.fill(38, 9, 45, 28); c.fill(39, 11, 44, 25, "o")          # the door, and its poster
+    c.line(40, 21, 43, 13); c.line(41, 22, 44, 14); c.line(40, 24, 43, 24); c.dot(38, 19, "o")
+    return c
+
+
+def modern_shut():
+    c = modern()
+    c.fill(2, 9, 36, 28, "o")                                   # shutters, and a card
+    for y in range(10, 29, 2):
+        c.line(2, y, 36, y)
+    c.line(12, 8, 12, 30); c.line(26, 8, 26, 30)
+    c.box(13, 14, 25, 21, "#", "o"); c.line(15, 16, 23, 16); c.line(15, 18, 21, 18)
+    return c
+
+
+def glass():
+    """The last kiosk as they stood at every crossing in the 1970s: a flat roof wider than all below it, the name on a
+    band, glass all round with a small window to buy at, and a ribbed foot."""
+    c = Canvas(3, 2)
+    c.fill(0, 1, 47, 4)                                         # the roof, and its rivets
+    for x in range(2, 47, 3):
+        c.fill(x, 2, x, 2, "o")
+    c.box(4, 4, 43, 11, "#", "o")                               # the band, and the name
+    c.text(12, 5, "MOTION")
+    c.box(1, 12, 46, 23, "#", "o")                              # the glass, in three
+    c.line(18, 12, 18, 23); c.line(31, 12, 31, 23)
+    for x in (3, 8, 13):                                        # left: papers and magazines
+        for y in (14, 19):
+            c.box(x, y, x + 3, y + 3, "#", "o")
+    c.fill(20, 14, 29, 16); c.line(19, 18, 30, 18)              # the middle: a board, and
+    c.fill(19, 19, 30, 22); c.fill(23, 19, 26, 20, "o")         # who sells, in the window
+    c.fill(22, 21, 27, 22, "o")
+    for y in (16, 20):                                          # right: shelves
+        c.line(32, y, 45, y)
+        for x in (33, 37, 41):
+            c.fill(x, y - 2, x + 2, y - 1)
+    c.fill(4, 24, 43, 31)                                       # the foot
+    for x in range(6, 43, 3):
+        c.line(x, 25, x, 29, "o")
+    c.fill(3, 30, 44, 31)
+    return c
+
+
+def glass_shut():
+    c = glass()
+    c.box(1, 12, 46, 23, "#", "o")                              # shutters, and a card
+    for y in (14, 16, 18, 20, 22):
+        c.line(2, y, 45, y)
+    c.box(19, 14, 30, 21, "#", "o"); c.line(21, 16, 28, 16); c.line(21, 18, 26, 18)
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
@@ -4275,7 +4355,9 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("BLUE", "GREEN"), ("GOLD", "RED"), ("BLUE", "BROWN"), ("BLUE", "BLUE"), ("BLUE", "RED"), ("BLUE", "GREY"),
             ("GREEN", "BROWN"), ("GREY", "BLUE"), ("GOLD", "BLUE"), ("GOLD", "GREEN"),
             ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"),
-            ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN"))))
+            ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
+        ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
+         (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"))
 
 
 def marks():
@@ -4331,7 +4413,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          # V_HERE and V_WAITS are no pictures; then the second lot of view.h
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
-         JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, RAMEN_, CHERRY_, KEBAB_, ROLLS_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
+         JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, RAMEN_, CHERRY_, KEBAB_, RYSZARD_, ROLLS_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
          art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + marks()
 
 

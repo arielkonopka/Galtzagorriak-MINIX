@@ -383,6 +383,7 @@ int cc_venom(CcState *s)
 	if (s->venom == 0) return 0;
 	if (++s->venom > CC_VENOM && s->ward) {
 		s->venom = s->ward = 0;
+		s->wares &= (uint8_t) ~CCW_PAINTED;
 		return 0;
 	}
 	if (s->venom > 250) s->venom -= 2;	/* never round to 0 */
@@ -792,6 +793,72 @@ int cc_box(CcState *s)
 	return n;
 }
 
+int cc_battery(CcState *s)
+{
+	if (!(s->haunt & CCG_PISTOL) || CC_SHOTS(s) + CC_CELL > 7) return CCY_NEEDLESS;
+	if (!pays(s, CC_BATTERY)) return CCY_POOR;
+	s->haunt = (uint8_t) (s->haunt + (CC_CELL << 4));
+	return CCY_SOLD;
+}
+
+int cc_ticket(CcState *s)
+{
+	if (s->tickets >= CC_FARES) return CCY_NEEDLESS;
+	if (!pays(s, 1)) return CCY_POOR;
+	s->tickets++;
+	return CCY_SOLD;
+}
+
+int cc_ware(CcState *s, int what)
+{
+	if (s->wares & what) return CCY_NEEDLESS;
+	if (!pays(s, CC_WARE)) return CCY_POOR;
+	s->wares |= (uint8_t) what;
+	return CCY_SOLD;
+}
+
+int cc_wash(CcState *s, int now)
+{
+	int what = s->venom ? CCW_VENOM : s->trucks & (CCV_DOG | CCV_BALLS) ? CCW_SAUCE :
+		s->ward && s->wares & CCW_PAINTED ? CCW_PAINT : CCW_CLEAN;
+
+	if (!now || what == CCW_CLEAN || !(s->wares & CCW_BIRCH)) return what;
+	s->wares &= (uint8_t) ~CCW_BIRCH;
+	if (what == CCW_VENOM) s->venom = 0;
+	else if (what == CCW_SAUCE) s->trucks &= (uint8_t) ~(CCV_DOG | CCV_BALLS);
+	else { s->ward = 0; s->wares &= (uint8_t) ~CCW_PAINTED; }
+	return what;
+}
+
+void cc_looked(CcState *s)
+{
+	if (!(s->smokes & CCZ_LOOKED)) s->smokes |= (uint8_t) (CCZ_LOOKED | (CC_KIOSK_LOOK(s) ? CCZ_GLASS : 0));
+}
+
+int cc_kiosk(uint32_t now, unsigned place)
+{
+	int t = (int) ((now + place) % CC_KIOSK_DAY);
+
+	return t < CC_KIOSK_SHUT ? CC_KIOSK_SHUT - t : t - CC_KIOSK_DAY;
+}
+
+int cc_smokes(CcState *s, int what)
+{
+	if (s->smokes & what) return CCY_NEEDLESS;
+	if (!pays(s, what == CCZ_PACKET ? CC_SMOKES : 1)) return CCY_POOR;
+	s->smokes |= (uint8_t) what;
+	return CCY_SOLD;
+}
+
+int cc_paper(CcState *s)
+{
+	int page = s->paper % CC_PAGES;
+
+	if (!pays(s, 1)) return -1;
+	s->paper = (uint8_t) ((page + 1) % CC_PAGES);
+	return page;
+}
+
 int cc_grog(CcState *s)
 {
 	if (!pays(s, CC_GROG)) return CCD_NONE;
@@ -980,7 +1047,7 @@ int cc_poi(const CcState *s, const CcPlace *p)
 	if (p->poi == CC_BISON && s->quest & CCQ_BISON) return CC_BISON_OUT;
 	if (p->poi == CC_JUDGE && s->court == CCT_ROSE) return CC_RISEN;
 	if (p->poi == CC_GAZE && !CC_IN(CC_GAZED, s->hour)) return CC_BEES;
-	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_KEBAB)) return p->poi;
+	if (p->poi == CC_POSTBOX || p->poi == CC_HUSH || p->poi == CC_HAUNT || p->poi == CC_BOOTH || (p->poi >= CC_DINNERS && p->poi <= CC_RYSZARD)) return p->poi;
 	if (p->poi == CC_RADEK) return s->radek & CCK_COUNCIL ? CC_LEMMINGS : CC_RADEK;
 	if (p->poi == CC_NEIGH) return CC_NEIGH + (int) CC_WHO(s) / 4;
 	if (p->poi >= CC_WAL && p->poi <= CC_UNIQUE) return cc_cast(s, p->poi) ? p->poi : 0;

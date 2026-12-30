@@ -106,7 +106,7 @@ static int picture(int x, int y)
 		if (x >= m->col && x < m->col + m->w && y >= m->row && y < m->row + m->h)
 			return m->tile + (y - m->row) * m->w + x - m->col;
 
-	if (t == V_HERE) return V_FAR(L.p.poi) + (y == VIEW_LOW);	/* the kiosk opposite is the next one */
+	if (t == V_HERE) return y == VIEW_LOW && L.p.poi == CC_KEBAB ? V_FAR(CC_ROLLS) : V_FAR(L.p.poi);	/* the kiosk opposite */
 	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
 	if (view_h == VIEW_H) return t;
 	if (t == V_ROAD || t == V_GRASS) {
@@ -193,11 +193,12 @@ static const unsigned char things[][3] = {
 	THING(HOOK) }, { 209, 213, THING(NEIGH) }, { 214, 214, THING(POSTBOX) }, { 215, 215,
 	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) },
 	{ 220, 220, THING(MILKBAR) }, { 221, 221, THING(RAMEN) }, { 222, 222, THING(CHERRY) },
-	{ 223, 223, THING(KEBAB) }, { 224, 224, THING(ROLLS) },
-	{ 225, 225, THING(BEES) }, { 226, 226, THING(RISEN) }, { 227, 227, THING(LEMMINGS) },
-	{ 228, 228, THING(REMOTE) }, { 229, 229, THING(SHELTER) }, { 230, 230, THING(LABDOOR) },
-	{ 231, 231, THING(BOX) }, { 232, 232, THING(BEAR) }, { 233, 233, THING(LAMP) },
-	{ 234, 234, THING(BEAR) }
+	{ CC_KEBAB, CC_KEBAB, THING(KEBAB) }, { CC_ROLLS, CC_ROLLS, THING(ROLLS) },
+	{ CC_BEES, CC_BEES, THING(BEES) }, { CC_RISEN, CC_RISEN, THING(RISEN) },
+	{ CC_LEMMINGS, CC_LEMMINGS, THING(LEMMINGS) }, { CC_REMOTE, CC_REMOTE, THING(REMOTE) },
+	{ CC_SHELTER, CC_SHELTER, THING(SHELTER) }, { CC_LABDOOR, CC_LABDOOR, THING(LABDOOR) },
+	{ CC_PREMIERE, CC_PREMIERE, THING(BOX) }, { CC_GOODNIGHT, CC_GOODNIGHT, THING(BEAR) },
+	{ CC_LAMPOUT, CC_LAMPOUT, THING(LAMP) }, { CC_SITS, CC_SITS, THING(BEAR) }
 };
 
 static void call(int who)
@@ -274,9 +275,22 @@ static void title(void)
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
 }
 
+/* The last kiosk is in this street: the seconds until it opens or shuts, else 0. */
+static int kiosk(void)
+{
+	int n;
+
+	if (CC_ROAM(&L.s, VIEW_KIOSK) != L.s.place) return view_shut = 0;
+	n = cc_kiosk((uint32_t) time((time_t *) 0), L.s.place);
+	view_shut = n > 0;
+	return n < 0 ? -n : n;
+}
+
 static void draw(int being)
 {
 	int x, y, n, sky, side;
+
+	(void) kiosk();
 
 	title();
 	sky = 7 - top_line();		/* where the first row is, */
@@ -535,8 +549,14 @@ static void look(void)
 	int below = 0, i;
 
 	blinks = BLINKS;
-	view_roaming = L.s.roams;
-	for (i = 0; i < CC_ROAMS; i++) if (!L.s.roams[i]) view_roams(&L.s, L.world, &L.w, i);
+	view_roaming = &L.s;
+	for (i = 0; i < CC_ROAMS; i++) if (!CC_ROAM(&L.s, i)) view_roams(&L.s, L.world, &L.w, i);
+	/* who passes the last kiosk by does not find it there again */
+	if (CC_ROAM(&L.s, VIEW_KIOSK) == L.s.place) L.s.smokes |= CCZ_PASSED;
+	else if (L.s.smokes & CCZ_PASSED) {
+		L.s.smokes &= (uint8_t) ~CCZ_PASSED;
+		view_roams(&L.s, L.world, &L.w, VIEW_KIOSK);
+	}
 	lights = 0; train_due = 0;
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;
@@ -983,6 +1003,14 @@ static int monument(int dir)
 					LOTI_TOUCH(TOUCH_BEFORE);
 				}
 				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
+				if (m->said == MARK_PUB + PUB_KIOSK) cc_looked(&L.s);
+				if (m->said == MARK_PUB + PUB_KIOSK && view_shut) {	/* he can wait for it */
+					whom = name;
+					say(SAY_KIOSK_SHUT, -1);
+					whom = (char *) 0;
+					up = 0;
+					return 1;
+				}
 				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; scene(CCS_PUB); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
@@ -1019,7 +1047,7 @@ static void poke(int dir)
 	}
 	whom = L.p.poi == CC_BATPIT ? (char *) 0 : loti_met(L.p.poi);	/* she is inside */
 	/* a pigeon says its own name, and the neighbours have too many */
-	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK)) whom = (char *) 0;
+	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD)) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -1250,6 +1278,11 @@ again:
 		drive_y = drive_dir == CC_S ? -8 : drive_dir == CC_N ? 16 * view_h - 8 : 8 * VIEW_MID;
 		draw(-1);
 		goto again;
+	}
+	while ((x = kiosk()) != 0) {		/* it opens and shuts while he looks */
+		k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 1000 * x);
+		if (k) return k;
+		draw(-1);
 	}
 	return loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 }

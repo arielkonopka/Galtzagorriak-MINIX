@@ -204,21 +204,22 @@
 #define CC_RAMEN	221		/* and, in the same scene, noodles without an animal, */
 #define CC_CHERRY	222		/* and cherry liqueur by the glass */
 #define CC_KEBAB	223		/* a kiosk, and one opposite: */
-#define CC_ROLLS	224		/* not in the file, view_make puts it there */
-#define CC_UNIQUE	223		/* the last in the file */
-#define CC_BEES		225		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	226		/* and for the court when it has risen */
-#define CC_LEMMINGS	227		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	228		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	229		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	230		/* nor this: George's door without him */
-#define CC_PREMIERE	231		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	232		/* the bear on another, */
-#define CC_LAMPOUT	233		/* Lena's lamp without light, */
-#define CC_SITS		234		/* and the bear in the broken tram */
-#define CC_BISON_OUT	235		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	236		/* nor this: Zbyszek with the comb */
-#define CC_MELT		237		/* nor these: the snowman, less of him each time */
+#define CC_RYSZARD	224		/* a clochard who knows the legend of the last one */
+#define CC_ROLLS	225		/* not in the file, view_make puts it there */
+#define CC_UNIQUE	224		/* the last in the file */
+#define CC_BEES		226		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	227		/* and for the court when it has risen */
+#define CC_LEMMINGS	228		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	229		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	230		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	231		/* nor this: George's door without him */
+#define CC_PREMIERE	232		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	233		/* the bear on another, */
+#define CC_LAMPOUT	234		/* Lena's lamp without light, */
+#define CC_SITS		235		/* and the bear in the broken tram */
+#define CC_BISON_OUT	236		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	237		/* nor this: Zbyszek with the comb */
+#define CC_MELT		238		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -665,8 +666,11 @@ enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 #define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 /* The buildings that move: a shop with magic junk, the Rolling Stone and the Flying
- * Dutchman.  Each stands in some street, and in another one after a visit (view.h). */
-#define CC_ROAMS	3
+ * Dutchman.  Each stands in some street, and in another one after a visit (view.h).
+ * And the last kiosk of Warsaw, which came after them: CC_ROAM(s, i) is where number i is. */
+#define CC_ROAMS	4
+#define CC_ROAMED	3		/* so many are in roams, the others in later */
+#define CC_ROAM(s, i)	(*((i) < CC_ROAMED ? &(s)->roams[i] : &(s)->later[(i) - CC_ROAMED]))
 
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
@@ -812,12 +816,16 @@ typedef struct {
 	uint8_t spare[1];		/* 0, as in room */
 	uint8_t pubs;			/* CCU_ */
 	/* So far as games of 1.43 to 1.52 have it, CC_THEN bytes and their sum. */
-	uint16_t roams[CC_ROAMS];	/* where each building that moves is now; 0: not drawn yet */
+	uint16_t roams[CC_ROAMED];	/* where each building that moves is now; 0: not drawn yet */
 	uint8_t slice;			/* whose side he took: CCS_SUN, CCS_PLAIN, or 0 */
 	uint8_t dined;			/* CCD_PEA */
 	uint8_t mused;			/* what he says when he finds a bottle: the next of
 					 * CC_MUSES, and * 16 the next for an empty one */
-	uint8_t room[23];		/* 0: for new fields, without another layout */
+	uint8_t paper;			/* the page of it that comes next, of CC_PAGES */
+	uint16_t later[CC_ROAMS - CC_ROAMED];
+	uint8_t smokes;			/* CCZ_PACKET and so on */
+	uint8_t wares;			/* CCW_BIRCH and so on */
+	uint8_t room[18];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1144,6 +1152,45 @@ int cc_box(CcState *s);
  * (CCD_). */
 #define CC_GROG		3
 int cc_song(CcState *s);
+/* The last kiosk.  A battery for the pistol from the safe, CC_CELL more shots; it is
+ * CCY_NEEDLESS without the pistol, and while there are more than two in it (it holds
+ * seven).  A tram ticket for a coin, CC_FARES at most.  A paper: the page, or -1. */
+#define CC_BATTERY	8		/* gold coins */
+#define CC_CELL		5
+#define CC_PAGES	5
+/* Loti does not smoke; Pafnucy does (pieces.c).  With a light too he is content for good. */
+#define CCZ_PACKET	0x01
+#define CCZ_LIGHTER	0x02
+#define CCZ_PEACE	0x04
+#define CC_SMOKES	3		/* coins; the lighter is one */
+#define CCZ_PASSED	0x08		/* he has been where the kiosk stands: it will not wait */
+/* It has two looks, of the 1970s (CCZ_GLASS) and of the early 2000s.  Which one it is in this game is settled when he first stands at its
+ * window; before that each street has its own (by cast: the seed changes with the dice). */
+#define CCZ_LOOKED	0x10
+#define CCZ_GLASS	0x20
+#define CC_KIOSK_LOOK(s)	((s)->smokes & CCZ_LOOKED ? (s)->smokes >> 5 & 1 : \
+			 (int) (((uint32_t) (CC_ROAM(s, CC_ROAMED) + 4096U * (s)->cast) * 2654435761UL) >> 17 & 1))
+void cc_looked(CcState *s);
+/* What only one of the looks has.  Birch water (the one of the 2000s) washes one thing off him, the
+ * worst first; the bottle is empty then.  And a computer magazine of 1987 (the one of the 1970s):
+ * it defeats every computer in the game, and there is none (robots do not count).  Who
+ * adds one, let the magazine win. */
+#define CCW_BIRCH	0x01
+#define CCW_BAJTEK	0x02
+#define CCW_PAINTED	0x04		/* the ward is Boneh's paint, and no charm */
+#define CC_WARE		2		/* coins, each */
+int cc_ware(CcState *s, int what);
+enum { CCW_CLEAN, CCW_VENOM, CCW_SAUCE, CCW_PAINT };
+int cc_wash(CcState *s, int now);	/* what is to be washed off; now: and it is */
+/* It is shut a fifth of the time.  How many seconds until it opens, or as a negative
+ * number until it shuts; now is time(), and each street has its own hours. */
+#define CC_KIOSK_DAY	60
+#define CC_KIOSK_SHUT	12
+int cc_kiosk(uint32_t now, unsigned place);
+int cc_battery(CcState *s);
+int cc_ticket(CcState *s);
+int cc_smokes(CcState *s, int what);	/* CCZ_PACKET or CCZ_LIGHTER, one of each */
+int cc_paper(CcState *s);
 int cc_biscuit(CcState *s);
 int cc_grog(CcState *s);
 /* In Solec.  Drink n (0-2) of a drink bar, for CC_MIXED_n coins: ten points of magic,

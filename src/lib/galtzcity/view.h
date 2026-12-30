@@ -68,7 +68,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_KEBAB, V_ROLLS, V_BEES, V_RISEN, V_LEMMINGS,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_KEBAB, V_RYSZARD, V_ROLLS, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
@@ -84,7 +84,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_PIANO, V_EDURNE, V_SHARK,	/* in the bars and restaurants (lotipub.c), */
 	V_SHELF, V_SHELF3 = V_SHELF + 2, V_PALLET, V_TILL, V_FORK,	/* and in Grasshoper */
 	V_BELT, V_BELT4 = V_BELT + 3,	/* plates of the Tired Belt: BP_RICE and so on */
-	V_MARKS, V_MARKS256 = V_MARKS + 255,	/* the monuments and buildings, view_mark() */
+	V_MARKS, V_MARKS280 = V_MARKS + 279,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -130,14 +130,16 @@ typedef struct {
 enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT, PUB_LOWEST, PUB_HIGH,
 	PUB_KOSZYKI, PUB_PARLOR, PUB_SOLAR, PUB_DOCK, PUB_CAPTAIN, PUB_PORT, PUB_SHARK,
 	PUB_OLIVE, PUB_MILK, PUB_GILL, PUB_HOPER,
-	PUB_TOAST, PUB_CUTLET, PUB_BELT, PUB_PIZZA, PUB_PEA, PUB_JUNK, PUB_STONE, PUB_DUTCH, PUBS };
+	PUB_TOAST, PUB_CUTLET, PUB_BELT, PUB_PIZZA, PUB_PEA, PUB_JUNK, PUB_STONE, PUB_DUTCH, PUB_KIOSK, PUBS };
 #define MARK_PUB	10
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 /* The buildings that move: whoever shows a street says here where they are now
- * (roams of CcState).  view_roams draws a street anywhere in the city for number i,
+ * (CC_ROAM of this game).  view_roams draws a street anywhere in the city for number i,
  * another one than before and not where Loti is. */
-extern const uint16_t *view_roaming;
+extern const CcState *view_roaming;
+extern int view_shut;			/* the last kiosk has its shutter down */
+#define VIEW_KIOSK	(PUB_KIOSK - PUB_JUNK)	/* its number of CC_ROAM */
 int view_room(const CcPlace *p, unsigned n);	/* is there room for one? */
 void view_roams(CcState *s, int fd, const CcWorld *w, int i);
 

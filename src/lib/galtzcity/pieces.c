@@ -28,7 +28,7 @@ enum { LOCKS = 1, ELECTRO, DISMANTLE, MELEE, REGEN, SHIELD, TELEKIN, HIDE,
 	WAYO, WAYM, SLIP, WAYE, WAYW, SLAB, PAF, BAL,
 	OPEN, PRESS, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY,
 	BELL, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, HUDU, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD };
 #endif
 
 #ifndef PIECE_FN
@@ -873,7 +873,7 @@ int PIECE_FN(PieceEnv *e)
 			s->coins = (uint8_t) (s->coins - 2);
 			e->say = s->venom ? SAY_BONEH_OUT : SAY_BONEH_PAINT;
 			if (s->venom) s->venom = 0;
-			else s->ward = 1;
+			else { s->ward = 1; s->wares |= CCW_PAINTED; }
 		}
 		return 0;
 	case BARTOSH:			/* one thing at a time, and nothing else */
@@ -1744,17 +1744,32 @@ int PIECE_FN(PieceEnv *e)
 	case PAF:			/* a coin, and he looks for beer; nothing, and he hits */
 		if (s->place != CC_PAF_AT(s->cast >> 5 & 1) || CC_PAF_AWAY(s)) return 0;
 		s->paf = 0;
+		if (s->smokes & CCZ_PEACE) {	/* he has had his cigarette */
+			if (own[3] != 'P' || e->event != PE_ENTER) { own[3] = 'P'; e->say = SAY_PAF_PEACE; }
+			return 0;
+		}
 		if (e->event == PE_ENTER && s->angel == CCG_NOSTALGIA) {	/* he does not begin */
 			if (own[3] != 'P') { own[3] = 'P'; e->say = SAY_PAF_QUIET; }
 			return 0;
 		}
 		n = s->pack[CCI_BEER] && !CC_FROZEN(s, CCI_BEER);
-		if (e->arg == 0 && (n || s->coins)) {
+		if (e->arg == 0 && (n || s->coins || s->smokes & CCZ_PACKET)) {
 			e->what |= PW_ASK;
-			e->say = n && s->coins ? SAY_PAF_BEER_ASKS : n ? SAY_PAF_BEER_ONLY : SAY_PAF_ASKS;
+			e->say = s->smokes & CCZ_PACKET ? SAY_PAF_SMOKE_ASKS : n && s->coins ? SAY_PAF_BEER_ASKS : n ? SAY_PAF_BEER_ONLY : SAY_PAF_ASKS;
 			return 0;
 		}
-		if (n && (e->arg == 3 || (e->arg == 1 && !s->coins))) {
+		if (e->arg == 1 && s->smokes & CCZ_PACKET) {
+			s->smokes &= (uint8_t) ~CCZ_PACKET;
+			if (s->smokes & CCZ_LIGHTER) {
+				s->smokes |= CCZ_PEACE;
+				s->mp = s->mpmax;
+				own[3] = 'P';
+				e->say = SAY_PAF_LIT;
+			} else {
+				s->paf = (uint16_t) (s->steps + 115);
+				e->say = SAY_PAF_UNLIT;
+			}
+		} else if (n && (e->arg == 3 || (e->arg == 1 && !s->coins))) {
 			(void) CC_TAKE(s, CCI_BEER);
 			UP(s->hp, s->hpmax, 5);
 			s->paf = (uint16_t) (s->steps + 115);
@@ -2037,6 +2052,17 @@ int PIECE_FN(PieceEnv *e)
 	case HAUNT:			/* another: lotihaunt.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_HAUNT; }
 		else if (own[3] != 'H') { own[3] = 'H'; e->say = SAY_HAUNT_DOOR; }
+		return 0;
+	case RYSZARD:			/* asked for cigarettes, he tells the legend of the last kiosk */
+		SPEAKS
+		HELLO('T', SAY_RYSZARD)
+		if (s->smokes & (CCZ_PACKET | CCZ_PEACE)) e->say = SAY_RYS_FOUND;
+		else if (e->arg == 0) ASK(SAY_RYS_ASKS);
+		else if (e->arg == 1) {
+			own[3] = 'T';		/* or SPEAKS would not go on */
+			TALK(SAY_RYS_NONE, SAY_RYS_1, SAY_RYS_5 - SAY_RYS_1);
+		}
+		else e->say = SAY_RYS_NO;
 		return 0;
 	case DINNERS: case RAMEN: case CHERRY: case KEBAB:	/* lotimilk.c */
 		if (e->event != PE_ENTER) { e->what |= PW_SCENE; e->arg = CCS_MILK; }

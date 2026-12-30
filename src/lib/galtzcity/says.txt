@@ -1337,6 +1337,10 @@ PAF_POOR     "Ex Angel. Beer. Cigarettes.|You have nothing?" He rolls|up a sleev
 PAF_ANGRY    "Nothing. I was thrown out|by better ones than you."|He comes for you.
 PAF_COIN     "Good." He goes to look for|beer. The whole street|breathes out.
 PAF_BEER     He drinks it standing. "And|cigarettes?" You have none.|"Nor do I. I just ask."
+PAF_SMOKE_ASKS "Ex Angel. Cigarettes?"|< the packet|> nothing
+PAF_UNLIT    "And a light?" You have no|light. He goes to ask the|tram. It sparks, he says.
+PAF_LIT      You light it. He looks up,|and is silent for a while. A|feather falls. MAGIC FULL.
+PAF_PEACE    "Ex Angel." He nods. "Pass.|If anybody hits you, say my|name. Say it slowly."
 PAF_QUIET    "Lerga? They threw me out of|somewhere too. Go on, before|I remember what I wanted."
 # a bow to the Wampiurs of the Polish comic: one leg, no mercy
 WAMP_SEWER   Wampiurs! One leg each, and|wings. They have seen you.|Nobody beats them. Run.
@@ -2159,7 +2163,7 @@ CONTRACT     A lease: the tenant rents the|door. The handle comes with|the premi
 BED_BOOK     KARL MARX: CAPITAL. Dust|flies up, and one page is|folded down.
 BED_EMPTY    Under the bed: dust, and one|slipper. Whoever swept here|was not paid.
 CAPITAL_HOLD The folded page is ###. In|red pencil: "My safe. Do not|tell the citizens."
-PISTOL_FLAT  Its battery is dead. It would|take one from a clock that|votes, or from a drill.
+PISTOL_FLAT  Its battery is dead. A drill|has one, a voting clock, and|the last kiosk in town.
 PISTOL_HOLD  It hums. A shot never misses.|In a fight it is the first|row under Skill.
 HOLE_ASKS    "My battery? Then the hole|stays the last one."|< take it   > let him drill
 HOLE_GIVES   FIVE SHOTS. He looks at the|drill, then at the wall. It|gets quiet in the street.
@@ -2255,6 +2259,7 @@ MARK_33      Le Petit Pea
 MARK_34      Odds and Spells
 MARK_35      The Rolling Stone
 MARK_36      The Flying Dutchman
+MARK_37      The Last Kiosk
 MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
 MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
 MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
@@ -2403,6 +2408,7 @@ INN_24       "Good evening. Have you|booked? No matter. Nobody|ever has."
 INN_25       "You found it! Do not get|used to that. When you go,|it goes, too."
 INN_26       "No moss in here. We never|stay that long. What will it|be?"
 INN_27       "Aboard with you! We drop|anchor for one guest. Then|the wind takes us."
+INN_28       "Warsaw's last kiosk. It is|called Motion, and we take|that at its word."
 INN_G_1      "I came in for one. That was|on Tuesday. It pulls."
 INN_G_2      "My wife and I are both|north. We sit apart, and it|works."
 INN_G_3      "I am waiting for somebody. I|do not know who. It takes|longer that way."
@@ -2473,7 +2479,7 @@ EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots.
 EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
 EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
 EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."
-# The five restaurants that came later, and the three places that move (lotipub.c).
+# The five restaurants that came later, and the four places that move (lotipub.c).
 TOAST_HOW    They steam. How to eat them?|< with his hands|> with a fork
 TOAST_HANDS  "A bite, a sip, a twist! You|are from Tbilisi!" All of|his life is back.
 TOAST_FORK   "A FORK? The juice is on the|table, and my grandmother|weeps." Five of life.
@@ -2529,6 +2535,43 @@ BISCUIT      Baked for the trip of 1641.|He breaks it on the table.|The table gi
 GONE_1       He turns round. There is a|wall, and a smell of old|candles. The shop has gone.
 GONE_2       Behind him something rolls|away over the cobbles, with|music in it.
 GONE_3       An anchor chain rattles. A|gust of salt, and the street|is empty again.
+GONE_4       The shutter rattles down. He|turns round: four marks on|the pavement, and no kiosk.
+KIOSK_CELL   FIVE SHOTS. "The last one to|ask wore a uniform, and paid|with a portrait."
+KIOSK_HUMS   "That one still hums. Come|when it is tired. One does|not bury the living."
+KIOSK_POOR   "Coins first. It is a small|window. Credit does not fit|through it."
+KIOSK_RIDE   A ticket for the tram. It is|from a year when a ride was|cheaper. It still is valid.
+KIOSK_RIDES  "Five at a time. The sixth|you would only lose. I would|read about it here."
+RYSZARD      In the coat on the bench|sits Ryszard, the clochard.|"It rhymes. I own no more."
+RYS_ASKS     What to ask Ryszard for?|< cigarettes|> nothing
+RYS_NO       "Nothing? That I have. Take|as much as you like."
+RYS_NONE     "Cigarettes? Sit down. This|is a legend." He looks left,|then right. "Listen."
+RYS_1        "Long ago this city had a|kiosk at every crossing. At|every single crossing!"
+RYS_2        "In each, cigarettes: all|you can smoke, and then even|more!"
+RYS_3        "But the evil wizard Calber|cast a spell, and all the|kiosks went bankrupt."
+RYS_4        "Only one is left. Some say|in Mokotowska, others in|Burakowska, or in Praga."
+RYS_5        "But nobody knows. If you|have met it once, you will|hardly ever find it again."
+RYS_FOUND    "So you found it! Then it is|true. I have told it for so|long that I had my doubts."
+KIOSK_SHUT   The shutter is down. A card:|BACK IN A MOMENT. Somebody|coughs behind it.
+KIOSK_BIRCH  Birch water, for the hair.|It takes off paint, sauce|and venom. Do not drink it.
+KIOSK_BAJTEK Bajtek, a computer magazine|of 1987. "The last copy. Do|not ask me what it is for."
+BIRCH_NONE   It finds nothing to wash off|today. Birch water keeps.
+BIRCH_ASKS   Wash the paint off?|< wash|> no
+BIRCH_PAINT  The paint runs off. You are|red again, and the next|venom will find you.
+BIRCH_VENOM  It stings, and smells of a|barber. The kiss is gone,|and the venom with it.
+BIRCH_SAUCE  The stain is out. No nose in|this town can tell now where|you had dinner.
+BAJTEK_1     Bajtek, 1987. A program to|type in, four pages of it.|Line 230 is missing.
+BAJTEK_2     "One day every home will|have 64 KB. Nobody will need|more than that."
+BAJTEK_3     It defeats any computer. You|have looked everywhere. This|city does not have one.
+KIOSK_SMOKES "You smoke?" You do not. "No|one who buys them here ever|does." A packet slides out.
+KIOSK_LIGHTER It lights at the third try.|"They all do. The first two|are for the wind."
+KIOSK_HAS    "You have one. I would sell|you two, but then I would|have to count."
+SMOKES_HOLD  Cigarettes. Not for you. But|somebody with half a wing|asks for them all the time.
+LIGHTER_HOLD A lighter. It lights at the|third try. Good to have when|somebody asks.
+PAPER_1      THE LAST KIOSK CLOSES! It is|the paper of the day after|tomorrow. The ink is wet.
+PAPER_2      GOLDEN APPLE STILL MISSING.|The prettiest are asked to|stay calm.
+PAPER_3      CAT REFUSES TO COMMENT. The|refusal takes up all of page|two.
+PAPER_4      WEATHER: there will be some.|Umbrellas are asked to stay|at home.
+PAPER_5      IMP BUYS PAPER, reads it in|the street, and frowns. The|picture is not flattering.
 # vegan ramen on the corner of Nowolipki and Jana Pawla II, and cherries in Nowy Swiat (lotimilk.c)
 RAMEN_DOOR   Vegan ramen. The window is|all steam. Somebody inside|slurps, and is not ashamed.
 RAMEN_FIRST  "No pig, no cow, no egg, and|it smells like THAT? What|else have they hidden?"

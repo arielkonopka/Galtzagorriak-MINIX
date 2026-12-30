@@ -346,9 +346,9 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 300 KB on the card:
+It is a package of its own, about 850 KB on the card:
 
-    pkg install /lib/pkg/loti_1.54.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.55.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -755,15 +755,25 @@ one is plastic. **Back** ends it.
 
 ### Buildings that move
 
-Three houses do not stay in their street. Each stands somewhere in the city, on either bank, and when Loti has been in one and
+Four houses do not stay in their street. Each stands somewhere in the city, on either bank, and when Loti has been in one and
 goes out, it is gone: it stands in another street then, drawn anew. **Any news?** behind the counter of a bar, or in one of
-the three, tells in which street one of them is now; ask again for the next one.
+the four, tells in which street one of them is now; ask again for the next one.
+
+The last kiosk is shyer than the others. Who passes it by without a visit does not find it there again, and a fifth of the
+time its shutter is down. It opens again within twelve seconds, so wait in front of it. It has two looks,
+one of the 1970s and one of the early 2000s:
+until he first stands at its window it may be either, and after that it keeps the same one for the whole game.
+The newer one has **birch water** for 2 gold coins: use it in the bag, and it washes off one thing, venom first, then
+the sauce that a food truck would smell, then Boneh's paint (it asks before that, for the paint keeps venom from killing). The
+older one has **Bajtek**, a computer magazine of 1987, for 2 as well: a unique artifact that
+defeats any computer in the game. Nobody has found a computer yet.
 
 | What | What it has |
 |---|---|
 | Odds and Spells | a box of maybe for 3 gold coins (a pebble, bread, beer, a soy bar, now and then a flask that teaches, or a moth); a used wish for 5, all of his magic; a rat's luck for 8, the next venom will not kill; a bright flask that teaches a spell for 23 |
 | The Rolling Stone | beer, nuts, and a jukebox: a gold coin, 3 points of magic |
 | The Flying Dutchman | grog for 3 gold coins: all of his life, 5 points of magic, and it goes to the head as beer does; a ship's biscuit for 1, 4 points of life |
+| The Last Kiosk | one stands at its window: the paper and tram tickets, a gold coin each, cigarettes for 3, a lighter for 1, and, for whoever has the laser pistol, a battery for 8 |
 
 ### The secret tram and Wilanow
 
@@ -1054,15 +1064,17 @@ Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is fold
 number is that of the inner door of the safe under the Palace of Culture, behind the five coins; each game has its own.
 **Left/Right** choose a wheel, **Up/Down** turn it, **OK** tries the door.
 
-In it lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once:
+In it lies a **laser pistol** with a dead battery. Two people have one that fits, and each gives it once; the last kiosk sells
+them (see *Buildings that move*):
 
 | Battery | Shots | What it costs |
 |---|---|---|
 | of Mr One More Hole's drill | 5 | he drills no more, and people come up to Loti in his street again |
 | of one of the five clocks that vote | 3 | two to two: they never again say when the fifth stretch comes |
+| from the last kiosk | 5 | eight gold coins, as often as he likes |
 
-In a fight the pistol is the first row under **Skill**: a shot takes ten and never misses, one a turn. There is a new battery
-only when the pistol is empty.
+In a fight the pistol is the first row under **Skill**: a shot takes ten and never misses, one a turn. The drill's and the
+clock's battery are to be had only when the pistol is empty, the kiosk's with one or two shots left too.
 
 ### The phone booths
 
@@ -1139,11 +1151,15 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
 ### Who else is about
 
 - **Pafnucy, Ex Angel**, stands in `Chmielna` or `Nowy Swiat` and wants beer and cigarettes. A coin (or a beer) sends him off to
-  look for some, for a while. Who gives nothing is beaten: he cannot be hurt, only tricked or escaped.
+  look for some, for a while. Who gives nothing is beaten: he cannot be hurt, only tricked or escaped. The last kiosk sells
+  cigarettes: with a packet alone he goes to look for a light, and with a lighter too he is content, fills Loti's magic,
+  and never hits him again.
 - **Wampiurs** (*Wampiurius patologicus monopedes*, one leg each) come two or three at a time in the sewers, and one in a space
   suit on the roofs. Nobody beats them, and their bite is the end: run to the next place, and they are gone from there.
   They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
   amarena for each of them. With Nostalgia they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
+- **Ryszard the clochard** sits in `Aleje Jerozolimskie` by the central station. Ask him for cigarettes: he has none,
+  but he tells the legend of the last kiosk in Warsaw (see *Buildings that move*).
 - **Wartosz Balaszek** in `Mokotowska` answers one of two questions, drawn from five. It makes no sense and earns nothing. He drinks as many beers as he is given, and nothing happens, but
   for the empty bottle. Loti's own carried beer leaves one too, as long as he has fewer than five.
 - **Utopce** come out of the Vistula along the river and can be fought. Now and then one is met far from any water: he is
