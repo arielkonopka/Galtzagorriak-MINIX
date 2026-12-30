@@ -8,6 +8,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "barcore.h"
+#include "beltcore.h"
 #include "forkcore.h"
 #include "discord.h"
 #include "piece.h"
@@ -121,7 +122,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
-	CHECK(sizeof(CcState) == 224 && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, sum) == 220);
+	CHECK(sizeof(CcState) == 256 && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, roams) == CC_THEN && offsetof(CcState, sum) == 252);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
 	cc_new(&s, &w, 42);
@@ -130,9 +131,9 @@ static void state(int wfd)
 		CHECK(cc_save(fd, &s));
 		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i);
 	}
-	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + 2 * (long) sizeof s);
+	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + 2 * (CC_THEN + 4) + 2 * (long) sizeof s);
 	/* power cut in the middle of the newest copy: the one before is used */
-	CHECK(lseek(fd, 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + (s.turn & 1) * (long) sizeof s + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
+	CHECK(lseek(fd, 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + 2 * (CC_THEN + 4) + (s.turn & 1) * (long) sizeof s + 20, SEEK_SET) >= 0 && write(fd, &x, 1) == 1);
 	CHECK(cc_load(fd, &t) && t.steps == 3);
 	/* gifts */
 	for (i = 1; i <= 7; i++) cc_give(&s, i);
@@ -249,6 +250,23 @@ static void old_save(void)
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
 			CHECK(pwrite(fd, "x", 1, from + 30) == 1 && cc_load(fd, &n) && n.uses[3] == 40);
+		}
+		/* and one of 1.43 to 1.52: all but the buildings that move */
+		for (int half = 0; half < 2; half++) {
+			CcState n;
+			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + half * (CC_THEN + 4);
+
+			s.turn += 9; s.steps = 6000 + (uint32_t) half; s.magic = CC_MAGIC4; s.pubs = 15; s.hits = 99; s.uses[3] = 41;
+			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = 7; memset(s.room, 7, sizeof s.room);
+			for (h = 2166136261UL, was[0] = 0; was[0] < CC_THEN; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
+			CHECK(pwrite(fd, &s, CC_THEN, from) == CC_THEN && pwrite(fd, &h, 4, from + CC_THEN) == 4);
+			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.pubs == 15 && n.hits == 99 && n.sum == h && n.magic == CC_MAGIC);
+			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_THEN - 4));
+			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined);
+			for (unsigned i = 0; i < sizeof n.room; i++) CHECK(!n.room[i]);
+			n.roams[1] = 1234; s = n;
+			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.roams[1] == 1234 && n.steps == s.steps);
+			CHECK(pwrite(fd, "x", 1, from + 30) == 1 && cc_load(fd, &n) && n.roams[1] == 1234);
 		}
 	}
 	close(fd);
@@ -3513,7 +3531,7 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 29 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 34 && tiles + 6 * CC_ROAMS == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -3879,6 +3897,148 @@ static void forklift(void)
 	fork_new(&f, 5);
 	for (i = 0; i < 20; i++) { fork_drive(&f, -1); fork_lift(&f, 1); }
 	CHECK(!f.x && f.level == FORK_TOP);
+}
+
+/* The Tired Belt: who waits for a good plate always gets it; the sticks close on air
+ * between two plates; each try counts, and there are five. */
+static void belts(void)
+{
+	unsigned seen = 0;
+	Belt b;
+	CcState s;
+	int i, k, t, x, good;
+
+	for (i = 0; i < 300; i++) {
+		belt_new(&b, (uint32_t) i * 65537);
+		for (t = good = 0; t < 4000 && b.tries < BELT_TRIES; t++) {
+			for (k = 0; k < BELT_CELLS; k++) {
+				x = BELT_AT(&b, k);
+				CHECK(b.plate[k] < BP_KINDS && x >= -8 && x < 16 * BELT_CELLS);
+				seen |= 1U << b.plate[k];
+				if (k && b.plate[k]) CHECK(!b.plate[k - 1]);	/* room between them */
+				if (x != BELT_STICKS || (b.plate[k] != BP_RICE && b.plate[k] != BP_GOLD)) continue;
+				x = b.plate[k];
+				CHECK(belt_take(&b) == x && b.last == x && !b.plate[k]);
+				good++;
+				break;
+			}
+			belt_tick(&b);
+		}
+		CHECK(good == BELT_TRIES && b.tries == BELT_TRIES && t < 1500);
+		memset(b.plate, BP_RICE, sizeof b.plate);
+		CHECK(belt_take(&b) == BP_NONE && b.tries == BELT_TRIES);	/* no sixth one */
+	}
+	CHECK(seen == (1U << BP_KINDS) - 1);
+	for (i = 0; i < 16; i += BELT_STEP) {
+		belt_new(&b, 7);
+		memset(b.plate, BP_NONE, sizeof b.plate);
+		b.plate[4] = BP_GOLD; b.off = (uint8_t) i;
+		k = BELT_AT(&b, 4) - BELT_STICKS;
+		CHECK(belt_take(&b) == (k >= -BELT_NEAR && k <= BELT_NEAR ? BP_GOLD : BP_NONE) && b.tries == 1);
+	}
+	memset(&s, 0, sizeof s); s.hp = 2; s.hpmax = 20; s.mp = 1; s.mpmax = 12; s.coins = CC_BELT + 5;
+	CHECK(cc_belt(&s) && s.coins == 5 && !cc_belt(&s) && s.coins == 5);
+	cc_plateful(&s, BP_NONE); cc_plateful(&s, BP_PLASTIC); CHECK(s.hp == 2 && s.mp == 1);
+	cc_plateful(&s, BP_WASABI); CHECK(s.hp == 1 && s.mp == 5);
+	cc_plateful(&s, BP_WASABI); CHECK(s.hp == 1 && s.mp == 9);
+	cc_plateful(&s, BP_RICE); CHECK(s.hp == 5 && s.mp == 10);
+	for (i = 0; i < 4; i++) cc_plateful(&s, BP_GOLD);
+	CHECK(s.hp == 20 && s.mp == 12);
+}
+
+/* The five restaurants, and what the three places that move sell. */
+static void meals(void)
+{
+	CcState s, was;
+	unsigned seen = 0;
+	int i, k;
+
+#define HUNGRY(c) do { memset(&s, 0, sizeof s); s.seed = 5; s.hp = 1; s.hpmax = 20; s.mp = 0; s.mpmax = 12; s.coins = (c); } while (0)
+	HUNGRY(1); was = s;
+	CHECK(cc_khinkali(&s, 0) == CCY_POOR && cc_khachapuri(&s) == CCY_POOR && cc_cutlet(&s) == CCY_POOR && cc_pizza(&s, CCS_SUN) == CCY_POOR &&
+	      cc_pea(&s) == CCY_POOR && cc_wish(&s) == CCY_POOR && cc_luck(&s) == CCY_POOR && cc_flask(&s) == CCY_POOR && cc_box(&s) == -1 &&
+	      cc_grog(&s) == CCD_NONE && !cc_belt(&s) && !memcmp(&s, &was, sizeof s));
+	HUNGRY(2); CHECK(cc_khinkali(&s, 1) == CCY_SOLD && s.hp == 6 && s.coins == 0);
+	HUNGRY(2); CHECK(cc_khinkali(&s, 0) == CCY_SOLD && s.hp == 20 && s.coins == 0 && cc_khinkali(&s, 0) == CCY_POOR);
+	s.coins = 9; CHECK(cc_khinkali(&s, 0) == CCY_NEEDLESS && s.coins == 9);
+	HUNGRY(3); CHECK(cc_khachapuri(&s) == CCY_SOLD && s.hp == 11 && s.mp == 6 && s.coins == 0);
+	HUNGRY(3); CHECK(cc_cutlet(&s) == CCY_SOLD && s.hp == 20 && s.mp == 2 && s.coins == 0);
+	HUNGRY(5); CHECK(cc_pizza(&s, CCS_SUN) == CCY_SOLD && s.hp == 11 && s.mp == 2 && s.coins == 2);
+	CHECK(cc_pizza(&s, CCS_SUN) == CCY_POOR); s.slice = CCS_SUN;
+	CHECK(cc_pizza(&s, CCS_PLAIN) == CCY_POOR && cc_pizza(&s, CCS_SUN) == CCY_SOLD && s.coins == 1 && s.hp == 20);
+	HUNGRY(30); CHECK(cc_pea(&s) == CCY_SOLD && s.hp == 2 && s.mpmax == 13 && s.mp == 13 && s.coins == 20);
+	CHECK(cc_pea(&s) == CCY_SOLD && s.hp == 3 && s.mpmax == 13 && s.coins == 10);
+	s.hp = s.hpmax; CHECK(cc_pea(&s) == CCY_NEEDLESS && s.coins == 10);
+	HUNGRY(9); CHECK(cc_wish(&s) == CCY_SOLD && s.mp == 12 && s.hp == 1 && s.coins == 4 && cc_wish(&s) == CCY_NEEDLESS && s.coins == 4);
+	HUNGRY(9); CHECK(cc_luck(&s) == CCY_SOLD && s.ward && s.coins == 1 && cc_luck(&s) == CCY_NEEDLESS && s.coins == 1);
+	HUNGRY(200); for (i = 0; i < CC_FEW; i++) CHECK(cc_flask(&s) == CCY_SOLD);
+	CHECK(cc_flask(&s) == CCY_NEEDLESS && s.flasks == CC_FEW && s.coins == 200 - CC_FEW * CC_FLASK);
+	HUNGRY(2); CHECK(cc_song(&s) == CCY_SOLD && s.mp == 3 && s.coins == 1 && cc_biscuit(&s) == CCY_SOLD && s.hp == 5 && !s.coins);
+	HUNGRY(3); CHECK(cc_grog(&s) == CCD_FINE && s.hp == 20 && s.mp == 5 && s.tipsy && !s.coins);
+	for (i = 0; i < 400; i++) {		/* what a box gives is what it says */
+		HUNGRY(3); s.seed = (uint32_t) i * 7919 + 1; was = s;
+		k = cc_box(&s); seen |= 1U << k;
+		CHECK(k >= 0 && k < CCB_THINGS && !s.coins);
+		CHECK(s.pebbles == (k == CCB_STONE) && s.pack[CCI_BREAD] == (k == CCB_LOAF) && s.pack[CCI_BEER] == (k == CCB_CAN) &&
+		      s.packed == (k == CCB_LOAF || k == CCB_CAN) && s.soy == (k == CCB_BAR) && s.flasks == (k == CCB_BRIGHT));
+		s = was; s.pack[CCI_BREAD] = s.pack[CCI_BEER] = s.soy = s.flasks = CC_FEW;	/* no room for it */
+		k = cc_box(&s); CHECK((k == CCB_MOTH || k == CCB_STONE) && s.soy == CC_FEW && s.flasks == CC_FEW && !s.packed);
+	}
+	CHECK(seen == (1U << CCB_THINGS) - 1);
+}
+
+/* The buildings that move: wherever one may stand it is whole and can be walked up to,
+ * each draw is another street with room for it, never his own nor that of another
+ * one, and in time they come all over the city. */
+static void roams(int wfd)
+{
+	static uint8_t been[4096];
+	const ViewMark *m;
+	CcWorld w;
+	CcPlace p;
+	CcState s;
+	Street v;
+	unsigned n, rooms = 0, all = 0;
+	int a, b, i, k, x, near;
+
+	CHECK(cc_world(wfd, &w) && w.places < 4096);
+	cc_new(&s, &w, 77);
+	view_roaming = s.roams;
+	for (n = 1; n < w.places; n++) {
+		CHECK(cc_place(wfd, &w, n, &p));
+		if (!view_room(&p, n)) continue;
+		rooms++;
+		k = (int) (n % CC_ROAMS);
+		s.roams[k] = (uint16_t) n;
+		m = view_mark(&p, n, 0);
+		CHECK(m && m->said == MARK_PUB + PUB_JUNK + k && m->place == n && m->tile + 6 <= V_TILES && !view_mark(&p, n, 1));
+		if (!m) continue;
+		view_make(&p, n, 0, v);
+		CHECK(m->row + m->h == VIEW_UP + 1 && m->col + m->w <= view_w);
+		for (i = m->row; i < m->row + m->h; i++) for (x = m->col; x < m->col + m->w; x++) CHECK(v[i][x] == V_WAITS);
+		for (near = a = 0; a < 2 * view_w - 1; a++) for (b = 0; b < 2 * view_h - 1; b++) for (x = m->col; x < m->col + m->w; x++)
+			near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
+		CHECK(near);
+		s.roams[k] = 0;
+		CHECK(!view_mark(&p, n, 0));
+	}
+	CHECK(rooms > 900);
+	memset(s.roams, 0, sizeof s.roams);
+	for (i = 0; i < 6000; i++) {
+		k = i % CC_ROAMS;
+		n = s.roams[k];
+		s.steps++; (void) cc_roll(&s, 6);
+		x = (int) s.seed;
+		view_roams(&s, wfd, &w, k);
+		CHECK((int) s.seed == x);		/* the dice are for the rest */
+		CHECK(s.roams[k] && s.roams[k] != n && s.roams[k] != s.place && s.roams[k] != s.roams[(k + 1) % CC_ROAMS] && s.roams[k] != s.roams[(k + 2) % CC_ROAMS]);
+		CHECK(cc_place(wfd, &w, s.roams[k], &p) && view_room(&p, s.roams[k]));
+		if (!been[s.roams[k]]) { been[s.roams[k]] = 1; all++; }
+		if (i % 7 == 0) s.place = s.roams[k];	/* he goes there */
+	}
+	CHECK(all > rooms * 9 / 10);
+	printf("roams: %u streets with room, %u of them seen\n", rooms, all);
+	view_roaming = 0;
 }
 
 /* Somebody crosses the hall.  how 0: straight to the door; 1: never onto a
@@ -4713,7 +4873,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); forklift(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
+	calendar(); beer(); forklift(); belts(); meals(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b);
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));

@@ -49,7 +49,7 @@ HUES = {"bush": GREEN, "gravel": OCHRE, "gravel2": OCHRE, "path": OCHRE, "floor"
         "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE,
         "dandelion": GOLD, "bison": BROWN, "horse": BROWN,
         "klobuk": BROWN, "bat": BROWN, "barbara": BROWN, "ghost": BLUE,
-        "wares": BLUE, "dish": GOLD, "car": RED, "van": GREY}
+        "wares": BLUE, "sushi": GREEN, "maki": GOLD, "wasabi": GREEN, "plastic": GREY, "dish": GOLD, "car": RED, "van": GREY}
 
 
 def tile(t, f):
@@ -145,6 +145,8 @@ def tile(t, f):
             if v:
                 return (GOLD, 13)
             return (RED, 8) if y in (4, 5) else (GREY, 2)
+        if name in ("sushi", "maki", "wasabi", "plastic") and v:    # on the belt, not on a floor
+            return (GREY, 15)
         if name in HUES:
             return (HUES[name], 3 + 10 * clip)
         return (OCHRE, 2 + 11 * clip)

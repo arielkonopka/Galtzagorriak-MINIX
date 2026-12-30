@@ -212,15 +212,58 @@ static const ViewMark marks[] = {
 	{ 1710, V_MARKS + 190, 0, 1, 3, 2, MARK_PUB + PUB_MILK },
 	{ 1711, V_MARKS + 196, 0, 1, 3, 2, MARK_PUB + PUB_GILL },
 	{ 1773, V_MARKS + 202, 0, 1, 3, 2, MARK_PUB + PUB_HOPER },
+	{ 289, V_MARKS + 208, 0, 1, 3, 2, MARK_PUB + PUB_TOAST },
+	{ 1714, V_MARKS + 214, 0, 1, 3, 2, MARK_PUB + PUB_CUTLET },
+	{ 1024, V_MARKS + 220, 0, 1, 3, 2, MARK_PUB + PUB_BELT },
+	{ 2159, V_MARKS + 226, 0, 1, 3, 2, MARK_PUB + PUB_PIZZA },
+	{ 676, V_MARKS + 232, 0, 1, 3, 2, MARK_PUB + PUB_PEA },
 };
+const uint16_t *view_roaming;
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 {
+	static ViewMark moved = { 0, 0, 0, 1, 3, 2, 0 };
 	const ViewMark *m;
+	int k;
 
 	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++)
 		if (m->place == n && (m->said || p->poi == CC_COP) && i-- == 0) return m;
+	for (k = 0; view_roaming && n && i == 0 && k < CC_ROAMS; k++)
+		if (view_roaming[k] == n) {
+			moved.place = (uint16_t) n;
+			moved.tile = (uint16_t) (V_MARKS + 238 + 6 * k);
+			moved.said = (uint8_t) (MARK_PUB + PUB_JUNK + k);
+			return &moved;
+		}
 	return 0;
+}
+
+int view_room(const CcPlace *p, unsigned n)
+{
+	const ViewMark *m;
+
+	if (p->kind != CC_STREET || p->look || p->poi || p->size != CC_DEEP) return 0;
+	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++) if (m->place == n) return 0;
+	return 1;
+}
+
+void view_roams(CcState *s, int fd, const CcWorld *w, int i)
+{
+	uint32_t r = (s->seed ^ (s->steps + 1) * 2654435761UL) + (uint32_t) i;	/* the dice stay as they are */
+	unsigned n;
+	int k, tries;
+	CcPlace p;
+
+	for (tries = 0; tries < 2000; tries++) {	/* a third of all places will do */
+		r = r * 1664525UL + 1013904223UL;
+		n = 1 + (unsigned) (r >> 8) % (w->places - 1U);
+		if (n == s->place || n == w->home || n == w->forge) continue;
+		for (k = 0; k < CC_ROAMS && s->roams[k] != n; k++) ;
+		if (k == CC_ROAMS && cc_place(fd, w, n, &p) && view_room(&p, n)) {
+			s->roams[i] = (uint16_t) n;
+			return;
+		}
+	}
 }
 
 /* A cell of those that nothing else is in, in the middle of an open square: 1 of 6. */

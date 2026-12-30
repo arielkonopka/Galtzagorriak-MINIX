@@ -1315,12 +1315,12 @@ static void landmarks(void)
 /* The bars and Hala Koszyki: in through the wall of each, out by the door and by Back. */
 static void pubs(void)
 {
-	static const int at[] = { 1326, 322, 583, 1645, 2655, 2357, 2188, 2502, 182, 242, 1894, 240, 218, 172, 338, 1770, 1710, 1711, 1773 };
+	static const int at[] = { 1326, 322, 583, 1645, 2655, 2357, 2188, 2502, 182, 242, 1894, 240, 218, 172, 338, 1770, 1710, 1711, 1773, 289, 1714, 1024, 2159, 676 };
 	CcState s;
 	const Run *r;
 	int i, k, t;
 
-	for (i = 0; i < 19; i++) {
+	for (i = 0; i < 24; i++) {
 		state(&s, at[i], 2, 5, CCS_WALK);
 		tap(60, KEY_UP); tap(120, KEY_OK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.place == at[i]);
@@ -1415,6 +1415,94 @@ static void pubs(void)
 	for (i = 0; i < 4; i++) tap(t += 40, KEY_OK);
 	tap(t += 40, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pubs == CCU_EDURNE && r->s.mp == r->s.mpmax);
+}
+
+/* From the door to whoever is behind the counter, and their word. */
+static int asks_for(int t)
+{
+	int i;
+
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_UP);
+	tap(t += 40, KEY_OK);
+	return t;
+}
+
+/* The five other restaurants, and the three buildings that move. */
+static void movers(void)
+{
+	CcState s;
+	const Run *r;
+	int i, k, t;
+
+	/* khinkali: with his hands, then with a fork; Back is no answer */
+	for (k = 0; k < 3; k++) {
+		state(&s, 289, 2, 5, CCS_PUB); s.coins = 3; s.hp = 2;
+		t = asks_for(60);
+		tap(t += 40, KEY_OK); tap(t += 40, k == 0 ? KEY_LEFT : k == 1 ? KEY_RIGHT : KEY_BACK);
+		if (k < 2) tap(t += 40, KEY_OK);
+		tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.coins == (k < 2 ? 1 : 3) && r->s.hp == (k == 0 ? r->s.hpmax : k == 1 ? 7 : 2));
+	}
+	/* the long menu: the first five are out, the sixth is there */
+	state(&s, 1714, 2, 5, CCS_PUB); s.coins = 4; s.hp = 2;
+	t = asks_for(60);
+	for (i = 0; i < 5; i++) { tap(t += 40, KEY_OK); tap(t += 40, KEY_OK); tap(t += 40, KEY_DOWN); }
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 1 && r->s.hp == r->s.hpmax);
+	/* the belt: six coins, the rules, he gives up after a try */
+	state(&s, 1024, 2, 5, CCS_PUB); s.coins = 7; s.hp = 5;
+	t = asks_for(60);
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_OK);
+	tap(t += 200, KEY_OK); tap(t += 100, KEY_BACK); tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == 1 && r->s.hp >= 3);
+	/* the quarrel: he takes the side of the pineapple, and his pizza is a coin */
+	state(&s, 2159, 2, 5, CCS_PUB); s.coins = 2; s.hp = 2;
+	t = 60;
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_LEFT);
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_LEFT); tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_RIGHT);
+	t = asks_for(t);
+	tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.slice == CCS_SUN && r->s.coins == 1 && r->s.hp == 12);
+	/* the pea, and all that there is to say of it */
+	state(&s, 676, 2, 5, CCS_PUB); s.coins = 11; s.mp = 1;
+	t = asks_for(60);
+	for (i = 0; i < 8; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 1 && r->s.dined == CCD_PEA && r->s.mpmax == s.mpmax + 1 && r->s.mp == r->s.mpmax);
+	/* those that move: each is drawn when the game does not know where it is; he
+	 * walks in, and when he comes out it stands in another street */
+	state(&s, 1306, 2, 5, CCS_WALK);
+	tap(60, KEY_BACK);
+	r = play(&s);
+	for (i = 0; i < CC_ROAMS; i++) CHECK(r->s.roams[i] && r->s.roams[i] != 1306 && r->s.roams[i] != r->s.roams[(i + 1) % CC_ROAMS]);
+	for (i = 0; i < CC_ROAMS; i++) {
+		state(&s, 1306, 2, 5, CCS_WALK);
+		s.roams[0] = 2168; s.roams[1] = 1458; s.roams[2] = 942; s.roams[i] = 1306;
+		tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.roams[i] == 1306);
+		s = r->s; s.coins = 30; s.hp = 3; s.mp = 1;
+		t = asks_for(60);
+		tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);		/* a box, a beer, grog */
+		tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK); tap(t += 40, KEY_OK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1306 && r->s.coins == (i == 1 ? 28 : 27));
+		for (k = 0; k < CC_ROAMS; k++) CHECK(k == i ? r->s.roams[k] && r->s.roams[k] != 1306 : r->s.roams[k] == s.roams[k]);
+		s = r->s;						/* and the wall is a wall again */
+		tap(60, KEY_UP); tap(120, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && r->s.scene == CCS_WALK);
+	}
+	/* news of them behind a bar: it costs nothing and moves nothing */
+	state(&s, 1326, 2, 5, CCS_PUB); s.coins = 3;
+	s.roams[0] = 2168; s.roams[1] = 1458; s.roams[2] = 942;
+	t = asks_for(60);
+	tap(t += 40, KEY_DOWN); tap(t += 40, KEY_DOWN);
+	for (i = 0; i < 6; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 3 && !memcmp(r->s.roams, s.roams, sizeof s.roams));
 }
 
 static void tarasy(void)
@@ -2058,7 +2146,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); movers(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

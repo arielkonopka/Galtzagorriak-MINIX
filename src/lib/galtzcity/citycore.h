@@ -664,6 +664,10 @@ enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 #define CC_PUT(s, i)	(CC_FITS(s, i) ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
 #define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
+/* The buildings that move: a shop with magic junk, the Rolling Stone and the Flying
+ * Dutchman.  Each stands in some street, and in another one after a visit (view.h). */
+#define CC_ROAMS	3
+
 typedef struct {
 	uint32_t magic;			/* CC_MAGIC */
 	uint32_t turn;			/* the newer copy has the higher one */
@@ -805,8 +809,13 @@ typedef struct {
 					 * 2 the ramen, 4 the Tipsy Cherry */
 	uint8_t trucks;			/* CCV_ */
 	uint8_t hot;			/* CC_HEAT */
-	uint8_t spare[1];		/* 0: for new fields, without another layout */
+	uint8_t spare[1];		/* 0, as in room */
 	uint8_t pubs;			/* CCU_ */
+	/* So far as games of 1.43 to 1.52 have it, CC_THEN bytes and their sum. */
+	uint16_t roams[CC_ROAMS];	/* where each building that moves is now; 0: not drawn yet */
+	uint8_t slice;			/* whose side he took: CCS_SUN, CCS_PLAIN, or 0 */
+	uint8_t dined;			/* CCD_PEA */
+	uint8_t room[24];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -815,13 +824,15 @@ typedef struct {
 #define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
 #define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
 void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
-#define CC_MAGIC	0x34535A47UL	/* "GZS4" */
+#define CC_MAGIC	0x35535A47UL	/* "GZS5" */
+#define CC_MAGIC4	0x34535A47UL	/* "GZS4": 1.43 to 1.52 */
 #define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
 #define CC_OLD		60
 #define CC_MID		124
 #define CC_LATE		188
+#define CC_THEN		220
 
 /* Hide the remote in a sewer of the left bank, if that is not done yet. */
 void cc_hide(CcState *s, int fd, const CcWorld *w);
@@ -1093,6 +1104,43 @@ int cc_fluid(CcState *s);
 int cc_course(CcState *s);
 int cc_water(CcState *s);
 int cc_feast(CcState *s, int first);
+/* In the Endless Toast: khinkali, which one eats with his hands (all his life) or
+ * with a fork (5 points), and a boat of cheese.  Under the Cutlet has a cutlet.  In
+ * Pizza Discordia a pizza is dear for whoever has not taken its side.  In Le Petit Pea
+ * there is a pea: all his magic and a point of life, and the first one makes him more
+ * patient, a point of magic for good.  CCY_. */
+#define CC_PEA		10		/* gold coins */
+#define CC_BELT		6
+enum { CCS_SUN = 1, CCS_PLAIN };	/* with pineapple, and without */
+#define CCD_PEA		1		/* in dined: he has heard all about it */
+int cc_khinkali(CcState *s, int fork);
+int cc_khachapuri(CcState *s);
+int cc_cutlet(CcState *s);
+#define CC_PIZZA(s, side)	((s)->slice == (side) ? 1 : 3)
+int cc_pizza(CcState *s, int side);
+int cc_pea(CcState *s);
+/* The Tired Belt: 1, and he has paid for his five tries; what one gives (BP_). */
+int cc_belt(CcState *s);
+void cc_plateful(CcState *s, int plate);
+/* Odds and Spells.  A used wish: all his magic.  A rat's luck: ward.  A flask of the
+ * liquid that teaches (cc_learn).  A box: what was in it, CCB_MOTH if nothing, or
+ * -1 without the coins. */
+#define CC_WISH		5
+#define CC_LUCK		8
+#define CC_FLASK	23
+#define CC_BOX		3
+enum { CCB_MOTH, CCB_STONE, CCB_LOAF, CCB_CAN, CCB_BAR, CCB_BRIGHT, CCB_THINGS };
+int cc_wish(CcState *s);
+int cc_luck(CcState *s);
+int cc_flask(CcState *s);
+int cc_box(CcState *s);
+/* The jukebox of the Rolling Stone: 3 points of magic.  On the Flying Dutchman there
+ * is a biscuit, and grog: all his life, 5 points of magic, and it goes to the head
+ * (CCD_). */
+#define CC_GROG		3
+int cc_song(CcState *s);
+int cc_biscuit(CcState *s);
+int cc_grog(CcState *s);
 /* In Solec.  Drink n (0-2) of a drink bar, for CC_MIXED_n coins: ten points of magic,
  * all of it, or all his life too; it goes to the head as a beer does.  CCD_.  In the
  * milk bar a soup (a coin, 5 points of life) or dumplings (two, all of it).  In

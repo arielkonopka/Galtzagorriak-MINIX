@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.52.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.53.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -735,6 +735,32 @@ Left and Right drive, Up and Down move the forks, and OK takes the top pallet of
 five stand on the marked one, the dark one, the pay is 25 gold coins. A pallet let go above the pile falls, and a "!"
 in the aisle says that a customer is about to step out there: let them pass. Either accident ends the shift with no pay;
 so does Back. One may try again at once.
+
+### Five more restaurants
+
+| Where | What |
+|---|---|
+| The Endless Toast, `Zurawia` | khinkali for 2 gold coins: all of his life if he eats them with his hands, 5 points with a fork, and a word about it. Khachapuri for 3: 10 points of life, 6 of magic |
+| Under the Cutlet, `Moliera` | a long menu, of which there is only the pork cutlet: 3 gold coins, all of his life and 2 points of magic |
+| The Tired Belt, `Szpitalna` | sushi off a belt, 6 gold coins for five tries (below) |
+| Pizza Discordia, `Francuska` | a pizza is half of his life and 2 points of magic, for 3 gold coins. Two guests quarrel about pineapple: take the side of one, and that pizza costs 1. One may change sides |
+| Le Petit Pea, `Aleje Ujazdowskie` | one pea and its story, 10 gold coins: all of his magic, a point of life, and the first time 1 more point of magic for good |
+
+At the belt **OK** takes the plate that is under the sticks, and with each try the belt gets quicker. Rice with cucumber
+gives 4 points of life and 1 of magic, the golden one 6 of both, wasabi takes 2 of life and gives 4 of magic, and the shiny
+one is plastic. **Back** ends it.
+
+### Buildings that move
+
+Three houses do not stay in their street. Each stands somewhere in the city, on either bank, and when Loti has been in one and
+goes out, it is gone: it stands in another street then, drawn anew. **Any news?** behind the counter of a bar, or in one of
+the three, tells in which street one of them is now; ask again for the next one.
+
+| What | What it has |
+|---|---|
+| Odds and Spells | a box of maybe for 3 gold coins (a pebble, bread, beer, a soy bar, now and then a flask that teaches, or a moth); a used wish for 5, all of his magic; a rat's luck for 8, the next venom will not kill; a bright flask that teaches a spell for 23 |
+| The Rolling Stone | beer, nuts, and a jukebox: a gold coin, 3 points of magic |
+| The Flying Dutchman | grog for 3 gold coins: all of his life, 5 points of magic, and it goes to the head as beer does; a ship's biscuit for 1, 4 points of life |
 
 ### The secret tram and Wilanow
 

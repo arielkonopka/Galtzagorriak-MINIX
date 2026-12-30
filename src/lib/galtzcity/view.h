@@ -83,7 +83,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_CARS, V_CARS4 = V_CARS + 3, V_FOODS, V_FOODS7 = V_FOODS + 6,	/* cars, food */
 	V_PIANO, V_EDURNE, V_SHARK,	/* in the bars and restaurants (lotipub.c), */
 	V_SHELF, V_SHELF3 = V_SHELF + 2, V_PALLET, V_TILL, V_FORK,	/* and in Grasshoper */
-	V_MARKS, V_MARKS208 = V_MARKS + 207,	/* the monuments and buildings, view_mark() */
+	V_BELT, V_BELT4 = V_BELT + 3,	/* plates of the Tired Belt: BP_RICE and so on */
+	V_MARKS, V_MARKS256 = V_MARKS + 255,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -124,13 +125,21 @@ typedef struct {
 } ViewMark;
 #define MARK_TARASY	9
 /* From MARK_PUB on: the bars and, from PUB_PARLOR, the restaurants; then
- * those of Solec, two drink bars, a milk bar and a shop (lotipub.c), in this order. */
+ * those of Solec, two drink bars, a milk bar and a shop; five more restaurants; and
+ * from PUB_JUNK on the CC_ROAMS that move (lotipub.c), in this order. */
 enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT, PUB_LOWEST, PUB_HIGH,
 	PUB_KOSZYKI, PUB_PARLOR, PUB_SOLAR, PUB_DOCK, PUB_CAPTAIN, PUB_PORT, PUB_SHARK,
-	PUB_OLIVE, PUB_MILK, PUB_GILL, PUB_HOPER, PUBS };
+	PUB_OLIVE, PUB_MILK, PUB_GILL, PUB_HOPER,
+	PUB_TOAST, PUB_CUTLET, PUB_BELT, PUB_PIZZA, PUB_PEA, PUB_JUNK, PUB_STONE, PUB_DUTCH, PUBS };
 #define MARK_PUB	10
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
+/* The buildings that move: whoever shows a street says here where they are now
+ * (roams of CcState).  view_roams draws a street anywhere in the city for number i,
+ * another one than before and not where Loti is. */
+extern const uint16_t *view_roaming;
+int view_room(const CcPlace *p, unsigned n);	/* is there room for one? */
+void view_roams(CcState *s, int fd, const CcWorld *w, int i);
 
 /* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */
 void view_make(const CcPlace *p, unsigned n, int below, Street v);

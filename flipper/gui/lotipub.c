@@ -6,7 +6,9 @@
  * restaurant one gets a dinner.  In Solec there are two bars with dear drinks, a
  * cheap milk bar, and Grasshoper, a shop of 8 x 8 tiles with shelves and pallets.
  * There the till knows of work, the manager gives it: a shift on the forklift
- * (src/lib/galtzcity/forkcore.h).
+ * (src/lib/galtzcity/forkcore.h).  Of the five other restaurants the Tired Belt is
+ * a small game (beltcore.h).  The last three move: when Loti leaves, they are gone,
+ * and stand in some other street (view_roams).  Those who sell beer know where.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -14,6 +16,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include "beltcore.h"
 #include "forkcore.h"
 #include "loti.h"
 #include "says.h"
@@ -22,7 +25,7 @@
 /* In the room the codes from V_ZOGG on, which are somebody or something to walk
  * into for the phone's finger too, are the letters of look(). */
 static const char letters[] = "KNEabSCTxtPpLFdDHhGQMR";
-static const char *const rooms[PUB_HOPER] = {	/* the row at the wall, the one below the way */
+static const char *const rooms[PUBS] = {	/* the row at the wall, the one below the way */
 	"SCKTCxBB" "at   btt",		/* Magnetic: all of it to one side */
 	"BpCKTpSB" "t a  b t",		/* Romantic: two tables, far apart */
 	"BLCKTCSB" "abt  t t",		/* Bilbao Atletic */
@@ -41,12 +44,22 @@ static const char *const rooms[PUB_HOPER] = {	/* the row at the wall, the one be
 	"pBSCKTBx" "t a  t b",		/* The Foggy Olive */
 	"BSFKFBxB" "tta  tbt",		/* Skimmed */
 	"BpSTKCBB" "bt    ta",		/* The Gilded Gill */
+	"",				/* Grasshoper: hoper */
+	"SxCKFTxB" "tat  tbt",		/* The Endless Toast: one long table */
+	"BSCKFBpB" "t a  b t",		/* Under the Cutlet */
+	"BBSFKFBB" "at    bt",		/* The Tired Belt */
+	"SBFKCBxB" "ta    bt",		/* Pizza Discordia: as far apart as can be */
+	"BpBSKBpB" "a      b",		/* Le Petit Pea: a lot of room */
+	"GHSCKhGH" "Qa    bQ",		/* Odds and Spells */
+	"BSCKTPxB" "at   btt",		/* The Rolling Stone */
+	"xLSCKTxB" "tb   a x",		/* The Flying Dutchman */
 };
 static const char hoper[VIEW_W * VIEW_W + 1] =	/* Grasshoper */
 	"HGhHHhGH" "        " "GhQ HhG " "    b   " " QHG hHQ" "        " "R    MK " "QQ    aH";
 static const unsigned short keeper[PUBS] = { V_FOLK + 6, V_FOLK + 9, V_FOLK + 12, V_FOLK + 2, V_GHOST,
 	V_ROBOT, V_FOLK + 14, V_FOLK + 17, V_FOLK + 4, V_ALIEN, V_FOLK + 1, V_FOLK + 10, V_ADMIRAL, V_FOLK + 7, V_SHARK,
-	V_FOLK + 13, V_FOLK + 11, V_FOLK + 16, V_FOLK + 8 };
+	V_FOLK + 13, V_FOLK + 11, V_FOLK + 16, V_FOLK + 8,
+	V_FOLK + 10, V_FOLK + 5, V_FOLK + 3, V_FOLK + 12, V_FOLK + 18, V_FOLK + 14, V_FOLK + 6, V_GHOST };
 
 static Street room;
 static int pub, sign, hx = 7, hy, left, step;
@@ -139,6 +152,158 @@ static void dine(const char *who)
 		tell("Dinner", SAY_COURSE_1 + 2 * (pub - PUB_PARLOR) + (int) (L.s.steps / 5 & 1));
 		if (dear && !had) { inside(); tell("Dinner", SAY_FEAST_1 + pub - PUB_PARLOR); }
 	}
+}
+
+/* A question with two answers. */
+static int asks(const char *title, int n)
+{
+	loti_say(n, text);
+	return loti_asks(title, text);
+}
+
+/* ---- what the five restaurants serve, and the three that move */
+
+/* A long menu, of which there is one thing. */
+static void cutlet(int n)
+{
+	int k;
+
+	if (n < 5) { tell("The waiter", SAY_CUT_NO_1 + n); return; }
+	k = cc_cutlet(&L.s);
+	tell(k == CCY_SOLD ? "A pork cutlet" : "The waiter", k == CCY_POOR ? SAY_CUT_POOR : k == CCY_SOLD ? SAY_CUT_YES : SAY_NOT_HUNGRY);
+}
+
+static void toast(int cheese)
+{
+	int k, fork = 0;
+
+	if (!cheese) {
+		k = asks("Khinkali", SAY_TOAST_HOW);
+		if (k != 1 && k != 2) return;
+		fork = k == 2;
+	}
+	k = cheese ? cc_khachapuri(&L.s) : cc_khinkali(&L.s, fork);
+	tell(cheese ? "Khachapuri" : "Khinkali", k == CCY_POOR ? SAY_TOAST_POOR : k != CCY_SOLD ? SAY_NOT_HUNGRY :
+		cheese ? SAY_TOAST_CHEESE : fork ? SAY_TOAST_FORK : SAY_TOAST_HANDS);
+}
+
+static void pizza(int side)
+{
+	int k = cc_pizza(&L.s, side);
+
+	tell("Pizza", k == CCY_POOR ? SAY_PIZZA_POOR : k != CCY_SOLD ? SAY_NOT_HUNGRY :
+		side == CCS_SUN ? SAY_PIZZA_SUN : SAY_PIZZA_PLAIN);
+}
+
+/* The two guests of Pizza Discordia: a is for the pineapple, b is against it. */
+static void quarrel(int side)
+{
+	static const char who[] = "A guest";
+
+	if (L.s.slice == side) { tell(who, SAY_PIZZA_FRIEND); return; }
+	tell(who, SAY_INN_G_1 + 2 * pub + (side == CCS_PLAIN));
+	if (asks(who, SAY_PIZZA_ASKS) != 1) { tell(who, SAY_PIZZA_OFFENDED); return; }
+	tell(who, L.s.slice ? SAY_PIZZA_TURNS : SAY_PIZZA_THANKS);
+	L.s.slice = (uint8_t) side;
+}
+
+static void pea(void)
+{
+	static const char who[] = "The waiter";
+	int i, first = !(L.s.dined & CCD_PEA), k = cc_pea(&L.s);
+
+	if (k != CCY_SOLD) { tell(who, k == CCY_POOR ? SAY_PEA_POOR : SAY_NOT_HUNGRY); return; }
+	for (i = SAY_PEA_1; i <= SAY_PEA_5; i++) { inside(); tell(who, i); }
+	tell("The pea", SAY_PEA_EATEN);
+	if (first) tell("The pea", SAY_PEA_FIRST);
+}
+
+static void box(void)
+{
+	int k = cc_box(&L.s);
+
+	tell(k < 0 ? "The keeper" : "In the box", k < 0 ? SAY_JUNK_POOR : SAY_JUNK_BOX_1 + k);
+}
+
+/* Where another one that moves has been seen: each time of the next one. */
+static void news(const char *who)
+{
+	static int heard;
+	char street[CC_NAME], says[2 * LOTI_TEXT];
+	CcPlace p;
+	int i;
+
+	do i = (int) ((L.s.steps + (unsigned) heard++) % CC_ROAMS); while (PUB_JUNK + i == pub);
+	if (!L.s.roams[i] || !cc_place(L.world, &L.w, L.s.roams[i], &p)) return;
+	cc_name(L.world, &L.w, p.name, street);
+	loti_say(SAY_MARK_1 + MARK_PUB - 1 + PUB_JUNK + i, text);
+	snprintf(says, sizeof says, "\"%s?|It is in %s.|Hurry, it moves.\"", text, street);
+	loti_popup(who, says);
+}
+
+/* ---- the belt */
+static Belt belt;
+
+static void riding(const char *title)
+{
+	int i, k;
+
+	gui_clear();
+	gui_title(title);
+	for (i = 0; i < BELT_CELLS; i++)
+		if (belt.plate[i]) loti_tile(V_BELT + belt.plate[i] - 1, BELT_AT(&belt, i) - 8, 20);
+	gui_hline(0, GUI_W - 1, 36, 1);
+	gui_hline(0, GUI_W - 1, 39, 1);
+	for (i = belt.off; i < GUI_W; i += 8) gui_hline(i, i + 2, 37, 1);
+	for (i = 0; i < 11; i++) {			/* the sticks */
+		k = 8 - i * 6 / 10;
+		gui_hline(BELT_STICKS - 1 - k, BELT_STICKS - k, 8 + i, 1);
+		gui_hline(BELT_STICKS - 1 + k, BELT_STICKS + k, 8 + i, 1);
+	}
+	loti_sprite(step, BELT_STICKS - 8, 41, 1, left);
+	loti_status();
+	gui_flush();
+}
+
+static long now(void);
+
+static void sushi(void)
+{
+	static const char *const got[BP_KINDS] = { "Only air", "Rice and cucumber", "The golden one!", "Wasabi!", "Plastic" };
+	char t[GUI_COLS + 1];
+	long next;
+	int k, ms;
+
+	if (!cc_belt(&L.s)) { tell("The host", SAY_BELT_POOR); return; }
+	tell("The belt", SAY_BELT_RULES);
+	tell("The belt", SAY_BELT_RULES_2);
+	L.s.seed += (uint32_t) now();
+	belt_new(&belt, (uint32_t) cc_roll(&L.s, 30000) * 65537);
+	strcpy(t, "Five tries");
+	LOTI_TOUCH(TOUCH_OK);
+	riding(t);
+	L.in.rep = 0;
+	next = now() + CLK_TCK * BELT_MS(&belt) / 1000;
+	while (belt.tries < BELT_TRIES) {
+		ms = (int) ((next - now()) * 1000 / CLK_TCK);
+		k = loti_wait(ms > 0 ? ms : 1);
+		if (k == KEY_BACK) break;
+		if (k == KEY_OK) {
+			cc_plateful(&L.s, belt_take(&belt));
+			snprintf(t, sizeof t, "%d of %d: %s", belt.tries, BELT_TRIES, got[belt.last]);
+			step ^= 1;
+		} else if (now() < next) continue;
+		if (now() >= next) {
+			belt_tick(&belt);
+			next += CLK_TCK * BELT_MS(&belt) / 1000;
+			if (now() - next > CLK_TCK / 2) next = now();
+		}
+		riding(t);
+	}
+	L.in.down = L.in.spoilt = 0;
+	if (belt.tries == BELT_TRIES) sleep(1);		/* let him see the last one */
+	LOTI_TOUCH(TOUCH_BEFORE);
+	tell("The host", SAY_BELT_DONE);
 }
 
 /* ---- the forklift */
@@ -241,41 +406,67 @@ static void manager(void)
 	if (loti_asks(who, text) == 1) shift();
 }
 
-enum { DINNER, FEAST, BEER, NUTS, FLUID, WATER, SOUP, DUMPLINGS, BREAD, BOTTLE, AMARENA, WORK, MIXED, MIXED6 = MIXED + 5, LEAVE };
+enum { DINNER, FEAST, BEER, NUTS, FLUID, WATER, SOUP, DUMPLINGS, BREAD, BOTTLE, AMARENA, WORK,
+	KHINKALI, CHEESE, DISH, DISH5 = DISH + 5, SUSHI, SUN, PLAIN, PEA, WISH, BOX, LUCK, FLASK, SONG, GROG, BISCUIT, NEWS, MIXED, MIXED6 = MIXED + 5, LEAVE };
 
+#define MENU_ROWS	5
 static void counter(void)
 {
 	static const char *const item[] = { "Dinner, 10 gold coins", "Dinner, 50 gold coins", "Beer, 2 gold coins",
 		"Nuts, 1 gold coin", "Bearing fluid to go, 3 coins", "Water, 4 gold coins",
 		"Soup, 1 gold coin", "Dumplings, 2 gold coins", "Bread, 1 gold coin", "Beer to go, 1 gold coin", "Amarena, 1 gold coin", "Is there any work?",
+		"Khinkali, 2 gold coins", "Khachapuri, 3 gold coins", "Veal in dill, 4 gold coins", "Duck with apples, 5 coins",
+		"Carp in aspic, 3 coins", "Warsaw tripe, 2 coins", "Stroganoff, 4 gold coins", "Pork cutlet, 3 gold coins",
+		"To the belt, 6 gold coins", "Pizza with pineapple", "Pizza without", "The pea, 10 gold coins",
+		"A used wish, 5 coins", "A box of maybe, 3 coins", "A rat's luck, 8 coins", "A bright flask, 23 coins",
+		"The jukebox, 1 gold coin", "Grog, 3 gold coins", "Ship's biscuit, 1 coin", "Any news?",
 		"Fog in a Glass, 15 coins", "The Eighth Bridge, 25 coins", "Midnight Solec, 40 coins",
 		"Mermaid's Alibi, 15 coins", "Low Water Mark, 25 coins", "Liquid Gold, 40 coins", "Nothing, thank you" };
-	static const unsigned char bar[] = { BEER, NUTS, LEAVE }, robot[] = { BEER, NUTS, FLUID, LEAVE },
+	static const unsigned char bar[] = { BEER, NUTS, NEWS, LEAVE }, robot[] = { BEER, NUTS, FLUID, LEAVE },
 		dear[] = { FEAST, LEAVE }, sea[] = { DINNER, BEER, WATER, LEAVE },
 		olive[] = { BEER, MIXED, MIXED + 1, MIXED + 2, LEAVE }, gill[] = { BEER, MIXED + 3, MIXED + 4, MIXED + 5, LEAVE },
-		milk[] = { SOUP, DUMPLINGS, LEAVE }, shop[] = { BREAD, BOTTLE, AMARENA, WORK, LEAVE };
-	static const unsigned char *const solec[] = { olive, milk, gill, shop };
+		milk[] = { SOUP, DUMPLINGS, LEAVE }, shop[] = { BREAD, BOTTLE, AMARENA, WORK, LEAVE },
+		georgian[] = { KHINKALI, CHEESE, LEAVE },
+		old[] = { DISH, DISH + 1, DISH + 2, DISH + 3, DISH + 4, DISH + 5, LEAVE },
+		rides[] = { SUSHI, LEAVE }, slices[] = { SUN, PLAIN, LEAVE }, peas[] = { PEA, LEAVE },
+		junk[] = { BOX, WISH, LUCK, FLASK, NEWS, LEAVE }, stone[] = { BEER, NUTS, SONG, NEWS, LEAVE },
+		dutch[] = { GROG, BISCUIT, NEWS, LEAVE };
+	static const unsigned char *const rest[] = { olive, milk, gill, shop, georgian, old, rides, slices, peas,
+		junk, stone, dutch };
 	static const unsigned char thing[] = { CCI_BREAD, CCI_BEER, CCI_WINE };
+	static const unsigned short grog[] = { SAY_GROG_POOR, SAY_GROG, SAY_GROG_MORE, SAY_DRINK_NAP };
 	static const unsigned short beer[] = { SAY_INN_POOR, SAY_BEER, SAY_BEER_MORE, SAY_DRINK_NAP };
 	unsigned short mixed[4];
 	const unsigned char *menu = pub == PUB_ROBOT ? robot : pub < PUB_PARLOR ? bar : pub <= PUB_SOLAR ? dear :
-		pub < PUB_OLIVE ? sea : solec[pub - PUB_OLIVE];
+		pub < PUB_OLIVE ? sea : rest[pub - PUB_OLIVE];
 	const char *who = pub == PUB_KOSZYKI ? "The bar" : pub == PUB_HOPER ? "The till" :
-		pub == PUB_MILK ? "The hatch" : pub >= PUB_PARLOR && pub < PUB_OLIVE ? "The host" : "Behind the bar";
-	int items, sel = 0, i, k;
+		pub == PUB_MILK ? "The hatch" : pub == PUB_CUTLET || pub == PUB_PEA ? "The waiter" :
+		pub == PUB_JUNK ? "The keeper" : pub == PUB_DUTCH ? "The captain" :
+		(pub >= PUB_PARLOR && pub < PUB_OLIVE) || (pub >= PUB_TOAST && pub < PUB_JUNK) ? "The host" : "Behind the bar";
+	int items, sel = 0, top = 0, i, k;
 
 	for (items = 1; menu[items - 1] != LEAVE; items++) ;
 	tell(who, SAY_INN_1 + pub);
 	for (;;) {
 		gui_clear();
 		gui_title(who);
-		for (i = 0; i < items; i++) {
-			if (i == sel) gui_fill(0, 10 + 9 * i, GUI_W - 1, 17 + 9 * i, 1);
-			gui_text(4, 11 + 9 * i, item[menu[i]], i == sel);
+		if (sel < top) top = sel;
+		if (sel >= top + MENU_ROWS) top = sel - MENU_ROWS + 1;
+		for (i = top; i < items && i < top + MENU_ROWS; i++) {
+			if (i == sel) gui_fill(0, 10 + 9 * (i - top), GUI_W - 1, 17 + 9 * (i - top), 1);
+			gui_text(4, 11 + 9 * (i - top), item[menu[i]], i == sel);
+			if (menu[i] == SUN || menu[i] == PLAIN) {	/* what it costs is a question of friends */
+				k = CC_PIZZA(&L.s, menu[i] - SUN + CCS_SUN);
+				gui_text(94, 11 + 9 * (i - top), k == 1 ? "1 coin" : "3 coins", i == sel);
+			}
+		}
+		for (i = 0; i < 3; i++) {		/* there is more */
+			if (top + MENU_ROWS < items) gui_hline(121 + i, 125 - i, 51 + i, sel != top + MENU_ROWS - 1);
+			if (top) gui_hline(123 - i, 123 + i, 12 + i, sel != top);
 		}
 		loti_status();
 		gui_flush();
-		LOTI_TOUCH_LIST(10, 9, items, GUI_W, &sel, 0, items, 1, 0);
+		LOTI_TOUCH_LIST(10, 9, items < MENU_ROWS ? items : MENU_ROWS, GUI_W, &sel, top, items, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		if (k == KEY_UP) sel = (sel + items - 1) % items;
 		if (k == KEY_DOWN) sel = (sel + 1) % items;
@@ -307,7 +498,34 @@ static void counter(void)
 			break;
 		case WORK: asked = 1; tell(who, SAY_JOB_ASK); return;
 		case DINNER: case FEAST: dine(who); break;
+		case KHINKALI: case CHEESE: toast(menu[sel] == CHEESE); break;
+		case SUSHI: sushi(); break;
+		case SUN: case PLAIN: pizza(menu[sel] - SUN + CCS_SUN); break;
+		case PEA: pea(); break;
+		case BOX: box(); break;
+		case WISH:
+			k = cc_wish(&L.s);
+			tell("A used wish", k == CCY_POOR ? SAY_JUNK_POOR : k == CCY_SOLD ? SAY_JUNK_WISH : SAY_JUNK_FULL);
+			break;
+		case LUCK: case FLASK:
+			i = menu[sel] == LUCK;
+			k = i ? cc_luck(&L.s) : cc_flask(&L.s);
+			tell(i ? "A rat's luck" : "A bright flask", k == CCY_POOR ? SAY_JUNK_POOR : k != CCY_SOLD ? SAY_JUNK_HAS :
+				i ? SAY_JUNK_LUCK : SAY_JUNK_FLASK);
+			break;
+		case SONG:
+			k = cc_song(&L.s);
+			tell("The jukebox", k == CCY_POOR ? SAY_INN_POOR : k != CCY_SOLD ? SAY_SONG_FULL :
+				SAY_SONG_1 + L.s.coins % (SAY_SONG_3 - SAY_SONG_1 + 1));
+			break;
+		case GROG: loti_drunk("Grog", cc_grog(&L.s), grog); break;
+		case BISCUIT:
+			k = cc_biscuit(&L.s);
+			tell("Ship's biscuit", k == CCY_POOR ? SAY_GROG_POOR : k == CCY_SOLD ? SAY_BISCUIT : SAY_NOT_HUNGRY);
+			break;
+		case NEWS: news(who); break;
 		default:
+			if (menu[sel] < MIXED) { cutlet(menu[sel] - DISH); break; }
 			i = menu[sel] - MIXED;
 			mixed[0] = SAY_MIXED_POOR;
 			mixed[1] = mixed[2] = (unsigned short) (SAY_MIXED_1 + i);
@@ -361,6 +579,7 @@ static void meets(int x, int y)
 		else if (c == 'R') manager();
 		else if (c == 'Q') tell("A pallet", SAY_PALLET_1 + (x / 2 & 1));
 		else if (strchr("HhG", c)) tell("A shelf", SAY_SHELF_1 + (x / 2 + 3 * (y / 4)) % (SAY_SHELF_6 - SAY_SHELF_1 + 1));
+		else if ((c == 'a' || c == 'b') && pub == PUB_PIZZA) quarrel(c == 'a' ? CCS_SUN : CCS_PLAIN);
 		else if (c == 'a' || c == 'b') tell("A guest", SAY_INN_G_1 + 2 * pub + c - 'a');
 		else counter();
 		enter();
@@ -374,6 +593,7 @@ int main(void)
 	int k, dir, x, y;
 
 	loti_start(LF_ART);
+	view_roaming = L.s.roams;
 	m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_PUB || m->said >= MARK_PUB + PUBS) loti_scene(CCS_WALK);
 	pub = m->said - MARK_PUB;
@@ -395,6 +615,10 @@ int main(void)
 		if (y > 2 * view_h - 2) break;
 		if (view_open(room, x, y)) { hx = x; hy = y; }
 		else if (x >= 0 && x <= 2 * VIEW_W - 2 && y >= 0) meets(x, y);
+	}
+	if (pub >= PUB_JUNK) {			/* it does not wait */
+		view_roams(&L.s, L.world, &L.w, pub - PUB_JUNK);
+		tell((char *) 0, SAY_GONE_1 + pub - PUB_JUNK);
 	}
 	loti_scene(CCS_WALK);
 	return 0;

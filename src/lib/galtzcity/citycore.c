@@ -131,14 +131,14 @@ static uint32_t sum(const void *s, unsigned n)
 }
 
 #define SUMMED	(sizeof(CcState) - 4)
-#define COPY(i)	(2L * (CC_OLD + 4) + 2L * (CC_MID + 4) + 2L * (CC_LATE + 4) + (long) (i) * (long) sizeof(CcState))
+#define COPY(i)	(2L * (CC_OLD + 4) + 2L * (CC_MID + 4) + 2L * (CC_LATE + 4) + 2L * (CC_THEN + 4) + (long) (i) * (long) sizeof(CcState))
 
-/* A copy as 1.0 to 1.2 (i 0, 1), 1.3 to 1.11 (2, 3) or 1.12 to 1.42 (4, 5) wrote
- * it, made into a new one.  It keeps its sum: a phone may have started from it. */
+/* A copy as 1.0 to 1.2 (i 0, 1), 1.3 to 1.11 (2, 3), 1.12 to 1.42 (4, 5) or 1.43 to
+ * 1.52 (6, 7) wrote it, made into a new one.  It keeps its sum: a phone may have started from it. */
 static int old(int fd, int i, CcState *t)
 {
-	static const struct { uint8_t size; uint32_t magic; } was[3] = {
-		{ CC_OLD, CC_MAGIC1 }, { CC_MID, CC_MAGIC2 }, { CC_LATE, CC_MAGIC3 } };
+	static const struct { uint8_t size; uint32_t magic; } was[4] = {
+		{ CC_OLD, CC_MAGIC1 }, { CC_MID, CC_MAGIC2 }, { CC_LATE, CC_MAGIC3 }, { CC_THEN, CC_MAGIC4 } };
 	int n = was[i / 2].size, k;
 	long from = (long) (i & 1) * (n + 4);
 
@@ -173,7 +173,7 @@ int cc_load(int fd, CcState *s)
 	CcState t;
 	int i, ok = 0;
 
-	for (i = 0; i < 8; i++) {
+	for (i = 0; i < 10; i++) {
 		if (i < 2 ? !at(fd, COPY(i), &t, sizeof t) || t.magic != CC_MAGIC ||
 		    t.sum != sum(&t, SUMMED) : !old(fd, i - 2, &t)) continue;
 		if (t.seed == 0) continue;
@@ -719,6 +719,84 @@ int cc_mixed(CcState *s, int n)
 	s->coins = (uint8_t) (s->coins - price[n]);
 	s->mp = n == 0 && s->mp + 10 < s->mpmax ? (uint8_t) (s->mp + 10) : s->mpmax;
 	if (n == 2) s->hp = s->hpmax;
+	return sip(s, CC_SIP);
+}
+
+int cc_khinkali(CcState *s, int fork) { return bite(s, 2, fork ? 5 : s->hpmax, 0); }
+int cc_khachapuri(CcState *s) { return bite(s, 3, 10, 6); }
+int cc_cutlet(CcState *s) { return bite(s, 3, s->hpmax, 2); }
+int cc_pizza(CcState *s, int side) { return bite(s, CC_PIZZA(s, side), (s->hpmax + 1) / 2, 2); }
+int cc_wish(CcState *s) { return s->mp >= s->mpmax ? CCY_NEEDLESS : bite(s, CC_WISH, 0, s->mpmax); }
+int cc_song(CcState *s) { return s->mp >= s->mpmax ? CCY_NEEDLESS : bite(s, 1, 0, 3); }
+int cc_biscuit(CcState *s) { return bite(s, 1, 4, 0); }
+
+/* n coins less, if he has them. */
+static int pays(CcState *s, int n)
+{
+	if (s->coins < n) return 0;
+	s->coins = (uint8_t) (s->coins - n);
+	return 1;
+}
+
+int cc_pea(CcState *s)
+{
+	if (s->coins < CC_PEA) return CCY_POOR;
+	if (s->dined & CCD_PEA && s->mp >= s->mpmax && s->hp >= s->hpmax) return CCY_NEEDLESS;
+	(void) pays(s, CC_PEA);
+	if (!(s->dined & CCD_PEA) && s->mpmax < 255) s->mpmax++;
+	s->dined |= CCD_PEA;
+	s->mp = s->mpmax;
+	if (s->hp < s->hpmax) s->hp++;
+	return CCY_SOLD;
+}
+
+int cc_belt(CcState *s) { return pays(s, CC_BELT); }
+
+void cc_plateful(CcState *s, int plate)
+{
+	static const int8_t gives[][2] = { { 0, 0 }, { 4, 1 }, { 6, 6 }, { -2, 4 }, { 0, 0 } };
+	int hp = s->hp + gives[plate][0], mp = s->mp + gives[plate][1];
+
+	s->hp = (uint8_t) (hp < 1 ? 1 : hp > s->hpmax ? s->hpmax : hp);
+	s->mp = (uint8_t) (mp > s->mpmax ? s->mpmax : mp);
+}
+
+int cc_luck(CcState *s)
+{
+	if (s->ward) return CCY_NEEDLESS;
+	if (!pays(s, CC_LUCK)) return CCY_POOR;
+	s->ward = 1;
+	return CCY_SOLD;
+}
+
+int cc_flask(CcState *s)
+{
+	if (s->flasks >= CC_FEW) return CCY_NEEDLESS;
+	if (!pays(s, CC_FLASK)) return CCY_POOR;
+	s->flasks++;
+	return CCY_SOLD;
+}
+
+int cc_box(CcState *s)
+{
+	int n;
+
+	if (!pays(s, CC_BOX)) return -1;
+	n = cc_roll(s, 12);			/* the flask is one in twelve */
+	n = n == 12 ? CCB_BRIGHT : n > 9 ? CCB_MOTH : CCB_STONE + (n - 1) % 4;
+	if (n == CCB_STONE && s->pebbles < 0xFFFF) s->pebbles++;
+	if ((n == CCB_LOAF && !CC_PUT(s, CCI_BREAD)) || (n == CCB_CAN && !CC_PUT(s, CCI_BEER)) ||
+	    (n == CCB_BAR && s->soy >= CC_FEW) || (n == CCB_BRIGHT && s->flasks >= CC_FEW)) return CCB_MOTH;
+	if (n == CCB_BAR) s->soy++;
+	if (n == CCB_BRIGHT) s->flasks++;
+	return n;
+}
+
+int cc_grog(CcState *s)
+{
+	if (!pays(s, CC_GROG)) return CCD_NONE;
+	s->hp = s->hpmax;
+	s->mp = (uint8_t) (s->mp + 5 > s->mpmax ? s->mpmax : s->mp + 5);
 	return sip(s, CC_SIP);
 }
 
