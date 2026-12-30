@@ -250,3 +250,5 @@ Haunted house          HAUNT      1     ex     0
 Phone booth            BOOTH      1     ex     0
 Mrs. Pelagia           STALL      1     ex     0
 Milk bar               DINNERS    1     ex     0
+Vegan ramen            RAMEN      1     ex     0
+The Tipsy Cherry       CHERRY     1     ex     0

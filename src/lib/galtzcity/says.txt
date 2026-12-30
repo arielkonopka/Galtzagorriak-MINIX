@@ -2118,6 +2118,8 @@ POST_GO      OK go there   Back
 THING_HAUNT  A haunted house
 THING_BOOTH  A phone booth
 THING_BATPIT Bat Pit
+THING_RAMEN      Vegan ramen
+THING_CHERRY     The Tipsy Cherry
 # Who sits in the Bat Pit (lotibar.c)
 PUB_1        "Three taps and one Barbara. I|have counted them twice."
 PUB_2        "John? He was here. Or it was|a coat stand. It did not move|either."
@@ -2240,3 +2242,33 @@ MILK_GUEST_2 "I had a ministry once. The|dinners there were worse."
 MILK_GUEST_3 "Exam at eight. Pierogi at|four. One has to know what|matters."
 MILK_GUEST_4 "She remembers how I like my|eggs. My bank does not know|my name."
 MILK_MENU    PRICES: dinner 2 coins. Five|dinners 10 coins. Discount:|the sixth is as good.
+# vegan ramen on the corner of Nowolipki and Jana Pawla II, and cherries in Nowy Swiat (lotimilk.c)
+RAMEN_DOOR   Vegan ramen. The window is|all steam. Somebody inside|slurps, and is not ashamed.
+RAMEN_FIRST  "No pig, no cow, no egg, and|it smells like THAT? What|else have they hidden?"
+RAMEN_EATS   Down to the last noodle. All|of his life is back, and all|of his magic.
+RAMEN_FULL   "You are well, and you glow.|Come back when you are|neither."
+RAMEN_POOR   "Three gold coins. The broth|cooks for a day. I do not|hurry it."
+RAMEN_DISH_1 Miso broth, tofu, corn, and|spring onion. The tofu was|asked, and agreed.
+RAMEN_DISH_2 Seaweed, mushrooms, and an|egg made of soy. No hen has|heard of it.
+RAMEN_DISH_3 Sesame and chili. It bites.|One may bite back.
+RAMEN_DISH_4 Black garlic and oyster|mushrooms. No oyster was|troubled.
+RAMEN_DISH_5 Beetroot ramen. Kyoto does|not know. Grandmothers do,|and they are proud.
+RAMEN_GUEST_1 "I used to eat meat. Then I|met a cow. We still write to|each other."
+RAMEN_GUEST_2 "Here it is polite to slurp.|My mother thinks that I made|it up."
+RAMEN_GUEST_3 "Nine kilometres for a bowl.|I ride home slower, and|happier."
+RAMEN_GUEST_4 "My dog came in for the|smell. Now he has a chair of|his own."
+RAMEN_MENU   A BOWL: 3 coins. More|noodles: free. More|questions: also free.
+CHERRY_DOOR  The Tipsy Cherry. Jars as|big as imps. The cherries in|them lean on each other.
+CHERRY_FIRST "Who got the cherries drunk?|And may I get to know them?|One at a time, please."
+CHERRY_NONE  "A gold coin for a glass,|dear. The cherries have to|live, too."
+CHERRY_EATS  Sweet, dark, two cherries at|the bottom. All of his magic|is back.
+CHERRY_MORE  The jars wave at him. All of|his magic is back. A small|glass is a glass, too.
+CHERRY_DISH_1 Cherries, sugar, and time.|Time is the strongest of the|three.
+CHERRY_DISH_2 The stones stay in. They|remember the tree, and tell|the others.
+CHERRY_DISH_3 This jar is from a warm|July. One can hear a wasp in|it, far away.
+CHERRY_DISH_4 Clove is in it, and orange|peel, and something that|nobody admits.
+CHERRY_GUEST_1 "One glass, I told myself.|Myself did not listen."
+CHERRY_GUEST_2 "We met here, over a cherry.|I got the stone, and them."
+CHERRY_GUEST_3 "I only came to read. The|book is a jar, and I am on|page four."
+CHERRY_GUEST_4 "Nowy Swiat means New World.|Two glasses, and it is one."
+CHERRY_MENU  ONE GLASS: 1 coin. There is|nothing else. Nobody has|ever asked for it.

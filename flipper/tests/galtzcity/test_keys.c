@@ -1202,6 +1202,23 @@ static void milk(void)
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 1256 && r->s.spoon == 1);
 		CHECK(r->s.coins == w[i].left && r->s.hp == w[i].hp2 && r->s.dinners == w[i].jars2);
 	}
+	/* the ramen and the cherry: his word once in each, then what is sold, and what is not */
+	for (i = 0; i < 8; i++) {
+		static const struct { int place, coins, hp, mp, row, left, hp2, mp2, tipsy; } w[8] = {
+			{ 1462, 7, 3, 1, 0, 4, 20, 10, 0 }, { 1462, 2, 3, 1, 0, 2, 3, 1, 0 }, { 1462, 7, 20, 10, 0, 7, 20, 10, 0 }, { 1462, 7, 3, 1, 1, 7, 3, 1, 0 },
+			{ 1167, 7, 3, 1, 0, 6, 3, 10, 7 }, { 1167, 0, 3, 1, 0, 0, 3, 1, 0 }, { 1167, 7, 3, 1, 1, 7, 3, 1, 0 }, { 1167, 7, 3, 1, 2, 7, 3, 1, 0 } };
+		int bit = i < 4 ? 2 : 4;
+
+		state(&s, w[i].place, 8, 2, CCS_MILK); s.coins = (uint8_t) w[i].coins; s.hp = (uint8_t) w[i].hp; s.mp = (uint8_t) w[i].mp; s.mpmax = 10; s.tipsy = 0;
+		k = 100; s.spoon = 1; if (i % 4 == 0) tap(k += 40, KEY_OK); else s.spoon = (uint8_t) (1 | bit);
+		for (n = 0; n < 4; n++) tap(k += 40, KEY_UP);
+		for (n = 0; n < w[i].row; n++) tap(k += 40, KEY_DOWN);
+		tap(k += 40, KEY_OK); if (i != 7) tap(k += 40, KEY_OK), tap(k += 40, KEY_BACK);
+		tap(k += 40, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == w[i].place && r->s.spoon == (1 | bit));
+		CHECK(r->s.coins == w[i].left && r->s.hp == w[i].hp2 && r->s.mp == w[i].mp2 && r->s.tipsy == w[i].tipsy && !r->s.dinners);
+	}
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.hp = i & 1 ? 20 : 4;
 		if (i & 2) s.soy = 3; else s.dinners = 3;

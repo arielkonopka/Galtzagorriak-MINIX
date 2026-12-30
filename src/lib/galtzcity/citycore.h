@@ -201,20 +201,22 @@
 #define CC_BOOTH	218		/* a phone booth, lotibooth.c: the places are cc_booth's */
 #define CC_STALL	219		/* the last stall of the bazaar: the Hudu doll */
 #define CC_DINNERS	220		/* a milk bar that is open at any hour, lotimilk.c */
-#define CC_UNIQUE	220		/* the last in the file */
-#define CC_BEES		221		/* not in the file: cc_poi for his telescope without him, */
-#define CC_RISEN	222		/* and for the court when it has risen */
-#define CC_LEMMINGS	223		/* nor this: Radek with his neighbour, a council */
-#define CC_REMOTE	224		/* not in the file: cc_poi where it lies in this game */
-#define CC_SHELTER	225		/* nor this: nobody has an umbrella */
-#define CC_LABDOOR	226		/* nor this: George's door without him */
-#define CC_PREMIERE	227		/* nor these: the box on the screen, */
-#define CC_GOODNIGHT	228		/* the bear on another, */
-#define CC_LAMPOUT	229		/* Lena's lamp without light, */
-#define CC_SITS		230		/* and the bear in the broken tram */
-#define CC_BISON_OUT	231		/* not in the file: cc_poi once they are saved */
-#define CC_HAIRY	232		/* nor this: Zbyszek with the comb */
-#define CC_MELT		233		/* nor these: the snowman, less of him each time */
+#define CC_RAMEN	221		/* and, in the same scene, noodles without an animal, */
+#define CC_CHERRY	222		/* and cherry liqueur by the glass */
+#define CC_UNIQUE	222		/* the last in the file */
+#define CC_BEES		223		/* not in the file: cc_poi for his telescope without him, */
+#define CC_RISEN	224		/* and for the court when it has risen */
+#define CC_LEMMINGS	225		/* nor this: Radek with his neighbour, a council */
+#define CC_REMOTE	226		/* not in the file: cc_poi where it lies in this game */
+#define CC_SHELTER	227		/* nor this: nobody has an umbrella */
+#define CC_LABDOOR	228		/* nor this: George's door without him */
+#define CC_PREMIERE	229		/* nor these: the box on the screen, */
+#define CC_GOODNIGHT	230		/* the bear on another, */
+#define CC_LAMPOUT	231		/* Lena's lamp without light, */
+#define CC_SITS		232		/* and the bear in the broken tram */
+#define CC_BISON_OUT	233		/* not in the file: cc_poi once they are saved */
+#define CC_HAIRY	234		/* nor this: Zbyszek with the comb */
+#define CC_MELT		235		/* nor these: the snowman, less of him each time */
 #define CC_MELTS	3
 #define CC_MAP		75		/* metres to a pixel of map.pbm (mkmap.py) */
 #define CC_NAME		24		/* a name's bytes, with the NUL */
@@ -329,7 +331,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -795,7 +797,8 @@ typedef struct {
 	uint8_t sort;			/* what lies here: CCB_AMARENA and so on */
 	uint8_t soy;			/* bars of it, */
 	uint8_t dinners;		/* and dinners in jars: each is all his life */
-	uint8_t spoon;			/* he knows that the milk bar never closes */
+	uint8_t spoon;			/* where he has had his first word: 1 the milk bar,
+					 * 2 the ramen, 4 the Tipsy Cherry */
 	uint8_t spare[4];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
@@ -1065,6 +1068,13 @@ int cc_learn(CcState *s);
  * CCY_NEEDLESS when he is not hungry, CCY_FULL when he still has jars. */
 #define CC_DINNER	2		/* gold coins, and no discount */
 int cc_dine(CcState *s, int jars);
+/* A bowl of ramen: all his life and all his magic.  CCY_SOLD, CCY_POOR, or
+ * CCY_NEEDLESS when he lacks neither. */
+#define CC_BOWL		3
+int cc_ramen(CcState *s);
+/* A glass of cherry liqueur for a gold coin: all his magic is back.  It is a small
+ * one, half a sip (cc_drink); CCD_. */
+int cc_cherry(CcState *s);
 /* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
 int cc_eat(CcState *s, uint8_t *what);
 #define CC_GUARD_MP	3

@@ -197,3 +197,5 @@ RADEK|RADEK|Lemming Radek|Wilanow|He moved here because all did, and now all are
 m:HAUNT|SPOOK2|The Ghost of Enterprise|Ksiazeca|It once had a firm. It speaks of Adam Smith and Friedman, gets up at five, and knows that all is in your own hands. It has none.
 STALL|STALL|Mrs. Pelagia|Targowa, Praga|She keeps the last stall of the old bazaar: buttons, a scale, and until lately a straw doll from a world that is no more.
 m:LADLE|LADLE|The lady with the ladle|Aleja Solidarnosci|She serves dinner at any hour, two gold coins, as at home. She has never asked anybody why they are hungry at three in the morning.
+m:COOK|COOK|Kombu, the cook|Nowolipki|The broth has been on since yesterday, and no animal was asked to help. Kombu says it can hear who has walked far.
+m:HOST|HOST|Miss Morello|Nowy Swiat|She pours small glasses out of large jars. A cherry is never late, she says, it is only getting better.
