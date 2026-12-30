@@ -1078,11 +1078,32 @@ int cc_dine(CcState *s, int jars);
 /* In the bars (lotipub.c).  A beer for two coins, because it is Warsaw: CCD_.  Nuts,
  * a tiny plate and bearing fluid: CCY_SOLD, CCY_POOR, CCY_NEEDLESS (nothing to mend,
  * or he has the fluid already: it weighs nothing and does nothing yet). */
-enum { CCU_FLUID = 1, CCU_EDURNE };		/* he carries it; he knows her */
+enum { CCU_FLUID = 1, CCU_EDURNE, CCU_PARLOR = 4, CCU_SOLAR = 8 };	/* he carries it; he knows her; he has eaten there */
 int cc_pint(CcState *s);
 int cc_nuts(CcState *s);
 int cc_plate(CcState *s);
 int cc_fluid(CcState *s);
+/* A dinner in a restaurant of Poznanska: all his life and magic.  In the two dear
+ * ones (first: CCU_PARLOR or CCU_SOLAR) all of both, and the first time in each he
+ * can have CC_FEAST more life or magic from then on.  CCY_. */
+#define CC_COURSE	10		/* gold coins */
+#define CC_WATER	4		/* two beers, and it makes him sober; 2 points of life */
+#define CC_COURSES	50
+#define CC_FEAST	5
+int cc_course(CcState *s);
+int cc_water(CcState *s);
+int cc_feast(CcState *s, int first);
+/* In Solec.  Drink n (0-2) of a drink bar, for CC_MIXED_n coins: ten points of magic,
+ * all of it, or all his life too; it goes to the head as a beer does.  CCD_.  In the
+ * milk bar a soup (a coin, 5 points of life) or dumplings (two, all of it).  In
+ * Grasshoper a thing to carry (CCI_), for a coin: CCY_NEEDLESS when he has five. */
+#define CC_MIXED_0	15
+#define CC_MIXED_1	25
+#define CC_MIXED_2	40
+int cc_mixed(CcState *s, int n);
+int cc_soup(CcState *s);
+int cc_dumplings(CcState *s);
+int cc_shop(CcState *s, int what);
 /* A bowl of ramen: all his life and all his magic.  CCY_SOLD, CCY_POOR, or
  * CCY_NEEDLESS when he lacks neither. */
 #define CC_BOWL		3
