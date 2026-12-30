@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes
+  three times the uses of the one before. Strikes that land make the next ones a little surer (ten percent at most), and
+  walking raises his most life, at 50 steps and whenever they have doubled. His things show all of it. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.42: born with two spells.** Each game draws one spell that hurts, of ten (a
   spark, a gamma flash, a terrible smell, a PhD in breakdance...), and one that saves, of six (blind flight, steel pants, music
   from a pocket, ADHD...). Some hurt at once, some for turns. A fight has a sixth row for the guard. Saved games go on.

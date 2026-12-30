@@ -465,7 +465,7 @@ static void begins(void)
 	/* the pita is eaten, the orange stays */
 	state(&s, 799, 8, 2, CCS_BAG); s.sphinx = 1 | CCR_OVER | CCR_ORANGE | CCR_PITA; s.hp = 1; s.joy = 0; s.euros = 0;
 	s.absurd = s.formal = s.curious = 0;
-	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(150, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
+	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(125, KEY_UP); tap(150, KEY_UP); tap(175, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.sphinx == (1 | CCR_OVER | CCR_ORANGE) && r->s.hp == r->s.hpmax);
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
@@ -1253,6 +1253,43 @@ static void born(void)
 		CHECK(r->s.mp <= 9 && (r->end == QUITS || r->end == BECOMES) && CC_ILL(&r->s) <= 7);
 	}
 	CHECK(seen == (1 << SP_ALL) - 1);
+	/* the spell that brings a new level tells it, in a window more than one that does not */
+	for (n = 0, i = 1; i <= 40; i++) {
+		int level[2], landed[2];
+
+		for (k = 0; k < 2; k++) {
+			state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 60; s.hp = s.hpmax = 60; s.mp = 12; s.joy = 0;
+			s.cast = 1; s.seed = (uint32_t) i * 7919; cc_ready(&s); s.uses[CC_ATTACK(&s)] = k ? 3 : 1;
+			tap(100, KEY_DOWN); tap(200, KEY_OK);
+			tap(400, KEY_BACK);			/* the window, or the game */
+			r = play(&s);
+			landed[k] = r->s.uses[CC_ATTACK(&s)] - s.uses[CC_ATTACK(&s)];
+			level[k] = r->end;
+			CHECK(cc_level(&r->s, CC_ATTACK(&s)) == (k && landed[k]));
+		}
+		CHECK(landed[0] == landed[1] && level[0] == QUITS && level[1] == (landed[1] ? WAITS : QUITS));
+		n += landed[1];
+	}
+	CHECK(n > 15);
+	/* the last four rows of his things: each has a window, at the start and at the end */
+	for (i = 0; i < 8; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0;
+		if (i & 1) { memset(s.uses, 255, sizeof s.uses); s.hits = 0xFFFF; s.steps = 0xFFFFFFFFUL; s.legs = 24; }
+		for (k = 0; k <= i / 2; k++) tap(50 + 50 * k, KEY_UP);
+		tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_BAG);
+	}
+	/* fifty steps: two points more, once; 49 are not enough */
+	for (n = 0, i = 800; i < 1000 && n < 30; i++) {
+		state(&s, i, 14, 2, CCS_WALK); s.steps = n % 3 ? 49 : 48; s.legs = n % 3 == 2; s.hp = 9;
+		tap(100, KEY_RIGHT); tap(200, KEY_RIGHT);
+		tap(300, KEY_BACK); tap(400, KEY_BACK);	/* who greets him there, first */
+		r = play(&s);
+		if (r->s.steps != s.steps + 1) continue;
+		CHECK(r->s.hpmax == (n % 3 == 1 ? 22 : 20) && r->s.legs == (n % 3 > 0) && r->s.hp >= (n % 3 == 1 ? 11 : 9));
+		n++;
+	}
+	CHECK(n == 30);
 }
 
 static void haunt(void)

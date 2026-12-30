@@ -784,6 +784,11 @@ typedef struct {
 	uint8_t birds[4];		/* which of the 25 pigeons have seen Loti, */
 	uint8_t bird;			/* and who last, + 1 */
 	uint8_t letter, posted;		/* CCL_: the letter he carries, and how he has done */
+	/* So far as games of 1.12 to 1.42 have it, CC_LATE bytes and their sum. */
+	uint8_t uses[16];		/* how often each spell (SP_) has worked: cc_level */
+	uint16_t hits;			/* strikes that landed: cc_fists */
+	uint8_t legs;			/* how often steps have made him tougher: cc_legs */
+	uint8_t spare[13];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -792,11 +797,13 @@ typedef struct {
 #define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
 #define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
 void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
-#define CC_MAGIC	0x33535A47UL	/* "GZS3" */
+#define CC_MAGIC	0x34535A47UL	/* "GZS4" */
+#define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */
 #define CC_MAGIC2	0x32535A47UL	/* "GZS2": 1.3 to 1.11 */
 #define CC_MAGIC1	0x31535A47UL	/* "GZS1": 1.0 to 1.2 */
 #define CC_OLD		60
 #define CC_MID		124
+#define CC_LATE		188
 
 /* Hide the remote in a sewer of the left bank, if that is not done yet. */
 void cc_hide(CcState *s, int fd, const CcWorld *w);
@@ -891,6 +898,11 @@ int cc_poi(const CcState *s, const CcPlace *p);
 /* Go one way out of p: 1 and the state moved, 0 when there is none.  Every
  * fifth step gives back a little life and magic. */
 int cc_go(CcState *s, const CcPlace *p, int dir);
+/* Walking makes him tougher: CC_LEGS_LIFE more for good at CC_LEGS steps, and each
+ * time they have doubled.  How much he has got now; an older game gets it all at once. */
+#define CC_LEGS		50UL
+#define CC_LEGS_LIFE	2
+int cc_legs(CcState *s);
 void cc_moved(CcState *s);	/* he is in another place: what was only for the
 				 * last one ends.  For who sets place himself */
 
@@ -1032,9 +1044,20 @@ enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKI
 #define CC_GUARD_MP	3
 /* In a fight nobody runs after Loti, so its two bytes are free for the spells:
  * how many turns the other still suffers, and what is left of the guard: 0, it is
- * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1; else 1. */
+ * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1, at most 127; else 1.  CC_HELPED:
+ * this casting has been of use, and is counted. */
 #define CC_ILL(s)	((s)->hunt_far & 7)
-#define CC_ON(s)	((s)->hunt_at)
+#define CC_HELPED	0x80
+#define CC_ON(s)	((s)->hunt_at & ~CC_HELPED)
+/* Practice.  A casting that worked is a use: an attack that landed, a guard that
+ * was of some help.  Each level but the first takes three times the uses of the
+ * one before; what he was born with he learns in half of them.  0 to CC_TOP. */
+#define CC_TOP		4
+#define CC_BORN(s, k)	((k) == CC_ATTACK(s) || (k) == CC_GUARD(s))
+int cc_level(const CcState *s, int spell);
+int cc_goal(const CcState *s, int spell);	/* uses for the next level; 0: it is the last */
+/* One time in so many SP_ADHD fails. */
+#define CC_PEBBLED(s)	(5 + 2 * cc_level(s, SP_ADHD))
 void cc_ready(CcState *s);			/* a fight begins: neither */
 /* The guard: CCY_SOLD, CCY_POOR without the magic, CCY_NEEDLESS when it is on or
  * torn.  It takes no turn.  SP_BOLT is cc_bolt then. */
@@ -1060,6 +1083,13 @@ typedef struct {
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */
 int cc_chance(int bonus, int need);
+/* Strikes that land make the next ones a little surer: a percent at CC_HITS of them,
+ * and one more each time they have doubled, CC_SURE at most.  cc_odds: the chance of
+ * an action in percent, with that in it. */
+#define CC_HITS		8U
+#define CC_SURE		10
+int cc_fists(const CcState *s);
+int cc_odds(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 /* What Loti needs on the die for this action. */
 int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action);
