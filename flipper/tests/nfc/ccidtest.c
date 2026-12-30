@@ -227,6 +227,24 @@ static void test_isodep(void)
 	CHECK(msg(0x63, NULL, 0) == 0, "power off");
 }
 
+static void test_key_line(void)
+{
+	uint8_t id[32];
+
+	CHECK(ccid_key_line("Reading iButton...\nPress Ctrl+C to abort\n"
+		"Dallas 01A1B2C3D4E5F68F\nDS1990\n", id, sizeof id) == 8
+		&& id[0] == 1 && id[1] == 0xA1 && id[7] == 0x8F, "a Dallas key");
+	CHECK(ccid_key_line("Reading iButton...\nCyfral A1B2\n", id, sizeof id)
+		== 2 && id[0] == 0xA1 && id[1] == 0xB2, "a Cyfral key");
+	CHECK(ccid_key_line("Metakom 1122aaBB\n", id, sizeof id) == 4
+		&& id[3] == 0xBB, "a Metakom key");
+	CHECK(ccid_key_line("Dallas 28FF000000000000\nDS18B20 thermometer, "
+		"not a key (owtemp)\n", id, sizeof id) == 0, "a thermometer");
+	CHECK(ccid_key_line("Reading iButton...\nikey: Cyfral and Metakom "
+		"keys: not implemented\nno key\n", id, sizeof id) == 0,
+		"no key");
+}
+
 static void test_tag_line(void)
 {
 	uint8_t id[8];
@@ -242,6 +260,7 @@ static void test_tag_line(void)
 int main(void)
 {
 	test_tag_line();
+	test_key_line();
 	test_nocard();
 	test_ntag();
 	test_classic();

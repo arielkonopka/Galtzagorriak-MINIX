@@ -109,6 +109,13 @@ def main():
 		out = r.output("usbreader status", 60)
 		check(out is not None and b"USB reader: off" in out,
 		      "the USB is as before")
+		# the iButton wedge: no contacts in QEMU, so it only waits
+		out = r.output("usbreader keys -i & sleep 8", 60)
+		check(out is not None and b"Touch a key" in out
+		      and b"cannot" not in out, "usbreader keys -i waits")
+		out = r.output("kill $!; sleep 3; echo gone", 60)
+		check(out is not None and b"cannot" not in out,
+		      "... reads without complaint until it is ended")
 		# the window app: OK on its first line starts the reader
 		r.sh("grep ':=/bin/usbreaderui$' /etc/apps >/tmp/a; "
 		     "cp /tmp/a /etc/apps; echo 'GuiLog: on' >> /etc/launcher.conf",

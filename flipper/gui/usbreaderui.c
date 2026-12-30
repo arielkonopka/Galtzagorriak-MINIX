@@ -29,6 +29,7 @@ static void w_main(void)
 	gm_bool("wr", "PC may write cards", writes);
 	gm_item("rf", "Type RFID tags", "125k");
 	gm_item("nf", "Type NFC card IDs", "NFC");
+	gm_item("ib", "Type iButton keys", "1W");
 	gm_enum("dec", "Typed as", dec, "Hex|Decimal");
 	gm_show();
 	top = 'm';
@@ -57,9 +58,11 @@ static void start(int kind)
 		if (writes) argv[n++] = "-w";
 	} else {
 		what = kind == 'r' ? "RFID keyboard wedge"
-				   : "NFC keyboard wedge";
+		     : kind == 'n' ? "NFC keyboard wedge"
+				   : "iButton keyboard wedge";
 		argv[n++] = "keys";
 		if (kind == 'n') argv[n++] = "-n";
+		if (kind == 'i') argv[n++] = "-i";
 		if (dec) argv[n++] = "-d";
 	}
 	argv[n] = NULL;
@@ -95,6 +98,7 @@ int main(void)
 			if (f[2] && !strcmp(f[2], "card")) start('c');
 			else if (f[2] && !strcmp(f[2], "rf")) start('r');
 			else if (f[2] && !strcmp(f[2], "nf")) start('n');
+			else if (f[2] && !strcmp(f[2], "ib")) start('i');
 			else gm_busy(0);
 			break;
 		case GM_SUBMIT: values(f); break;

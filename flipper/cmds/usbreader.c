@@ -4,10 +4,10 @@
  * Usage:	usbreader card [-w]	a PC/SC smart card reader (USB CCID)
  *					for NFC-A cards; -w lets the computer
  *					write to them
- *		usbreader keys [-n] [-d]	a keyboard wedge: the number of
+ *		usbreader keys [-n|-i] [-d]	a keyboard wedge: the number of
  *					every 125 kHz tag (-n: of every NFC
- *					card) is typed and Enter pressed,
- *					-d in decimal
+ *					card, -i: of every iButton key) is
+ *					typed and Enter pressed, -d in decimal
  *		usbreader -p ...	from the USB reader app: go on without
  *					a computer, end with the app
  *		usbreader off | status
@@ -42,6 +42,8 @@
 #define LINE		"/dev/mtpline"
 #define KBD		"/dev/hidkbd"
 #define RFID		"/bin/rfid"
+#define IKEY		"/bin/ikey"
+#define IBUTTON		"/dev/ibutton"
 #define GID_GUI		10
 #define PKT		64
 #define F_EVENT		0x8000
@@ -379,12 +381,13 @@ static void type(const uint8_t *id, int n, int dec)
 						    : " typed\n");
 }
 
-/* One try of `rfid -q`: the tag's data bytes, 0 for none, -1 when rfid
- * cannot read (no /dev/rfid, the NFC side holds the antenna path). */
-static int rfid_try(uint8_t *id, int room)
+/* One try of `rfid -q` or, ib set, of `ikey read`: the tag's or key's
+ * bytes, 0 for none, -1 when it cannot read (no /dev/rfid, the NFC side
+ * holds the antenna path). */
+static int try_read(int ib, uint8_t *id, int room)
 {
 	char buf[160];
-	int fd[2], pid, k, n = 0, got = 0, st = 0;
+	int fd[2], pid, k, n = 0, st = 0;
 
 	if (pipe(fd) < 0) return -1;
 	if ((pid = fork()) < 0) {
@@ -396,7 +399,8 @@ static int rfid_try(uint8_t *id, int room)
 		close(fd[0]);
 		dup2(fd[1], 1);
 		close(fd[1]);
-		execl(RFID, "rfid", "-q", "-n", "1", (char *) 0);
+		if (ib) execl(IKEY, "ikey", "read", "-n", "1", (char *) 0);
+		else execl(RFID, "rfid", "-q", "-n", "1", (char *) 0);
 		_exit(127);
 	}
 	close(fd[1]);
@@ -409,35 +413,48 @@ static int rfid_try(uint8_t *id, int room)
 	if (!WIFEXITED(st) || WEXITSTATUS(st) == 127) return -1;
 	if (WEXITSTATUS(st) != 0) return WEXITSTATUS(st) == 1 ? 0 : -1;
 	buf[n] = 0;
-	return ccid_tag_line(buf, id, room);
+	return ib ? ccid_key_line(buf, id, room) : ccid_tag_line(buf, id, room);
 }
 
-static int wedge(int nfc, int dec)
+/* kind: 0 RFID tags, 'n' NFC cards, 'i' iButton keys */
+static int wedge(int kind, int dec)
 {
-	uint8_t id[32], last[32];
-	int n, last_n = 0, misses = 0;
+	uint8_t id[32], last[32], serial[4];
+	int n, k, last_n = 0, misses = 0;
 
 	kbd = open(KBD, O_WRONLY);
-	if (nfc) nfcfd = open("/dev/nfc", O_RDWR);
+	if (kind == 'n') nfcfd = open("/dev/nfc", O_RDWR);
 	if (setgid(getgid()) < 0 || setuid(getuid()) < 0) return 1;
 	if (kbd < 0) {
 		say("usbreader: cannot open " KBD "\n");
 		return 1;
 	}
-	if (nfc && nfcfd < 0) {
+	if (kind == 'n' && nfcfd < 0) {
 		say("usbreader: cannot open /dev/nfc (in use?)\n");
 		return 1;
 	}
+	/* ikey says "no key" for a device it cannot open too */
+	if (kind == 'i') {
+		if ((k = open(IBUTTON, O_RDWR)) < 0) {
+			say("usbreader: cannot open " IBUTTON "\n");
+			return 1;
+		}
+		close(k);
+	}
 	card.x = &xf;
-	say(nfc ? "Hold a card to the back\n" : "Hold a tag to the back\n");
+	say(kind == 'n' ? "Hold a card to the back\n"
+	    : kind == 'i' ? "Touch a key to the contacts\n"
+			  : "Hold a tag to the back\n");
 	while (!stopped()) {
-		if (nfc) {
+		if (kind == 'n') {
 			if (ccid_poll(&card) && card.kind != CCID_NONE)
 				type(card.tag.uid, card.tag.uid_len, dec);
 		} else {
-			n = rfid_try(id, sizeof id);
+			n = try_read(kind == 'i', id, sizeof id);
 			if (n < 0) {
-				say("usbreader: cannot read RFID tags\n");
+				say(kind == 'i'
+				    ? "usbreader: cannot read iButton keys\n"
+				    : "usbreader: cannot read RFID tags\n");
 				return 1;
 			}
 			/* once per tag: again after it was away */
@@ -446,27 +463,34 @@ static int wedge(int nfc, int dec)
 			} else {
 				misses = 0;
 				if (n != last_n || memcmp(id, last, n)) {
-					type(id, n, dec);
 					memcpy(last, id, n);
 					last_n = n;
+					if (dec && kind == 'i' && n == 8) {
+						/* a Dallas ROM: family, serial
+						 * (low byte first), CRC */
+						for (k = 0; k < 4; k++)
+							serial[k] = id[4 - k];
+						type(serial, 4, 1);
+					} else
+						type(id, n, dec);
 				}
 			}
 		}
 		(void) poll((struct pollfd *) 0, 0, TICK);
 	}
-	if (nfc) ccid_reset(&card);
+	if (kind == 'n') ccid_reset(&card);
 	return 0;
 }
 
 static int usage(void)
 {
-	say("usage: usbreader [-p] card [-w] | keys [-n] [-d] | off | status\n");
+	say("usage: usbreader [-p] card [-w] | keys [-n|-i] [-d] | off | status\n");
 	return 2;
 }
 
 int main(int argc, char **argv)
 {
-	int i = 1, writes = 0, nfc = 0, dec = 0, v;
+	int i = 1, writes = 0, kind = 0, dec = 0, v;
 	const char *cmd;
 	sigset_t block;
 
@@ -478,7 +502,8 @@ int main(int argc, char **argv)
 	cmd = argv[i++];
 	for (; i < argc; i++) {
 		if (!strcmp(argv[i], "-w")) writes = 1;
-		else if (!strcmp(argv[i], "-n")) nfc = 1;
+		else if (!strcmp(argv[i], "-n")) kind = 'n';
+		else if (!strcmp(argv[i], "-i")) kind = 'i';
 		else if (!strcmp(argv[i], "-d")) dec = 1;
 		else return usage();
 	}
@@ -507,6 +532,6 @@ int main(int argc, char **argv)
 	}
 	sigprocmask(SIG_BLOCK, &block, (sigset_t *) 0);
 	if (!strcmp(cmd, "card")) return card_reader(writes);
-	if (!strcmp(cmd, "keys")) return wedge(nfc, dec);
+	if (!strcmp(cmd, "keys")) return wedge(kind, dec);
 	return usage();
 }
