@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * lotimilk - Galtzagorriak: a milk bar, on the corner of Solidarnosci and Jana
- * Pawla II (scene of loti.h).  A canteen with a plain dinner, cheap and at any
- * hour, which makes Loti very glad the first time.  He walks up to the counter;
- * the lady with the ladle sells one dinner, or five in jars (cc_dine).
+ * lotimilk - Galtzagorriak: places with a counter and a menu (scene of loti.h).
+ * A milk bar, on the corner of Solidarnosci and Jana Pawla II: a plain dinner,
+ * cheap and at any hour, or five in jars (cc_dine).  Vegan ramen, two crossings
+ * north of it (cc_ramen).  The Tipsy Cherry in Nowy Swiat, liqueur by the glass
+ * (cc_cherry).  Loti walks up to the counter, and has a word for each the first time.
  */
 #include <stdio.h>
 #include <string.h>
@@ -11,14 +12,39 @@
 #include "view.h"
 
 /* In this View the codes from V_ZOGG on, which are somebody or something to walk
- * into for the phone's finger too, are the tiles of own[]. */
-enum { MENU = V_ZOGG, COUNTER, LADLE, POTS, TABLE, GUEST, GUEST2, OWN_END };
-static const unsigned short own[OWN_END - MENU] = { V_MENU, V_COUNTER, V_LADLE, V_POTS, V_TABLE, V_FOLK + 3, V_FOLK + 16 };
+ * into for the phone's finger too, are the tiles of the bar's own[]. */
+enum { MENU = V_ZOGG, COUNTER, HOST, POTS, TABLE, GUEST, GUEST2, OWN_END };
 #define F		V_FLOOR
 static Street room = {
-	{ MENU, V_BRICK, COUNTER, LADLE, POTS, COUNTER, V_BRICK, V_BRICK },
+	{ MENU, V_BRICK, COUNTER, HOST, POTS, COUNTER, V_BRICK, V_BRICK },
 	{ F, F, F, F, F, F, F, F },
 	{ GUEST, TABLE, F, F, F, F, TABLE, GUEST2 } };	/* the way out is below */
+
+enum { MEAL, JARS, TODAY, LEAVE, ITEMS };	/* the menu of the milk bar has all four */
+typedef struct {
+	unsigned short who;		/* CCM_ */
+	unsigned char poi, knows, dishes;	/* knows: the bit in L.s.spoon */
+	const char *title, *host, *guest[2], *item[ITEMS];
+	unsigned short own[OWN_END - MENU];
+	unsigned short first, menu, dish, guests;	/* SAY_; dish: the first of some, guests: two each */
+} Bar;
+static const Bar bars[] = {
+	{ CCM_LADLE, CC_DINNERS, 1, SAY_MILK_DISH_5 - SAY_MILK_DISH_1 + 1,
+	  "Milk bar, any hour", "The lady with the ladle", { "A guest", "A student" },
+	  { "Dinner, 2 gold coins", "5 dinners to go, 10 coins", "What is there today?", "Nothing, thank you" },
+	  { V_MENU, V_COUNTER, V_LADLE, V_POTS, V_TABLE, V_FOLK + 3, V_FOLK + 16 },
+	  SAY_MILK_FIRST, SAY_MILK_MENU, SAY_MILK_DISH_1, SAY_MILK_GUEST_1 },
+	{ CCM_COOK, CC_RAMEN, 2, SAY_RAMEN_DISH_5 - SAY_RAMEN_DISH_1 + 1,
+	  "Vegan ramen, Nowolipki", "Kombu, the cook", { "A guest", "Somebody with a helmet" },
+	  { "A bowl, 3 gold coins", 0, "What is in it today?", "Nothing, thank you" },
+	  { V_MENU, V_BOWLS, V_COOK, V_POTS, V_TABLE, V_FOLK + 8, V_FOLK + 11 },
+	  SAY_RAMEN_FIRST, SAY_RAMEN_MENU, SAY_RAMEN_DISH_1, SAY_RAMEN_GUEST_1 },
+	{ CCM_HOST, CC_CHERRY, 4, SAY_CHERRY_DISH_4 - SAY_CHERRY_DISH_1 + 1,
+	  "The Tipsy Cherry", "Miss Morello", { "A guest", "A reader" },
+	  { "A glass, 1 gold coin", 0, "What is in it?", "Nothing, thank you" },
+	  { V_MENU, V_JARS, V_HOST, V_JARS, V_TABLE, V_FOLK + 5, V_FOLK + 18 },
+	  SAY_CHERRY_FIRST, SAY_CHERRY_MENU, SAY_CHERRY_DISH_1, SAY_CHERRY_GUEST_1 } };
+static const Bar *b = bars;
 static int hx = 7, hy = 2 * VIEW_H - 2, left, step;
 
 static void say(const char *title, int n)
@@ -48,10 +74,10 @@ static void inside(void)
 	int x, y, t;
 
 	gui_clear();
-	gui_title("Milk bar, any hour");
+	gui_title(b->title);
 	for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) {
 		t = room[y][x];
-		loti_tile(t >= MENU && t < OWN_END ? own[t - MENU] : t, 16 * x, 7 + 16 * y);
+		loti_tile(t >= MENU && t < OWN_END ? b->own[t - MENU] : t, 16 * x, 7 + 16 * y);
 	}
 	if (hy < 2 * VIEW_H - 2 || hx < 6 || hx > 8)	/* the way out, as in the street */
 		for (y = 0; y < 5; y++) gui_hline(64 - y, 64 + y, 54 - y, 1);
@@ -60,34 +86,50 @@ static void inside(void)
 	gui_flush();
 }
 
+/* He has asked for it. */
+static void order(int act)
+{
+	static const unsigned short cherry[] = { SAY_CHERRY_NONE, SAY_CHERRY_EATS, SAY_CHERRY_MORE, SAY_DRINK_NAP };
+	int r;
+
+	if (b->poi == CC_CHERRY) {
+		r = L.s.coins;
+		loti_drunk(r ? b->item[act] : b->host, cc_cherry(&L.s), cherry);
+	} else if (b->poi == CC_RAMEN) {
+		r = cc_ramen(&L.s);
+		say(r == CCY_SOLD ? b->item[act] : b->host, r == CCY_POOR ? SAY_RAMEN_POOR :
+		    r == CCY_NEEDLESS ? SAY_RAMEN_FULL : SAY_RAMEN_EATS);
+	} else {
+		r = cc_dine(&L.s, act == JARS);
+		say(r == CCY_SOLD ? b->item[act] : b->host, r == CCY_POOR ? SAY_MILK_POOR : r == CCY_FULL ? SAY_MILK_STILL :
+		    r == CCY_NEEDLESS ? SAY_MILK_FULL : act == JARS ? SAY_MILK_JARS : SAY_MILK_EATS);
+	}
+}
+
 static void counter(void)
 {
-	enum { ITEMS = 4, DISHES = SAY_MILK_DISH_5 - SAY_MILK_DISH_1 + 1 };
-	static const char *const item[ITEMS] = { "Dinner, 2 gold coins", "5 dinners to go, 10 coins",
-		"What is there today?", "Nothing, thank you" };
-	static const char who[] = "The lady with the ladle";
-	int sel = 0, i, k, r;
+	unsigned char act[ITEMS];
+	int sel = 0, i, k, items = 0;
 
-	(void) loti_met(CCM_LADLE);
+	(void) loti_met(b->who);
+	for (i = 0; i < ITEMS; i++) if (b->item[i]) act[items++] = (unsigned char) i;
 	for (;;) {
 		gui_clear();
-		gui_title(who);
-		for (i = 0; i < ITEMS; i++) {
+		gui_title(b->host);
+		for (i = 0; i < items; i++) {
 			if (i == sel) gui_fill(0, 10 + 9 * i, GUI_W - 1, 17 + 9 * i, 1);
-			gui_text(4, 11 + 9 * i, item[i], i == sel);
+			gui_text(4, 11 + 9 * i, b->item[act[i]], i == sel);
 		}
 		loti_status();
 		gui_flush();
-		LOTI_TOUCH_LIST(10, 9, ITEMS, GUI_W, &sel, 0, ITEMS, 1, 0);
+		LOTI_TOUCH_LIST(10, 9, items, GUI_W, &sel, 0, items, 1, 0);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
-		if (k == KEY_UP) sel = (sel + ITEMS - 1) % ITEMS;
-		if (k == KEY_DOWN) sel = (sel + 1) % ITEMS;
-		if (k == KEY_BACK || (k == KEY_OK && sel == ITEMS - 1)) return;
+		if (k == KEY_UP) sel = (sel + items - 1) % items;
+		if (k == KEY_DOWN) sel = (sel + 1) % items;
+		if (k == KEY_BACK || (k == KEY_OK && act[sel] == LEAVE)) return;
 		if (k != KEY_OK) continue;
-		if (sel == 2) { say("Today", SAY_MILK_DISH_1 + (int) (L.s.steps / 5 % DISHES)); continue; }
-		r = cc_dine(&L.s, sel);
-		say(r == CCY_SOLD ? item[sel] : who, r == CCY_POOR ? SAY_MILK_POOR : r == CCY_FULL ? SAY_MILK_STILL :
-		    r == CCY_NEEDLESS ? SAY_MILK_FULL : sel ? SAY_MILK_JARS : SAY_MILK_EATS);
+		if (act[sel] == TODAY) say("Today", b->dish + (int) (L.s.steps / 5 % b->dishes));
+		else order(act[sel]);
 	}
 }
 
@@ -95,13 +137,13 @@ static void counter(void)
 static void meets(int x, int y)
 {
 	static unsigned char told[2];
-	int a = room[(y + 1) / 2][x / 2], b = room[(y + 1) / 2][(x + 1) / 2], who;
+	int l = room[(y + 1) / 2][x / 2], r = room[(y + 1) / 2][(x + 1) / 2], who;
 
-	if ((a >= COUNTER && a <= POTS) || (b >= COUNTER && b <= POTS)) counter();
-	else if (a == MENU || b == MENU) say("The menu", SAY_MILK_MENU);
+	if ((l >= COUNTER && l <= POTS) || (r >= COUNTER && r <= POTS)) counter();
+	else if (l == MENU || r == MENU) say("The menu", b->menu);
 	else if (y > 1) {				/* a guest, or the table */
 		who = x >= VIEW_W;
-		say(who ? "A student" : "A guest", SAY_MILK_GUEST_1 + 2 * who + (told[who]++ & 1));
+		say(b->guest[who], b->guests + 2 * who + (told[who]++ & 1));
 	}
 	touch();
 }
@@ -111,11 +153,12 @@ int main(void)
 	int k, dir, x, y;
 
 	loti_start(LF_ART);
-	if (L.p.poi != CC_DINNERS) loti_scene(CCS_WALK);
+	if (L.p.poi < CC_DINNERS || L.p.poi > CC_CHERRY) loti_scene(CCS_WALK);
+	b = &bars[L.p.poi - CC_DINNERS];
 	inside();
-	if (!L.s.spoon) {
-		L.s.spoon = 1;
-		say("Loti", SAY_MILK_FIRST);
+	if (!(L.s.spoon & b->knows)) {
+		L.s.spoon |= b->knows;
+		say("Loti", b->first);
 	}
 	touch();
 	for (;;) {

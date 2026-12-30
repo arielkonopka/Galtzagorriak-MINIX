@@ -68,7 +68,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_JUDGE, V_LAWY, V_JAIL, V_LIBG, V_THIEF, V_WRIT, V_BONG, V_BEEK, V_QGK, V_LABEL,
 	V_GAZE, V_HOOK, V_DOC, V_CHEM, V_BAKER, V_SOUL, V_NURSE, V_ROBOT, V_PLANK, V_CLOCK,
 	V_SHADOW, V_LOAN, V_AUCT, V_DET, V_LAST,
-	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_BEES, V_RISEN, V_LEMMINGS,
+	V_NEIGH, V_NEIGH5 = V_NEIGH + 4, V_POSTBOX, V_HUSH, V_RADEK, V_HAUNT, V_PHONE, V_STALL, V_DINNERS, V_RAMEN, V_CHERRY, V_BEES, V_RISEN, V_LEMMINGS,
 	V_LION, V_LION6 = V_LION + 5, V_TABLE, V_PALM,
 	V_FOLK, V_FOLK20 = V_FOLK + 19,	/* the people of the crowds (folk.txt) */
 	V_POST,
@@ -77,7 +77,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_RING, V_RING144 = V_RING + 143,	/* and a large one, 12 by 12 */
 	V_SPOOK, V_SPOOK2, V_BED, V_BED2,	/* in the haunted house (lotihaunt.c) */
 	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
-	V_LADLE, V_POTS, V_MENU,	/* and in the milk bar (lotimilk.c) */
+	V_LADLE, V_POTS, V_MENU,	/* and in the milk bar, over the ramen, and in the Tipsy Cherry (lotimilk.c) */
+	V_COOK, V_BOWLS, V_HOST, V_JARS,
 	V_GOODS, V_GOODS5 = V_GOODS + 4, V_SHOPDOOR,	/* in Zlote Tarasy (mallcore.h): windows, */
 	V_CARS, V_CARS4 = V_CARS + 3, V_FOODS, V_FOODS7 = V_FOODS + 6,	/* cars, food */
 	V_PIANO, V_EDURNE,		/* in the bars (lotipub.c) */
