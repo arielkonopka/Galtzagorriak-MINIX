@@ -3516,6 +3516,19 @@ static void views(int wfd)
 		view_make(p, i, below, v); view_make(p, i, below, u);
 		if (memcmp(u, v, sizeof(Street)) != 0) bad++;
 		for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) used[v[y][x]]++;
+		/* one advertising column, two in a large street and never both on the screen */
+		for (d = y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
+			if (!V_POSTERS(p, v[y][x])) continue;
+			if (d++) CHECK(x - from > VIEW_W || from - x > VIEW_W || y - e > VIEW_H);
+			from = x; e = y;
+			if (x) CHECK(!V_GUEST(v[y][x - 1]) && v[y][x - 1] != V_WAITS);
+			if (x < view_w - 1) CHECK(!V_GUEST(v[y][x + 1]) && v[y][x + 1] != V_WAITS);
+		}
+		CHECK(d <= (view_w > VIEW_W || view_h > 8 ? 2 : 1));
+		/* nobody has an office over a shop's low roof: the middle rows of houses */
+		if (p->kind == CC_STREET && !p->look && p->size == CC_TALL)
+			for (x = 0; x < view_w; x++) if (v[view_h / 2 - 1][x] == V_TOWER && v[view_h / 2][x] < V_WAITS)
+				CHECK(v[view_h / 2][x] != V_HOUSE && v[view_h / 2][x] != V_FRONT);
 		/* a way up or down from a street is a street that one can see */
 		for (d = 0; p->kind == CC_STREET && !p->look && d < 2; d++)
 			if ((v[d * (view_h - 1)][view_w / 2 - 1] == V_LANE_W && v[d * (view_h - 1)][view_w / 2] == V_LANE_E) !=
@@ -5090,6 +5103,23 @@ static void folk(int w, int fd)
 	CHECK(border == 1);			/* one turn, and nobody is there */
 }
 
+/* The notices of the advertising columns: each fits into the box, no two are the same. */
+static void notices(int fd)
+{
+	static char note[NOTICES][NOTICE_SIZE];
+	int i, k, rows, col;
+
+	CHECK(NOTICES >= 300 && read(fd, note, sizeof note) == (ssize_t) sizeof note && read(fd, &k, 1) == 0);
+	for (i = 0; i < NOTICES; i++) {
+		for (k = col = 0, rows = 1; k < NOTICE_SIZE && note[i][k]; k++) {
+			if (note[i][k] == '|') { rows++; col = 0; continue; }
+			CHECK(note[i][k] >= ' ' && note[i][k] < 127 && ++col <= 30);
+		}
+		CHECK(k > 0 && k < NOTICE_SIZE && rows <= 6);
+		for (k = 0; k < i; k++) CHECK(strcmp(note[i], note[k]) != 0);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
@@ -5103,6 +5133,7 @@ int main(int argc, char **argv)
 	practice(w, b);
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
+	notices(open("notices", O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }

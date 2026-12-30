@@ -3,7 +3,8 @@
 pieces.txt in src/lib/galtzcity).
 
   mkpieces.py says source-dir says.h says        the lines pieces can say, and
-                                                 cocoa beside them (cocoa.txt)
+                                                 cocoa and notices beside them
+                                                 (cocoa.txt, notices.txt)
   mkpieces.py native source-dir native.c         every piece for host tests
   mkpieces.py pins source-dir world pins         what is pinned to the places
   mkpieces.py build CROSS source-dir gen-dir registry   compile them all
@@ -21,7 +22,7 @@ import sys
 import tempfile
 import textwrap
 
-MOST, HEAD, EVENTS, SAY = 4176, 32, "emtauxf", 86
+MOST, HEAD, EVENTS, SAY, NOTICE = 4176, 32, "emtauxf", 86, 168
 # pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
 TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
 CATS = (0, 1, 5)
@@ -121,15 +122,25 @@ def says(src, header, out):
         if len(rows) > 3 or len("|".join(rows)) > 84:
             sys.exit("cocoa.txt:%d: too long" % no)
         cocoa += struct.pack("%ds" % SAY, "|".join(rows).encode("ascii"))
+    notes = b""
+    for no, line in enumerate(open(os.path.join(src, "notices.txt")), 1):
+        if line.startswith("#") or not line.strip():
+            continue
+        rows = textwrap.wrap(line.strip(), 30)
+        if len(rows) > 6 or len("|".join(rows)) >= NOTICE or "|" in line:
+            sys.exit("notices.txt:%d: too long" % no)
+        notes += struct.pack("%ds" % NOTICE, "|".join(rows).encode("ascii"))
     with open(header, "w") as f:
         f.write("/* made by flipper/tools/mkpieces.py from says.txt */\n")
         f.write("#define SAY_SIZE %d\n#define SAY_RADIOS %d\n"
                 "#define SAY_ADVICES %d\n#define SAY_COCOAS %d\n" %
                 (SAY, radio, advice, len(cocoa) // SAY))
+        f.write("#define NOTICE_SIZE %d\n#define NOTICES %d\n" % (NOTICE, len(notes) // NOTICE))
         for i, n in enumerate(names, 1):
             f.write("#define SAY_%s %d\n" % (n, i))
     open(out, "wb").write(data)
     open(os.path.join(os.path.dirname(out), "cocoa"), "wb").write(cocoa)
+    open(os.path.join(os.path.dirname(out), "notices"), "wb").write(notes)
 
 
 def native(src, out):

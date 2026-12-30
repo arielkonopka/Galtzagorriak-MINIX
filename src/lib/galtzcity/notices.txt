@@ -1,0 +1,371 @@
+# What is on the advertising columns, one notice a line: at most six rows of 30 on the
+# screen, plain ASCII.  Loti reads any of them (lotiui.c).
+LOST: a snake. Very long, but also thin. Does not answer to Alfred, though that is his name. May be a little venomous. No harm: there is no serum anyway.
+Opel for sale.
+The viewing terrace at the airport is closed. The next facility of this kind is in Wroclaw.
+LOST: a tortoise. He left on Tuesday. We can still see him, but it is a matter of principle.
+FOUND: a dog. Knows sit, stay and the price of ham. Owner, please describe the ham.
+Lost: a parrot. Repeats all he hears. If he is with you: we never said that about Aunt Halina.
+Found: one glove, walking north. It did not want to be picked up.
+My wardrobe went out on Friday night, wearing everything. Tell it that the door is open. I cannot go myself, I have nothing to put on.
+I am not lost. I have moved out. Please stop carrying me back to the second floor. The cat.
+Found: a goldfish, in the lift, going up.
+LOST: an ant. Medium height. Reward.
+To all who brought me ants: thank you, but she is not among them. Please collect yours. There are four thousand and they have found the sugar.
+Lost: a duck called Duck. I went to the pond and shouted her name. I would not do it again.
+There is a moose on our third floor. Polite, wipes his hooves. Would the owner, or the forest, please come?
+Our dog takes himself for a walk from five to six and carries his own lead. Please do not offer him a lift. He always says yes.
+Our staircase has gone down and not come up again. Residents of the upper floors are asked to be patient.
+Lost: my shadow. Tall in the evening. It left at noon, when it was small and easy to miss.
+The goose who runs our yard in Brzeska seeks a deputy. Must hiss. Experience with postmen welcome.
+Swap: a rooster who gets up at four for a rooster who does not.
+FOUND: a very large grey dog with a long nose. Eats well. We are beginning to have doubts.
+Correction: the large grey dog was an elephant. The zoo has thanked us. We still have the ball. It is flat.
+Pigeon seeks statue. Wide hat preferred. Long stay.
+Lost: the spider from my bathroom. For six years I knew where not to look. Now I have to look everywhere.
+A cow was found on the platform of Dworzec Wilenski. Her ticket is valid. We only want to know who sold her the student one.
+The Christmas carp still lives in our bath. He is called Stefan now. We seek neighbours with a shower.
+The bench from Park Skaryszewski is back. It does not say where it was. There is sea sand on it.
+Dear mouse, come out. All is forgiven. We will have dinner. The cat.
+Dear cat, thank you, I have eaten. Please take your paw out of my hall. The mouse.
+One bee is missing. There are forty thousand others, but one does notice the empty chair.
+Lost: the echo from our yard in Praga. We call it every evening. So far no answer, which is a bad sign.
+Moth, come home. We have switched it off. You were right to ask. It was only a lamp.
+Wanted: lullabies for a worm. He is pure gold and will not sleep. Any language. Leave them at the forge.
+FOUND: a wet black hen, Ogrod Saski. We took her in to dry. We now have nine clocks, none of them ours.
+Missing: the fifth bison. Very small, red cap, says Topa. The other four are in Ogrod Saski and have kept him some mud.
+To those who feed the moose by Zieleniecka: greens only, please. We are down to our last screws. Train Bot.
+Whoever leaves lettuce for Franciszek on Plac Zamkowy: he wants dandelions. He is on his way to tell you. Allow two weeks.
+Found in the kitchen: Gulik. Found under the bath: Gulik. Would Gulik please come and collect Gulik.
+Do not ask Mr Anatol's horse the way. He knows it. You will get there, but you will have questions.
+LOST: one page of the rule book of the Animal Parliament. A bit shiny. Until it is found, everything is allowed.
+About the lost snake: we have found the first two metres. Shall we bring them, or wait for the rest?
+Cat sitter wanted for one week. The cat will see you on Monday. Dress well and do not speak first.
+My left shoe has run off with another left shoe. The two right ones are at my place. They do not know what to say.
+Lost: a swan. He will not admit it.
+FOUND: an egg. Green, warm, the size of a pot. It knocked, and out of habit we said come in.
+Notice from the pigeons of Plac Bankowy: Sunday's roll was dry. We ate it. We only want you to know that we noticed.
+Magician seeks rabbit. He went into the hat on Saturday, and I fear that somebody has pulled him out on the other side.
+LOST: a robot vacuum cleaner. It got as far as the front door, saw the world, and went to work.
+Dog, eight, tidy, own blanket, seeks family with a better sofa. The present family need not know.
+Found: a guard dog. He let us in, showed us round and came home with us. Nothing else is missing.
+Apology. I said the neighbour's dog ate the cake. It was me. The dog has accepted a sausage and will say no more.
+The lion on our gate is made of stone. Whoever feeds him, please stop. The gate no longer closes.
+To a certain sparrow: I remember March. The low window is open till six. Aunt Bronka.
+Frog choir seeks a bass. We practise by the pond, every night, all night. Neighbours: yes, we know.
+Lost: a giraffe. Look up.
+Found: a cat. Lost: an armchair.
+Octopus missing. He opened the jar from inside, then the door. He locked up after him and the key is under the mat.
+Lost: a yeast dough called Grazyna. Left the bowl on Monday and the kitchen on Tuesday. She may be bigger than you expect.
+Our street has given science a huge old bone. Our dog would like it back. He had only put it there for a moment.
+LOST: a donkey. We know where he is. So does he. That is the whole problem.
+No whale was seen in the Vistula on Sunday. The next chance not to see it is this Sunday. Bring a blanket.
+FOUND: a small dragon. The flat is warm at last. Owner, there is no hurry.
+We are looking for our ghost. Since we put in new windows he does not howl. Nobody can sleep.
+The cricket concert did not take place. The soloist stops whenever somebody comes near.
+Lost: the cuckoo from our clock. He flew out at five and did not go back. It has been five ever since.
+Found: a cuckoo, small, wooden. Once an hour he asks if it is time to go home. We say it is only five.
+WARNING. The squirrel in Lazienki sells nuts. They are your nuts.
+LOST: a goat. This is the fourth notice. She ate the first three, so she must be near.
+Left half of a wardrobe for sale. The right half was in love and moved to Gdansk.
+Trabant for sale. Runs well downhill. Seller lives at the bottom of the hill, so please bring a rope.
+Washing machine, 1978. During the spin it walks. Last week it got as far as the bakery and came back with nothing.
+Wartburg for sale. Smoke included.
+Swap: a sofa bed that will not open for a sofa bed that will not close. We could both sleep.
+Fiat 126p for sale. Seats four, if they have met before.
+Black and white TV for sale. Shows colour films too, but keeps its opinion.
+One ski for sale. Knows the way.
+Swap a ladder for a shorter ladder. I have seen enough.
+Lada for sale. The heating cannot be turned off. Ideal for winter, or for tomatoes.
+Tape recorder with one tape stuck in it for good. I know the song by heart now. It is your turn.
+Fridge, 1974, for sale. It hums. If you hum along a little lower, it stops and listens.
+Chair for sale. Do not look at it.
+For sale: door of a Polonez. The rest of the Polonez on request, door by door.
+Shy umbrella. Opens only indoors.
+Moped for sale. Top speed: a dog. Not a large dog.
+Swap: 40 jars without lids for 40 lids. Please, no jars. Everybody brings jars.
+Radio for sale. It gets one station, from 1983. The weather is wrong, but the music is good.
+Armchair. Whoever sits down falls asleep. I have been trying to write this notice since March.
+Opel wanted by a man with a spare Opel key. Any Opel. We shall try them one by one.
+Lamp for sale. It works, but only when I am at home. The buyer would have to take me too. I am quiet.
+Free to a good home: a bad cupboard.
+Calculator for sale. Will not divide.
+Swap a set of twelve plates for an apology. It is about the twelve plates. There are five now.
+Bathtub on lion feet. One foot is a duck's. It still thinks it is a lion, so please say nothing.
+Exercise bike, 1986. According to the counter I am now in Portugal. For sale, collect from Wola.
+Slide projector with 300 slides of one goose. The goose is not for sale. She only wants the publicity.
+Sewing machine for sale. It sewed my sleeve to the curtain. Viewing at my window, as I cannot come out.
+Telephone with a dial. By the time you have dialled, you are no longer angry. Priceless. Or 20 zlotys.
+Swap: motorbike without sidecar for sidecar. My wife has waited in Radom since the turn.
+Tarpan for sale. Not a car, not a tractor. It does not know either. Be patient with it.
+Hammock for sale, with one tree. The other tree changed its mind.
+Doorbell for sale. Please knock.
+Chandelier. Low ceiling. Long story.
+Swap a big fern for a small flat. The other way round would do as well: the fern has the flat now.
+Rowing boat for sale. Leaks, but both ways, so it evens out.
+For sale: a garden gnome. He came with a grant and says he is only here on an exchange.
+Winch for sale, hardly used. Come to the Barbican and bring a beer. If I stand up, you will see it.
+Desk from an office that was closed. The drawer is locked, and somebody in it is still stamping.
+Parasol, slightly eaten. The goat is not to blame. The goat wrote this notice.
+For sale: hat stand. It has frightened me every night for thirty years. We part as friends.
+Zuk van for sale. Doors open by themselves at every tram stop. People get in, and I have not the heart to tell them.
+Deep freezer, 300 litres. At the bottom is something from 1988. It is not for sale, it is in charge.
+Tandem for sale. The man on the back seat has never pedalled. He is reading this over my shoulder. Yes, you, Marek.
+Swap: a kettle without a whistle for a whistle without a kettle. Or let us just meet and have tea.
+Clothes iron, 1972, weighs as much as a calf. It does not press shirts, it convinces them.
+Slightly haunted sideboard. The ghost dusts. I would keep it, but he has started to move my things.
+Electric organ. Rumba works, waltz works, "off" does not. We have been married to the rumba since 1987.
+Spade for sale, found in a park. A mole looked at it and said: "Mine." I would like a second opinion.
+Gate hinge, creaks in two keys. Miron from Poznanska has offered a poem for it. Other offers by Sunday.
+Ship's bell for sale. Please do not try it near the Admiral. He gets his hopes up.
+Moskvich for sale. Starts only if you speak to it nicely. I had it from a rude man, so the mileage is very low.
+Sofa, seats three. Found in it so far: 14 zlotys, a spoon and a letter that I should have answered in 1979.
+Correction to the Wartburg notice: the smoke has been sold separately. The car is now cheaper and easier to see.
+The Opel is sold, thank you all. I did not think I would miss it. Has anybody an Opel for sale?
+Lift for sale, from a house with one floor. Never used, always admired.
+Chess set, 31 pieces. One knight is missing. He was last seen leaping towards the castle.
+Canoe for sale. Dry.
+Half a ladder for sale. The upper half.
+Piano tuner. I also tune stairs. The ones in Wilcza are already in D minor.
+Clock repair. Ready on Tuesday. I cannot say which one, your clock is with me.
+I listen to doors and tell you why they creak. Making them stop is another trade.
+Course: how to fold a map. Day one, we open it. Day two, we try. Day three, we buy a new map.
+I teach parrots to keep a secret. No success yet, but I have learned a great deal.
+Expert in left gloves. For right ones please ask my brother. If you see him, say nothing.
+Sofas carried up any stairs. I know every staircase in Mokotow. Two of them have forgiven me.
+Jars opened at your home. For a small extra I say: "You had already loosened it."
+School of waiting, room four. Somebody will come for you. Do not knock, knocking is year two.
+I read bad handwriting. Yours says either "with love" or "wet glove". The fee is the same.
+Knot expert seeks assistant. Please bring scissors and come quickly.
+Evening course in saying goodbye. It ends at eight. Last week we were out by midnight.
+Keys cut for locks you do not have yet. Half price, as I am guessing too.
+Photographer. In my pictures everybody blinks. I have stopped fighting it and raised the price.
+Shoe repair. The left one is ready.
+I go with couples to buy a lamp and agree with both. So far everyone has come home with candles.
+I sit on suitcases until they close. Ninety kilos, experienced. For short trips I send my nephew.
+Plumber. I come between eight and four. The month we can agree by letter.
+Sundials repaired. Night work only.
+Care for a single ficus. I come on Thursdays and tell it how the other ficuses are doing.
+I negotiate with moths. You keep the coat, they get the scarf. Nobody has got better terms.
+Crosswords finished. I do only the last word. It is usually a river.
+Guest for hire. I come on time, praise the cake and leave first. References from eleven aunts.
+Waking by gravel at the window, six sharp. Ground floor: finer gravel.
+Juggling for beginners. In the first year we use one ball. Jerzy, please bring it back.
+Sandwich architect. Up to four floors without a permit.
+I seal dumplings. I do not cook and I do not fill. I close.
+Eggs timed. No device, I come in person, stand by the pot and say: "Now."
+Tailor. I shorten trousers, curtains and speeches. For a speech, please stand still.
+Weather forecast for your stairwell. Today: mild, with cabbage from the second floor by noon.
+Handshake course. Monday: firm. Tuesday: dry. Wednesday: letting go.
+Cat portraits in oil. The cat decides when it sits. I have been here since May.
+We will pay for violin lessons for the boy on the third floor. The whole staircase has put money in.
+Pickle adviser. I tap the jar, listen, and shake my head. Next visit in a week.
+Bring me a button and I will tell you what coat it was. Finding the coat is for the police.
+I know which seat in the tram is the warm one. Consultations at the terminus, winter only.
+Tours of the Vistula in thick fog. What you cannot see, I describe from memory.
+Tightrope for beginners. The rope lies on the floor. After a year we lift one end.
+Interpreter, dog to cat. I pass everything on. The cat has no comment.
+Job: lighthouse keeper in Mokotow.
+I stand behind your car and wave while you park. What the waving means is up to you.
+Furniture put together from boxes. I work alone. If you hear singing, all is well. If not, wait.
+Yodelling course. Bring a mountain.
+Retired conductor will conduct anything: traffic, kettles, a family dinner. Has own stick.
+Barber. One haircut. It suits Marek.
+Night school for roosters. They learn to sleep late. Whoever misses the exam has passed.
+Wanted: an expert who knows what the third switch in our hall does. Do not press it. We did.
+I slice bread very evenly. At home nobody noticed, so I am going public.
+Ice sculptures repaired. Please hurry.
+I tell fortunes from shopping lists. You will buy butter.
+Man who pulls out nails seeks man who hammers them in. Aim: steady work for both.
+Museum guard gives lessons in standing. Advanced group: standing next to a chair.
+Poet at the bus stop. One verse per bus. If the bus is late, you get a ballad.
+Exorcisms and renovations. If nothing haunts you, I paint the hall. No bill. Boneh, Brzeska.
+Ladders mended after tea. It is a large pot. Wes, Zabkowska.
+Sums explained in five lessons. The answer is five. We work on the rest. Dr Quint, Hoza.
+Magister Kreda gives one lesson. You cannot sign up, only give up. She will find you.
+Ballroom dancing diplomas. Signed by hoof. The stamp is the other hoof.
+Pigeon for beginners. We start with "coo". The advanced group also says "coo", but means it.
+Cocoa advice, one hundred tips. Tip one: lend me a coin. Mirek Zacier, Bar Janusz.
+Do not dust! First let me see it. Free valuation at your home, own jar. Dr Furmanek.
+The lift is out of order. The stairs are in order, but nobody thanks them.
+The lift works again. We apologise to those who have got fit.
+The lift now stops between floors 3 and 4. Applications for the new flat there: housing co-op office.
+CORRECTION: the notice about the cellar should read "damp", not "dance". We thank all forty who came.
+Whoever borrowed my ladder: I am still on the roof. No hurry, the view is nice.
+To the neighbour on the roof: I have your ladder. I cannot bring it up, as I have no ladder.
+To the trumpet on floor 2: you have been playing the same mistake for a year. We now sing along. Do not fix it.
+About the trumpet on floor 2: that was the doorbell. I have been ringing for a year. - The postman
+The laundry room is closed. Somebody washed the key, and now it only fits a smaller door.
+My washing line was stolen with the washing on it. Please water the shirt, it has a plant in the pocket.
+The co-op has painted the benches. The co-op also regrets the stripes on Mr Henryk.
+Mr Henryk thanks the co-op for the stripes. He has been taken for a crossing twice, and both times cars stopped.
+Cellar 14 has been opened after thirty years. Inside was cellar 15. We are measuring the building again.
+The caretaker is on leave. In urgent matters please sigh loudly in the stairwell, as usual.
+WANTED: a neighbour with a drill, to answer the neighbour with a drill. Must know duets.
+I apologise for the drilling on Sunday. The picture hangs now. It is crooked, so see you next Sunday.
+About the crooked picture on floor 5: it is straight. We checked. It is the building.
+Who parks a horse in the bicycle room? He is very polite, but he corrects our grammar.
+The smell on floor 3 has been identified. It is soup. The whole staircase is now looking for the recipe.
+Please stop asking for the soup recipe. There was no soup. We are worried too.
+Doormat exchanged by mistake. Mine said WELCOME. Yours says NOT YOU. My aunt has gone home.
+The intercom repeats everything one day late. If you rang yesterday, please come in.
+Quiet hours are from 10 to 6. Loud hours have been drawn by lot. Mrs Halina has Thursday.
+Mrs Halina apologises for Thursday. The gong was meant to be smaller.
+OFFICIAL: rubbish is now sorted into seven kinds. The eighth kind should stay calm and wait for a letter.
+To whoever leaves plums at every door: we are not angry. We have run out of jars.
+Jars wanted. Urgent. Staircase B.
+Staircase A has jars. Staircase A was not asked nicely.
+Dear staircase A: please.
+There is no staircase C. Residents of staircase C are asked to stop paying rent, as it confuses the office.
+We, staircase C, have read that we do not exist. We are deeply hurt. We are having the lights put in anyway.
+The meter reader comes on Monday. Please hide nothing, he only reads. Last time he liked chapter two.
+Thank you to the stranger who carried my fridge upstairs. I live downstairs. Could you come again?
+NEIGHBOURS! I am moving out on Saturday. Help is welcome, but please do not look so cheerful.
+We misunderstood the man on floor 7. He is not moving out. We would like our farewell cake back.
+There is no cake. - Floor 7
+The rats in our cellar have introduced themselves. Names are on the list by the door. Please say good morning.
+The cockroach in flat 8 says he is Gulik. So does the one in flat 9. The post is held until this is cleared up.
+A very small man in a red cap uses the lift at night. He cannot reach the button. Please leave a chair.
+The courtyard cat has been given a vote. It abstains at every meeting, but in a way that hurts.
+For the last time: the echo in the stairwell is not a tenant and need not be answered.
+I am a tenant. Tenant. Ant. - The echo
+The staircase was counted again: 87 steps up, 86 down. Whoever has the step, return it before winter.
+I have the missing step. I needed one more to reach the shelf. Sorry. It comes back on Sunday.
+This notice covers a crack. Do not remove.
+Your parcel is with a neighbour. The neighbour is very happy with it.
+Our plumber has retired. The tap in the yard has not been told yet, so please act naturally.
+Names on the letter boxes were mixed up in the storm. Until Monday please be whoever you got.
+When the letter boxes were mixed up, I got Mrs Wanda. I bake now, and I will not change back on Monday.
+Wanda here. Until Monday I am a retired sailor. Has anybody seen my parrot? Do I have a parrot?
+OFFICIAL: this column is exactly in the middle of something. The office will announce of what.
+Tenants of the ground floor report footsteps from below. There is no below. Slippers have been sent down.
+Thank you for the slippers. - Below
+The caretaker's ghost now asks every draught for its papers. Please keep the windows shut until all are registered.
+On Thursday all curtains go to the wash. The whole street will be able to see in. Please be interesting.
+Flat to let in Wola. Quiet, sunny, dry. The owner would like somebody to tell him why he is leaving.
+The new doorbell plays a waltz. Visitors are asked to finish the dance before they come in.
+LESSONS: meeting a neighbour on the stairs. Lesson one: good morning. Lesson two: the weather. There is no lesson three.
+To the bicycle that has stood in the hall for nine years: you now have a letter box and a surname.
+The hole in the lawn leads to Buenos Aires, says the mole. The co-op has put a handrail at our end.
+Mr Anatol's horse came to the co-op meeting by mistake. He is now treasurer. The accounts are in parables.
+On Friday a piano moves from floor 6 to floor 1. The piano has agreed. The stairs have yet to be asked.
+At the concert we both clapped too early, you in row two, I in row nine. I would like to do it again.
+Retired clockmaker seeks a lady who is always late. I have had forty years of the other thing.
+Every Monday I leave a roll on the bench in Park Ujazdowski. It is for you, Miss in green. The duck is lying.
+To the person who corrects the spelling on this column in red: are you free on Sunday? Or is it Sundey?
+I cook one soup, but every day. Seeking somebody with a big spoon and a short memory.
+We met when the lift broke. We climbed seven floors and talked for six. What did you want to say?
+Is anybody else awake at four? Kitchen window in Mokotow, yellow lamp. I wave.
+To the yellow lamp in Mokotow: I have waved back since March. I am not a curtain.
+I am the one who waters the plastic fern at the post office. Who are you, who has been trimming it?
+Owner of a tandem seeks a second person. So far I have been telling people that you are late.
+To all ladies who write to the tall, dark, silent one below the Palace: he is married. Barbara
+Wanted: night watchman for a sundial. There is little to do, but somebody has to be there.
+Cinema in Ochota seeks a person who laughs first. The others would like to, but they are shy.
+Office seeks a clerk to lose the third copy. The last clerk kept finding it.
+Museum guard seeks a change. After nine years in a room with a battle I would like some fruit in a bowl.
+Stand-in wanted for a statue, two weeks in July. It would like to see the sea.
+Small black hen, often wet, offers home delivery. Do not ask where the things are from.
+Small circus seeks a lion. The tamer is here and has been very strict with a chair.
+Wanted: somebody to lose to my grandfather at cards. Experience in sighing is a plus.
+Wanted: somebody to read me a very long letter from my aunt. Two evenings, with tea. She may drop in to check.
+Room to let in Wola. Sunny from 14:10 to 14:25. The sun is in the price.
+I swap a flat by the tram line for a quiet one. The plates do walk, but always to the left.
+Balcony to let in Praga. You would pass through our kitchen at dinner time. There is enough for you.
+Room for a quiet person. The last tenant was so quiet that we let the room twice.
+To let: a cellar with character. The character would like to stay.
+Seeking a flat for myself and a tuba. If need be, the tuba can live separately.
+Tuba player wanted. Elsewhere.
+Garage to let. There is an Opel in it. It is not for sale, whatever my brother puts on this column.
+Opel not for sale. We have talked.
+Room to let. Ceiling extra.
+Flat to let with a ghost in the hall. He only asks who won the match. We do not know which match. Say "ours".
+Chess club, Wednesdays. We have 31 pieces and a cork. So far the cork is unbeaten.
+The mushroom pickers' club does not say where it meets. It has been a very good year.
+The Kite Club thanks everybody who searched. Mr Edward came down in Wilanow, in good spirits.
+Stamp club would swap two members with the anglers. Ours keep asking what the stamps eat.
+Slow Cycling Club: the race of the fifth of June is still going on. Please do not take down the finish.
+The club in Mokotowska is closed and the chairman is not in. He said so himself, through the door.
+Hiking club: we start on Sunday. If you see last Sunday's group, tell them we have their sandwiches.
+The knitting circle has finished the scarf. It reaches Wawer. We now seek a neck.
+Model railway club: the small 7:15 is late again. The small passengers are asked to stay calm.
+Evening of Anonymous Poems: thank you all for coming. Wojtek, we knew. It was the goose again.
+Choir seeks a bass. Since October all our songs have been floating a little.
+The choir apologises to floor 3.
+Our choir has lost page two. We now go from the first snow straight to the harvest. Nobody has complained.
+Tenants' meeting on Monday. Subject: who took the chairs. Please bring a chair.
+Minutes of the meeting: the broken light on the stairs was discussed on the stairs. Present: voices.
+The vote for chairman of the courtyard will be repeated. The bench won, and it does not want to.
+Meeting of all Krzysztofs on Saturday in the park. We shall call once and see who turns round.
+Reunion of class 4b. We still do not know who the man in the hat is. He comes every year and brings cake.
+The concert for two pianos is put off. One is still on the stairs, between the second floor and Mr Marek.
+Last night's concert did not take place. As the reviews were good, we shall repeat it.
+Ukulele evening in Nowowiejska. One song, five verses, light and gas included.
+Theatre: tonight Mr Adam plays the forest. The rest of the forest is on leave.
+Theatre prompter seeks work. I know everything, but quietly.
+Amateur theatre sells a throne, hardly used. Our king always falls in the first act.
+The play now ends at the break. Those who used to leave then may at last say they saw all of it.
+Our stage horse seeks a new middle. The front half and the back half are not speaking.
+The ladder in room three was not a work of art. Will the buyer please return it? The lamp has gone out.
+The Exhibition of Lost Keys is in its third week. We hope to get in soon.
+Painting class seeks a patient model. The last one left when we reached the second ear.
+After the ball at the palace we counted the mannequins. One is missing. One is chewing gum.
+The king of Plac Hallera receives guests on Sunday. Coming in is free. Going out is taxed.
+Partner wanted for any game at all. Whoever plays with me wins, and it is dull. Ask for Nike, Plac Krasinskich.
+Lecture on dust by Dr Furmanek on Friday. Please do not clean the hall before then.
+Street party in Saska Kepa, everybody brings a dish. Last year we had eleven potato salads. Please talk to each other.
+Welcome party for the new tenant tonight. New tenant, please tell us which door is yours.
+Lost: Tuesday afternoon. It was still here after lunch. The finder may keep the rain.
+Found: half an hour, near the Saxon Garden. Slightly used. Owner, please come when you have time.
+The clock in the yard is right. It is the yard that is late. The Housing Co-op
+I buy old calendars. I know how they end, but I like the way they get there.
+Loud alarm clock for sale. - Neighbours
+Fog for sale. See it, if you can.
+Lost: a grey cloud in the shape of a duck. By now it may be in the shape of something else.
+Apology: Saturday's rain was meant for the gardens in Wola. The wind did not read the label.
+The snowman thanks the whole yard for the scarf. He moves out in March. The flat will be a little damp.
+Rainbow cancelled. Weather too good.
+Icicle collection for sale. Urgent.
+Autumn leaves for sale, sorted by size. Correction: there was a wind. Now they are sorted by street.
+Spring was seen in the Saxon Garden. It was one crocus, and it denies everything.
+To the gentleman whose shadow fell into my soup: it is dry now and can be collected.
+To the lady in the metro who smiled back: I was smiling at the door. It opened so nicely. But thank you.
+The tram seat by the window would like to meet the same person twice.
+Passengers, please do not wave at the metro tunnel. It has begun to expect it.
+Lessons in standing in a tram without holding on. The first lesson takes place on the floor.
+Night bus driver seeks somebody who will tell him how the day was.
+The tram stop has been moved. To those still waiting at the old one: you are right, but you are alone.
+Ticket inspector gives private lessons in trust. Please bring your ticket.
+I left a very good argument on the tram to Wola. If you find it, please agree with it.
+Lost: an idea, in the bath. Round, warm, would have changed everything. Reward: a towel.
+Found: an excellent idea. Not mine.
+I have the second half of a joke. It ends with a goat in a lift. Who has the first?
+Found on a bench, the sentence: "And then he gave back the spoon." The rest of the story is wanted. Urgent.
+Found, a comma, small, black, It sits down, where it likes, Please, collect it,
+The word "nevertheless" for sale. Long, solid, one careful owner. I say "but" now.
+Full stop wanted. I have been telling this story since Thursday and
+To the person who needs a full stop: I have too many. Please. Take. Some.
+Somebody wrote MAYBE on our wall in tall letters. The residents ask: maybe what?
+About MAYBE on the wall: I wanted to write more, but it began to rain. The author
+Letter found, no address. "Dear Halina, you were right about the cupboard." Would all Halinas please come.
+Beware of the goose. She has read this sign and does not agree with it.
+Meeting of Doubters: Thursday, perhaps.
+I will swap what I have for what I wanted. I can add a lamp.
+I will stand in any queue for you. I do not ask what for. That is how I met my wife.
+This column is round so that no notice has to stand in the corner.
+The notices on the other side of this column are better. Over there they say the same of us.
+This space is reserved for a notice that is still thinking.
+To you who read this column every day: nice hat. We notices talk about it at night.
+The glue under this notice is older than the notice. Please show some respect.
+Column, single, round, well read, seeks another column. Distance is no problem. I will not come.
+Correction: not free hens. Three hens.
+Wanted: a house for a worm. Must be gold, preferably round. Quiet tenant, but does not sleep. The forge
+I am Gulik. I read this notice too. I also wrote it. Gulik
+Bat John appears tonight and does nothing. Free entry. Hanging room only.
+Stale bread wanted for a horse. Do not ask him why it must be stale. He will tell you.
+To the very small man who waves at taxis: this is taxi 77. I wave back now. Please look.
+Mole seeks contact in Buenos Aires. If you hear digging, please knock twice.
+The tortoise of Plac Zamkowy got your letter and is on his way with the answer. Please keep some dandelions.
+I buy stories about rain. Dry ones too, I can wet them here. The umbrella maker in Bracka
+Correction: yesterday's number was read out wrongly. It was not five. It was five.
+To the one who overslept for the morning shift: the forge asks you to snore towards the river.

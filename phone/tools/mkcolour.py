@@ -138,6 +138,16 @@ def tile(t, f):
             if name == "lamp" and 5 < x < 10 and 0 < y < 4:
                 return (GOLD, 15)
             return (BROWN, 4 + 6 * v) if name == "bench" else (GREY, 3 + 5 * v)
+        if name == "column":                    # a green cap, bills of two colours
+            if y < 4 or y > 13:
+                return (GREEN, 4) if not v else pave(t, x, y)
+            if x < 3 or x > 12:
+                return pave(t, x, y)
+            if x in (3, 12):
+                return (GREY, 3)
+            if 5 <= y <= 9 and 5 <= x <= 10:
+                return (GOLD, 13) if v else (RED, 7)
+            return (OCHRE, 13) if v else (BLUE, 5)
         if name in ("tram", "tram2", "sits"):   # yellow, a red roof, black glass
             ink = [i for i in range(16) if not f(i, y)]
             if y == 15 and v or y < 4 and v or v and (x < ink[0] if name != "tram2" else x > ink[-1]):

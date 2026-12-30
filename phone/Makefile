@@ -16,7 +16,7 @@ SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub
 CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
-FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa pins registry \
+FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa notices pins registry \
 	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
@@ -51,11 +51,11 @@ $(B)/gen/native.c: $(PSRC)
 	@mkdir -p $(@D)
 	$(MKPIECES) native $(GAME) $@
 
-$(B)/gen/says.h: $(GAME)/says.txt $(GAME)/cocoa.txt $(TOOLS)/mkpieces.py
+$(B)/gen/says.h: $(GAME)/says.txt $(GAME)/cocoa.txt $(GAME)/notices.txt $(TOOLS)/mkpieces.py
 	@mkdir -p $(@D) $(B)/data
 	$(MKPIECES) says $(GAME) $@ $(B)/data/says
 
-$(B)/data/says $(B)/data/cocoa: $(B)/gen/says.h ;
+$(B)/data/says $(B)/data/cocoa $(B)/data/notices: $(B)/gen/says.h ;
 $(B)/data/world: $(GAME)/warsaw.world
 	@mkdir -p $(@D)
 	cp $< $@

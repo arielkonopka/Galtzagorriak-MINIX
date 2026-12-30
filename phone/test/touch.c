@@ -364,6 +364,7 @@ int main(int argc, char **argv)
 				n |= far[steps / 31][steps % 31] >= 0 && view_touch(VIEW_HOME, steps % 31, steps / 31, d);
 			if (!n) { CHECK(k == 0); continue; }	/* or he began in a yard */
 			CHECK(how == 0 && view_touch(VIEW_HOME, hx, hy, dir_of(k)));
+			for (n = 0; n < view_w * view_h; n++) CHECK(!V_POSTERS(&p, v[n / view_w][n % view_w]) || !view_touch(n + 1, hx, hy, dir_of(k)));
 			CHECK(!cell || !view_touch(cell, hx, hy, dir_of(k)));	/* he comes first */
 			if (V_PLAIN(v[VIEW_UP][VIEW_LEFT + 6])) {		/* only a house beside the door */
 				tx = 16 * VIEW_LEFT + 104 - view_side(fx);
@@ -377,8 +378,10 @@ int main(int argc, char **argv)
 			}
 			live++;
 		}
-		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY, VIEW_DOOR)) {
-			tx = VIEW_DOOR * 16 + 8 - view_side(fx); ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
+		tx = VIEW_DOOR * 16 + 8 - view_side(fx);
+		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY, VIEW_DOOR) &&	/* and not under a triangle */
+		    !(tx < 12 && p.out[CC_W] != CC_NONE) && !(tx >= GUI_W - 12 && p.out[CC_E] != CC_NONE)) {
+			ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
 			k = go(&how, &steps);
 			if (k) { CHECK(k == KEY_OK && (view_door(&p, hx, hy) || (hx == fx && hy == fy))); doors++; }
 		}

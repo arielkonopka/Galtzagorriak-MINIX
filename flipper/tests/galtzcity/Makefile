@@ -32,7 +32,7 @@ people: $(CC_DIR)/people.txt $(CC_DIR)/beings.txt $(CC_DIR)/sprites.txt $(CC_DIR
 folk: $(CC_DIR)/folk.txt $(TOOLS)/mkfolk.py
 	python3 -I $(TOOLS)/mkfolk.py $(CC_DIR)/folk.txt $@
 
-says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(TOOLS)/mkpieces.py
+says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(CC_DIR)/notices.txt $(TOOLS)/mkpieces.py
 	$(MKPIECES) says $(CC_DIR) $@ says
 
 native.c: $(PSRC)
@@ -76,6 +76,6 @@ test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/
 
 clean:
 	-rm -rf keys.o
-	-rm -f test_city test_keys test_sync native.c says.h says cocoa tiles sprites $(FILES)
+	-rm -f test_city test_keys test_sync native.c says.h says cocoa notices tiles sprites $(FILES)
 
 .PHONY: test clean

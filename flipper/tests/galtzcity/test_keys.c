@@ -1317,6 +1317,76 @@ static void landmarks(void)
 	}
 }
 
+/* An advertising column: a notice, another one the next time, and he stands where he stood. */
+static void columns(void)
+{
+	static unsigned char before[GUI_W * GUI_H / 8], first[GUI_W * GUI_H / 8];
+	CcState s;
+	CcPlace p, q;
+	Street v;
+	const Run *r;
+	char path[200];
+	int city, i, j, k, x = 0, y = 0, read = 0, others = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	city = open(path, O_RDONLY);
+	for (i = 0; i < world.places && read < 24; i += 29) {
+		if (!cc_place(city, &world, (unsigned) i, &p) || p.kind != CC_STREET) continue;
+		k = p.out[CC_V] != CC_NONE && cc_place(city, &world, p.out[CC_V], &q) ? q.kind : 0;
+		view_make(&p, (unsigned) i, k, v);
+		for (j = 0; j < view_w * view_h; j++) {
+			x = 2 * (j % view_w) + 2; y = 2 * (j / view_w);
+			if (V_POSTERS(&p, v[y / 2][x / 2 - 1]) && x < 2 * view_w - 1 && view_open(v, x, y)) break;
+		}
+		if (j == view_w * view_h) continue;
+		read++;
+		for (k = 0; k < 4; k++) {
+			state(&s, i, 7, 2, CCS_WALK); s.hx = (uint8_t) x; s.hy = (uint8_t) y;
+			if (k) tap(100, KEY_LEFT);
+			if (k > 1) tap(200, KEY_OK);
+			if (k == 2) tap(300, KEY_LEFT);
+			if (k == 3) tap(300, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == (k == 3 ? QUITS : WAITS) && r->s.place == i && r->s.hx == x && r->s.hy == y);
+			if (k == 0) memcpy(before, r->lcd, sizeof before);
+			if (k == 1) { CHECK(memcmp(before, r->lcd, sizeof before) != 0); memcpy(first, r->lcd, sizeof first); }
+			if (k == 2) others += memcmp(first, r->lcd, sizeof first) != 0 && memcmp(before, r->lcd, sizeof before) != 0;
+		}
+	}
+	close(city);
+	CHECK(read == 24 && others == 24);
+}
+
+/* A game saved where a yard is shut now: he begins in the middle of the street. */
+static void shut_in(void)
+{
+	CcState s;
+	CcPlace p, q;
+	Street v;
+	const Run *r;
+	char path[200];
+	int city, i, k, x, y, found = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	city = open(path, O_RDONLY);
+	for (i = 0; i < world.places && found < 8; i++) {
+		if (!cc_place(city, &world, (unsigned) i, &p) || p.kind != CC_STREET || p.look) continue;
+		k = p.out[CC_V] != CC_NONE && cc_place(city, &world, p.out[CC_V], &q) ? q.kind : 0;
+		view_make(&p, (unsigned) i, k, v);
+		if (!view_leads(&p, v, VIEW_MIDX, VIEW_MID)) { CHECK(0); continue; }
+		for (y = x = k = 0; y < 2 * view_h - 1 && !k; y++) for (x = 0; x < 2 * view_w - 1 && !k; x++)
+			k = view_open(v, x, y) && !view_leads(&p, v, x, y);
+		if (!k) continue;
+		found++;
+		state(&s, i, 7, 2, CCS_WALK); s.hx = (uint8_t) (x - 1); s.hy = (uint8_t) (y - 1);
+		tap(100, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == QUITS && r->s.place == i && r->s.hx == VIEW_MIDX && r->s.hy == VIEW_MID);
+	}
+	close(city);
+	CHECK(found == 8);
+}
+
 /* Zlote Tarasy: in from Zlota, down three stairs to the apple and up again; a chip
  * costs a coin, and without one there is none. */
 /* The bars and Hala Koszyki: in through the wall of each, out by the door and by Back. */
@@ -2460,7 +2530,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); movers(); born(); haunt(); patience(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); columns(); shut_in(); tarasy(); pubs(); movers(); born(); haunt(); patience(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);
