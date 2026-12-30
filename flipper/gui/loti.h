@@ -30,6 +30,7 @@ typedef struct {
 } Loti;
 extern Loti L;
 extern const char *const loti_things[CCI_KINDS];	/* the names of CCI_ */
+extern const char *const loti_spells[SP_ALL];	/* the names of SP_ */
 
 #define loti_home(name)	"/home/flipper/.loti/" name
 #define loti_data(name)	"/usr/share/loti/" name
@@ -96,4 +97,5 @@ void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or bot
 #define SPRITE_JAGNA	35
 #define SPRITE_DEVIL	36
 #define SPRITE_FORK	37		/* the front half of the path seeker's bicycle */
+#define SPRITE_BOTTLE	38		/* amarena, in the street */
 #endif
