@@ -2609,8 +2609,11 @@ static void quests(void)
 	state(&s, 799, 8, 2, CCS_WALK); s.news[0] = 1; s.follow = 1;
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_QUESTS);
 	s = r->s; tap(200, KEY_OK); tap(400, KEY_OK);
-	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.ask == 2 && r->s.follow == 1);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.ask == 2 && !r->s.follow);
 	s = r->s; r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_WALK && !r->s.ask);
+	/* and on to the next places: nobody asks there */
+	for (i = 0; i < 40; i++) tap(100 + 40 * i, KEY_RIGHT);
+	r = play(&s); CHECK(r->s.place != 799 && r->s.scene != CCS_QUESTS);
 	CHECK(rmdir(path) == 0);
 	/* to a person: until he is with them.  The way is another one when the passport is gone */
 	{

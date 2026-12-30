@@ -97,7 +97,7 @@ BOGNA|BOGNA|Cook Bogna|Nobody's Cutlet, Hoza|She pounds a cutlet out of celery t
 KUBA|KUBA|Leaf Kuba|Five Leaves, Poznanska|He counts the salad and then counts it again, as a sixth leaf would be soup. Venom cannot stand it.
 TADEK|TADEK|Mr Tadek|The Oat Bar, Krucza|His milk bar has no cow, for she has retired. She sends him postcards from the meadow.
 COP|COP|Bronze Copernicus|Krakowskie Przedmiescie|He set the Earth moving, and nobody tells him whether it still turns. He would like news.
-PEND|PEND|The Pendulum Keeper|Kopernik Science Centre|The pendulum proves that the Earth turns, but only if somebody looks. She has not looked away since nine.
+PEND|PEND|The Pendulum Keeper|Copernicus Centre|The pendulum proves that the Earth turns, but only if somebody looks. She has not looked away since nine.
 EDEK|EDEK|Edek, a student|Noakowskiego|He has a shut box and lends it out. What is in it depends on who asks.
 ASTRO|ASTRO|The Night Astronomer|A roof|She can see five stars above Warsaw. A street lamp is in the way of the sixth.
 QUINT|QUINT|Dr Quint|Hoza|He has proved that every number is five, and the others are fives in a hurry. Twenty-three is two and three.

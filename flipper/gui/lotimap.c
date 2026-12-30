@@ -223,7 +223,8 @@ static void sheet(void)
 	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
 	/* 23 letters in two lines, parted at the last space that fits */
 	for (k = strlen(name) > 15 ? 15 : 0; k > 0 && name[k] != ' '; k--) ;
-	if (k > 0) name[k] = '|';
+	if (!k && strlen(name) > 15) for (k = 15; name[k] && name[k] != ' '; k++) ;	/* one long word, and then */
+	if (k > 0 && name[k]) name[k] = '|';
 	beside(1, name);
 	legend(17, here, "Loti");
 	if (L.s.letter & CCL_LETTER) legend(25, envelope, "his letter");

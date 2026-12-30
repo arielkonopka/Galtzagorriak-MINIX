@@ -31,7 +31,8 @@ int quest_step(const Quests *q, int n, int *goal);
 unsigned quest_place(const Quests *q, int goal);
 /* The same for a person (CcState.follow, from CC_TOWARDS on). */
 unsigned quest_person(const Quests *q, int person);
-unsigned quest_home(const Quests *q, int person);	/* the place itself, however he gets there */
+/* The place itself, however he gets there.  in: are they there now?  Some are out at times. */
+unsigned quest_home(const Quests *q, int person, int *in);
 
 /* questsig.c */
 unsigned quest_sig(const CcState *s);
