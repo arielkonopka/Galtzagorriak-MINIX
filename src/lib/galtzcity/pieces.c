@@ -323,7 +323,7 @@ int PIECE_FN(PieceEnv *e)
 		}
 		if (e->event == PE_ENTER) {
 			if (own[0] == 0) { own[0] = 1; e->say = SAY_KNIGHT; }
-		} else if (s->quest & CCQ_DIPLOMA) e->say = SAY_KNIGHT_BOWS;
+		} else if (s->quest & CCQ_DIPLOMA && CC_SHOD(s) == CCK_SHOD) e->say = SAY_KNIGHT_BOWS;
 		else { e->what |= PW_SCENE; e->arg = CCS_ROOM; }
 		return 0;
 	case DANCE:			/* only with a diploma, or between the dances

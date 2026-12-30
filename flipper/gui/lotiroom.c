@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotiroom - Galtzagorriak: a hall with a chequered floor (scene of loti.h).
  * In the Royal Castle it is the mad chess knight's, in the palace there is a
- * dance; the place Loti is in says which (src/lib/galtzcity/roomcore.h).
+ * dance; the place Loti is in says which (src/lib/galtzcity/roomcore.h).  Who has
+ * passed the knight is asked for a horseshoe at the way out, and later at the gate.
  */
 #include <stdio.h>
 #include <string.h>
@@ -74,11 +75,40 @@ static int turn(void)
 	       k == KEY_DOWN ? CC_S : k == KEY_LEFT ? CC_W : ROOM_WAIT;
 }
 
+/* The knight has one foot, and it is cold. */
+static void shoe(void)
+{
+	static const char who[] = "The mad knight";
+	char text[LOTI_TEXT];
+
+	draw();
+	switch (CC_SHOD(&L.s)) {
+	case 0:
+		say(who, SAY_SHOE_ASKS);
+		draw();
+		say(who, SAY_SHOE_ASKS_2);
+		draw();
+		loti_say(SAY_SHOE_ASK, text);
+		if (loti_asks(who, text) != 1) { say(who, SAY_SHOE_NO); return; }
+		cc_shoe_job(&L.s);
+		break;
+	case CCK_WANTS: say(who, SAY_SHOE_WAITS); break;
+	case CCK_BOUGHT:
+		cc_shoe_put(&L.s);
+		say(who, SAY_SHOE_PUT);
+		draw();
+		say("Horseshoes", SAY_SHOE_LUCK);
+		break;
+	default: say(who, SAY_KNIGHT_BOWS);
+	}
+}
+
 static void castle(void)
 {
 	int dir;
 
 	(void) loti_met(CCM_KNIGHT);
+	if (L.s.quest & CCQ_DIPLOMA) { shoe(); return; }
 	draw();
 	say("Zamek Krolewski", SAY_KNIGHT_RULES);
 	for (;;) {
@@ -88,6 +118,7 @@ static void castle(void)
 		case RM_OUT:
 			L.s.quest |= CCQ_DIPLOMA;
 			say("The next chamber", SAY_DIPLOMA);
+			shoe();
 			return;
 		case RM_HIT:
 			draw();

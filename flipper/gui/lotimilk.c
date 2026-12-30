@@ -121,6 +121,14 @@ static void counter(void)
 	int sel = 0, i, k, items = 0;
 
 	(void) loti_met(b->who);
+	if (b->poi == CC_RAMEN && CC_ALFRED(&L.s) == CCA_READ) {	/* the first notice of all */
+		cc_alfred(&L.s, CCA_FOUND);
+		say("The pot", SAY_ALFRED_POT);
+		inside();
+		say("Loti", SAY_ALFRED_CALL);
+		inside();
+		say(b->host, SAY_ALFRED_STAYS);
+	}
 	for (i = 0; i < ITEMS; i++) if (b->item[i]) act[items++] = (unsigned char) i;
 	for (;;) {
 		gui_clear();

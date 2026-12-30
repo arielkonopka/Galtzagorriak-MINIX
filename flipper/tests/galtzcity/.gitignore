@@ -3,6 +3,8 @@ test_sync
 native.c
 says.h
 says
+quests
+quests.h
 beings
 rats
 registry

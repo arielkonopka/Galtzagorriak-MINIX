@@ -205,3 +205,4 @@ m:GRILL|KEBAB|Blaze, kebab|Wolnosc|One dish, one kiosk, and a furious sauce. Bla
 m:WOK|ROLLS|Ember, spring rolls|Wolnosc|The rolls are mild. The sauce came with a warning, and the warning melted. Ember has never looked away from the kiosk opposite.
 m:EDURNE|EDURNE|Edurne|Jazz club No Button|A galtzagorri from Donostia, on an exchange like Loti. She works in the Forge of Talents and listens to what came of it.
 RYSZARD|RYSZARD|Ryszard the clochard|Aleje Jerozolimskie|He has a bench, a coat and no cigarettes. What he has is a legend, and he tells it to whoever asks for one.
+m:NERD|NERD|The nerd|The Bat Pit, Tamka|He knows all about pinball, from books. Every experiment costs a gold coin, and he has never got one back.

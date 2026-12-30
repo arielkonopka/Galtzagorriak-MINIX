@@ -258,6 +258,7 @@ typedef struct {
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
 #define CC_TARASY	404		/* before Zlote Tarasy, in Zlota */
+#define CC_SADDLER	182		/* Koszykowa: Hala Koszyki, and opposite the shop for horses */
 #define CC_POLI		18		/* the Main Building of the Politechnika */
 #define CC_BEAM_OUT	1229		/* the booth in Swietokrzyska */
 #define CC_BEAM_IN	2380		/* and the one in Targowa */
@@ -335,7 +336,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_NERD, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -393,13 +394,14 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
 #define CCT_STARS	(CCT_PARABLE + CC_PARABLES)	/* no page: he is back in the street, and says it there */
 #define CCT_ZOOM	(CCT_STARS + 1)		/* no page either: lotiplan goes back to the map */
+#define CCT_NEWS	(CCT_ZOOM + 2)		/* nor here: the walk asks lotiquests if there is something new */
 #define CCT_MALL	(CCT_ZOOM + 1)		/* nor here: he takes the stairs between the vault and lotimall */
 #define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
 #define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
@@ -825,7 +827,13 @@ typedef struct {
 	uint16_t later[CC_ROAMS - CC_ROAMED];
 	uint8_t smokes;			/* CCZ_PACKET and so on */
 	uint8_t wares;			/* CCW_BIRCH and so on */
-	uint8_t room[18];		/* 0: for new fields, without another layout */
+	uint16_t follow;		/* the active quest (quests.txt), or CC_TOWARDS and a
+					 * person of people.txt; 0: none */
+	uint8_t nerd;			/* CC_NERD and CC_ALFRED */
+	uint8_t shoes;			/* CC_SHOES and CC_SHOD */
+	uint8_t ask;			/* something may have begun: lotiquests looks */
+	uint8_t news[7];		/* a bit for each quest that he has been told of */
+	uint8_t room[6];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -834,6 +842,32 @@ typedef struct {
 #define CC_HUNT_X(s)	(((s)->hunt_at & 15) | ((s)->hunt_far & 1) << 4)
 #define CC_HUNT_Y(s)	((s)->hunt_at >> 4 | ((s)->hunt_far & 2) << 3)
 void cc_hunt_at(CcState *s, int hx, int hy);	/* hx below 0: it is behind him */
+#define CC_TOWARDS	256
+/* The nerd in the Bat Pit: his coin is in the table of the Pinball Museum, and Loti plays
+ * for it, 1 to CCN_TOLD - 1 for the games lost so far and one more. */
+enum { CCN_COIN = 1, CCN_TOLD = CCN_COIN + 3, CCN_LOST };
+#define CC_NERD(s)	((s)->nerd & 7)
+void cc_nerd(CcState *s, int stage);
+/* The snake of the advertising columns: read of, found, and written about. */
+enum { CCA_READ = 1, CCA_FOUND, CCA_WRITTEN };
+#define CC_ALFRED(s)	((s)->nerd >> 4 & 3)
+void cc_alfred(CcState *s, int stage);
+#define CC_FINDER	5		/* the reward, in gold coins */
+/* The chess knight wants a horseshoe.  He gives Loti CC_SHOE_MONEY; the shop sells
+ * four, a coin each; he has one foot.  Each of the others is for luck: whatever Loti
+ * tries in a fight lands one face of the die sooner. */
+enum { CCK_WANTS = 1, CCK_BOUGHT, CCK_SHOD };
+#define CC_SHOES(s)	((s)->shoes & 7)
+#define CC_SHOD(s)	((s)->shoes >> 4 & 3)
+#define CC_SHOE_MONEY	5
+#define CC_SHOE_SET	4
+#define CC_LUCKY(s)	(CC_SHOD(s) == CCK_SHOD ? CC_SHOES(s) : 0)
+void cc_shoe_job(CcState *s);
+int cc_shoe_buy(CcState *s);		/* CCY_NEEDLESS: nobody has asked, or he has had them */
+void cc_shoe_put(CcState *s);
+/* One goes to somebody else, and the luck with it: there is a point of magic more at
+ * most for Loti.  0: he has none to give. */
+int cc_shoe_give(CcState *s);
 #define CC_MAGIC	0x35535A47UL	/* "GZS5" */
 #define CC_MAGIC4	0x34535A47UL	/* "GZS4": 1.43 to 1.52 */
 #define CC_MAGIC3	0x33535A47UL	/* "GZS3": 1.12 to 1.42 */

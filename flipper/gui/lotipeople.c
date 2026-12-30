@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotipeople - Galtzagorriak: whom Loti has met, and the story of each (scene of
- * loti.h; the people file is made by flipper/tools/mkpeople.py).
+ * loti.h; the people file is made by flipper/tools/mkpeople.py).  To one who lives
+ * somewhere the triangle can lead him, as to the goal of a quest (lotiquests.c).
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -12,10 +13,12 @@
 #define ROWS	6
 #define HINT	"OK their story   Back"
 #define PAGE	"< > another one   Back"
+#define LEAD	"< > another   OK to them   Back"
 
 static uint8_t met[8 * CC_MET];		/* their numbers */
 static int count, all, file;
 static CcPerson who;
+static uint8_t home_of[256];		/* the person of each who lives in a place */
 
 static int person(int n)
 {
@@ -28,6 +31,9 @@ static void begin(void)
 	uint8_t bits[CC_MET];
 	int n, fd = open(loti_home("rats"), O_RDONLY);
 	long end = (long) lseek(file, (off_t) 0, SEEK_END);
+
+	memset(home_of, CC_NOBODY, sizeof home_of);
+	if (lseek(file, (off_t) 0, SEEK_SET) >= 0) (void) !read(file, (char *) home_of, sizeof home_of);
 
 	all = (int) ((end - CC_PEOPLE_AT) / (long) sizeof who);
 	if (all < 0) all = 0;
@@ -67,6 +73,15 @@ static void picture(int n, int x)
 	else loti_tile(n, x, 9);
 }
 
+/* Has the person a place to be found at? */
+static int lives(int n)
+{
+	int i;
+
+	for (i = 1; i < (int) sizeof home_of; i++) if (home_of[i] == n) return 1;
+	return 0;
+}
+
 static void page(int sel)
 {
 	char line[GUI_COLS + 1];
@@ -90,7 +105,7 @@ static void page(int sel)
 			gui_text(2, y, line, 0);
 		}
 	}
-	gui_text(1, 58, PAGE, 0);
+	gui_text(1, 58, lives(met[sel]) ? LEAD : PAGE, 0);
 	gui_flush();
 }
 
@@ -112,6 +127,12 @@ int main(void)
 			list(sel, top);
 			LOTI_TOUCH_LIST(9, 8, ROWS, GUI_W, &sel, top, count, 0, HINT);
 			k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
+		}
+		if (k == KEY_OK && reading && count && lives(met[sel]) &&
+		    loti_asks(who.name, "Shall the triangle lead him|there?|< yes   > no") == 1) {
+			L.s.follow = (uint16_t) (CC_TOWARDS + met[sel]);
+			L.s.tale = CCT_NEWS;
+			loti_scene(CCS_QUESTS);
 		}
 		if (k == KEY_BACK && !reading) loti_scene(CCS_BAG);
 		if (k == KEY_BACK || k == KEY_OK) { reading = !reading && count; continue; }

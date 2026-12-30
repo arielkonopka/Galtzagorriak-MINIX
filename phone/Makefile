@@ -13,10 +13,10 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 # program of the Flipper = its name here (phone.c)
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
-	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub
-CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore
+	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub quests=quests
+CORE	= citycore piece rats discord view barcore roomcore pincore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore questcore questsig waycore
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
-FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa notices pins registry \
+FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa notices quests pins registry \
 	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
@@ -27,7 +27,7 @@ test: $(B)/loti $(B)/touch data
 data: $(DATA)
 
 # Every object is compiled again each time, over the one before.
-$(B)/loti: $(B)/gen/native.c $(B)/gen/says.h engine/phone.c engine/phone.h engine/touch.c \
+$(B)/loti: $(B)/gen/native.c $(B)/gen/says.h $(B)/gen/quests.h engine/phone.c engine/phone.h engine/touch.c \
 	   engine/touch.h \
 	   $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(GAME)/*.[ch])
 	@mkdir -p $(B)/obj
@@ -55,6 +55,10 @@ $(B)/gen/says.h: $(GAME)/says.txt $(GAME)/cocoa.txt $(GAME)/notices.txt $(TOOLS)
 	@mkdir -p $(@D) $(B)/data
 	$(MKPIECES) says $(GAME) $@ $(B)/data/says
 
+$(B)/gen/quests.h: $(GAME)/quests.txt $(TOOLS)/mkquests.py
+	@mkdir -p $(@D) $(B)/data
+	python3 -I $(TOOLS)/mkquests.py $(GAME) $@ $(B)/data/quests
+$(B)/data/quests: $(B)/gen/quests.h ;
 $(B)/data/says $(B)/data/cocoa $(B)/data/notices: $(B)/gen/says.h ;
 $(B)/data/world: $(GAME)/warsaw.world
 	@mkdir -p $(@D)

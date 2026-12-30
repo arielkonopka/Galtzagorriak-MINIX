@@ -15,7 +15,7 @@ static void put(uint8_t *next, unsigned n, int way)
 
 /* The world is read again and again, forth and back, until nothing gets nearer: there is
  * no room for all of it.  It takes 14 times or so. */
-int way_find(int world, const CcWorld *w, unsigned goal, uint8_t *dist, uint8_t *next)
+int way_find(int world, const CcWorld *w, unsigned goal, int papers, uint8_t *dist, uint8_t *next)
 {
 	static const uint8_t cost[CC_KINDS] = { 1, 1, 1, 2, 4, 4, 2 };	/* a street, a park, a station, a tunnel, a sewer, a roof */
 	CcPlace p[WAY_BLOCK];
@@ -37,6 +37,7 @@ int way_find(int world, const CcWorld *w, unsigned goal, uint8_t *dist, uint8_t 
 
 			for (d = CC_N; d <= CC_V; d++) {
 				if (q->out[d] >= w->places || q->kind >= CC_KINDS || dist[q->out[d]] == FAR) continue;
+				if (d == CC_E && q->look == CC_BORDER && !papers) continue;
 				far = dist[q->out[d]] + cost[q->kind];
 				if (far >= dist[at] || far >= FAR) continue;
 				dist[at] = (uint8_t) far;
@@ -48,27 +49,29 @@ int way_find(int world, const CcWorld *w, unsigned goal, uint8_t *dist, uint8_t 
 	return 1;
 }
 
-int way_write(int fd, const CcWorld *w, unsigned goal, const uint8_t *next)
+int way_write(int fd, const WayHead *head, const uint8_t *next)
 {
-	WayHead h;
-	int n = w->places / 2 + 1;
+	WayHead h = *head;
+	int n = h.places / 2 + 1;
 
 	memcpy(h.magic, "GZR0", 4);	/* half written it is no way at all */
-	h.goal = (uint16_t) goal; h.places = w->places;
-	if (lseek(fd, (off_t) 0, SEEK_SET) < 0 || write(fd, (const char *) &h, sizeof h) != (int) sizeof h ||
-	    write(fd, (const char *) next, (size_t) n) != n) return 0;
+	if (next && (lseek(fd, (off_t) 0, SEEK_SET) < 0 || write(fd, (const char *) &h, sizeof h) != (int) sizeof h ||
+		     write(fd, (const char *) next, (size_t) n) != n)) return 0;
 	h.magic[3] = '1';
 	return lseek(fd, (off_t) 0, SEEK_SET) >= 0 && write(fd, (const char *) &h, sizeof h) == (int) sizeof h;
 }
 
-int way_read(int fd, const CcWorld *w, unsigned goal, unsigned n)
+int way_head(int fd, const CcWorld *w, WayHead *h)
 {
-	WayHead h;
+	return lseek(fd, (off_t) 0, SEEK_SET) >= 0 && read(fd, (char *) h, sizeof *h) == (int) sizeof *h &&
+	       memcmp(h->magic, "GZR1", 4) == 0 && h->places == w->places;
+}
+
+int way_read(int fd, unsigned n)
+{
 	uint8_t b;
 
-	if (n >= w->places || lseek(fd, (off_t) 0, SEEK_SET) < 0 || read(fd, (char *) &h, sizeof h) != (int) sizeof h ||
-	    memcmp(h.magic, "GZR1", 4) != 0 || h.goal != goal || h.places != w->places ||
-	    lseek(fd, (off_t) (sizeof h + n / 2), SEEK_SET) < 0 || read(fd, (char *) &b, 1) != 1) return WAY_NONE;
+	if (lseek(fd, (off_t) (sizeof(WayHead) + n / 2), SEEK_SET) < 0 || read(fd, (char *) &b, 1) != 1) return WAY_NONE;
 	b = n & 1 ? b >> 4 : b & 15;
 	return b <= WAY_HERE ? b : WAY_NONE;
 }

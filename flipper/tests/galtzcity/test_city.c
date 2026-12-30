@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <stddef.h>
+#include "questcore.h"
+#include "waycore.h"
 #include "barcore.h"
 #include "beltcore.h"
 #include "freecore.h"
@@ -1056,6 +1059,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(FOX), PE_THING, 0); CHECK(e.say == SAY_FOX_WAITS && !s.quest);
 	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
 	s.quest = CCQ_APPLE | CCQ_DIPLOMA;
+	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);	/* the horseshoe */
+	s.shoes = CCK_SHOD << 4 | 3;
 	here(&f, &e, AT(KNIGHT), PE_THING, 0); CHECK(e.say == SAY_KNIGHT_BOWS && !e.what);
 	here(&f, &e, AT(DANCE), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && e.arg == CCS_ROOM);
 	s.quest |= CCQ_GUM;
@@ -3599,16 +3604,17 @@ static void views(int wfd)
 			view_make(&pl[i], i, 0, v);
 			seen++;
 			if (m->tile + m->w * m->h - V_MARKS > (int) tiles) tiles = (unsigned) (m->tile + m->w * m->h - V_MARKS);
-			CHECK(m->col + m->w <= view_w && (m->row + m->h == VIEW_UP + 1 || pl[i].size == CC_ROUND_L));
+			CHECK(m->col + m->w <= view_w && (m->row + m->h == VIEW_UP + 1 || pl[i].size == CC_ROUND_L || i == CC_SADDLER));
 			CHECK(m->col + m->w <= view_w / 2 - 1 || m->col > view_w / 2 || pl[i].size == CC_ROUND_L);
 			for (y = m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
 				CHECK(v[y][x] == V_WAITS || (!m->said && v[y][x] == V_COP));
 			for (near = a = 0; a < 2 * view_w - 1; a++) for (b = 0; b < 2 * view_h - 1; b++)
 				for (x = m->col; x < m->col + m->w; x++)
-					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
+					near |= view_open(v, a, b) && (i == CC_SADDLER ? view_touch(1 + x + view_w * m->row, a, b, CC_S) :
+						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 34 && tiles + 6 * (CC_ROAMS + 3) == V_TILES - V_MARKS);
+		CHECK(seen == 35 && tiles + 6 * (CC_ROAMS + 3) == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -5138,6 +5144,174 @@ static void notices(int fd)
 	}
 }
 
+/*---- the quests ----------------------------------------------------------*/
+/* Any state a game may have: from a new one, with some of its fields as the dice will. */
+static void any_state(CcState *s, const CcWorld *w, unsigned *r, int full)
+{
+	uint8_t *b = (uint8_t *) s;
+	unsigned i, k;
+
+	cc_new(s, w, *r);
+	for (i = 0; i < sizeof *s - sizeof s->sum; i++) {
+		*r = *r * 1664525U + 1013904223U;
+		k = *r >> 20;
+		if (!full && k % 4) continue;
+		b[i] = (uint8_t) (k >> 2 & k >> 4);
+	}
+	*r = *r * 1664525U + 1013904223U;
+	s->place = (uint16_t) ((*r >> 8) % w->places);
+	s->follow = (uint16_t) ((*r >> 4) % 7 ? (*r >> 4) % (QUESTS + 1) : CC_TOWARDS + 3);
+}
+
+static void quests(int fd, const CcWorld *w)
+{
+	static Quests q;
+	static uint8_t dist[4096], next[2049];
+	static char line[QUEST_LINES][QUEST_LINE];
+	static uint8_t used[QUEST_LINES], goal_of[8192];
+	CcState s, t;
+	CcPlace p;
+	WayHead h;
+	unsigned r = 5, at, i, n, a, b, x, bad = 0, moved = 0, missed = 0;
+	int k, goal, goal2, file, texts = open("quests", O_RDONLY), people = open("people", O_RDONLY), graph, rats, turns;
+	char tmp[] = "/tmp/lotigXXXXXX", tmp2[] = "/tmp/lotirXXXXXX", tmp3[] = "/tmp/lotiwXXXXXX";
+	uint8_t met[CC_MET], *f;
+
+	CHECK(texts >= 0 && read(texts, line, sizeof line) == (int) sizeof line && people >= 0);
+	graph = mkstemp(tmp); rats = mkstemp(tmp2); file = mkstemp(tmp3);
+	CHECK(graph >= 0 && rats >= 0 && file >= 0);
+	/* a new game has one: the apple */
+	cc_new(&s, w, 7);
+	CHECK(quest_open(&q, &s, fd, w, graph, rats, people));
+	for (n = 1; n <= QUESTS; n++) CHECK(quest_known(&q, (int) n) == (n == 1) && !quest_done(&q, (int) n));
+	CHECK(quest_step(&q, 1, &goal) > 0 && quest_place(&q, goal) == CC_TARASY);
+	/* the new three, from the first word to the last */
+	for (k = 1; k <= CCN_LOST; k++) {
+		cc_nerd(&s, k);
+		CHECK(quest_known(&q, 49) && quest_done(&q, 49) == (k == CCN_LOST) && quest_step(&q, 49, &goal) > 0);
+		CHECK(k == CCN_LOST || quest_place(&q, goal) == (k == CCN_TOLD ? 1563U : 1014U));
+		CHECK(!CC_ALFRED(&s));
+	}
+	for (k = CCA_READ; k <= CCA_WRITTEN; k++) {
+		cc_alfred(&s, k);
+		CHECK(quest_known(&q, 51) && quest_done(&q, 51) == (k == CCA_WRITTEN) && CC_NERD(&s) == CCN_LOST);
+	}
+	s.coins = 0;
+	CHECK(cc_shoe_buy(&s) == CCY_NEEDLESS && !quest_known(&q, 50) && !cc_shoe_give(&s));
+	cc_shoe_job(&s); CHECK(s.coins == 5 && quest_known(&q, 50) && quest_step(&q, 50, &goal) && quest_place(&q, goal) == CC_SADDLER);
+	cc_shoe_job(&s); CHECK(s.coins == 5);		/* once */
+	s.coins = 3; CHECK(cc_shoe_buy(&s) == CCY_POOR && s.coins == 3);
+	s.coins = 5; CHECK(cc_shoe_buy(&s) == CCY_SOLD && s.coins == 1 && CC_SHOES(&s) == 4 && !CC_LUCKY(&s));
+	CHECK(cc_shoe_buy(&s) == CCY_NEEDLESS && !cc_shoe_give(&s));
+	CHECK(quest_step(&q, 50, &goal) && quest_place(&q, goal) == 2017 && !quest_done(&q, 50));
+	cc_shoe_put(&s); CHECK(CC_SHOES(&s) == 3 && CC_LUCKY(&s) == 3 && quest_done(&q, 50) && cc_shoe_buy(&s) == CCY_NEEDLESS);
+	{	/* each is five percent, whatever he tries */
+		CcBeing being;
+		CcTurn turn;
+
+		memset(&being, 0, sizeof being); memset(&turn, 0, sizeof turn);
+		being.def = 16;
+		for (k = CCA_STRIKE; k <= CCA_FLEE; k++) {
+			t = s; a = (unsigned) cc_odds(&t, &being, &turn, k);
+			for (i = 2; i < 3; i--) {
+				n = t.mpmax;
+				CHECK(cc_shoe_give(&t) && CC_LUCKY(&t) == (int) i && t.mpmax == n + 1);
+				b = (unsigned) cc_odds(&t, &being, &turn, k);
+				CHECK(a == b + 5 || a == 95);
+				a = b;
+			}
+			CHECK(!cc_shoe_give(&t) && CC_SHOD(&t) == CCK_SHOD && t.mpmax == s.mpmax + 3);
+		}
+	}
+	/* in any state: who knows a quest and has not done it has a hint, and every goal is a
+	 * place that a way leads to */
+	for (turns = 0; turns < 60000; turns++) {
+		any_state(&s, w, &r, turns % 3 == 0);
+		for (i = 0; i < sizeof met; i++) { r = r * 1664525U + 1013904223U; met[i] = (uint8_t) (turns & 1 ? r >> 16 : r >> 16 & r >> 8); }
+		if (turns % 50 == 0) {
+			CHECK(lseek(graph, 0, SEEK_SET) == 0);
+			for (i = 0; i < w->places; i++) {
+				uint16_t m;
+
+				r = r * 1664525U + 1013904223U;
+				m = (uint16_t) (r >> 20 & 1 ? CCG_SEEN : 0);
+				(void) !write(graph, &m, 2);
+			}
+		}
+		memcpy(q.met, met, sizeof met);
+		q.s = &s;
+		for (n = 1; n <= QUESTS; n++) {
+			if (!quest_known(&q, (int) n)) { if (quest_done(&q, (int) n)) bad++; continue; }
+			if (quest_done(&q, (int) n)) continue;
+			k = quest_step(&q, (int) n, &goal);
+			if (k < 2 * QUESTS || k >= QUEST_LINES || !line[k][0]) { bad++; continue; }
+			used[k] = 1;
+			if (goal && goal < 8192) goal_of[goal] = 1;
+			if (goal && turns % 100 == 0) {
+				at = quest_place(&q, goal);
+				if (at >= w->places && at != CC_NONE) bad++;
+			}
+		}
+		/* one field changes: when a quest has changed with it, the walk has to see it */
+		t = s; f = (uint8_t *) &t;
+		r = r * 1664525U + 1013904223U;
+		x = (r >> 8) % offsetof(CcState, sum);
+		if (x >= offsetof(CcState, steps) && x < offsetof(CcState, steps) + sizeof t.steps) continue;
+		if (x >= offsetof(CcState, follow) && x < offsetof(CcState, follow) + 2) continue;
+		f[x] = (uint8_t) (r >> 24);
+		if (t.place >= w->places || quest_sig(&s) != quest_sig(&t)) continue;
+		for (n = 1; n <= QUESTS; n++) {
+			q.s = &s; a = (unsigned) (quest_known(&q, (int) n) + 2 * quest_done(&q, (int) n));
+			k = a == 1 ? quest_step(&q, (int) n, &goal) : 0; if (!k) goal = 0;
+			q.s = &t; b = (unsigned) (quest_known(&q, (int) n) + 2 * quest_done(&q, (int) n));
+			i = (unsigned) (b == 1 ? quest_step(&q, (int) n, &goal2) : 0); if (!i) goal2 = 0;
+			if (a != b || (int) i != k || goal != goal2) {
+				if (missed++ < 5) printf("quest %u: byte %u is not in quest_sig\n", n, x);
+			}
+			moved++;
+		}
+	}
+	CHECK(!bad); CHECK(!missed); CHECK(moved > 100000);
+	for (n = 0, i = 2 * QUESTS; i < QUEST_LINES; i++) if (!used[i]) { n++; printf("hint %u is never shown: %s\n", i, line[i]); }
+	CHECK(n < 12);
+	/* each goal: who is that, and does a way lead there from everywhere on its side? */
+	cc_new(&s, w, 7); q.s = &s; s.tour = CCU_SECRET;
+	for (goal = 1; goal < 8192; goal++) {
+		if (!goal_of[goal]) continue;
+		at = quest_place(&q, goal);
+		if (at == CC_NONE || at >= w->places) { bad++; printf("goal %d has no place\n", goal); continue; }
+		CHECK(way_find(fd, w, at, 1, dist, next));
+		for (n = i = 0; i < CC_WILANOW; i++) n += dist[i] == 255;
+		if (n > 1) { bad++; printf("goal %d in %u: no way from %u places\n", goal, at, n); }
+	}
+	CHECK(!bad);
+	/* to a person; one who goes about is where he is now */
+	for (k = 0; k < 256; k++) if (q.index[k] != CC_NOBODY && (at = quest_person(&q, q.index[k])) != CC_NONE) {
+		CHECK(at == CC_DEPOT || at == CC_TARASY || (cc_place(fd, w, at, &p) && q.index[cc_poi(&s, &p)] == q.index[k]));
+	}
+	CHECK(quest_person(&q, 254) == CC_NONE);
+	/* the file: only a whole one counts, and it leads there step by step; without papers
+	 * no way goes over a border */
+	memset(&h, 0, sizeof h);
+	CHECK(!way_head(file, w, &h));
+	for (k = 0; k < 2; k++) {
+		h.goal = 2516; h.places = w->places; h.follow = 46; h.sig = 99;
+		CHECK(way_find(fd, w, h.goal, k, dist, next) && way_write(file, &h, next));
+		memset(&h, 0, sizeof h);
+		CHECK(way_head(file, w, &h) && h.goal == 2516 && h.follow == 46 && h.sig == 99);
+		for (n = 0; n < CC_WILANOW; n += 7) {
+			for (at = n, turns = 0; turns < 300 && (goal = way_read(file, at)) <= CC_V; turns++) {
+				CHECK(cc_place(fd, w, at, &p) && p.out[goal] != CC_NONE && (k || goal != CC_E || p.look != CC_BORDER));
+				at = p.out[goal];
+			}
+			CHECK(goal == WAY_HERE ? at == 2516 : dist[n] == 255);
+		}
+	}
+	h.sig = 5; h.goal = CC_NONE; CHECK(way_write(file, &h, 0) && way_head(file, w, &h) && h.sig == 5 && h.goal == CC_NONE);
+	close(texts); close(people); close(graph); close(rats); close(file);
+	unlink(tmp); unlink(tmp2); unlink(tmp3);
+}
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t;
@@ -5152,6 +5326,12 @@ int main(int argc, char **argv)
 	learning(w); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
 	notices(open("notices", O_RDONLY));
+	{
+		CcWorld city;
+
+		CHECK(cc_world(w, &city));
+		quests(w, &city);
+	}
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;
 }
