@@ -46,8 +46,8 @@ HUES = {"bush": GREEN, "gravel": OCHRE, "gravel2": OCHRE, "path": OCHRE, "floor"
         "rails": BROWN, "track_w": BROWN, "track_e": BROWN, "pipe": GREY, "brick": RED, "niche": RED, "pond": BLUE,
         "front": GOLD, "castle": RED, "palace": GOLD, "metro": BLUE, "stairs": GREY,
         "manhole": GREY, "ladder": BROWN, "chimney": RED, "skylight": BLUE,
-        "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE, "tram": RED,
-        "tram2": RED, "dandelion": GOLD, "bison": BROWN, "horse": BROWN,
+        "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE,
+        "dandelion": GOLD, "bison": BROWN, "horse": BROWN,
         "klobuk": BROWN, "bat": BROWN, "barbara": BROWN, "ghost": BLUE}
 
 
@@ -129,6 +129,13 @@ def tile(t, f):
             if name == "lamp" and 5 < x < 10 and 0 < y < 4:
                 return (GOLD, 15)
             return (BROWN, 4 + 6 * v) if name == "bench" else (GREY, 3 + 5 * v)
+        if name in ("tram", "tram2", "sits"):   # yellow, a red roof, black glass
+            ink = [i for i in range(16) if not f(i, y)]
+            if y == 15 and v or y < 4 and v or v and (x < ink[0] if name != "tram2" else x > ink[-1]):
+                return pave(t, x, y)
+            if v:
+                return (GOLD, 13)
+            return (RED, 8) if y in (4, 5) else (GREY, 2)
         if name in HUES:
             return (HUES[name], 3 + 10 * clip)
         return (OCHRE, 2 + 11 * clip)
