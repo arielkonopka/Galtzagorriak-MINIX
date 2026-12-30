@@ -815,7 +815,9 @@ typedef struct {
 	uint16_t roams[CC_ROAMS];	/* where each building that moves is now; 0: not drawn yet */
 	uint8_t slice;			/* whose side he took: CCS_SUN, CCS_PLAIN, or 0 */
 	uint8_t dined;			/* CCD_PEA */
-	uint8_t room[24];		/* 0: for new fields, without another layout */
+	uint8_t mused;			/* what he says when he finds a bottle: the next of
+					 * CC_MUSES, and * 16 the next for an empty one */
+	uint8_t room[23];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -915,10 +917,14 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
 int cc_pebble(CcState *s, const CcPlace *p);
 /* Has somebody left a bottle of amarena where Loti has just come to?  One street
  * in 15, one park in 8.  One of eight that lie there is a flask
- * that teaches, and one a soy bar.  CCB_ and 1, or 0.  No dice: the place and the
+ * that teaches, and one a soy bar.  Half as often as all of these an empty bottle
+ * lies there.  CCB_ and 1, or 0.  No dice: the place and the
  * steps tell. */
-enum { CCB_AMARENA, CCB_FLASK, CCB_SOY };
+enum { CCB_AMARENA, CCB_FLASK, CCB_SOY, CCB_EMPTY };
 int cc_dropped(const CcState *s, const CcPlace *p);
+/* He has found one, empty or not: which of the CC_MUSES he says now, in turn. */
+#define CC_MUSES	5
+int cc_muse(CcState *s, int empty);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
  * each of his three places (0: he is elsewhere), and the bison get out. */

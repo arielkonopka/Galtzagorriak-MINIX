@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.53.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.54.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -466,6 +466,9 @@ knows all sixteen, a flask gives all his magic back.
 
 **A soy bar** lies about as often as a flask. Loti takes up to five, and one of them gives all his life back. No cow had
 anything to do with it.
+
+**Empty bottles** lie in one street of thirty and one park of sixteen; Loti takes up to five, and Bat Barbara gives a gold
+coin for them. Whenever he finds a bottle, full or empty, he has a word for it.
 
 **Sure fists.** Strikes that land make the next ones a little surer: one percent more at 8 of them, and again whenever
 they have doubled, ten percent at most.

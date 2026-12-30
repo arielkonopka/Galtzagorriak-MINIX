@@ -2266,6 +2266,16 @@ MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a b
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
 FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
 FLASK_OLD    Nothing new in it for him,|but all his magic is back.
+AMARENA_1    "Who must one be to leave a|bottle that is almost full?"
+AMARENA_2    "Fate is odd. One day all is|well, the next you forget|your amarena."
+AMARENA_3    "Somebody went home without|it. I hope that they got|there, at least."
+AMARENA_4    "It waited here all alone. I|know how that is. Come with|me."
+AMARENA_5    "Cherries, left in the rain.|This city is very rich, or|very sad."
+EMPTY_1      "Who drinks shall never lack|raw materials."
+EMPTY_2      "Empty. But somebody was|happy here, for half a|litre."
+EMPTY_3      "Five of these are a gold|coin. The city pays me to|look at my feet."
+EMPTY_4      "A letter in it? No. Only a|wasp, and she was just|leaving."
+EMPTY_5      "Glass lives for a million|years, the party until two."
 SOY_GET      A soy bar, still wrapped. No|cow had anything to do with|it.
 SOY_EATS     Soy, nuts, caramel. All of|his life is back.
 DINNER_EATS  Still warm, or he thinks so.|All of his life is back.
