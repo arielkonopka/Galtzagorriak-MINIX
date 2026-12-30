@@ -33,7 +33,7 @@ that brings them.
 18. [The Archive app](archive.md): the files under `/home/flipper` by type, rename, delete, favourites, open in their app.
 19. [iButton keys](ibutton.md): the iButton app (read, saved, add manually, write, emulate), stock `.ibtn` files.
 19b. [Encrypting files to your OpenPGP key](pgpenc.md): `pgpenc`, your public key on the card, `gpg -d` on the PC.
-20. [The GPIO header](gpio.md): the GPIO app (pin levels and modes).
+20. [The GPIO header](gpio.md): the GPIO app (pin levels and modes, the JTAG/SWD pin scan).
 20b. [SPI flash chips](spiflash.md): `spiflash` (dump, program and verify 25xx chips), the RPC SPI commands.
 21. [Small apps](apps.md): Music Player (`.fmf`, RTTTL), Clock, Dice, Passport (the galtzagorri pet); U2F (the Flipper as a security key) and its key files.
 22. [Games](games.md): Harriak, Leizea, Kaosa, Hegan, Meatzari, Biltegia, Muinoa, Espaziontzia, Xake and Snake.

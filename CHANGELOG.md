@@ -60,6 +60,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-29) **The Flipper types iButton keys into a computer (base 10.0).** **USB reader** has **Type
   iButton keys** (`usbreader keys -i`): the number of each key that touches the contacts is typed, with Enter, as RFID tags
   and NFC cards are. Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-30) **Pin scan: find JTAG or SWD on unknown pads (base 10.1).** **GPIO > Pin scan** in the
+  launcher, or the command `jtag`: every order of the signals on the chosen header pins is tried until a chip answers with its
+  ID code. A wiring note is on the page; nothing is driven before Start. Tried against a simulated chip on the PC and in
+  QEMU, not on a Flipper or a real target.
 - (the user's request 2026-12-29) **The Flipper is a MIDI device (needs the new kernel; package usbrem 1.5).** **MIDI** in
   Tools: a USB-MIDI controller (`0483:5743`) with three generators (the logistic map, an elementary cellular automaton,
   a Euclidean drum beat), a five-note pad and a watch of the messages; the piezo plays along, also with no computer.

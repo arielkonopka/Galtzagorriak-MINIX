@@ -49,7 +49,7 @@ OBJ	:= $(SRC:%.c=$(BUILD)/%.o)
 QEMU	:= qemu-system-arm -M mps2-an386 -nographic -monitor none \
 	   -serial stdio -semihosting-config enable=on,target=native
 
-.PHONY: all run flash clean lfrfidtest modemtest hidtest subghztest ibkeytest dhttest gzsigtest irtest
+.PHONY: all run flash clean lfrfidtest modemtest hidtest subghztest ibkeytest dhttest jtagtest gzsigtest irtest
 all: $(BUILD)/$(PROG).elf $(BUILD)/$(PROG).bin
 
 $(BUILD)/%.o: %.c
@@ -84,6 +84,10 @@ irtest:
 # libdht on the PC (issue #358): the AM2301/DHT21/DHT22 frame decoder.
 dhttest:
 	$(MAKE) -C tests/dht test
+
+# libjtag on the PC: the JTAG/SWD pin search against a simulated chip.
+jtagtest:
+	$(MAKE) -C tests/jtag test
 
 # gzsig on the PC (spec RS.4, ACS.1): SHA-512, Ed25519 and the update-file
 # check against RFC 8032 vectors and the bad files of tools/updatetest.py.

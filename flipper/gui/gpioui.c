@@ -12,8 +12,11 @@
  * until it is set here (it stays as set after the app ends, as stock).
  * Sensor readout (#358): an AM2301 / DHT22 on a chosen pin, dht -w's
  * lines live (gui/runwin.c) until Back.
+ * Pin scan: jtag looks for a JTAG or SWD port on unknown pads, after a
+ * page with the wiring note and a switch per pin; nothing is driven before
+ * "Start scan".
  * RAM: no stdio, no malloc; the run window's last lines (struct run,
- * ~260 B) and 9 bytes of .bss beyond the gm buffers.
+ * ~260 B) and 12 bytes of .bss beyond the gm buffers.
  */
 #include <sys/types.h>
 #include <fcntl.h>
@@ -24,6 +27,7 @@
 #include "runwin.h"
 
 #define DHT	"/bin/dht"
+#define JTAG	"/bin/jtag"
 
 static const char *const label[8] = {
 	"PA7 (2)", "PA6 (3)", "PA4 (4)", "PB3 (5)",
@@ -33,7 +37,9 @@ static const char *const label[8] = {
  * the enum shows "-" first (not set here). */
 static const char mode_opts[] = "-|Out 0|Out 1|In|In up|In down|Off";
 static unsigned char mode[8];		/* 0: not set, else /dev/gpio's + 1 */
-static char top = 'm';			/* m(ain) n(ote) s(ensor) r(un) */
+static char top = 'm';			/* m(ain) n(ote) s(ensor) j(tag) r(un) */
+static char from = 's';			/* the page under the run window */
+static unsigned char scan = 0xFF;	/* the pins the pin scan uses */
 static const char pin_opts[] = "2|3|4|5|6|7|15|16";	/* dht -p, label[]'s */
 static const char *const pin_hdr[8] = { "2", "3", "4", "5", "6", "7",
 	"15", "16" };
@@ -58,6 +64,7 @@ static void w_main(void)
 	}
 	gm_item("rd", "Read the levels", "");
 	gm_item("sens", "Sensor readout", "AM2301");
+	gm_item("jtag", "Pin scan", "JTAG SWD");
 	gm_item("v5", "5V on GPIO", "n/a");
 	gm_item("uart", "USB-UART Bridge", "n/a");
 	gm_show();
@@ -85,9 +92,32 @@ static void w_sens(void)
 	top = 's';
 }
 
+/* Pin scan: the wiring note, then the pins that are wired to pads. */
+static void w_jtag(void)
+{
+	char k[3];
+	int i;
+
+	gm_win("jt", "list", "Pin scan", 0, 0);
+	gm_line("Meter first: find GND");
+	gm_line("GND pad to pin 8");
+	gm_line("Pads 3.3 V at most");
+	gm_line("330-1k in each wire");
+	gm_line("Skip the power pad");
+	gm_action("scan", "Start scan");
+	for (i = 0; i < 8; i++) {
+		k[0] = 'j';
+		k[1] = (char) ('0' + i);
+		k[2] = 0;
+		gm_bool(k, label[i], scan >> i & 1);
+	}
+	gm_show();
+	top = 'j';
+}
+
 static void w_run(void)
 {
-	gm_win_live("run", "list", "Readout", 1);
+	gm_win_live("run", "list", from == 'j' ? "Pin scan" : "Readout", 1);
 	run_lines(&run);
 	if (run.pid == 0) gm_line(run.status == 0 ? "-- done" : "-- failed");
 	gm_show();
@@ -107,6 +137,25 @@ static void readout(void)
 	strcpy(pa, pin_hdr[spin]);
 	(void) run_start(&run, DHT, av);
 	mode[spin] = 6;			/* "Off": the read leaves the pin off */
+	from = 's';
+	w_run();
+}
+
+static void pinscan(void)
+{
+	static char *av[10];
+	int i, n = 1;
+
+	if ((scan & (scan - 1)) == 0) return;	/* fewer than two pins */
+	av[0] = "jtag";
+	for (i = 0; i < 8; i++)
+		if (scan >> i & 1) {
+			av[n++] = (char *) pin_hdr[i];
+			mode[i] = 6;	/* jtag leaves its pins off */
+		}
+	av[n] = NULL;
+	(void) run_start(&run, JTAG, av);
+	from = 'j';
 	w_run();
 }
 
@@ -136,6 +185,16 @@ static void values(char **f)
 		}
 		return;
 	}
+	if (f[1] && !strcmp(f[1], "jt")) {	/* the pin scan's pins */
+		for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
+			k = gm_kv(f[i], &v);
+			if (k[0] != 'j' || k[1] < '0' || k[1] > '7' || k[2])
+				continue;
+			x = 1 << (k[1] - '0');
+			scan = (unsigned char) (atoi(v) ? scan | x : scan & ~x);
+		}
+		return;
+	}
 	for (i = 2; i < GM_FIELDS && f[i] != NULL; i++) {
 		k = gm_kv(f[i], &v);
 		x = atoi(v);
@@ -151,6 +210,8 @@ static void ok(const char *key)
 	if (!strcmp(key, "rd")) w_main();
 	else if (!strcmp(key, "sens")) w_sens();
 	else if (!strcmp(key, "go")) readout();
+	else if (!strcmp(key, "jtag")) w_jtag();
+	else if (!strcmp(key, "scan")) pinscan();
 	else if (!strcmp(key, "v5"))
 		w_note("5V on GPIO", "Stock: \"Careful! 5V on pin 1",
 			"may damage what is connected\"", "No 5 V switch here yet.");
@@ -177,12 +238,13 @@ int main(void)
 		case GM_BACK:
 			if (f[1] && !strcmp(f[1], "run")) {
 				run_stop(&run);
-				top = 's';
+				top = from;
 			} else top = 'm';
 			break;
 		case GM_PAGE:
 		case GM_REDRAW:
 			if (top == 's') w_sens();
+			else if (top == 'j') w_jtag();
 			else if (top == 'r') w_run();
 			else w_main();
 			break;
