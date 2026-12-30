@@ -418,10 +418,41 @@ somebody once more and they are there.
 | Choice | Does |
 |---|---|
 | Strike | up to 4 points of damage |
-| Spark | up to 8, and easier to land, for 3 points of magic |
+| his spell | what Loti was born with, for 3 points of magic (below); the row has its name |
 | Trick | the other does nothing this turn |
 | Flee | back to the place you came from |
 | Skill | one of the skills you wear, once in a turn; it costs magic, not the turn |
+| his guard | the spell that saves him, also from birth: 3 points of magic, not the turn |
+
+**Born with two spells.** Each new game draws one spell that hurts and one that saves, sixty pairs in all, and Loti
+keeps them for the whole game. They are the last two rows of his things (`born`), and OK there tells what they do. In a game
+saved before 1.42 he finds out now what he has always had. The title of a fight shows what the other suffers from, and for
+how many turns more.
+
+| Hurts | In a fight | Does |
+|---|---|---|
+| Electric spark | `Spark` | up to 8 at once, easy to land |
+| Small explosion | `Blast` | up to 10 at once, no easier to land than a strike |
+| Gamma flash | `Gamma` | up to 4 at once, then 1 a turn for three turns: radiation sickness |
+| Terrible smell | `Stench` | 1 a turn for six turns |
+| Smell of visions | `Visions` | for four turns the other may fight a lamp post instead: up to 4 for it, and nothing for Loti |
+| Fungal infection | `Fungus` | 1, then 2, then 3 |
+| PhD in breakdance | `Breaking` | up to 6, and the other has to watch and does nothing this turn. The jury gave zero |
+| Disco inferno | `Inferno` | up to 3 at once, then 2 a turn for two turns |
+| Kitchen revolution | `Kitchen` | one to three plates, up to 4 each |
+| Demonic laughter | `Laughter` | 2 to 7 at once, the easiest to land |
+
+| Saves | In a fight | Does |
+|---|---|---|
+| Blind flight | `Bolt` | out of the fight at once and unhurt, over any edge of the place |
+| Nobody there | `Vanish` | for two turns nothing can hit him; it can be paid again |
+| Clever falls | `Tumble` | every blow does half, for the whole fight |
+| Steel pants | `Pants` | as much armour as his most life. It is used up first; torn pants are whole again after the fight |
+| Music in a pocket | `Music` | for the whole fight the other may stop and listen: the living every other turn, machines one turn in four |
+| ADHD | `ADHD` | for the whole fight his spell and a strike go together in one turn, and he can simply leave. One time in five he counts his pebbles instead |
+
+While a spell works on the other Loti can strike as well, so the slow ones pay when they are thrown early. Throwing one again
+adds turns, seven at most.
 
 People, cars and robotaxis cannot be beaten, only escaped. A squirrel wants your magic, not a
 fight. Most cats have a home street and a temper of their own, and remember how you treated them.

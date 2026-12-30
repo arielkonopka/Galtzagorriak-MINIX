@@ -1020,6 +1020,27 @@ typedef struct {
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
 #define CC_SPARK_MP	3
+
+/* The spells.  Loti is born with one to hurt and one to save himself, drawn once a
+ * game; CCA_SPARK is the first of the two, whichever it is.  Some hurt at once,
+ * and some stay with the other for turns. */
+enum { SP_SPARK, SP_BLAST, SP_GAMMA, SP_STENCH, SP_VISIONS, SP_FUNGUS, SP_BREAKING, SP_INFERNO,
+	SP_KITCHEN, SP_LAUGHTER, SP_ATTACKS,
+	SP_BOLT = SP_ATTACKS, SP_VANISH, SP_FALLS, SP_PANTS, SP_MUSIC, SP_ADHD, SP_ALL };
+#define CC_ATTACK(s)	((int) (((((s)->cast * 73U + 29U) & 0xFF) * SP_ATTACKS) >> 8))
+#define CC_GUARD(s)	(SP_BOLT + (int) (((((s)->cast * 151U + 87U) & 0xFF) * (SP_ALL - SP_BOLT)) >> 8))
+#define CC_GUARD_MP	3
+/* In a fight nobody runs after Loti, so its two bytes are free for the spells:
+ * how many turns the other still suffers, and what is left of the guard: 0, it is
+ * not on; turns of SP_VANISH; the armour of SP_PANTS, + 1; else 1. */
+#define CC_ILL(s)	((s)->hunt_far & 7)
+#define CC_ON(s)	((s)->hunt_at)
+void cc_ready(CcState *s);			/* a fight begins: neither */
+/* The guard: CCY_SOLD, CCY_POOR without the magic, CCY_NEEDLESS when it is on or
+ * torn.  It takes no turn.  SP_BOLT is cc_bolt then. */
+int cc_defend(CcState *s);
+/* Away, unhurt, over any edge of p but a guarded one; 0: there is none. */
+int cc_bolt(CcState *s, const CcPlace *p);
 enum { CCR_ON, CCR_WON, CCR_AWAY, CCR_DOWN, CCR_NOMAGIC };
 
 typedef struct {
@@ -1030,12 +1051,17 @@ typedef struct {
 	uint8_t stolen;
 	uint8_t eris;			/* a 5 on Loti's die: one magic back */
 	uint8_t again;			/* d20 is the second throw */
+	uint8_t lost;			/* SP_ADHD: he counts his pebbles instead */
+	uint8_t d20b, needb;		/* or strikes as well: that throw */
+	uint8_t ill;			/* what an earlier spell took now, in dealt too */
+	uint8_t held;			/* what the steel pants took */
+	uint8_t why;			/* the spell, + 1, for which it did nothing */
 } CcBlow;
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */
 int cc_chance(int bonus, int need);
 /* What Loti needs on the die for this action. */
-int cc_need(const CcBeing *b, const CcTurn *t, int action);
+int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action);
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action);
 
 #endif

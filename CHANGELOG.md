@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.42: born with two spells.** Each game draws one spell that hurts, of ten (a
+  spark, a gamma flash, a terrible smell, a PhD in breakdance...), and one that saves, of six (blind flight, steel pants, music
+  from a pocket, ADHD...). Some hurt at once, some for turns. A fight has a sixth row for the guard. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.41: five of a kind, and amarena in the streets.** Loti carries up to five each of
   amarena, beer, bread, dandelions, empties and cider, not ten things in all; what somebody waits for always fits.
   Bottles of amarena lie about the city and he picks them up by walking over them. Saved games go on.

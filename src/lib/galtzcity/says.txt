@@ -2198,3 +2198,20 @@ BOOTH_13     Bialostocka, Praga
 BOOTH_14     Sieroszewskiego, Aleja Roz
 BOOTH_15     Wawelska, Ochota
 BOOTH_16     Plac Zofii Woycickiej
+# what Loti is born with, in the order of SP_ (citycore.h)
+SPELL_1      A spark from the beard. Up|to 8, at once. Cats have|heard of it.
+SPELL_2      A small explosion. Up to 10,|but hard to aim. Sorry about|the window.
+SPELL_3      A green flash. It hurts now,|and for three turns after.
+SPELL_4      The sock of 1987. A point a|turn, for six turns. It is|never washed.
+SPELL_5      It smells purple. Four turns|long the other may fight a|lamp post instead.
+SPELL_6      Spores: one point, then two,|then three. Loti calls it|gardening.
+SPELL_7      The jury gave zero. Up to 6,|and the other has to watch|and does nothing.
+SPELL_8      The ball turns, the floor|burns: up to 3, then two|turns of 2.
+SPELL_9      One to three plates fly, up|to 4 each. "Who cooked this?|Get out!"
+SPELL_10     Practised in a stairwell. 2|to 7 points, and it seldom|misses.
+SPELL_11     Out of a fight at once and|unhurt. Where to? That is|the blind part.
+SPELL_12     For two turns nothing can|hit him. He holds his breath.
+SPELL_13     Years of stairs. In this|fight every blow does half.
+SPELL_14     As much armour as his most|life. They tear, and mend|after the fight.
+SPELL_15     Some stop to listen, each|turn anew. He does not know|the tune either.
+SPELL_16     Blow and spell in one turn,|or away at will. One time in|five he counts pebbles.

@@ -69,7 +69,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, ROWS_MORE };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, BORN, BORN2, ROWS_MORE };
 static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -87,7 +87,7 @@ static const char *const more[ROWS_MORE - CCI_KINDS] = { "Pebbles", "Canadian $"
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity" };
+	"Absurd", "Formality", "Curiosity", "", "" };	/* the last two: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
@@ -163,6 +163,7 @@ static int carries(void)
 	if (L.s.absurd) row[n++] = ABSURD;
 	if (L.s.formal) row[n++] = FORMAL;
 	if (L.s.curious) row[n++] = CURIOUS;
+	row[n++] = BORN; row[n++] = BORN2;
 	return n;
 }
 
@@ -333,10 +334,14 @@ static void use(int k)
 		SAY_HOUR_END_1, SAY_HOUR_END_2, SAY_HOUR_END_3, SAY_HOUR_END_4, SAY_HOUR_END_5,
 		SAY_CURE_END_1, SAY_CURE_END_2, SAY_CURE_END_3, SAY_CURE_END_4, SAY_CURE_END_5,
 		SAY_LOAN_HOLD, SAY_CAPITAL_HOLD, SAY_PISTOL_HOLD,
-		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD };
+		SAY_ABSURD_HOLD, SAY_FORMAL_HOLD, SAY_CURIOUS_HOLD, 0, 0 };
 	static const unsigned short tune[] = { SAY_COMB_PAPER, SAY_COMB_REST, SAY_COMB_PLAY };
 
-	if (k < CCI_KINDS && CC_FROZEN(&L.s, k)) tell(WHAT(k), SAY_FROZEN);
+	if (k >= BORN) {
+		k = k == BORN ? CC_ATTACK(&L.s) : CC_GUARD(&L.s);
+		tell(loti_spells[k], SAY_SPELL_1 + k);
+	}
+	else if (k < CCI_KINDS && CC_FROZEN(&L.s, k)) tell(WHAT(k), SAY_FROZEN);
 	else if (k == CCI_REACTOR && L.s.reactor) tell(WHAT(k), SAY_HOLD_FEET + L.s.reactor - 1);
 	else if (k == CCI_WINE) drink();
 	else if (k == CCI_BEER) beer();
@@ -459,6 +464,7 @@ int main(void)
 			}
 			else if (at == PISTOL) sprintf(line, "  %-12s%3d shot%s", WHAT(at), CC_SHOTS(&L.s), CC_SHOTS(&L.s) == 1 ? "" : "s");
 			else if (at == TICKET) sprintf(line, "  %-12s%2d", WHAT(at), L.s.tickets);
+			else if (at >= BORN) sprintf(line, "  %-19sborn", loti_spells[at == BORN ? CC_ATTACK(&L.s) : CC_GUARD(&L.s)]);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
 				(L.s.sparks & 15) - (L.s.sparks >> 4));

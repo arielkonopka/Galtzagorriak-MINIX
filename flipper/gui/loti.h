@@ -29,7 +29,8 @@ typedef struct {
 	PieceFiles f;
 } Loti;
 extern Loti L;
-extern const char *const loti_things[CCI_KINDS];	/* the names of CCI_ */
+extern const char *const loti_things[CCI_KINDS];
+extern const char *const loti_spells[SP_ALL];	/* the names of CCI_ */
 
 #define loti_home(name)	"/home/flipper/.loti/" name
 #define loti_data(name)	"/usr/share/loti/" name

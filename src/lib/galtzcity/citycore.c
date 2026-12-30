@@ -834,11 +834,16 @@ int cc_chance(int bonus, int need)
 	return n * 5;
 }
 
-int cc_need(const CcBeing *b, const CcTurn *t, int action)
+/* The die, how much easier it lands than a strike, and for how many turns it stays. */
+static const struct { uint8_t die, ease, turns; } spell[SP_ATTACKS] = {
+	{ 8, 2, 0 }, { 10, 0, 0 }, { 4, 1, 3 }, { 0, 3, 6 }, { 0, 2, 4 }, { 0, 2, 3 },
+	{ 6, 1, 0 }, { 3, 1, 2 }, { 4, 1, 0 }, { 6, 3, 0 } };
+
+int cc_need(const CcState *s, const CcBeing *b, const CcTurn *t, int action)
 {
 	int need = b->def - 2 - t->hit;	/* Loti is quick: +2 */
 
-	if (action == CCA_SPARK) need -= 2;
+	if (action == CCA_SPARK) need -= spell[CC_ATTACK(s)].ease;
 	if (action == CCA_TRICK) need = 12 - t->hit;
 	if (action == CCA_FLEE) need = 8 - (t->hidden ? 6 : 0) - (t->stun ? 6 : 0);
 	if (need < 2) need = 2;
@@ -846,40 +851,114 @@ int cc_need(const CcBeing *b, const CcTurn *t, int action)
 	return need;
 }
 
+void cc_ready(CcState *s)
+{
+	s->hunt_at = 0;
+	s->hunt_far &= (uint8_t) ~7;
+}
+
+int cc_defend(CcState *s)
+{
+	int which = CC_GUARD(s);
+
+	if (which != SP_BOLT && CC_ON(s)) return CCY_NEEDLESS;
+	if (s->mp < CC_COST(s, CC_GUARD_MP)) return CCY_POOR;
+	s->mp = (uint8_t) (s->mp - CC_COST(s, CC_GUARD_MP));
+	s->hunt_at = (uint8_t) (which == SP_VANISH ? 2 : which == SP_PANTS ? s->hpmax + 1 : which != SP_BOLT);
+	return CCY_SOLD;
+}
+
+int cc_bolt(CcState *s, const CcPlace *p)
+{
+	int i, d = cc_roll(s, 4);
+
+	for (i = 0; i < 4; i++, d++) {
+		d &= 3;
+		if (p->out[d] == CC_NONE || (p->look == CC_BORDER && d == CC_E)) continue;
+		(void) cc_go(s, p, d);
+		s->hx = CC_CENTRE;
+		return 1;
+	}
+	return 0;
+}
+
+/* What a blow that lands takes.  which: a spell, or -1 for his fist. */
+static int blow(CcState *s, const CcTurn *t, int which, int best)
+{
+	int die = which < 0 ? 4 : spell[which].die, n = 0, i;
+
+	if (die) n = cc_roll(s, die);
+	if (which == SP_LAUGHTER) n++;
+	if (which == SP_KITCHEN) for (i = cc_roll(s, 3); i > 1; i--) n += cc_roll(s, die);	/* the other plates */
+	if (die && best) n += cc_roll(s, die);
+	n += t->dmg;
+	if (n < 1) n = die != 0;
+	return t->twice ? 2 * n : n;
+}
+
+/* It is d20 against need, and a 20 always does, a 1 never. */
+#define LANDS(d20, need)	((d20) == 20 || ((d20) != 1 && (d20) >= (need)))
+
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 {
 	CcBlow r;
 	int done, n, stun = t->stun, never = s->immortal > 0;
+	int which = CC_ATTACK(s), guard = CC_ON(s) ? CC_GUARD(s) : -1, ill = CC_ILL(s), sick = ill, all = 0;
 
 	memset(&r, 0, sizeof r);
-	if (action == CCA_SPARK) {
-		if (s->mp < CC_COST(s, CC_SPARK_MP)) { r.end = CCR_NOMAGIC; return r; }
-		s->mp = (uint8_t) (s->mp - CC_COST(s, CC_SPARK_MP));
+	r.need = (uint8_t) cc_need(s, b, t, action);
+	if (action == CCA_SPARK && s->mp < CC_COST(s, CC_SPARK_MP)) { r.end = CCR_NOMAGIC; return r; }
+	/* it works four times of five, for what needs it */
+	if (guard == SP_ADHD && !t->fixed && (action == CCA_SPARK || action == CCA_FLEE)) r.lost = cc_roll(s, 5) == 1;
+	if (!r.lost) {
+		if (action == CCA_SPARK) s->mp = (uint8_t) (s->mp - CC_COST(s, CC_SPARK_MP));
+		r.d20 = t->fixed ? t->fixed : (uint8_t) cc_roll(s, 20);
+		if (t->again && !t->fixed && r.d20 != 20 && (r.d20 == 1 || r.d20 < r.need)) {
+			r.d20 = (uint8_t) cc_roll(s, 20);
+			r.again = 1;
+		}
+		if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
+		done = LANDS(r.d20, r.need);
+		if (t->denied && action <= CCA_SPARK) done = 0;
+		if (action == CCA_FLEE && (done || guard == SP_ADHD)) { r.end = CCR_AWAY; return r; }
+		if (done && action == CCA_TRICK) stun = 1;
+		if (action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {
+			if (done) all = blow(s, t, action == CCA_SPARK ? which : -1, r.d20 == 20);
+			if (done && action == CCA_SPARK) {
+				if (which == SP_BREAKING) { stun = 1; r.why = SP_BREAKING + 1; }
+				if (spell[which].turns) ill += spell[which].turns + (r.d20 == 20 ? 2 : 0);
+				if (ill > 7) ill = 7;
+				if (!spell[which].die) sick = ill;	/* it begins at once */
+			}
+			if (guard == SP_ADHD && action == CCA_SPARK) {	/* and the fist too */
+				r.needb = (uint8_t) cc_need(s, b, t, CCA_STRIKE);
+				r.d20b = (uint8_t) cc_roll(s, 20);
+				if (LANDS(r.d20b, r.needb) && !t->denied) all += blow(s, t, -1, r.d20b == 20);
+			}
+		}
 	}
-	r.need = (uint8_t) cc_need(b, t, action);
-	r.d20 = t->fixed ? t->fixed : (uint8_t) cc_roll(s, 20);
-	if (t->again && !t->fixed && r.d20 != 20 && (r.d20 == 1 || r.d20 < r.need)) {
-		r.d20 = (uint8_t) cc_roll(s, 20);
-		r.again = 1;
+	if (sick) {			/* what is in it goes on, whatever Loti does */
+		n = which == SP_INFERNO ? 2 : which == SP_FUNGUS && ill < 3 ? 4 - ill : 1;
+		if (which == SP_VISIONS) {	/* it fights a lamp post, or finds Loti */
+			n = cc_roll(s, 2) == 1 ? cc_roll(s, 4) : 0;
+			if (n) { stun = 1; r.why = SP_VISIONS + 1; }
+		}
+		r.ill = (uint8_t) n;
+		all += n;
+		ill--;
 	}
-	if (r.d20 == 5 && s->mp < s->mpmax) { s->mp++; r.eris = 1; }
-	done = r.d20 == 20 || (r.d20 != 1 && r.d20 >= r.need);
-	if (t->denied && action <= CCA_SPARK) done = 0;
-	if (done && action == CCA_FLEE) { r.end = CCR_AWAY; return r; }
-	if (done && action == CCA_TRICK) stun = 1;
-	if (done && action <= CCA_SPARK && !(b->flags & CCB_NOFIGHT)) {
-		n = cc_roll(s, action == CCA_SPARK ? 8 : 4) + t->dmg;
-		if (r.d20 == 20) n += cc_roll(s, action == CCA_SPARK ? 8 : 4);
-		if (n < 1) n = 1;
-		if (t->twice) n *= 2;
-		if (n > s->foe_hp) n = s->foe_hp;
-		r.dealt = (uint8_t) n;
-		s->foe_hp = (uint8_t) (s->foe_hp - n);
+	s->hunt_far = (uint8_t) ((s->hunt_far & ~7) | ill);
+	if (all) {
+		if (all > s->foe_hp) all = s->foe_hp;
+		r.dealt = (uint8_t) all;
+		s->foe_hp = (uint8_t) (s->foe_hp - all);
 		if (s->foe_hp == 0) { r.end = CCR_WON; return r; }
 	}
 	if (s->immortal) s->immortal--;
 	n = s->hp + t->heal;
 	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);
+	if (guard == SP_VANISH) { s->hunt_at--; stun = 1; r.why = SP_VANISH + 1; }
+	if (guard == SP_MUSIC && !stun && cc_roll(s, b->flags & CCB_MACHINE ? 4 : 2) == 1) { stun = 1; r.why = SP_MUSIC + 1; }
 	if (stun) return r;
 	r.foe_need = (uint8_t) (DEFENCE + (t->hidden ? 8 : 0));
 	r.foe_d20 = (uint8_t) cc_roll(s, 20);
@@ -893,6 +972,12 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	}
 	n = cc_roll(s, b->die) - t->armor;
 	if (n < 0) n = 0;
+	if (guard == SP_FALLS) n = (n + 1) / 2;
+	if (guard == SP_PANTS) {
+		r.held = (uint8_t) (n < s->hunt_at - 1 ? n : s->hunt_at - 1);
+		s->hunt_at = (uint8_t) (s->hunt_at - r.held);
+		n -= r.held;
+	}
 	if (n > s->hp) n = s->hp;
 	if (never && n == s->hp) n--;	/* nothing can end him */
 	r.taken = (uint8_t) n;

@@ -465,7 +465,7 @@ static void begins(void)
 	/* the pita is eaten, the orange stays */
 	state(&s, 799, 8, 2, CCS_BAG); s.sphinx = 1 | CCR_OVER | CCR_ORANGE | CCR_PITA; s.hp = 1; s.joy = 0; s.euros = 0;
 	s.absurd = s.formal = s.curious = 0;
-	tap(100, KEY_UP); tap(150, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
+	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(150, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.sphinx == (1 | CCR_OVER | CCR_ORANGE) && r->s.hp == r->s.hpmax);
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
@@ -482,7 +482,7 @@ static void begins(void)
 	}
 	/* the long break: the fight is over, for 3 magic, and he is where he was */
 	state(&s, 799, 8, 2, CCS_FIGHT); s.being = 1; s.foe_hp = 5; s.worn[0] = CC_BREAK; s.mp = 9; s.joy = 0; s.stands = 3;
-	tap(100, KEY_UP); tap(200, KEY_OK); tap(300, KEY_OK); tap(500, KEY_OK);
+	tap(50, KEY_UP); tap(100, KEY_UP); tap(200, KEY_OK); tap(300, KEY_OK); tap(500, KEY_OK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == 799 && !r->s.stands && r->s.mp == 6 && r->s.hp == s.hp);
 	/* a rat has carried him home: there is a teacher for that */
 	state(&s, 1905, 8, 2, CCS_TALE); s.tale = CCT_DOWN; s.school = 0;
@@ -1218,6 +1218,43 @@ static void posts(void)
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
  * the book under the bed is taken once; in the cellar its number opens the inner
  * door of the safe, and no other does; in a fight a shot is a shot. */
+/* What he was born with, by keys: the last row is the guard, the second the attack. */
+static void born(void)
+{
+	CcState s;
+	CcPlace p;
+	const Run *r;
+	char path[200];
+	int i, k, n, fd, seen = 0;
+
+	snprintf(path, sizeof path, "%s/warsaw.world", source);
+	fd = open(path, O_RDONLY); CHECK(cc_place(fd, &world, 799, &p)); close(fd);
+	for (i = 0; i < 256; i += 3) {
+		int guard, attack;
+
+		state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 9; s.hp = s.hpmax; s.mp = s.mpmax = 12; s.joy = 0;
+		s.cast = (uint8_t) i; s.seed = (uint32_t) i * 7919 + 1; cc_ready(&s);
+		guard = CC_GUARD(&s); attack = CC_ATTACK(&s); seen |= 1 << guard | 1 << attack;
+		tap(100, KEY_UP); tap(200, KEY_OK); tap(300, KEY_OK);
+		tap(400, KEY_BACK); if (guard != SP_BOLT) tap(500, KEY_BACK);	/* the refusal, then the game */
+		r = play(&s);
+		if (guard == SP_BOLT) {		/* he is off, unhurt, to a street next to it */
+			for (k = 0; k < 4 && p.out[k] != r->s.place; k++) ;
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && k < 4 && r->s.hp == s.hp && r->s.mp >= 9 && r->s.wins == s.wins);
+			continue;
+		}
+		/* the second OK is refused: it is on */
+		CHECK(r->end == QUITS && r->s.scene == CCS_FIGHT && r->s.mp == 9 && CC_ON(&r->s) == (guard == SP_VANISH ? 2 : guard == SP_PANTS ? s.hpmax + 1 : 1));
+		/* the game goes on later, with what is left of it; then the spell */
+		s = r->s;
+		tap(100, KEY_DOWN); tap(200, KEY_OK);
+		for (n = 0; n < 4; n++) tap(300 + 100 * n, KEY_BACK);
+		r = play(&s);
+		CHECK(r->s.mp <= 9 && (r->end == QUITS || r->end == BECOMES) && CC_ILL(&r->s) <= 7);
+	}
+	CHECK(seen == (1 << SP_ALL) - 1);
+}
+
 static void haunt(void)
 {
 	CcState s;
@@ -1277,7 +1314,7 @@ static void haunt(void)
 	for (i = 0; i < 2; i++) {
 		state(&s, 799, 8, 2, CCS_FIGHT);
 		s.being = 0; s.foe_hp = i ? 10 : 15; s.haunt = CCG_PISTOL | CCG_VOTE | 3 << 4;
-		tap(100, KEY_UP); tap(150, KEY_OK); tap(200, KEY_OK);	/* Skill, the first row */
+		tap(100, KEY_UP); tap(125, KEY_UP); tap(150, KEY_OK); tap(200, KEY_OK);	/* Skill, the first row */
 		if (i) tap(300, KEY_OK); else tap(300, KEY_BACK);
 		r = play(&s);
 		CHECK(CC_SHOTS(&r->s) == 2);
@@ -1650,6 +1687,7 @@ static void things(void)
 		for (i = 0; i < 2; i++) {
 			state(&s, 674, 8, 2, CCS_FIGHT);
 			s.being = i ? 4 : 3; s.foe_hp = i ? 14 : 20; s.mp = 5; s.joy = 0; cc_give(&s, CC_BELL); s.worn[0] = CC_BELL;
+			if (i) tap(50, KEY_UP);
 			tap(100, i ? KEY_UP : KEY_DOWN);	/* who cannot be beaten: Flee comes first */
 			tap(200, KEY_OK); tap(300, KEY_OK); if (!i) tap(500, KEY_OK); tap(700, KEY_BACK);
 			r = play(&s);
@@ -1702,7 +1740,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

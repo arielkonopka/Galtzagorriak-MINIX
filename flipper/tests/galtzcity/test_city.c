@@ -297,6 +297,157 @@ static void fights(int wfd, int bfd)
 	CHECK(cc_meet(&s, bfd, &pl[w.vault], 0) == -1);
 }
 
+/* A game whose Loti is born with these two. */
+static void born(CcState *s, const CcWorld *w, unsigned seed, int attack, int guard)
+{
+	int i;
+
+	cc_new(s, w, seed);
+	for (i = 0; i < 256; i++) {
+		s->cast = (uint8_t) i;
+		if (CC_ATTACK(s) == attack && CC_GUARD(s) == guard) return;
+	}
+	CHECK(0);
+}
+
+/* What Loti is born with: each pair can be drawn, none is much worse than the spark,
+ * and each does what the text says. */
+static void spells(int wfd, int bfd)
+{
+	static const char *const name[SP_ALL] = { "spark", "blast", "gamma", "stench", "visions", "fungus", "breaking", "inferno",
+		"kitchen", "laughter", "bolt", "vanish", "falls", "pants", "music", "adhd" };
+	static const int foe[3] = { 0, 2, 7 };
+	CcWorld w;
+	CcBeing b, dummy;
+	CcTurn t;
+	CcState s;
+	CcBlow r;
+	int a, g, i, k, n, spark[3] = { 0, 0, 0 }, drawn[SP_ALL] = { 0 };
+
+	CHECK(cc_world(wfd, &w));
+	memset(&t, 0, sizeof t);
+	for (a = 0; a < SP_ATTACKS; a++) for (g = SP_BOLT; g < SP_ALL; g++) {
+		born(&s, &w, 9, a, g);
+		CHECK(CC_ATTACK(&s) == a && CC_GUARD(&s) == g && !CC_ILL(&s) && !CC_ON(&s));
+	}
+	for (i = 0; i < 16000; i++) { cc_new(&s, &w, (uint32_t) i * 7919 + 1); drawn[CC_ATTACK(&s)]++; drawn[CC_GUARD(&s)]++; }
+	for (a = 0; a < SP_ALL; a++) CHECK(drawn[a] > (a < SP_BOLT ? 1200 : 2200) && drawn[a] < (a < SP_BOLT ? 2000 : 3200));
+	for (a = 0; a < SP_ALL; a++) {
+		printf("%-9s", name[a]);
+		for (n = 0; n < 3; n++) {
+			int won = 0, away = 0;
+
+			CHECK(cc_being(bfd, (unsigned) foe[n], &b));
+			for (i = 0; i < 6000; i++) {
+				born(&s, &w, (unsigned) i * 7919 + 1, a < SP_BOLT ? a : SP_SPARK, a < SP_BOLT ? SP_BOLT : a);
+				s.foe_hp = b.hp; cc_ready(&s);
+				if (a > SP_BOLT) CHECK(cc_defend(&s) == CCY_SOLD && s.mp == 9);
+				for (k = 0, r.end = CCR_ON; k < 300 && !r.end; k++) {
+					if (a == SP_BOLT && s.hp < 8 && cc_defend(&s) == CCY_SOLD) { r.end = CCR_AWAY; break; }
+					if (a == SP_VANISH && !CC_ON(&s) && s.hp < 14) (void) cc_defend(&s);
+					r = cc_fight(&s, &b, &t, s.mp >= CC_SPARK_MP && CC_ILL(&s) < 2 ? CCA_SPARK : CCA_STRIKE);
+				}
+				won += r.end == CCR_WON; away += r.end == CCR_AWAY;
+			}
+			printf("  %s %d%% won %d%% away", b.name, won / 60, away / 60);
+			if (a == SP_SPARK) spark[n] = won;
+			else CHECK(won + away > spark[n] - 6000 / 10 && won < spark[n] + 6000 * 30 / 100);
+			if (a > SP_BOLT) CHECK(won + away > spark[n]);
+		}
+		printf("\n");
+	}
+	/* one that hits always, for 4 points, and never falls */
+	memset(&dummy, 0, sizeof dummy);
+	dummy.hp = 255; dummy.def = 1; dummy.hit = 30; dummy.die = 1;
+	t.armor = -3; t.fixed = 19;
+	/* the spells that stay: how much and how long, and nothing after that */
+	{
+		static const struct { int a; int now[2]; int then[8]; } stay[] = {
+			{ SP_GAMMA, { 1, 4 }, { 1, 1, 1 } }, { SP_STENCH, { 1, 1 }, { 1, 1, 1, 1, 1 } },
+			{ SP_FUNGUS, { 1, 1 }, { 2, 3 } }, { SP_INFERNO, { 1, 3 }, { 2, 2 } }, { SP_SPARK, { 1, 8 }, { 0 } },
+			{ SP_BLAST, { 1, 10 }, { 0 } }, { SP_LAUGHTER, { 2, 7 }, { 0 } }, { SP_KITCHEN, { 1, 12 }, { 0 } } };
+
+		for (i = 0; i < (int) (sizeof stay / sizeof stay[0]); i++) for (n = 1; n < 200; n++) {
+			born(&s, &w, (unsigned) n * 7919, stay[i].a, SP_BOLT); s.foe_hp = 255;
+			t.fixed = 19; r = cc_fight(&s, &dummy, &t, CCA_SPARK);
+			CHECK(s.mp == 9 && r.dealt >= stay[i].now[0] && r.dealt <= stay[i].now[1] && s.foe_hp == 255 - r.dealt);
+			t.fixed = 1;			/* and he misses from now on */
+			for (k = 0; k < 8; k++) { s.hp = 20; r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(r.dealt == stay[i].then[k] && r.ill == r.dealt); }
+			CHECK(!CC_ILL(&s));
+		}
+	}
+	t.fixed = 19;
+	/* what stays wins by itself, and never lasts more than seven turns */
+	born(&s, &w, 5, SP_STENCH, SP_BOLT); s.foe_hp = 3; s.mp = 12;
+	(void) cc_fight(&s, &dummy, &t, CCA_SPARK); (void) cc_fight(&s, &dummy, &t, CCA_TRICK);
+	r = cc_fight(&s, &dummy, &t, CCA_TRICK); CHECK(r.end == CCR_WON && r.ill == 1 && !s.foe_hp);
+	for (s.foe_hp = 255, i = 0; i < 4; i++) { s.mp = 12; s.hp = 20; (void) cc_fight(&s, &dummy, &t, CCA_SPARK); CHECK(CC_ILL(&s) == 6 || i == 0); }
+	cc_ready(&s); CHECK(!CC_ILL(&s) && !CC_ON(&s));
+	/* who watches the dance does nothing; who sees things does so half the time */
+	born(&s, &w, 5, SP_BREAKING, SP_BOLT); s.foe_hp = 255;
+	r = cc_fight(&s, &dummy, &t, CCA_SPARK); CHECK(r.dealt && !r.foe_d20 && r.why == SP_BREAKING + 1);
+	for (i = n = 0; i < 2000; i++) {
+		born(&s, &w, (unsigned) i * 7919 + 1, SP_VISIONS, SP_BOLT); s.foe_hp = 255;
+		r = cc_fight(&s, &dummy, &t, CCA_SPARK); CHECK(CC_ILL(&s) == 3 && !r.foe_d20 == !!r.ill && (!r.ill || r.why == SP_VISIONS + 1));
+		n += r.ill != 0;
+	}
+	CHECK(n > 900 && n < 1100);
+	/* the guards: paid once, on once */
+	for (g = SP_VANISH; g < SP_ALL; g++) {
+		born(&s, &w, 5, SP_SPARK, g); s.foe_hp = 255; s.mp = 2;
+		CHECK(cc_defend(&s) == CCY_POOR && s.mp == 2 && !CC_ON(&s)); s.mp = 7;
+		CHECK(cc_defend(&s) == CCY_SOLD && s.mp == 4 && CC_ON(&s) && cc_defend(&s) == CCY_NEEDLESS && s.mp == 4);
+	}
+	born(&s, &w, 5, SP_SPARK, SP_VANISH); s.foe_hp = 255; (void) cc_defend(&s);
+	for (i = 0; i < 3; i++) { r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(r.taken == (i == 2 ? 4 : 0) && (i == 2 || r.why == SP_VANISH + 1)); }
+	CHECK(cc_defend(&s) == CCY_SOLD);
+	born(&s, &w, 5, SP_SPARK, SP_FALLS); s.foe_hp = 255; (void) cc_defend(&s);
+	r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(r.taken == 2);
+	/* the pants take twenty, tear, stay torn, and are whole in the next fight */
+	born(&s, &w, 5, SP_SPARK, SP_PANTS); s.foe_hp = 255; (void) cc_defend(&s); CHECK(CC_ON(&s) == 21);
+	for (i = 0; i < 5; i++) { r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(r.held == 4 && !r.taken && s.hp == 20); }
+	r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(!r.held && r.taken == 4 && CC_ON(&s) == 1 && cc_defend(&s) == CCY_NEEDLESS);
+	cc_ready(&s); CHECK(cc_defend(&s) == CCY_SOLD && CC_ON(&s) == 21);
+	/* music: the living listen half the time, machines a quarter */
+	for (k = 0; k < 2; k++) {
+		dummy.flags = k ? CCB_MACHINE : 0;
+		for (i = n = 0; i < 4000; i++) {
+			born(&s, &w, (unsigned) i * 7919 + 1, SP_SPARK, SP_MUSIC); s.foe_hp = 255; (void) cc_defend(&s);
+			r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(!r.foe_d20 == (r.why == SP_MUSIC + 1)); n += !r.foe_d20;
+		}
+		CHECK(k ? n > 900 && n < 1100 : n > 1850 && n < 2150);
+	}
+	/* two blows in one, four times of five; and away, as often.  The pebbles cost no magic */
+	dummy.flags = 0; t.fixed = 0;
+	for (k = 0; k < 2; k++) for (i = n = 0; i < 4000; i++) {
+		born(&s, &w, (unsigned) i * 7919 + 1, SP_SPARK, SP_ADHD); s.foe_hp = 255; (void) cc_defend(&s);
+		r = cc_fight(&s, &dummy, &t, k ? CCA_FLEE : CCA_SPARK);
+		n += r.lost;
+		if (r.lost) CHECK(!r.d20 && !r.dealt && r.end == CCR_ON && s.mp == 9);
+		else if (k) CHECK(r.end == CCR_AWAY);
+		else CHECK(r.d20 && r.d20b && s.mp == 6 + r.eris && r.dealt <= 24);
+		if (i == 3999) CHECK(n > 700 && n < 900);
+	}
+	/* a strike is only a strike */
+	born(&s, &w, 5, SP_SPARK, SP_ADHD); s.foe_hp = 255; (void) cc_defend(&s);
+	for (i = 0; i < 300; i++) { s.hp = 20; r = cc_fight(&s, &dummy, &t, CCA_STRIKE); CHECK(!r.lost && !r.d20b); }
+	/* blind flight: over some edge, never past the guard of the bridge */
+	for (i = 0; i < w.places; i++) {
+		CcPlace p;
+
+		CHECK(cc_place(wfd, &w, (unsigned) i, &p));
+		cc_new(&s, &w, (unsigned) i * 7919 + 1); s.place = (uint16_t) i;
+		for (k = 0; k < 4 && (p.out[k] == CC_NONE || (p.look == CC_BORDER && k == CC_E)); k++) ;
+		CHECK(cc_bolt(&s, &p) == (k < 4));
+		if (k == 4) { CHECK(s.place == i); continue; }
+		for (k = 0; k < 4 && p.out[k] != s.place; k++) ;
+		CHECK(k < 4 && !(p.look == CC_BORDER && k == CC_E) && s.from == i && s.hp == 20 && s.steps == 1);
+	}
+	/* a fight on the street hands back the bytes of who runs */
+	cc_new(&s, &w, 9); s.hunt = 0; s.hunt_at = 21; s.hunt_far = 0xF8 | 5;
+	CHECK(!CC_HUNTS(&s)); s.hunt = 1; cc_hunt_at(&s, 20, 17); CHECK(CC_HUNT_X(&s) == 20 && CC_HUNT_Y(&s) == 17 && s.hunt_far >> 3 == 0x1F);
+}
+
 /* The ARM code cannot run here: the same source built for the host stands in,
  * found by the number of the piece that was loaded. */
 extern int (*const native[])(PieceEnv *);
@@ -4119,7 +4270,7 @@ int main(int argc, char **argv)
 	r = open(argv[3], O_RDONLY); g = open(argv[4], O_RDONLY);
 	p = open(argv[5], O_RDONLY); t = open(argv[6], O_RDONLY);
 	if (w < 0 || b < 0 || r < 0 || g < 0 || p < 0 || t < 0) return 2;
-	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
+	calendar(); beer(); halls(); hall(); palace(); cab(); lab(); parliament(); world(w); views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); fights(w, b); spells(w, b); pieces(w, b, g, p); old_places(w, g, p); friends(w, b, r);
 	trades(w, t); joyful(w, b, t); pinball(); planes(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY));
 	printf("%d checks, %d failed\n", total, fails);
 	return fails != 0;

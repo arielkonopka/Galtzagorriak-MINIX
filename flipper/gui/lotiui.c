@@ -64,6 +64,7 @@ static void scene(int n)
 {
 	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
 	if (n != CCS_BAG && n != CCS_PLAN) L.s.hunt = 0;	/* indoors nobody follows him */
+	if (n == CCS_FIGHT) cc_ready(&L.s);
 	loti_scene(n);
 }
 
