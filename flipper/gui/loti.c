@@ -189,7 +189,10 @@ void loti_scene(int scene)
 	gui_close();
 	for (fd = 3; fd < 20; fd++) close(fd);
 	execl(prog[scene], prog[scene], (char *) 0);
-	/* no memory for it: the state is safe, the scene comes next time */
+	/* No room next to this program: a small one takes its place first, and that one starts
+	 * the scene (lotihop.c). */
+	execl("/usr/bin/lotihop", "lotihop", prog[scene], (char *) 0);
+	/* not even that: the state is safe, the scene comes next time */
 	if (gui_open() == 0) {
 		loti_popup("Not enough memory", "Close another program|and come back.");
 		gui_close();

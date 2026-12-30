@@ -348,7 +348,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 950 KB on the card:
 
-    pkg install /lib/pkg/loti_1.60.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.61.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)

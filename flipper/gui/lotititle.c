@@ -6,6 +6,7 @@
 #include <sys/types.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 #include "loti.h"
 #include "sync.h"
@@ -71,8 +72,12 @@ static void inbox(int old)
 int main(void)
 {
 	int old = loti_start(LF_ART), sel = 0, k;
-	char name[CC_NAME], line[CC_NAME + 16];
+	char name[CC_NAME], line[CC_NAME + 16], *full;
 
+	if ((full = getenv("LOTI_FULL")) != 0 && *full) {	/* lotihop.c */
+		loti_popup("Not enough memory", "Close another program|and come back.");
+		(void) putenv("LOTI_FULL=");
+	}
 	version();
 	inbox(old);
 	if (!cc_name(L.world, &L.w, L.p.name, name)) name[0] = 0;
