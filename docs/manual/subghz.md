@@ -14,7 +14,7 @@ issue #302).
 ## Installing
 
 ```
-pkg install /lib/pkg/subghz_1.1.tar
+pkg install /lib/pkg/subghz_1.2.tar
 ```
 
 The program is large (125 KB of code) and runs from flash, so it takes little RAM: about 28 KB
