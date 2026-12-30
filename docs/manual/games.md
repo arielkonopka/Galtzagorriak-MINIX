@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.40.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.50.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -584,7 +584,7 @@ He buys no other paper, but he changes euro coins into gold, and anybody may ask
 Canadian dollar he beats Loti up, every time: half of his life is gone, though never the last point.
 One dollar (**Left**) and he never asks anybody again; **Back** walks away from the question.
 
-**Two more things for a Canadian dollar.** A **tram** waits in `Aleje Jerozolimskie`, west of Rondo de
+**Two more things for a Canadian dollar.** A **tram**, one of the PESA Swings of Warsaw, waits in `Aleje Jerozolimskie`, west of Rondo de
 Gaulle'a: one dollar for a ride, and it breaks down at the next stop. It stays there, so it takes a
 dollar only once. The **Bar Janusz** in Nowolipie wants a dollar the first time; then Loti is a
 regular. A mug of **cocoa** there is one gold coin and gives back all his life and magic, with a clear
@@ -657,6 +657,57 @@ What is inside nobody sees. It gives back all life and magic, once in 23 steps, 
 stands at the end of `Grojecka`, where Rakowiec begins and the map ends. He drives a tram, but not today: it is
 Boomtime, and in Chaos at that. What the calendar in Loti's bag says does not change it.
 Who listens to him four times hears of a tram without a number.
+
+### Monuments and buildings
+
+These stand where they stand in Warsaw. The top bar names them. Walk into one and Loti looks up, so that all of it
+is on the screen; any key, and there is something to read.
+
+| What | Where |
+|---|---|
+| Sigismund's Column | `Plac Zamkowy` |
+| Copernicus, on his plinth | `Krakowskie Przedmiescie` |
+| The palm | `Rondo Generala Charles'a de Gaulle'a` |
+| Chopin under his willow | `Aleje Ujazdowskie`, by the park |
+| The Rotunda | `Rondo Romana Dmowskiego`, the north-east corner |
+| Wars, Sawa and Junior | `Marszalkowska`, north of the Rotunda |
+| Hala Mirowska and Hala Gwardii | `Plac Mirowski` |
+| The National Stadium | `Aleja Zieleniecka` in Praga |
+| Zlote Tarasy, and one can go in | `Zlota`, west of `Emilii Plater` |
+
+### Zlote Tarasy
+
+Walk into the building from `Zlota`. Every floor is one large place that scrolls, with stairs up and down.
+
+| Floor | What is there |
+|---|---|
+| 4 | Food: seven counters. A dish costs 1 to 3 gold coins and gives life, magic or both; the dried paint takes a point of life |
+| 3 | The market for rich gnomes; bread, beer and amarena at 2 gold coins each |
+| 2 | Clothes for horses |
+| 1 | Electronics for dogs |
+| 0 | Watches and jewellery, the way out, and a counter that tells the time |
+| -1, -2 | Car parks. The cars are empty. Sometimes somebody looks for theirs |
+| -3 | The cellars, with the golden apple |
+
+Floors 0 to 3 have five shops to walk into and five counters each. **Back** leaves a shop, and from a floor it goes
+to the street. The stairs from the cellars lead back to the lower car park; the old way through the metro is open too.
+
+### The bars and Hala Koszyki
+
+Walk into the building to go in; the sign over the door shows which one it is. Everywhere there is somebody behind the
+counter and guests who talk. Beer costs 2 gold coins (all of Loti's life, and he gets tipsy), nuts 1 (3 points of life).
+
+| Where | What else |
+|---|---|
+| Bar Magnetic, `Aleja Solidarnosci` | |
+| Bar Romantic, `Mokotowska` | |
+| Bilbao Atletic Bar, `Platynowa` | |
+| Jazz club No Button, `Pasaz Arnolda Szyfmana` | Edurne, a galtzagorri from Donostia. The first talk with her gives all magic back |
+| The Corpse Bar, `Radzyminska` | |
+| Robot Bar, `Andrzeja Frycza Modrzewskiego` | bearing fluid to go, 3 gold coins; one can at a time, it takes no room |
+| Lowest Bar, `Gruzinska` | |
+| Bar Too High, `Kameralna` | |
+| Hala Koszyki, `Koszykowa` | narrow and full of tables; tiny plates, 3 gold coins for 5 points of life and 5 of magic |
 
 ### The secret tram and Wilanow
 

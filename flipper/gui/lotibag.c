@@ -82,7 +82,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, NOSTALGIA, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, FISTS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -100,7 +100,7 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	2			/* the map and the people come before his things */
 static int row[ROWS_MORE];
@@ -178,6 +178,7 @@ static int carries(void)
 	if (L.s.curious) row[n++] = CURIOUS;
 	if (L.s.soy) row[n++] = SOY;
 	if (L.s.dinners) row[n++] = DINNERS;
+	if (L.s.pubs & CCU_FLUID) row[n++] = FLUID;
 	if (L.s.flasks) row[n++] = FLASKS;
 	row[n++] = SPELLS + CC_BORN_A(&L.s);
 	row[n++] = SPELLS + CC_BORN_G(&L.s);
@@ -361,6 +362,7 @@ static void use(int k)
 	else if (k == HOT) tell(WHAT(k), CC_QUICK(&L.s) ? SAY_HOT_QUICK : SAY_HOT_SLOW);
 	else if (k == LEGS) loti_popup(WHAT(k), "Walking makes him tougher:|at 50 steps, and whenever|they have doubled.");
 	else if (k == SOY) tell(WHAT(k), cc_eat(&L.s, &L.s.soy) ? SAY_SOY_EATS : SAY_NOT_HUNGRY);
+	else if (k == FLUID) tell(WHAT(k), SAY_FLUID_HOLD);
 	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
 	else if (k == FLASKS) {
 		k = cc_learn(&L.s);

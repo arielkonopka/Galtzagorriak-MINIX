@@ -79,6 +79,10 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BARBARA, V_COUNTER, V_TAPS, V_CRATES,	/* in the Bat Pit (lotibar.c) */
 	V_LADLE, V_POTS, V_MENU,	/* and in the milk bar, over the ramen, and in the Tipsy Cherry (lotimilk.c) */
 	V_COOK, V_BOWLS, V_HOST, V_JARS,
+	V_GOODS, V_GOODS5 = V_GOODS + 4, V_SHOPDOOR,	/* in Zlote Tarasy (mallcore.h): windows, */
+	V_CARS, V_CARS4 = V_CARS + 3, V_FOODS, V_FOODS7 = V_FOODS + 6,	/* cars, food */
+	V_PIANO, V_EDURNE,		/* in the bars (lotipub.c) */
+	V_MARKS, V_MARKS148 = V_MARKS + 147,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -108,6 +112,22 @@ extern int view_w, view_h;
  * Loti is at hy, hx. */
 int view_top(int hy);
 int view_side(int hx);
+
+/* What one knows Warsaw by: a monument or a building of w by h tiles, its left top
+ * one at col, row of the Street (V_WAITS there).  said: which SAY_MARK_1 names it and
+ * which SAY_MARKED_1 tells of it, or 0 when somebody lives in it.  MARK_TARASY: one
+ * goes in (lotimall.c). */
+typedef struct {
+	uint16_t place, tile;
+	uint8_t col, row, w, h, said;
+} ViewMark;
+#define MARK_TARASY	9
+/* From MARK_PUB on: the bars (lotipub.c), in this order. */
+enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT, PUB_LOWEST, PUB_HIGH,
+	PUB_KOSZYKI, PUBS };
+#define MARK_PUB	10
+/* The one number i (0, 1) of place n, or 0. */
+const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 
 /* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */
 void view_make(const CcPlace *p, unsigned n, int below, Street v);

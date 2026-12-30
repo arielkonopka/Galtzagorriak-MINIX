@@ -16,7 +16,7 @@
  * into for the phone's finger too, are the tiles of the bar's own[]. */
 enum { MENU = V_ZOGG, COUNTER, HOST, POTS, TABLE, GUEST, GUEST2, OWN_END };
 #define F		V_FLOOR
-static View room = {
+static Street room = {
 	{ MENU, V_BRICK, COUNTER, HOST, POTS, COUNTER, V_BRICK, V_BRICK },
 	{ F, F, F, F, F, F, F, F },
 	{ GUEST, TABLE, F, F, F, F, TABLE, GUEST2 } };	/* the way out is below */
@@ -188,7 +188,7 @@ int main(void)
 		x = hx + (dir == CC_E) - (dir == CC_W);
 		y = hy + (dir == CC_S) - (dir == CC_N);
 		if (y > 2 * VIEW_H - 2) break;
-		if (view_free(room, x, y)) { hx = x; hy = y; }
+		if (view_open(room, x, y)) { hx = x; hy = y; }
 		else if (x >= 0 && x <= 2 * VIEW_W - 2 && y >= 0) meets(x, y);
 	}
 	loti_scene(CCS_WALK);

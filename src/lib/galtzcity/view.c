@@ -142,7 +142,7 @@ static void make(const CcPlace *p, unsigned n, int below, View v)
 		else if (p->kind == CC_ROOF) t = V_PIPE;
 		v[1][VIEW_DOOR] = (uint8_t) t;
 	}
-	if (p->kind == CC_VAULT) v[0][5] = V_APPLE;
+	if (p->kind == CC_VAULT) { v[0][5] = V_APPLE; v[1][VIEW_DOOR] = V_STAIRS; }	/* up to the car park */
 lives:
 	/* who or what stands at 5, 0 */
 	if (p->poi == CC_BISON_OUT) x = V_BISON_OUT;
@@ -182,6 +182,37 @@ lives:
 	if (x == V_BISON || x == V_BISON_OUT) v[0][6] = (uint8_t) x;
 }
 
+static const ViewMark marks[] = {
+	{ 1540, V_MARKS, 5, 5, 2, 2, 0 },		/* Copernicus: he has his own name and words */
+	{ 1979, V_MARKS + 4, 1, 0, 2, 3, 1 },		/* Sigismund's Column */
+	{ 777, V_MARKS + 10, 5, 6, 2, 3, 2 },		/* the palm, beside the middle */
+	{ 838, V_MARKS + 16, 0, 1, 3, 2, 3 },		/* Chopin */
+	{ 503, V_MARKS + 22, 5, 1, 3, 2, 4 },		/* the Rotunda */
+	{ 567, V_MARKS + 28, 9, 0, 7, 3, 5 },		/* Wars, Sawa and Junior */
+	{ 792, V_MARKS + 49, 1, 0, 5, 3, 6 },		/* Hala Mirowska, and its twin */
+	{ 792, V_MARKS + 49, 10, 0, 5, 3, 7 },
+	{ 2261, V_MARKS + 64, 0, 0, 7, 3, 8 },		/* the National Stadium */
+	{ CC_TARASY, V_MARKS + 85, 0, 0, 3, 3, MARK_TARASY },
+	{ 1326, V_MARKS + 94, 0, 1, 3, 2, MARK_PUB + PUB_MAGNETIC },
+	{ 322, V_MARKS + 100, 0, 1, 3, 2, MARK_PUB + PUB_ROMANTIC },
+	{ 583, V_MARKS + 106, 0, 1, 3, 2, MARK_PUB + PUB_BILBAO },
+	{ 1645, V_MARKS + 112, 0, 1, 3, 2, MARK_PUB + PUB_BUTTON },
+	{ 2655, V_MARKS + 118, 0, 1, 3, 2, MARK_PUB + PUB_CORPSE },
+	{ 2357, V_MARKS + 124, 0, 1, 3, 2, MARK_PUB + PUB_ROBOT },
+	{ 2188, V_MARKS + 130, 0, 1, 3, 2, MARK_PUB + PUB_LOWEST },
+	{ 2502, V_MARKS + 136, 0, 1, 3, 2, MARK_PUB + PUB_HIGH },
+	{ 182, V_MARKS + 142, 0, 1, 3, 2, MARK_PUB + PUB_KOSZYKI },
+};
+
+const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
+{
+	const ViewMark *m;
+
+	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++)
+		if (m->place == n && (m->said || p->poi == CC_COP) && i-- == 0) return m;
+	return 0;
+}
+
 /* A cell of those that nothing else is in, in the middle of an open square: 1 of 6. */
 static int thing(uint32_t *r)
 {
@@ -195,7 +226,8 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	static const uint8_t wide[CC_SIZES][2] = {
 		{ VIEW_W, VIEW_H }, { 16, VIEW_H }, { VIEW_W, 8 }, { 16, 8 }, { VIEW_W, 16 }, { VIEW_W, 8 }, { 16, 16 } };
 	uint32_t r = ((uint32_t) n + 7) * 2654435761UL;
-	const uint8_t *k = look[CC_STREET];
+	const uint8_t *k = look[p->kind];
+	const ViewMark *m;
 	CcPlace q = *p;
 	View a, b;
 	int x, y, i, j, t, dx, dy;
@@ -219,7 +251,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 				if (y == VIEW_UP || y == VIEW_LOW) ;
 				else if ((t = k[4 + next(&r) % 8]) == V_PAVE) t = (int) (next(&r) & 1);
 			} else if (dy == view_h - 1) t = k[4 + next(&r) % 4];
-			else t = thing(&r);
+			else if ((t = thing(&r)) <= V_PAVE2) t = k[t];
 			/* an open square has a wall only where it ends */
 			if (view_w > VIEW_W && dy == 1 && dx < view_w - 1 && t >= V_SOLID) t = p->size == CC_SQUARE ? V_PAVE : V_ROAD;
 			if (view_w > VIEW_W && dx == 1 && dy < view_h - 1 && t >= V_SOLID) t = V_PAVE;
@@ -235,6 +267,9 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 		if (b[y][x] != a[y][x])
 			v[y == 0 ? VIEW_UP : y == 1 ? VIEW_WAY : VIEW_LOW][VIEW_LEFT + x] = b[y][x];
 	if (CC_POSTED(p)) v[VIEW_LOW][VIEW_LEFT + 5] = V_WAITS;
+	for (i = 0; (m = view_mark(p, n, i)) != 0; i++)
+		for (y = m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
+			if (m->said || v[y][x] != V_COP) v[y][x] = V_WAITS;
 	if (p->poi == CC_KEBAB) v[VIEW_LOW][VIEW_LEFT + 2] = V_HERE;	/* the one opposite */
 }
 
@@ -441,6 +476,7 @@ int view_folk(const CcPlace *p, unsigned n, Street v)
 		if (east && y == VIEW_LOW && CC_POSTED(p)) continue;		/* the post */
 		if (i < 4 && p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
 		x = VIEW_LEFT + (east ? 5 : 0);
+		if (v[y][x] == V_WAITS || v[y][x + 2] == V_WAITS) continue;	/* a monument */
 		memset(&v[y][x], V_WAITS, 3);
 		return 1 + x + view_w * y;
 	}
