@@ -66,6 +66,25 @@ def tile(t, f):
             if name != "cross" and x == kerb:
                 return (GREY, 3)
             return (GREY, 13 if name != "cross" and v and x == line else 6)
+        if name in ("road_n", "road_s"):    # a wide road along: a lane, lying down
+            kerb, line = (0, 15) if name == "road_n" else (15, 0)
+            return (GREY, 3 if y == kerb else 13 if v and y == line else 6)
+        if name == "ring":
+            a, b = 16 * f.at[0] + x - 31.5, 16 * f.at[1] + y - 31.5
+            r = (a * a + b * b) ** .5
+            if r > 30.5 and abs(a) > 15 and abs(b) > 15:
+                return pave(t, x, y) if r > 31.5 else (GREY, 3)
+            if r < 12:
+                return (GREEN, 3 + 10 * clip) if r < 5 else grass(t, x, y)
+            return (GREY, 3 if r < 13 else 12 if r < 14 else 13 if 21.5 < r < 22.5 and v else 6)
+        if name == "ring12":
+            a, b = 16 * f.at[0] + x - 95.5, 16 * f.at[1] + y - 95.5
+            r = (a * a + b * b) ** .5
+            if r > 94.5 and abs(a) > 15 and abs(b) > 15:
+                return pave(t, x, y) if r > 95.5 else (GREY, 3)
+            if r < 61:
+                return grass(t, x, y)
+            return (GREY, 3 if r < 62 else 12 if r < 63 else 13 if 78 < r < 79 and v else 6)
         if name == "zebra":
             return (GREY, 14 if v and 1 < y < 14 else 2 if y in (0, 15) else 5)
         if name in ("grass", "grass2"):

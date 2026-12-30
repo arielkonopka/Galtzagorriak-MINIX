@@ -40,7 +40,8 @@ enum { PE_ENTER,	/* Loti comes to the place */
 
 /* What can stand in the way, for PE_THING; the thing's level is in arg. */
 enum { PT_PADLOCK, PT_DOOR, PT_CABINET, PT_SAFE, PT_CAMERA, PT_FAR,
-	PT_DESK };	/* inside the Main Building; PW_PASS: he does not work */
+	PT_DESK,	/* inside the Main Building; PW_PASS: he does not work */
+	PT_PUB };	/* at the counter of the Bat Pit */
 
 /* What a piece asks of the scene. */
 #define PW_PASS		0x01		/* no fight: the being lets Loti go */

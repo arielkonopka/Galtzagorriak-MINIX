@@ -17,8 +17,9 @@
 #define CC_SIREN	12		/* on the river bank; 13: in the Old Town */
 #define CC_KLOBUK	14		/* the hen in the Saxon Garden */
 #define CC_GIEWONT	15		/* 16: Skarbnik, 17: Twardowski, 18: Luce Brie,
-					 * 19: a bottle, 20: Bat John, 21: Bat Barbara,
+					 * 19: a bottle, 20: Bat John, 21: the Bat Pit,
 					 * 24: the fox */
+#define CC_BATPIT	21		/* Bat Barbara is inside (lotibar.c) */
 #define CC_CASTLE	22
 #define CC_PALACE	23
 #define CC_ANATOL	25		/* to 27: Mr Anatol and his horse, who walk from

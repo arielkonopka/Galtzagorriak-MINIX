@@ -301,16 +301,18 @@ int PIECE_FN(PieceEnv *e)
 			if (own[0] > 1 || !(s->known & CCK_BARBARA)) own[0] = 0;
 			own[3] = 'W';
 		}
-		s->known |= CCK_BARBARA;	/* own[1]: and thanked for news of him */
-		if (e->event == PE_ENTER) {
-			if (!(s->known & CCK_JOHN) && own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
-		} else if (s->known & CCK_JOHN && own[1] == 0 && CC_PUT(s, CCI_WINE)) {
-			own[1] = 1;
-			e->say = SAY_BARBARA_KNOWS;
-		} else {			/* until there is room she waits with it */
-			if (s->known & CCK_JOHN && own[1] == 0) e->say = SAY_PACK_FULL;
+		if (e->event != PE_THING) return 0;	/* own[1]: and thanked for news of him */
+		if (e->thing != PT_PUB) {	/* from the street: only the door */
 			e->what |= PW_SCENE;
 			e->arg = CCS_BAR;
+			return 0;
+		}
+		s->known |= CCK_BARBARA;
+		if (!(s->known & CCK_JOHN)) {
+			if (own[0] == 0) { own[0] = 1; e->say = SAY_BARBARA; }
+		} else if (own[1] == 0) {	/* until there is room she waits with it */
+			if (CC_PUT(s, CCI_WINE)) { own[1] = 1; e->say = SAY_BARBARA_KNOWS; }
+			else e->say = SAY_PACK_FULL;
 		}
 		return 0;
 	case KNIGHT:			/* a chess knight, and he is mad */
