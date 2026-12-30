@@ -411,7 +411,7 @@ static void manager(void)
 }
 
 enum { DINNER, FEAST, BEER, NUTS, FLUID, WATER, SOUP, DUMPLINGS, BREAD, BOTTLE, AMARENA, WORK,
-	KHINKALI, CHEESE, DISH, DISH5 = DISH + 5, SUSHI, SUN, PLAIN, PEA, WISH, BOX, LUCK, FLASK, SONG, GROG, BISCUIT, NEWS, BATTERY, TICKET, PAPER, SMOKES, LIGHTER, MIXED, MIXED6 = MIXED + 5, LEAVE };
+	KHINKALI, CHEESE, DISH, DISH5 = DISH + 5, SUSHI, SUN, PLAIN, PEA, WISH, BOX, LUCK, FLASK, SONG, GROG, BISCUIT, NEWS, BATTERY, TICKET, PAPER, SMOKES, LIGHTER, BIRCH, BAJTEK, MIXED, MIXED6 = MIXED + 5, LEAVE };
 
 #define MENU_ROWS	5
 static void counter(void)
@@ -426,6 +426,7 @@ static void counter(void)
 		"The jukebox, 1 gold coin", "Grog, 3 gold coins", "Ship's biscuit, 1 coin", "Any news?",
 		"A battery for this, 8 coins", "A tram ticket, 1 gold coin", "The paper, 1 gold coin",
 		"Cigarettes, 3 gold coins", "A lighter, 1 gold coin",
+		"Birch water, 2 gold coins", "Bajtek, 1987, 2 gold coins",
 		"Fog in a Glass, 15 coins", "The Eighth Bridge, 25 coins", "Midnight Solec, 40 coins",
 		"Mermaid's Alibi, 15 coins", "Low Water Mark, 25 coins", "Liquid Gold, 40 coins", "Nothing, thank you" };
 	static const unsigned char bar[] = { BEER, NUTS, NEWS, LEAVE }, robot[] = { BEER, NUTS, FLUID, LEAVE },
@@ -436,7 +437,8 @@ static void counter(void)
 		old[] = { DISH, DISH + 1, DISH + 2, DISH + 3, DISH + 4, DISH + 5, LEAVE },
 		rides[] = { SUSHI, LEAVE }, slices[] = { SUN, PLAIN, LEAVE }, peas[] = { PEA, LEAVE },
 		junk[] = { BOX, WISH, LUCK, FLASK, NEWS, LEAVE }, stone[] = { BEER, NUTS, SONG, NEWS, LEAVE },
-		dutch[] = { GROG, BISCUIT, NEWS, LEAVE }, kiosk[] = { BATTERY, PAPER, TICKET, SMOKES, LIGHTER, NEWS, LEAVE };
+		dutch[] = { GROG, BISCUIT, NEWS, LEAVE }, kiosk[] = { BATTERY, PAPER, TICKET, SMOKES, LIGHTER, BIRCH, NEWS, LEAVE },
+		glass[] = { BATTERY, PAPER, TICKET, SMOKES, LIGHTER, BAJTEK, NEWS, LEAVE };
 	static const unsigned char *const rest[] = { olive, milk, gill, shop, georgian, old, rides, slices, peas,
 		junk, stone, dutch, kiosk };
 	static const unsigned char thing[] = { CCI_BREAD, CCI_BEER, CCI_WINE };
@@ -451,6 +453,7 @@ static void counter(void)
 		(pub >= PUB_PARLOR && pub < PUB_OLIVE) || (pub >= PUB_TOAST && pub < PUB_JUNK) ? "The host" : "Behind the bar";
 	int items, sel = 0, top = 0, i, k;
 
+	if (pub == PUB_KIOSK && CC_KIOSK_LOOK(&L.s)) menu = glass;	/* the other look, the other ware */
 	if (pub == PUB_KIOSK && !(L.s.haunt & CCG_PISTOL)) menu++;	/* nothing of his wants one */
 	for (items = 1; menu[items - 1] != LEAVE; items++) ;
 	tell(who, SAY_INN_1 + pub);
@@ -538,6 +541,12 @@ static void counter(void)
 		case TICKET:
 			k = cc_ticket(&L.s);
 			tell("A tram ticket", k == CCY_POOR ? SAY_KIOSK_POOR : k == CCY_SOLD ? SAY_KIOSK_RIDE : SAY_KIOSK_RIDES);
+			break;
+		case BIRCH: case BAJTEK:
+			i = menu[sel] == BIRCH;
+			k = cc_ware(&L.s, i ? CCW_BIRCH : CCW_BAJTEK);
+			tell(i ? "Birch water" : "Bajtek, 1987", k == CCY_POOR ? SAY_KIOSK_POOR : k != CCY_SOLD ? SAY_KIOSK_HAS :
+				i ? SAY_KIOSK_BIRCH : SAY_KIOSK_BAJTEK);
 			break;
 		case SMOKES: case LIGHTER:
 			i = menu[sel] == SMOKES;
@@ -646,6 +655,7 @@ int main(void)
 	}
 	if (pub >= PUB_JUNK) {			/* it does not wait */
 		view_roams(&L.s, L.world, &L.w, pub - PUB_JUNK);
+		if (pub == PUB_KIOSK) L.s.smokes &= (uint8_t) ~CCZ_PASSED;
 		tell((char *) 0, SAY_GONE_1 + pub - PUB_JUNK);
 	}
 	loti_scene(CCS_WALK);

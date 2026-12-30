@@ -275,9 +275,22 @@ static void title(void)
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
 }
 
+/* The last kiosk is in this street: the seconds until it opens or shuts, else 0. */
+static int kiosk(void)
+{
+	int n;
+
+	if (CC_ROAM(&L.s, VIEW_KIOSK) != L.s.place) return view_shut = 0;
+	n = cc_kiosk((uint32_t) time((time_t *) 0), L.s.place);
+	view_shut = n > 0;
+	return n < 0 ? -n : n;
+}
+
 static void draw(int being)
 {
 	int x, y, n, sky, side;
+
+	(void) kiosk();
 
 	title();
 	sky = 7 - top_line();		/* where the first row is, */
@@ -538,6 +551,12 @@ static void look(void)
 	blinks = BLINKS;
 	view_roaming = &L.s;
 	for (i = 0; i < CC_ROAMS; i++) if (!CC_ROAM(&L.s, i)) view_roams(&L.s, L.world, &L.w, i);
+	/* who passes the last kiosk by does not find it there again */
+	if (CC_ROAM(&L.s, VIEW_KIOSK) == L.s.place) L.s.smokes |= CCZ_PASSED;
+	else if (L.s.smokes & CCZ_PASSED) {
+		L.s.smokes &= (uint8_t) ~CCZ_PASSED;
+		view_roams(&L.s, L.world, &L.w, VIEW_KIOSK);
+	}
 	lights = 0; train_due = 0;
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;
@@ -984,6 +1003,14 @@ static int monument(int dir)
 					LOTI_TOUCH(TOUCH_BEFORE);
 				}
 				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
+				if (m->said == MARK_PUB + PUB_KIOSK) cc_looked(&L.s);
+				if (m->said == MARK_PUB + PUB_KIOSK && view_shut) {	/* he can wait for it */
+					whom = name;
+					say(SAY_KIOSK_SHUT, -1);
+					whom = (char *) 0;
+					up = 0;
+					return 1;
+				}
 				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; scene(CCS_PUB); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
@@ -1251,6 +1278,11 @@ again:
 		drive_y = drive_dir == CC_S ? -8 : drive_dir == CC_N ? 16 * view_h - 8 : 8 * VIEW_MID;
 		draw(-1);
 		goto again;
+	}
+	while ((x = kiosk()) != 0) {		/* it opens and shuts while he looks */
+		k = loti_rest(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 1000 * x);
+		if (k) return k;
+		draw(-1);
 	}
 	return loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT);
 }

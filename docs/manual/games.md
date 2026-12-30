@@ -759,6 +759,13 @@ Four houses do not stay in their street. Each stands somewhere in the city, on e
 goes out, it is gone: it stands in another street then, drawn anew. **Any news?** behind the counter of a bar, or in one of
 the four, tells in which street one of them is now; ask again for the next one.
 
+The last kiosk is shyer than the others. Who passes it by without a visit does not find it there again, and a fifth of the
+time its shutter is down. It opens again within twelve seconds, so wait in front of it. It has two looks:
+until he first stands at its window it may be either, and after that it keeps the same one for the whole game.
+The one with an awning has **birch water** for 2 gold coins: use it in the bag, and it washes off one thing, venom first, then
+the sauce that a food truck would smell, then Boneh's paint (it asks before that, for the paint keeps venom from killing). The
+one of glass has **Bajtek**, a computer magazine of 1987, for 2 as well. Nobody knows what for.
+
 | What | What it has |
 |---|---|
 | Odds and Spells | a box of maybe for 3 gold coins (a pebble, bread, beer, a soy bar, now and then a flask that teaches, or a moth); a used wish for 5, all of his magic; a rat's luck for 8, the next venom will not kill; a bright flask that teaches a spell for 23 |

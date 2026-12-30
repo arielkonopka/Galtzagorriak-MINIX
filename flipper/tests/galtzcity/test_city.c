@@ -257,12 +257,12 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + half * (CC_THEN + 4);
 
 			s.turn += 9; s.steps = 6000 + (uint32_t) half; s.magic = CC_MAGIC4; s.pubs = 15; s.hits = 99; s.uses[3] = 41;
-			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = s.mused = s.paper = s.smokes = 7; s.later[0] = 7; memset(s.room, 7, sizeof s.room);
+			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = s.mused = s.paper = s.smokes = s.wares = 7; s.later[0] = 7; memset(s.room, 7, sizeof s.room);
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_THEN; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_THEN, from) == CC_THEN && pwrite(fd, &h, 4, from + CC_THEN) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.pubs == 15 && n.hits == 99 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_THEN - 4));
-			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined && !n.mused && !n.paper && !n.smokes && !n.later[0]);
+			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined && !n.mused && !n.paper && !n.smokes && !n.wares && !n.later[0]);
 			for (unsigned i = 0; i < sizeof n.room; i++) CHECK(!n.room[i]);
 			n.roams[1] = 1234; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.roams[1] == 1234 && n.steps == s.steps);
@@ -3121,7 +3121,7 @@ clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
 		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.what == PW_ASK && s.venom == 3);
 		e.arg = 2; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(!e.say && s.coins == 5);
 		e.arg = 1; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_OUT && !s.venom && !s.ward && s.coins == 3);
-		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_PAINT && s.ward && s.coins == 1);
+		here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_PAINT && s.ward && s.coins == 1 && s.wares & CCW_PAINTED);
 		e.arg = 0; here(&f, &e, AT(BONEH), PE_THING, 0); CHECK(e.say == SAY_BONEH_CLEAN && s.coins == 1);
 		/* Master Bartosh: five things in turn, and nothing happens */
 		here(&f, &e, AT(BARTOSH), PE_ENTER, 0); CHECK(e.say == SAY_BARTOSH);
@@ -3576,7 +3576,7 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 34 && tiles + 6 * CC_ROAMS == V_TILES - V_MARKS);
+		CHECK(seen == 34 && tiles + 6 * (CC_ROAMS + 3) == V_TILES - V_MARKS);
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -4073,6 +4073,55 @@ static void kiosk(void)
 		k = cc_smokes(&s, rest);
 		CHECK(k == (n & rest ? CCY_NEEDLESS : i < cost ? CCY_POOR : CCY_SOLD));
 		CHECK(s.smokes == (k == CCY_SOLD ? n | rest : n) && s.coins == (k == CCY_SOLD ? i - cost : i));
+	}
+	/* its two looks: about as many streets have each, and the first visit settles it */
+	CHECK(VIEW_KIOSK == CC_ROAMED);
+	for (rest = 0; rest < 40; rest++) {
+		int glass = 0, look;
+
+		memset(&s, 0, sizeof s); s.seed = 1234567UL * (unsigned) (rest + 1);
+		for (i = 1; i <= 1000; i++) { CC_ROAM(&s, 3) = (uint16_t) i; glass += CC_KIOSK_LOOK(&s); }
+		CHECK(glass > 350 && glass < 650);
+		CC_ROAM(&s, 3) = (uint16_t) (100 + rest); s.smokes = CCZ_LIGHTER; look = CC_KIOSK_LOOK(&s);
+		cc_looked(&s); CHECK(s.smokes == (CCZ_LIGHTER | CCZ_LOOKED | (look ? CCZ_GLASS : 0)));
+		was = s;
+		for (i = 1; i <= 1000; i++) { CC_ROAM(&s, 3) = (uint16_t) i; CHECK(CC_KIOSK_LOOK(&s) == look); cc_looked(&s); CHECK(s.smokes == was.smokes); }
+	}
+	/* birch water: the worst goes first, one thing a bottle, and none is used up for
+	 * nothing; a rat's charm is no paint */
+	for (n = 0; n < 64; n++) for (rest = 0; rest < 2; rest++) {
+		int want, got;
+
+		memset(&s, 0, sizeof s);
+		s.wares = (uint8_t) ((n & 1 ? CCW_BIRCH : 0) | (n & 2 ? CCW_PAINTED : 0) | CCW_BAJTEK);
+		s.ward = n >> 2 & 1; s.venom = n & 8 ? 9 : 0; s.trucks = (uint8_t) (0xF0 | (n & 16 ? CCV_DOG : n & 32 ? CCV_BALLS : 0));
+		want = n & 8 ? CCW_VENOM : n & 48 ? CCW_SAUCE : (n & 6) == 6 ? CCW_PAINT : CCW_CLEAN;
+		was = s; got = cc_wash(&s, rest);
+		CHECK(got == want && s.wares & CCW_BAJTEK);
+		if (!rest || !(n & 1) || want == CCW_CLEAN) { CHECK(!memcmp(&s, &was, sizeof s)); continue; }
+		CHECK(!(s.wares & CCW_BIRCH) && !s.venom == (want == CCW_VENOM || !was.venom));
+		CHECK(s.trucks == (want == CCW_SAUCE ? 0xF0 : was.trucks) && s.ward == (want == CCW_PAINT ? 0 : was.ward));
+		CHECK(!(s.wares & CCW_PAINTED) == (want == CCW_PAINT || !(n & 2)));
+	}
+	for (i = 0; i < 4; i++) for (rest = CCW_BIRCH; rest <= CCW_BAJTEK; rest++) for (n = 0; n < 4; n++) {
+		int k;
+
+		memset(&s, 0, sizeof s); s.coins = (uint8_t) i; s.wares = (uint8_t) n;
+		k = cc_ware(&s, rest); CHECK(k == (n & rest ? CCY_NEEDLESS : i < CC_WARE ? CCY_POOR : CCY_SOLD));
+		CHECK(s.wares == (k == CCY_SOLD ? n | rest : n) && s.coins == (k == CCY_SOLD ? i - CC_WARE : i));
+	}
+	/* when the venom has used the paint up, a charm after it is no paint */
+	memset(&s, 0, sizeof s); s.hp = 90; s.hpmax = 90; s.ward = 1; s.wares = CCW_PAINTED; s.venom = 1;
+	for (i = 0; i < 255 && s.venom; i++) (void) cc_venom(&s);
+	CHECK(!s.venom && !s.ward && !(s.wares & CCW_PAINTED));
+	/* its hours: shut a fifth of the time, and it says for how long */
+	for (rest = 0; rest < 200; rest++) for (n = i = 0; i < 10 * CC_KIOSK_DAY; i++) {
+		int a = cc_kiosk(1798000000UL + (unsigned) i, (unsigned) (rest * 16)), b = cc_kiosk(1798000001UL + (unsigned) i, (unsigned) (rest * 16));
+
+		CHECK(a != 0 && a <= CC_KIOSK_SHUT && a >= CC_KIOSK_SHUT - CC_KIOSK_DAY);
+		CHECK(b == (a == 1 ? CC_KIOSK_SHUT - CC_KIOSK_DAY : a == -1 ? CC_KIOSK_SHUT : a > 0 ? a - 1 : a + 1));
+		n += a > 0;
+		if (i == 10 * CC_KIOSK_DAY - 1) CHECK(5 * n == 10 * CC_KIOSK_DAY);
 	}
 	memset(&s, 0, sizeof s);
 	s.coins = 12;

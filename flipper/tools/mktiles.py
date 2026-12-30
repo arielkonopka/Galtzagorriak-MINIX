@@ -3970,10 +3970,11 @@ class Canvas:
 
     def text(self, x, y, s, c="#"):
         font = {"A": "25755", "R": "75755", "S": "74717", "J": "11157", "U": "55557",
-                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655"}
+                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655", "T": "72222"}
         for ch in s:
-            if ch == "W":                       # it needs five
-                self.rows(x, y, [r.replace("#", c) for r in ("#   #", "#   #", "# # #", "## ##", "#   #")])
+            if ch in "WM":                      # they need five
+                rows = ("#   #", "#   #", "# # #", "## ##", "#   #")
+                self.rows(x, y, [r.replace("#", c) for r in rows[::1 if ch == "W" else -1]])
                 x += 6
                 continue
             for j, d in enumerate(font[ch]):
@@ -4287,6 +4288,52 @@ def kiosk():
     return c
 
 
+def kiosk_shut():
+    c = kiosk()
+    c.box(12, 15, 35, 27, "#", "o")                             # the shutter, and a card on it
+    for y in (17, 19, 21, 23, 25):
+        c.line(13, y, 34, y)
+    c.box(20, 18, 28, 23, "#", "o"); c.line(22, 20, 26, 20)
+    return c
+
+
+def glass():
+    """As they stood at every crossing: a flat roof wider than all below it, the name on a
+    band, glass all round with a small window to buy at, and a ribbed foot."""
+    c = Canvas(3, 2)
+    c.fill(0, 1, 47, 4)                                         # the roof, and its rivets
+    for x in range(2, 47, 3):
+        c.fill(x, 2, x, 2, "o")
+    c.box(4, 4, 43, 11, "#", "o")                               # the band, and the name
+    c.text(12, 5, "MOTION")
+    c.box(1, 12, 46, 23, "#", "o")                              # the glass, in three
+    c.line(18, 12, 18, 23); c.line(31, 12, 31, 23)
+    for x in (3, 8, 13):                                        # left: papers and magazines
+        for y in (14, 19):
+            c.box(x, y, x + 3, y + 3, "#", "o")
+    c.fill(20, 14, 29, 16); c.line(19, 18, 30, 18)              # the middle: a board, and
+    c.fill(19, 19, 30, 22); c.fill(23, 19, 26, 20, "o")         # who sells, in the window
+    c.fill(22, 21, 27, 22, "o")
+    for y in (16, 20):                                          # right: shelves
+        c.line(32, y, 45, y)
+        for x in (33, 37, 41):
+            c.fill(x, y - 2, x + 2, y - 1)
+    c.fill(4, 24, 43, 31)                                       # the foot
+    for x in range(6, 43, 3):
+        c.line(x, 25, x, 29, "o")
+    c.fill(3, 30, 44, 31)
+    return c
+
+
+def glass_shut():
+    c = glass()
+    c.box(1, 12, 46, 23, "#", "o")                              # shutters, and a card
+    for y in (14, 16, 18, 20, 22):
+        c.line(2, y, 45, y)
+    c.box(19, 14, 30, 21, "#", "o"); c.line(21, 16, 28, 16); c.line(21, 18, 26, 18)
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
@@ -4300,7 +4347,8 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("GREEN", "BROWN"), ("GREY", "BLUE"), ("GOLD", "BLUE"), ("GOLD", "GREEN"),
             ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"),
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
-        ((kiosk, "GREEN", "BROWN", "pave"),)
+        ((kiosk, "GREEN", "BROWN", "pave"), (kiosk_shut, "GREEN", "BROWN", "pave"),
+         (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"))
 
 
 def marks():

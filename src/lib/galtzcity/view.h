@@ -84,7 +84,7 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_PIANO, V_EDURNE, V_SHARK,	/* in the bars and restaurants (lotipub.c), */
 	V_SHELF, V_SHELF3 = V_SHELF + 2, V_PALLET, V_TILL, V_FORK,	/* and in Grasshoper */
 	V_BELT, V_BELT4 = V_BELT + 3,	/* plates of the Tired Belt: BP_RICE and so on */
-	V_MARKS, V_MARKS262 = V_MARKS + 261,	/* the monuments and buildings, view_mark() */
+	V_MARKS, V_MARKS280 = V_MARKS + 279,	/* the monuments and buildings, view_mark() */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -138,6 +138,8 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
  * (CC_ROAM of this game).  view_roams draws a street anywhere in the city for number i,
  * another one than before and not where Loti is. */
 extern const CcState *view_roaming;
+extern int view_shut;			/* the last kiosk has its shutter down */
+#define VIEW_KIOSK	(PUB_KIOSK - PUB_JUNK)	/* its number of CC_ROAM */
 int view_room(const CcPlace *p, unsigned n);	/* is there room for one? */
 void view_roams(CcState *s, int fd, const CcWorld *w, int i);
 

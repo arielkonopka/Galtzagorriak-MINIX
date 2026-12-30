@@ -2544,13 +2544,24 @@ KIOSK_RIDES  "Five at a time. The sixth|you would only lose. I would|read about 
 RYSZARD      In the coat on the bench|sits Ryszard, the clochard.|"It rhymes. I own no more."
 RYS_ASKS     What to ask Ryszard for?|< cigarettes|> nothing
 RYS_NO       "Nothing? That I have. Take|as much as you like."
-RYS_NONE     "Cigarettes? Not since the|last kiosk. Sit down. This|is a legend, not a story."
-RYS_1        "Once one stood at every|corner. It had the paper and|a queue to read it aloud."
-RYS_2        "Then came shops with doors|that open by themselves. One|by one the shutters fell."
-RYS_3        "They came for the last one,|too, at dawn, with a crane.|They found four dry marks."
-RYS_4        "It had left. Since then it|walks at night. It serves|one customer, and moves on."
-RYS_5        "It has smokes and lighters,|even batteries. The houses|that move know where it is."
+RYS_NONE     "Cigarettes? Sit down. This|is a legend." He looks left,|then right. "Listen."
+RYS_1        "Long ago this city had a|kiosk at every crossing. At|every single crossing!"
+RYS_2        "In each, cigarettes: all|you can smoke, and then even|more!"
+RYS_3        "But the evil wizard Calber|cast a spell, and all the|kiosks went bankrupt."
+RYS_4        "Only one is left. Some say|in Mokotowska, others in|Burakowska, or in Praga."
+RYS_5        "But nobody knows. If you|have met it once, you will|hardly ever find it again."
 RYS_FOUND    "So you found it! Then it is|true. I have told it for so|long that I had my doubts."
+KIOSK_SHUT   The shutter is down. A card:|BACK IN A MOMENT. Somebody|coughs behind it.
+KIOSK_BIRCH  Birch water, for the hair.|It takes off paint, sauce|and venom. Do not drink it.
+KIOSK_BAJTEK Bajtek, a computer magazine|of 1987. "The last copy. Do|not ask me what it is for."
+BIRCH_NONE   Birch water. You are clean.|Keep it for a worse day.
+BIRCH_ASKS   Wash the paint off?|< wash|> no
+BIRCH_PAINT  The paint runs off. You are|red again, and the next|venom will find you.
+BIRCH_VENOM  It stings, and smells of a|barber. The kiss is gone,|and the venom with it.
+BIRCH_SAUCE  The stain is out. No nose in|this town can tell now where|you had dinner.
+BAJTEK_1     Bajtek, 1987. A program to|type in, four pages of it.|Line 230 is missing.
+BAJTEK_2     "One day every home will|have 64 KB. Nobody will need|more than that."
+BAJTEK_3     You hold it. Nobody knows|what it is for. It seems to|be glad all the same.
 KIOSK_SMOKES "You smoke?" You do not. "No|one who buys them here ever|does." A packet slides out.
 KIOSK_LIGHTER It lights at the third try.|"They all do. The first two|are for the wind."
 KIOSK_HAS    "You have one. I would sell|you two, but then I would|have to count."

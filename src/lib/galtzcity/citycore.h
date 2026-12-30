@@ -824,7 +824,8 @@ typedef struct {
 	uint8_t paper;			/* the page of it that comes next, of CC_PAGES */
 	uint16_t later[CC_ROAMS - CC_ROAMED];
 	uint8_t smokes;			/* CCZ_PACKET and so on */
-	uint8_t room[19];		/* 0: for new fields, without another layout */
+	uint8_t wares;			/* CCW_BIRCH and so on */
+	uint8_t room[18];		/* 0: for new fields, without another layout */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1162,6 +1163,29 @@ int cc_song(CcState *s);
 #define CCZ_LIGHTER	0x02
 #define CCZ_PEACE	0x04
 #define CC_SMOKES	3		/* coins; the lighter is one */
+#define CCZ_PASSED	0x08		/* he has been where the kiosk stands: it will not wait */
+/* It has two looks.  Which one it is in this game is settled when he first stands at its
+ * window; before that each street has its own. */
+#define CCZ_LOOKED	0x10
+#define CCZ_GLASS	0x20
+#define CC_KIOSK_LOOK(s)	((s)->smokes & CCZ_LOOKED ? (s)->smokes >> 5 & 1 : \
+			 (int) (((s)->seed ^ CC_ROAM(s, CC_ROAMED) * 2654435761UL) >> 17 & 1))
+void cc_looked(CcState *s);
+/* What only one of the looks has.  Birch water (the awning) washes one thing off him, the
+ * worst first; the bottle is empty then.  And a computer magazine of 1987 (the glass):
+ * nobody knows what for, so do not look for it in the code. */
+#define CCW_BIRCH	0x01
+#define CCW_BAJTEK	0x02
+#define CCW_PAINTED	0x04		/* the ward is Boneh's paint, and no charm */
+#define CC_WARE		2		/* coins, each */
+int cc_ware(CcState *s, int what);
+enum { CCW_CLEAN, CCW_VENOM, CCW_SAUCE, CCW_PAINT };
+int cc_wash(CcState *s, int now);	/* what is to be washed off; now: and it is */
+/* It is shut a fifth of the time.  How many seconds until it opens, or as a negative
+ * number until it shuts; now is time(), and each street has its own hours. */
+#define CC_KIOSK_DAY	60
+#define CC_KIOSK_SHUT	12
+int cc_kiosk(uint32_t now, unsigned place);
 int cc_battery(CcState *s);
 int cc_ticket(CcState *s);
 int cc_smokes(CcState *s, int what);	/* CCZ_PACKET or CCZ_LIGHTER, one of each */

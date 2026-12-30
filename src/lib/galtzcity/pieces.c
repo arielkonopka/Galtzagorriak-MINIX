@@ -873,7 +873,7 @@ int PIECE_FN(PieceEnv *e)
 			s->coins = (uint8_t) (s->coins - 2);
 			e->say = s->venom ? SAY_BONEH_OUT : SAY_BONEH_PAINT;
 			if (s->venom) s->venom = 0;
-			else s->ward = 1;
+			else { s->ward = 1; s->wares |= CCW_PAINTED; }
 		}
 		return 0;
 	case BARTOSH:			/* one thing at a time, and nothing else */
