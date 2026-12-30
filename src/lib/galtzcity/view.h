@@ -132,6 +132,9 @@ int view_spot(const CcPlace *p, Street v, int hx, int hy, unsigned r);
  * is in anybody's way: the middle row and the way up and down stay free. */
 int view_folk(const CcPlace *p, unsigned n, Street v);
 int view_ground(const CcPlace *p);	/* the tile under it there */
+/* Where a bottle lies: a cell he can get at and does not stand by, on a pavement or
+ * on grass and never on a road; or 0.  r: any number. */
+int view_lies(Street v, int hx, int hy, unsigned r);
 /* The post with the names of the streets, where CC_POSTED: always the same cell,
  * V_WAITS in a Street. */
 #define VIEW_POST	(1 + VIEW_LEFT + 5 + VIEW_LOW * view_w)

@@ -96,4 +96,5 @@ void loti_being(int being, int x, int y, int k, int flip);	/* its sprite, or bot
 #define SPRITE_JAGNA	35
 #define SPRITE_DEVIL	36
 #define SPRITE_FORK	37		/* the front half of the path seeker's bicycle */
+#define SPRITE_BOTTLE	38		/* amarena, in the street */
 #endif

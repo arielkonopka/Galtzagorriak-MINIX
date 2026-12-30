@@ -146,8 +146,8 @@ static int old(int fd, int i, CcState *t)
 	    t->magic != (i < 2 ? CC_MAGIC1 : CC_MAGIC2) || s != sum(t, (unsigned) n)) return 0;
 	t->magic = CC_MAGIC;
 	if (i > 1) return 1;
-	t->packed = t->pack[CCI_WINE] = t->bottles;
-	t->bottles = 0;
+	t->packed = t->pack[CCI_WINE] = t->lies;
+	t->lies = 0;
 	return 1;
 }
 
@@ -211,7 +211,7 @@ void cc_cab(CcState *s, int fd, const CcWorld *w, int forge)
 		for (d = 0; d < 5; d++) if (p.out[d] != CC_NONE) { to = p.out[d]; break; }
 	s->from = s->place;
 	s->place = (uint16_t) to;
-	s->stands = 0;
+	s->stands = s->lies = 0;
 	s->hx = CC_CENTRE;
 }
 
@@ -323,7 +323,7 @@ void cc_mirror(CcState *s)
  * audited one keeps an eye on the apple in the next. */
 void cc_moved(CcState *s)
 {
-	s->stands = 0;			/* whoever waited there stays behind */
+	s->stands = s->lies = 0;	/* whoever waited there stays behind */
 	s->hunt = 0;			/* lotiui.c lets it follow */
 	s->wampiurs = 0;		/* they give up, here */
 	s->round &= (uint8_t) ~CCO_CORE;
@@ -632,7 +632,7 @@ int cc_cocoa(CcState *s)
 int cc_takeaway(CcState *s)
 {
 	if (!CC_TAKE(s, CCI_BEER)) return CCD_NONE;
-	if (s->empties < 255) s->empties++;
+	if (s->empties < CC_FEW) s->empties++;	/* a sixth one stays where he drank */
 	s->hp = s->hpmax;
 	return sip(s);
 }
@@ -778,6 +778,14 @@ int cc_pebble(CcState *s, const CcPlace *p)
 	if (s->pebbles < 0xFFFF) s->pebbles++;
 	if (s->mp < s->mpmax) s->mp++;
 	return s->pebbles % 5 == 0 ? CC_PEBBLES + 1 : cc_roll(s, CC_PEBBLES);
+}
+
+int cc_dropped(const CcState *s, const CcPlace *p)
+{
+	uint32_t r = (s->place * 7919UL + s->steps + 1) * 2654435761UL;
+
+	if ((p->kind != CC_STREET && p->kind != CC_PARK) || p->look == CC_ALIKE) return 0;
+	return (r >> 16) % (p->kind == CC_PARK || p->look == CC_QUAY ? 8 : 15) == 0;
 }
 
 int cc_pass(CcState *s, const CcBeing *b)

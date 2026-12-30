@@ -215,10 +215,10 @@ static void old_save(void)
 		uint32_t h = 2166136261UL;
 
 		CHECK(pread(fd, was, sizeof was, 0) == (int) sizeof was && !memcmp(was, saved, sizeof was));
-		s.turn += 9; s.bottles = 4; s.steps = 3000; s.magic = CC_MAGIC1;
+		s.turn += 9; s.lies = 4; s.steps = 3000; s.magic = CC_MAGIC1;
 		for (unsigned i = 0; i < CC_OLD; i++) h = (h ^ ((uint8_t *) &s)[i]) * 16777619UL;
 		CHECK(pwrite(fd, &s, CC_OLD, 0) == CC_OLD && pwrite(fd, &h, 4, CC_OLD) == 4);
-		CHECK(cc_load(fd, &s) && s.steps == 3000 && s.packed == 4 && s.pack[CCI_WINE] == 4 && !s.bottles);
+		CHECK(cc_load(fd, &s) && s.steps == 3000 && s.packed == 4 && s.pack[CCI_WINE] == 4 && !s.lies);
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
@@ -535,8 +535,57 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	CHECK(n > 150 && n < 250 && !s.known);
 	CHECK(cc_being(bfd, CC_LUCE, &b) && !strcmp(b.name, "Luce Brie"));
 	for (i = 0; i < 1100; i++, s.steps++) here(&f, &e, AT(BOTTLE), PE_THING, 0);
-	CHECK(s.pack[CCI_WINE] == CC_PACK && s.packed == CC_PACK && e.say == SAY_PACK_FULL);
-	/* pebbles: some, not many, more in a park, never in the way of the ten things */
+	CHECK(s.pack[CCI_WINE] == CC_FEW && s.packed == CC_FEW && e.say == SAY_PACK_FULL);
+	/* five of a kind; what somebody waits for always fits, and an older game keeps what it has */
+	cc_new(&s, &w, 9);
+	for (n = 0; n < CCI_KINDS; n++) {
+		int plain = n == CCI_WINE || n == CCI_BEER || n == CCI_BREAD || n == CCI_DANDELION;
+
+		for (i = 0; CC_PUT(&s, n); i++) ;
+		CHECK(i == (plain ? CC_FEW : 99) && s.pack[n] == i && !CC_FITS(&s, n));
+		CHECK(CC_TAKE(&s, n) && CC_FITS(&s, n));
+	}
+	cc_new(&s, &w, 9); s.packed = s.pack[CCI_WINE] = 10;
+	CHECK(!CC_PUT(&s, CCI_WINE) && s.packed == 10 && CC_PUT(&s, CCI_BEER) && CC_TAKE(&s, CCI_WINE) && s.pack[CCI_WINE] == 9);
+	s.empties = 9; CHECK(cc_takeaway(&s) == CCD_FINE && s.empties == 9);
+	s.empties = 4; CHECK(CC_PUT(&s, CCI_BEER) && CC_PUT(&s, CCI_BEER) && cc_takeaway(&s) >= 0 && cc_takeaway(&s) >= 0 && s.empties == CC_FEW);
+	/* bottles in the street: some, more in a park, on another corner each time */
+	{
+		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0;
+		unsigned char seen[256] = { 0 };
+		Street v, u;
+
+		cc_new(&s, &w, 9);
+		for (i = 0; i < w.places; i++) for (n = 0; n < 5; n++) {
+			CcPlace p, q;
+			int hx, hy, c;
+
+			CHECK(cc_place(wfd, &w, (unsigned) i, &p));
+			s.place = (uint16_t) i; s.steps = (uint32_t) (n * 977 + i * 3);
+			all[p.kind]++;
+			if (!cc_dropped(&s, &p)) continue;
+			got[p.kind]++;
+			q.kind = 0;
+			if (p.out[CC_V] != CC_NONE) cc_place(wfd, &w, p.out[CC_V], &q);
+			view_make(&p, (unsigned) i, q.kind, v);
+			memcpy(u, v, sizeof u);
+			view_enter(-1, &hx, &hy);
+			c = view_lies(v, hx, hy, (unsigned) (s.steps * 31 + s.place));
+			CHECK(c >= 0 && c < 256 && !memcmp(u, v, sizeof u));
+			if (c == 0) { none++; continue; }
+			CHECK(c <= view_w * view_h && v[(c - 1) / view_w][(c - 1) % view_w] < V_SOLID);
+			CHECK(view_open(v, 2 * ((c - 1) % view_w), 2 * ((c - 1) / view_w)));
+			CHECK(!view_near(2 * ((c - 1) % view_w), 2 * ((c - 1) / view_w), hx, hy));
+			cells += !seen[c]; seen[c] = 1;
+		}
+		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells\n",
+		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells);
+		for (n = 0; n < CC_KINDS; n++) CHECK(n == CC_STREET || n == CC_PARK || !got[n]);
+		CHECK(got[CC_STREET] * 18 > all[CC_STREET] && got[CC_STREET] * 10 < all[CC_STREET]);
+		CHECK(got[CC_PARK] * 10 > all[CC_PARK] && got[CC_PARK] * 6 < all[CC_PARK]);
+		CHECK(none * 5 < got[CC_STREET] + got[CC_PARK] && cells > 40);
+	}
+	/* pebbles: some, not many, more in a park, never in the bag */
 	cc_new(&s, &w, 9);
 	for (n = 0; n < 2; n++) {
 		CcPlace q;
@@ -572,9 +621,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == (i & 1 ? SAY_BAT_LATIN : SAY_BAT_AVE));
 	}
 	/* his wife has heard of it */
-	while (CC_PUT(&s, CCI_BEER)) ;
-	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_PACK_FULL && !e.what && s.packed == CC_PACK);
-	while (CC_TAKE(&s, CCI_BEER)) ;
+	while (CC_PUT(&s, CCI_WINE)) ;
+	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_PACK_FULL && !e.what && s.packed == CC_FEW);
+	while (CC_TAKE(&s, CCI_WINE)) ;
 	here(&f, &e, AT(BARBARA), PE_ENTER, 0); CHECK(!e.say && !s.packed);
 	here(&f, &e, AT(BARBARA), PE_THING, 0); CHECK(!e.say && e.what == PW_SCENE && !s.packed);
 	pub(&f, &e, AT(BARBARA)); CHECK(e.say == SAY_BARBARA_KNOWS && !e.what && s.pack[CCI_WINE] == 1);
@@ -637,9 +686,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.known == (CCK_ALLY | CCK_BISON));
 	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_WAIT);
 	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_ASKED && s.quest == CCQ_APPLE);
-	while (CC_PUT(&s, CCI_BEER)) ;	/* a full pack: the winch comes where the beer was */
-	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_WINCH && s.pack[CCI_WINCH] == 1 && s.packed == CC_PACK);
-	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.pack[CCI_WINCH] == 1 && s.packed == CC_PACK - 1);
+	while (CC_PUT(&s, CCI_BEER)) ;
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_WINCH && s.pack[CCI_WINCH] == 1 && s.packed == CC_FEW);
+	here(&f, &e, AT(HILARY), PE_THING, 0); CHECK(e.say == SAY_HILARY_DRINKS && s.pack[CCI_WINCH] == 1 && s.packed == CC_FEW - 1);
 	s.hp = 1; s.mp = 0;
 	here(&f, &e, AT(BISON), PE_ENTER, 0); CHECK(!e.say && s.hp == 1);
 	here(&f, &e, AT(BISON), PE_THING, 0); CHECK(e.say == SAY_BISON_FREE && s.quest == (CCQ_APPLE | CCQ_BISON));
@@ -663,8 +712,6 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(MATTI), PE_ENTER, 0); CHECK(!e.say);
 	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_WAITS);
 	while (CC_PUT(&s, CCI_BEER)) ;
-	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_CAMERA]);
-	CHECK(CC_TAKE(&s, CCI_BEER));
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say == SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && s.pack[CCI_CAMERA] == 1);
 	CHECK(CC_TAKE(&s, CCI_CAMERA));		/* left somewhere: he has it again */
@@ -672,7 +719,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	here(&f, &e, AT(VALUTOR), PE_THING, 0); CHECK(e.what == PW_SCENE && e.arg == CCS_VALUTOR && !e.say);
 	CHECK(!cc_valentine(&s, 0) && !cc_valentine(&s, 1) && !s.pebbles && !s.dollars);
 	here(&f, &e, AT(MATTI), PE_THING, 0);
-	CHECK(e.say == SAY_MATTI_PHOTO && s.known & CCK_VALENTINE && !s.pack[CCI_CAMERA] && s.packed == CC_PACK - 1);
+	CHECK(e.say == SAY_MATTI_PHOTO && s.known & CCK_VALENTINE && !s.pack[CCI_CAMERA] && s.packed == CC_FEW);
 	here(&f, &e, AT(MATTI), PE_THING, 0); CHECK(e.say == SAY_MATTI_AFTER);
 	here(&f, &e, AT(BATJOHN), PE_THING, 0); CHECK(e.say != SAY_BAT_CAMERA && !s.pack[CCI_CAMERA]);
 	here(&f, &e, AT(VALUTOR), PE_ENTER, 0); CHECK(e.say == SAY_VALUTOR);
@@ -844,9 +891,6 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		here(&f, &e, AT(MOLE), PE_ENTER, 0); CHECK(e.say == SAY_MOLE);
 		CHECK(cc_poi(&s, &q) == CC_SPADE);
 		here(&f, &e, AT(SPADE), PE_ENTER, 0); CHECK(e.say == SAY_SPADE && !s.packed);
-		s.packed = CC_PACK;
-		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_PACK_FULL && !s.pack[CCI_SPADE]);
-		s.packed = 0;
 		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(e.say == SAY_TAKE_SPADE && s.pack[CCI_SPADE] == 1);
 		CHECK(cc_poi(&s, &q) == 0);
 		here(&f, &e, AT(SPADE), PE_THING, 0); CHECK(!e.say && s.packed == 1);
@@ -1148,9 +1192,9 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			here(&f, &e, AT(XMAS), PE_ENTER, 0); CHECK(!e.say);
 			POKE(XMAS, 0); CHECK(e.say == SAY_XMAS_ASKS);
 			POKE(XMAS, 0); CHECK(e.say == SAY_XMAS_NONE && !s.weather);
-			s.left = CCI_CAMERA + 1; s.packed = CC_PACK;
-			POKE(XMAS, 0); CHECK(e.say == SAY_XMAS_FULL && !s.weather && !s.pack[CCI_CAMERA]);
-			s.packed = 0;
+			s.left = CCI_BEER + 1; s.pack[CCI_BEER] = CC_FEW;
+			POKE(XMAS, 0); CHECK(e.say == SAY_XMAS_FULL && !s.weather && s.pack[CCI_BEER] == CC_FEW);
+			s.left = CCI_CAMERA + 1; s.pack[CCI_BEER] = 0;
 			POKE(XMAS, 0); CHECK(e.say == SAY_XMAS_GIVES && s.pack[CCI_CAMERA] == 1 && s.packed == 1);
 			here(&f, &e, AT(UMBRELLAS), PE_ENTER, 0); CHECK(e.say == SAY_UMB);
 			POKE(UMBRELLAS, 0); CHECK(e.say == SAY_UMB_WHY);
@@ -1361,7 +1405,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(!ftruncate(f.own, 0)); s.pebbles = 0xFFFE;
 			here(&f, &e, AT(ASKING), PE_ENTER, 0); CHECK(e.say == SAY_SOK);
 			POKE(ASKING, 0); CHECK(e.say == SAY_SOK_ASKS && e.what == PW_ASK);
-			if (n == 1) { s.packed = CC_PACK; POKE(ASKING, 1); CHECK(e.say == SAY_PACK_FULL); s.packed = 0; }
+			if (n == 1) { s.pack[CCI_DANDELION] = CC_FEW; POKE(ASKING, 1); CHECK(e.say == SAY_PACK_FULL); s.pack[CCI_DANDELION] = 0; }
 			POKE(ASKING, n); CHECK(e.say == (n == 1 ? SAY_SOK_GUEST : SAY_SOK_HOST) && !e.what);
 			CHECK(s.packed == 1 && s.pack[CCI_DANDELION] == 1 && s.curious == n - 1);
 			for (k = 0; k < 7; k++) {
@@ -1651,8 +1695,6 @@ static void pieces(int wfd, int bfd, int real, int pins)
 				s.steps++;
 			}
 		}
-		s.packed = CC_PACK; s.hp = 9; n = s.pack[CCI_JAR]; CHECK(!ftruncate(f.own, 0));
-		here(&f, &e, AT(ZENON), PE_ENTER, 0); POKE(ZENON, 1); CHECK(e.say == SAY_PACK_FULL && s.hp == 9 && s.pack[CCI_JAR] == n);
 		here(&f, &e, AT(MIETEK), PE_ENTER, 0);
 		for (i = 0; i < 4; i++) { POKE(MIETEK, 2); CHECK(e.say == (i & 1 ? SAY_MIETEK_BIKES : SAY_MIETEK_1)); }
 		s.bear = CCM_MET; for (n = i = 0; i < 6; i++) { POKE(MIETEK, 2); n += e.say == SAY_MIETEK_BEAR; } CHECK(n == 2);
@@ -1802,8 +1844,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		FRESH(); s.cure = CCX_MAYBE; s.cure_at = 9; GREET(NURSE); YEAR(NURSE, cure, CCX_MAYBE, s.hp == s.hpmax && e.say == SAY_NURSE_CUP); CHECK(n == 5);
 		/* bread: five in 575 steps, and it waits for room in the bag */
 		FRESH(); s.cure = CCX_ROLLS; s.cure_at = 9; GREET(BAKER); YEAR(BAKER, cure, CCX_ROLLS, e.say == SAY_BAKER_BREAD); CHECK(n == 5 && s.pack[CCI_BREAD] == 5 && s.packed == 5);
-		s.packed = CC_PACK; POKE(BAKER, 0); CHECK(e.say == SAY_PACK_FULL && s.pack[CCI_BREAD] == 5);
-		s.packed = 5; POKE(BAKER, 0); CHECK(e.say == SAY_BAKER_BREAD && s.packed == 6);
+		POKE(BAKER, 0); CHECK(e.say == SAY_PACK_FULL && s.pack[CCI_BREAD] == 5);
+		CHECK(CC_TAKE(&s, CCI_BREAD)); POKE(BAKER, 0); CHECK(e.say == SAY_BAKER_BREAD && s.packed == 5);
 		/* the bell strikes wherever he walks, never over his most */
 		FRESH(); s.place = w.home; s.hour = CCH_HUNG; s.hour_at = CC_ROUND115(&s); s.mp = 0; s.venom = 1; s.steps = 1150;
 		for (i = 0; i < 575; i++) { for (k = 0; k < 4 && !cc_go(&s, &pl[s.place], k); k++) ; }
@@ -2426,7 +2468,7 @@ clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
 			CHECK(!s.tipsy == (k == CCW_BAR && i) && !s.venom == (k == CCW_PHARMACY && !i));
 			CHECK(s.hp == (k == CCW_LUNCH && !i ? s.hpmax : k == CCW_PHARMACY && i ? 6 : 1) && s.mp == (k == CCW_CAFE ? s.mpmax : 0));
 			/* nothing is paid for what is of no use, or has no room */
-			s.hp = s.hpmax; s.mp = s.mpmax; s.tipsy = s.venom = 0; s.lettuce = 1; s.packed = CC_PACK;
+			s.hp = s.hpmax; s.mp = s.mpmax; s.tipsy = s.venom = 0; s.lettuce = 1; s.pack[CCI_BEER] = s.pack[CCI_BREAD] = s.pack[CCI_WINE] = CC_FEW;
 			t = s; n = cc_buy(&s, k, i);
 			CHECK(n == ((k == CCW_BAR && !i) || (k == CCW_LUNCH && i) || k == CCW_SHOP ? CCY_FULL : CCY_NEEDLESS));
 			CHECK(!memcmp(&s, &t, sizeof s));
@@ -3614,7 +3656,7 @@ static void trades(int wfd, int tfd)
 	CcState s, was;
 	PieceEnv e;
 	uint8_t own[PIECE_OWN];
-	int who, n, i, guests = 0, ways = 0, takers[CCI_KINDS];
+	int who, n, i, guests = 0, full = 0, ways = 0, takers[CCI_KINDS];
 
 	CHECK(sizeof(CcTrade) == 16 && CCI_KINDS <= 16);
 	cc_world(wfd, &w);
@@ -3648,6 +3690,13 @@ static void trades(int wfd, int tfd)
 			if (t->flags & CCX_CLOTHES) CHECK(e.what & PW_GIFT && e.arg == CC_SKILLS + 1);
 			/* once is once; the rest goes on for ever */
 			if (!s.pack[t->take]) (void) CC_PUT(&s, t->take);
+			if (t->give == CCI_BREAD) {	/* he has five: he keeps what he offers */
+				uint8_t many = s.pack[t->take];
+
+				s.pack[CCI_BREAD] = CC_FEW;
+				CHECK(deal(&e, who, n, own, 1) && e.say == SAY_PACK_FULL && s.pack[t->take] == many);
+				s.pack[CCI_BREAD] = 1; full++;
+			}
 			CHECK(deal(&e, who, n, own, 1) == !(t->flags & CCX_ONCE));
 			/* no place for a skill: he keeps the form */
 			if (t->flags & CCX_SLOT) {
@@ -3663,7 +3712,7 @@ static void trades(int wfd, int tfd)
 		for (i = 1; i < 2 * n; i++) CHECK(deal(&e, who, n, own, 2) && e.thing == (i - 1) % (n - 1) + 1);
 	}
 	printf("trades: %d guests, %d ways, the toothless key has %d\n", guests, ways, takers[CCI_KEY]);
-	CHECK(guests == 9 && takers[CCI_FORM] >= 4 && takers[CCI_KEY] >= 4 && !cc_trades(tfd, CC_ROMEK, row));
+	CHECK(full == 1 && guests == 9 && takers[CCI_FORM] >= 4 && takers[CCI_KEY] >= 4 && !cc_trades(tfd, CC_ROMEK, row));
 
 	/* the long way: bread, jar, form, key, megaphone, passport */
 	{

@@ -144,7 +144,8 @@ static void to_go(void)
 	} else say("Beer to go", L.s.coins ? SAY_PACK_FULL : SAY_BEER_NONE);
 }
 
-/* Her price for the empties: five make a gold coin, however many he brings. */
+/* Her price for the empties: five make a gold coin.  Nobody carries 25, but who
+ * has them from an older game may sell them. */
 static void sell(void)
 {
 	char text[LOTI_TEXT];
@@ -154,7 +155,7 @@ static void sell(void)
 	k = loti_ask(text);
 	if (!k) return;
 	n = k == 1 ? 5 : 25;
-	if (L.s.empties < n) { say("Bat Barbara", SAY_BAR_FEW); return; }
+	if (L.s.empties < n) { say("Bat Barbara", k == 1 ? SAY_BAR_FEW : SAY_BAR_MANY); return; }
 	L.s.empties = (uint8_t) (L.s.empties - n);
 	L.s.coins = (uint8_t) (L.s.coins + n / 5 > 255 ? 255 : L.s.coins + n / 5);
 	say("Bat Barbara", SAY_BAR_BOUGHT);

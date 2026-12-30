@@ -155,9 +155,10 @@ HILARY_DRINKS One gulp and it is gone.|"Much obliged. You would not|have another
 HILARY_WINCH He drinks. "The winch? I sit|on it. Four bison? And I|thought I dreamt them."
 BAR_EMPTIES  "How many empties, dear?"|< 5 for 1 gold coin|> 25 for 5 gold coins
 BAR_FEW      "That is not enough, dear.|Drink something. For your|purse, of course."
+BAR_MANY     "25? An imp carries five,|dear. For the rest you need|a Goddess. Ask Her."
 BAR_BOUGHT   She counts them twice. "Here|you are, dear. Mind the glass|and come again."
 BEER_TAKEN   Bat Barbara puts a lid on it.|"To go, dear. Do not run."
-PACK_FULL    Ten things are all that an|imp can carry. This has to|stay here.
+PACK_FULL    Five of a kind are all that|an imp can carry. This one|has to stay here.
 DIPLOMA_HOLD Ballroom dancing, passed. It|is signed by a hoof.
 GUM_HOLD     It glows through the pocket.|Not for you, it says.
 WINCH_HOLD   A hand winch, for one bison|at a time.
@@ -719,7 +720,7 @@ SAFE_EMPTY   Both doors stand open. The|velvet still has the shape|of a pistol.
 XMAS         A ghost with a sack. "I am|the Christmas when it only|rained. I never happened."
 XMAS_ASKS    "One kind act, and I happened|a little. I return things.|Have you lost one?"
 XMAS_NONE    "Never left a thing behind?|Then leave one somewhere. I|can wait. It is all I do."
-XMAS_FULL    "A present needs room. Your|bag has none. I will hold it|a little longer."
+XMAS_FULL    "A present needs room. You|have five of these. I will|hold it a little longer."
 XMAS_GIVES   Out of the sack, in paper|with stars: the thing you left|behind. "It missed you."
 XMAS_RAIN    Then he tells you how it|rained. Drop by drop. Your|ears are full of rain now.
 XMAS_AFTER   "Now I am a Christmas that|happened a little. Mind the|puddles. They are mine."

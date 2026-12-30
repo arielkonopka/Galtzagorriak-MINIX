@@ -434,10 +434,6 @@ int main(void)
 		gui_title(title);
 		gui_text(1, 8, date, 0);
 		gui_text(1, 14, gold, 0);
-		if (L.s.packed) {
-			sprintf(line, "%d/%d", L.s.packed, CC_PACK);
-			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 14, line, 0);
-		}
 		if (L.s.coins) {
 			sprintf(line, "%d$", L.s.coins);
 			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
@@ -449,10 +445,11 @@ int main(void)
 			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
 			else if (top + i == 1) strcpy(line, "  People he has met");
-			else if (at == PEBBLES || at == DOLLARS || at == EUROS || at == EMPTIES || at == CIDER)
+			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
-					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros :
-					at == EMPTIES ? (unsigned) L.s.empties : at == CIDER ? (unsigned) L.s.cider : (unsigned) L.s.dollars);
+					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros : (unsigned) L.s.dollars);
+			else if (at == EMPTIES || at == CIDER)
+				sprintf(line, "  %-13s%d/%d", WHAT(at), at == CIDER ? L.s.cider : L.s.empties, CC_FEW);
 			else if (at == ABSURD || at == FORMAL || at == CURIOUS)
 				sprintf(line, "  %-10s%d/%d", WHAT(at), at == ABSURD ?
 					L.s.absurd : at == FORMAL ? L.s.formal : L.s.curious, CC_SCALE);
@@ -475,10 +472,10 @@ int main(void)
 			else if (at == COMB) sprintf(line, "  %-14s   life %d/%d", WHAT(at), L.s.hp, L.s.hpmax);
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", WHAT(at));
 			else if (at >= 0) {
-				n = sprintf(line, "  %-12s%2d", WHAT(at), L.s.pack[at]);
+				n = sprintf(line, CC_PLAIN >> at & 1 ? "  %-13s%d/%d" : "  %-12s%2d", WHAT(at), L.s.pack[at], CC_FEW);
 				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   in review");
-				else if (at == CCI_WINE) sprintf(line + n, "   magic %d/%d", L.s.mp, L.s.mpmax);
-				else if (at == CCI_BEER) sprintf(line + n, "   life %d/%d", L.s.hp, L.s.hpmax);
+				else if (at == CCI_WINE) sprintf(line + n, "  magic %d/%d", L.s.mp, L.s.mpmax);
+				else if (at == CCI_BEER) sprintf(line + n, "  life %d/%d", L.s.hp, L.s.hpmax);
 			}
 			else {
 				n = thing(top + i - FIRST);

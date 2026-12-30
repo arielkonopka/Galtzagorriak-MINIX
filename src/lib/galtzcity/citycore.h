@@ -641,16 +641,20 @@ enum { CCX_WELL, CCX_SCRIPT, CCX_DROPS, CCX_OILED, CCX_ROLLS, CCX_OUTLET, CCX_TA
 #define CC_GIVEN	3		/* in comb */
 #define CC_TORCH	0x80		/* in torch */
 
-/* What Loti carries and does not use by himself: CC_PACK things in all. */
-#define CC_PACK		10
+/* What Loti carries and does not use by himself.  Of what is found and bought
+ * again and again he has CC_FEW of a kind; what somebody waits for takes no room. */
+#define CC_FEW		5
+#define CC_BOTTLE	19		/* a place with a crate of amarena; and the one that lies */
 enum { CCI_WINE, CCI_BEER, CCI_BREAD, CCI_WINCH, CCI_CAMERA,
 	CCI_CLIP, CCI_WIRE, CCI_BULB, CCI_REACTOR,	/* for the hipster */
 	CCI_DANDELION, CCI_SPADE,
 	CCI_JAR, CCI_FORM, CCI_KEY, CCI_MEGAPHONE, CCI_PASSPORT,	/* trades.txt */
 	CCI_KINDS };	/* add at the end; pack has room for 16, so it is full */
+#define CC_PLAIN	(1U << CCI_WINE | 1U << CCI_BEER | 1U << CCI_BREAD | 1U << CCI_DANDELION)
+#define CC_FITS(s, i)	((s)->pack[i] < (CC_PLAIN >> (i) & 1 ? CC_FEW : 99))
 /* One in: 1, or 0 when there is no room.  One out: 1, or 0 when he has none.
  * Macros, for the pieces have no calls. */
-#define CC_PUT(s, i)	((s)->packed < CC_PACK ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
+#define CC_PUT(s, i)	(CC_FITS(s, i) ? ((s)->pack[i]++, (s)->packed++, 1) : 0)
 #define CC_TAKE(s, i)	((s)->pack[i] ? ((s)->pack[i]--, (s)->packed--, 1) : 0)
 
 typedef struct {
@@ -673,7 +677,8 @@ typedef struct {
 	uint8_t immortal;		/* turns and steps it still lasts */
 	uint8_t venom;			/* 0: none, else steps since the kiss, + 1 */
 	uint8_t ward;			/* a rat's charm: venom will not kill */
-	uint8_t bottles;		/* only in games of 1.2: the wine, now in pack */
+	uint8_t lies;			/* a bottle of amarena in this place: its cell,
+					 * view_lies.  In games of 1.2: the wine, now in pack */
 	uint8_t coins;			/* gold ones, for work at the Bat Pit */
 	uint8_t tipsy;			/* CC_SIP a bottle, one less each step */
 	uint8_t known;			/* CCK_: what the guests tell each other */
@@ -763,10 +768,10 @@ typedef struct {
 	uint8_t way;			/* CCV_: the word about Loti */
 	uint8_t wampiurs;		/* here now, 1 to 3; CC_HIDDEN: they do not see him */
 	uint8_t euros;			/* the grant, in coins: only the Cantore Valutor takes them */
-	uint8_t empties;		/* beer bottles, empty: they take no room */
+	uint8_t empties;		/* beer bottles, empty: CC_FEW, but older games have more */
 	uint8_t home;			/* CCH_: the needle case from Lerga */
 	uint8_t home_at;		/* when home gave last: steps / 115 or / 23 */
-	uint8_t cider;			/* bottles of it, at most CC_CIDERS; they take no room */
+	uint8_t cider;			/* bottles of it, at most CC_CIDERS */
 	uint8_t yard;			/* CCJ_ */
 	uint8_t bikes;			/* CCJ_MET1 and so on */
 	uint8_t bike_at;		/* CC_STRETCH when a cyclist gave a pebble */
@@ -872,6 +877,9 @@ int cc_roll(CcState *s, int sides);		/* 1..sides */
  * for every fifth. */
 #define CC_PEBBLES	5
 int cc_pebble(CcState *s, const CcPlace *p);
+/* Has somebody left a bottle of amarena where Loti has just come to?  One street
+ * in 15, one park in 8.  No dice: the place and the steps tell. */
+int cc_dropped(const CcState *s, const CcPlace *p);
 
 /* What is at p now: its poi, but Mr Anatol wanders and stays CC_STAY steps at
  * each of his three places (0: he is elsewhere), and the bison get out. */

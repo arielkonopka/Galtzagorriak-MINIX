@@ -398,9 +398,11 @@ Settings > Sound turns it off.
 
 **Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
 and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
-Below them is what he **carries**: bottles, beers, bread, tools, **ten things in all**, in any mix
-(`7/10` at the top right). OK drinks or looks, **Left** leaves one behind for good. When all ten
-places are taken, whatever he finds stays where it is until he has room.
+Below them is what he **carries**. Of what he finds and buys again and again he can have **five of a
+kind** (`3/5`): amarena, beer, bread, dandelions, empties and cellar cider. With five he cannot buy or take
+another, and it stays where it is until he has room. Things that somebody waits for, such as a winch, a key
+or a passport, take no room and always fit. OK drinks or looks, **Left** leaves one behind for good. A game saved before
+1.41 keeps all it has, also more than five.
 
 **Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
 a park, and is so glad that a point of magic comes back. They are a row in his things.
@@ -463,8 +465,9 @@ life, and the first time, and every fifth time after that, it brings a skill he 
 
 **Luce Brie** wants *amarena*, a cheap cherry wine. Walk into him with a bottle and he teaches Loti to fight
 hand to hand, a level at first and one after every five wins, and he owes a favour: he clears the next
-passer-by out of the way. Without it he may attack. Five places in the city have a **bottle**, for
-example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps.
+passer-by out of the way. Without it he may attack. **Bottles lie about the city**, on pavements and on grass, more
+often in parks than in streets: walk over one and Loti has it. When he comes back later, it is gone, or another one lies
+elsewhere. Five places always have one, for example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps.
 
 He can also drink it himself: it is in a row below his skills and clothes. A bottle fills his **magic**, and so
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
@@ -481,7 +484,8 @@ there are three bars with a tap at the end of each, and guests walk along them t
 A guest who reaches the tap thirsty, or a mug that nobody catches, ends the shift. A shift has 23
 guests; the pay is a coin for every five served and one more for all of them, so five at best.
 **Back** ends a shift early. His things show the coins (`5$`). A **beer to go** costs the same and
-goes with the things he carries; OK on it there drinks it. Barbara also **buys empty bottles**: five for a gold coin, or 25 for five.
+goes with the things he carries; OK on it there drinks it. Barbara also **buys empty bottles**: five for a gold coin. She also
+offers five coins for 25, though an imp carries no more than five.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
@@ -955,7 +959,7 @@ small talk. The tips are true, and most lead to somebody in this book. The weath
   They do not see who is invisible, cannot harm who is immortal, and forget everybody when there is a bottle of
   amarena for each of them. With Nostalgia they wait. They are a bow to Tadeusz Plata-Przechlewski and his Wampiurs.
 - **Wartosz Balaszek** in `Mokotowska` answers one of two questions, drawn from five. It makes no sense and earns nothing. He drinks as many beers as he is given, and nothing happens, but
-  for the empty bottle. Loti's own carried beer leaves one too; empties take no room.
+  for the empty bottle. Loti's own carried beer leaves one too, as long as he has fewer than five.
 - **Utopce** come out of the Vistula along the river and can be fought. Now and then one is met far from any water: he is
   lost, does no harm, and asks for the river.
 

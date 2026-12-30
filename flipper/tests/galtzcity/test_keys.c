@@ -915,6 +915,37 @@ static void waiting(void)
 		CHECK(r->s.scene == (s.being == 1 ? CCS_FIGHT : CCS_TALK) && r->s.being == s.being);
 	}
 	CHECK(found == 40);
+	/* a bottle lies here: it waits like that, he walks over it and has it; with five he leaves it */
+	for (i = found = 0; i < world.places && found < 60; i += 7) {
+		if (!cc_place(fd, &world, (unsigned) i, &p) || p.poi || i == world.home || i == world.forge || p.kind > CC_PARK) continue;
+		q.kind = 0;
+		if (p.out[CC_V] != CC_NONE) cc_place(fd, &world, p.out[CC_V], &q);
+		view_make(&p, (unsigned) i, q.kind, v);
+		if ((cell = view_lies(v, VIEW_MIDX, VIEW_MID, (unsigned) i)) == 0) continue;
+		/* from two steps to the side of it */
+		for (dir = 0; dir < 4; dir++) {
+			hx = 2 * ((cell - 1) % view_w) - 2 * (dir == CC_E) + 2 * (dir == CC_W);
+			hy = 2 * ((cell - 1) / view_w) - 2 * (dir == CC_S) + 2 * (dir == CC_N);
+			if (view_open(v, hx, hy) && view_open(v, hx + (dir == CC_E) - (dir == CC_W), hy + (dir == CC_S) - (dir == CC_N))) break;
+		}
+		if (dir == 4) continue;
+		found++;
+		for (k = 0; k < 2; k++) {
+			state(&s, i, hx, hy, CCS_WALK); s.hx = (uint8_t) hx; s.hy = (uint8_t) hy;
+			s.lies = (uint8_t) cell; s.packed = s.pack[CCI_WINE] = (uint8_t) (k ? CC_FEW : 1);
+			tap(100, KEY_BACK);
+			r = play(&s); CHECK(r->end == QUITS && r->s.lies == cell && r->s.packed == s.packed);
+			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+			if (k) tap(300, KEY_OK);	/* that it has to stay */
+			tap(400, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2));
+		}
+	}
+	CHECK(found == 60);
+	/* where nothing can lie (another size, a wall) it is gone */
+	state(&s, world.home, 8, 2, CCS_WALK); s.lies = 255; tap(100, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && !r->s.lies);
 	/* Merry Romek sings all of his song to who comes, and again when asked */
 	for (i = 0; i < world.places; i++)
 		if (cc_place(fd, &world, (unsigned) i, &p) && p.poi == CC_ROMEK) break;
@@ -1109,7 +1140,7 @@ static void bar(void)
 	CHECK(r->s.coins == 1 && r->s.hp == r->s.hpmax);
 	/* a mug for nobody ends the shift; whoever still pours sees why it ended */
 	for (i = 0; i < 2; i++) {
-		state(&s, 1563, 8, 2, CCS_BAR); s.known = CCK_JOHN | CCK_BARBARA; s.packed = CC_PACK;
+		state(&s, 1563, 8, 2, CCS_BAR); s.known = CCK_JOHN | CCK_BARBARA; s.pack[CCI_WINE] = CC_FEW;
 		k = counter();
 		tap(k += 40, KEY_OK);			/* the bag is full, she says */
 		tap(k += 40, KEY_DOWN); tap(k += 20, KEY_DOWN); tap(k += 20, KEY_OK);	/* Work */
@@ -1486,12 +1517,12 @@ static void things(void)
 	for (i = 0; i < 8; i++) tap(1200 + 100 * i, KEY_OK);	/* three by five, and once in vain */
 	tap(2100, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.euros == 0 && r->s.coins == 20);
-	/* Barbara buys empties: five, 25, too few, and Back sells none */
+	/* Barbara buys empties: five, 25 of an older game, too few, 25 that nobody carries, and Back */
 	for (i = 0; i < 5; i++) {
-		static const int had[5] = { 7, 26, 4, 24, 30 }, left[5] = { 2, 1, 4, 24, 30 }, paid[5] = { 1, 5, 0, 0, 0 };
+		static const int had[5] = { 5, 26, 4, 5, 30 }, left[5] = { 0, 1, 4, 5, 30 }, paid[5] = { 1, 5, 0, 0, 0 };
 
 		state(&s, 1563, 8, 2, CCS_BAR); s.empties = (uint8_t) had[i]; s.coins = 0;
-		s.known = CCK_JOHN; s.packed = CC_PACK;
+		s.known = CCK_JOHN; s.pack[CCI_WINE] = CC_FEW;
 		k = counter();
 		tap(k += 40, KEY_OK);			/* no room for her bottle */
 		for (n = 0; n < 3; n++) tap(k += 40, KEY_DOWN);
