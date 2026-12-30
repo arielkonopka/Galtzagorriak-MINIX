@@ -62,7 +62,7 @@ tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 sprites: tiles ;
 
 GUI	= ../../gui
-SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub
 KSRC	= test_keys.c native.c $(filter $(CC_DIR)/%.c,$(SRC))
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
 test_keys: $(KSRC) fakedev.h says.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)

@@ -25,10 +25,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void), main_pub(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall, main_pub };
 
 /*---- the script ----------------------------------------------------------*/
 #define START	6000			/* ticks: a scene begins; up for 100 s */
@@ -260,7 +260,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_PUB ? 1326 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -1278,6 +1278,55 @@ static void landmarks(void)
 
 /* Zlote Tarasy: in from Zlota, down three stairs to the apple and up again; a chip
  * costs a coin, and without one there is none. */
+/* The bars and Hala Koszyki: in through the wall of each, out by the door and by Back. */
+static void pubs(void)
+{
+	static const int at[] = { 1326, 322, 583, 1645, 2655, 2357, 2188, 2502, 182 };
+	CcState s;
+	const Run *r;
+	int i, k, t;
+
+	for (i = 0; i < 9; i++) {
+		state(&s, at[i], 2, 5, CCS_WALK);
+		tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.place == at[i]);
+		for (k = 0; k < 2; k++) {
+			s = r->s; s.scene = CCS_PUB; s.place = (uint16_t) at[i];
+			tap(60, k ? KEY_BACK : KEY_DOWN);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.place == at[i] && r->s.hy == 5);
+		}
+	}
+	/* the Robot Bar: up to the counter, his word; nuts, a beer, and the can, once */
+	state(&s, 2357, 2, 5, CCS_PUB); s.coins = 20; s.hp = 5;
+	t = 60;
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_UP);
+	tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_DOWN); tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);			/* nuts */
+	tap(t += 40, KEY_UP); tap(t += 40, KEY_OK); tap(t += 40, KEY_OK);			/* beer */
+	tap(t += 40, KEY_DOWN); tap(t += 40, KEY_DOWN);
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s);
+	CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pubs == CCU_FLUID && r->s.coins == 20 - 1 - 2 - 3);
+	CHECK(r->s.hp == r->s.hpmax && r->s.tipsy);
+	/* no coins, no beer */
+	state(&s, 1326, 2, 5, CCS_PUB); s.coins = 1; s.hp = 5;
+	t = 60;
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_UP);
+	for (i = 0; i < 3; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK); tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.coins == 1 && r->s.hp == 5 && !r->s.tipsy);
+	/* Edurne, in the No Button: the first time his magic is back */
+	state(&s, 1645, 2, 5, CCS_PUB); s.mp = 1;
+	t = 60;
+	for (i = 0; i < 2; i++) tap(t += 40, KEY_UP);
+	for (i = 0; i < 5; i++) tap(t += 40, KEY_RIGHT);
+	tap(t += 40, KEY_UP); tap(t += 40, KEY_UP);
+	for (i = 0; i < 4; i++) tap(t += 40, KEY_OK);
+	tap(t += 40, KEY_BACK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.pubs == CCU_EDURNE && r->s.mp == r->s.mpmax);
+}
+
 static void tarasy(void)
 {
 	CcState s;
@@ -1893,7 +1942,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); milk(); things(); people(); folk(); posts(); landmarks(); tarasy(); pubs(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

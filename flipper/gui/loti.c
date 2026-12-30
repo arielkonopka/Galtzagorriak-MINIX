@@ -176,7 +176,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotiparl", "/usr/bin/lotisphinx",
 		"/usr/bin/lotipeople", "/usr/bin/lotiplan",
 		"/usr/bin/lotihaunt", "/usr/bin/lotibooth",
-		"/usr/bin/lotimilk", "/usr/bin/lotimall" };
+		"/usr/bin/lotimilk", "/usr/bin/lotimall", "/usr/bin/lotipub" };
 	int fd;
 
 	/* his life ran out: he is half well at home by now, so say it here */

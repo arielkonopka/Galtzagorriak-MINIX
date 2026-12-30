@@ -4116,12 +4116,65 @@ def tarasy():
     return c
 
 
+# The bars and Hala Koszyki (lotipub.c): the sign over the door of each, which also
+# hangs inside, in the order of PUB_ in view.h.
+PUB_SIGNS = (
+    ("  ###    ###  ", "  ###    ###  ", "              ", "  ###    ###  ", "  ###    ###  ", "  ###    ###  ",
+     "  ####  ####  ", "   ########   ", "    ######    ", "     ####     "),
+    ("              ", "  ###    ###  ", " #####  ##### ", " ############ ", " ############ ", "  ##########  ",
+     "   ########   ", "    ######    ", "     ####     ", "      ##      "),
+    ("     ####     ", "   ##    ##   ", "  #  ####  #  ", "  # ###### #  ", " #   ####   # ", " ##   ##   ## ",
+     " ###  ##  ### ", "  #  #  #  #  ", "   ##    ##   ", "     ####     "),
+    ("    ######   #", "   #      # # ", "  #  #  # ##  ", "  #      ##   ", "  #     # #   ", "  #  # # ##   ",
+     "  #   #   #   ", "   # #   #    ", "   ######     ", "  #           "),
+    ("    ######    ", "   ########   ", "  ##########  ", "  #  ####  #  ", "  #  ####  #  ", "  ##### ####  ",
+     "   ########   ", "    # ## #    ", "    # ## #    ", "    ######    "),
+    ("      ##      ", "      ##      ", "  ##########  ", "  #        #  ", " ## ##  ## ## ", " ## ##  ## ## ",
+     "  #        #  ", "  # # ## # #  ", "  #        #  ", "  ##########  "),
+    ("     ####     ", "     ####     ", "     ####     ", "     ####     ", "  ##########  ", "   ########   ",
+     "    ######    ", "     ####     ", "      ##      ", " ############ "),
+    ("  ##########  ", "  ##########  ", "     #  #     ", "     #  #     ", "     ####     ", "    #    #    ",
+     "    #    #    ", "    ######    ", "   #      #   ", "   #      #   "),
+    ("    ######    ", "   #      #   ", "  #        #  ", " ############ ", " # # # # # ## ", " ## # # # # # ",
+     "  # # # # ##  ", "  ## # # # #  ", "   ########   ", "              "))
+PIANO_ = ("         ###### ", "      ###     # ", "    ##        # ", "   #   #####  # ", "  #   #   #   # ", "  #############  "[:16],
+          " ############## ", " # ## ## ## # # ", " #            # ", " ############## ", "  #    ##    #  ", "  #    ##    #  ",
+          "  #   ####   #  ", " ##          ## ", "                ", "                ")
+EDURNE_ = ("        ##      ", "       ###      ", "     #####      ", "    #######     ",
+           "   #########    ", "  ##########    ", "  ## #   # ##   ", " ###  # #  ###  ",
+           " ###       ###  ", " ###  # #  ###  ", " ####  #  ####  ", "  # ####### #   ",
+           "    # ### #     ", "    #######     ", "   #########    ", "     ## ##      ")
+
+
+def pub(n):
+    def make():
+        c = Canvas(3, 2)
+        c.fill(1, 5, 46, 30, "o"); c.line(1, 5, 1, 30); c.line(46, 5, 46, 30)
+        c.fill(0, 4, 47, 5); c.fill(0, 31, 47, 31)
+        c.box(15, 0, 32, 15, "#", "o")                          # the sign
+        c.rows(17, 3, PUB_SIGNS[n])
+        c.box(18, 17, 29, 31, "#", "#"); c.fill(20, 19, 27, 22, "o"); c.dot(27, 26, "o")
+        for x in (4, 35):                                       # the windows: no two bars the same
+            c.box(x, 14, x + 8, 25, "#", "o")
+            if n % 3 == 0: c.line(x + 4, 14, x + 4, 25)
+            if n % 3 == 1: c.line(x, 18, x + 8, 18)
+            if n % 3 == 2: c.fill(x + 1, 21, x + 7, 24)
+            if n % 2: c.fill(x - 1, 12, x + 9, 13)
+            if n % 4 < 2: c.fill(x + 1, 28, x + 7, 28)
+            if n % 4 > 1: c.line(x, 8, x + 8, 8); c.line(x + 4, 8, x + 4, 11)
+        return c
+    return make
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
          (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
-         (tarasy, "BLUE", "GREY", "pave"))
+         (tarasy, "BLUE", "GREY", "pave")) + \
+        tuple((pub(n), light, dark, "pave") for n, (light, dark) in enumerate((
+            ("GREY", "RED"), ("RED", "RED"), ("RED", "GREY"), ("BLUE", "BLUE"), ("GREY", "GREY"), ("GREY", "BLUE"),
+            ("GREEN", "GREEN"), ("GOLD", "BROWN"), ("GREEN", "RED"))))
 
 
 def marks():
@@ -4178,7 +4231,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_)] + MALL_ART + marks()
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_)] + MALL_ART + [art(PIANO_), art(EDURNE_)] + marks()
 
 
 def pack(rows):

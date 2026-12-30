@@ -330,7 +330,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_EDURNE, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -388,7 +388,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -798,7 +798,8 @@ typedef struct {
 	uint8_t soy;			/* bars of it, */
 	uint8_t dinners;		/* and dinners in jars: each is all his life */
 	uint8_t spoon;			/* he knows that the milk bar never closes */
-	uint8_t spare[4];		/* 0: for new fields, without another layout */
+	uint8_t spare[3];		/* 0: for new fields, without another layout */
+	uint8_t pubs;			/* CCU_ */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1067,6 +1068,14 @@ int cc_learn(CcState *s);
  * CCY_NEEDLESS when he is not hungry, CCY_FULL when he still has jars. */
 #define CC_DINNER	2		/* gold coins, and no discount */
 int cc_dine(CcState *s, int jars);
+/* In the bars (lotipub.c).  A beer for two coins, because it is Warsaw: CCD_.  Nuts,
+ * a tiny plate and bearing fluid: CCY_SOLD, CCY_POOR, CCY_NEEDLESS (nothing to mend,
+ * or he has the fluid already: it weighs nothing and does nothing yet). */
+enum { CCU_FLUID = 1, CCU_EDURNE };		/* he carries it; he knows her */
+int cc_pint(CcState *s);
+int cc_nuts(CcState *s);
+int cc_plate(CcState *s);
+int cc_fluid(CcState *s);
 /* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
 int cc_eat(CcState *s, uint8_t *what);
 #define CC_GUARD_MP	3

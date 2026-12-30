@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.50: eight bars and Hala Koszyki.** They are spread over both banks, each
+  with its sign, somebody behind the counter and guests. A beer is two gold coins there. The Robot Bar sells bearing fluid
+  to go, and in the jazz club No Button sits Edurne, a galtzagorri from the Forge of Talents. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.49: Zlote Tarasy.** One can go in from `Zlota`: five floors with shops for
   gnomes, dogs and horses and a food floor, two car parks below, and under them the cellars with the golden apple. The old
   way there through the metro stays. On the phone a finger on the floor of the Bat Pit walks to the right place again.
