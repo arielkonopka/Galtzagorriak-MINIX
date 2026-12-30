@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * loti - Galtzagorriak: Loti wanders through the city.  The first of the
- * thirteen programs (loti.h) and the one the launcher starts: it reads the state
- * and, when another scene was left open, becomes that one.
+ * loti - Galtzagorriak: Loti wanders through the city.  One of the
+ * programs of loti.h: it reads the state and, when another scene was left open,
+ * becomes that one.
  *
  * arrows walk, OK: the way up or down when he stands on it, else his things;
  * Back saves and ends.

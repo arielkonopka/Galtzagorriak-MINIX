@@ -346,7 +346,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 900 KB on the card:
+It is a package of its own, about 950 KB on the card:
 
     pkg install /lib/pkg/loti_1.59.tar      # or send it with flipper/tools/flsend
 
@@ -355,7 +355,7 @@ It is a package of its own, about 900 KB on the card:
 
 | Button | Does |
 |---|---|
-| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way. Many places are larger than the screen, and the picture goes with him (see below) |
+| Arrows | walk; over the edge of the screen Loti comes to the next place. A small triangle stands at each edge that leads on; it blinks for four seconds when he arrives or finds no way. The one that leads to the active quest (see *Quests* below) does not blink, and stays. Many places are larger than the screen, and the picture goes with him (see below) |
 | OK | go up or down when he stands on stairs, a manhole, a pipe or a ladder; else open his things |
 | Back | leave the game; it goes on where you left it |
 
@@ -387,7 +387,7 @@ Some crossings of Warsaw have more streets than a screen has sides. Those are on
 
 **The advertising columns**, round, with a cap and bills on them, are for reading. They stand between the houses or on
 a square; a street has one at most, a large one two. Walk into it, and Loti reads one of its 369 notices, another one the
-next time. Reading takes no step and costs nothing. The street lamps on the pavement are not in his way.
+next time. Reading takes no step and costs nothing, but what one of them says may be worth remembering. The street lamps on the pavement are not in his way.
 
 **The bottom line** shows a picture and a number each: a heart for life, a spark for magic, a coin for gold, a euro sign for what
 is left of the grant, a bottle for the amarena and beer he carries, and a glass for what he has drunk (`1.0` is one bottle; at
@@ -432,7 +432,23 @@ a park, and is so glad that a point of magic comes back. They are a row in his t
 counts them, but does not tell how many are still to be met. OK opens a page with a picture, the place and a short story, **Left** and **Right** go to the next
 one. The stories tell who somebody is and what they want, not how it ends. People in the street also have their
 name above their words. A new game begins with an empty page, and so does a game saved before 1.25: walk into
-somebody once more and they are there.
+somebody once more and they are there. **OK** on the page of somebody who lives in the city asks whether the triangle
+shall lead Loti to them.
+
+**Quests** is the third row. It lists the golden apple and every other thing that Loti has begun: by a talk, by something
+he has found or put on, or by a place where something has to be done later. What he has not begun is not there, and the
+page does not say how many are missing. Below the list is a hint for the chosen quest, about its next step. A tick marks
+what is over; those rows are at the end.
+
+- **OK** makes a quest the **active** one, marked with a triangle in the list; OK again ends that. There is one at a time.
+- In the streets the triangle that leads to its next step **does not blink and does not go out**, while the others blink
+  and go. Where that edge of a large place is not on the screen, a dark triangle at the rim of the picture shows the side,
+  and where the way goes up or down it stands by the stairs.
+- When a quest becomes active Loti says how many streets it is, and names the phone booth that he knows when the way from
+  there is much shorter. The way leads over the bridges to Praga only when he has the passport.
+- Some steps have no place, or one that nobody has told him. Then the hint is all there is, and no triangle stays.
+- When a quest begins, a message says so at once, and **Left** follows it. In a game from before 1.59 one message counts all that
+  he had begun already.
 
 **Fights** go by turns with a 20-sided die, and each choice shows its chance.
 
@@ -716,6 +732,7 @@ counter and guests who talk. Beer costs 2 gold coins (all of Loti's life, and he
 | Lowest Bar, `Gruzinska` | |
 | Bar Too High, `Kameralna` | |
 | Hala Koszyki, `Koszykowa` | narrow and full of tables; tiny plates, 3 gold coins for 5 points of life and 5 of magic |
+| The Horse Shop, opposite Hala Koszyki | a shop, not a bar: the door is on the lower side of the street. Oats, 1 gold coin for 3 points of life, and horseshoes, for whoever has somebody to shoe |
 
 ### Restaurants
 
@@ -1306,6 +1323,7 @@ each, but from 3 on the Joy does not work; a whole song of Romek's takes one awa
 **The Pinball Museum** has a table to play on, for one gold coin. **Left** and **Right** are the flippers (hold them
 to keep them up), **Up** nudges the table, three times a ball, **Back** walks off. There are three balls. Bumpers give 23 points, the letters
 `E R I S !` 55 each, and all five of them 555 more. Every 2300 points earn a gold coin, five at most, and the best score is kept.
+A **nerd** at a table of the Bat Pit has something to do with this table, and may have a fourth ball for Loti.
 
 **A side quest** begins in the Royal Castle (`Zamek Krolewski`). Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
@@ -1314,6 +1332,12 @@ costs 4 points of life and starts the crossing again; the door is the gap on the
 **diploma** in ballroom dancing. It opens the dance in the palace on Krakowskie Przedmiescie (`Palac
 Prezydencki`), where one of the five mannequins is worth walking into. What she gives you is for the
 **fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
+
+**The knight wants a horseshoe.** Whoever has the diploma is asked for one at the way out of the castle, also in a game where he has had it for long:
+walk into the gate again. He gives five gold coins, the Horse Shop sells four horseshoes for four, and he has one foot.
+The other three are Loti's, and the coin too. Each brings **5 % more luck in a fight**: strikes, spells, tricks and flights
+all work more often. A horseshoe can be given away: OK on their row, in the place where somebody lives. The luck
+goes with it, and Loti can hold one point of magic more.
 
 **The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
 calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the

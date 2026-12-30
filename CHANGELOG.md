@@ -6,6 +6,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.59: a register of quests.** The new page Quests among Loti's things lists
+  the golden apple and up to fifty other things, each from the moment he begins it, with a hint for the next step. One of
+  them can be the active one: the triangle that leads to it does not blink, while the others do. The triangle can also lead
+  him to somebody he has met. Three quests are new: a nerd in the Bat Pit wants his coin back from the pinball table, the
+  chess knight needs a horseshoe from the shop opposite Hala Koszyki, and one begins on an advertising column. Three
+  horseshoes stay with Loti, and each brings 5 % more luck in a fight. Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.58: the pavement is for walking.** The smallest streets are five rows
   high, not three: houses, a pavement, the road, and the same on the other side. Loti passes street lamps now, and
   nothing else stands on the pavement beside a road but who lives there and the post with the street names. Trees and
