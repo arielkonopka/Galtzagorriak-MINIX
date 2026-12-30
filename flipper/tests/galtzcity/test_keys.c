@@ -953,16 +953,21 @@ static void waiting(void)
 			tap(100, KEY_BACK);
 			r = play(&s); CHECK(r->end == QUITS && r->s.lies == cell && r->s.packed == s.packed);
 			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
-			if (k) tap(300, KEY_OK);	/* that it has to stay */
+			tap(300, KEY_OK);	/* what he says to it, or that it has to stay */
 			tap(400, KEY_BACK);
 			r = play(&s);
-			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2));
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.pack[CCI_WINE] == (k ? CC_FEW : 2) && r->s.mused == !k);
 			/* and a flask: with a word each time */
 			s.sort = found % 2 ? CCB_FLASK : CCB_SOY; s.soy = s.flasks = (uint8_t) (k ? CC_FEW : 1);
 			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
 			tap(300, KEY_OK); tap(400, KEY_BACK);
 			r = play(&s);
-			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 1 + found % 2) && r->s.soy == (k ? CC_FEW : 2 - found % 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
+			CHECK(r->end == QUITS && r->s.place == i && r->s.lies == (k ? cell : 0) && r->s.flasks == (k ? CC_FEW : 1 + found % 2) && r->s.soy == (k ? CC_FEW : 2 - found % 2) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE] && !r->s.mused);
+			s.sort = CCB_EMPTY; s.empties = (uint8_t) (k ? CC_FEW : 1);
+			for (int j = 0; j < 2; j++) tap(100 + 60 * j, dir == CC_N ? KEY_UP : dir == CC_E ? KEY_RIGHT : dir == CC_S ? KEY_DOWN : KEY_LEFT);
+			tap(300, KEY_OK); tap(400, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.lies == (k ? cell : 0) && r->s.empties == (k ? CC_FEW : 2) && r->s.mused == (k ? 0 : 16) && r->s.flasks == s.flasks && r->s.pack[CCI_WINE] == s.pack[CCI_WINE]);
 		}
 	}
 	CHECK(found == 60);

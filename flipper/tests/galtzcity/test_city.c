@@ -257,12 +257,12 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + half * (CC_THEN + 4);
 
 			s.turn += 9; s.steps = 6000 + (uint32_t) half; s.magic = CC_MAGIC4; s.pubs = 15; s.hits = 99; s.uses[3] = 41;
-			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = 7; memset(s.room, 7, sizeof s.room);
+			memset(s.roams, 7, sizeof s.roams); s.slice = s.dined = s.mused = 7; memset(s.room, 7, sizeof s.room);
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_THEN; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_THEN, from) == CC_THEN && pwrite(fd, &h, 4, from + CC_THEN) == 4);
 			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.pubs == 15 && n.hits == 99 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_THEN - 4));
-			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined);
+			CHECK(!n.roams[0] && !n.roams[1] && !n.roams[2] && !n.slice && !n.dined && !n.mused);
 			for (unsigned i = 0; i < sizeof n.room; i++) CHECK(!n.room[i]);
 			n.roams[1] = 1234; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.roams[1] == 1234 && n.steps == s.steps);
@@ -957,7 +957,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	s.empties = 4; CHECK(CC_PUT(&s, CCI_BEER) && CC_PUT(&s, CCI_BEER) && cc_takeaway(&s) >= 0 && cc_takeaway(&s) >= 0 && s.empties == CC_FEW);
 	/* bottles in the street: some, more in a park, on another corner each time */
 	{
-		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0, flasks = 0, soy = 0;
+		int got[CC_KINDS] = { 0 }, all[CC_KINDS] = { 0 }, none = 0, cells = 0, flasks = 0, soy = 0, empty = 0;
 		unsigned char seen[256] = { 0 };
 		Street v, u;
 
@@ -970,7 +970,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			s.place = (uint16_t) i; s.steps = (uint32_t) (n * 977 + i * 3);
 			all[p.kind]++;
 			if (!cc_dropped(&s, &p)) continue;
-			got[p.kind]++; flasks += cc_dropped(&s, &p) == CCB_FLASK + 1; soy += cc_dropped(&s, &p) == CCB_SOY + 1;
+			got[p.kind]++; flasks += cc_dropped(&s, &p) == CCB_FLASK + 1; soy += cc_dropped(&s, &p) == CCB_SOY + 1; empty += cc_dropped(&s, &p) == CCB_EMPTY + 1;
 			q.kind = 0;
 			if (p.out[CC_V] != CC_NONE) cc_place(wfd, &w, p.out[CC_V], &q);
 			view_make(&p, (unsigned) i, q.kind, v);
@@ -984,14 +984,19 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			CHECK(!view_near(2 * ((c - 1) % view_w), 2 * ((c - 1) / view_w), hx, hy));
 			cells += !seen[c]; seen[c] = 1;
 		}
-		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks, %d soy bars\n",
-		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks, soy);
-		for (n = 0; n < CC_KINDS; n++) CHECK(n == CC_STREET || n == CC_PARK || !got[n]);
-		CHECK(got[CC_STREET] * 18 > all[CC_STREET] && got[CC_STREET] * 10 < all[CC_STREET]);
-		CHECK(got[CC_PARK] * 10 > all[CC_PARK] && got[CC_PARK] * 6 < all[CC_PARK]);
+		printf("bottles: %d of %d streets, %d of %d parks, %d with no room, %d cells, %d flasks, %d soy bars, %d empty\n",
+		       got[CC_STREET], all[CC_STREET], got[CC_PARK], all[CC_PARK], none, cells, flasks, soy, empty);
+		n = got[CC_STREET] + got[CC_PARK];
+		k = n - empty - flasks - soy;			/* the full ones: one of five */
+		CHECK(empty > 3 * k && empty < 5 * k && k > 100);
+		for (i = 0; i < CC_KINDS; i++) CHECK(i == CC_STREET || i == CC_PARK || !got[i]);
+		CHECK(got[CC_STREET] * 12 > all[CC_STREET] && got[CC_STREET] * 8 < all[CC_STREET]);
+		CHECK(got[CC_PARK] * 7 > all[CC_PARK] && got[CC_PARK] * 4 < all[CC_PARK]);
 		CHECK(none * 5 < got[CC_STREET] + got[CC_PARK] && cells > 40);
-		CHECK(soy * 11 > got[CC_STREET] + got[CC_PARK] && soy * 6 < got[CC_STREET] + got[CC_PARK]);
-		CHECK(flasks * 11 > got[CC_STREET] + got[CC_PARK] && flasks * 6 < got[CC_STREET] + got[CC_PARK]);
+		CHECK(soy * 16 > n && soy * 9 < n);
+		CHECK(flasks * 16 > n && flasks * 9 < n);
+		memset(&s, 0, sizeof s);		/* all five in turn, each kind for itself */
+		for (i = 0; i < 12; i++) { CHECK(cc_muse(&s, 0) == i % CC_MUSES); if (i & 1) CHECK(cc_muse(&s, 1) == i / 2 % CC_MUSES); }
 	}
 	/* pebbles: some, not many, more in a park, never in the bag */
 	cc_new(&s, &w, 9);

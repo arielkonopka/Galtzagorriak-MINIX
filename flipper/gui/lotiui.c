@@ -236,6 +236,7 @@ static void closer(int who, int x, int y, int *best, int *far)
 #define FOLK_NAME	1000			/* and which of the three */
 #define MARK_NAME	2000			/* a monument: its SAY_MARK_ */
 #define LIES_NAME	990			/* + CCB_ */
+static const char *const lying[] = { "Amarena", "A flask", "A soy bar", "An empty bottle" };
 static int called = -1, called_at = -1;
 static void title(void)
 {
@@ -268,7 +269,7 @@ static void title(void)
 		t[sizeof name - 1] = 0;
 		strcpy(name, t);
 	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
-	else if (best > LIES_NAME) strcpy(name, best == LIES_NAME + CCB_SOY ? "A soy bar" : "A flask");
+	else if (best > LIES_NAME) strcpy(name, lying[best - LIES_NAME]);
 	else if (best) call(best);
 	else if (!CC_POSTED(&L.p)) cc_name(L.world, &L.w, L.p.name, name);
 }
@@ -791,18 +792,19 @@ static int swoop(int move)
 static void pick(void)
 {
 	int n = L.s.lies - 1;
+	int sort = L.s.sort;
 	uint8_t *has;
 
 	if (n < 0 || (hy + 1) / 2 != n / view_w || hx < 2 * (n % view_w) - 1 || hx > 2 * (n % view_w) + 1) return;
-	has = L.s.sort == CCB_SOY ? &L.s.soy : &L.s.flasks;
-	if (L.s.sort && *has < CC_FEW) {
-		++*has;
+	has = sort == CCB_SOY ? &L.s.soy : sort == CCB_EMPTY ? &L.s.empties : &L.s.flasks;
+	if (sort ? *has < CC_FEW : CC_PUT(&L.s, CCI_WINE)) {
+		if (sort) ++*has;
 		L.s.lies = 0;
-		loti_say(L.s.sort == CCB_SOY ? SAY_SOY_GET : SAY_FLASK_GET, text);
+		loti_say(sort == CCB_SOY ? SAY_SOY_GET : sort == CCB_FLASK ? SAY_FLASK_GET :
+			(sort ? SAY_EMPTY_1 : SAY_AMARENA_1) + cc_muse(&L.s, sort == CCB_EMPTY), text);
 		draw(-1);
-		loti_popup(L.s.sort == CCB_SOY ? "A soy bar" : "A flask", text);
-	} else if (!L.s.sort && CC_PUT(&L.s, CCI_WINE)) L.s.lies = 0;
-	else if (!spared) { spared = 1; say(SAY_PACK_FULL, -1); }
+		loti_popup(lying[sort], text);
+	} else if (!spared) { spared = 1; say(SAY_PACK_FULL, -1); }
 }
 
 /* Loti has come to a place, the way dir. */

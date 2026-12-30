@@ -1034,7 +1034,18 @@ int cc_dropped(const CcState *s, const CcPlace *p)
 	if ((p->kind != CC_STREET && p->kind != CC_PARK) || p->look == CC_ALIKE) return 0;
 	n = p->kind == CC_PARK || p->look == CC_QUAY ? 8 : 15;
 	r = (r >> 16) % (8 * n);
-	return r == 0 ? CCB_FLASK + 1 : r == n ? CCB_SOY + 1 : r % n == 0;
+	if (r % (2 * n) == 1) return CCB_EMPTY + 1;	/* four of these, and four below */
+	if (r % n) return 0;
+	r /= n;
+	return r == 0 ? CCB_FLASK + 1 : r == 1 ? CCB_SOY + 1 : r == 2 || r == 6 ? CCB_AMARENA + 1 : CCB_EMPTY + 1;
+}
+
+int cc_muse(CcState *s, int empty)
+{
+	int n = (empty ? s->mused >> 4 : s->mused & 15) % CC_MUSES, next = (n + 1) % CC_MUSES;
+
+	s->mused = (uint8_t) (empty ? (s->mused & 15) | next << 4 : (s->mused & 0xF0) | next);
+	return n;
 }
 
 int cc_pass(CcState *s, const CcBeing *b)
