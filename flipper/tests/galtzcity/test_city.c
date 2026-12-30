@@ -3525,6 +3525,16 @@ static void views(int wfd)
 			if (x < view_w - 1) CHECK(!V_GUEST(v[y][x + 1]) && v[y][x + 1] != V_WAITS);
 		}
 		CHECK(d <= (view_w > VIEW_W || view_h > 8 ? 2 : 1));
+		/* the pavement beside a road is free, but for who lives there and the post */
+		if (p->kind == CC_STREET && !p->look && (p->size == CC_SMALL || p->size == CC_DEEP || p->size == CC_TALL)) {
+			int along = p->out[CC_E] != CC_NONE || p->out[CC_W] != CC_NONE;
+
+			for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
+				e = p->out[2 * y < view_h ? CC_N : CC_S] != CC_NONE && (x == VIEW_LEFT + 2 || x == VIEW_LEFT + 5);
+				if (along && (y == VIEW_LOW || y == VIEW_UP)) e = 1;
+				if (e && v[y][x] < V_WAITS && !V_GUEST(v[y][x])) CHECK(v[y][x] < V_SOLID);
+			}
+		}
 		/* nobody has an office over a shop's low roof: the middle rows of houses */
 		if (p->kind == CC_STREET && !p->look && p->size == CC_TALL)
 			for (x = 0; x < view_w; x++) if (v[view_h / 2 - 1][x] == V_TOWER && v[view_h / 2][x] < V_WAITS)
@@ -3555,6 +3565,14 @@ static void views(int wfd)
 						if (e == 1 && !on[b][a]) more = on[b][a] = 1;
 					}
 				}
+			/* each advertising column can be read */
+			for (e = 0; e < view_w * view_h; e++) if (V_POSTERS(p, v[e / view_w][e % view_w])) {
+				int can = 0;
+
+				for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++)
+					for (d = 0; on[y][x] && d < 4; d++) can |= view_touch(e + 1, x, y, d);
+				CHECK(can);
+			}
 			if (p->look == CC_BORDER) out |= !(out >> CC_E & 1) << CC_E;	/* the guard's */
 			for (d = 0; d < 5; d++) if (!(out >> d & 1) != (p->out[d] == CC_NONE)) bad++;
 			/* one who waits is in nobody's way */

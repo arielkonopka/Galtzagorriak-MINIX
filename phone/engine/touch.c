@@ -263,7 +263,8 @@ static int rim(int x, int y)
 	return -1;
 }
 
-/* The edge that leads on where the finger is, or -1. */
+/* The edge that leads on where the finger is, or -1.  In a corner two triangles can
+ * lie over each other: the nearer one. */
 static int edge(int x, int y)
 {
 	const CcPlace *p = st.place;
@@ -271,11 +272,17 @@ static int edge(int x, int y)
 	/* only where the triangles are on the screen (lotiui.c) */
 	int mx = midx > 4 && midx < GUI_W - 5 && abs(x - midx) <= 12, my = mid > 4 && mid < 16 * VIEW_H - 5 && abs(y - mid) <= 12;
 
-	if (p->out[CC_W] != CC_NONE && my && x < 12) return CC_W;
-	if (p->out[CC_E] != CC_NONE && my && x >= GUI_W - 12) return CC_E;
-	if (p->out[CC_N] != CC_NONE && mx && y < 10) return CC_N;
-	if (p->out[CC_S] != CC_NONE && mx && y >= 16 * VIEW_H - 10) return CC_S;
-	return -1;
+	int d, a, b, far, best = 0, got = -1;
+
+	for (d = CC_N; d <= CC_W; d++) {
+		if (p->out[d] == CC_NONE || !(d == CC_W ? my && x < 12 : d == CC_E ? my && x >= GUI_W - 12 :
+		    d == CC_N ? mx && y < 10 : mx && y >= 16 * VIEW_H - 10)) continue;
+		a = d == CC_W ? 3 : d == CC_E ? GUI_W - 4 : midx;
+		b = d == CC_N ? 3 : d == CC_S ? 16 * VIEW_H - 4 : mid;
+		far = (x - a) * (x - a) + (y - b) * (y - b);
+		if (got < 0 || far < best) { got = d; best = far; }
+	}
+	return got;
 }
 
 static void street(int x, int y)

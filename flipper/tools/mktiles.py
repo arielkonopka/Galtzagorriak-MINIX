@@ -4396,8 +4396,8 @@ def marks():
 
 TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, walk,
          gravel, gravel2, stairs, manhole, pipe, ladder,
-         track_w, track_e, lane_w, lane_e, cross,
-         house, tower, door, shop, tree, bush, lamp, bin_, bench, pond, pillar, metro,
+         track_w, track_e, lane_w, lane_e, cross, lamp,
+         house, tower, door, shop, tree, bush, bin_, bench, pond, pillar, metro,
          brick, water, chimney, antenna, skylight, gap, apple, siren, klobuk,
          art(GIEWONT), art(SKARBNIK), art(TWARDOWSKI), art(LUCE), art(BOTTLE),
          art(BAT), art(BATPIT), art(CASTLE), art(PALACE), art(FOX),

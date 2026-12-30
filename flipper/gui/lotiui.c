@@ -107,9 +107,9 @@ static int picture(int x, int y)
 			return m->tile + (y - m->row) * m->w + x - m->col;
 
 	if (t == V_HERE) return y == VIEW_LOW && L.p.poi == CC_KEBAB ? V_FAR(CC_ROLLS) : V_FAR(L.p.poi);	/* the kiosk opposite */
-	if (t == V_WAITS) return under < V_SOLID ? under : view_ground(&L.p);
+	if (t == V_WAITS) return under < V_LAMP ? under : view_ground(&L.p);
 	if (V_POSTERS(&L.p, t)) return V_COLUMN;
-	if (view_h == VIEW_H) return t;
+	if (!VIEW_BROAD) return t;
 	if (t == V_ROAD || t == V_GRASS) {
 		if (L.p.size == CC_ROUND_S && x > 1 && x < 6 && y > 1 && y < 6) return V_ROUND + 4 * (y - 2) + x - 2;
 		if (L.p.size == CC_ROUND_L && x > 1 && x < 14 && y > 1 && y < 14) return V_RING + 12 * (y - 2) + x - 2;
@@ -469,7 +469,7 @@ static int road(int dir)
 
 	if (L.p.out[dir] == CC_NONE || L.p.size >= CC_ROUND_S) return 0;
 	drive_x = 8 * VIEW_MIDX; drive_y = 8 * VIEW_MID;
-	if (along ? hy >= VIEW_MID - 1 - (view_h > VIEW_H) && hy <= VIEW_MID + (view_h > VIEW_H) :
+	if (along ? hy >= VIEW_MID - 1 - VIEW_BROAD && hy <= VIEW_MID + VIEW_BROAD :
 		    hx >= VIEW_MIDX - 1 && hx <= VIEW_MIDX + 1) {
 		if (along) drive_x = 8 * hx; else drive_y = 8 * hy;
 		roll_on(dir, 24, &drive_x, &drive_y);

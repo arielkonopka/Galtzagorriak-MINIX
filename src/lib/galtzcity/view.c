@@ -275,10 +275,10 @@ static int thing(uint32_t *r)
 	return next(r) % 6 ? (int) (next(r) & 1) : some[next(r) % sizeof some];
 }
 
-/* A plain street, all but its roads.  Beside a road there is a pavement, with a lamp
- * or a tree every third step.  Behind it stands one row of houses, low ones or blocks
+/* A plain street, all but its roads.  Beside a road there is a pavement that one can
+ * walk along: only lamps stand on it, every third step.  Behind it stands one row of houses, low ones or blocks
  * of two storeys, and never two rows of them on the screen at once; the rest of a long
- * street is lawns and yards.  A small one has its houses to the north. */
+ * street is lawns and yards.  An advertising column stands in a gap between houses. */
 static int plain(const CcPlace *p, unsigned n, int x, int y)
 {
 	static const uint8_t house[5][2] = {	/* what stands above its ground floor */
@@ -292,33 +292,45 @@ static int plain(const CcPlace *p, unsigned n, int x, int y)
 
 	r += (uint32_t) (y * view_w + x) * 2246822519UL;
 	next(&r); b = next(&r);
-	if (view_h == VIEW_H) row = y == 0;
+	if (!VIEW_BROAD) row = y == 0 || y == VIEW_SMALL - 1;	/* one storey */
 	else {
 		row = y < 2 || y >= view_h - 2 || (view_h > 8 && (y == view_h / 2 || y == view_h / 2 - 1));
 		up = y == 0 || y == view_h - 2 || y == view_h / 2 - 1;
 	}
+	if (row && !(here && col > 1)) {
+		int gap = here && !along ? (a >> 7 & 1 ? 1 : view_w - 2) : (int) (a >> 7) % view_w;
+
+		if (along && gap - VIEW_LEFT > 4 && gap - VIEW_LEFT < 7) gap -= 5;	/* not behind the post or who lives here */
+		if (a >> 6 & 1 && x == gap) return up ? V_PAVE : V_BIN;
+		if (!VIEW_BROAD && b % 6 == 0) return V_TREE;
+	}
 	if (row && !(here && col > 1)) return house[(a + (unsigned) x * (1 + a / 8 % 4)) % 5][!up];
 	if (here && col == 2 ? (y + (int) a) % 3 == 0 : (y == VIEW_UP || y == VIEW_LOW) && (x + (int) a) % 3 == 0)
-		return b % 5 == 0 ? V_BIN : b % 5 == 1 ? V_BENCH : (x + y + (int) (a / 8)) & 1 ? V_LAMP : V_TREE;
+		return V_LAMP;
 	if (here && !along && col < 2 && a & 32) return b % 5 == 0 ? V_TREE : V_GRASS + (int) (b / 8 & 1);
+	if (here && !along && col == 0 && b % 4 == 0) return b & 8 ? V_BENCH : V_TREE;
 	return V_PAVE + (int) (b & 1);
 }
 
 /* Of the advertising columns of a street one stays, in a place of 16 columns or rows
  * two that are never on the screen together, and none stands beside somebody, whom a
- * step up would touch too; lamps stand where the others were. */
+ * step up would touch too, nor walled in; lamps stand where the others were. */
 static void few(const CcPlace *p, unsigned n, Street v)
 {
-	int all = view_w * view_h, most = all > 8 * VIEW_W ? 2 : 1, i, c, t, dx, dy, first = -1;
+	int all = view_w * view_h, most = all > 8 * VIEW_W ? 2 : 1, i, c, t, open, dx, dy, first = -1;
 
 	for (i = 0; i < all; i++) {
 		c = (int) ((n * 37U + (unsigned) i) % (unsigned) all);	/* not always the top one */
 		if (!V_POSTERS(p, v[c / view_w][c % view_w])) continue;
+		open = (c >= view_w && v[c / view_w - 1][c % view_w] < V_SOLID) ||
+		       (c < all - view_w && v[c / view_w + 1][c % view_w] < V_SOLID);
 		for (dx = -1; dx < 2; dx += 2)
 			if (c % view_w + dx >= 0 && c % view_w + dx < view_w) {
 				t = v[c / view_w][c % view_w + dx];
 				if (V_GUEST(t) || t == V_WAITS) v[c / view_w][c % view_w] = V_LAMP;
+				open |= t < V_SOLID;
 			}
+		if (!open) v[c / view_w][c % view_w] = V_LAMP;
 		if (v[c / view_w][c % view_w] == V_LAMP) continue;
 		dx = c % view_w - first % view_w; dy = c / view_w - first / view_w;
 		if (first < 0) { first = c; most--; }
@@ -339,6 +351,7 @@ void view_make(const CcPlace *p, unsigned n, int below, Street v)
 	int x, y, i, j, t, dx, dy, tidy;
 
 	view_w = wide[p->size][0]; view_h = wide[p->size][1];
+	if (p->size == CC_SMALL && p->kind == CC_STREET && !p->look) view_h = VIEW_SMALL;
 	memset(v, V_BRICK, sizeof(Street));
 	/* without who lives here and the door this is what the picture is stretched of */
 	q.poi = 0; q.out[CC_V] = CC_NONE;
@@ -598,9 +611,9 @@ int view_lies(Street v, int hx, int hy, unsigned r)
 
 int view_folk(const CcPlace *p, unsigned n, Street v)
 {
-	int i, c, east, x, y;
+	int i, j, k, c, east, x, y;
 
-	for (i = 0; i < 8; i++) {	/* at first not by a closed end */
+	for (i = 0; i < 12; i++) {	/* at first not by a closed end, nor before a column */
 		c = (int) ((n * 7 / 3 + (unsigned) i) & 3);
 		east = c & 1; y = c & 2 ? VIEW_LOW : VIEW_UP;
 		if (east && y == VIEW_UP && p->poi >= CC_SIREN) continue;	/* somebody lives there */
@@ -608,6 +621,9 @@ int view_folk(const CcPlace *p, unsigned n, Street v)
 		if (i < 4 && p->out[east ? CC_E : CC_W] == CC_NONE && p->out[east ? CC_W : CC_E] != CC_NONE) continue;
 		x = VIEW_LEFT + (east ? 5 : 0);
 		if (v[y][x] == V_WAITS || v[y][x + 2] == V_WAITS) continue;	/* a monument */
+		for (c = 0, j = y; j >= 0 && j < view_h; j += y == VIEW_UP ? -1 : 1)
+			for (k = 0; k < 3; k++) c |= V_POSTERS(p, v[j][x + k]);
+		if (c && i < 8) continue;
 		memset(&v[y][x], V_WAITS, 3);
 		return 1 + x + view_w * y;
 	}
