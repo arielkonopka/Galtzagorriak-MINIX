@@ -58,15 +58,15 @@ static int go(int *how, int *steps)
 }
 
 /* Is the middle of that row on the screen? */
-static int seen(int row)
+static int seen(int row, int col)
 {
-	int y = 16 * row + 8 - view_top(fy);
+	int y = 16 * row + 8 - view_top(fy), x = 16 * col + 8 - view_side(fx);
 
-	return y >= 0 && y < 16 * VIEW_H;
+	return y >= 0 && y < 16 * VIEW_H && x >= 0 && x < 128;
 }
 
 /* The steps from fx, fy to everywhere. */
-static int far[2 * VIEW_TALL - 1][15];
+static int far[2 * VIEW_MOST - 1][2 * VIEW_MOST - 1];
 static void spread(void)
 {
 	int more = 1, x, y, a, b, d;
@@ -74,7 +74,7 @@ static void spread(void)
 	memset(far, -1, sizeof far);
 	far[fy][fx] = 0;
 	while (more)
-		for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++)
+		for (more = y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 2 * view_w - 1; x++)
 			for (d = 0; d < 4 && far[y][x] >= 0; d++) {
 				a = x; b = y;
 				if (view_step(&p, v, &a, &b, d) != 1) continue;
@@ -273,23 +273,24 @@ int main(int argc, char **argv)
 		if (!cc_place(fd, &w, (unsigned) place, &p)) return 2;
 		below = p.out[CC_V] != CC_NONE && cc_place(fd, &w, p.out[CC_V], &q) ? q.kind : 0;
 		view_make(&p, (unsigned) place, below, v);
-		do { fx = rand() % 15; fy = rand() % (2 * view_h - 1); } while (!view_free(v, fx, fy));
+		do { fx = rand() % (2 * view_w - 1); fy = rand() % (2 * view_h - 1); } while (!view_open(v, fx, fy));
 		if (place & 1) view_enter(place / 2 % 5, &fx, &fy);
-		if (!view_free(v, fx, fy)) continue;
+		if (!view_open(v, fx, fy)) continue;
 		car = 0;
 		strong = place >> 1 & 1;
 		cell = view_spot(&p, v, fx, fy, (unsigned) rand());
-		if (cell) v[(cell - 1) / VIEW_W][(cell - 1) % VIEW_W] = V_WAITS;
+		if (cell) v[(cell - 1) / view_w][(cell - 1) % view_w] = V_WAITS;
 		spread();
 		/* the triangles */
 		for (d = 0; d < 4; d++) {
 			if (p.out[d] == CC_NONE) continue;
-			tx = d == CC_W ? 3 : d == CC_E ? 124 : 64;
+			tx = d == CC_W ? 3 : d == CC_E ? 124 : 8 * VIEW_MIDX + 8 - view_side(fx);
 			ty = 7 + (d == CC_N ? 3 : d == CC_S ? 44 : 8 * VIEW_MID + 8 - view_top(fy));
 			if (ty < 12 || ty > 7 + 43) { if (d == CC_E || d == CC_W) continue; }	/* not on the screen */
-			for (n = k = 0; k < 15; k++) n |= d == CC_N ? far[0][k] >= 0 :
-				d == CC_S ? far[2 * view_h - 2][k] >= 0 : k < 2 * view_h - 1 && far[k][d == CC_W ? 0 : 14] >= 0;
-			if (tx >= 8 * fx && tx < 8 * fx + 16 && ty - 7 >= 8 * fy - view_top(fy) && ty - 7 < 8 * fy - view_top(fy) + 16) {
+			if (tx < 5 || tx > 122) { if (d == CC_N || d == CC_S) continue; }
+			for (n = k = 0; k < 2 * VIEW_MOST - 1; k++) n |= d == CC_N ? far[0][k] >= 0 :
+				d == CC_S ? far[2 * view_h - 2][k] >= 0 : k < 2 * view_h - 1 && far[k][d == CC_W ? 0 : 2 * view_w - 2] >= 0;
+			if (tx >= 8 * fx - view_side(fx) && tx < 8 * fx - view_side(fx) + 16 && ty - 7 >= 8 * fy - view_top(fy) && ty - 7 < 8 * fy - view_top(fy) + 16) {
 				k = go(&how, &steps);	/* he covers it: his things, */
 				CHECK(k == KEY_OK && !steps);
 				if (d == CC_W) tx = 0;	/* or the rim */
@@ -303,12 +304,12 @@ int main(int argc, char **argv)
 			left++;
 		}
 		/* a car that drives out before him is waited for */
-		if (p.out[CC_N] != CC_NONE && p.kind == CC_STREET && !p.look && view_h == VIEW_H) {
+		if (p.out[CC_N] != CC_NONE && p.kind == CC_STREET && !p.look && p.size < CC_ROUND_S) {
 			int x = fx, y = fy, moves;
 
-			fx = 7; fy = 2; tx = 64; ty = 9;
+			fx = VIEW_MIDX; fy = 3; tx = 8 * VIEW_MIDX + 8 - view_side(fx); ty = 9;
 			hx = fx; hy = fy;
-			car = 1; cx = 56; cy = -4;
+			car = 1; cx = 8 * VIEW_MIDX; cy = -4;
 			touch_at(FINGER_DOWN, tx, ty, now);
 			for (moves = 0, how = 1; moves < 40 && touch_due(now) >= 0; moves++) {
 				now += 100;
@@ -322,35 +323,35 @@ int main(int argc, char **argv)
 			car = 0; fx = x; fy = y;
 			waited++;
 		}
-		if (cell && seen((cell - 1) / VIEW_W)) {	/* the one who waits */
-			tx = (cell - 1) % VIEW_W * 16 + 8; ty = 7 + (cell - 1) / VIEW_W * 16 + 8 - view_top(fy);
+		if (cell && seen((cell - 1) / view_w, (cell - 1) % view_w)) {	/* the one who waits */
+			tx = (cell - 1) % view_w * 16 + 8 - view_side(fx); ty = 7 + (cell - 1) / view_w * 16 + 8 - view_top(fy);
 			k = go(&how, &steps);
 			CHECK(how == 0 && view_touch(cell, hx, hy, dir_of(k)));
 			met++;
 		}
-		if (V_GUEST(v[VIEW_UP][5]) && seen(VIEW_UP)) {	/* who lives here */
-			tx = 88; ty = 15 + 16 * VIEW_UP - view_top(fy);
+		if (V_GUEST(v[VIEW_UP][VIEW_LEFT + 5]) && seen(VIEW_UP, VIEW_LEFT + 5) && seen(VIEW_UP, VIEW_LEFT + 6)) {	/* who lives here */
+			tx = 16 * VIEW_LEFT + 88 - view_side(fx); ty = 15 + 16 * VIEW_UP - view_top(fy);
 			k = go(&how, &steps);
 			/* unless the one who waits has him in a corner */
-			for (n = d = 0; d < 4; d++) for (steps = 0; steps < 15 * (2 * view_h - 1); steps++)
-				n |= far[steps / 15][steps % 15] >= 0 && view_touch(VIEW_HOME, steps % 15, steps / 15, d);
-			if (!n && cell) { CHECK(k == 0); continue; }
+			for (n = d = 0; d < 4; d++) for (steps = 0; steps < 31 * (2 * view_h - 1); steps++)
+				n |= far[steps / 31][steps % 31] >= 0 && view_touch(VIEW_HOME, steps % 31, steps / 31, d);
+			if (!n) { CHECK(k == 0); continue; }	/* or he began in a yard */
 			CHECK(how == 0 && view_touch(VIEW_HOME, hx, hy, dir_of(k)));
 			CHECK(!cell || !view_touch(cell, hx, hy, dir_of(k)));	/* he comes first */
-			if (V_PLAIN(v[VIEW_UP][6])) {		/* only a house beside the door */
-				tx = 104;
+			if (V_PLAIN(v[VIEW_UP][VIEW_LEFT + 6])) {		/* only a house beside the door */
+				tx = 16 * VIEW_LEFT + 104 - view_side(fx);
 				k = go(&how, &steps);
 				CHECK(k == 0 || how != 0);
-			} else if (V_GUEST(v[VIEW_UP][6]) && v[VIEW_UP][6] >= V_SIREN) {
-				tx = 104;
+			} else if (V_GUEST(v[VIEW_UP][VIEW_LEFT + 6]) && v[VIEW_UP][VIEW_LEFT + 6] >= V_SIREN) {
+				tx = 16 * VIEW_LEFT + 104 - view_side(fx);
 				k = go(&how, &steps);
 				CHECK(k == 0 || (how == 0 && view_touch(VIEW_HOME + 1, hx, hy, dir_of(k)) &&
 						 (!cell || !view_touch(cell, hx, hy, dir_of(k)))));
 			}
 			live++;
 		}
-		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY)) {
-			tx = VIEW_DOOR * 16 + 8; ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
+		if (p.out[CC_V] != CC_NONE && seen(VIEW_WAY, VIEW_DOOR)) {
+			tx = VIEW_DOOR * 16 + 8 - view_side(fx); ty = 7 + 16 * VIEW_WAY + 8 - view_top(fy);
 			k = go(&how, &steps);
 			if (k) { CHECK(k == KEY_OK && (view_door(&p, hx, hy) || (hx == fx && hy == fy))); doors++; }
 		}
@@ -358,11 +359,11 @@ int main(int argc, char **argv)
 		for (n = 0; n < 12; n++) {
 			tx = rand() % 128; ty = rand() % 64;
 			car = n & 1;
-			do { cx = 8 * (rand() % 15); cy = 16 * (rand() % view_h); } while (car && hits(cx, cy, fx, fy));
+			do { cx = 8 * (rand() % (2 * view_w - 1)); cy = 16 * (rand() % view_h); } while (car && hits(cx, cy, fx, fy));
 			k = go(&how, &steps);
 			if (car) {
 				if (how == 3) {
-					CHECK(tx >= cx && tx < cx + 16 && ty - 7 + view_top(fy) >= cy && ty - 7 + view_top(fy) < cy + 16);
+					CHECK(tx + view_side(fx) >= cx && tx + view_side(fx) < cx + 16 && ty - 7 + view_top(fy) >= cy && ty - 7 + view_top(fy) < cy + 16);
 					cars++;
 				}
 				continue;
@@ -370,7 +371,7 @@ int main(int argc, char **argv)
 			if (how != 1) continue;
 			CHECK(steps == far[hy][hx]);
 			stood++;
-			CHECK(abs(8 * hx + 8 - tx) <= 8 * 15);
+			CHECK(abs(8 * hx + 8 - tx - view_side(fx)) <= 8 * 15);
 		}
 	}
 	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits\n",

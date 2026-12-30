@@ -6,11 +6,14 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30, on its own branch to be judged) **Galtzagorriak 1.40: places of seven sizes.** A street
+  along is one screen; bridges and tunnels are two screens wide; streets up and down and crossings are 8 x 8 tiles, long
+  ones and the metro 8 x 16, squares 16 x 8, large roundabouts 16 x 16. The picture follows Loti both ways.
 - (the user's request 2026-12-29) **Galtzagorriak 1.39: inside the Bat Pit.** A pub with a bat over its door stands in Tamka, and Bat
   Barbara is not in the street any more: Loti goes in and walks up to her, behind the bar. The taps on it start a shift, the crates
   beside it take empty bottles, and two guests have something to say. Saved games go on (#763). On the phone the wide
   roads and roundabouts of 1.38 have their colours.
-- (a trial, on its own branch) **Galtzagorriak 1.38: big crossings.** Where three streets or more meet the place is two screens
+- (the user's request 2026-12-29) **Galtzagorriak 1.38: big crossings.** Where three streets or more meet the place is two screens
   tall and scrolls up and down with Loti; the road along has two rows, and roundabouts are round.
 - (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
   the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.

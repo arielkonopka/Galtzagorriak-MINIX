@@ -21,6 +21,13 @@ int cc_world(int fd, CcWorld *w)
 	       w->vault < w->places;
 }
 
+void cc_hunt_at(CcState *s, int hx, int hy)
+{
+	s->hunt_at = (uint8_t) (hx < 0 ? CC_BEHIND : (hx & 15) | (hy & 15) << 4);
+	s->hunt_far = (uint8_t) ((s->hunt_far & ~7) | (hx < 0 ? 0 : hx >> 4 | hy >> 4 << 1 |
+						       (s->hunt_at == CC_BEHIND) << 2));
+}
+
 int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p)
 {
 	int i;
@@ -31,6 +38,7 @@ int cc_place(int fd, const CcWorld *w, unsigned n, CcPlace *p)
 	/* a damaged card must not lead out of the world */
 	if (p->kind >= CC_KINDS) return 0;
 	if (p->look >= CC_UNDERPASS) p->kind = CC_STREET;
+	if (p->size >= CC_SIZES) p->size = CC_SMALL;
 	for (i = 0; i < 5; i++)
 		if (p->out[i] >= w->places) p->out[i] = CC_NONE;
 	return 1;

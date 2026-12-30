@@ -113,8 +113,8 @@ void ph_touch_list(const struct touch_list *l)
 }
 
 /*---- the way through a street ----------------------------------------------*/
-#define COLS	(2 * VIEW_W - 1)
-#define ROWS	(2 * VIEW_TALL - 1)		/* at most */
+#define COLS	(2 * VIEW_MOST - 1)		/* at most */
+#define ROWS	COLS
 #define VIEWS	(*(Street *) (uintptr_t) st.view)
 
 static const int button[4] = { KEY_UP, KEY_RIGHT, KEY_DOWN, KEY_LEFT };	/* CC_N .. */
@@ -136,8 +136,8 @@ static int in_between(int cell, int x, int y, int dir)
 {
 	int c;
 
-	for (c = 1; c <= VIEW_W * view_h; c++)
-		if (c != cell && VIEWS[(c - 1) / VIEW_W][(c - 1) % VIEW_W] == V_WAITS &&
+	for (c = 1; c <= view_w * view_h; c++)
+		if (c != cell && VIEWS[(c - 1) / view_w][(c - 1) % view_w] == V_WAITS &&
 		    view_touch(c, x, y, dir)) return 1;
 	return 0;
 }
@@ -229,11 +229,11 @@ static void stand_near(int x, int y)
 static int rim(int x, int y)
 {
 	const CcPlace *p = st.place;
-	int mx = abs(x - 64) <= 12, my = abs(y + view_top(*st.hy) - 8 * VIEW_MID - 8) <= 12;
-	int across = *st.hx >= 6 && *st.hx <= 8, along = *st.hy >= VIEW_MID - 1 && *st.hy <= VIEW_MID + 1;
+	int mx = abs(x + view_side(*st.hx) - 8 * VIEW_MIDX - 8) <= 12, my = abs(y + view_top(*st.hy) - 8 * VIEW_MID - 8) <= 12;
+	int across = *st.hx >= VIEW_MIDX - 1 && *st.hx <= VIEW_MIDX + 1, along = *st.hy >= VIEW_MID - 1 && *st.hy <= VIEW_MID + 1;
 
 	if (p->out[CC_W] != CC_NONE && along && *st.hx == 0 && my && x < 2) return CC_W;
-	if (p->out[CC_E] != CC_NONE && along && *st.hx == COLS - 1 && my && x >= GUI_W - 2) return CC_E;
+	if (p->out[CC_E] != CC_NONE && along && *st.hx == 2 * view_w - 2 && my && x >= GUI_W - 2) return CC_E;
 	if (p->out[CC_N] != CC_NONE && across && *st.hy == 0 && mx && y < 0) return CC_N;
 	if (p->out[CC_S] != CC_NONE && across && *st.hy == 2 * view_h - 2 && mx && y >= 16 * VIEW_H) return CC_S;
 	return -1;
@@ -243,7 +243,9 @@ static int rim(int x, int y)
 static int edge(int x, int y)
 {
 	const CcPlace *p = st.place;
-	int mx = abs(x - 64) <= 12, my = abs(y + view_top(*st.hy) - 8 * VIEW_MID - 8) <= 12;
+	int midx = 8 * VIEW_MIDX + 8 - view_side(*st.hx), mid = 8 * VIEW_MID + 8 - view_top(*st.hy);
+	/* only where the triangles are on the screen (lotiui.c) */
+	int mx = midx > 4 && midx < GUI_W - 5 && abs(x - midx) <= 12, my = mid > 4 && mid < 16 * VIEW_H - 5 && abs(y - mid) <= 12;
 
 	if (p->out[CC_W] != CC_NONE && my && x < 12) return CC_W;
 	if (p->out[CC_E] != CC_NONE && my && x >= GUI_W - 12) return CC_E;
@@ -265,10 +267,11 @@ static void street(int x, int y)
 	}
 	if (y < 0 || y >= 16 * VIEW_H) return;
 	d = edge(x, y);
-	y += view_top(*st.hy);			/* from the screen into the street */
+	x += view_side(*st.hx);			/* from the screen into the street */
+	y += view_top(*st.hy);
 	t = VIEWS[y / 16][x / 16];
 	if (V_GUEST(t) || t == V_WAITS) {	/* somebody */
-		goal = TOUCH_CELL; goal_a = 1 + x / 16 + y / 16 * VIEW_W;
+		goal = TOUCH_CELL; goal_a = 1 + x / 16 + y / 16 * view_w;
 	} else if (x >= 8 * *st.hx && x < 8 * *st.hx + 16 && y >= 8 * *st.hy && y < 8 * *st.hy + 16)
 		press(KEY_OK);
 	else if (d >= 0) {	/* before a car that drives out there */
