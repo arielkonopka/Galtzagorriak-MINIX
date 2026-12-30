@@ -48,7 +48,8 @@ HUES = {"bush": GREEN, "gravel": OCHRE, "gravel2": OCHRE, "path": OCHRE, "floor"
         "manhole": GREY, "ladder": BROWN, "chimney": RED, "skylight": BLUE,
         "apple": GOLD, "siren": BLUE, "fox": GOLD, "bread": OCHRE,
         "dandelion": GOLD, "bison": BROWN, "horse": BROWN,
-        "klobuk": BROWN, "bat": BROWN, "barbara": BROWN, "ghost": BLUE}
+        "klobuk": BROWN, "bat": BROWN, "barbara": BROWN, "ghost": BLUE,
+        "wares": BLUE, "dish": GOLD, "car": RED, "van": GREY}
 
 
 def tile(t, f):

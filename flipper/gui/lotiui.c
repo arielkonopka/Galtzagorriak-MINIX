@@ -534,6 +534,7 @@ static void look(void)
 	loti_place();
 	trains = L.p.look == CC_RAILWAY ? TRAINS : 0;
 	L.p.poi = (uint8_t) cc_poi(&L.s, &L.p);
+	if (L.p.kind == CC_VAULT) L.p.out[CC_V] = CC_TARASY;	/* by lotimall, not in the map */
 	if (L.p.out[CC_V] != CC_NONE && cc_place(L.world, &L.w, L.p.out[CC_V], &q))
 		below = q.kind;
 	view_make(&L.p, L.s.place, below, view);
@@ -970,6 +971,7 @@ static int monument(int dir)
 					(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
 					LOTI_TOUCH(TOUCH_BEFORE);
 				}
+				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
 				whom = (char *) 0;
@@ -1039,6 +1041,10 @@ static void leave(int dir)
 	}
 	cc_mark(L.graph, L.s.place, 1U << dir);
 	if (!cc_go(&L.s, &L.p, dir)) return;
+	if (dir == CC_V && L.p.kind == CC_VAULT) {	/* up the stairs to the car park */
+		L.s.tale = CCT_MALL;
+		scene(CCS_MALL);
+	}
 	/* not down a ladder, not to where it never is, not home */
 	if (left_on > 1 && dir != CC_V && L.s.place != L.w.home && L.s.place != L.w.forge &&
 	    cc_being(L.beings, (unsigned) who, &b) && cc_place(L.world, &L.w, L.s.place, &q) &&
@@ -1263,6 +1269,10 @@ int main(void)
 		whom = (char *) 0;
 		k = L.s.booths[0] | L.s.booths[1] << 8;
 		if (!(k & (k - 1))) say(SAY_BOOTH_LAMP, -1);	/* the first one */
+	}
+	if (L.s.tale == CCT_MALL) {		/* down the stairs to the apple */
+		L.s.tale = CCT_START;
+		arrive(CC_V);
 	}
 	/* a jump from the roof may end in the forge */
 	if (L.s.place == L.w.forge && (L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) arrive(-1);

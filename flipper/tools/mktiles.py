@@ -3699,6 +3699,51 @@ def art(rows, name="art"):    # the name is for phone/tools/mkcolour.py
     return light
 
 
+# In Zlote Tarasy (lotimall.c).  A window with what the floor sells, by floor; a
+# door between them; two cars, two tiles each; and the counters with food.
+WARES = (("   ####   ", "  #    #  ", " #  #   # ", " #  #   # ", " #  ### # ", " #      # ", "  #    #  ", "   ####   ", "   #  #   "),
+         ("  ######  ", " #      # ", "## #  # ##", "## #  # ##", "##      ##", "   # ## # ", "   #    # ", "    ####  ", "          "),
+         ("   # #    ", "  #####   ", " ## ####  ", "##### ### ", "####  ### ", "      ### ", "     #### ", "    ##### ", "   ###### "),
+         ("    ##    ", "   ####   ", "  ######  ", " ######## ", " # #  # # ", " #      # ", " ## ## ## ", "  ######  ", "   ####   "),
+         ("  #  #  # ", "   #  # # ", "  #  #  # ", "          ", "##########", "#        #", " #      # ", "  ######  ", "   ####   "))
+FOODS = (("     # # # #    ", "    # # # # #   ", "    #########   ", "    # # # # #   ", "     #  #  #    ", "     #######    "),
+         ("    ########    ", "   # #  #  ##   ", "   ##########   ", "   # # ## # #   ", "   ##########   ", "    ########    "),
+         ("  # #      # #  ", "  # # #  # # #  ", "   ## #  # ##   ", "    ###  ###    ", "      ####      ", "       ##       "),
+         ("      ######    ", "     #  #  #    ", " ############## ", " ## ######## ## ", "   #        #   ", "  # # #  # # #  "),
+         ("   ##########   ", "   #        #   ", "   # #  # # ##  ", "   ##  #   #  # ", "    ##  # ##  # ", "      ####      "),
+         ("    #  ##  #    ", "   # ## ## ##   ", "  # #  #  # ##  ", " ############## ", "  #          #  ", "   ##########   "),
+         ("   #   #   #    ", "   #  ##  ##    ", "   #   #   #    ", " ############## ", "  #          #  ", "   ##########   "))
+CARS = (("                                ", "                                ", "                                ",
+         "          ############          ", "        ##     #     ##         ", "       #       #       #        ",
+         "      #        #        #       ", "  ##########################    ", " #             #            ##  ",
+         " #  #          # ##           # ", " #             #            ##  ", " ############################## ",
+         "   ###  ###          ###  ###   ", "     #  #              #  #     ", "      ##                ##      ",
+         "                                "),
+        ("                                ", " ########################       ", " #                #      #      ",
+         " # ##### ######## #       #     ", " # #   # #      # #        #    ", " # #   # #      # #         #   ",
+         " # ##### ######## ###########   ", " #                #          ## ", " #                # ##         #",
+         " #                #            #", " #                #          ## ", " ############################## ",
+         "   ###  ###          ###  ###   ", "     #  #              #  #     ", "      ##                ##      ",
+         "                                "))
+SHOPDOOR = ("################", "#              #", "# ## ## ## ##  #", "#              #", "################", "#      ##      #",
+            "#   #  ##   #  #", "#  #   ##  #   #", "# #    ## #    #", "#      ##      #", "#     #  #     #", "#     #  #     #",
+            "#      ##      #", "#      ##      #", "#      ##      #", "################")
+
+
+def wares(rows):
+    out = ["#" * 16, "#" + " " * 14 + "#"] + ["#  " + r + "  #"[-3:] for r in rows]
+    return [(r + " " * 16)[:15] + "#" for r in out] + ["#" * 16, "#" + " " * 14 + "#", "# " + "# " * 7, "#" + " " * 14 + "#", "#" * 16]
+
+
+def dish(rows):
+    return [" " * 16] + list(rows) + ["#" * 16, " " * 16, "#" * 16] + [" " * 16, "# #  #  #  #  # ", "# #  #  #  #  # ", " " * 16, "################", " " * 16]
+
+
+MALL_ART = [art(wares(r), "wares") for r in WARES] + [art(SHOPDOOR, "wares")] + \
+           [art([r[16 * i:16 * i + 16] for r in c], n) for c, n in zip(CARS, ("car", "van")) for i in (0, 1)] + \
+           [art(dish(r), "dish") for r in FOODS]
+
+
 def siren(x, y):
     return 0 if SIREN[y][x] == "#" else 1
 
@@ -4041,11 +4086,28 @@ def stadium():
     return c
 
 
+def tarasy():
+    c = Canvas(3, 3)
+    top = [13 + round(5 * math.sin(x / 5.2) + 4 * math.sin(x / 11 + 2)) for x in range(48)]
+    for x in range(1, 47):                                      # the roof of glass, in waves
+        for y in range(top[x], 29):
+            net = (x + y - top[x] // 2) % 6 == 0 or (x - y + top[x] // 2) % 6 == 0
+            c.dot(x, y, "#" if net or y == top[x] else "o")
+    c.fill(1, 28, 46, 29)
+    c.fill(2, 30, 45, 46, "o"); c.line(2, 30, 2, 46); c.line(45, 30, 45, 46)
+    for x in (5, 11, 33, 39):                                   # the front, and its doors
+        c.box(x, 32, x + 3, 36); c.box(x, 39, x + 3, 46, "#", "#")
+    c.box(18, 33, 29, 46, "#", "o"); c.line(23, 33, 23, 46); c.line(24, 33, 24, 46)
+    c.fill(16, 31, 31, 32); c.fill(0, 47, 47, 47)
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
-         (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"))
+         (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
+         (tarasy, "BLUE", "GREY", "pave"))
 
 
 def marks():
@@ -4102,7 +4164,7 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)] + marks()
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES)] + MALL_ART + marks()
 
 
 def pack(rows):

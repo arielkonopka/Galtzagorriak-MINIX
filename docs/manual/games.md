@@ -348,7 +348,7 @@ under the river to `Stadion Narodowy`, `Dworzec Wilenski` and `Szwedzka`. A game
 
 It is a package of its own, about 300 KB on the card:
 
-    pkg install /lib/pkg/loti_1.47.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.48.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -654,6 +654,24 @@ is on the screen; any key, and there is something to read.
 | Wars, Sawa and Junior | `Marszalkowska`, north of the Rotunda |
 | Hala Mirowska and Hala Gwardii | `Plac Mirowski` |
 | The National Stadium | `Aleja Zieleniecka` in Praga |
+| Zlote Tarasy, and one can go in | `Zlota`, west of `Emilii Plater` |
+
+### Zlote Tarasy
+
+Walk into the building from `Zlota`. Every floor is one large place that scrolls, with stairs up and down.
+
+| Floor | What is there |
+|---|---|
+| 4 | Food: seven counters. A dish costs 1 to 3 gold coins and gives life, magic or both; the dried paint takes a point of life |
+| 3 | The market for rich gnomes; bread, beer and amarena at 2 gold coins each |
+| 2 | Clothes for horses |
+| 1 | Electronics for dogs |
+| 0 | Watches and jewellery, the way out, and a counter that tells the time |
+| -1, -2 | Car parks. The cars are empty. Sometimes somebody looks for theirs |
+| -3 | The cellars, with the golden apple |
+
+Floors 0 to 3 have five shops to walk into and five counters each. **Back** leaves a shop, and from a floor it goes
+to the street. The stairs from the cellars lead back to the lower car park; the old way through the metro is open too.
 
 ### The secret tram and Wilanow
 

@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.48: Zlote Tarasy.** One can go in from `Zlota`: five floors with shops for
+  gnomes, dogs and horses and a food floor, two car parks below, and under them the cellars with the golden apple. The old
+  way there through the metro stays. On the phone a finger on the floor of the Bat Pit walks to the right place again.
+  Saved games go on.
 - (the user's request 2026-12-30) **Galtzagorriak 1.47: what one knows Warsaw by.** Sigismund's Column, the palm, Chopin under
   his willow, the Rotunda, the Wars, Sawa and Junior stores, Hala Mirowska with Hala Gwardii and the National Stadium stand
   where they stand in the city, and Copernicus is four times as big. Walk up to one, and Loti looks up at all of it.

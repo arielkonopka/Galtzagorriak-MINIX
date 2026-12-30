@@ -251,6 +251,7 @@ typedef struct {
 #define CC_PRAGA	2154		/* the first place of the right bank */
 #define CC_WILANOW	2953		/* the first of Wilanow: here the secret tram ends */
 #define CC_DEPOT	432		/* and here it begins */
+#define CC_TARASY	404		/* before Zlote Tarasy, in Zlota */
 #define CC_POLI		18		/* the Main Building of the Politechnika */
 #define CC_BEAM_OUT	1229		/* the booth in Swietokrzyska */
 #define CC_BEAM_IN	2380		/* and the one in Targowa */
@@ -386,13 +387,14 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MALL, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
 #define CC_PARABLES	5
 #define CCT_STARS	(CCT_PARABLE + CC_PARABLES)	/* no page: he is back in the street, and says it there */
 #define CCT_ZOOM	(CCT_STARS + 1)		/* no page either: lotiplan goes back to the map */
+#define CCT_MALL	(CCT_ZOOM + 1)		/* nor here: he takes the stairs between the vault and lotimall */
 #define CCR_RIDDLE	0x1F		/* which one the Sphinx has asked, from 1; 0: none yet */
 #define CCR_ORANGE	0x20		/* Loti has the crystal orange; it weighs nothing */
 #define CCR_OVER	0x40		/* he has answered */

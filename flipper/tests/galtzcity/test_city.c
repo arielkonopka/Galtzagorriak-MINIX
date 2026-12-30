@@ -16,6 +16,7 @@
 #include "cabcore.h"
 #include "roomcore.h"
 #include "hallcore.h"
+#include "mallcore.h"
 #include "says.h"
 #include "labcore.h"
 #include "parlcore.h"
@@ -3425,7 +3426,52 @@ static void views(int wfd)
 					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
 			CHECK(near);
 		}
-		CHECK(seen == 9 && tiles == V_TILES - V_MARKS);
+		CHECK(seen == 10 && tiles == V_TILES - V_MARKS);
+	}
+	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
+		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
+		Street v;
+		CcState s;
+		Seeker k;
+		int f, d, n, a, b, x1, y1, more;
+
+		for (f = MALL_LOW; f <= MALL_SHOP; f++) {
+			unsigned char been[31][31] = { { 0 } };
+			unsigned met[MA_GUEST + 1] = { 0 };
+
+			mall_make(f, v);
+			for (d = 0; d < 3; d++) {	/* wherever he comes in he stands */
+				static const int did[] = { MA_OUT, MA_UP, MA_DOWN };
+
+				mall_enter(f, did[d], &x1, &y1);
+				if ((d == 0 && f != MALL_GROUND && f != MALL_SHOP) || (d == 1 && f >= MALL_SHOP) ||
+				    (d == 2 && f >= MALL_FOOD)) continue;
+				CHECK(view_open(v, x1, y1)); been[y1][x1] = 1;
+			}
+			for (more = 1; more; ) for (more = b = 0; b < 31; b++) for (a = 0; a < 31; a++) for (d = 0; d < 4 && been[b][a]; d++) {
+				x1 = a; y1 = b;
+				k.x = (int8_t) mall_step(f, v, &x1, &y1, d, &n);
+				CHECK(n >= 0 && n < 7);
+				met[(int) k.x] |= 1U << n;
+				if (k.x == MA_ON && !been[y1][x1]) been[y1][x1] = more = 1;
+			}
+			CHECK(met[MA_DOOR] == (1U << doors[f + 2]) - 1 && met[MA_COUNTER] == (1U << counters[f + 2]) - 1);
+			CHECK(met[MA_GUEST] == (f >= 0 && f < MALL_SHOP ? 3U : 0) && met[MA_OUT] == (f == MALL_GROUND || f == MALL_SHOP));
+			CHECK(met[MA_UP] == (f < MALL_FOOD) && met[MA_DOWN] == (f < MALL_SHOP));
+			for (y = 0; y < view_h; y++) for (x = 0; x < view_w; x++) {
+				a = mall_tile(f, v, x, y, f < 0 || f > MALL_FOOD ? 0 : f);
+				CHECK(a > 0 && a < V_TILES && a != V_HERE && a != V_WAITS);
+			}
+			mall_seek(&k);
+			for (x = 0; f < 0 && x < 200; x++) { CHECK(view_open(v, k.x, k.y)); CHECK(mall_seeks(&k, 14, 2)); }
+			for (x = 0; x < 200; x++) (void) mall_seeks(&k, 14, 17);
+			CHECK(!view_near(k.x, k.y, 14, 17));
+		}
+		memset(&s, 0, sizeof s); s.hp = 1; s.hpmax = 12; s.mpmax = 5; s.coins = 3;
+		CHECK(mall_eat(&s, 4) && s.hp == 1 && s.mp == 4 && s.coins == 2);
+		CHECK(mall_eat(&s, 1) && s.hp == 8 && s.coins == 0 && !mall_eat(&s, 0) && s.hp == 8);
+		view_make(&pl[w.vault], w.vault, 0, v);
+		CHECK(v[1][VIEW_DOOR] == V_STAIRS && pl[CC_TARASY].kind == CC_STREET);
 	}
 	{	/* the sizes: along over a bridge, up and down in the metro, and the rest */
 		unsigned size[CC_SIZES] = { 0 };
