@@ -9,6 +9,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-29) **The Flipper types iButton keys into a computer (base 10.0).** **USB reader** has **Type
   iButton keys** (`usbreader keys -i`): the number of each key that touches the contacts is typed, with Enter, as RFID tags
   and NFC cards are. Tried on the PC and in QEMU, not on a Flipper.
+- (the user's request 2026-12-29) **The Flipper is a MIDI device (needs the new kernel; package usbrem 1.5).** **MIDI** in
+  Tools: a USB-MIDI controller (`0483:5743`) with three generators (the logistic map, an elementary cellular automaton,
+  a Euclidean drum beat), a five-note pad and a watch of the messages; the piezo plays along, also with no computer.
+  Tried on the PC and in QEMU, not on a Flipper.
 - (the user's request 2026-12-29) **The Flipper is a card reader of a computer (base 9.9, needs the new kernel).** **USB reader**
   in the launcher: a PC/SC smart card reader (USB CCID, `0483:5742`) for NFC-A cards, or a keyboard wedge that types the number
   of each RFID tag or NFC card. Windows and macOS need nothing; Linux needs the reader listed in libccid once. Command
