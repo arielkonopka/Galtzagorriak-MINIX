@@ -85,6 +85,14 @@ def tile(t, f):
             if r < 61:
                 return grass(t, x, y)
             return (GREY, 3 if r < 62 else 12 if r < 63 else 13 if 78 < r < 79 and v else 6)
+        if name == "mark":                      # a monument, or a building (mktiles.py)
+            s = f.shape(x, y)
+            if s == " " and f.ground == "lawn":     # light, or the leaves are lost in it
+                return (GREEN, 11)
+            if s == " ":
+                return grass(t, x, y) if f.ground == "grass" else pave(t, x, y)
+            light, dark = (globals()[h] for h in f.hues)
+            return (light, 12) if s == "o" else (dark, 3 if f.ground != "lawn" else 2)
         if name == "zebra":
             return (GREY, 14 if v and 1 < y < 14 else 2 if y in (0, 15) else 5)
         if name in ("grass", "grass2"):

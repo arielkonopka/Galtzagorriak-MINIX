@@ -1215,6 +1215,26 @@ static void posts(void)
 	}
 }
 
+/* A monument: Loti looks up at it, any key, what there is to say of it, OK; and he
+ * stands where he stood.  Back while he looks does not leave the game. */
+static void landmarks(void)
+{
+	static const struct { short place, hx; } at[] = { { 1979, 2 }, { 503, 12 }, { 567, 24 }, { 792, 6 }, { 792, 24 }, { 2261, 8 } };
+	CcState s;
+	const Run *r;
+	int i, k;
+
+	for (i = 0; i < (int) (sizeof at / sizeof at[0]); i++) for (k = 0; k < 4; k++) {
+		state(&s, at[i].place, at[i].hx, 5, CCS_WALK);
+		tap(60, KEY_UP);
+		if (k) tap(120, k == 1 ? KEY_BACK : KEY_DOWN);
+		if (k > 1) tap(180, KEY_OK);
+		if (k > 2) tap(240, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == (k > 2 ? QUITS : WAITS) && r->s.place == s.place && r->s.hx == s.hx && r->s.hy == s.hy);
+	}
+}
+
 /* The haunted house: the ghost speaks until it draws a breath, any step wakes it;
  * the book under the bed is taken once; in the cellar its number opens the inner
  * door of the safe, and no other does; in a fight a shot is a shot. */
@@ -1777,7 +1797,7 @@ int main(int argc, char **argv)
 	if (run == MAP_FAILED) return 2;
 	frame_ticks = 3;
 	chase(); below();
-	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); born(); haunt(); booths(); buzzes();
+	questions(); begins(); ways_out(); waiting(); traffic(); border(); halls(); cellar(); bar(); things(); people(); folk(); posts(); landmarks(); born(); haunt(); booths(); buzzes();
 	for (i = 0; i < 4; i++) {
 		snprintf(path, sizeof path, "%s/%s", home, file[i]);
 		unlink(path);

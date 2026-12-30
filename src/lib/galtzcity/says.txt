@@ -2215,3 +2215,19 @@ SPELL_13     Years of stairs. In this|fight every blow does half.
 SPELL_14     As much armour as his most|life. They tear, and mend|after the fight.
 SPELL_15     Some stop to listen, each|turn anew. He does not know|the tune either.
 SPELL_16     Blow and spell in one turn,|or away at will. One time in|five he counts pebbles.
+MARK_1       Sigismund's Column
+MARK_2       The palm
+MARK_3       Chopin
+MARK_4       The Rotunda
+MARK_5       Wars, Sawa, Junior
+MARK_6       Hala Mirowska
+MARK_7       Hala Gwardii
+MARK_8       National Stadium
+MARKED_1     "The king has a cross and a|sabre. The best view of|the queue for ice cream."
+MARKED_2     "Greetings from Jerusalem|Avenue. The palm came for|a year and stayed."
+MARKED_3     "He sits under a willow and|listens. On summer Sundays|the piano is louder."
+MARKED_4     "I will wait at the Rotunda,|says everybody in Warsaw.|Some still do."
+MARKED_5     "Three shops in one row. All|you need, and then the|escalator back down."
+MARKED_6     "Red brick and pickled|cucumbers. The twin next|door used to box."
+MARKED_7     "Boxers trained here, and|buses slept here. Now it|smells of lunch."
+MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a bit."

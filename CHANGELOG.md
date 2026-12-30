@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.47: what one knows Warsaw by.** Sigismund's Column, the palm, Chopin under
+  his willow, the Rotunda, the Wars, Sawa and Junior stores, Hala Mirowska with Hala Gwardii and the National Stadium stand
+  where they stand in the city, and Copernicus is four times as big. Walk up to one, and Loti looks up at all of it.
 - (the user's request 2026-12-30) **Galtzagorriak 1.46: the trams of Warsaw.** They look like the PESA Swing now: a slanted cab,
   long dark windows, bellows between the cars and a pantograph; on the phone yellow, with a red roof.
 - (the user's request 2026-12-30) **Galtzagorriak 1.43: practice.** Loti's two spells grow with use, in five levels: each takes

@@ -3333,6 +3333,27 @@ static void views(int wfd)
 		}
 	}
 	CHECK(bad == 0);
+	{	/* the monuments: whole, on the pavement, and each can be walked up to */
+		const ViewMark *m;
+		unsigned seen = 0, tiles = 0;
+		int j, a, b, near;
+		Street v;
+
+		for (i = 0; i < w.places; i++) for (j = 0; (m = view_mark(&pl[i], i, j)) != 0; j++) {
+			view_make(&pl[i], i, 0, v);
+			seen++;
+			if (m->tile + m->w * m->h - V_MARKS > (int) tiles) tiles = (unsigned) (m->tile + m->w * m->h - V_MARKS);
+			CHECK(m->col + m->w <= view_w && (m->row + m->h == VIEW_UP + 1 || pl[i].size == CC_ROUND_L));
+			CHECK(m->col + m->w <= view_w / 2 - 1 || m->col > view_w / 2 || pl[i].size == CC_ROUND_L);
+			for (y = m->row; y < m->row + m->h; y++) for (x = m->col; x < m->col + m->w; x++)
+				CHECK(v[y][x] == V_WAITS || (!m->said && v[y][x] == V_COP));
+			for (near = a = 0; a < 2 * view_w - 1; a++) for (b = 0; b < 2 * view_h - 1; b++)
+				for (x = m->col; x < m->col + m->w; x++)
+					near |= view_open(v, a, b) && view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N);
+			CHECK(near);
+		}
+		CHECK(seen == 9 && tiles == V_TILES - V_MARKS);
+	}
 	{	/* the sizes: along over a bridge, up and down in the metro, and the rest */
 		unsigned size[CC_SIZES] = { 0 };
 		CcState s;
@@ -3342,6 +3363,7 @@ static void views(int wfd)
 
 			size[p->size]++;
 			if (p->look == CC_BRIDGE) CHECK(p->size == CC_WIDE);
+			if (view_mark(p, i, 0) && p->size == CC_SQUARE) continue;	/* a building needs the room */
 			if (p->kind == CC_STREET && !p->look)
 				CHECK((p->size == CC_SMALL) == (p->out[CC_N] == CC_NONE && p->out[CC_S] == CC_NONE));
 			else CHECK(p->size == CC_SMALL || p->size == CC_WIDE || p->size == CC_TALL);
