@@ -623,3 +623,20 @@ done: 0
 * 1
   Ask for work at the till.|A shift pays 25 gold coins.
   -> place CC_GRASSHOPER
+
+= A beat too many
+known: CC_TICK(s) != CCT_LOST
+done: CC_TICK(s) >= CCT_HURRY
+end: The metronome beats 60, and|Loti is not quite the same.
+* CC_TICK(s) == CCT_BEATS
+  Who counts for a living? One|of them misses a beat.
+  -> none
+* CC_TICK(s) == CCT_MINUTE
+  7:23, for one who runs in|Tamka, or cats in Sienna.
+  -> none
+* CC_TICK(s) == CCT_LANTERN
+  A dark lamp, for the cats in|Sienna or glass in Okopowa.
+  -> none
+* 1
+  Chalk, for glass in Okopowa|or somebody in Piekna.
+  -> none

@@ -438,10 +438,12 @@ int loti_fresh(int lo, int hi)
 void loti_given(int n)
 {
 	Piece piece;
-	char text[64];
+	char text[96];
 
 	if (!piece_head(L.f.reg, n, &piece)) return;
-	sprintf(text, "%s|OK in the street opens|your things.", piece.h.name);
+	/* a sixth skill does not work until he makes room for it */
+	sprintf(text, n <= CC_SKILLS && !CC_HAS_ON(&L.s, n) ? "%s|Not in use: five are. OK in|the street opens your things." :
+		"%s|OK in the street opens|your things.", piece.h.name);
 	loti_popup("A gift", text);
 }
 

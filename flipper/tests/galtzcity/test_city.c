@@ -496,7 +496,7 @@ static void spells(int wfd, int bfd)
  * the one before, and what a spell does grows with it. */
 static void practice(int wfd, int bfd)
 {
-	static const int goal[2][CC_TOP] = { { 4, 12, 36, 108 }, { 8, 24, 72, 216 } };
+	static const int goal[2][CC_TOP] = { { 4, 12, 36, 220 }, { 8, 24, 72, 220 } };
 	CcWorld w;
 	CcBeing b, dummy;
 	CcTurn t;
@@ -508,11 +508,20 @@ static void practice(int wfd, int bfd)
 	for (n = 0; n < 2; n++) for (i = 0; i < 256; i++) {
 		born(&s, &w, 3, n ? SP_BLAST : SP_SPARK, SP_PANTS); s.uses[SP_SPARK] = (uint8_t) i;
 		for (k = 0; k < CC_TOP && i >= goal[n][k]; k++) ;
-		CHECK(cc_level(&s, SP_SPARK) == k && cc_goal(&s, SP_SPARK) == (k < CC_TOP ? goal[n][k] : 0));
+		CHECK(cc_level(&s, SP_SPARK) == k && cc_goal(&s, SP_SPARK) == (k == CC_TOP - 1 ? CC_PERFECT : k < CC_TOP ? goal[n][k] : 0));
+		CHECK(cc_uses(&s, SP_SPARK) == (i <= CC_EXACT ? i : CC_EXACT + CC_COARSE * (i - CC_EXACT)));
 	}
 	memset(&dummy, 0, sizeof dummy);
 	dummy.hp = 255; dummy.def = 1; dummy.hit = 30; dummy.die = 1;
 	memset(&t, 0, sizeof t); t.armor = -3;
+	/* perfection takes a thousand uses, more or less */
+	for (sum[0] = 0, i = 1; i <= 200; i++) {
+		born(&s, &w, (unsigned) i * 7919, SP_SPARK, SP_BOLT); t.fixed = 19;
+		for (n = 0; cc_level(&s, SP_SPARK) < CC_TOP && n < 5000; n++) { s.foe_hp = 255; s.hp = 20; s.mp = 9; (void) cc_fight(&s, &dummy, &t, CCA_SPARK); }
+		CHECK(n > 600 && n < 1600);
+		sum[0] += n;
+	}
+	CHECK(sum[0] / 200 > 960 && sum[0] / 200 < 1050);
 	/* an attack: only the throws that land count, once however long it stays, and no strike */
 	for (a = 0; a < SP_ATTACKS; a++) {
 		born(&s, &w, 5, a, SP_BOLT); s.foe_hp = 255;
@@ -523,12 +532,13 @@ static void practice(int wfd, int bfd)
 		s.mp = 0; CHECK(cc_fight(&s, &dummy, &t, CCA_SPARK).end == CCR_NOMAGIC && s.uses[a] == 1);
 		s.mp = 9; t.denied = 1; (void) cc_fight(&s, &dummy, &t, CCA_SPARK); t.denied = 0; CHECK(s.uses[a] == 1);
 		s.uses[a] = 255; s.hp = 20; (void) cc_fight(&s, &dummy, &t, CCA_SPARK); CHECK(s.uses[a] == 255);
-		/* and a point more with each level */
+		/* and a point more with each level, and with the last ten times what the first does */
 		for (level = 0; level <= CC_TOP; level++) for (sum[level] = 0, i = 1; i <= 3000; i++) {
 			born(&s, &w, (unsigned) i * 7919, a, SP_BOLT); s.foe_hp = 255; s.uses[a] = level ? (uint8_t) goal[0][level - 1] : 0;
 			sum[level] += cc_fight(&s, &dummy, &t, CCA_SPARK).dealt;
 		}
-		for (level = 1; level <= CC_TOP; level++) CHECK(sum[level] == sum[0] + 3000 * level);
+		for (level = 1; level < CC_TOP; level++) CHECK(sum[level] == sum[0] + 3000 * level);
+		CHECK(sum[CC_TOP] >= 95 * sum[0] / 10 && sum[CC_TOP] <= 105 * sum[0] / 10 && sum[CC_TOP] > sum[CC_TOP - 1]);
 	}
 	/* a guard: once in a casting, and only when it was of use */
 	for (g = SP_VANISH; g < SP_ALL; g++) {
@@ -556,7 +566,7 @@ static void practice(int wfd, int bfd)
 		CHECK(cc_place(wfd, &w, 1034, &p));
 		for (level = 0; level <= CC_TOP; level++) {
 			born(&s, &w, 5, SP_SPARK, SP_BOLT); s.place = 1034; s.hp = 13; n = s.uses[SP_BOLT] = level ? (uint8_t) goal[0][level - 1] : 0;
-			CHECK(cc_bolt(&s, &p) && s.uses[SP_BOLT] == n + 1 && s.hp == (13 + 2 * level > 20 ? 20 : 13 + 2 * level));
+			CHECK(cc_bolt(&s, &p) && (s.uses[SP_BOLT] == n + 1 || (n > CC_EXACT && s.uses[SP_BOLT] == n)) && s.hp == (13 + 2 * level > 20 ? 20 : 13 + 2 * level));
 		}
 	}
 	/* what the others take off, or hold, or last, with each level */
@@ -746,7 +756,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		XMAS, UMBRELLAS, LITMUS, TRAPIST, GEORGE, PICK, DANCER, BEGS, KREDA, NIKE, PARL, PIGEON, PRES, ASKING, BOGNA, KUBA, BRONKA, TADEK,
 		COP, PEND, EDEK, ASTRO, QUINT, WANDA, QUIZ, RPT, TEST, VOICE, OLA, BORYS, STAS, LENA, PAWEL, KRYSIA, HENIEK, BEAR,
 		WAYO, WAYM = WAYO + 3, SLIP = WAYM + 4, WAYE, WAYW = WAYE + 5, SLAB = WAYW + 2, PAF, BAL, OPEN, PRESS = OPEN + 2, WIESIA, ZENEK, MARIAN, BOZENA, IGNACY, PLUMB, CHOMP, GOAT, AGENT, GERALD, ZENON, HOLE, MIETEK, WOODCHUCK, SPHINX,
-	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD };
+	JUDGE, LAWY, JAIL, LIBG, THIEF, WRIT, BONG, BEEK, QGK, LABEL, GAZE, HOOK, DOC, CHEM, BAKER, SOUL, NURSE, ROBOT, PLANK, CLOCK, SHADOW, LOAN, AUCT, DET, LAST, NEIGH, POSTBOX, HUSH, RADEK, HAUNT, BOOTH, STALL, DINNERS, RAMEN, CHERRY, KEBAB, RYSZARD,
+	TUNER, TERESA, BOGUMIL, RELEVE, NEARLY, CATLADY, GLASSMAN, STUDY };
 	CcWorld w;
 	CcState s, was;
 	CcBeing b;
@@ -876,7 +887,7 @@ static void pieces(int wfd, int bfd, int real, int pins)
 	/* the sirens: both are on the map, each with only her own piece */
 	for (i = n = 0; i < w.places; i++) if (pl[i].poi >= CC_SIREN) {
 		CHECK(pread(pins, pin, sizeof pin, (long) i * (long) sizeof pin) == sizeof pin);
-		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi == CC_RYSZARD ? RYSZARD : pl[i].poi == CC_KEBAB ? KEBAB : pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
+		CHECK(PIN_PIECE(pin[0]) == (pl[i].poi >= CC_TUNER ? TUNER + pl[i].poi - CC_TUNER : pl[i].poi == CC_RYSZARD ? RYSZARD : pl[i].poi == CC_KEBAB ? KEBAB : pl[i].poi == CC_CHERRY ? CHERRY : pl[i].poi == CC_RAMEN ? RAMEN : pl[i].poi == CC_DINNERS ? DINNERS : pl[i].poi == CC_STALL ? STALL : pl[i].poi == CC_BOOTH ? BOOTH : pl[i].poi == CC_HAUNT ? HAUNT : pl[i].poi == CC_RADEK ? RADEK : pl[i].poi == CC_HUSH ? HUSH : pl[i].poi == CC_POSTBOX ? POSTBOX : pl[i].poi >= CC_BAL ? BAL + pl[i].poi - CC_BAL : pl[i].poi >= CC_PAF ? PAF : pl[i].poi >= CC_SLAB ? SLAB : pl[i].poi < CC_FURMAN ? SIREN + pl[i].poi - CC_SIREN :
 				pl[i].poi == CC_ANGEL ? ANGEL : pl[i].poi > CC_PIGEON ? PIGEON + pl[i].poi - CC_PIGEON2 : pl[i].poi >= CC_CULTURE ? CULTURE + pl[i].poi - CC_CULTURE : pl[i].poi == CC_SECRET ? SECRET : pl[i].poi >= CC_LOCAL ? LOCAL : pl[i].poi >= CC_KORY ? KORY + pl[i].poi - CC_KORY :
 				pl[i].poi == CC_MUSEUM ? MUSEUM : TRADER) &&
 				pin[1].piece == (pl[i].poi == CC_FURMAN ? REVIEW : 0));
@@ -2000,13 +2011,16 @@ static void pieces(int wfd, int bfd, int real, int pins)
 			s.steps += 23; POKE(PAF, 0); POKE(PAF, 3);
 			CHECK(e.say == SAY_PAF_BEER && s.hp == 10 && !s.pack[CCI_BEER] && !s.packed && s.coins == 1 && !e.what);
 			s.steps += 114; CHECK(!cc_poi(&s, &q)); s.steps++; CHECK(cc_poi(&s, &q));
-			s.angel = CCG_NOSTALGIA; e.arg = 0;
+			/* the answer alone does not hold him, only the skill in use */
+			s.angel = CCG_NOSTALGIA; e.arg = 0; memset(s.worn, 0, sizeof s.worn);
+			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_ASKS && e.what == PW_ASK);
+			s.worn[0] = CC_NOST; e.arg = 0;
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(e.say == SAY_PAF_QUIET && !e.what);
 			here(&f, &e, AT(PAF), PE_ENTER, 0); CHECK(!e.say && !e.what);
 			POKE(PAF, 0); CHECK(e.what == PW_ASK);
 			/* cigarettes: without a light he goes to look for one; a lighter alone is nothing to
 			 * him; with both he is content for good, and never hits again */
-			s.angel = CCG_SLEPT; s.coins = 0; s.mp = 1; s.mpmax = 9; s.smokes = CCZ_PACKET; CC_PUT(&s, CCI_BEER);
+			s.angel = CCG_SLEPT; s.worn[0] = 0; s.coins = 0; s.mp = 1; s.mpmax = 9; s.smokes = CCZ_PACKET; CC_PUT(&s, CCI_BEER);
 			POKE(PAF, 0); CHECK(e.say == SAY_PAF_SMOKE_ASKS && e.what == PW_ASK && s.smokes == CCZ_PACKET);
 			POKE(PAF, 2); CHECK(e.say == SAY_PAF_ANGRY && e.what == PW_FIGHT && s.smokes == CCZ_PACKET);
 			s.steps += 23; POKE(PAF, 1);
@@ -2651,6 +2665,80 @@ clock:			POKE(CLOCK, 0); CHECK(e.say == SAY_CLOCK_ASKS && e.what == PW_ASK);
 #undef FRESH_
 #undef GREET
 		s = was; e.arg = 0; e.what = 0; CHECK(!ftruncate(f.own, 0));
+	}
+	{	/* a beat too many: every way, nothing comes back, four ends, each with a skill of its own */
+		static const uint8_t awaits[4] = { 1 << CCT_MINUTE | 1 << CCT_HURRY, 1 << CCT_MINUTE | 1 << CCT_LANTERN | 1 << CCT_MANNERS,
+			1 << CCT_LANTERN | 1 << CCT_CHALK | 1 << CCT_GLASS, 1 << CCT_CHALK };
+		CcState was = s;
+		int off, stage, holder, next, ends, all = 0, paths[256], j, p, a, there, want, done;
+
+		for (off = 0; off < 3; off++) {
+			memset(paths, 0, sizeof paths);
+			paths[0] = 1;
+			for (ends = 0, j = 0; j < 16 * 9; j++) {
+				stage = j / 16; holder = j % 16;	/* stages in order, so all ways in are known */
+				if (!paths[holder * 16 + stage]) continue;
+				if (stage >= CCT_HURRY) ends |= 1 << (stage - CCT_HURRY);
+				for (next = p = 0; p < 8; p++) for (a = 0; a < 3; a++) {
+					CcPlace q;
+
+					CHECK(!ftruncate(f.own, 0));
+					s = was; s.cast = (uint8_t) (off * 9); s.tick = (uint8_t) (holder * 16 + stage); e.arg = 0;
+					memset(&q, 0, sizeof q); q.poi = (uint8_t) (CC_TUNER + p);
+					want = p == 0 ? 1 : p < 4 ? (stage < CCT_MINUTE ? p - 1 != off : holder == p) :
+						(p < 7 && awaits[p - 4] >> stage & 1) || (p == 7 && (stage == CCT_CHALK || stage == CCT_UNSEEN));
+					there = cc_poi(&s, &q) != 0;
+					CHECK(there == want);
+					here(&f, &e, AT(TUNER + p), PE_ENTER, 0);
+					CHECK(s.tick == holder * 16 + stage && (there ? e.say != 0 : !e.say || e.say == SAY_TICK_GONE));
+					done = 0;
+					for (i = 0; i < 5 && s.tick == holder * 16 + stage; i++) {
+						POKE(TUNER + p, 0);
+						CHECK(there ? e.say != 0 : !e.say || e.say == SAY_TICK_GONE);
+						if (p == 0 && stage) CHECK(e.say == (stage == CCT_BEATS ? SAY_TUNER_WAITS :
+							stage < CCT_HURRY ? SAY_TUNER_GIVEN : SAY_TUNER_E1 + stage - CCT_HURRY));
+						if (e.what & PW_ASK) {
+							CHECK(e.what == PW_ASK && s.tick == holder * 16 + stage);
+							if (a) POKE(TUNER + p, a);
+							done = 1;
+							break;
+						}
+					}
+					if (s.tick == holder * 16 + stage) { CHECK(a != 1 || !done); continue; }
+					next++;
+					CHECK(there && a == 1 && CC_TICK(&s) > stage);	/* so there is no loop */
+					paths[s.tick] = 1;
+					CHECK(!(e.what & PW_GIFT) == (CC_TICK(&s) < CCT_HURRY));
+					if (e.what & PW_GIFT) CHECK(e.arg == CC_HURRY + CC_TICK(&s) - CCT_HURRY && p == 4 + CC_TICK(&s) - CCT_HURRY);
+					if (p) { k = e.say; CHECK(e.what & PW_MORE); POKE(TUNER + p, 0); CHECK(e.say == k + 1 && !(e.what & PW_MORE)); }
+				}
+				CHECK((next > 0) == (stage < CCT_HURRY));	/* nobody is stuck */
+			}
+			printf("a beat too many, without %d: ends %x\n", off, ends);
+			CHECK(__builtin_popcount((unsigned) ends) >= 3);
+			all |= ends;
+		}
+		CHECK(all == 15);
+		s = was; e.arg = 0; e.what = 0; CHECK(!ftruncate(f.own, 0));
+	}
+	{	/* Nostalgia of an older game is a skill now, in use when there is room; glass bones halve the magic */
+		CcState was = s, n;
+		int fd = open("test_mood", O_RDWR | O_CREAT | O_TRUNC, 0600);
+
+		for (k = 0; k < 2; k++) {
+			s = was; memset(s.worn, 0, sizeof s.worn); memset(s.bag, 0, sizeof s.bag);
+			for (i = 1; i <= CC_USED && k; i++) cc_give(&s, i);
+			CHECK(!ftruncate(fd, 0));		/* or a later turn of the other one is read */
+			s.angel = CCG_NOSTALGIA; s.scale = 0; s.uses[3] = 41; s.uses[4] = 220;
+			CHECK(cc_save(fd, &s) && cc_load(fd, &n) && cc_owns(&n, CC_NOST) && (CC_HAS_ON(&n, CC_NOST) ? 0 : 1) == k);
+			CHECK(n.scale == 1 && n.uses[3] == 41 && n.uses[4] == 108 + 112 / 8 && cc_save(fd, &n));
+			for (i = 0; i < CC_USED && !k; i++) if (n.worn[i] == CC_NOST) cc_wear(&n, i, 0);
+			CHECK(cc_save(fd, &n) && cc_load(fd, &s) && !CC_HAS_ON(&s, CC_NOST) && s.angel == CCG_NOSTALGIA && s.uses[4] == 122);
+		}
+		close(fd); unlink("test_mood");
+		s = was; memset(s.worn, 0, sizeof s.worn); s.joy = 0; i = CC_COST(&s, 4);
+		s.worn[0] = CC_GLASS; CHECK(CC_COST(&s, 4) == i / 2 || CC_COST(&s, 4) == (i + 1) / 2);
+		s = was;
 	}
 	{	/* the needle case from Lerga: every way, nothing comes back, four ends */
 		CcState was = s;
@@ -4743,7 +4831,8 @@ static void trades(int wfd, int tfd)
 			s.angel = 0; e.arg = 0; e.what = 0;
 			native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL_ASKS && e.what == PW_ASK && !s.angel);
 			e.arg = (uint8_t) i; e.what = 0;
-			native[GREY - 8](&e); CHECK(e.say == (i == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT) && s.angel == i && !e.what && !s.list);
+			native[GREY - 8](&e); CHECK(e.say == (i == 2 ? SAY_ANGEL_NOSTALGIA : SAY_ANGEL_SLEPT) && s.angel == i && e.what == (i == 2 ? PW_GIFT : 0) && (i != 2 || e.arg == CC_NOST) && !s.list);
+			e.what = 0;
 		}
 		e.arg = 0; e.say = 0;
 		native[GREY - 8](&e); CHECK(e.say == SAY_ANGEL && s.list == CCL_HAS);

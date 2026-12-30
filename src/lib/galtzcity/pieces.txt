@@ -37,6 +37,12 @@ Second throw           THROW      1     t      0
 Rerun                  RERUN      1     u      2
 Homing                 HOMING     1     f      3
 Bike bell              BELL       1     u      1
+# these change the street, not the fight (CC_NOST and on)
+Nostalgia              MOOD       1     f      0
+Hurry                  MOOD       2     f      0
+Cat manners            MOOD       3     f      0
+Glass bones            BRITTLE    1     t      0
+Unnoticed              MOOD       5     f      0
 # clothes: 41..64
 = 41
 Red cap                CAP        1     t      0
@@ -254,3 +260,11 @@ Vegan ramen            RAMEN      1     ex     0
 The Tipsy Cherry       CHERRY     1     ex     0
 Kebab kiosk            KEBAB      1     ex     0
 Ryszard, clochard      RYSZARD    1     ex     0
+Tuner Klemens          TUNER      1     ex     0
+Timetable Teresa       TERESA     1     ex     0
+Watchman Bogumil       BOGUMIL    1     ex     0
+Madame Releve          RELEVE     1     ex     0
+Mr Nearly              NEARLY     1     ex     0
+Lady of 12 Cats        CATLADY    1     ex     0
+Glassblower Szymon     GLASSMAN   1     ex     0
+The Understudy         STUDY      1     ex     0

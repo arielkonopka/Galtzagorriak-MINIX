@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **Galtzagorriak 1.60: skills that change the rules.** **Nostalgia** is a skill as any
+  other now: one of the five in use, and it can be put off (the answer to Mr. Angel stays, and so does the end). Four more
+  give something and take something: **Hurry**, **Cat manners**, **Glass bones** and **Unnoticed**. They are the four ends of
+  a new graph, **a beat too many**: a tuner, three who count (two of them in a game) and four who wait. The fifth level of a
+  spell is perfection now: a thousand uses, and ten times the damage of the first (a learnt one five times).
 - (the user's request 2026-12-30) **A new desk clock layout.** The black bar shows the date and the weekday
   (`2026.12.31 THURSDAY`) in place of "Desk clock"; under the time and its dots come today's holiday and the next
   alarm, and the bottom line has the name day. The alarm's label is left out. The setting `Lock info` is gone, since
