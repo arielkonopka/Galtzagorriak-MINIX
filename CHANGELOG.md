@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **Galtzagorriak 1.67: his things in order.** One long list had the map, spells, skills,
+  clothes and things in it. Now the first page has five rows: the map, the people, the quests, **Inventory** with clothes and
+  things, and **Knowledge** with skills, magic and how his story has gone. Each group has its name above it, and
+  Clothes and Skills say how many are on. Back in the two leads to the first page. Saved games are the same.
 - (the user's request 2026-12-31) **Galtzagorriak 1.66: every new game sends somebody else.** A new game draws the player's
   name from a dictionary of 146 Basque names, 75 of women and 71 of men, each one checked in the names list of
   Euskaltzaindia, the Academy of the Basque Language. The texts say the name, and she or he, wherever they mean the player.

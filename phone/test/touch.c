@@ -130,12 +130,14 @@ static void answers(void)
 /*---- lists ---------------------------------------------------------------*/
 static int sel, top, all, shown, chosen, pressed, other;
 static const char *below;
+static const short *kinds;		/* less than 0: a head, or 0: there are none */
 
 static void say_list(int at_once)
 {
 	struct touch_list l = { 21, 7, shown, 100, &sel, top, all, at_once, below };
 
 	ph_touch_list(&l);
+	if (kinds) ph_touch_heads(kinds);
 }
 
 /* A list as the game has it: up and down go round, and it scrolls. */
@@ -146,11 +148,12 @@ static void list_runs(int at_once, int most)
 	while (most-- > 0 && touch_due(now) >= 0) {
 		now += touch_due(now);
 		k = touch_key(now);
-		if (k == KEY_UP) sel = (sel + all - 1) % all;
-		else if (k == KEY_DOWN) sel = (sel + 1) % all;
+		if (k == KEY_UP) do sel = (sel + all - 1) % all; while (kinds && kinds[sel] < 0);
+		else if (k == KEY_DOWN) do sel = (sel + 1) % all; while (kinds && kinds[sel] < 0);
 		else if (k == KEY_OK) { chosen = sel; pressed++; }
 		else if (k) other = k;
 		if (sel < top) top = sel;
+		if (kinds && sel == top && top && kinds[top - 1] < 0) top--;	/* lotibag.c */
 		if (sel >= top + shown) top = sel - shown + 1;
 		say_list(at_once);
 	}
@@ -172,6 +175,51 @@ static void a_list(int n, int seen, int s, int t)
 }
 
 #define ROW(r)	(21 + 7 * (r) + 3)
+/* The inventory and the knowledge: heads between the rows. */
+static void heads(void)
+{
+	static const short groups[][16] = {
+		{ -1, 1, -2, 2, 3, 4, 5, 6, 7, 8 }, { -3, 1, 2, 3, -4, 1, 2, -5, 1, 2 },
+		{ -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, 6, 7, 8, 9, 9, 9 }, { -2, 1 } };
+	static const int many[] = { 10, 10, 16, 2 };
+	int g, t, r, s, d;
+
+	for (g = 0; g < 4; g++) for (t = 0; t == 0 || t <= many[g] - 5; t++) for (s = t; s < many[g] && s < t + 5; s++) {
+		kinds = groups[g];
+		if (kinds[s] < 0 || (s == t && t && kinds[t - 1] < 0)) continue;	/* the game shows its head too */
+		for (r = 0; r < 5 && t + r < many[g]; r++) {
+			a_list(many[g], 5, s, t); say_list(0);
+			finger(FINGER_DOWN, ROW(r), 0, 99); CHECK(touch_due(now) < 0);
+			finger(FINGER_UP, ROW(r), 0, 99); CHECK(touch_due(now) < 0);
+			if (kinds[t + r] < 0) CHECK(!pressed && sel == s);	/* a head: nothing */
+			else {
+				CHECK(sel == t + r && pressed == (s == t + r));
+				/* the same place again chooses it, also when its head has come above it */
+				finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+				CHECK(chosen == t + r && pressed == 1 + (s == t + r));
+			}
+		}
+		for (d = -80; d <= 80; d += 4) {	/* a drag ends, near the place it asked for */
+			a_list(many[g], 5, s, t); say_list(0);
+			finger(FINGER_DOWN, ROW(2), 0, 99); finger(FINGER_MOVED, ROW(2) + d / 2, 0, 99);
+			finger(FINGER_MOVED, ROW(2) + d, 0, 99);
+			CHECK(touch_due(now) < 0 && !pressed && kinds[sel] >= 0);
+			if (many[g] > 5 && d <= -7) { r = t - d / 7 > many[g] - 5 ? many[g] - 5 : t - d / 7; CHECK(top >= r - 1 && top <= r + 1); }
+			finger(FINGER_UP, ROW(2) + d, 0, 99); CHECK(!pressed || abs(d) < 14);
+		}
+	}
+	kinds = 0;
+	/* another page of the same menu, with as many rows: what the finger asked of the one
+	 * before is over */
+	a_list(5, 5, 2, 0); say_list(0);
+	touch_at(FINGER_DOWN, 20, ROW(2), now); touch_at(FINGER_UP, 20, ROW(2), now); CHECK(touch_due(now) >= 0);
+	{
+		struct touch_list l = { 8, 7, 7, 100, &sel, 0, 5, 0, below };
+
+		ph_touch_list(&l); CHECK(touch_due(now) < 0);
+	}
+}
+
 static void lists(void)
 {
 	int n, s, r, q, t, quick, was, i, y;
@@ -292,6 +340,7 @@ int main(int argc, char **argv)
 	if (argc < 2 || (fd = open(argv[1], O_RDONLY)) < 0 || !cc_world(fd, &w)) return 2;
 	answers();
 	lists();
+	heads();
 	cards();
 	if (argc > 2) fight(&w, argv[2]);
 	ph_touch_street(&at);
