@@ -42,6 +42,13 @@ public final class MainActivity extends Activity implements Engine.Listener {
                     engine.touch(what, x, y);
                 }
             }
+
+            @Override
+            public void stick(int dx, int dy, boolean onPicture) {
+                if (engine != null) {
+                    engine.stick(dx, dy, onPicture);
+                }
+            }
         });
         // From Android 15 on the app draws under the system's bars as well:
         // keep the picture and the buttons out of there.
@@ -106,8 +113,8 @@ public final class MainActivity extends Activity implements Engine.Listener {
     }
 
     @Override
-    public void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost) {
-        runOnUiThread(() -> view.show(pixels, hp, hpMost, mp, mpMost));
+    public void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost, boolean arrows) {
+        runOnUiThread(() -> view.show(pixels, hp, hpMost, mp, mpMost, arrows));
     }
 
     @Override

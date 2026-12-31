@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **The phone game has a stick wherever the finger comes down.** That place is its middle; the
+  finger leans it up, down, left, right or on a slant, and lifting lets it go. Loti walks as long as it leans, and on a slant
+  he goes past walls and people. It takes the place of the four arrows, which are on the screen only at the pinball table,
+  where two are needed at once. A short touch on the picture means what it did. The app is 1.67.1.
 - (the user's request 2026-12-31) **Galtzagorriak 1.67: his things in order.** One long list had the map, spells, skills,
   clothes and things in it. Now the first page has five rows: the map, the people, the quests, **Inventory** with clothes and
   things, and **Knowledge** with skills, magic and how his story has gone. Each group has its name above it, and

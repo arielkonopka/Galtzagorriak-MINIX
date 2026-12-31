@@ -12,8 +12,11 @@ the colours of an 8-bit Atari.
   every street of the city.
 - `tools/mkcolour.py`: the colour tiles and sprites, shaded along the same
   Hilbert curve as the Flipper's.
+  The stick is there too: the app only says how far it leans (`Stick.java`), the
+  engine makes steps or a held arrow of it.
 - `src/`: the Android app. It draws the frames, two measuring cylinders for life
-  and magic, and the six buttons.
+  and magic, OK and Back, the stick under the finger, and the arrows where a game
+  wants two of them at once (`TOUCH_BOTH`).
 
 `make test` builds the engine for the computer, tries the fingers and plays a little. `./build.sh`
 builds the APK (Android SDK and NDK; arm64, Android 13 or newer).

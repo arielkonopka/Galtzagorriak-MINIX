@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""play.py program data-folder [shot.ppm [fight]] - play the phone's engine a little
+"""play.py program data-folder [shot.ppm [fight pinball street]] - play the phone's engine a little
 through its pipes: the title, a new game, a few steps, and the game is kept
 when the app goes away.  The saved game stays in a new folder under /tmp."""
 import colorsys
@@ -44,6 +44,18 @@ class Game:
                 break
         return last
 
+    def moving(self, ms):
+        """The newest frame after that time, of a game that is never quiet."""
+        end, got, last = time.time() + ms, b"", None
+        while time.time() < end or len(got) % SIZE:
+            if not select.select([self.p.stdout], [], [], 0.05)[0]:
+                continue
+            got += os.read(self.p.stdout.fileno(), 65536)
+        for i in range(0, len(got), SIZE):
+            last = got[i:i + SIZE]
+            check(last[:2] == b"LF", "frame header")
+        return last
+
     def touch(self, x, y, wait=1.0, pause=0.3):
         """A finger on the picture; not sooner than it can mean this one."""
         time.sleep(pause)
@@ -60,6 +72,11 @@ class Game:
             time.sleep(0.03)
         self.p.stdin.write(bytes([0x80 | x, 0x80 | y]))
         return self.frame(1.0)
+
+    def stick(self, dx, dy, wait=1.0, here=0):
+        """The stick leans there and stays."""
+        self.p.stdin.write(bytes([0x40 | dx + 32, here << 7 | dy + 32]))
+        return self.frame(wait)
 
     def tap(self, key):
         self.p.stdin.write(bytes([key, 1, key, 0]))
@@ -189,6 +206,54 @@ def main():
         ppm(hit, sys.argv[3].replace(".ppm", "-fight.ppm"))
         g.p.stdin.close()
         check(g.p.wait(timeout=10) == 0, "exit code after the fight")
+    if len(sys.argv) > 6:
+        home = tempfile.mkdtemp(prefix="lotiphone")     # the stick: he walks until it is let go
+        shutil.copy(sys.argv[6], os.path.join(home, "state"))
+        g = Game(prog, data, home)
+        g.frame()
+        street = g.tap(OK)
+        check(street and len(set(street[HEAD:])) > 12, "no street for the stick")
+        check(street[6] == 0, "arrows are wanted in the street")
+        seen = {bytes(street[HEAD:])}
+        g.stick(31, 0, 0)
+        for _ in range(12):
+            f = g.moving(0.1)
+            if f:
+                seen.add(bytes(f[HEAD:]))
+        check(len(seen) > 5, "the stick moves nobody: %d pictures" % len(seen))
+        g.stick(0, 0, 0)
+        g.moving(0.3)
+        f = g.stick(3, -3, 1.0)                  # near the middle: nobody walks
+        check(f is None, "he walks on without the stick")
+        check(g.p.poll() is None, "the stick ended the game")
+        g.p.stdin.close()
+        g.p.wait(timeout=10)
+
+        home = tempfile.mkdtemp(prefix="lotiphone")     # pinball: two arrows, no stick
+        shutil.copy(sys.argv[5], os.path.join(home, "state"))
+        g = Game(prog, data, home)
+        g.frame()
+        menu = g.tap(OK)
+        check(menu and menu[6] == 0, "arrows are wanted in a menu")
+        time.sleep(0.6)
+        lit = g.stick(0, 31, 0.5)                # the stick chooses in a menu, a row for a flick
+        check(lit and lit[HEAD:] != menu[HEAD:], "the stick chooses nothing")
+        g.stick(0, 0, 0.1)
+        back = g.stick(0, -31, 0.5)
+        check(back and back[HEAD:] == menu[HEAD:], "and not back")
+        g.stick(0, 0, 0.1)
+        g.p.stdin.write(bytes([OK, 1, OK, 0]))
+        table = g.moving(1.0)
+        check(table and table[6] == 1, "no arrows for the flippers")
+        g.p.stdin.write(bytes([BACK, 1, BACK, 0]))
+        for _ in range(12):
+            f = g.touch(60, 30, 0.5) or table
+            if f[6] == 0:
+                break
+        else:
+            check(False, "the arrows stay after the game")
+        g.p.stdin.close()
+        g.p.wait(timeout=10)
     print("play: all passed")
 
 

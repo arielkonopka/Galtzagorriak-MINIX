@@ -14,8 +14,9 @@ import android.view.View;
 
 /**
  * The screen in the colours of an 8-bit Atari, a measuring cylinder for life
- * and one for magic, and the Flipper's six buttons to touch.  A finger on the
- * picture itself goes to the engine, which knows what is there.
+ * and one for magic, OK and Back, and a stick wherever a finger comes down.  A finger
+ * on the picture itself goes to the engine as well, which knows what is there.  The
+ * four arrows are there only where a game wants two of them at once.
  */
 final class GameView extends View {
     static final int UP = 0x01;
@@ -32,6 +33,9 @@ final class GameView extends View {
 
         /** What a finger did on the picture, at its pixel x, y. */
         void touch(int what, int x, int y);
+
+        /** The stick leans there; its finger came down on the picture. */
+        void stick(int dx, int dy, boolean onPicture);
     }
 
     private static final class Button {
@@ -51,6 +55,9 @@ final class GameView extends View {
     private static final int LIFTED = 0x80;
     private static final int GONE = 0xC0;
     private static final int RING_MS = 300;
+    private static final int ARROWS = UP | DOWN | LEFT | RIGHT;
+    /** How far the stick goes from its middle, in arrow buttons. */
+    private static final float REACH = 1.1f;
 
     /** Sideways: the room for the buttons at each side, in arrow buttons. */
     private static final float SIDE = 3.5f;
@@ -75,7 +82,9 @@ final class GameView extends View {
     private float ringY;
     private long ringEnd;
     private int finger = -1;
-    private int pictured;               // pointers that came down on it, a bit each
+    private int elsewhere;              // pointers that came down beside the buttons, a bit each
+    private final Stick stick = new Stick();
+    private boolean arrows;
     private int pixelX;
     private int pixelY;
 
@@ -112,7 +121,13 @@ final class GameView extends View {
         return Color.rgb(rgb[0], rgb[1], rgb[2]);
     }
 
-    void show(byte[] pixels, int life, int lifeMost, int magic, int magicMost) {
+    void show(byte[] pixels, int life, int lifeMost, int magic, int magicMost,
+            boolean withArrows) {
+        if (arrows != withArrows) {
+            arrows = withArrows;
+            letGo();
+            hold(arrows ? held : held & ~ARROWS);
+        }
         for (int i = 0; i < argb.length; i++) {
             argb[i] = palette[pixels[i] & 0xFF];
         }
@@ -190,7 +205,13 @@ final class GameView extends View {
             paint.setStyle(Paint.Style.FILL);
             postInvalidateOnAnimation();
         }
+        if (!arrows) {
+            drawStick(canvas);
+        }
         for (Button b : buttons) {
+            if (!shown(b)) {
+                continue;
+            }
             paint.setColor(palette[(held & b.code) != 0 ? 0x08 : 0x04]);
             canvas.drawRoundRect(b.at, b.at.width() / 4, b.at.width() / 4, paint);
             paint.setColor(palette[0x0E]);
@@ -198,6 +219,27 @@ final class GameView extends View {
             canvas.drawText(b.label, b.at.centerX(),
                     b.at.centerY() + paint.getTextSize() / 3, paint);
         }
+    }
+
+    /** The stick under the finger; at rest a pale one, where the arrows would be. */
+    private void drawStick(Canvas canvas) {
+        float unit = unit();
+        float x = stick.held() ? stick.midX() : unit * 1.9f;
+        float y = stick.held() ? stick.midY() : getHeight() - unit * 1.9f;
+        float knobX = stick.held() ? stick.x() : x;
+        float knobY = stick.held() ? stick.y() : y;
+        paint.setColor(palette[stick.held() ? 0x0A : 0x04]);
+        paint.setAlpha(stick.held() ? 0x90 : 0xFF);
+        paint.setStyle(Paint.Style.STROKE);
+        paint.setStrokeWidth(unit / 16);
+        canvas.drawCircle(x, y, unit * REACH, paint);
+        paint.setStyle(Paint.Style.FILL);
+        canvas.drawCircle(knobX, knobY, unit * 0.45f, paint);
+        paint.setAlpha(0xFF);
+    }
+
+    private boolean shown(Button b) {
+        return arrows || (b.code & ARROWS) == 0;
     }
 
     /** A laboratory cylinder: a mark for every point, the liquid what is left. */
@@ -232,28 +274,57 @@ final class GameView extends View {
         int now = 0;
         int action = event.getActionMasked();
         fingers(event);
+        lean(event);
         if (action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL) {
             for (int i = 0; i < event.getPointerCount(); i++) {
                 if (action == MotionEvent.ACTION_POINTER_UP && i == event.getActionIndex()) {
                     continue;
                 }
-                if ((pictured >> event.getPointerId(i) & 1) != 0) {
-                    continue;           // it came down on the picture, and slid here
+                if ((elsewhere >> event.getPointerId(i) & 1) != 0) {
+                    continue;           // it came down beside them, and slid here
                 }
                 for (Button b : buttons) {
-                    if (b.at.contains(event.getX(i), event.getY(i))) {
+                    if (shown(b) && b.at.contains(event.getX(i), event.getY(i))) {
                         now |= b.code;
                     }
                 }
             }
         }
         if (action == MotionEvent.ACTION_POINTER_UP) {
-            pictured &= ~(1 << event.getPointerId(event.getActionIndex()));
+            elsewhere &= ~(1 << event.getPointerId(event.getActionIndex()));
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-            pictured = 0;
+            elsewhere = 0;
         }
         hold(now);
         return true;
+    }
+
+    /** The stick belongs to the first finger that comes down beside the buttons. */
+    private void lean(MotionEvent event) {
+        int action = event.getActionMasked();
+        int i = event.getActionIndex();
+        int id = event.getPointerId(i);
+        if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+            if (arrows || stick.held() || onButton(event.getX(i), event.getY(i))) {
+                return;
+            }
+            elsewhere |= 1 << id;
+            stick.down(id, event.getX(i), event.getY(i));
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+                || action == MotionEvent.ACTION_POINTER_UP && stick.heldBy(id)) {
+            letGo();
+        } else if (stick.held()) {
+            int at = event.findPointerIndex(stick.pointer());
+            if (at >= 0 && stick.move(event.getX(at), event.getY(at), unit() * REACH)) {
+                keys.stick(stick.dx(), stick.dy(), stick.heldBy(finger));
+            }
+        }
+    }
+
+    private void letGo() {
+        if (stick.held() && stick.up()) {
+            keys.stick(0, 0, false);
+        }
     }
 
     /** The game hears what one finger does on the picture: the last that came down. */
@@ -270,7 +341,7 @@ final class GameView extends View {
                 return;
             }
             lift(GONE);
-            pictured |= 1 << event.getPointerId(i);
+            elsewhere |= 1 << event.getPointerId(i);
             finger = event.getPointerId(i);
             ringX = x;
             ringY = y;
@@ -309,7 +380,7 @@ final class GameView extends View {
 
     private boolean onButton(float x, float y) {
         for (Button b : buttons) {
-            if (b.at.contains(x, y)) {
+            if (shown(b) && b.at.contains(x, y)) {
                 return true;
             }
         }
@@ -343,7 +414,8 @@ final class GameView extends View {
     /** The fingers are gone with the window. */
     void release() {
         lift(GONE);
-        pictured = 0;
+        letGo();
+        elsewhere = 0;
         hold(0);
     }
 }
