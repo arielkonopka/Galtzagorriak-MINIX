@@ -27,9 +27,9 @@ silence 1253 1322 1392 1459 1393 1460
 2 "Whatever it was, it was|late."
 
 = Mother hair.bag, Son cap.coat, Aunt scarf.bag
-1 "Say good day to the little|gentleman."
-2 "Good day. Why is he red?"
-3 "He is from abroad, dear."
+1 "Say good day to our little|visitor."
+2 "Good day. Why so red?"
+3 "From abroad, dear."
 2 "Is everybody red there?"
 1 "Eat your roll."
 

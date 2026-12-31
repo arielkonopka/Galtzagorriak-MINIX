@@ -1438,7 +1438,7 @@ int main(void)
 	draw(-1);
 	if (L.s.tale == CCT_STARS) {		/* out of the phone booth */
 		L.s.tale = CCT_START;
-		whom = "Loti";
+		whom = loti_name();
 		say(SAY_SKY, -1);
 		whom = (char *) 0;
 		k = L.s.booths[0] | L.s.booths[1] << 8;
@@ -1466,7 +1466,7 @@ int main(void)
 			face_x = CC_HUNT_X(&L.s); face_y = CC_HUNT_Y(&L.s);
 			L.s.hunt = 0;
 			if (cc_being(L.beings, L.s.being, &b) && CC_PERSON(b.flags) && cc_spiel(&L.s)) {
-				whom = "Loti";
+				whom = loti_name();
 				say(SAY_SPIEL, -1);
 				whom = (char *) 0;
 			} else if (cc_being(L.beings, L.s.being, &b)) {

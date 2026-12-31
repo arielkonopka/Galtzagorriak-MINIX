@@ -11,7 +11,7 @@
 # are and what they want, never how it ends.
 #
 # A line's number is its bit in saved games: add new people AT THE END ONLY.
-SIREN+2|SIREN|The two Sirens|By the river, the Old Town|They are sisters, and each has a kiss for Loti. One of the kisses does him good.
+SIREN+2|SIREN|The two Sirens|By the river, the Old Town|They are sisters, and each has a kiss for Loti. One of the kisses does ~him good.
 KLOBUK|KLOBUK|Klobuk|Saxon Garden|A wet black hen who is really a spirit from Warmia. It steals for whoever takes it in.
 GIEWONT|GIEWONT|Giewont|A sewer in the centre|A knight asleep on his sword, who wakes only to give advice. It is good, but meant for another universe.
 16|SKARBNIK|Skarbnik|The metro, Swietokrzyska|A mine's ghost who turned down the wrong gallery and got into the metro. He shares his bread.
@@ -57,10 +57,10 @@ FARE m:FARE|FARE|The Passenger|A saucer in the sewers|He sits in a space cab tha
 GEORGE BEGS|GEORGE|Mad George|Hoza|Mad is his degree. He lives behind a door with five bolts and has inventions he is proud of.
 PICK|PICK|The Lockpicker|Wilcza|He guarded one lock of George's for so long that he learned it. Something weighs on him.
 DANCER|DANCER|The Funky Dancer|Plac Konstytucji|The first man hit by George's blaster, dancing ever since. He is not even angry.
-KREDA|KREDA|Magister Kreda|Loti's home in Solec|She teaches one lesson, the one after giving up. She comes when Loti was carried home.
+KREDA|KREDA|Magister Kreda|Home, in Solec|He teaches one lesson, the one after giving up. He comes when Loti was carried home.
 NIKE|NIKE|Nike|Plac Krasinskich|With her everybody wins, so she never has, and she is bored. She plays for a pebble.
 XMAS|XMAS|Xmas That Was Not|Krakowskie Przedmiescie|The ghost of a Christmas on which it only rained. It looks after things that were left behind.
-UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|He makes umbrellas out of stories about rain, and he makes only one. Three people could use it.
+UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|She makes umbrellas out of stories about rain, and she makes only one. Three people could use it.
 LITMUS|LITMUS|Mr Litmus|Zurawia|He stood in a rain of seven colours and now has stripes. Without an umbrella he stays in.
 m:GONG|s36|King Gong|The top of the Palace|He defends Jagna from small shiny planes and has only two paws for it. He could use some help.
 m:JAGNA|s37|Jagna|The top of the Palace|They drove her out of her village on a cart of dung, so planes do not scare her. She knows what they really are.
@@ -92,7 +92,7 @@ m:BEAVER|BEAVER|The beaver|The Animal Parliament|He is the whole committee on bu
 m:CROW|CROW|The crow of the rules|The Animal Parliament|She keeps the rule book in her nest, as a rule should be warm and a bit shiny. She speaks with footnotes.
 PRES|PRES|The Crow President|Wronia|He signs the acts of the Parliament, but since 1928 nobody has brought him one. The pen is his own.
 ASKING|ASKING|The Asking Boar|Plac Starynkiewicza|The sign says Socrates, so he asks, for example who is a guest here. When he thinks, he digs.
-PIGEON+2|PIGEON|The pigeons|All over the city|There are twenty-five, and they know who saw Loti last. Until he learns their speech it is only coo.
+PIGEON+2|PIGEON|The pigeons|All over the city|There are twenty-five, and they know who saw Loti last. Until ~he learns their speech it is only coo.
 BOGNA|BOGNA|Cook Bogna|Nobody's Cutlet, Hoza|She pounds a cutlet out of celery that had no plans. Who was it? Nobody, she says.
 KUBA|KUBA|Leaf Kuba|Five Leaves, Poznanska|He counts the salad and then counts it again, as a sixth leaf would be soup. Venom cannot stand it.
 TADEK|TADEK|Mr Tadek|The Oat Bar, Krucza|His milk bar has no cow, for she has retired. She sends him postcards from the meadow.
@@ -128,7 +128,7 @@ ENGR|ENGR|Engraver Teofil|Dluga|He works only in the past tense, and in stone. H
 GUC|GUC|Compere Gucio|Nowy Swiat|He has a cellar, six chairs and a show from 1987. He is always short of a new joke.
 CLOAK|CLOAK|Cloakroom Lucyna|Senatorska|She looks after everything and never asks what it is. Hook 23 is free.
 FAF|FAF|The lady with Fafik|Krolewska|Fafik barks at knee height, though she tells him that nobody is there. The dog knows better.
-KAZ|KAZ|Crossword Kazik|Dluga|Small, in red trousers, four letters: he has _O_I. He is waiting for the rest.
+KAZ|KAZ|Crossword Kazik|Dluga|Small, in red trousers, ~letters letters: he has ~gaps. He is waiting for the rest.
 OLE|OLE|Olentzero|Chlodna|A round sooty Basque with a sack, who comes down from the hills once a year. He has something from Loti's mum.
 LAMIA|LAMIA|The lamia|The Vistula boulevards|She combs her hair with a golden comb and has duck's feet, well kept. She has a parcel from home.
 CEL|CEL|Press Celina|Wilcza|She has been pressing apples from Grojec since autumn and is at the twenty-third. She could use hands.
@@ -175,7 +175,7 @@ DET|DET|Detective Junior|Stalowa|He has his grandfather's coat and his grandfath
 LAST|LAST|The Last One|Where the map ends|He sits on the edge with his feet in the white and keeps places for those who did not come this time.
 NEIGH+5|NEIGH|The neighbours|Here and there|Ordinary people with ordinary days, dogs and shopping. Now and then one of them knows something.
 b:cat|s2|The cats|Streets, parks, roofs|Most have a street and a temper of their own. They remember how Loti treated them.
-b:rat|s10|The rats|Sewers and tunnels|Each has a name, friends and a memory. When Loti falls, a rat takes him home by the hood.
+b:rat|s10|The rats|Sewers and tunnels|Each has a name, friends and a memory. When Loti falls, a rat takes ~him home by the hood.
 b:cockroach|s11|Gulik|Sewers and tunnels|Every cockroach in Warsaw is Gulik. He is on good terms with machines.
 b:squirrel|s3|The squirrels|Parks|They do not want a fight, they want magic. Sometimes one comes for it, and it is faster than Loti.
 b:goshawk|s4|The goshawk|Parks and roofs|It sits high up and waits for something small. It is the reason why pigeons hold no meetings.

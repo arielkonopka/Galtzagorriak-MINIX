@@ -12,6 +12,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from telling import marked, packed
+
 TITLE, ROW, LINE, MOST = 24, 28, 60, 56
 
 
@@ -44,7 +47,7 @@ def main(src, header, out):
             fail(no, "what is this?")
         for text in ([q["end"]] if m and m[1] == "end" else
                      [line.strip()] if line.startswith("  ") and len(q["steps"][-1]) == 2 else []):
-            if text.count("|") > 1 or max(map(len, text.split("|"))) > ROW:
+            if text.count("|") > 1 or max(map(len, marked(text, "quests.txt:%d" % no).split("|"))) > ROW:
                 fail(no, "two rows of %d letters at most" % ROW)
     if len(quests) > MOST:
         sys.exit("quests.txt: %d quests at most (CcState.news)" % MOST)
@@ -76,7 +79,7 @@ def main(src, header, out):
                 f.write("\t\t%s{ *goal = %s; return %d; }\n" % ("" if when == "1" else "if (%s) " % when, goal, len(lines)))
                 lines.append(hint)
         f.write("\t}\n\treturn 0;\n}\n#endif\n")
-    open(out, "wb").write(b"".join(l.encode("ascii").ljust(LINE, b"\0") for l in lines))
+    open(out, "wb").write(b"".join(packed(marked(l, "quests.txt")).ljust(LINE, b"\0") for l in lines))
     print("mkquests: %d quests, %d steps, %d places asked for" % (n, len(lines) - 2 * n, len(seen)))
 
 

@@ -54,7 +54,7 @@ static void inbox(int old)
 		return;
 	}
 	if (r == CS_DONE || (r == CS_CONFLICT &&
-	    (fd = loti_ask("Both games moved on.|Which one is Loti's?|< phone's  > this one")) != 1)) {
+	    (fd = loti_ask("Both games moved on.|Which one is to go on?|< phone's  > this one")) != 1)) {
 		if (r == CS_DONE || fd == 2) cs_drop(HOME_DIR);
 		return;			/* Back: ask again next time */
 	}
@@ -62,7 +62,7 @@ static void inbox(int old)
 		loti_popup("From the phone", "The card is full or|cannot be written.");
 		return;
 	}
-	loti_popup("From the phone", "Loti is back.");
+	loti_popup("From the phone", "The game is back.");
 	gui_close();
 	for (fd = 3; fd < 20; fd++) close(fd);
 	execl("/usr/bin/loti", "loti", (char *) 0);
@@ -96,11 +96,12 @@ int main(void)
 			else gui_fill(64, 49, GUI_W - 1, 56, 1);
 			gui_text(16, 50, "Continue", sel == 0);
 			gui_text(78, 50, "New game", sel == 1);
-			gui_center(58, sel == 0 ? line : "Overslept, once again", 0);
+			gui_center(58, sel == 0 ? line : "Somebody else oversleeps", 0);
 		} else {
 			gui_fill(0, 49, GUI_W - 1, 56, 1);
 			gui_center(50, "New game", 1);
-			gui_center(58, "Loti has overslept", 0);
+			sprintf(line, "%s has overslept", loti_name());
+			gui_center(58, line, 0);
 		}
 		gui_flush();
 		k = loti_key(KEY_OK | KEY_BACK, 0);
