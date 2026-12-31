@@ -55,6 +55,9 @@ void loti_settle(void);		/* drop the keys of the picture before (loti_key does i
 
 /* What a finger on this picture means: only the phone has a glass to touch
  * (phone/engine/touch.h). */
+#ifndef LOTI_ALONE
+#define LOTI_ALONE		0	/* the phone's app is gone, and nobody sees a message */
+#endif
 #ifndef LOTI_TOUCH
 #define LOTI_TOUCH(how)
 #define LOTI_TOUCH_FRESH()

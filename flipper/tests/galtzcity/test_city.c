@@ -228,6 +228,18 @@ static void old_save(void)
 		CHECK(pwrite(fd, &s, CC_OLD, 0) == CC_OLD && pwrite(fd, &h, 4, CC_OLD) == 4);
 		CHECK(cc_load(fd, &s) && s.steps == 3000 && s.packed == 4 && s.pack[CCI_WINE] == 4 && !s.lies);
 		CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &s) && s.packed == 4);
+		{	/* a card that is full once and once more: the copy that is good stays */
+			CcState a = s, b;
+			int no = open("/dev/full", O_RDWR);
+
+			a.steps++; CHECK(cc_save(fd, &a));
+			a.steps++; CHECK(!cc_save(no, &a) && a.turn == s.turn + 1);
+			CHECK(cc_save(fd, &a) && a.turn == s.turn + 2 && cc_load(fd, &b) && b.steps == a.steps);
+			close(no);
+			a.seed = 0; CHECK(cc_roll(&a, 6) > 0 && a.seed);
+			a.mpmax = 254; a.mp = 254; a.kebab = 0; a.coins = 1; CHECK(cc_kebab(&a) == 2 && a.mpmax == 255 && a.mp == 255);
+			CHECK(cc_save(fd, &s) && cc_save(fd, &s));
+		}
 		/* and one of 1.3 to 1.11, with a snowman and nothing known of a cab */
 		s.turn += 9; s.steps = 4000; s.magic = CC_MAGIC2; s.snow = 77; s.tour = 0xFF; s.stands = 9;
 		s.zogg = s.fare = s.cab = s.tickets = 1; s.remote = 5; s.weather = s.left = s.shade = s.george = s.lock = s.school = 7; s.funk = 7; s.house = s.gossip = s.crumbs = 7; s.fed = s.speech = 7; s.acts = s.box = s.told = s.bear = 7; s.still = 7; s.angel = s.hunt = s.hunt_at = 7; s.home = s.home_at = s.cider = 7; s.yard = s.bikes = s.bike_at = s.sphinx = 7; s.court = s.court_at = s.hour = s.hour_at = s.cure = s.cure_at = s.loan = s.alone = 7; s.birds[0] = s.birds[3] = s.bird = 7; s.letter = s.posted = 7;

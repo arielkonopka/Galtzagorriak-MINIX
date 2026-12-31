@@ -70,7 +70,7 @@ static int trades;
 static void scene(int n)
 {
 	L.s.hx = (uint8_t) hx; L.s.hy = (uint8_t) hy;
-	if (n != CCS_BAG && n != CCS_PLAN) L.s.hunt = 0;	/* indoors nobody follows him */
+	if (n != CCS_BAG && n != CCS_PLAN && n != CCS_SIGN) L.s.hunt = 0;	/* indoors nobody follows him */
 	if (n == CCS_FIGHT) cc_ready(&L.s);
 	loti_scene(n);
 }
@@ -1129,68 +1129,21 @@ static int monument(int dir)
 	return 0;
 }
 
-/* Loti walks into an advertising column and reads one of its notices, any of them.
- * 0: no column is there. */
-static int notices(int dir)
+/* Loti walks into an advertising column: its notices are in lotisign.c. */
+static int column(int dir)
 {
-	static unsigned last;			/* the one before */
-	char note[NOTICE_SIZE + 1];
-	struct tms t;
-	int i, k = -1, fd;
+	int i;
 
 	for (i = 0; i < view_w * view_h; i++)
-		if (V_POSTERS(&L.p, view[i / view_w][i % view_w]) && view_touch(i + 1, hx, hy, dir)) break;
-	if (i == view_w * view_h) return 0;
-	last = (last + 1 + (unsigned) (times(&t) + time((time_t *) 0)) % (NOTICES - 1)) % NOTICES;
-	if (CC_ALFRED(&L.s) == CCA_FOUND) {	/* this time it is he who has something to tell */
-		cc_alfred(&L.s, CCA_WRITTEN);
-		L.s.coins = (uint8_t) (L.s.coins > 255 - CC_FINDER ? 255 : L.s.coins + CC_FINDER);
-		say(SAY_ALFRED_WRITE, -1);
-		say(SAY_ALFRED_COINS, -1);
-		return 1;
-	}
-	if (!CC_ALFRED(&L.s) && last % 5 == 0) last = 0;	/* the snake: one of five until he has read it */
-	if ((fd = open(loti_data("notices"), O_RDONLY)) >= 0) {
-		if (lseek(fd, (off_t) last * NOTICE_SIZE, SEEK_SET) >= 0) k = read(fd, note, NOTICE_SIZE);
-		close(fd);
-	}
-	if (k <= 0) return 0;
-	note[k] = 0;
-	draw(-1);
-	if (last == 0 && !CC_ALFRED(&L.s)) cc_alfred(&L.s, CCA_READ);
-	loti_popup("Advertising column", note);
-	return 1;
+		if (V_POSTERS(&L.p, view[i / view_w][i % view_w]) && view_touch(i + 1, hx, hy, dir)) {
+			L.s.foe_hp = CC_SIGN_NOTES;
+			scene(CCS_SIGN);
+		}
+	return 0;
 }
 
 /* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
  * and those who need more room right of it too). */
-/* A door, a chest or a safe: what it is, and an attempt. */
-static void lock(void)
-{
-	static const char *const what[] = { "A door", "A chest", "A safe" };
-	static const unsigned short said[] = { SAY_LOCK_NOHAND, SAY_LOCK_HARD, SAY_LOCK_SLIPS, 0, SAY_LOCK_EMPTY };
-	CcLock l;
-	char title[GUI_COLS], *n;
-	int i = cc_lock(L.s.place, &l), r;
-
-	if (i < 0) return;
-	sprintf(title, "%s, lock %s", what[l.kind], loti_levels[l.grade - 1]);
-	whom = title;
-	if (!(L.s.opened[i / 8] >> i % 8 & 1)) say(SAY_LOCK_DOOR + l.kind, -1);
-	r = cc_pick(&L.s, L.s.place);
-	if (r != CCO_OPENS) say(said[r], -1);
-	else {
-		loti_say(l.kind == CCQ_DOOR ? SAY_LOCK_ROOM : SAY_LOCK_COINS, text);
-		if ((n = strstr(text, "##")) != 0) {
-			n[0] = (char) (CC_IN_LOCK(l) > 9 ? '0' + CC_IN_LOCK(l) / 10 : ' ');
-			n[1] = (char) ('0' + CC_IN_LOCK(l) % 10);
-		}
-		draw(-1);
-		loti_popup(title, text);
-	}
-	whom = (char *) 0;
-}
-
 static void poke(int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);
@@ -1213,7 +1166,7 @@ static void poke(int dir)
 		say(SAY_REMOTE, -1);
 		return;
 	}
-	if (L.p.poi == CC_LOCKED) { lock(); return; }
+	if (L.p.poi == CC_LOCKED) { L.s.foe_hp = CC_SIGN_LOCK; scene(CCS_SIGN); }
 	whom = L.p.poi == CC_BATPIT ? (char *) 0 : loti_met(L.p.poi);	/* she is inside */
 	/* a pigeon says its own name, and the neighbours have too many */
 	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD && (L.p.poi < CC_TUNER || L.p.poi >= CC_LOCKED))) whom = (char *) 0;
@@ -1560,7 +1513,7 @@ int main(void)
 		if (k == 1) pick();
 		if (k == 0) {
 			blinks = LEADS ? LED_BLINKS : BLINKS;	/* no way here: look where they are */
-			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir) && !notices(dir)) { poke(dir); whom = (char *) 0; }
+			if (!bump(dir) && !guard(dir) && !chat(dir) && !post(dir) && !monument(dir) && !column(dir)) { poke(dir); whom = (char *) 0; }
 		}
 		draw(-1);
 	}

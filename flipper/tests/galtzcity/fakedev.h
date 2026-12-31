@@ -26,6 +26,7 @@ int fake_write(int fd, const void *from, unsigned n);
 int fake_poll(struct pollfd *p, int n, int ms);
 long fake_times(struct tms *t);
 time_t fake_time(time_t *t);
+int fake_unlink(const char *name);
 int fake_exec(const char *name);
 void fake_exit(int code);
 
@@ -37,6 +38,7 @@ void fake_exit(int code);
 #define close		fake_close
 #define read		fake_read
 #define write		fake_write
+#define unlink		fake_unlink
 #define poll(p, n, ms)	fake_poll(p, n, ms)
 #define times		fake_times
 #define time(t)		fake_time(t)

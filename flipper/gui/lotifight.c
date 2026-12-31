@@ -19,7 +19,7 @@ static int sel, hidden, used;		/* used: a skill, this turn */
 static int thrown;			/* Nike's second throw is spent */
 static int last, did;			/* the number Loti threw last, 0: none yet, and for what */
 static void play(int action);
-static void over(int end, int fled);
+static void over(int end, int fled);		/* fled: Loti; else for CCR_AWAY what it stole, below 0 */
 #define OFF	99		/* it has gone home, because of the beer */
 
 #define PISTOL	0		/* in skill()'s list, where no skill has this number */
@@ -112,7 +112,7 @@ static void guard(void)
 		piece_place(&L.f, &piece, &e, L.s.place);
 		loti_place();
 		n = L.s.hp;
-		if (!cc_bolt(&L.s, &L.p)) L.s.place = L.s.from;
+		if (!cc_bolt(&L.s, &L.p)) cc_back(&L.s);
 		n -= L.s.hp;
 		cc_mark(L.graph, L.s.place, CCG_SEEN);
 		loti_popup(loti_spells[SP_BOLT], n > 0 ? "Eyes shut, and off! Into a|chimney. Learnt is not born." :
@@ -230,12 +230,11 @@ static void over(int end, int fled)
 		loti_popup("You won", text);
 	} else if (end == OFF)
 		loti_popup("It went home", "Your own beer. It did not|even want to know.");
-	else if (end == CCR_AWAY && fled) {
+	else if (end == CCR_AWAY && fled > 0) {
 		loti_popup("You got away", "Back to where you came from.");
-		L.s.place = L.s.from;
-		L.s.hx = CC_CENTRE;
+		cc_back(&L.s);
 	} else if (end == CCR_AWAY)
-		loti_popup("It ran away", "With some of your magic.");
+		loti_popup("It ran away", fled ? "With some of your magic." : "There was no magic to take.");
 	else {
 		cc_home(&L.s, &L.w);
 		L.s.tale = CCT_DOWN;
@@ -286,7 +285,9 @@ static void play(int action)
 	else if (r.craft) sprintf(said[1], "%s: -%d", skill[r.craft], r.taken);
 	draw();
 	better();
-	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end, action == CCA_FLEE && r.craft != CCS_OFF);
+	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end,
+		/* a thief that hits him as he runs is gone, and he is still here */
+		r.craft == CCS_OFF ? 0 : r.foe_d20 ? -r.stolen : action == CCA_FLEE);
 	turn();
 }
 

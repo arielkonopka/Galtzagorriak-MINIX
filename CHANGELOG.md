@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **Galtzagorriak 1.64: a review of the whole game.** The streets take 3 KB less memory
+  (47.7 KB): locks and advertising columns are a program of their own, and all scenes are optimised when they are linked.
+  Fixed: after a save that failed, the next one could go over the only good copy; a thief that hit Loti as he fled let
+  him get away as well; the doughnut, the pierogi and the pita did no harm with the gluten allergy; and the phone could
+  wait for a game that had not started. Saved games are the same.
 - (the user's request 2026-12-30) **Galtzagorriak 1.62: six teachers.** **Lock picking** opens doors, chests and safes, eight
   for now. **Disco moves** dodge blows and make the way longer. **Craft beer** is brewed from anything edible, and nobody
   knows what it will do. **Mordor** bears half of each blow and turns the pages of long talks. **Good Bargain** makes all
