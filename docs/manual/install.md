@@ -562,13 +562,12 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    little free memory even to check the file (after a long time on), the window says only that an
    update file is here; the check comes after the restart. Before base 7.78 such a file was shown
    as refused, without a reason, and not asked about again.
-4. After OK (taken when you let go of the button) the Flipper restarts first (`Restarting to
-   install...`), so the update is prepared in fresh memory. After that start it goes on by itself,
-   without asking again: it prepares the update (the screen shows what it does, e.g.
-   `Copying 40%`) and restarts once more. If memory is short even then, it says so and does not
-   restart again. During the restart it shows a progress
-   bar (about 10 seconds for a full release, less for a small one). **Do not take the battery out
-   while the bar is showing.** If the power goes anyway, the next start carries on where it
+4. After OK (taken when you let go of the button) the Flipper restarts first, so the update is
+   prepared in fresh memory. From here on the screen says `Galtzagorria updating...` with what goes
+   on now below (e.g. `Copying 40%`), and the launcher does not start: no program can take the
+   memory that the update needs. After a few minutes it restarts once more and writes the flash
+   (about 10 seconds for a full release). If the update cannot be installed, the screen says why
+   and OK opens the launcher. **Do not take the battery out while it says `updating...`.** If the power goes anyway, the next start carries on where it
    stopped.
 5. The new system starts. On its first start it switches the base programs on the card (one line
    `gztree: ...` per file on the console), installs the new version of every app package you had

@@ -467,10 +467,11 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 	/* The running system is saved first, unless it is itself an install
 	 * not yet committed (its copy is the last good one). */
 	if (!dead && !(bkp & ATEA_BKP_ARMED)) {
-		fail(hw, "Saving the old system");
+		hw->say(hw->ctx, ATEA_NOW_S "Saving the old system");
 		if (backup(&s, sys, sys_end) != 0)
 			fail(hw, "No rollback copy on this card");
 	}
+	hw->say(hw->ctx, ATEA_NOW_S "Writing the new one");
 	s.cached = ~0u;
 	if ((r = write_image(&s, off, len, load)) != 0)
 		goto err;

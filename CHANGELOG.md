@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **The screen says `Galtzagorria updating...` during a whole system update.** After OK and
+  the restart the launcher came up as usual for a minute while the file was checked: nothing said that an update was on
+  its way, and a program started then could take its memory. Now the launcher does not start until the update is in or
+  has failed, and the file is checked once instead of twice. `atea` shows the same words while it writes the flash; that
+  part comes with the next DFU write of `minix-base.bin`, an update file does not change `atea`. Base 10.5.
 - (the user's request 2026-12-31) **Galtzagorriak 1.64: a review of the whole game.** The streets take 3 KB less memory
   (47.7 KB): locks and advertising columns are a program of their own, and all scenes are optimised when they are linked.
   Fixed: after a save that failed, the next one could go over the only good copy; a thief that hit Loti as he fled let

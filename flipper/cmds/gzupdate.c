@@ -626,7 +626,7 @@ static int apply(const char *path, int yes, int restart, long epoch,
 		goto out;
 	}
 	close(fd);
-	printf("gzupdate: %s staged, restarting to install\n", info.release);
+	printf("gzupdate: %s is ready, restarting\n", info.release);
 	fflush(stdout);
 	if (restart) reboot(RBT_REBOOT);
 	return 0;
