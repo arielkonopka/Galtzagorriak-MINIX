@@ -851,7 +851,7 @@ typedef struct {
 					 * 2 the ramen, 4 the Tipsy Cherry */
 	uint8_t trucks;			/* CCV_ */
 	uint8_t hot;			/* CC_HEAT */
-	uint8_t spare[1];		/* 0, as in room */
+	uint8_t called;			/* what the player is called (namecore.h); 0: Loti, as all were before 1.66 */
 	uint8_t pubs;			/* CCU_ */
 	/* So far as games of 1.43 to 1.52 have it, CC_THEN bytes and their sum. */
 	uint16_t roams[CC_ROAMED];	/* where each building that moves is now; 0: not drawn yet */

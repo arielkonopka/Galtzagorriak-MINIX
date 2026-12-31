@@ -627,7 +627,7 @@ done: 0
 = A beat too many
 known: CC_TICK(s) != CCT_LOST
 done: CC_TICK(s) >= CCT_HURRY
-end: The metronome beats 60, and|Loti is not quite the same.
+end: The metronome beats 60, and|Loti is not the same.
 * CC_TICK(s) == CCT_BEATS
   Who counts for a living? One|of them misses a beat.
   -> none

@@ -15,6 +15,9 @@ import struct
 import sys
 import textwrap
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from telling import marked, packed
+
 NAME, WHERE, LINES, COLS = 24, 28, 5, 31
 BEING = 256
 
@@ -76,11 +79,11 @@ def main(src, out):
                 pics.append(tile["V_" + p.split(":")[0]] + int((p + ":0").split(":")[1]))
             else:
                 fail(at + "no picture " + p)
-        story = textwrap.wrap(f[4], COLS)
+        story = textwrap.wrap(marked(f[4], at[:-2]), COLS)
         if len(story) > LINES or len(f[2]) >= NAME or len(f[3]) > 26:
             fail(at + "too long: %d lines, name %d, place %d" % (len(story), len(f[2]), len(f[3])))
         people.append(struct.pack("<2H%ds%ds200s" % (NAME, WHERE), *(pics + [0xFFFF])[:2],
-                                  f[2].encode(), f[3].encode(), "|".join(story).encode()))
+                                  f[2].encode(), f[3].encode(), packed("|".join(story))))
     if len(people) > 255:
         fail("more than 255 people")
     for name, n in scene.items():

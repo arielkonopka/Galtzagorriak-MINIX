@@ -87,7 +87,7 @@ static void better(void)
 		n = cc_level(&L.s, k);
 		if (n > known[i]) {
 			sprintf(text, "Practice pays: level %s.|%s", loti_levels[n],
-				n == CC_TOP ? "Nobody does it better." : "He does it better now.");
+				n == CC_TOP ? "Nobody does it better." : LOTI_CAP_HE " does it better now.");
 			loti_popup(loti_spells[k], text);
 		}
 		known[i] = n;
@@ -97,8 +97,8 @@ static void better(void)
 /* The spell that saves him: magic, but no turn. */
 static void guard(void)
 {
-	static const char *const now[] = { "Nobody there!", "He knows how to fall.", "Clang! Steel, all of it.",
-		"His pocket begins to play.", "Everything at once, now." };
+	static const char *const now[] = { "Nobody there!", LOTI_CAP_HE " knows how to fall.", "Clang! Steel, all of it.",
+		LOTI_CAP_HIS " pocket begins to play.", "Everything at once, now." };
 	int n = CC_GUARD(&L.s), r = cc_defend(&L.s);
 
 	if (r != CCY_SOLD) {
@@ -121,7 +121,7 @@ static void guard(void)
 		loti_scene(CCS_WALK);
 		return;			/* not reached: the walk takes over */
 	}
-	strcpy(said[0], now[n - SP_VANISH]);
+	loti_tell(said[0], now[n - SP_VANISH], sizeof said[0]);
 	said[1][0] = 0;
 }
 

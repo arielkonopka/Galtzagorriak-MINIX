@@ -461,7 +461,7 @@ static void use(int k)
 
 	if (k == FISTS) loti_popup(WHAT(k), "Each blow that lands makes|the next ones a little surer.");
 	else if (k == HOT) tell(WHAT(k), CC_QUICK(&L.s) ? SAY_HOT_QUICK : SAY_HOT_SLOW);
-	else if (k == LEGS) loti_popup(WHAT(k), "Walking makes him tougher:|at 50 steps, and whenever|they have doubled.");
+	else if (k == LEGS) loti_popup(WHAT(k), "Walking makes " LOTI_HIM " tougher:|at 50 steps, and whenever|they have doubled.");
 	else if (k == SOY) tell(WHAT(k), cc_eat(&L.s, &L.s.soy) ? SAY_SOY_EATS : SAY_NOT_HUNGRY);
 	else if (k == FLUID) tell(WHAT(k), SAY_FLUID_HOLD);
 	else if (k == BIRCH) {
@@ -571,7 +571,7 @@ int main(void)
 	Discord d;
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
-	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
+	char all[DISCORD_TEXT], title[DISCORD_TEXT + 24], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
 	char on[GUI_COLS + 1];
 	const char *hint;
 	int pic, sel = 0, top = 0, things = 0, count, at, i, k, n;
@@ -581,7 +581,8 @@ int main(void)
 	discord_text(&d, all);
 	date = strchr(all, ',') + 2;		/* the week's day into the title */
 	date[-2] = 0;
-	sprintf(title, "Loti's things, %s", all);
+	sprintf(title, "%s's things, %s", loti_name(), all);
+	if (strlen(title) > GUI_COLS - 1) sprintf(title, "%s's bag, %s", loti_name(), all);
 	pull(gold);
 	while (thing(things)) things++;
 	for (;;) {
@@ -602,7 +603,7 @@ int main(void)
 			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
 			pic = -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
-			else if (top + i == 1) strcpy(line, "  People he has met");
+			else if (top + i == 1) strcpy(line, "  People met");
 			else if (top + i == 2) strcpy(line, "  Quests");
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?

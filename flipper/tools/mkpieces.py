@@ -22,6 +22,9 @@ import sys
 import tempfile
 import textwrap
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from telling import marked, packed
+
 MOST, HEAD, EVENTS, SAY, NOTICE = 4176, 32, "emtauxf", 86, 168
 # pins: kind of place (0 street, 1 park, 3 tunnel, 4 sewer, 5 roof): piece, percent
 TEMPERS = [("Sleepy", 12), ("Proud", 12), ("Playful", 8), ("Old hunter", 5)]
@@ -111,12 +114,13 @@ def says(src, header, out):
         if line.startswith("#") or not line.strip():
             continue
         name, text = line.rstrip().split(None, 1)
-        if len(text) > 84 or text.count("|") > 2 or max(map(len, text.split("|"))) > 30:
-            sys.exit("says.txt:%d: too long" % no)
+        text = marked(text, "says.txt:%d" % no)
+        if len(packed(text)) > 84 or text.count("|") > 2 or max(map(len, text.split("|"))) > 30:
+            sys.exit("says.txt:%d: too long, with a name of 8 letters and she for he" % no)
         names.append(name)
         radio += name.startswith("RADIO")
         advice += name.startswith("ADVICE")
-        data += struct.pack("%ds" % SAY, text.encode("ascii"))
+        data += struct.pack("%ds" % SAY, packed(text))
     cocoa = b""
     for no, line in enumerate(open(os.path.join(src, "cocoa.txt")), 1):
         if line.startswith("#"):
@@ -129,10 +133,10 @@ def says(src, header, out):
     for no, line in enumerate(open(os.path.join(src, "notices.txt")), 1):
         if line.startswith("#") or not line.strip():
             continue
-        rows = textwrap.wrap(line.strip(), 30)
-        if len(rows) > 6 or len("|".join(rows)) >= NOTICE or "|" in line:
+        rows = textwrap.wrap(marked(line.strip(), "notices.txt:%d" % no), 30)
+        if len(rows) > 6 or len(packed("|".join(rows))) >= NOTICE or "|" in line:
             sys.exit("notices.txt:%d: too long" % no)
-        notes += struct.pack("%ds" % NOTICE, "|".join(rows).encode("ascii"))
+        notes += struct.pack("%ds" % NOTICE, packed("|".join(rows)))
     with open(header, "w") as f:
         f.write("/* made by flipper/tools/mkpieces.py from says.txt */\n")
         f.write("#define SAY_SIZE %d\n#define SAY_RADIOS %d\n"

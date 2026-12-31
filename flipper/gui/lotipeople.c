@@ -84,7 +84,7 @@ static int lives(int n)
 
 static void page(int sel)
 {
-	char line[GUI_COLS + 1];
+	char line[GUI_COLS + 1], story[sizeof who.story + 40];
 	const char *t;
 	int n, x, y = 27;
 
@@ -98,7 +98,8 @@ static void page(int sel)
 		for (n = (GUI_W - x) / 4; n < (int) strlen(who.where) && who.where[n] != ' '; n--) ;
 		if (n < (int) strlen(who.where)) { gui_text(x, 18, who.where + n + 1, 0); who.where[n] = 0; }
 		gui_text(x, 11, who.where, 0);
-		for (t = who.story; *t && y < 57; y += 6) {
+		loti_tell(story, who.story, sizeof story);
+		for (t = story; *t && y < 57; y += 6) {
 			for (n = 0; *t && *t != '|'; t++) if (n < GUI_COLS) line[n++] = *t;
 			line[n] = 0;
 			if (*t) t++;
@@ -129,7 +130,7 @@ int main(void)
 			k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
 		}
 		if (k == KEY_OK && reading && count && lives(met[sel]) &&
-		    loti_asks(who.name, "Shall the triangle lead him|there?|< yes   > no") == 1) {
+		    loti_asks(who.name, "Shall the triangle lead " LOTI_HIM "|there?|< yes   > no") == 1) {
 			L.s.follow = (uint16_t) (CC_TOWARDS + met[sel]);
 			L.s.tale = CCT_NEWS;
 			loti_scene(CCS_QUESTS);

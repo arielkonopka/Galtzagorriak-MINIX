@@ -18,7 +18,7 @@ RADIO        ...unit nine, the red cap is|gone again. Over.
 RADIO2       ...forge to all: the worm|will not sleep. Hurry.
 RADIO3       ...weather for the roofs:|wind, then more wind.
 RADIO4       ...lost, one golden thing.|Finder, do not bite it.
-RADIO5       ...taxi 77 here. A very small|man waved at me. Again.
+RADIO5       ...taxi 77 here. Somebody very|small waved at me. Again.
 RADIO6       ...this is Gulik. Who is|speaking? No. I am Gulik.
 RADIO7       ...today's number is five.|Tomorrow's too. Over.
 RADIO8       ...found: one hot dog bun.|Owner, repent. Hail Eris.
@@ -30,7 +30,7 @@ BORDER_MOSS  "A stamp of moss. Lovely.|Praga is mossy too."|The barrier goes up.
 # The prologue: who Loti is, then five days, shown under the names of the
 # Discordian week.
 EXCHANGE1    Loti is a galtzagorri, a|Basque imp. Home: a needle|case in Lerga, Navarre.
-EXCHANGE2    Its exchange sent him to the|forge in Warsaw. The grant:|100 euros, all in coins.
+EXCHANGE2    Its exchange sent ~him to the|forge in Warsaw. The grant:|100 euros, all in coins.
 DAY1         The forge cast a worm|of pure gold.
 DAY2         The worm asked for a house.|Worms never ask.
 DAY3         An apple flew out of|a window. It was golden,|and it was for the prettiest.
@@ -169,7 +169,7 @@ PEBBLE2      A flat one! It would skip|five times on the Vistula.
 PEBBLE3      It has a white stripe. No|other pebble has this one.
 PEBBLE4      Still warm from the sun.|Straight into the pocket.
 PEBBLE5      It looks like a tiny bison.|Or a potato. Lovely.
-PEBBLE6      That makes five again! Loti|does a little dance.
+PEBBLE6      That makes five again!|Loti does a little dance.
 PEBBLE_HOLD  He counts them, and starts|over, for the joy of it.
 
 # The bat family photo, and what it is worth at the exchange.
@@ -218,7 +218,7 @@ TOILET_NO    "Then I will sit very still|and talk about dry things."
 TOILET_NONE  "No coin? You had me running|already."
 TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
 KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.
-KEBAB_MAGIC  He eats it all. Loti has room|for two more points of magic|now.
+KEBAB_MAGIC  ~He eats it all. Loti has|room for two more points of|magic now.
 
 # The last hipster and the way home.  HIP_CLIPS, PART_CLIPS, TAKE_CLIP and
 # HOLD_CLIP each start their lines in the order of CCI_CLIP.
@@ -233,7 +233,7 @@ PART_CLIPS   A desk stands before the town|hall. Even its paper clips are|waitin
 PART_WIRE    Students of the Polytechnic|have wound a ball of copper|wire. They forgot what for.
 PART_BULB    A bicycle rests by the river.|It has one wheel and a very|good lamp.
 TAKE_CLIP    A paper clip. Nobody asks for|a form.
-TAKE_WIRE    A ball of copper wire. One|millimetre, he measured.
+TAKE_WIRE    A ball of copper wire. One|millimetre, ~he measured.
 TAKE_BULB    The bulb comes out with a|squeak. Sorry, bicycle.
 TAKE_REACTOR One megawatt, and still warm.|It fits in the bag if you do|not think about it.
 PART_NONE    There is no more here that|anybody needs.
@@ -251,13 +251,13 @@ FRANCIS      A tortoise combs his shell.|"I am Franciszek. This comb|and I do no
 FRANCIS_ASKS "No hair, you see. Bring me|dandelion flowers from a park|and the comb is yours."
 FRANCIS_SWAP He eats the flowers slowly,|one by one. "The comb. With|paper it even sings."
 FRANCIS_AFTER "Do not hurry. I came to this|square for a minute, in 1644."
-DANDELION    A bunch of dandelion flowers.|His nose is yellow now.
+DANDELION    A bunch of dandelion flowers.|~His nose is yellow now.
 DANDELION_NONE Only leaves here now. They|grow back.
 DANDELION_HOLD Yellow, a little bitter. A|tortoise knows what it is for.
-COMB_HAIR    Loti combs his hair. Under the|cap nobody will ever know.
-COMB_PAPER   He blows on the comb. Nothing.|It needs paper, a certificate|for example.
-COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of his life is|back.
-COMB_REST    His lips still tickle. Later.
+COMB_HAIR    Loti combs ~his hair. Under|the cap nobody will ever know.
+COMB_PAPER   ~He blows on the comb.|Nothing. It needs paper, a|certificate for example.
+COMB_PLAY    Bzzz, bzzz! A tune on comb and|paper. All of ~his life is|back.
+COMB_REST    ~His lips still tickle. Later.
 
 # Bald Zbyszek, his magic torch, and what it cuts.
 ZBY          "Zbyszek. Bald. I dream of a|magic comb: one stroke, and|hair grows."
@@ -283,10 +283,10 @@ TOLEK_WHO    "Tolek Banan. Yes, that one.|No, you have not seen me|here."
 
 # The steel sculpture in Ogrodowa; the last one only with the torch.
 STEEL        A man of steel stands here,|all edges. Somebody made him|out of triangles.
-STEEL_KNOCK  Loti knocks. Bong. Nobody is|at home.
-STEEL_COUNT  Loti counts the triangles:|23. He counts them again:|still 23.
+STEEL_KNOCK  Loti knocks. Bong. Nobody|is at home.
+STEEL_COUNT  Loti counts the triangles:|23. ~He counts them again:|still 23.
 STEEL_EDGES  Nothing on him is round. Even|his thoughts must have|corners.
-STEEL_STILL  He stands quite still. Loti|tries it too, and loses.
+STEEL_STILL  He stands quite still.|Loti tries it too, and|loses.
 STEEL_TORCH  The magic torch goes out by|itself. This is no grate.|This is art.
 
 # The Czech mole, his spade, and the magic trumpet.
@@ -294,7 +294,7 @@ MOLE         "Ahoj!" says a mole. "Have you|seen my spade? It was here,|and now 
 MOLE_ASKS    "Today I must dig through to|Buenos Aires. Without a|spade it cannot be done."
 MOLE_GIVES   "My spade! For you, a magic|trumpet. People love it."|And off he digs.
 SPADE        A small spade leans on the|wall. Somebody must miss it|very much.
-TAKE_SPADE   Loti takes the spade. There is|good earth from Prague on it.
+TAKE_SPADE   Loti takes the spade.|There is good earth from|Prague on it.
 HOLD_SPADE   A mole's spade. The handle is|worn smooth by tiny paws.
 TRUMPET_ASKS Somebody is in your way.|< play the magic trumpet|> let it be
 TRUMPET_TUNE Toot-toot! He smiles, throws a|gold coin and goes in peace.
@@ -315,7 +315,7 @@ MAP_APPLE    The gold calls|from under the|Zlote Tarasy.
 MAP_FORGE    The forge waits|for it in the|west. Run!
 
 # Swaps (trades.txt): the round of the papers, and where else they lead.
-FURMAN       "Docent Furmanek, of dust.|Dust, sir, is what remains of|every meeting."
+FURMAN       "Docent Furmanek, of dust.|Dust, you see, is what remains|of every meeting."
 FURMAN_ASKS  "For stale bread or a beer I|part with a jar of truly|substantive dust."
 FURMAN_BREAD "Bread! A primary source."|Loti gets a jar of|substantive dust.
 FURMAN_BEER  "For research only." Loti|gets a jar of substantive|dust.
@@ -720,7 +720,7 @@ CARDS_RULES  All go home by suit, the ace|first. Columns go down, red|on black. 
 CARDS_KEYS   OK takes, OK puts. OK twice:|home, or to a cell. Up looks|higher, Back takes back.
 CARDS_MANY   How many?|< all that can go|> only one
 CARDS_BACK   < take a move back|> leave the cards|^ deal them again
-CARDS_WAIT   The door with the wheels is|open. The cards lie as Loti|left them.
+CARDS_WAIT   The door with the wheels is|open. The cards lie as|Loti left them.
 CARDS_LEFT   The cards stay as they lie.|The devil plays them too. He|has never won.
 CARDS_WON    The last king lies down. The|lock sighs like somebody who|lost a bet in 1952.
 SAFE_GUN     It opens. On red velvet lies|a LASER PISTOL. The battery|is as dead as the plan.
@@ -1223,7 +1223,7 @@ END_LERGA    You take the long way, two|steps for one. In Lerga the|light is on.
 # They say: a word about Loti, whom he tells, and what becomes of it (written by Fable)
 WAL          A man sits by a lift, a shut|toolbox on his knees.|"Waldek. Lift man. It works."
 WAL_SAW      "Someone came by night. Small.|Red trousers. Your size. Not|you: you come by day."
-WAL_GIVES    "They say he mends lifts. I|cannot say it. I am the lift|man. You take it."
+WAL_GIVES    "They say ~he mends lifts. I|cannot say it. I am the lift|man. You take it."
 WAL_WAITS    "Take it to one who lives off|talking. Hair, cabs, old|ladies, the paper. Not me."
 WAL_AFTER    "It still works. I come at|eight and sit by it. One of|us should be seen here."
 HAL          A woman at a parcel locker,|a kettle under her arm.|"Halina. It was warm."
@@ -1235,12 +1235,12 @@ KIO          A kiosk. In it Mrs Danuta and|a till. On the till: three|pebbles, i
 KIO_SAW      "One paper gone at dawn. Three|pebbles for it. And a fourth,|set apart. A tip."
 KIO_GIVES    "They say one in red trousers|pays in pebbles. The till|must not hear. You take it."
 KIO_WAITS    "Take it where they talk. A|salon, a cab, a gateway. A|kiosk only has it printed."
-KIO_AFTER    "I keep the fourth pebble by|the till. For his change,|if he comes. One is ready."
+KIO_AFTER    "I keep the fourth pebble by|the till. For ~his change,|if ~he comes. One is ready."
 JOLA         "Salon Jola. I cut hair and I|pass things on. Both go out|with more volume."
 JOLA_ASKS    "You have heard something."|< tell her|> keep it
-JOLA_T1      "Mends a lift? By Friday he|mends the whole block. With|a spoon. I add very little."
-JOLA_T2      "Sleeps in a locker? Then he|has two. Knocked through.|With a balcony."
-JOLA_T3      "Pays in pebbles? I heard he|bought the kiosk. In cash.|It took a wheelbarrow."
+JOLA_T1      "Mends a lift? By Friday ~he|mends the whole block. With|a spoon. I add very little."
+JOLA_T2      "Sleeps in a locker? Then ~he|has two. Knocked through.|With a balcony."
+JOLA_T3      "Pays in pebbles? I heard ~he|bought the kiosk. In cash.|It took a wheelbarrow."
 JOLA_GIVES   "There. Styled. Take it to|the Slipper Post. I do the|volume. She delivers."
 JOLA_AFTER   "Mrs Zosia was under the|dryer. She heard half. That|half is in Radom by now."
 ZYG          A cab at the rank, meter off.|"Zygmunt. I know it already.|Go on. What is it?"
@@ -1253,8 +1253,8 @@ ZYG_AFTER    "I told a fare. He knew it|already. From my cousin. It|is a small c
 LEO          A lady on a folding chair in|a gateway. "Leokadia. You|walk the way they used to."
 LEO_ASKS     "Any news? I only take old."|< tell her|> keep it
 LEO_T1       "Lifts? In 1962 ours went by|itself, on Sundays. Red|trousers. I waved."
-LEO_T2       "Lockers? He slept in our|letter box then. We wrote|less, not to wake him."
-LEO_T3       "Pebbles? He paid my mother|in pebbles, for a bun. She|kept them. They kept."
+LEO_T2       "Lockers? ~He slept in our|letter box then. We wrote|less, not to wake ~him."
+LEO_T3       "Pebbles? ~He paid my mother|in pebbles, for a bun. She|kept them. They kept."
 LEO_GIVES    "Now it is old. Old things|last. Take it to Jadzia, at|the Slipper Post."
 LEO_AFTER    "You are missed here. You|were, before you came. That|is how I knew you."
 FEL          A man with a free paper and|a pencil. "Felek. Editor.|I have room for one line."
@@ -1294,7 +1294,7 @@ GUC_ASKS     "A new line? With its owner?"|< give it to him|> not yet
 GUC_1        He taps the lamp. "A small|one in red trousers walks|into a lift." He waits.
 GUC_2        He points. Six chairs look at|your trousers. One laughs.|Then five. It is you.
 GUC_3        You are a joke now. Foes|laugh: one more first blow.|Squirrels follow, to get it.
-GUC_AFTER    "They ask for it twice a|night. I say: he walks about|by day. Go and look."
+GUC_AFTER    "They ask for it twice a|night. I say: ~he walks about|by day. Go and look."
 CLOAK        A cloakroom. Hooks, a counter,|Mrs Lucyna. "I keep it. I|never ask what it is."
 CLOAK_ASKS   "One line, nobody's? Hook 23."|< hand it in|> not yet
 CLOAK_1      She hangs it on hook 23,|between a coat from 1994|and an umbrella. It fits.
@@ -1307,18 +1307,18 @@ FAF_2        "They say there is no such|one. Fafik sat and looked at|me. As if I
 FAF_3        "Fafik will not pass the|slab. He sits. I have read|it to him four times."
 FAF_4        "I told Fafik the one with|the lift. He did not laugh.|He went to find the lift."
 FAF_5        "Fafik knows something. He|will not say. He never did,|but now it is on purpose."
-KAZ_0        A man with a crossword. "Small|one, red trousers, four|letters. I have _O_I."
+KAZ_0        A man with a crossword. "Small|one, red trousers, ~letters|letters. I have ~gaps."
 KAZ_1        "LOTI. It fits. It was on a|notice. I do not like to|be helped. But it fits."
 KAZ_2        "Four letters: NONE. The|co-op says so. It fits. It|is a poor crossword."
 KAZ_3        "Four letters: MYTH. It is|on a slab. So I wrote it|in ink."
 KAZ_4        "Four letters: JOKE. From|the cellar. It fits, and|now 7 across is funny too."
-KAZ_5        "Four letters. I have them.|I am not saying." He lays|a hand on the squares.
+KAZ_5        "Yes, ~letters letters. I have|them. I am not saying." He|lays a hand on the squares.
 WAY_GONE     Somebody waited here to be|told something. You told it|elsewhere. The spot is free.
-WAY_SLAB     Below, in pencil: "I saw|him. He was not that late."|Nobody has signed it.
+WAY_SLAB     Below, in pencil: "I saw|~him. ~He was not that late."|Nobody has signed it.
 LIFTW_HOLD   They say one in red trousers|mends lifts at night. Heavy,|for a thing only said.
 LOCKW_HOLD   They say one in red trousers|sleeps in locker 23. You|yawn. It proves nothing.
 PEBW_HOLD    They say one in red trousers|pays in pebbles. You count|yours. It is about somebody.
-TALL_HOLD    The word, styled by Jola. It|is about a taller one than|you. He has a balcony.
+TALL_HOLD    The word, styled by Jola. It|is about a taller one than|you. ~He has a balcony.
 COUSIN_HOLD  The word, and a cousin who|swears to it. The cousin|was asleep. That is why.
 OLD_HOLD     The word, as it was in 1962.|It smells of floor polish.|It was always so, from now.
 LINER_HOLD   One line: a subject, and|trousers. The rest was cut.|It weighs almost nothing.
@@ -1433,7 +1433,7 @@ BOZ_POOR     "No five euros and no coin?|Then they sleep here a while|longer. So
 BOZ_1        She weighs it. "23 grams. Five|cousins, asleep. Sleep weighs|nothing. Trousers do."
 BOZ_2        She stamps it five times. It|goes down the chute and does|not ask what now.
 BOZ_3        "Home writes now and then, to|window 5. Come every 115|steps. I weigh letters too."
-BOZ_PAY      From the exchange: "He tired|out five cousins. We add to|his grant: 5 euros."
+BOZ_PAY      From the exchange: "~He tired|out five cousins. We add to|~his grant: 5 euros."
 BOZ_NONE     "Nothing yet. Home writes|every 115 steps. Navarre is|far. I weighed it."
 IGN          A tailor's shop. A drawer of|needle cases, one slot empty.|"Ignacy. It always was."
 IGN_ASKS     "Is that a case? May I?"|< leave it with him|> not yet
@@ -1985,7 +1985,7 @@ LETTER_5     The key is under the pot. The|pot is under the other pot.|The door 
 LETTER_6     Dear neighbour, it was me who|ate the cake. It was good.|I am sorry about the plate.
 LETTER_7     I saw you on the tram and did|not wave. My hands were full.|I wave now.
 LETTER_8     Five apples, bread, washing|powder. If you forget the|list, it is in this letter.
-LETTER_9     Dear Sir, your complaint is|number 23. We agree with it.|Nothing will be done.
+LETTER_9     Dear Resident, your complaint|is number 23. We agree with|it. Nothing will be done.
 LETTER_10    Grandma, I passed the exam. I|did not say which one. You|did not ask. Thank you.
 LETTER_11    The recipe: beetroots, garlic,|patience. The third one is|hard to buy.
 LETTER_12    I counted the stairs again.|There are more of them on|the way up.
@@ -2042,17 +2042,17 @@ CAT_TIP7     "When all streets look alike,|sit down. One will come."|It walks of
 CAT_TIP8     "You run like somebody who is|late." It looks at you, and|walks off.
 
 # The crowd round Plac Mirowski and the silence behind it (folk.txt)
-HUSH_IN      One turn, and the market is|gone. He hears his own steps,|and he has only two feet.
+HUSH_IN      One turn, and the market is|gone. ~He hears ~his own steps,|and ~he has only two feet.
 HUSH_IN2     Nobody. A curtain moves, and|then thinks better of it.
 HUSH_IN3     A tap drips in some kitchen.|It has the street to itself.
-HUSH_IN4     So quiet that his cap makes a|noise.
-HUSH_STOP    The steps behind him stop at|the corner. Nobody runs in|here.
+HUSH_IN4     So quiet that ~his cap makes a|noise.
+HUSH_STOP    The steps behind ~him stop at|the corner. Nobody runs in|here.
 HUSH_SEE     The street ends. There is a|bench, and nothing else for|it to look at.
 HUSH_ASK     Such a silence. What now?|< sit down and keep it|> shout, just to see
-HUSH_SAT     He sits. The silence sits|down next to him. It is not|heavy. All his life is back.
+HUSH_SAT     ~He sits. The silence sits|down next to ~him. It is not|heavy. All ~his life is back.
 HUSH_REST1   They sit together. Nobody has|to begin.
 HUSH_REST2   A leaf comes down. They both|watch it to the end.
-HUSH_REST3   The silence has kept his|place.
+HUSH_REST3   The silence has kept ~his|place.
 HUSH_SHOUT   "AUPA!" It comes back with|five coins people lost here,|and with the people.
 HUSH_FULL    The bench is taken. They talk|about how quiet it used to be.
 FOLK_HEARD   "It was you who shouted! We|heard it over the onions."
@@ -2064,10 +2064,10 @@ RADEK_2      "I used to know nothing of|the other lemmings. Now I|hear them thro
 RADEK_3      "A tram? Here? Unthinkable!|Decent people stand in a|jam, each in his own car."
 RADEK_4      "You came by... no. I did not|hear that."
 RADEK_ASK    "I want to know nothing!"|< two pebbles, for his ears|> ring at his neighbour's
-RADEK_POOR   He has two ears, and Loti has|not got two pebbles. One ear|would only make it worse.
-RADEK_DEAF   "How new it is here!" Now Loti|can do it: for 23 steps no|others, and no pebbles.
-RADEK_ART1   "WHAT?" he says, and smiles.|Loti looks at his own shoes:|23 steps of nobody.
-RADEK_ART2   He waves to a wall. It is a|good wall. Loti forgets the|others for 23 steps.
+RADEK_POOR   He has two ears, and Loti|has not got two pebbles. One|ear would only make it worse.
+RADEK_DEAF   "How new it is here!" Now|Loti can do it: 23 steps|with no others, no pebbles.
+RADEK_ART1   "WHAT?" he says, and smiles.|Loti looks at ~his own|shoes: 23 steps of nobody.
+RADEK_ART2   He waves to a wall. It is a|good wall. Loti forgets|the others for 23 steps.
 RADEK_OVER   There are other people in the|city after all. One of them|is looking at Loti.
 RADEK_RING   The neighbour is a lemming,|and a Radek. They found a|council: 3 coins for Loti.
 RADEK_PAYS   "The council has met. We|agreed on nothing. Here is a|coin, for coming."
@@ -2226,11 +2226,11 @@ SPELL_8      The ball turns, the floor|burns: up to 3, then two|turns of 2.
 SPELL_9      One to three plates fly, up|to 4 each. "Who cooked this?|Get out!"
 SPELL_10     Practised in a stairwell. 2|to 7 points, and it seldom|misses.
 SPELL_11     Out of a fight at once and|unhurt. Where to? That is|the blind part.
-SPELL_12     For two turns nothing can|hit him. He holds his breath.
+SPELL_12     For two turns nothing can|hit ~him. ~He holds ~his breath.
 SPELL_13     Years of stairs. In this|fight every blow does half.
-SPELL_14     As much armour as his most|life. They tear, and mend|after the fight.
-SPELL_15     Some stop to listen, each|turn anew. He does not know|the tune either.
-SPELL_16     Blow and spell in one turn,|or away at will. One time in|five he counts pebbles.
+SPELL_14     As much armour as ~his most|life. They tear, and mend|after the fight.
+SPELL_15     Some stop to listen, each|turn anew. ~He does not know|the tune either.
+SPELL_16     Blow and spell in one turn,|or away at will. One time in|five ~he counts pebbles.
 MARK_1       Sigismund's Column
 MARK_2       The palm
 MARK_3       Chopin
@@ -2279,7 +2279,7 @@ MARKED_7     "Boxers trained here, and|buses slept here. Now it|smells of lunch.
 MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a bit."
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
 FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
-FLASK_OLD    Nothing new in it for him,|but all his magic is back.
+FLASK_OLD    Nothing new in it for ~him,|but all ~his magic is back.
 AMARENA_1    "Who must one be to leave a|bottle that is almost full?"
 AMARENA_2    "Fate is odd. One day all is|well, the next you forget|your amarena."
 AMARENA_3    "Somebody went home without|it. I hope that they got|there, at least."
@@ -2291,13 +2291,13 @@ EMPTY_3      "Five of these are a gold|coin. The city pays me to|look at my feet
 EMPTY_4      "A letter in it? No. Only a|wasp, and she was just|leaving."
 EMPTY_5      "Glass lives for a million|years, the party until two."
 SOY_GET      A soy bar, still wrapped. No|cow had anything to do with|it.
-SOY_EATS     Soy, nuts, caramel. All of|his life is back.
-DINNER_EATS  Still warm, or he thinks so.|All of his life is back.
-NOT_HUNGRY   Not a scratch on him, and he|is not hungry. Later.
+SOY_EATS     Soy, nuts, caramel. All of|~his life is back.
+DINNER_EATS  Still warm, or ~he thinks so.|All of ~his life is back.
+NOT_HUNGRY   Not a scratch on ~him, and ~he|is not hungry. Later.
 # the milk bar on the corner of Solidarnosci and Jana Pawla II (lotimilk.c)
 MILK_DOOR    A milk bar. A cheap dinner,|as at home. The door has no|lock: it never needs one.
 MILK_FIRST   "At any hour? Dinner when I|WANT it?! At last somebody|thinks like an imp!"
-MILK_EATS    Hot, plain, and plenty. All|of his life is back. Then he|returns the plate.
+MILK_EATS    Hot, plain, and plenty. All|of ~his life is back. Then ~he|returns the plate.
 MILK_FULL    "You have just eaten, dear.|Come when you are hungry. We|do not close."
 MILK_POOR    "Two gold coins, dear. The|Bat Pit always looks for|hands."
 MILK_JARS    Five dinners in five jars.|Ten coins. "Bring the jars|back when you can."
@@ -2379,13 +2379,13 @@ MALL_F_4     Moss from old cars|< eat, 1 gold coin|> no, thank you
 MALL_F_5     Dried paint off a wall|< eat, 1 gold coin|> no, thank you
 MALL_F_6     Vegetable salad|< eat, 1 gold coin|> no, thank you
 MALL_F_7     Soup of joiner's pegs|< eat, 3 gold coins|> no, thank you
-MALL_E_1     Hot, salted, and gone before|he sat down.
+MALL_E_1     Hot, salted, and gone before|~he sat down.
 MALL_E_2     Beetroot and beans. The cow|sends her regards.
 MALL_E_3     The deer drop them in March.|They crunch, and then they|tingle.
 MALL_E_4     From a Syrena, the north|side. A hint of petrol.
 MALL_E_5     Magnolia, four coats. The|last one is from 1987.
-MALL_E_6     Cucumber, radish, dill. He|feels a little greener.
-MALL_E_7     Beech and birch. It holds|him together.
+MALL_E_6     Cucumber, radish, dill. ~He|feels a little greener.
+MALL_E_7     Beech and birch. It holds|~him together.
 MALL_SEEK_1  "Silver. It was silver. Or|was that the one before?"
 MALL_SEEK_2  "By the pillar, I said. I|will remember it, I said."
 MALL_SEEK_3  "It beeped! I heard it beep.|Somewhere."
@@ -2481,19 +2481,19 @@ INN_FLUID    "ONE CAN, TO GO. DO NOT|DRINK IT. DO NOT ASK WHAT IT|IS FOR. YOU WI
 INN_FLUID_HAS "YOU HAVE A CAN. TWO WOULD BE|A HOBBY."
 FLUID_HOLD   Bearing fluid. The can is|sealed and hums a little. It|waits for a bearing.
 INN_PLATE    A tiny plate on a large one.|< eat, 3 gold coins|> no, thank you
-INN_PLATED   Three peas, a leaf and an|idea. It helps, he does not|know why.
+INN_PLATED   Three peas, a leaf and an|idea. It helps, ~he does not|know why.
 EDURNE_MET_1 "A red cap, here?! Aupa! I am|Edurne, from Donostia. On an|exchange, like you."
 EDURNE_MET_2 "Mine is the Forge of Talents.|There we hammer out what|people can."
 EDURNE_MET_3 "Today a plumber who whistles.|He took nine heats. Listen,|that is him, outside."
-EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|All of his magic is back.
+EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|All of ~his magic is back.
 EDURNE_1     "To make a talent is easy. To|make them notice it takes|the whole winter."
 EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots."
 EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
 EDURNE_4     "Some bring a talent back.|It pinches, they say. So we|let it out a little."
 EDURNE_5     "You walk, I listen. One of|us has to tell them at home|what Warsaw was like."
 # The five restaurants that came later, and the four places that move (lotipub.c).
-TOAST_HOW    They steam. How to eat them?|< with his hands|> with a fork
-TOAST_HANDS  "A bite, a sip, a twist! You|are from Tbilisi!" All of|his life is back.
+TOAST_HOW    They steam. How to eat them?|< with ~his hands|> with a fork
+TOAST_HANDS  "A bite, a sip, a twist! You|are from Tbilisi!" All of|~his life is back.
 TOAST_FORK   "A FORK? The juice is on the|table, and my grandmother|weeps." Five of life.
 TOAST_CHEESE A boat of bread, a lake of|cheese, an egg for the sun.|Ten of life, six of magic.
 TOAST_POOR   "No coins? Then hold the|horn, and I say the toast.|It takes an hour."
@@ -2502,7 +2502,7 @@ CUT_NO_2     "Duck is for a delegation.|Are you one? There is too|little of you.
 CUT_NO_3     "Carp? We had one. He has a|name now, and lives in the|bath upstairs."
 CUT_NO_4     "There was tripe on Tuesday.|You should have seen|Tuesday."
 CUT_NO_5     "That one is on the menu for|the look. He was a count,|after all."
-CUT_YES      Bigger than the plate, with|potatoes and cabbage. All of|his life is back.
+CUT_YES      Bigger than the plate, with|potatoes and cabbage. All of|~his life is back.
 CUT_POOR     "Three coins. In 1974 it was|eleven zloty, but bring me|1974 first."
 BELT_RULES   Plates ride by. OK takes the|one under the sticks. Five|tries. Back ends it.
 BELT_RULES_2 Cucumber is good, the golden|one is best. The ball is|wasabi, the shiny plastic.
@@ -2513,24 +2513,24 @@ PIZZA_THANKS "Ha! I knew it by the cap.|Tell the cook: your pizza is|one coin fr
 PIZZA_TURNS  "You said the opposite just|now! Never mind. Better late|than with them."
 PIZZA_OFFENDED "Then go and sit over there.|I am eating, and I do not|see you."
 PIZZA_FRIEND "We are right, and we know|it. It is quiet up here."
-PIZZA_SUN    With pineapple. Sweet, salt,|and somebody sighs. Half of|his life, some magic.
-PIZZA_PLAIN  Tomato, cheese, and nobody|to be ashamed of. Half of|his life, some magic.
+PIZZA_SUN    With pineapple. Sweet, salt,|and somebody sighs. Half of|~his life, some magic.
+PIZZA_PLAIN  Tomato, cheese, and nobody|to be ashamed of. Half of|~his life, some magic.
 PIZZA_POOR   "No coins, no pizza. That is|the one thing they agree|on."
 PEA_1        "It comes from a garden of|one square metre. The|gardener sings to it."
 PEA_2        "It had eleven brothers. We|do not speak of them at the|table."
 PEA_3        "It was picked at dawn, with|two fingers, by somebody who|had slept well."
 PEA_4        "It came by train, first|class, by the window. It saw|the Vistula."
 PEA_5        "And now it is looking at|you. Please chew slowly. It|would want that."
-PEA_EATEN    One pea. It was very good.|All of his magic is back,|and he feels like a guest.
-PEA_FIRST    He has heard it all to the|end. That makes him patient:|a point of magic, for good.
+PEA_EATEN    One pea. It was very good.|All of ~his magic is back,|and ~he feels like a guest.
+PEA_FIRST    ~He has heard it all to the|end. That makes ~him patient:|a point of magic, for good.
 PEA_POOR     "Ten gold coins for the pea.|The plate is not for sale,|and neither am I."
 JUNK_BOX_1   A moth. It says thank you,|and leaves.
-JUNK_BOX_2   A pebble. It looks at him as|if he were late.
+JUNK_BOX_2   A pebble. It looks at ~him as|if ~he were late.
 JUNK_BOX_3   Bread, still warm. The shop|has no oven. Better not|ask.
 JUNK_BOX_4   A bottle of beer, and a|note: "For later." It is|later.
 JUNK_BOX_5   A soy bar, best before the|year 3000.
 JUNK_BOX_6   A bright flask! Who drinks|it learns a spell.
-JUNK_WISH    Somebody wished for a hat,|and got one. What was left|fills all of his magic.
+JUNK_WISH    Somebody wished for a hat,|and got one. What was left|fills all of ~his magic.
 JUNK_FULL    "You are full of magic. A|wish would only run down|your sleeve."
 JUNK_LUCK    From a rat who died of old|age. The next venom will not|kill who carries it.
 JUNK_FLASK   It hums in three colours.|Who drinks it learns a|spell, or at least a song.
@@ -2539,15 +2539,15 @@ JUNK_POOR    "The prices are not magic. I|am sorry. I have tried."
 SONG_1       It plays about a street that|it has just left. Three|points of magic.
 SONG_2       All sing the chorus. Nobody|knows the rest. Three points|of magic.
 SONG_3       Nine minutes of drums. The|glasses walk to the edge.|Three points of magic.
-SONG_FULL    That song is in him already,|and goes round. The coin|stays in his pocket.
-GROG         Hot, with a storm in it. His|life is full again, and the|floor begins to roll.
-GROG_MORE    This one has waves. All|hands sing. One more, and he|will fall asleep.
+SONG_FULL    That song is in ~him already,|and goes round. The coin|stays in ~his pocket.
+GROG         Hot, with a storm in it. ~His|life is full again, and the|floor begins to roll.
+GROG_MORE    This one has waves. All|hands sing. One more, and ~he|will fall asleep.
 GROG_POOR    "No gold, no grog. We tried|credit once. It swam off."
-BISCUIT      Baked for the trip of 1641.|He breaks it on the table.|The table gives in.
-GONE_1       He turns round. There is a|wall, and a smell of old|candles. The shop has gone.
-GONE_2       Behind him something rolls|away over the cobbles, with|music in it.
+BISCUIT      Baked for the trip of 1641.|~He breaks it on the table.|The table gives in.
+GONE_1       ~He turns round. There is a|wall, and a smell of old|candles. The shop has gone.
+GONE_2       Behind ~him something rolls|away over the cobbles, with|music in it.
 GONE_3       An anchor chain rattles. A|gust of salt, and the street|is empty again.
-GONE_4       The shutter rattles down. He|turns round: four marks on|the pavement, and no kiosk.
+GONE_4       The shutter rattles down. ~He|turns round: four marks on|the pavement, and no kiosk.
 KIOSK_CELL   FIVE SHOTS. "The last one to|ask wore a uniform, and paid|with a portrait."
 KIOSK_HUMS   "That one still hums. Come|when it is tired. One does|not bury the living."
 KIOSK_POOR   "Coins first. It is a small|window. Credit does not fit|through it."
@@ -2587,7 +2587,7 @@ PAPER_5      IMP BUYS PAPER, reads it in|the street, and frowns. The|picture is 
 # vegan ramen on the corner of Nowolipki and Jana Pawla II, and cherries in Nowy Swiat (lotimilk.c)
 RAMEN_DOOR   Vegan ramen. The window is|all steam. Somebody inside|slurps, and is not ashamed.
 RAMEN_FIRST  "No pig, no cow, no egg, and|it smells like THAT? What|else have they hidden?"
-RAMEN_EATS   Down to the last noodle. All|of his life is back, and all|of his magic.
+RAMEN_EATS   Down to the last noodle. All|of ~his life is back, and all|of ~his magic.
 RAMEN_FULL   "You are well, and you glow.|Come back when you are|neither."
 RAMEN_POOR   "Three gold coins. The broth|cooks for a day. I do not|hurry it."
 RAMEN_DISH_1 Miso broth, tofu, corn, and|spring onion. The tofu was|asked, and agreed.
@@ -2603,8 +2603,8 @@ RAMEN_MENU   A BOWL: 3 coins. More|noodles: free. More|questions: also free.
 CHERRY_DOOR  The Tipsy Cherry. Jars as|big as imps. The cherries in|them lean on each other.
 CHERRY_FIRST "Who got the cherries drunk?|And may I get to know them?|One at a time, please."
 CHERRY_NONE  "A gold coin for a glass,|dear. The cherries have to|live, too."
-CHERRY_EATS  Sweet, dark, two cherries at|the bottom. All of his magic|is back.
-CHERRY_MORE  The jars wave at him. All of|his magic is back. A small|glass is a glass, too.
+CHERRY_EATS  Sweet, dark, two cherries at|the bottom. All of ~his magic|is back.
+CHERRY_MORE  The jars wave at ~him. All of|~his magic is back. A small|glass is a glass, too.
 CHERRY_DISH_1 Cherries, sugar, and time.|Time is the strongest of the|three.
 CHERRY_DISH_2 The stones stay in. They|remember the tree, and tell|the others.
 CHERRY_DISH_3 This jar is from a warm|July. One can hear a wasp in|it, far away.
@@ -2623,7 +2623,7 @@ FRANK_4      "What is in it? Herbs, he|says. I have a lawn, too. I|do not sell i
 FRANK_5      "He waved at me today, at a|red light. What does he want|from me?"
 FRANK_SMELL  "You smell of chickpeas. You|have been to Alfie. No, no.|I am not hurt."
 FRANK_ASKS   "A hot dog? One gold coin."|< eat|> no
-FRANK_SOLD   Bun, sausage, mustard. Half|of his life is back, and his|coat has a stain.
+FRANK_SOLD   Bun, sausage, mustard. Half|of ~his life is back, and ~his|coat has a stain.
 FRANK_POOR   "No coin? Smell it, then. It|is free. Alfie would charge|for that."
 FRANK_FULL   "You are as round as a bun|already. Come back hungry."
 FRANK_NO     "Then go to him. Go! See if|I look."
@@ -2635,7 +2635,7 @@ ALFIE_4      "His radio is so loud, my|parsley lies down. I wrote|him a letter."
 ALFIE_5      "I wave at him at every red|light. Nine years now. He|looks at the traffic."
 ALFIE_SMELL  "Is that mustard on you? You|were at Frank's. I say|nothing. I only look."
 ALFIE_ASKS   "Falafel? One gold coin."|< eat|> no
-ALFIE_SOLD   Five balls, tahini, and a|pickle. Half of his magic is|back. It is a bit green.
+ALFIE_SOLD   Five balls, tahini, and a|pickle. Half of ~his magic is|back. It is a bit green.
 ALFIE_POOR   "No coin? Take some parsley.|Frank gives napkins, I have|heard."
 ALFIE_FULL   "You sparkle enough. Falafel|is for those who fade."
 ALFIE_NO     "As you like. But not the|sausage. Promise me."
@@ -2645,17 +2645,17 @@ KEBAB_1      "Meat, cabbage, and a pepper|that is not allowed on|trains."
 KEBAB_2      "I have three sauces: hot,|very hot, and one for people|I do not like."
 ROLLS_1      "Rolls as crisp as paper. We|make the sauce in helmets.|Volunteers only."
 ROLLS_2      "Dip it once. Nobody has yet|dipped twice. Nobody could|see the bowl."
-HOT_QUICK    It burns down to his heels!|For a while his feet run|ahead of him.
-HOT_SLOW     It burns! His knees melt,|one by one. For a while each|step takes two.
+HOT_QUICK    It burns down to ~his heels!|For a while ~his feet run|ahead of ~him.
+HOT_SLOW     It burns! ~His knees melt,|one by one. For a while each|step takes two.
 HOT_POOR     "One gold coin, please. The|tears are free."
-HOT_OVER     The fire is out. His feet|walk as they always did.
+HOT_OVER     The fire is out. ~His feet|walk as they always did.
 
 # The restaurants (lotipub.c): COURSE_ what one gets, two for each, in the order of PUB_.
 FEAST_POOR   "Fifty gold coins. No, not|for the table. For one|plate. Do breathe."
-FEAST_1      The first time! He grows by|a thumb of starlight: five|more points of life.
-FEAST_2      The first time! A small sun|stays behind his ribs: five|more points of magic.
+FEAST_1      The first time! ~He grows by|a thumb of starlight: five|more points of life.
+FEAST_2      The first time! A small sun|stays behind ~his ribs: five|more points of magic.
 COURSE_POOR  "More gold coins, sailor. We|do not take shells any more.|Nor stories."
-WATER        Water, from far away and in a|small glass. His head is|clear.
+WATER        Water, from far away and in a|small glass. ~His head is|clear.
 WATER_FULL   "Nothing hurts and you walk|straight. For you the river|is free."
 COURSE_1     Tail of a comet, still|steaming, on a bed of ring|dust. No comet was harmed.
 COURSE_2     Black hole with cream. The|spoon goes in and comes back|last Tuesday.
@@ -2672,17 +2672,17 @@ COURSE_12    Lentils in the shape of a|fish. "One keeps the shape,"|he says, "no
 
 # Solec (lotipub.c): MIXED_ the drinks, three for each of the two bars; the milk bar; Grasshoper.
 MIXED_POOR   "I see. We also have a very|good glass of nothing. It is|on the house."
-MIXED_1      Fog in a glass. He drinks,|and for a while he hears|ships. Ten points of magic.
-MIXED_2      It tastes of all the bridges|and of one that was never|built. His magic is full.
-MIXED_3      Midnight, stirred, with one|star at the bottom. He is as|good as new, and shines.
+MIXED_1      Fog in a glass. ~He drinks,|and for a while ~he hears|ships. Ten points of magic.
+MIXED_2      It tastes of all the bridges|and of one that was never|built. ~His magic is full.
+MIXED_3      Midnight, stirred, with one|star at the bottom. ~He is as|good as new, and shines.
 MIXED_4      Salt, lime and a good|excuse. Nobody saw anything.|Ten points of magic.
-MIXED_5      The river at its lowest,|with everything it had|hidden. His magic is full.
-MIXED_6      It is gold, one can see|through it, and it is gone.|All of him is mended.
+MIXED_5      The river at its lowest,|with everything it had|hidden. ~His magic is full.
+MIXED_6      It is gold, one can see|through it, and it is gone.|All of ~him is mended.
 SKIM_POOR    "It is a coin, dear, not a|kingdom. Look in the other|pocket."
 SKIM_SOUP    Tomato soup, yesterday's|broth today. It is very good|at it. Five points of life.
-SKIM_DUMP    Nine dumplings, and a tenth|because he is small. All of|his life is back.
+SKIM_DUMP    Nine dumplings, and a tenth|because ~he is small. All of|~his life is back.
 HOPER_POOR   "One coin. It cannot be|cheaper, we have tried."
-HOPER_SOLD   She has scanned and thrown|it before he can blink. "Do|you need a bag?"
+HOPER_SOLD   She has scanned and thrown|it before ~he can blink. "Do|you need a bag?"
 SHELF_1      The middle aisle: a drill, a|kayak, socks. Nobody knows|who needs the kayak.
 SHELF_2      Beans, beans, beans, and a|gap where the beans were.
 SHELF_3      Two for the price of three.|Somebody has already|complained. Politely.
@@ -2708,7 +2708,7 @@ SHOE_ASK     To the shop for horses?|< give me the coins|> not today
 SHOE_NO      "I understand. I shall leap|on, and think of you at|every second square."
 SHOE_WAITS   "Koszykowa, opposite Hala|Koszyki. The one with the|horse over the door."
 SHOE_PUT     "Four? I am a chess piece, I|have one foot. Keep three,|and the coin."
-SHOE_LUCK    Three horseshoes, each for|luck. Whatever Loti tries in|a fight: 15% more often.
+SHOE_LUCK    Three horseshoes, each for|luck. Whatever Loti tries|in a fight: 15% more often.
 SHOE_SOLD    "Four, a coin each. One is|not for sale: who would buy|a quarter of a horse?"
 SHOE_POOR    "Four coins, please. A coin|a shoe, and a horse has four|feet."
 SHOE_WHO     "And where is the horse? No|horse, no shoes. It is a|rule of the house."
@@ -2724,8 +2724,8 @@ SHOE_GIVEN_4 "And you? Have you got|enough luck left? One should|always ask."
 SHOE_GIVEN_5 "I shall wear it round my|neck. No? Then on the wall.|You are a good imp."
 SHELF_H1     Brushes: for the mane, for|the tail, and one for whoever|has done the brushing.
 SHELF_H2     A saddle for two. The horse|has not been asked. That is|on the label, very small.
-SHELF_H3     A mirror, hung high. Loti|sees a red cap in it, and no|horse. He is relieved.
-SHOE_MAGIC   The luck is theirs now. Loti|feels lighter: a point of|magic more at most.
+SHELF_H3     A mirror, hung high. Loti|sees a red cap in it, and no|horse. ~He is relieved.
+SHOE_MAGIC   The luck is theirs now.|Loti feels lighter: a|point of magic more at most.
 
 # The nerd's coin (lotibar.c, lotipin.c): nobody wins against a flipper.
 NERD_ASK     "One gold coin? For pinball.|It is for science."|< here you are   > no
@@ -2743,19 +2743,19 @@ NERD_PIN_3   "GAME OVER," and it means|it. One cannot win against a|flipper. The
 PIN_FOUR     Left and Right are the|flippers, Up nudges. Three|balls, and the nerd's fourth.
 
 # Alfred, the snake of the first notice (notices.txt), in the ramen (lotimilk.c).
-ALFRED_POT   One noodle in the pot is|longer than the others. It|looks at him.
-ALFRED_CALL  "Alfred?" says Loti. It does|not answer. So it is him!
+ALFRED_POT   One noodle in the pot is|longer than the others. It|looks at ~him.
+ALFRED_CALL  "Alfred?" says Loti. It|does not answer. So it is him!
 ALFRED_STAYS "Him? He came for the warm|broth," says Kombu. "He does|not want to go home."
-ALFRED_WRITE Loti writes: FOUND: Alfred.|He is well, and warm. He has|not answered.
+ALFRED_WRITE Loti writes: FOUND:|Alfred. He is well, and warm.|He has not answered.
 ALFRED_COINS Behind the notice sticks an|envelope: REWARD. In it are|five gold coins.
 # a beat too many: from the tuner to one of three, and then to one of four
 TUNER        A man holds a tuning fork to|a lamp post. "A flat. The|whole street is a flat."
 TUNER_1      "My metronome beats 61 to the|minute. One is not mine.|Somebody must miss it."
 TUNER_ASKS   "Will you look for whose?"|< take the metronome|> leave it
-TUNER_GIVES  It ticks in his pocket. "Ask|who counts: trams, hours,|or up to eight."
+TUNER_GIVES  It ticks in ~his pocket. "Ask|who counts: trams, hours,|or up to eight."
 TUNER_WAITS  "Trams go in Chlodna, hours in|Grzybowska, eights by the|opera. One of them is off."
 TUNER_GIVEN  "So it went home. Now you have|something else. Somebody in|town waits for that."
-TUNER_E1     "It beats 60 now. But I hear|feet, Loti. Yours are a beat|ahead of you."
+TUNER_E1     "It beats 60 now. But I hear|feet, Loti. Yours are a|beat ahead of you."
 TUNER_E2     "It beats 60 now. Do you hear|how quiet it is? Cats. They|approve."
 TUNER_E3     "It beats 60 now. And you ring|a little. An A. Please do not|lean on anything."
 TUNER_E4     "It beats 60 now. Oh! Have you|been here long? I did not|see you there."
@@ -2786,13 +2786,13 @@ NEARLY_TAKES He arrives. It is so quiet.|"So this is there," he says.|"I thought
 NEARLY_GIVES "Take my hurry, I am done with|it. It goes far in one step.|People do run after it."
 NEARLY_AFTER "I sit now. It is like running|for a bus, only the bench is|already here."
 CATLADY      A bench, a lady, eleven cats.|"Twelve. One is not here. It|told me so itself."
-CATLADY_ASKS Eleven cats look at his hand.|< give it to the cats|> keep it
+CATLADY_ASKS Eleven cats look at ~his hand.|< give it to the cats|> keep it
 CATLADY_TAKE The oldest one sits down on|it. That is how cats say|thanks, and everything else.
 CATLADY_GIVE "You have their manners now.|No beast will begin. People|will not leave it be."
 CATLADY_AFT  "They have talked about you.|One of them opened an eye.|Do not become vain."
 GLASSMAN     A man breathes out, and there|is a bowl. "I must not sigh.|I have no room for it."
 GLASSM_ASKS  "Give. I will melt it in."|< give it to the fire|> keep it
-GLASSM_TAKES The glass begins to hum, and|so does Loti. "Careful now.|You are both still warm."
+GLASSM_TAKES The glass begins to hum, and|so does Loti. "Careful|now. You are both still warm."
 GLASSM_GIVES "Magic goes through you for|half now. So does the rest.|Glass does not choose."
 GLASSM_AFTER "Do not fall, do not sing high|notes, and stay out of the|dishwasher."
 STUDY        Somebody in full costume. "The|understudy. Nobody was ever|ill. I am glad. Mostly."
@@ -2806,10 +2806,10 @@ TICK_HOLD_2  A cut-out line: 7:23. Smaller|than a ticket, and somebody|is always
 TICK_HOLD_3  A lantern that was never lit.|It is dark all round it, and|rather proud of that.
 TICK_HOLD_4  A stub of chalk. There is one|cross left in it.
 MOOD_1       Nostalgia: two presses for a|step, and nobody begins. A|gnome can hold it. Mostly.
-MOOD_2       Hurry: each step is one more.|Squirrels always come, and all|run after him longer.
+MOOD_2       Hurry: each step is one more.|Squirrels always come, and all|run after ~him longer.
 MOOD_3       Cat manners: no beast begins.|People do, all of them, and|they do not give up soon.
 MOOD_4       Glass bones: magic for half,|and each blow that lands|hurts by two more.
-MOOD_5       Unnoticed: who runs after him|stays behind at the corner.|Friends do not see him.
+MOOD_5       Unnoticed: who runs after ~him|stays behind at the corner.|Friends do not see ~him.
 # six who teach: hello, the question, what they say when it is done, when he has not got it, after
 LATCH        An aunt with forty keys on her|belt. "None of them fits. So|I never use them."
 LATCH_ASKS   "Three coins a lesson, dear."|< learn it|> not today

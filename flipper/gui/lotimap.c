@@ -226,11 +226,11 @@ static void sheet(void)
 	if (!k && strlen(name) > 15) for (k = 15; name[k] && name[k] != ' '; k++) ;	/* one long word, and then */
 	if (k > 0 && name[k]) name[k] = '|';
 	beside(1, name);
-	legend(17, here, "Loti");
-	if (L.s.letter & CCL_LETTER) legend(25, envelope, "his letter");
+	legend(17, here, loti_name());
+	if (L.s.letter & CCL_LETTER) legend(25, envelope, "a letter");
 	else legend(25, house, "home");
 	legend(33, apple, L.s.quest & CCQ_DONE ? "in the forge" :
-		L.s.quest & CCQ_APPLE ? "Loti has it" : "the apple");
+		L.s.quest & CCQ_APPLE ? "in the bag" : "the apple");
 	legend(41, anvil, "the forge");
 	sprintf(text, "%u/%u seen", count, (unsigned) L.w.places);
 	gui_text(SIDE, 49, text, 0);

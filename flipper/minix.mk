@@ -1862,7 +1862,7 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.65.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.66.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
@@ -1909,11 +1909,11 @@ $(eval $(call user_prog,lotihop))
 LOTI_CFLAGS := -fno-tree-loop-im -fno-jump-tables -fno-tree-forwprop \
 	-fno-schedule-insns2 -fno-move-loop-invariants
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h $(LOTI_GEN)/quests.h
-$(LOTI_GEN)/quests.h: $(LOTI_DIR)/quests.txt tools/mkquests.py
+$(LOTI_GEN)/quests.h: $(LOTI_DIR)/quests.txt tools/mkquests.py tools/telling.py
 	@mkdir -p $(@D)
 	python3 -I tools/mkquests.py $(LOTI_DIR) $@ $(LOTI_GEN)/quests
 $(LOTI_GEN)/quests: $(LOTI_GEN)/quests.h ;
-$(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt $(LOTI_DIR)/cocoa.txt $(LOTI_DIR)/notices.txt tools/mkpieces.py
+$(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt $(LOTI_DIR)/cocoa.txt $(LOTI_DIR)/notices.txt tools/mkpieces.py tools/telling.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkpieces.py says $(LOTI_DIR) $@ $(LOTI_GEN)/says
 $(LOTIPROGS:%=$(MB)/cmd/loti/%.o) $(MB)/cmd/loti/loti.o $(MB)/cmd/loti/lotifree.o: $(MB)/cmd/loti/%.o: gui/%.c $(LOTI_HDRS)
@@ -1923,7 +1923,7 @@ $(LOTI_GEN)/%.o: $(LOTI_DIR)/%.c $(LOTI_HDRS)
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) $(LOTI_CFLAGS) -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
 $(foreach p,$(LOTIPROGS),$(eval OBJS_$(p) = $(MB)/cmd/loti/$(p).o $(MB)/cmd/loti/loti.o \
-	$(LOTI_GEN)/citycore.o $(GUI_LINK)))
+	$(LOTI_GEN)/citycore.o $(LOTI_GEN)/namecore.o $(GUI_LINK)))
 OBJS_lotititle += $(LOTI_GEN)/sync.o
 OBJS_lotiui += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/questsig.o $(LOTI_GEN)/waycore.o
 OBJS_lotiquests += $(LOTI_GEN)/questcore.o $(LOTI_GEN)/questsig.o $(LOTI_GEN)/waycore.o
@@ -1946,7 +1946,7 @@ OBJS_lotipub += $(LOTI_GEN)/beltcore.o $(LOTI_GEN)/forkcore.o $(LOTI_GEN)/view.o
 OBJS_lotilab += $(LOTI_GEN)/labcore.o $(LOTI_GEN)/view.o
 OBJS_lotihall += $(LOTI_GEN)/piece.o $(LOTI_GEN)/view.o $(LOTI_GEN)/hallcore.o
 # The files of the city, made on the PC.
-LOTI_DATA := world beings rats people folk tiles sprites says cocoa notices quests pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
+LOTI_DATA := world names beings rats people folk tiles sprites says cocoa notices quests pins registry trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 $(LOTI_GEN)/world: $(LOTI_DIR)/warsaw.world
 	@mkdir -p $(dir $@)
 	cp $< $@
@@ -1957,13 +1957,16 @@ $(LOTI_GEN)/title.pbm: tools/mktitle.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mktitle.py $@
 $(LOTI_GEN)/says $(LOTI_GEN)/cocoa $(LOTI_GEN)/notices: $(LOTI_GEN)/says.h ;
+$(LOTI_GEN)/names: $(LOTI_DIR)/names.txt tools/mknames.py
+	@mkdir -p $(dir $@)
+	python3 -I tools/mknames.py $< $@
 $(LOTI_GEN)/beings: $(LOTI_DIR)/beings.txt tools/mkbeings.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkbeings.py $< $@
 $(LOTI_GEN)/rats: $(LOTI_DIR)/rats.txt tools/mkrats.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkrats.py $< $@
-$(LOTI_GEN)/people: $(LOTI_DIR)/people.txt $(LOTI_DIR)/beings.txt $(LOTI_DIR)/sprites.txt $(LOTI_DIR)/citycore.h $(LOTI_DIR)/view.h tools/mkpeople.py
+$(LOTI_GEN)/people: $(LOTI_DIR)/people.txt $(LOTI_DIR)/beings.txt $(LOTI_DIR)/sprites.txt $(LOTI_DIR)/citycore.h $(LOTI_DIR)/view.h tools/mkpeople.py tools/telling.py
 	@mkdir -p $(dir $@)
 	python3 -I tools/mkpeople.py $(LOTI_DIR) $@
 $(LOTI_GEN)/folk: $(LOTI_DIR)/folk.txt tools/mkfolk.py
@@ -2011,7 +2014,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.65.tar
+	   $(PKGDIR)/loti_1.66.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2154,9 +2157,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.65.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.66.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.65 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.66 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui /usr/bin/lotihop=$(MB)/bin/lotihop \
