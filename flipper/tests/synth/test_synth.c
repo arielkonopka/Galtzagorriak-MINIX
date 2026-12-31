@@ -72,6 +72,11 @@ int main(void)
 	n = play("inst a saw 100\n1: c4/8t d4 e4 c4/4\n2: c3/4+4\n");
 	CHECK(n > SYN_RATE - 4 && n < SYN_RATE + 4, "triplets");
 
+	/* a sharp is not a comment: the note sounds, and the line goes on */
+	n = play("inst a square 100\n1: r/4 f#4/2 c4/4 # c4/1\n");
+	CHECK(n > SYN_RATE * 2 - 4 && n < SYN_RATE * 2 + 4, "a sharp");
+	CHECK(hertz(SYN_RATE / 2 + 500) >= 366 && hertz(SYN_RATE / 2 + 500) <= 374, "f#4 is 370 Hz");
+
 	/* a rest is silence; a longer voice sets the end */
 	n = play("inst a sine 100\n1: r/4\n2: r/2\n");
 	CHECK(n > SYN_RATE - 4 && peak(0, n) == 0, "rests");

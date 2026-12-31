@@ -45,14 +45,15 @@ static uint32_t note_inc(int n)
 static int blank(int c) { return c == ' ' || c == '\t' || c == '\r' || c == '|'; }
 static int ends(int c) { return c == 0 || c == '\n' || c == '#'; }
 
-/* The next word of a line into w; 0 at the line's end. */
+/* The next word of a line into w; 0 at the line's end.  A # starts a comment
+ * only where a word would start: inside one it is a sharp (f#4). */
 static int word(const char **pp, char *w, int size)
 {
 	const char *p = *pp;
 	int n = 0;
 
 	while (blank(*p)) p++;
-	while (!blank(*p) && !ends(*p)) {
+	while (n ? !blank(*p) && *p != 0 && *p != '\n' : !ends(*p)) {
 		if (n < size - 1) w[n++] = *p;
 		p++;
 	}
