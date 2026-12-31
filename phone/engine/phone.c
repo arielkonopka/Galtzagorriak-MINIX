@@ -145,6 +145,8 @@ int ph_open(const char *name, int flags, int mode)
 	return open(here(name, p, sizeof p), flags, mode);
 }
 
+int ph_alone(void) { return keys < 0; }
+
 /* The app is gone: keep the game, as Back does. */
 static void gone(void)
 {

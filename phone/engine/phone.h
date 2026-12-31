@@ -39,6 +39,7 @@ int ph_mkdir(const char *name, int mode);
 long ph_times(struct tms *t);
 int ph_poll(struct pollfd *p, int n, int ms);
 int ph_exec(const char *name);
+int ph_alone(void);		/* the app is gone: nobody can read a message */
 
 #ifndef PHONE_ITSELF
 #undef CLK_TCK
@@ -55,6 +56,7 @@ int ph_exec(const char *name);
 #define execl(name, ...)	ph_exec(name)
 #define GUI_PIXEL_HOOK(x, y)	ph_pixel(x, y)
 #define GUI_CLEAR_HOOK()	ph_clear()
+#define LOTI_ALONE		ph_alone()
 #define LOTI_TOUCH(how)		ph_touch(how)
 #define LOTI_TOUCH_FRESH()	ph_touch_fresh()
 #define LOTI_TOUCH_WALKS()	ph_touch_walks()

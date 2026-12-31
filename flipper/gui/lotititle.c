@@ -66,6 +66,7 @@ static void inbox(int old)
 	gui_close();
 	for (fd = 3; fd < 20; fd++) close(fd);
 	execl("/usr/bin/loti", "loti", (char *) 0);
+	(void) unlink(loti_home("lock"));
 	_exit(1);
 }
 

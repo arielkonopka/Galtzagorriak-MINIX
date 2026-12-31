@@ -1141,6 +1141,7 @@ enum { CCW_BAR, CCW_LUNCH, CCW_CAFE, CCW_SHOP, CCW_PHARMACY };
 enum { CCY_SOLD, CCY_POOR, CCY_FULL, CCY_NEEDLESS };	/* no pebbles, no room, no use */
 int cc_buy(CcState *s, int local, int item);		/* item: 0 or 1 */
 
+void cc_back(CcState *s);			/* out of a fight, to where he came from */
 void cc_home(CcState *s, const CcWorld *w);	/* life ran out: home, half well */
 
 /* Who is met at p: the being's number, or -1.  marks: cc_marks of it.

@@ -42,6 +42,7 @@ static int data(const char *name)
 		gui_flush();
 		gui_key();
 		gui_close();
+		(void) unlink(loti_home("lock"));
 		exit(1);
 	}
 	return fd;
@@ -121,7 +122,7 @@ int loti_start(int files)
 	}
 	state = own(loti_home("state"));
 	if (!cc_world(L.world, &L.w)) data(loti_data("world (damaged)"));
-	old = cc_load(state, &L.s) && L.s.place < L.w.places;
+	old = cc_load(state, &L.s);	/* loti_place() takes him home from no place */
 	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
 	loti_place();
 	felt = L.s.hp; had = L.s.coins;
@@ -225,6 +226,7 @@ void loti_scene(int scene)
 	 * the scene (lotihop.c). */
 	execl("/usr/bin/lotihop", "lotihop", prog[scene], (char *) 0);
 	/* not even that: the state is safe, the scene comes next time */
+	(void) unlink(loti_home("lock"));
 	if (gui_open() == 0) {
 		loti_popup("Not enough memory", "Close another program|and come back.");
 		gui_close();
@@ -235,7 +237,7 @@ void loti_scene(int scene)
 void loti_quit(void)
 {
 	after(0);
-	cc_save(state, &L.s);
+	if (!cc_save(state, &L.s) && !LOTI_ALONE) loti_popup("Not saved", "The card is full or|cannot be written.");
 	(void) unlink(loti_home("lock"));
 	gui_close();
 	exit(0);
