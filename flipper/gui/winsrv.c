@@ -67,6 +67,8 @@ static char lskip;			/* the rest of an overlong record */
 static char kbt[WR_INMAX + 1];		/* the keyboard's text */
 static pid_t gone_pid;			/* a closed app not yet ended */
 static char pie_past;			/* clock: a due time has come */
+static long pie_min;			/* clock: the minute it was looked at */
+static char colon_off;			/* clock: the blinking colon is dark */
 static char clk_ask;			/* clock: 1 a redraw is asked for, 2 and
 					 * Back came before the answer */
 static char gone_term;			/* signals sent: 1 SIGTERM, 2 SIGKILL */
@@ -1285,7 +1287,7 @@ static void draw(struct ses *s)
 		date_bar(tm, temp_now(now));	/* not the window's title */
 		t[0] = (char) ('0' + tm->tm_hour / 10);
 		t[1] = (char) ('0' + tm->tm_hour % 10);
-		t[2] = ':';
+		t[2] = colon_off ? ' ' : ':';
 		t[3] = (char) ('0' + tm->tm_min / 10);
 		t[4] = (char) ('0' + tm->tm_min % 10);
 		t[5] = 0;
@@ -1334,6 +1336,7 @@ static int timeout(struct ses *s)
 		time_t now = time((time_t *) NULL);
 
 		m = (int) (60 - now % 60) * 1000;
+		if (bg_running()) m = 1000;	/* the colon blinks */
 		if (t < 0 || m < t) t = m;
 		m = temp_wait(now);	/* a 1-Wire conversion to read */
 		if (m >= 0 && m < t) t = m;
@@ -1360,7 +1363,11 @@ static void timed(struct ses *s)
 		s->dirty = 1;
 	}
 	if (s->cur >= 0 && wins[s->cur].kind == WK_CLOCK) {
-		pie_past = 0;
+		long min = (long) (time((time_t *) NULL) / 60);
+
+		if (min != pie_min) pie_past = 0;	/* asked once a minute */
+		pie_min = min;
+		colon_off = bg_running() && !colon_off;
 		s->dirty = 1;
 	}
 	if (s->rkey && ticks() - s->rep_t >= 0) {	/* a pad's repeat */

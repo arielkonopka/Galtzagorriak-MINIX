@@ -13,6 +13,7 @@
 extern const char win_unlocked[];
 int launcher_rep_ms(void);	/* launcher.c: its Repeat period, ms (0 off) */
 int gui_gid(void);		/* launcher.c: the gid of group gui, or -1 */
+int bg_running(void);		/* launcher.c: 1, a program of the RUNNING page */
 char *win_run(const char *label, const char *cmd, struct passwd *pw,
 	      int log, char *extra);
 int win_next(char **label, char **file);

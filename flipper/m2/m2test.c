@@ -1993,8 +1993,9 @@ static void preempt_body(void)
 	while (read(nb, (char *) m, 2) == 2) ;
 	fflush(stdout);
 	if ((rd = fork()) == 0) {	/* a reader like the launcher */
-		for (n = 0; n < 3; n++) {
+		for (n = 0; n < 4; n++) {
 			r = read(b, (char *) m, 2);
+			if (r == 2 && m[0] == 0) continue;	/* the release's */
 			m[0] = '0' + (r < 0 ? 7 : r);
 			(void) write(pr[1], (char *) m, 1);
 			if (r == 2) break;
@@ -2032,6 +2033,15 @@ static void preempt_body(void)
 	r = ioctl(l, FGIOCPREEMPT, (void *) 0);
 	check(r == 0 && ioctl(l, FGIOCRELEASE, (void *) 0) == 0,
 		"preempt: its exit released the screen");
+
+	/* the desktop is never the foreground: its poll() is woken too, or
+	 * its clock keeps the time from before an alert */
+	while (read(nb, (char *) m, 2) == 2) ;
+	r = ioctl(l, FGIOCPREEMPT, (void *) 0) == 0
+		&& ioctl(l, FGIOCRELEASE, (void *) 0) == 0;
+	n = (int) read(nb, (char *) m, 2);
+	check(r && n == 2 && m[0] == 0 && m[1] == 0,
+		"preempt: the release wakes with no foreground too");
 
 	/* #503: the release leaves one empty event (key 0) for the foreground
 	 * that returns, so a poller wakes and draws again */

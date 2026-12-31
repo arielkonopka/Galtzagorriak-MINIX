@@ -524,6 +524,8 @@ The temperature on the right of the black bar comes from the first of these that
 
 The AM2301 read pulls pin 2 low for a moment and leaves it off, so it is skipped (and the battery shown) while pin 2 is an output or in use; with something else wired to pin 2, choose `Lock temp: off` (Settings → Power-off), which reads none of the three and centres the date.
 
+The colon between the hours and minutes blinks (a second on, a second off) while a program of the RUNNING page, such as the jiggler, is running; otherwise it stays lit and the screen is drawn once a minute. A skin draws its own time and does not blink.
+
 The holiday line is empty on a day without one. The alarm's label is not shown. A country without name days (only Poland has them so far) leaves the bottom line empty on the lock screen; opened from Ordua it says `Back`.
 
 ## Clock skins

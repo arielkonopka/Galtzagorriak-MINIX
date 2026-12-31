@@ -1169,6 +1169,18 @@ static int alive(int pid)
 	return kill(pid, 0) == 0 || errno == EPERM;
 }
 
+/* A program of the RUNNING page is still there (the jiggler): the desk
+ * clock's colon blinks (winsrv.c). */
+int bg_running(void)
+{
+	int i;
+
+	for (i = 0; i < DK_NTILES; i++)
+		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid))
+			return 1;
+	return 0;
+}
+
 /* Read the records waiting in the FIFO: what changed (DC_* bits).  A
  * tile or status of a module that has exited is dropped (a notification
  * is not: it owns nothing, and its sender may be gone already).  A
