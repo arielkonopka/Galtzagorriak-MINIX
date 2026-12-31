@@ -63,10 +63,12 @@ static void w_main(void)
 		gm_enum(k, lab, mode[i], mode_opts);
 	}
 	gm_item("rd", "Read the levels", "");
-	gm_item("sens", "Sensor readout", "AM2301");
-	gm_item("jtag", "Pin scan", "JTAG SWD");
+	/* the strings of this window nearly fill the desktop's 512 bytes
+	 * (WR_POOL): tests/host winfit counts them */
+	gm_item("sens", "Sensor readout", "");
+	gm_item("jtag", "Pin scan", "JTAG");
 	gm_item("v5", "5V on GPIO", "n/a");
-	gm_item("uart", "USB-UART Bridge", "n/a");
+	gm_item("uart", "USB-UART", "n/a");
 	gm_show();
 	top = 'm';
 }
