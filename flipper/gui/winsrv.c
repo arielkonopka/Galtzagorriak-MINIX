@@ -1340,8 +1340,9 @@ static int timeout(struct ses *s)
 		m = (int) (60 - now % 60) * 1000;
 		/* the colon blinks; a dark one comes back even when what
 		 * it blinked for has ended */
-		if (colon_off || (!clk_skin && clock_blinks())) m = 1000;
 		if (t < 0 || m < t) t = m;
+		m = colon_off ? BLINK_MS : clk_skin ? 0 : clock_blinks();
+		if (m > 0 && m < t) t = m;
 		m = clk_skin ? -1 : temp_wait(now);	/* a 1-Wire conversion */
 		if (m >= 0 && m < t) t = m;
 	}
@@ -1371,7 +1372,7 @@ static void timed(struct ses *s)
 
 		if (min != pie_min) pie_past = 0;	/* asked once a minute */
 		pie_min = min;
-		colon_off = !colon_off && !clk_skin && clock_blinks();
+		colon_off = !colon_off && !clk_skin && clock_blinks() == BLINK_MS;
 		s->dirty = 1;
 	}
 	if (s->rkey && ticks() - s->rep_t >= 0) {	/* a pad's repeat */

@@ -1170,15 +1170,15 @@ static int alive(int pid)
 }
 
 /* A program of the RUNNING page is still there (the jiggler): the desk
- * clock's colon blinks (winsrv.c), while there is light to see it. */
+ * clock's colon blinks (winsrv.c), while there is light to see it.  In ms:
+ * how soon to look again; no key and no event says that the light is back. */
 int clock_blinks(void)
 {
 	int i;
 
-	if (!screen_on()) return 0;
 	for (i = 0; i < DK_NTILES; i++)
 		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid))
-			return 1;
+			return screen_on() ? BLINK_MS : 3 * BLINK_MS;
 	return 0;
 }
 
