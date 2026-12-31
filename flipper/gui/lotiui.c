@@ -252,6 +252,7 @@ static const unsigned char things[][3] = {
 	THING(HUSH) }, { 217, 217, THING(HAUNT) }, { 218, 218, THING(BOOTH) },
 	{ 220, 220, THING(MILKBAR) }, { 221, 221, THING(RAMEN) }, { 222, 222, THING(CHERRY) },
 	{ CC_KEBAB, CC_KEBAB, THING(KEBAB) }, { CC_ROLLS, CC_ROLLS, THING(ROLLS) },
+	{ CC_LOCKED, CC_LOCKED, THING(LOCK) },
 	{ CC_BEES, CC_BEES, THING(BEES) }, { CC_RISEN, CC_RISEN, THING(RISEN) },
 	{ CC_LEMMINGS, CC_LEMMINGS, THING(LEMMINGS) }, { CC_REMOTE, CC_REMOTE, THING(REMOTE) },
 	{ CC_SHELTER, CC_SHELTER, THING(SHELTER) }, { CC_LABDOOR, CC_LABDOOR, THING(LABDOOR) },
@@ -649,7 +650,7 @@ static int gift(int lo)
 {
 	int n;
 
-	if (lo >= CC_NOST && lo <= CC_UNSEEN) return lo;	/* these have no levels */
+	if ((lo >= CC_NOST && lo <= CC_BARGAIN) || lo == CC_GLUTEN) return lo;	/* these have no levels */
 	for (n = lo; lo && n < lo + 3; n++) if (!cc_owns(&L.s, n)) return n;
 	return loti_fresh(1, CC_GIFTS);
 }
@@ -696,19 +697,39 @@ static void happen(PieceEnv *e)
 	take(e);
 }
 
+/* Mordor: who has survived the meetings can turn the pages of a long talk, up to
+ * what was said before and down again. */
+static void minutes(int before, int now)
+{
+	char title[GUI_COLS + 1];
+	int k, page = 1;
+
+	do {
+		draw(-1);
+		loti_say(page ? now : before, text);
+		sprintf(title, "%.22s %s", whom ? whom : "", page ? "2/2 ^" : "1/2 v");
+		k = loti_turn(title, text);
+		if (k == KEY_UP) page = 0;
+		if (k == KEY_DOWN) page = 1;
+	} while (k == KEY_UP || k == KEY_DOWN || (k == KEY_OK && !page && (page = 1)));
+	draw(-1);
+}
+
 /* One who has more to say than fits goes on (Merry Romek). */
 static void more(PieceEnv *e)
 {
-	int n;
+	int n, was;
 
 	/* five verses, or five floors and the end: on a card that forgets he would
 	 * begin for ever */
 	for (n = 0; e->what & PW_MORE && n < 5; n++) {
+		was = e->say;
 		e->event = PE_THING;
 		e->what = e->arg = 0;
 		e->say = 0;
 		happen(e);			/* he may ask again */
-		if (e->say) say(e->say, -1);
+		if (e->say && was && CC_HAS_ON(&L.s, CC_MORDOR)) minutes(was, e->say);
+		else if (e->say) say(e->say, -1);
 	}
 }
 
@@ -842,6 +863,12 @@ static void bitten(void)
 
 	L.s.wampiurs = 0;
 	if (L.s.immortal) { say(SAY_WAMP_IMMORTAL, -1); return; }
+	if (L.s.brew && CC_HAS_ON(&L.s, CC_CRAFT)) {
+		L.s.brew--;
+		cc_practise(&L.s, CCP_CRAFT);
+		say(SAY_BREW_WAMP, -1);
+		return;
+	}
 	if (L.s.pack[CCI_WINE] >= n && !CC_FROZEN(&L.s, CCI_WINE)) {
 		for (i = 0; i < n; i++) (void) CC_TAKE(&L.s, CCI_WINE);
 		say(SAY_WAMP_WINE, -1);
@@ -895,6 +922,14 @@ static void pick(void)
 }
 
 /* Loti has come to a place, the way dir. */
+/* Gluten allergy: it would have come, and thinks better of it. */
+static int spared_by(void)
+{
+	if (!cc_spared(&L.s)) return 0;
+	say(SAY_SPARED, -1);
+	return 1;
+}
+
 static void arrive(int dir)
 {
 	PieceEnv e;
@@ -997,7 +1032,7 @@ static void arrive(int dir)
 			    !(CC_HAS_ON(&L.s, CC_MANNERS) && !CC_PERSON(b.flags)) &&
 			    (b.flags & CCB_COMES ?
 			    CC_PERSON(b.flags) ? !(L.s.posted & CCL_TOLD) || CC_HAS_ON(&L.s, CC_MANNERS) : CC_END(&L.s) != CCE_SECRET :
-			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || CC_HAS_ON(&L.s, CC_HURRY) || cc_roll(&L.s, 3) == 1))) {
+			    b.flags & CCB_SPRINGS && (CC_END(&L.s) == CCE_JOKE || CC_HAS_ON(&L.s, CC_HURRY) || cc_roll(&L.s, 3) == 1)) && !spared_by()) {
 				hunt(n & 0xFF, dir);
 				draw(-1);
 				return;
@@ -1129,6 +1164,33 @@ static int notices(int dir)
 
 /* Loti walks into the one who lives here (view_make puts them at VIEW_HOME,
  * and those who need more room right of it too). */
+/* A door, a chest or a safe: what it is, and an attempt. */
+static void lock(void)
+{
+	static const char *const what[] = { "A door", "A chest", "A safe" };
+	static const unsigned short said[] = { SAY_LOCK_NOHAND, SAY_LOCK_HARD, SAY_LOCK_SLIPS, 0, SAY_LOCK_EMPTY };
+	CcLock l;
+	char title[GUI_COLS], *n;
+	int i = cc_lock(L.s.place, &l), r;
+
+	if (i < 0) return;
+	sprintf(title, "%s, lock %s", what[l.kind], loti_levels[l.grade - 1]);
+	whom = title;
+	if (!(L.s.opened[i / 8] >> i % 8 & 1)) say(SAY_LOCK_DOOR + l.kind, -1);
+	r = cc_pick(&L.s, L.s.place);
+	if (r != CCO_OPENS) say(said[r], -1);
+	else {
+		loti_say(l.kind == CCQ_DOOR ? SAY_LOCK_ROOM : SAY_LOCK_COINS, text);
+		if ((n = strstr(text, "##")) != 0) {
+			n[0] = (char) (CC_IN_LOCK(l) > 9 ? '0' + CC_IN_LOCK(l) / 10 : ' ');
+			n[1] = (char) ('0' + CC_IN_LOCK(l) % 10);
+		}
+		draw(-1);
+		loti_popup(title, text);
+	}
+	whom = (char *) 0;
+}
+
 static void poke(int dir)
 {
 	int x = hx + (dir == CC_E) - (dir == CC_W);
@@ -1151,9 +1213,10 @@ static void poke(int dir)
 		say(SAY_REMOTE, -1);
 		return;
 	}
+	if (L.p.poi == CC_LOCKED) { lock(); return; }
 	whom = L.p.poi == CC_BATPIT ? (char *) 0 : loti_met(L.p.poi);	/* she is inside */
 	/* a pigeon says its own name, and the neighbours have too many */
-	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD && (L.p.poi < CC_TUNER || L.p.poi > CC_STUDY))) whom = (char *) 0;
+	if (L.p.poi == CC_PIGEON || L.p.poi == CC_PIGEON2 || (L.p.poi >= CC_NEIGH && L.p.poi != CC_RADEK && L.p.poi != CC_STALL && L.p.poi != CC_RYSZARD && (L.p.poi < CC_TUNER || L.p.poi >= CC_LOCKED))) whom = (char *) 0;
 	memset(&e, 0, sizeof e);
 	e.s = &L.s; e.roll = cc_roll; e.event = PE_THING;
 	happen(&e);
@@ -1404,7 +1467,7 @@ static int strong(void)
 
 int main(void)
 {
-	int k, dir, half = 0, more_steps;
+	int k, dir, half = 0, beat = 0, more_steps;
 
 	loti_start(LF_BEINGS | LF_ART | LF_PIECES | LF_GRAPH);
 	piece.code = (uint8_t *) room;
@@ -1448,7 +1511,11 @@ int main(void)
 
 			face_x = CC_HUNT_X(&L.s); face_y = CC_HUNT_Y(&L.s);
 			L.s.hunt = 0;
-			if (cc_being(L.beings, L.s.being, &b)) {
+			if (cc_being(L.beings, L.s.being, &b) && CC_PERSON(b.flags) && cc_spiel(&L.s)) {
+				whom = "Loti";
+				say(SAY_SPIEL, -1);
+				whom = (char *) 0;
+			} else if (cc_being(L.beings, L.s.being, &b)) {
 				L.s.foe_hp = b.hp;
 				meet(L.s.being | cc_pass(&L.s, &b));
 			}
@@ -1469,6 +1536,12 @@ int main(void)
 		if (dir == CC_E) left = 0;
 		if (crash(dir)) { draw(-1); continue; }
 		step ^= 1;
+		if (CC_HAS_ON(&L.s, CC_DISCO)) {	/* he dances: five beats to a step at first, one in the end */
+			int x = hx, y = hy, beats = CC_TOP - cc_craft_level(&L.s, CCP_DISCO);
+
+			if (view_step(&L.p, view, &x, &y, dir) == 1 && beat < beats) { beat++; left ^= 1; draw(-1); continue; }
+			beat = 0;
+		}
 		if (CC_HAS_ON(&L.s, CC_NOST) || CC_SLOW(&L.s)) {	/* his thoughts are in Lerga, or it was too hot: two for one */
 			int x = hx, y = hy;
 

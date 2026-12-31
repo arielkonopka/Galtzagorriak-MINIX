@@ -180,6 +180,7 @@ int mall_eat(CcState *s, int n)
 
 	if (s->coins < f->coins) return 0;
 	s->coins = (uint8_t) (s->coins - f->coins);
+	s->ate = 1;
 	s->hp = (uint8_t) (hp < 1 ? 1 : hp > s->hpmax ? s->hpmax : hp);
 	s->mp = (uint8_t) (mp > s->mpmax ? s->mpmax : mp);
 	return 1;

@@ -20,6 +20,7 @@ static int thrown;			/* Nike's second throw is spent */
 static int last, did;			/* the number Loti threw last, 0: none yet, and for what */
 static void play(int action);
 static void over(int end, int fled);
+#define OFF	99		/* it has gone home, because of the beer */
 
 #define PISTOL	0		/* in skill()'s list, where no skill has this number */
 
@@ -216,7 +217,7 @@ static void over(int end, int fled)
 {
 	char text[LOTI_TEXT];
 
-	e.event = PE_AFTER; e.arg = (uint8_t) end;
+	e.event = PE_AFTER; e.arg = (uint8_t) (end == OFF ? CCR_AWAY : end);
 	piece_place(&L.f, &piece, &e, L.s.place);
 	if (end == CCR_WON) {
 		/* a cat with a temper stays: it may think better of Loti now */
@@ -227,7 +228,9 @@ static void over(int end, int fled)
 			strcat(text, "|The fifth win: you are|tougher now.");
 		}
 		loti_popup("You won", text);
-	} else if (end == CCR_AWAY && fled) {
+	} else if (end == OFF)
+		loti_popup("It went home", "Your own beer. It did not|even want to know.");
+	else if (end == CCR_AWAY && fled) {
 		loti_popup("You got away", "Back to where you came from.");
 		L.s.place = L.s.from;
 		L.s.hx = CC_CENTRE;
@@ -249,6 +252,8 @@ static void play(int action)
 	static const char *const why[SP_ALL + 1] = { [0] = "It does nothing.", [SP_VISIONS + 1] = "It fights a lamp post.",
 		[SP_BREAKING + 1] = "It watches. It has to.", [SP_VANISH + 1] = "It looks for you.",
 		[SP_MUSIC + 1] = "It listens to the tune." };
+	static const char *const skill[] = { "", "You dance out of its way.", "Worse meetings hurt more", "",
+		"Beer foam softens it", "A sip: you feel better", "A sip: you feel magic", "It smells your beer. It goes." };
 	CcBlow r = cc_fight(&L.s, &b, &t, action);
 	int blow = r.dealt > r.ill;
 
@@ -276,9 +281,12 @@ static void play(int action)
 	else if (r.stolen) sprintf(said[1], "It: %d of %d, stole %d magic", r.foe_d20, r.foe_need, r.stolen);
 	else if (r.taken) sprintf(said[1], "It: %d of %d, hurt you for %d", r.foe_d20, r.foe_need, r.taken);
 	else sprintf(said[1], "It: %d of %d, no harm", r.foe_d20, r.foe_need);
+	if (r.craft == CCS_FROTH) strcat(said[0], ", with beer");
+	else if (r.craft == CCS_DODGED || r.craft == CCS_OFF) strcpy(said[1], skill[r.craft]);
+	else if (r.craft) sprintf(said[1], "%s: -%d", skill[r.craft], r.taken);
 	draw();
 	better();
-	if (r.end != CCR_ON) over(r.end, action == CCA_FLEE);
+	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end, action == CCA_FLEE && r.craft != CCS_OFF);
 	turn();
 }
 
