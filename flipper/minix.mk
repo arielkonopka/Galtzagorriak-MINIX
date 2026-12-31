@@ -480,7 +480,7 @@ CMDS	:= basename cat chmod chown cksum clr cmp comm cp cut date dd df \
 PORTCMDS := mkpart erase pkg free gpio beep lat ver ir backlight cfcat settings rtc rfid ikey \
 	    swapon gmodem guimod jiggle region gzupdate gztree radio blescan pgpenc \
 	    peek ble blehid logger devd usbfiles dckey rescuearea homekeep dht blekbd owtemp blezarata blelog bleown spiflash usbdrive usbreader \
-	    jtag
+	    jtag synth
 # setgroup: the settings groups' window app (spec K.7, K.8), below.
 SETCMDS	:= setgroup
 # The editor (src/commands/mined, T8): EDITOR and VISUAL in /etc/profile.
@@ -870,6 +870,17 @@ $(MB)/cmd/port/beep.o: cmds/beep.c lib/app/include/app.h
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -Ilib/app/include -MMD -MP -c $< -o $@
 OBJS_beep = $(MB)/cmd/port/beep.o $(MB)/app/wav.o
+# synth: the four-voice synthesizer (src/lib/synth, tests/synth).
+SYNTH_DIR := $(MROOT)/src/lib/synth
+SYNTH_SONGS := rootfs/usr/share/synth/bolero.syn
+$(MB)/synth/synth.o: $(SYNTH_DIR)/synth.c $(SYNTH_DIR)/synth.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(SYNTH_DIR) -c $< -o $@
+$(MB)/cmd/port/synth.o: cmds/synth.c $(SYNTH_DIR)/synth.h
+	@mkdir -p $(dir $@)
+	@$(CC) $(UCFLAGS) -I$(SYNTH_DIR) -MMD -MP -c $< -o $@
+OBJS_synth = $(MB)/cmd/port/synth.o $(MB)/synth/synth.o
+CHMEM_synth := 16384	# a song of up to 12 KB in the heap
 # the Bluetooth programs: bleio (the way to /dev/ble), bleown's routing, above
 OBJS_bleown += $(MB)/bleown/bleown.o
 OBJS_ble += $(MB)/bleio/bleio.o
@@ -2165,13 +2176,14 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.3
+BASE_VER := 10.5
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.
 AID_EXAMPLE := rootfs/usr/share/nfc/aid_scan.nfc
 $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
-	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE) rootfs/usr/share/skins/watch
+	    rootfs/base.postinst $(REGION_FILES) $(AID_EXAMPLE) rootfs/usr/share/skins/watch \
+	    $(SYNTH_SONGS)
 	python3 -I tools/mkpkg.py -n base -v $(BASE_VER) -o $(PKGDIR) \
 	   --postinst rootfs/base.postinst \
 	   --os $(GZ_RELEASE) \
@@ -2181,6 +2193,7 @@ $(BASEPKG): $(UPROGS:%=$(MB)/bin/%) $(LIBPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 	   $(foreach r,$(REGION_FILES),/usr/share/region/$(notdir $(r))=$(r)$(COMMA)644) \
 	   /usr/share/nfc/aid_scan.nfc=$(AID_EXAMPLE)$(COMMA)644 \
 	   /usr/share/zones=rootfs/usr/share/zones$(COMMA)644 \
+	   /usr/share/synth/bolero.syn=rootfs/usr/share/synth/bolero.syn$(COMMA)644 \
 	   /usr/share/holidays=rootfs/usr/share/holidays$(COMMA)644 \
 	   /usr/share/skins/watch=rootfs/usr/share/skins/watch$(COMMA)644 \
 	   /usr/share/namedays=rootfs/usr/share/namedays$(COMMA)644 \

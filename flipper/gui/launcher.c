@@ -1300,6 +1300,11 @@ int main(int argc, char **argv)
 	char lk = 0;			/* hand lock: 1 after Back, 2 after OK */
 	char *conf_file = "/etc/launcher.conf";
 
+	/* An update the user said OK to before this start: it needs the memory,
+	 * and nobody should start an app now.  updask -g comes back here with
+	 * arguments when there is nothing (more) to install. */
+	if (argc == 1 && access("/home/flipper/.update-go", F_OK) == 0)
+		execl("/bin/updask", "updask", "-g", (char *) 0);
 	for (i = 1; i + 1 < argc; i += 2) {
 		if (strcmp(argv[i], "-a") == 0) apps_path = argv[i + 1];
 		else if (strcmp(argv[i], "-c") == 0) conf_file = argv[i + 1];

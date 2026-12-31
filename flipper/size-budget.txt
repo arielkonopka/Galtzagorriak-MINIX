@@ -139,4 +139,7 @@ gzupdate  19968
 # 2026-12-30 (USB card reader): usbreader 10.5 KB (CCID, libnfc, the wedge) and usbreaderui 2.6 KB, card programs (XIP flash); local gcc 13 total 945188: 931840 -> 946688.
 # 2026-12-30 (pin scan): jtag 3.7 KB and the GPIO app's page 0.8 KB, card programs; local gcc 13 total 950388, CI about 0.4 KB more: 946688 -> 951296.
 # 2026-12-30 (samples through the piezo): beep -w and libapp's WAV converter in beep, +1.1 KB; local gcc 13 total 951452, CI about 0.4 KB more: 951296 -> 952320.
-total      952320
+# 2026-12-31 (four voices on the piezo): synth 5.6 KB, a card program (XIP flash);
+# local gcc 13 total 957216, CI about 0.4 KB more: 952320 -> 958464.
+# 2026-12-31 (the update has the screen from OK on): updask +0.8 KB, launcher, gzupdate; local gcc 14 total 958256, CI about 0.4 KB more: 958464 -> 959488.
+total      959488

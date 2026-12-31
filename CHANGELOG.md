@@ -11,6 +11,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   by counter, with its quirks: a paddle that never reaches the top, angles that depend on both paddles, and a ball that
   is faster after four hits and after twelve. A game costs a gold coin and goes to 11 points; the first win brings five
   coins. Beside the museum is a telephone that does not fly. Saved games are the same.
+- (the user's request 2026-12-31) **The screen says `Galtzagorria updating...` during a whole system update.** After OK and
+  the restart the launcher came up as usual for a minute while the file was checked: nothing said that an update was on
+  its way, and a program started then could take its memory. Now the launcher does not start until the update is in or
+  has failed, and the file is checked once instead of twice. `atea` shows the same words while it writes the flash; that
+  part comes with the next DFU write of `minix-base.bin`, an update file does not change `atea`. Base 10.5.
+- (the user's request 2026-12-30) **`synth`: four voices on the piezo.** Saw, sine, square, noise and mixes of them, with an envelope, vibrato, a pitch drop and a detune per instrument, and the vibration motor for the bass. Songs are small text files ([the format](docs/manual/synth.md)); `synth bolero` plays our four-voice Boléro. Today's beeps and alarm tunes are unchanged. Card program 5.6 KB, integer only, no kernel change. Heard on a Flipper: 57 s of four voices take 57 s; at first it was very quiet and hissed, so saw and square have rounded corners now, the rate is 31250 a second, and the loud end is bent instead of cut. Base 10.4.
 - (the user's request 2026-12-31) **Galtzagorriak 1.64: a review of the whole game.** The streets take 3 KB less memory
   (47.7 KB): locks and advertising columns are a program of their own, and all scenes are optimised when they are linked.
   Fixed: after a save that failed, the next one could go over the only good copy; a thief that hit Loti as he fled let

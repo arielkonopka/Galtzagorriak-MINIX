@@ -512,6 +512,8 @@ beep -v 100 -c          # the attention call at full volume
 
 `alert` (reminders, alarms) uses it for the `Volume:` field and for the escalating ring.
 
+**Four voices.** `synth` plays songs with up to four voices: [its own page](synth.md).
+
 **Samples (WAV).** `beep -w FILE` plays a sound file through the piezo: plain PCM, 8 or 16 bit,
 mono or stereo, 1 to 96 kHz. `-v` works as above. Mono at 8 kHz is plenty and plays best: the
 piezo has no deep bass, it sounds quieter than a `beep` note, and a larger format may stutter,

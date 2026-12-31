@@ -18,6 +18,8 @@ flipper/tests/blelog/test_blelog
 flipper/tests/bleown/test_bleown
 flipper/tests/gmdir/test_gmdir
 flipper/tests/hegan/test_hegan
+flipper/tests/synth/test_synth
+flipper/tests/synth/render
 flipper/tests/holiday/test_holiday
 flipper/tests/meatzari/test_meatzari
 flipper/tests/skin/test_skin
