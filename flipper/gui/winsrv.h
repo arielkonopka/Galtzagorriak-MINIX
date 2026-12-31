@@ -3,6 +3,7 @@
 #define GUI_WINSRV_H
 
 #include <pwd.h>
+#include <time.h>
 
 /* extra: one more argument (a file to open, issue #413), or NULL. */
 /* log: 1 write the records to stderr (GuiLog); WIN_LOCKED: the app is the
@@ -23,5 +24,9 @@ void win_reap(int now);
 const char *holiday_only(void);
 const char *nameday_today(void);
 const char *holiday_today(void);
+
+/* The desk clock's temperature, "" for none (tempui.c). */
+const char *temp_now(time_t now);
+int temp_wait(time_t now);	/* ms to a redraw it wants, -1: none */
 
 #endif /* GUI_WINSRV_H */

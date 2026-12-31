@@ -118,6 +118,7 @@ starts editing it (Left/Right choose the field, Up/Down change it, OK ends), Bac
 | | Lock by hand | Works with Auto lock `never` too. On the APPS page (the top level, not inside a folder) press **Back, OK, Back** one after another, each within 1.5 s of the last: the keys lock at once. The first Back does nothing there, and the OK of the gesture starts no program; if the third key does not come, press OK again to start the program. Or open SETTINGS and choose **Lock keys** (last row). Unlock as above (Back, OK, Back). Only the launcher locks, as with Auto lock |
 | | Lock clock | `small`: the lock screen shows `LOCKED` and the time in the small font. `desk clock`: Ordua's Desk clock is the lock screen (see *The desk clock* below); no key reaches Ordua while it is locked. Without the `alarm` package the launcher shows the time in segment digits itself. `watch` and `custom` are the desk clock drawn from a skin: an 80s digital watch, or a layout file of your own (see *Clock skins* below). A file that says `Lock clock: desk clock` keeps working as before |
 | | Lock dots | `on`: on the desk clock, two 4-pixel circles left of the time (upper: Ordua's alarms, lower: Kanpaia's reminders; filled when at least one is armed, an outline when none is) and two 5-pixel pies right of it showing how long is left to the next alarm (upper) and to the next reminder (lower). A pie is 5 pixels wide and reads like a clock face of 12 hours, filled clockwise from the top in half-hour steps (rounded to the nearest): 6 h left is exactly the right half, 7 h a bit more. With more than 12 h left it is the second lap: only the outer ring is drawn, filled for the time beyond 12 h, so 24 h or more is a full empty ring. The pies follow the clock: they lose a step every half hour while the lock screen stays up, and when an alarm or a reminder has come, the next one takes its place within a minute. Nothing due: no pie. `off`: no circles and no pies. A file without this line means `on` |
+| | Lock temp | `on`: the temperature on the right of the desk clock's black bar, from an AM2301 on header pin 2, a 1-Wire thermometer on pin 17, else the battery's (see *The desk clock* below). `off`: none. A file without this line means `on` |
 | | Charge LED | what the LED shows while the battery charges: `off` (nothing, as before), `colour` (Colour 1, steady), `morph` (a slow glide from Colour 1 to Colour 2 and back, 5 s each way), `ikurrina` (red, green and white, as at the start) or `rainbow`. It starts within about 2 s of the charger starting and goes when the cable comes out. An alert that uses the LED (an alarm, a reminder) has it while it rings, and the charging light comes back after it |
 | | Colour 1, Colour 2 | the colours of `colour` and `morph`, typed as hex: `#ff8000` or `ff8000`. Something that is not a colour is ignored. The LED shows 4 bits a channel (`#ff8000` and `#f08000` look the same) |
 | | When full | with the cable still in and the battery full: `off` (dark) or `colour` (Full RGB, steady) |
@@ -505,7 +506,7 @@ Writing a window app: the [Development Guide, chapter 7](../devguide/part1/07-de
 Ordua's Desk clock, and so the lock screen with `Lock clock: desk clock`, shows from the top:
 
 ```
-      2026.12.31 THURSDAY        the date and the weekday (black bar)
+      2026.12.31 THURSDAY  23.4C 45%  date, weekday, temperature (black bar)
 
            07:00                 the time, with the circles and pies
 
@@ -514,6 +515,14 @@ Ordua's Desk clock, and so the lock screen with `Lock clock: desk clock`, shows 
  -----------------------------
       Name day: Sylwester        today's name day
 ```
+
+The temperature on the right of the black bar comes from the first of these that answers, read once a minute (wiring in [devices.md](devices.md)):
+
+1. an AM2301 (DHT21, DHT22) with its data wire on header pin 2, with the humidity (`23.4C 45%`);
+2. a 1-Wire thermometer (DS18B20; also DS18S20, DS1822) on header pin 17 (`23.4C`, about two seconds after the minute turns);
+3. the battery's own temperature, marked `BAT 27.5C`: that is the inside of the Flipper, warmer than the room while charging.
+
+The AM2301 read pulls pin 2 low for a moment and leaves it off, so it is skipped (and the battery shown) while pin 2 is an output or in use; with something else wired to pin 2, choose `Lock temp: off` (Settings → Power-off), which reads none of the three and centres the date.
 
 The holiday line is empty on a day without one. The alarm's label is not shown. A country without name days (only Poland has them so far) leaves the bottom line empty on the lock screen; opened from Ordua it says `Back`.
 

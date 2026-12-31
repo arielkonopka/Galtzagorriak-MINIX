@@ -514,6 +514,7 @@ unsigned hal_gpio_edge_pins(void) { return 0; }
 int hal_gpio_edge_irq(void) { return -1; }
 int hal_gpio_edge(unsigned pin, int on) { (void) pin; (void) on; return -1; }
 unsigned hal_gpio_edge_ack(void) { return 0; }
+int hal_gpio_busy(unsigned pin) { (void) pin; return 0; }
 int hal_gpio_read(unsigned pin)
 {
 	return pin < HAL_GPIO_PINS ? gpio_level[pin] : -1;

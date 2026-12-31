@@ -16,7 +16,8 @@
  * microseconds each, alternating, the first at level first.  The capture
  * ends 200 us after the last change (the line idles high), or when us[] is
  * full.  Interrupts stay enabled; the device task is busy for about 7 ms.
- * EBUSY while the pin is watched for edges.  The sensor needs 2 s between
+ * EBUSY while the pin is watched for edges, is an output or is a
+ * peripheral's.  The sensor needs 2 s between
  * reads; the caller waits (no state in the kernel's RAM).  Decode with
  * src/lib/dht. */
 struct gpio_dht {

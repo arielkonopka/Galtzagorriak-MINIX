@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **The temperature on the desk clock.** The black bar shows the date on the left and
+  on the right what an AM2301 on header pin 2 measures (`23.4C 45%`), else a 1-Wire thermometer on pin 17
+  (`23.4C`), else the battery's temperature (`BAT 27.5C`). Read once a minute; `Lock temp: off` turns it off. The kernel now refuses a `dht` read on a pin that
+  is an output or a peripheral's (base 10.8, a new kernel).
 - (the user's report 2026-12-31) **The GPIO app opens again.** It said `bad window` since the pin scan came (base 10.1): the
   texts of its first page were 5 bytes more than the desktop keeps for a window. Three labels are shorter, and a new test
   puts all its fixed pages through the desktop's own parser. Base 10.7.

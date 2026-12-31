@@ -4134,6 +4134,15 @@ int hal_gpio(unsigned pin, unsigned op)
 	return 0;
 }
 
+int hal_gpio_busy(unsigned pin)
+{
+	unsigned mode;
+
+	if (pin >= HAL_GPIO_PINS) return 0;
+	mode = hdr[pin].port->MODER >> hdr[pin].pin * 2 & 3;
+	return mode == MODE_OUT || mode == MODE_AF;
+}
+
 int hal_gpio_read(unsigned pin)
 {
 	if (pin >= HAL_GPIO_PINS) return -1;

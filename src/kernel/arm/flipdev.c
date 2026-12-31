@@ -793,6 +793,7 @@ message *m_ptr;
   if ((unsigned) d.pin >= HAL_GPIO_PINS) return(EINVAL);
   if (gp_watch & 1 << d.pin) return(EBUSY);	/* a watcher's pin */
   if (spi_proc != 0 && d.pin < 4) return(EBUSY);	/* SPI's */
+  if (hal_gpio_busy(d.pin)) return(EBUSY);	/* an output, or in use */
 
   (void) hal_gpio(d.pin, HAL_GPIO_LOW);		/* the start: >= 1 ms low */
   hal_ow_delay(1100);
