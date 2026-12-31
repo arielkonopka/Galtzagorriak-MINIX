@@ -2,8 +2,9 @@
 """nattest - the native apps remind and alarm (spec 7b.1, 7b.2) in QEMU.
 
 Usage: nattest.py [badusb|jiggle|teklatua|password|subghz|notes|
-       launcher-style]  (only the AC11.3.1, AC11.3.3, AC11.3.2, #587,
-       Sub-GHz, T23c or T31 part)
+       launcher-style|clock]  (only the AC11.3.1, AC11.3.3, AC11.3.2,
+       #587, Sub-GHz, T23c or T31 part, or ACK8.1 and ACK8.2: Kanpaia,
+       Ordua and its desk clock)
 
 Boots a fresh copy of build/qemu/minix/disk.img (make minix disk, BOARD
 qemu, the real INIT) like tools/powercut.py, logs in as root, installs the
@@ -388,10 +389,11 @@ def ordua(r):
 		 "down", "down", "down", "ok@ring",	# Ring settings
 		 "right",			# Mode: steady
 		 "down", "down", "left",	# Volume: 90
-		 "down", "down", "down", "right",	# Melody: chime
-		 "down", "left",		# Vibro: off
-		 "back",			# the form again (kept)
-		 "down", "ok@list"))		# Save: the list
+		 "down", "down", "down", "ok@tones",	# Melody: its list
+		 "down", "ok@tones", "back@ring",	# chime, back
+		 "down", "down", "left",	# (Own chirp) Vibro: off
+		 "back@edit",			# the form again, sent anew
+		 "up", "ok@list"))		# Save: the last row
 	r.sh("sleep 2", 20)
 	out = log()
 	check(b"gui< win\tedit\tlist\tNew alarm" in out
@@ -440,7 +442,7 @@ def teklatua(r):
 	check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
-		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
+		"grep -c '^Tools/Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
 		60)
 	check(out is not None and out.split()[:2] == [b"1", b"1"],
 		"F.4: user usbremote (uid 24, group usb), Teklatua on the launcher")
@@ -997,7 +999,7 @@ def notes(r):
 	tap(r, "right", lit=True)			# RUNNING
 	fb = lcd_frame(r)
 	check(text_in(fb, 1, "RUNNING", True)
-	      and text_in(fb, 24, "nothing running"),
+	      and text_in(fb, 30, "nothing running"),
 	      "T23c: RUNNING: nothing running (R12.20 not there yet)")
 	for _ in range(3):
 		tap(r, "left", lit=True)		# NOTES, HOME, APPS
@@ -1161,7 +1163,16 @@ def subghz(r):
 	r.sh("rm -f /tmp/p.sub /tmp/rx.out", 20)
 
 
-PARTS = {"badusb": badusb, "jiggle": jiggle, "teklatua": teklatua,
+def clock(r):
+	"""Kanpaia, then Ordua, whose desk clock shows its reminder."""
+	for p in ("timed_2.6", "remind_1.5", "alarm_2.5"):
+		check(r.sh("pkg install /lib/pkg/%s.tar" % p, 120) == 0,
+			"install the %s package" % p)
+	kanpaia(r)
+	ordua(r)
+
+
+PARTS = {"clock": clock, "badusb": badusb, "jiggle": jiggle, "teklatua": teklatua,
 	 "password": password, "subghz": subghz, "notes": notes, "launcher-style": launcher_style}
 
 
