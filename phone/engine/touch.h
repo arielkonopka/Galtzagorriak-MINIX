@@ -82,6 +82,7 @@ int touch_both(void);		/* TOUCH_BOTH: no stick now, but arrows */
 #define STICK_FULL	31
 void touch_stick(int dx, int dy, int here, long ms);
 int touch_held(void);		/* the arrow that is down for the stick, or 0 */
+int touch_pushed(void);			/* the arrow of a push that ended before the game asked, once */
 int touch_hold(void);	/* the one that should be: phone.c lets go of the other first */
 void touch_real(int down);	/* real buttons are down */
 int touch_leans(void);		/* it is not in the middle */

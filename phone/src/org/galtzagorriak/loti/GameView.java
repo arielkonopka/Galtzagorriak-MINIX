@@ -355,7 +355,9 @@ final class GameView extends View {
             }
         } else if (stick.held()) {
             follow(event);
-            if (!stick.leans() && another(event)) {
+            if (stick.leans()) {
+                settle(event);
+            } else if (another(event)) {
                 follow(event);
             }
         }
@@ -368,11 +370,21 @@ final class GameView extends View {
         }
     }
 
+    /** While one finger steers, the places of the others are where they are now: what
+     * they drift meanwhile is no push. */
+    private void settle(MotionEvent event) {
+        for (int j = 0; j < event.getPointerCount(); j++) {
+            rest[event.getPointerId(j)] = new PointF(event.getX(j), event.getY(j));
+        }
+    }
+
     /** Give the stick to a finger that was pushed away from its place, if there is one. */
     private boolean another(MotionEvent event) {
         for (int j = 0; j < event.getPointerCount(); j++) {
             int id = event.getPointerId(j);
-            if ((elsewhere >> id & 1) == 0 || stick.heldBy(id) || rest[id] == null
+            boolean lifts = event.getActionMasked() == MotionEvent.ACTION_POINTER_UP
+                    && j == event.getActionIndex();
+            if (lifts || (elsewhere >> id & 1) == 0 || stick.heldBy(id) || rest[id] == null
                     || !Stick.pushed(event.getX(j) - rest[id].x, event.getY(j) - rest[id].y, reach())) {
                 continue;
             }

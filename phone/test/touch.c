@@ -455,12 +455,13 @@ static void choosing(void)
 	PRESSES(1000, "o"); lean(0, 0, 0); touch_drop();
 	/* pushes while the game is busy wait, as those of a button do */
 	a_list(8, 5, 2, 0); say_list(0); now += 5000;
-	for (i = 0; i < 3; i++) { lean(0, 16, 0); lean(0, 31, 0); lean(0, 0, 0); }
-	PRESSES(2000, "333");
+	for (i = 0; i < 3; i++) { lean(0, 16, 0); lean(0, 31, 0); CHECK(!touch_pushed()); lean(0, 0, 0); CHECK(touch_pushed() == KEY_DOWN && !touch_pushed()); }
+	PRESSES(2000, "");
+	lean(0, 31, 0); PRESSES(100, "3"); lean(0, 0, 0); CHECK(!touch_pushed());	/* it was asked for in time */
 	ph_touch_cards(&pile); now += 5000;
-	for (i = 0; i < 2; i++) { lean(31, 0, 0); lean(0, 0, 0); }
-	lean(12, 12, 0); lean(0, 0, 0); PRESSES(2000, "22");
-	ph_touch_answer("A?|< yes   > no"); touch_stick(31, 0, 0, 0); touch_stick(0, 0, 0, 0); PRESSES(2000, "");	/* too soon after it came */
+	for (i = 0; i < 2; i++) { lean(31, 0, 0); lean(0, 0, 0); CHECK(touch_pushed() == KEY_RIGHT); }
+	lean(12, 12, 0); lean(0, 0, 0); CHECK(!touch_pushed());
+	ph_touch_answer("A?|< yes   > no"); touch_stick(31, 0, 0, 0); touch_stick(0, 0, 0, 0); CHECK(!touch_pushed()); PRESSES(2000, "");	/* too soon after it came */
 	/* the finger on the rows moves them, beside them it is a stick */
 	a_list(8, 5, 2, 0); say_list(0);
 	touch_at(FINGER_DOWN, 20, ROW(3), now); list_runs(0, 99); lean(0, 31, 1); CHECK(sel == 3); PRESSES(1000, "");

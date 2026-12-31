@@ -242,7 +242,10 @@ def main():
         back = g.stick(0, -31, 0.5)
         check(back and back[HEAD:] == menu[HEAD:], "and not back")
         g.stick(0, 0, 0.1)
-        g.p.stdin.write(bytes([OK, 1, OK, 0]))
+        g.stick(0, 31, 0.5)
+        g.stick(0, 0, 0.1)
+        # a push up and OK, all at once: OK is for the row that the push went to
+        g.p.stdin.write(bytes([0x60, 0x01, 0x60, 0x20, OK, 1, OK, 0]))
         table = g.moving(1.0)
         check(table and table[6] == 1, "no arrows for the flippers")
         g.p.stdin.write(bytes([BACK, 1, BACK, 0]))

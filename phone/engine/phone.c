@@ -241,6 +241,8 @@ static int button(int fd, int ms)
 			}
 			if (event[0] & 0x40) {
 				touch_stick((event[0] & 0x3F) - 32, (event[1] & 0x3F) - 32, event[1] >> 7, clock_ms());
+				/* at once: what comes after it is for what this key has done */
+				if ((k = touch_pushed()) != 0) press(k);
 				continue;
 			}
 			k = event[0];

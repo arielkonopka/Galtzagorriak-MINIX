@@ -52,6 +52,7 @@ static int busy;			/* a real button is down */
 static long next_step;
 static int flicked;			/* the first step of this lean is done */
 static int early;			/* the arrow that this lean means, if it ends before the game asks */
+static int pushed;			/* it did: that arrow */
 
 static unsigned char queue[4];		/* buttons that wait */
 static int queued;
@@ -514,7 +515,7 @@ void touch_stick(int dx, int dy, int here, long ms)
 	lean_x = dx; lean_y = dy;
 	if (ax * ax + ay * ay < rest * rest) {
 		/* it was pushed and let go while the game was busy: like a button's, that push waits */
-		if (lean && !still && !busy && !flicked && early && ms - since >= FRESH_MS) press(early);
+		if (lean && !still && !busy && !flicked && early && ms - since >= FRESH_MS) pushed = early;
 		lean = lead = still = turn = early = flicked = 0;
 		return;
 	}
@@ -538,6 +539,7 @@ void touch_stick(int dx, int dy, int here, long ms)
 }
 
 int touch_held(void) { return holds; }
+int touch_pushed(void) { int k = pushed; pushed = 0; return k; }
 int touch_leans(void) { return lean != 0; }
 int touch_both(void) { return means == TOUCH_BOTH; }
 void touch_real(int down)
