@@ -371,6 +371,11 @@ static void spool(void)
 		CHECK(timer_read("water", &u) == 0 && u.text[0] != 0,
 			"the timer itself keeps its text");
 		CHECK(timer_list(NULL, NULL) == 1, "the note is not a timer");
+		CHECK(rename(APP_TIMERS "/water", APP_TIMERS "/w") == 0
+			&& timer_public("water", &u) == -1
+			&& rename(APP_TIMERS "/w", APP_TIMERS "/water") == 0
+			&& timer_public("water", &u) == 0,
+			"a note whose timer is gone does not count");
 		timer_unpublish("water");
 		CHECK(timer_public("water", &u) == -1, "timer_unpublish");
 		strcpy(u.id, "fourteen-chars");

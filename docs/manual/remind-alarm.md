@@ -210,12 +210,13 @@ alarm -n         # alarm-1 1794985200 07:00 Wake up   (id, time in seconds, loca
   library, screen buffer or thread, only the form, the time-zone data of `localtime` and the
   stack. Both take nothing while closed.
 - The desk clock works out the next alarm and the next reminder when it opens, and again within a
-  minute after one of them was due. A snooze is not shown, and an alarm or a reminder that you add
-  or remove from the shell counts when the desk clock opens the next time.
+  minute after one of them was due. A snooze is not shown. An alarm that you add or remove from the
+  shell, or a reminder that you remove there, counts when the desk clock opens the next time; after
+  you add or change a reminder's file by hand, run `remind -p` as root.
 - The timer file of a reminder can be read by Kanpaia only, because your text is in it. Next to it
-  Kanpaia keeps a public note, `/var/timers/.remind-N`, that says when the reminder is due and
-  nothing else; the desk clock reads that. `remind -p` (as root) writes the notes again, for
-  example after you copied timer files back by hand.
+  Kanpaia keeps a public note, `/var/timers/.remind-N`, with the times and the sound and
+  snooze settings, but never your text; the desk clock reads that. `remind -p` (as root) writes the
+  notes again, for example after you copied timer files back.
 - The desk clock no longer sets the backlight itself (the old Left/Right `auto`/`dim`/`on`);
   a `Light:` line left in `apps_data/alarm/settings` is ignored.
 

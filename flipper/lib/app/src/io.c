@@ -190,6 +190,9 @@ int timer_public(const char *id, struct app_timer *t)
 {
 	char path[40], buf[APP_FILE_MAX];
 
+	/* The timer is gone (rm, a power cut in Delete): so is its note. */
+	if (!app_id_ok(id) || mkpath(path, sizeof path, APP_TIMERS, id, NULL) < 0
+	    || access(path, F_OK) < 0) return -1;
 	if (note_path(path, sizeof path, id) < 0
 	    || ff_load(path, buf, sizeof buf) < 0) return -1;
 	strcpy(t->id, id);

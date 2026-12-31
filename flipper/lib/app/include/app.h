@@ -172,12 +172,13 @@ int timer_read(const char *id, struct app_timer *t);	/* 0 or -1 */
 int timer_add(struct app_timer *t);			/* 0 or -1 */
 int timer_remove(const char *id);
 int timer_list(int (*fn)(struct app_timer *t, void *arg), void *arg);
-/* The public note of a timer: /var/timers/.ID, mode 0644, only when it is
- * due (no title, text, tone, program or log).  The timer file itself is its
+/* The public note of a timer: /var/timers/.ID, mode 0644: the schedule and
+ * the output options, but no title, text, tone, program or log.  The timer file itself is its
  * owner's alone.  The app that owns the timer writes the note, any other
  * app may read it (one way: timed never looks at a name with a dot). */
-int timer_publish(struct app_timer *t);	/* 0 or -1; wipes t but the when */
+int timer_publish(struct app_timer *t);	/* 0 or -1; wipes the text in t */
 void timer_unpublish(const char *id);
+/* -1 also when the timer itself is gone */
 int timer_public(const char *id, struct app_timer *t);	/* 0 or -1 */
 int app_arm(time_t due, int exact);	/* RTC Alarm A; see io.c */
 

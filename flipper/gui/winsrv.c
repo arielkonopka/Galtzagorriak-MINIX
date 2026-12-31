@@ -67,6 +67,8 @@ static char lskip;			/* the rest of an overlong record */
 static char kbt[WR_INMAX + 1];		/* the keyboard's text */
 static pid_t gone_pid;			/* a closed app not yet ended */
 static char pie_past;			/* clock: a due time has come */
+static char clk_ask;			/* clock: 1 a redraw is asked for, 2 and
+					 * Back came before the answer */
 static char gone_term;			/* signals sent: 1 SIGTERM, 2 SIGKILL */
 static long gone_t;			/* ticks: look at it again then */
 static long gone_sig;			/* ticks: the next signal then */
@@ -366,6 +368,11 @@ static void start(struct ses *s, char **f, int n, int len)
 	const char *id = n > 1 ? f[1] : "";
 	int slot;
 
+	if (clk_ask != 0 && strcmp(id, "clock") == 0) {
+		slot = clk_ask;
+		clk_ask = 0;
+		if (slot == 2) return;	/* late: the person left the clock */
+	}
 	if (s->cur < 0 || strcmp(id, wr_id(&wins[s->cur])) != 0) s->tact = 0;
 	if (s->cur < 0) {
 		slot = 0;
@@ -747,6 +754,7 @@ static char *back(struct ses *s)
 	w = &wins[s->cur];
 	if (s->bslot != s->cur) submit(s, w);
 	ev(s, "back", wr_id(w), NULL);
+	if (clk_ask == 1) clk_ask = 2;
 	s->depth--;
 	if (s->par >= 0 && s->bslot != s->par) {	/* kept: at once */
 		s->cur = s->par;
@@ -1263,6 +1271,7 @@ static void draw(struct ses *s)
 		 * Asked once a minute (timed()), not at every drawing. */
 		if (pie_past == 1) {
 			pie_past = 2;
+			clk_ask = 1;
 			ev(s, "redraw", NULL, NULL);
 		}
 		if (clock_skin(tm, l1, l2, &sd)) break;
@@ -1424,6 +1433,7 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 		return "cannot start";
 	}
 	signal(SIGPIPE, SIG_IGN);	/* EPIPE from a dead app instead */
+	clk_ask = 0;
 	expect(&s);			/* its first window (the screen as it
 					 * was until it comes or 150 ms pass) */
 	memset(&in, 0, sizeof in);
