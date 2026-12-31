@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PointF;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.SystemClock;
@@ -89,6 +90,7 @@ final class GameView extends View {
     private int finger = -1;
     private int elsewhere;              // pointers that came down beside the buttons, a bit each
     private final Stick stick = new Stick();
+    private final PointF[] rest = new PointF[32];   // where each of them came down
     private boolean arrows;
     private int pixelX;
     private int pixelY;
@@ -157,10 +159,18 @@ final class GameView extends View {
         place(buttons[3], padX + unit, padY, unit);
         place(buttons[4], w - unit * 2.4f, padY, unit * 1.4f);
         place(buttons[5], w - unit * 0.9f, padY + unit * 1.2f, unit);
+    }
+
+    /** The low ends of the screen's sides, for a thumb: no Back gesture there.  In the
+     * places of the whole window, which begins before this view where a camera is. */
+    void keepEdges(View window) {
+        int w = window.getWidth();
+        int h = window.getHeight();
         int wide = Math.round(dp(EDGE_DP));
         int top = Math.max(0, h - Math.round(dp(EDGE_HIGH_DP)));
-        setSystemGestureExclusionRects(Arrays.asList(new Rect(0, top, wide, h),
-                new Rect(w - wide, top, w, h)));
+        window.setSystemGestureExclusionRects(Arrays.asList(
+                new Rect(0, top, getLeft() + wide, h),
+                new Rect(getRight() - wide, top, w, h)));
     }
 
     private float dp(float n) {
@@ -318,8 +328,9 @@ final class GameView extends View {
         return true;
     }
 
-    /** The stick belongs to one finger that came down beside the buttons.  A new one takes it
-     * over from one that only rests, and when its own lifts, another one that is there. */
+    /** The stick belongs to one finger that came down beside the buttons.  While it is in its
+     * middle, another one that is pushed away from its place takes it over, and when its own
+     * lifts, another one that is there. */
     private void lean(MotionEvent event) {
         int action = event.getActionMasked();
         int i = event.getActionIndex();
@@ -329,8 +340,8 @@ final class GameView extends View {
                 return;
             }
             elsewhere |= 1 << id;
-            if (!stick.leans()) {
-                letGo();
+            rest[id] = new PointF(event.getX(i), event.getY(i));
+            if (!stick.held()) {
                 stick.down(id, event.getX(i), event.getY(i));
             }
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
@@ -343,11 +354,37 @@ final class GameView extends View {
                 }
             }
         } else if (stick.held()) {
-            int at = event.findPointerIndex(stick.pointer());
-            if (at >= 0 && stick.move(event.getX(at), event.getY(at), reach())) {
-                keys.stick(stick.dx(), stick.dy(), stick.heldBy(finger));
+            follow(event);
+            if (!stick.leans() && another(event)) {
+                follow(event);
             }
         }
+    }
+
+    private void follow(MotionEvent event) {
+        int at = event.findPointerIndex(stick.pointer());
+        if (at >= 0 && stick.move(event.getX(at), event.getY(at), reach())) {
+            keys.stick(stick.dx(), stick.dy(), stick.heldBy(finger));
+        }
+    }
+
+    /** Give the stick to a finger that was pushed away from its place, if there is one. */
+    private boolean another(MotionEvent event) {
+        for (int j = 0; j < event.getPointerCount(); j++) {
+            int id = event.getPointerId(j);
+            if ((elsewhere >> id & 1) == 0 || stick.heldBy(id) || rest[id] == null
+                    || !Stick.pushed(event.getX(j) - rest[id].x, event.getY(j) - rest[id].y, reach())) {
+                continue;
+            }
+            int own = event.findPointerIndex(stick.pointer());
+            if (own >= 0) {         // its place is where it is now
+                rest[stick.pointer()] = new PointF(event.getX(own), event.getY(own));
+            }
+            letGo();
+            stick.down(id, rest[id].x, rest[id].y);
+            return true;
+        }
+        return false;
     }
 
     private void letGo() {

@@ -394,10 +394,11 @@ static void holding(void)
 	lean(21, -23, 0); CHECK(touch_hold() == KEY_RIGHT);
 	lean(19, -25, 0); CHECK(touch_hold() == KEY_UP);
 	lean(23, -21, 0); CHECK(touch_hold() == KEY_UP);
-	/* a real button, another finger, another picture: it lets go, and nothing before it was in the middle */
+	/* a real button, another picture: it lets go, and nothing before it was in the middle */
 	touch_real(1); CHECK(!touch_hold()); touch_real(0); CHECK(!touch_hold());
 	lean(-31, 0, 0); CHECK(!touch_hold()); lean(2, 3, 0); lean(-20, 3, 0); CHECK(touch_hold() == KEY_LEFT);
-	now += 1000; poke(9, 9); CHECK(!touch_hold()); lean(0, 0, 0); lean(-20, 3, 0); CHECK(touch_hold() == KEY_LEFT);
+	/* a touch means nothing here, so another finger does not take the arrow away */
+	now += 1000; poke(9, 9); CHECK(touch_hold() == KEY_LEFT);
 	ph_touch(TOUCH_OK); CHECK(!touch_hold()); PRESSES(2000, ""); ph_touch(TOUCH_BEFORE); CHECK(!touch_hold());
 	lean(0, 0, 0); lean(-20, 3, 0); CHECK(touch_hold() == KEY_LEFT); lean(0, 0, 0); (void) touch_hold();
 	/* two arrows at once are not for a stick */
@@ -415,6 +416,7 @@ static void choosing(void)
 	static const int down[][2] = { { 0, 8 }, { 0, 16 }, { 0, 31 } }, arc[][2] = { { -9, 9 }, { -11, 14 }, { -10, 20 }, { -5, 31 } },
 		left[][2] = { { -10, 0 }, { -22, 4 }, { -31, 5 } }, bent[][2] = { { -6, -7 }, { -9, -11 }, { -15, -14 }, { -22, -16 }, { -29, -13 } },
 		slant[][2] = { { 12, 12 }, { 22, -22 } }, near[][2] = { { -14, 0 }, { -18, 2 } }, round[][2] = { { 0, 31 }, { -20, 24 }, { -31, 0 } };
+	static int pile;
 	int i;
 
 	now = 1L << 53;
@@ -440,6 +442,25 @@ static void choosing(void)
 	a_list(8, 5, 4, 0); say_list(1); lean(0, 31, 0);
 	touch_at(FINGER_DOWN, 20, ROW(0), now); list_runs(1, 99); touch_at(FINGER_UP, 20, ROW(0), now); list_runs(1, 99);
 	CHECK(chosen == 0 && pressed == 1); PRESSES(2000, ""); lean(0, 0, 0);
+	/* a finger that was on a row before another one leant: its row counts, once, and the stick rests */
+	for (i = 0; i < 2; i++) {
+		a_list(8, 5, 4, 0); say_list(1); now += 5000;
+		touch_at(FINGER_DOWN, 20, ROW(1), now); lean(0, 31, 0);
+		if (i) { touch_at(FINGER_MOVED, 20, ROW(2), now); touch_at(FINGER_MOVED, 20, ROW(1), now); }
+		touch_at(FINGER_UP, 20, ROW(1), now); list_runs(1, 99); CHECK(chosen == 1);
+		PRESSES(2000, ""); lean(0, 0, 0);
+	}
+	pile = 1; ph_touch_cards(&pile); now += 5000;
+	touch_at(FINGER_DOWN, 20, 30, now); lean(-31, 0, 0); touch_at(FINGER_UP, 20, 30, now);
+	PRESSES(1000, "o"); lean(0, 0, 0); touch_drop();
+	/* pushes while the game is busy wait, as those of a button do */
+	a_list(8, 5, 2, 0); say_list(0); now += 5000;
+	for (i = 0; i < 3; i++) { lean(0, 16, 0); lean(0, 31, 0); lean(0, 0, 0); }
+	PRESSES(2000, "333");
+	ph_touch_cards(&pile); now += 5000;
+	for (i = 0; i < 2; i++) { lean(31, 0, 0); lean(0, 0, 0); }
+	lean(12, 12, 0); lean(0, 0, 0); PRESSES(2000, "22");
+	ph_touch_answer("A?|< yes   > no"); touch_stick(31, 0, 0, 0); touch_stick(0, 0, 0, 0); PRESSES(2000, "");	/* too soon after it came */
 	/* the finger on the rows moves them, beside them it is a stick */
 	a_list(8, 5, 2, 0); say_list(0);
 	touch_at(FINGER_DOWN, 20, ROW(3), now); list_runs(0, 99); lean(0, 31, 1); CHECK(sel == 3); PRESSES(1000, "");
@@ -491,16 +512,19 @@ static void steering(void)
 	/* a finger that is there when another one leans the stick begins no way when it lifts */
 	now += 5000; touch_at(FINGER_DOWN, rand() % 128, rand() % 64, now); lean(-31, 0, 0); touch_at(FINGER_UP, 1, 1, now);
 	CHECK(!ph_touch_walks() && touch_key(now) == KEY_LEFT); lean(0, 0, 0); CHECK(touch_due(now) < 0);
-	/* each step takes two presses: on a slant he still goes both ways */
-	now += 5000; hx = fx; hy = fy; lean(22, 22, 0);
-	for (n = 0; n < 16; n++) {
-		now += touch_due(now); d = dir_of(touch_key(now));
-		if (!open_to(d)) break;
-		if (n & 1) { CHECK(d == last); (void) view_step(&p, v, &hx, &hy, d); }
-		else CHECK(!n || d != last || !open_to(d == CC_E ? CC_S : CC_E));
-		last = d;
+	/* each step takes two presses, or up to ten: on a slant he still goes both ways */
+	for (k = 2; k <= 10; k++) {
+		now += 5000; hx = fx; hy = fy; lean(22, 22, 0);
+		for (n = 0; n < 8 * k; n++) {
+			now += touch_due(now); d = dir_of(touch_key(now));
+			if (!open_to(d)) break;
+			if (n % k) CHECK(d == last);
+			else CHECK(!n || d != last || !open_to(d == CC_E ? CC_S : CC_E));
+			if (n % k == k - 1) (void) view_step(&p, v, &hx, &hy, d);
+			last = d;
+		}
+		lean(0, 0, 0);
 	}
-	lean(0, 0, 0);
 	hx = fx; hy = fy;
 	/* a finger's way ends when it leans, and a touch meanwhile is none */
 	now += 5000; poke(rand() % 128, rand() % 64); lean(31, 0, 0); CHECK(touch_key(now) == KEY_RIGHT);

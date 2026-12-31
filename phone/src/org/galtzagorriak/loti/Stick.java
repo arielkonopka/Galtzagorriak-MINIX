@@ -9,6 +9,8 @@ package org.galtzagorriak.loti;
 final class Stick {
     /** Leaning all the way (engine/touch.h, STICK_FULL). */
     static final int FULL = 31;
+    private static final int LEANS = 12;
+    private static final int RESTS = 8;
 
     private int pointer = -1;
     private float midX;
@@ -17,6 +19,7 @@ final class Stick {
     private float y;
     private int dx;
     private int dy;
+    private boolean leans;
 
     boolean held() {
         return pointer >= 0;
@@ -26,9 +29,15 @@ final class Stick {
         return pointer >= 0 && pointer == id;
     }
 
-    /** So far that the engine may do something for it (engine/touch.c, RESTS). */
+    /** So far that the engine does something for it, and until it is back in the middle
+     * (engine/touch.c, LEANS and RESTS). */
     boolean leans() {
-        return pointer >= 0 && dx * dx + dy * dy >= 8 * 8;
+        return leans;
+    }
+
+    /** So far from where a finger came down to rest that it means to steer. */
+    static boolean pushed(float dx, float dy, float reach) {
+        return Math.hypot(dx, dy) * FULL >= LEANS * reach;
     }
 
     int pointer() {
@@ -43,6 +52,7 @@ final class Stick {
         y = atY;
         dx = 0;
         dy = 0;
+        leans = false;
     }
 
     /** The finger is there now; does it lean another way than before? */
@@ -59,6 +69,8 @@ final class Stick {
         boolean other = nx != dx || ny != dy;
         dx = nx;
         dy = ny;
+        int from = leans ? RESTS : LEANS;
+        leans = dx * dx + dy * dy >= from * from;
         return other;
     }
 
@@ -72,6 +84,7 @@ final class Stick {
         pointer = -1;
         dx = 0;
         dy = 0;
+        leans = false;
         return leant;
     }
 

@@ -70,6 +70,7 @@ public final class MainActivity extends Activity implements Engine.Listener {
             there.recycle();
             return taken;
         });
+        room.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> view.keepEdges(v));
         setContentView(room);
     }
 

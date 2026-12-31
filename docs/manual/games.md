@@ -1445,7 +1445,7 @@ a **stick** that has no place of its own: put a finger down anywhere beside the 
 finger without lifting it, and the stick leans that way; lift it, and the stick is let go. A short push is one step. In the
 street Loti walks as long as the stick leans, also **on a slant**, and on into the next street; walls and people that
 are in the way on one side he goes past. When somebody speaks to him or another picture comes, he stops until the
-stick has been in the middle again; OK, Back or another finger stop it in the same way. In a menu a push goes one row up or
+stick has been in the middle again; OK and Back stop him in the same way. In a menu a push goes one row up or
 down, and holding it goes on. A question wants a long push, clearly to one side.
 The pinball table needs two arrows at once, so there, and only there, the four arrows are on the screen.
 
