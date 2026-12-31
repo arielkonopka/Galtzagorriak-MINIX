@@ -21,6 +21,7 @@
 #include <sys/times.h>
 #include <minix/fg.h>
 #include <minix/ibutton.h>
+#include <minix/gpio.h>
 #include <minix/hid.h>
 #include <minix/subghz.h>
 #include <minix/spi.h>
@@ -2552,6 +2553,48 @@ static void ibmisc_tests(void)
 	(void) unlink("/tmp/ikr.out");
 }
 
+/* The desk clock's reads step back when somebody else is at work: a second
+ * open of /dev/ibutton (fd is the first), header pin 2 set as an input. */
+static void polite_tests(int fd)
+{
+	struct ib_run q;
+	struct gpio_dht d;
+	char pin[2];
+	int g, fd2, r;
+
+	memset(&q, 0, sizeof q);
+	q.op[0] = IB_ALONE; q.op[1] = IB_RESET;
+	q.nop = 2;
+	r = ioctl(fd, IBIOCRUN, &q);
+	check(r == 0 && q.nout == 1, "ibutton: IB_ALONE, nobody else: it runs");
+	fd2 = open("/dev/ibutton", O_RDWR);
+	r = ioctl(fd, IBIOCRUN, &q) < 0 && errno == EBUSY;
+	check(fd2 >= 0 && r, "ibutton: IB_ALONE, open twice -> EBUSY");
+	close(fd2);
+	check(ioctl(fd, IBIOCRUN, &q) == 0, "ibutton: IB_ALONE, alone again");
+
+	if ((g = open("/dev/gpio", O_RDWR)) < 0) {
+		check(0, "dht: open /dev/gpio");
+		return;
+	}
+	pin[0] = 0; pin[1] = 2;		/* an input */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0 | GPIO_DHT_FREE;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) < 0 && errno == EBUSY;
+	check(r, "dht: GPIO_DHT_FREE, an input -> EBUSY");
+	pin[1] = 1;		/* high */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) < 0 && errno == EBUSY;
+	check(r, "dht: an output -> EBUSY");
+	pin[1] = 5;		/* off */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0 | GPIO_DHT_FREE;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) == 0;
+	check(r, "dht: GPIO_DHT_FREE, a pin that is off: read");
+	close(g);
+}
+
 /* R6.7 part 2: IBIOCRUN, 1-Wire master steps (QEMU: nobody on the line,
  * it reads high). */
 static void ibutton_tests(void)
@@ -2579,6 +2622,7 @@ static void ibutton_tests(void)
 	q.nop = IB_MAXOP + 1;
 	check(ioctl(fd, IBIOCRUN, &q) < 0 && errno == EINVAL,
 		"ibutton: too many steps -> EINVAL");
+	polite_tests(fd);
 	close(fd);
 	ibemu_tests();
 	ibmisc_tests();

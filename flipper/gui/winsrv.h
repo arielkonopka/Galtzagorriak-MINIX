@@ -13,7 +13,8 @@
 extern const char win_unlocked[];
 int launcher_rep_ms(void);	/* launcher.c: its Repeat period, ms (0 off) */
 int gui_gid(void);		/* launcher.c: the gid of group gui, or -1 */
-int bg_running(void);		/* launcher.c: 1, a program of the RUNNING page */
+int clock_blinks(void);		/* launcher.c: 1, a program of the RUNNING page
+				 * is there and the screen is lit */
 char *win_run(const char *label, const char *cmd, struct passwd *pw,
 	      int log, char *extra);
 int win_next(char **label, char **file);
@@ -29,5 +30,6 @@ const char *holiday_today(void);
 /* The desk clock's temperature, "" for none (tempui.c). */
 const char *temp_now(time_t now);
 int temp_wait(time_t now);	/* ms to a redraw it wants, -1: none */
+void temp_fresh(void);		/* the next temp_now() reads again */
 
 #endif /* GUI_WINSRV_H */

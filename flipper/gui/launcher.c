@@ -1170,11 +1170,12 @@ static int alive(int pid)
 }
 
 /* A program of the RUNNING page is still there (the jiggler): the desk
- * clock's colon blinks (winsrv.c). */
-int bg_running(void)
+ * clock's colon blinks (winsrv.c), while there is light to see it. */
+int clock_blinks(void)
 {
 	int i;
 
+	if (!screen_on()) return 0;
 	for (i = 0; i < DK_NTILES; i++)
 		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid))
 			return 1;
@@ -1307,7 +1308,7 @@ int main(int argc, char **argv)
 	struct gui_in in;
 	int pg = PG_APPS, sel = 0, top = 0, k, n, vis, i, m, c;
 	int was = 0, was2 = 0, saved = 0, dirty = 1, entered;
-	long note_t = 0, lk_t = 0;
+	long note_t = 0, lk_t = 0, wait_t;
 	char *note = NULL;
 	char lk = 0;			/* hand lock: 1 after Back, 2 after OK */
 	char *conf_file = "/etc/launcher.conf";
@@ -1378,6 +1379,7 @@ int main(int argc, char **argv)
 		}
 		in.rep = rep_lvl ? KEY_UP | KEY_DOWN : 0;	/* hold = repeat (#361) */
 		in.rep_ms = rep_tab[rep_lvl];
+		wait_t = now_ticks();
 		k = gui_wait(&in, KEY_LEFT | KEY_RIGHT, i, dk_rfd);
 		if (k == GUI_FD) {		/* records from modules */
 			dk_new = 0;
@@ -1397,6 +1399,10 @@ int main(int argc, char **argv)
 			continue;
 		}
 		if (k == 0) {
+			/* before its time: an alert has gone (gui_wait), and
+			 * the picture it put back is from before it */
+			if (i < 0 || now_ticks() - wait_t
+					< (long) i * CLK_TCK / 1000) dirty = 1;
 			if (note != NULL && now_ticks() - note_t
 					>= (long) NOTE_MS * CLK_TCK / 1000) {
 				note = NULL;

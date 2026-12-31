@@ -22,6 +22,10 @@
 #define IB_RESET	0x80	/* reset; out[]: 1 a part answered, 0 none */
 #define IB_WBYTE	0x81	/* write the next byte, LSB first */
 #define IB_RBYTE	0x82	/* read a byte, LSB first, into out[] */
+#define IB_ALONE	0x83	/* the first step of a reader nobody asked at that
+				 * moment (the desk clock): EBUSY while another
+				 * program has /dev/ibutton open or the 125 kHz
+				 * part, which shares the line, is at work */
 #define IB_MAXOP	32
 #define IB_MAXOUT	16
 

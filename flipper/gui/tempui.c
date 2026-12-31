@@ -8,8 +8,10 @@
  * else "".  Read once a minute, with the clock's redraw.  A 1-Wire
  * conversion takes 750 ms and nothing here sleeps: it is started at one
  * drawing and read at the next, which temp_wait() asks for 2 s later.
- * The kernel refuses the AM2301 read (EBUSY) while pin 2 is an output or in
- * use, so the clock does not disturb what else is there.  A spoiled frame from
+ * Both reads are asked for politely (GPIO_DHT_FREE, IB_ALONE): the kernel
+ * refuses them (EBUSY) while pin 2 is not off, or while another program has
+ * the iButton contacts or the 125 kHz part.  Then it is the battery's turn,
+ * and nobody else's work is disturbed.  A spoiled frame from
  * an AM2301 that did answer keeps the last reading for up to MISSES minutes,
  * so the bar does not jump between the room and the battery.
  * "Lock temp: off" of power.conf: nothing is read, "". */
@@ -31,6 +33,7 @@
 #define STALE_S		10	/* one not read by then: started again */
 
 static time_t due;		/* when to read the conversion, 0: none */
+static time_t minute = -1;	/* the last one looked at */
 
 /* v (tenths) as "-12.5" at p; the end. */
 static char *tenths(char *p, int v)
@@ -55,7 +58,7 @@ static __attribute__((noinline)) int sensor(char *s)
 	int fd, e, h;
 
 	if ((fd = open("/dev/gpio", O_RDWR)) < 0) return 0;
-	d.pin = SENSOR_PIN;
+	d.pin = SENSOR_PIN | GPIO_DHT_FREE;
 	e = ioctl(fd, GPIOCDHT, (void *) &d);
 	close(fd);
 	if (e < 0) return 0;
@@ -93,6 +96,7 @@ static int ow(int fd, const unsigned char *cmd, int ncmd, unsigned char *out,
 	int i;
 
 	q.nop = 0;
+	q.op[q.nop++] = IB_ALONE;
 	q.op[q.nop++] = IB_RESET;
 	for (i = 0; i < ncmd; i++) {
 		q.op[q.nop++] = IB_WBYTE;
@@ -170,14 +174,20 @@ static int wanted(void)
 	return strstr(b, "Lock temp: off") == NULL;
 }
 
+void temp_fresh(void)
+{
+	due = 0;
+	minute = -1;
+}
+
 const char *temp_now(time_t now)
 {
 	static char s[16];
-	static time_t minute = -1;
 	static unsigned char missed = MISSES;	/* MISSES: no AM2301 reading */
 	char t[16];
 	int got;
 
+	if (due > now + CONVERT_S) temp_fresh();	/* the clock was set back */
 	if (due != 0 && now >= due) {		/* the 1-Wire conversion */
 		got = now < due + STALE_S;
 		due = 0;
@@ -217,5 +227,6 @@ const char *temp_now(time_t now)
 
 int temp_wait(time_t now)
 {
-	return due > now ? (int) (due - now) * 1000 : -1;
+	if (due == 0) return -1;
+	return due > now && due <= now + CONVERT_S ? (int) (due - now) * 1000 : 0;
 }

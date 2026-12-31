@@ -3569,6 +3569,8 @@ void hal_init(void)
 	gpio_cfg(GPIOB, 0, MODE_OUT, PULL_NONE, 0);	/* display RST */
 	gpio_cfg(GPIOB, 1, MODE_OUT, PULL_NONE, 0);	/* display A0 */
 	hal_vibro(0);					/* PA8: motor off */
+	(void) hal_gpio(3, HAL_GPIO_OFF);	/* PB3 is JTDO after a reset: off,
+						 * as the other header pins */
 
 	SysTick_Config(SystemCoreClock / 1000);
 	hal_wdt_start();
@@ -4140,7 +4142,7 @@ int hal_gpio_busy(unsigned pin)
 
 	if (pin >= HAL_GPIO_PINS) return 0;
 	mode = hdr[pin].port->MODER >> hdr[pin].pin * 2 & 3;
-	return mode == MODE_OUT || mode == MODE_AF;
+	return mode == MODE_ANALOG ? 0 : mode == MODE_IN ? 1 : 2;
 }
 
 int hal_gpio_read(unsigned pin)

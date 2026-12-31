@@ -276,6 +276,7 @@ PRIVATE u8_t pu_input;			/* 0 /dev/ir, 1 /dev/subghzraw, 2 /dev/rfid,
 #define RF_POLL_MS	20		/* (as below) the ms timer's poll of a capture */
 PRIVATE phys_bytes ib_q;		/* 3: the caller's struct ib_capt */
 PRIVATE u8_t ib_lv, ib_pl;		/* 3: the first level; polls to wait */
+PRIVATE u8_t ib_opens;			/* how often /dev/ibutton is open */
 PRIVATE u8_t rf_polls;			/* RFID: ms timer polls so far */
 PRIVATE u8_t tx_rfid;			/* the frame goes to the RFID antenna
 					 * (1) or the CC1101's data pin (2) */
@@ -598,6 +599,10 @@ PUBLIC void flipdev_task()
 			spi_open &= ~(fm.DEVICE == SPI_MINOR ? 1 : 2);
 			if (spi_open == 0 && spi_proc != 0) spi_release();
 		}
+		if (fm.DEVICE == IBUTTON_MINOR) {	/* IB_ALONE */
+			if (fm.m_type == DEV_OPEN) ib_opens++;
+			else if (ib_opens > 0) ib_opens--;
+		}
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == IBUTTON_MINOR
 				&& ie.proc == fm.PROC_NR + 1) ib_stop();
 		if (fm.m_type == DEV_CLOSE && fm.DEVICE == NFC_MINOR) {
@@ -783,17 +788,21 @@ message *m_ptr;
   struct gpio_dht d;
   phys_bytes user;
   u16_t last, t;
-  int lvl, v;
+  int lvl, v, polite;
 
   if (m_ptr->TTY_REQUEST != GPIOCDHT) return(ENOTTY);
   user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
 						(vir_bytes) sizeof(d));
   if (user == 0) return(EFAULT);
   phys_copy(user, vir2phys(&d.pin), (phys_bytes) sizeof(d.pin));
+  polite = d.pin & GPIO_DHT_FREE;
+  d.pin &= ~GPIO_DHT_FREE;
   if ((unsigned) d.pin >= HAL_GPIO_PINS) return(EINVAL);
   if (gp_watch & 1 << d.pin) return(EBUSY);	/* a watcher's pin */
   if (spi_proc != 0 && d.pin < 4) return(EBUSY);	/* SPI's */
-  if (hal_gpio_busy(d.pin)) return(EBUSY);	/* an output, or in use */
+  v = hal_gpio_busy(d.pin);
+  if (v == 2) return(EBUSY);			/* an output, or in use */
+  if (polite && (v != 0 || as_proc != 0)) return(EBUSY);
 
   (void) hal_gpio(d.pin, HAL_GPIO_LOW);		/* the start: >= 1 ms low */
   hal_ow_delay(1100);
@@ -1832,6 +1841,10 @@ message *m_ptr;
   q.nout = 0;
   for (i = 0; i < q.nop; i++) {
 	switch (q.op[i]) {
+	case IB_ALONE:
+		if (ib_opens > 1 || rf_emu != 0 || rf_held || rs_on || tx_on
+				|| (ir_rd && pu_input >= 2)) return(EBUSY);
+		break;
 	case IB_W0:
 	case IB_W1:
 		(void) ow_bit(q.op[i]);

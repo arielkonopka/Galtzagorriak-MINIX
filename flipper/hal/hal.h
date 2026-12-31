@@ -275,7 +275,8 @@ enum { HAL_GPIO_LOW, HAL_GPIO_HIGH, HAL_GPIO_IN, HAL_GPIO_IN_UP,
        HAL_GPIO_IN_DOWN, HAL_GPIO_OFF };	/* OFF: analog, high impedance */
 int hal_gpio(unsigned pin, unsigned op);	/* 0, or -1: bad pin/op */
 int hal_gpio_read(unsigned pin);		/* level 0/1, or -1 */
-int hal_gpio_busy(unsigned pin);	/* 1: an output, or a peripheral's */
+int hal_gpio_busy(unsigned pin);	/* 0: off; 1: an input; 2: an output, or a
+					 * peripheral's */
 /* R6.4: header pins whose edges interrupt (a mask of pins; the rest are
  * sampled), their extra vector (-1: none; one may share the buttons'),
  * switch one on/off (-1: cannot), and in an interrupt handler: which of

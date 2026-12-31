@@ -69,6 +69,7 @@ static pid_t gone_pid;			/* a closed app not yet ended */
 static char pie_past;			/* clock: a due time has come */
 static time_t pie_min;			/* clock: the minute it was looked at */
 static char colon_off;			/* clock: the blinking colon is dark */
+static char clk_skin;			/* clock: a skin was drawn, no colon of ours */
 static char clk_ask;			/* clock: 1 a redraw is asked for, 2 and
 					 * Back came before the answer */
 static char gone_term;			/* signals sent: 1 SIGTERM, 2 SIGKILL */
@@ -1283,7 +1284,8 @@ static void draw(struct ses *s)
 			clk_ask = 1;
 			ev(s, "redraw", NULL, NULL);
 		}
-		if (clock_skin(tm, l1, l2, &sd)) break;
+		clk_skin = (char) clock_skin(tm, l1, l2, &sd);
+		if (clk_skin) break;
 		date_bar(tm, temp_now(now));	/* not the window's title */
 		t[0] = (char) ('0' + tm->tm_hour / 10);
 		t[1] = (char) ('0' + tm->tm_hour % 10);
@@ -1336,9 +1338,11 @@ static int timeout(struct ses *s)
 		time_t now = time((time_t *) NULL);
 
 		m = (int) (60 - now % 60) * 1000;
-		if (bg_running()) m = 1000;	/* the colon blinks */
+		/* the colon blinks; a dark one comes back even when what
+		 * it blinked for has ended */
+		if (colon_off || (!clk_skin && clock_blinks())) m = 1000;
 		if (t < 0 || m < t) t = m;
-		m = temp_wait(now);	/* a 1-Wire conversion to read */
+		m = clk_skin ? -1 : temp_wait(now);	/* a 1-Wire conversion */
 		if (m >= 0 && m < t) t = m;
 	}
 	if (s->rkey) {		/* the next repeat: no +1 ms, so one
@@ -1367,7 +1371,7 @@ static void timed(struct ses *s)
 
 		if (min != pie_min) pie_past = 0;	/* asked once a minute */
 		pie_min = min;
-		colon_off = bg_running() && !colon_off;
+		colon_off = !colon_off && !clk_skin && clock_blinks();
 		s->dirty = 1;
 	}
 	if (s->rkey && ticks() - s->rep_t >= 0) {	/* a pad's repeat */
@@ -1450,6 +1454,8 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 	}
 	signal(SIGPIPE, SIG_IGN);	/* EPIPE from a dead app instead */
 	clk_ask = 0;
+	colon_off = clk_skin = 0;
+	temp_fresh();			/* "Lock temp" may have changed */
 	expect(&s);			/* its first window (the screen as it
 					 * was until it comes or 150 ms pass) */
 	memset(&in, 0, sizeof in);
