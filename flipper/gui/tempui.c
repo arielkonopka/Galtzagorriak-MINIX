@@ -173,7 +173,7 @@ static int wanted(void)
 const char *temp_now(time_t now)
 {
 	static char s[16];
-	static long minute = -1;
+	static time_t minute = -1;
 	static unsigned char missed = MISSES;	/* MISSES: no AM2301 reading */
 	char t[16];
 	int got;
@@ -189,8 +189,8 @@ const char *temp_now(time_t now)
 			return s;
 		}
 	}
-	if (due != 0 || (long) (now / 60) == minute) return s;
-	minute = (long) (now / 60);
+	if (due != 0 || now / 60 == minute) return s;
+	minute = now / 60;
 	if (!wanted()) {
 		s[0] = 0;
 		missed = MISSES;

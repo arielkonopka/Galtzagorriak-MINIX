@@ -67,7 +67,7 @@ static char lskip;			/* the rest of an overlong record */
 static char kbt[WR_INMAX + 1];		/* the keyboard's text */
 static pid_t gone_pid;			/* a closed app not yet ended */
 static char pie_past;			/* clock: a due time has come */
-static long pie_min;			/* clock: the minute it was looked at */
+static time_t pie_min;			/* clock: the minute it was looked at */
 static char colon_off;			/* clock: the blinking colon is dark */
 static char clk_ask;			/* clock: 1 a redraw is asked for, 2 and
 					 * Back came before the answer */
@@ -1363,7 +1363,7 @@ static void timed(struct ses *s)
 		s->dirty = 1;
 	}
 	if (s->cur >= 0 && wins[s->cur].kind == WK_CLOCK) {
-		long min = (long) (time((time_t *) NULL) / 60);
+		time_t min = time((time_t *) NULL) / 60;
 
 		if (min != pie_min) pie_past = 0;	/* asked once a minute */
 		pie_min = min;
