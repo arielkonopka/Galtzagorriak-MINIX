@@ -11,9 +11,13 @@
  *
  * OK restarts the Flipper (.update-go marks the file); the next start's
  * updask runs `gzupdate apply -y FILE` in fresh memory, without asking
- * again (it stages the file and restarts; atea installs it).  When memory
- * is too short even to check the file, the question is a plain one.  Back is "later": the file's size and time go to
- * /home/flipper/.update-later and it is not asked about again; a new copy
+ * again (it stages the file and restarts; atea installs it).  At that start
+ * the launcher finds .update-go and becomes `updask -g` before it draws or
+ * allocates anything: the screen says at once what goes on, and no app can
+ * be started that takes the memory away.  Without an update to install, or
+ * when it failed, updask -g becomes the launcher again.  When memory
+ * is too short even to check the file, the question is a plain one.  Back is
+ * "later": the file's size and time go to /home/flipper/.update-later and it is not asked about again; a new copy
  * of the file (another size or time) is.  A file that is refused (bad
  * signature, older, another board) is shown once, with the reason.
  *
@@ -24,8 +28,8 @@
  * a question nobody answered leaves a notification.  It exits 10 for yes, 1
  * for Back, SIGTERM or 25 s without an answer, 2 if it cannot show.
  *
- * Started by /etc/rc at boot and by devd when the PC lets go of MTP, as
- * root; it takes the screen as alert does (FGIOCPREEMPT) and gives it back.
+ * Started by the launcher (above), and by devd at boot and when the PC lets
+ * go of MTP, as root; it takes the screen as alert does (FGIOCPREEMPT) and gives it back.
  * No file: it exits at once, silent.  RAM: the frame buffer and a few
  * hundred bytes; the only write is the 24 byte "later" mark.
  */
@@ -229,6 +233,23 @@ static int ask(const char *title, const char *hint, int from)
 	return k;
 }
 
+/* The screen from the start until the new system is there: the words of the
+ * DFU screen (hal/flipper/board.c dfu_splash) and of atea's, and what goes
+ * on now (at most 30 letters). */
+static void installing(const char *what)
+{
+	char now[31];
+
+	strncpy(now, what, sizeof now - 1);
+	now[sizeof now - 1] = 0;
+	gui_clear();
+	gui_text_big(16, 10, "Galtzagorria", 2);
+	gui_text_big(20, 26, "updating...", 2);
+	gui_center(46, now, 0);
+	gui_center(56, "It restarts by itself", 0);
+	gui_flush();
+}
+
 /* A screen of up to three lines and OK (the -f row of Settings > System). */
 static void say3(const char *title, const char *a, const char *b)
 {
@@ -274,6 +295,25 @@ static int going(void)
 	return strcmp(b, key) == 0;
 }
 
+/* One install at a time: the one that installs holds an fcntl lock, which
+ * goes with the process, and devd's updask, five seconds later, asks nothing.
+ * 0: another one installs. */
+#define BUSY	DIR_ "/.update-busy"
+
+static int alone(int hold)
+{
+	struct flock l;
+	int fd, r;
+
+	if ((fd = open(BUSY, O_RDWR | O_CREAT, 0600)) < 0) return 1;
+	memset(&l, 0, sizeof l);
+	l.l_type = F_WRLCK;
+	l.l_whence = SEEK_SET;
+	r = fcntl(fd, F_SETLK, &l) == 0;
+	if (!r || !hold) close(fd);
+	return r;
+}
+
 static void restart_to_install(void)
 {
 	int fd;
@@ -282,9 +322,7 @@ static void restart_to_install(void)
 		(void) write(fd, key, strlen(key));
 		close(fd);
 	}
-	nline = 0;
-	strcpy(line[nline++], "Restarting to install...");
-	show("System update", "", 0);
+	installing("Restarting");
 	/* OK is up (ask() took it on its release); its line has an RC
 	 * filter: let it settle before the reset samples BOOT0 */
 	(void) poll((struct pollfd *) 0, 0, 500);
@@ -301,9 +339,7 @@ static void install(void)
 	pid_t pid;
 
 	cardlog("updask", "installing the update, then restarting");
-	nline = 0;
-	strcpy(line[nline++], "Installing, restarting...");
-	show("System update", "", 0);
+	installing("Preparing the update");
 	if (pipe(pp) < 0) pp[0] = pp[1] = -1;
 	if ((pid = fork()) == 0) {
 		if (pp[0] >= 0) {
@@ -319,34 +355,52 @@ static void install(void)
 	/* each line gzupdate prints ("gzupdate: Copying 40%") is the
 	 * screen's text; read to the end (SIGPIPE) */
 	if (pp[0] >= 0) {
-		char ch, ln[LW + 1];
+		char ch, ln[LW + 11];		/* with "gzupdate: " */
 		int ll = 0;
 
 		while (read(pp[0], &ch, 1) == 1) {
 			if (ch != '\n') {
-				if (ll < LW) ln[ll++] = ch;
+				if (ll < (int) sizeof ln - 1) ln[ll++] = ch;
 				continue;
 			}
 			ln[ll] = 0;
 			ll = 0;
-			nline = 0;
-			strcpy(line[nline++], strncmp(ln, "gzupdate: ", 10) == 0
+			installing(strncmp(ln, "gzupdate: ", 10) == 0
 			       ? ln + 10 : ln);
-			show("System update", "", 0);
 		}
 		close(pp[0]);
 	}
 	if (pid > 0) (void) waitpid(pid, &st, 0);
 	/* 3: one typed on the console runs already (#715), and restarts */
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 3) return;
-	if (st != 0) {
-		remember(0);
-		nline = 0;
+	if (st == 0) return;
+	if (pid < 0 || (WIFEXITED(st) && WEXITSTATUS(st) == 127))
+		st = 2;			/* it never ran: no memory */
+	else {
+		/* the file was not checked again before (apply does it): why? */
+		installing("Not installed: looking why");
+		st = check();
+		if (st == 1 && strstr(line[0], "already installed")) {
+			unlink(path);
+			return;
+		}
+		if (st != 2) remember(0);
+	}
+	if (st == 1) {
+		(void) ask("Update refused", "OK", 0);
+		return;
+	}
+	nline = 0;
+	if (st == 2) {			/* asked again at the next start */
+		strcpy(line[nline++], "Not enough memory to");
+		strcpy(line[nline++], "install, even after");
+		strcpy(line[nline++], "a restart.");
+	} else {
 		strcpy(line[nline++], "The update failed.");
 		strcpy(line[nline++], "gzupdate apply has");
 		strcpy(line[nline++], "the reason.");
-		(void) ask("System update", "OK", 0);
 	}
+	(void) ask("System update", "OK", 0);
 }
 
 /* The screen from whoever has it, its picture into `under` (*saved: 1 when
@@ -502,27 +556,29 @@ static int ask_host(const char *addr, int why)
  * screen; updask -f is the "Update" row of Settings > System: the
  * foreground app, asks now whatever "later" said, and says when there is
  * no file or it is installed already.  OK restarts first; the install
- * itself is the next start's updask (.update-go), without a question. */
-int main(int argc, char **argv)
+ * itself is the next start's updask (.update-go), without a question.
+ * updask -g (boot) is that one: it is in the launcher's place, and like the
+ * launcher it does not become the foreground app, or a long Back would kill
+ * it (flipdev.c fg_hold) and leave the Flipper without a launcher.  Any other
+ * question is devd's updask's, five seconds later. */
+static int update(int force, int boot)
 {
-	int force = argc > 1 && strcmp(argv[1], "-f") == 0;
 	int fg = -1, r, go;
 	unsigned char under[1024];
 	int saved = 0;
 
-	if (argc == 4 && strcmp(argv[1], "-b") == 0)
-		return ask_host(argv[2], argv[3][0]);
-	if (geteuid() != 0) return 0;
 	if (!find() || mykey() < 0) {
 		if (force) say3("System update", "No update file.",
 				"Copy a .update file to the SD card");
 		return 0;
 	}
 	go = going();
+	if (boot && !go) return 0;
+	if (!alone(go)) return 0;
 	r = ours();
 	if (r == 2 && !force) return 0;	/* the next start removes it */
-	if (r != 1) {
-		if (!force && !go && was_asked()) return 0;
+	if (r != 1 && !go) {
+		if (!force && was_asked()) return 0;
 		r = check();
 		if (r == 1 && !strstr(line[0], "already installed")) r = 3;
 	}
@@ -533,30 +589,23 @@ int main(int argc, char **argv)
 	}
 	if (r == 2) {			/* gzupdate could not run: no memory */
 		nline = 0;
-		if (go) {		/* not even after a restart: no loop */
-			strcpy(line[nline++], "Not enough memory to");
-			strcpy(line[nline++], "install, even after");
-			strcpy(line[nline++], "a restart.");
-		} else {		/* it is read after the restart */
-			strcpy(line[nline++], "An update file is here.");
-			strcpy(line[nline++], "Memory is short to read");
-			strcpy(line[nline++], "it now: OK restarts and");
-			strcpy(line[nline++], "installs it.");
-		}
+		/* it is read after the restart */
+		strcpy(line[nline++], "An update file is here.");
+		strcpy(line[nline++], "Memory is short to read");
+		strcpy(line[nline++], "it now: OK restarts and");
+		strcpy(line[nline++], "installs it.");
 	}
-	if (!force) {
+	if (!force && !boot) {
 		if ((fg = take(under, &saved)) < 0)
 			return 1;	/* an alert shows: the next boot asks */
 	}
 	if (gui_open() == 0) {
-		if (r == 3) {
+		if (go) {
+			install();	/* the user said OK before the restart */
+		} else if (r == 3) {
 			/* "gzupdate: why": one line, shown once */
 			remember(0);
 			ask("Update refused", "OK", 0);
-		} else if (go && r == 0) {
-			install();	/* the user said OK before the restart */
-		} else if (go) {
-			(void) ask("System update", "OK", 0);
 		} else if (ask("System update", "OK:install  Back:later",
 			       r == 2 ? 0 : 1) == KEY_OK) {
 			restart_to_install();
@@ -568,4 +617,22 @@ int main(int argc, char **argv)
 	}
 	if (fg >= 0) give(fg, under, saved);
 	return 0;
+}
+
+int main(int argc, char **argv)
+{
+	int i, r, boot = argc > 1 && strcmp(argv[1], "-g") == 0;
+
+	if (argc == 4 && strcmp(argv[1], "-b") == 0)
+		return ask_host(argv[2], argv[3][0]);
+	r = geteuid() != 0 ? 0 : update(argc > 1 && strcmp(argv[1], "-f") == 0, boot);
+	if (!boot) return r;
+	/* the launcher made room for it; with arguments it does not look for
+	 * .update-go again.  No memory for it: some program of the start still
+	 * runs, so again until there is. */
+	for (i = 3; i < 20; i++) (void) close(i);	/* OPEN_MAX */
+	for (;;) {
+		execl("/bin/launcher", "launcher", "-g", "", (char *) 0);
+		(void) poll((struct pollfd *) 0, 0, 1000);
+	}
 }

@@ -48,6 +48,9 @@ struct atea_hw {
 #define ATEA_BOOT	0	/* nothing to do: start the system */
 #define ATEA_DONE	1	/* installed: reset into the new system */
 #define ATEA_STOP	2	/* refused or failed, message shown: wait for DFU */
+/* say(): a message that starts with this is progress, not a fault */
+#define ATEA_NOW	'\t'
+#define ATEA_NOW_S	"\t"
 
 /* The system lives at SYS_BASE; its first word is the initial stack
  * pointer, its second the reset vector.  Epoch and release of the running

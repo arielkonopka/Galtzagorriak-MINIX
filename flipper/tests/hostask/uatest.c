@@ -74,9 +74,22 @@ static void note(const char *s)
 static int t_ioctl(int fd, unsigned long op, void *a);
 static time_t t_time(time_t *t) { (void) t; return 1766800000 + skew; }
 static int t_poll(void *p, int n, int ms) { (void) p; (void) n; (void) ms; return 0; }
+static int rc_apply = 127, rc_check = 127;	/* gzupdate's ends */
+static const char *why = "";			/* what its check prints */
+static int no_room;				/* so often no memory for the launcher */
 static int t_execl(const char *p, const char *a0, const char *a1,
 		   const char *a2, const char *a3, char *e)
 {
+	if (strcmp(a0, "launcher") == 0) {
+		note(no_room > 0 ? "no room\n" : *a1 ? "launcher\n" : "launcher without arguments\n");
+		if (no_room-- > 0) return -1;
+		_exit(0);
+	}
+	if (strcmp(a0, "gzupdate") == 0) {
+		note(a1); note("\n");
+		if (strcmp(a1, "check") == 0 && write(1, why, strlen(why)) < 0) _exit(3);
+		_exit(strcmp(a1, "apply") == 0 ? rc_apply : rc_check);
+	}
 	(void) p; (void) a0; (void) a1; (void) a3; (void) e;
 	note("notify ");
 	note(a2);
@@ -128,6 +141,8 @@ int gui_open(void) { return 0; }
 void gui_close(void) { }
 void gui_clear(void) { }
 void gui_title(const char *s) { (void) s; }
+int gui_text_big(int x, int y, const char *s, int k) { (void) x; (void) y; (void) s; return k; }
+void gui_center(int y, const char *s, int inv) { (void) y; (void) s; (void) inv; }
 int gui_text(int x, int y, const char *s, int inv)
 {
 	(void) x; (void) y;
@@ -219,6 +234,42 @@ static int start(int epoch, int diff, int more, int trial, const char *arg)
 	out[r > 0 ? r : 0] = 0;
 	return strstr(out, "OK:install") != NULL;
 }
+/* updask -g, the launcher's place at a start: with .update-go of this file
+ * (go 1), of another (2) or none (0). */
+static int boot(int go, int apply, int chk, const char *text)
+{
+	char *av[] = { "updask", "-g", 0 };
+	static const int back[] = { KEY_BACK };
+	static char f[2000];
+	struct stat st;
+	char k[64];
+	pid_t p;
+	int s, r;
+
+	(void) unlink(here("/x/.cur")); (void) unlink(here("/x/trial")); (void) unlink(here("/x/.update-later"));
+	put("/x/new.update", f, 1700);
+	if ((stat)(here("/x/new.update"), &st) != 0) exit(3);
+	sprintf(k, "%ld %ld\n", (long) st.st_size + (go == 2), (long) st.st_mtime); /* timecheck: ok */
+	(void) unlink(here("/x/.update-go"));
+	if (go) put("/x/.update-go", k, (int) strlen(k));
+	put("/dev/lcd", f, 1024);
+	put("/x/log", "", 0);
+	rc_apply = apply; rc_check = chk; why = text;
+	keys = back; nkeys = 1; at = 0;
+	fflush(stdout);
+	if ((p = fork()) == 0) { (void) updask_main(2, av); _exit(99); }
+	(void) waitpid(p, &s, 0);
+	rc_apply = rc_check = 127; why = "";
+	r = get("/x/log", out, sizeof out - 1);
+	out[r > 0 ? r : 0] = 0;
+	CHECK(WIFEXITED(s) && WEXITSTATUS(s) == 0, "it ends as the launcher");
+	CHECK(strstr(out, "take") == 0, "never the foreground app: a long Back would kill it");
+	CHECK(r >= 9 && strcmp(out + r - 9, "launcher\n") == 0, "the launcher, with arguments");
+	CHECK(access(here("/x/.update-go"), F_OK) != 0 || go == 0, "asked once");
+	return strstr(out, "apply\n") != 0;
+}
+static int marked(void) { return access(here("/x/.update-later"), F_OK) == 0; }
+
 static int there(void) { return access(here("/x/new.update"), F_OK) == 0; }
 
 static int restored(void)
@@ -315,13 +366,37 @@ int main(void)
 	CHECK(start(GZ_EPOCH, 511, 0, 0, 0) && there(), "one byte of the signed sector: another file");
 	CHECK(start(GZ_EPOCH, -1, 1, 0, 0) && there(), "another size: another file");
 	CHECK(!start(GZ_EPOCH, -1, 0, 0, "-f") && !there(), "the row in Settings: up to date");
+
+	CHECK(!boot(0, 0, 0, "") && strcmp(out, "launcher\n") == 0, "no OK: the launcher at once, no question");
+	CHECK(!boot(2, 0, 0, "") && strcmp(out, "launcher\n") == 0, "OK to another file: no install");
+	CHECK(boot(1, 0, 0, "") && strstr(out, "check") == 0 && !marked(), "OK: apply, without a check before");
+	CHECK(boot(1, 3, 0, "") && strstr(out, "check") == 0 && !marked(), "another install runs");
+	CHECK(boot(1, 1, 1, "gzupdate: bad signature\n") && marked() && there(), "refused: said once");
+	CHECK(boot(1, 1, 1, "gzupdate: already installed\n") && !marked() && !there(), "installed already: the file goes");
+	CHECK(boot(1, 127, 0, "") && strstr(out, "check") == 0 && !marked(), "no memory for apply: not the file's fault");
+	CHECK(boot(1, 1, 0, "") && marked(), "apply failed on a good file: not again by itself");
+	CHECK(boot(1, 1, 127, "") && !marked(), "no memory to look why");
+	no_room = 3;
+	CHECK(boot(1, 1, 0, "") && strstr(out, "no room\nno room\nno room\nlauncher\n") != 0, "no memory for the launcher: again");
+	no_room = 0;
+	{					/* while one installs nobody asks */
+		struct flock l;
+		int fd = (open)(here("/x/.update-busy"), O_RDWR | O_CREAT, 0600);
+
+		memset(&l, 0, sizeof l);
+		l.l_type = F_WRLCK;
+		CHECK(fcntl(fd, F_SETLK, &l) == 0, "the lock");
+		CHECK(!start(GZ_EPOCH + 1, 100, 0, 0, 0) && !*out, "one installs: no question");
+		close(fd);
+		CHECK(start(GZ_EPOCH + 1, 100, 0, 0, 0), "it has ended: a question");
+	}
 	{
 		static const char *const f[] = { "/new.update", "/.cur", "/trial",
 			"/.update-later", "/lcd", "/backlight",
 			"/vibro", "/log", "/sound.conf", "/notify.conf",
-			"/notify" };
+			"/notify", "/.update-busy", "/.update-go" };
 
-		for (i = 0; i < 11; i++) (void) unlink(here(f[i]));
+		for (i = 0; i < 13; i++) (void) unlink(here(f[i]));
 	}
 	(void) rmdir(dir);
 	printf("updask: %d failure(s)\n", fails);
