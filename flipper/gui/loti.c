@@ -95,6 +95,34 @@ static void feel(int now)
 	close(fd);
 }
 
+static char named[NM_SIZE + 1] = "mLoti";
+
+/* A new game: somebody else, and not who it was the last time. */
+static void name_draw(void)
+{
+	int fd = open(loti_data("names"), O_RDONLY), was = L.s.called;
+
+	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	if (fd < 0) return;
+	L.s.called = (uint8_t) nm_draw(L.s.seed, (int) ((long) lseek(fd, (off_t) 0, SEEK_END) / NM_SIZE), was);
+	close(fd);
+}
+
+/* A number this game does not know, or no file: Loti. */
+static void name_read(void)
+{
+	int fd;
+
+	strcpy(named, "mLoti");
+	if (!L.s.called || (fd = open(loti_data("names"), O_RDONLY)) < 0) return;
+	if (lseek(fd, (off_t) L.s.called * NM_SIZE, SEEK_SET) < 0 || read(fd, named, NM_SIZE) != NM_SIZE)
+		strcpy(named, "mLoti");
+	close(fd);
+}
+
+const char *loti_name(void) { return named + 1; }
+void loti_tell(char *to, const char *from, int size) { nm_tell(to, from, size, named); }
+
 int loti_start(int files)
 {
 	int old;
@@ -123,7 +151,8 @@ int loti_start(int files)
 	state = own(loti_home("state"));
 	if (!cc_world(L.world, &L.w)) data(loti_data("world (damaged)"));
 	old = cc_load(state, &L.s);	/* loti_place() takes him home from no place */
-	if (!old) cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	if (!old) name_draw();
+	name_read();
 	loti_place();
 	felt = L.s.hp; had = L.s.coins;
 	fresh = 1;
@@ -144,7 +173,8 @@ void loti_new(void)
 	}
 	unlink(loti_home("way"));
 	state = own(name[3]);
-	cc_new(&L.s, &L.w, (uint32_t) time((time_t *) 0));
+	name_draw();
+	name_read();
 	felt = L.s.hp; had = L.s.coins;
 	loti_place();
 }
@@ -192,7 +222,7 @@ static void after(int tell)
 		k = L.s.grown - 1;
 		L.s.grown = 0;
 		sprintf(text, "Practice pays: level %s.|%s", loti_levels[cc_craft_level(&L.s, k)],
-			cc_craft_level(&L.s, k) == CC_TOP ? "Nobody does it better." : "He does it better now.");
+			cc_craft_level(&L.s, k) == CC_TOP ? "Nobody does it better." : LOTI_CAP_HE " does it better now.");
 		loti_popup(loti_crafts[k], text);
 	}
 	busy = 0;
@@ -292,7 +322,7 @@ int loti_wait(int ms)
 
 void loti_say(int n, char *to)
 {
-	char tail[SAY_SIZE + 1];
+	char tail[LOTI_TEXT];		/* or the line as it is in the file */
 	int k = 0;
 
 	if (n > 0 && n & (int) CC_PAIR) {	/* a pigeon's: CC_COO */
@@ -302,20 +332,22 @@ void loti_say(int n, char *to)
 		return;
 	}
 	if (n > 0 && lseek(L.says, (off_t) ((long) n * SAY_SIZE), SEEK_SET) >= 0)
-		k = read(L.says, to, SAY_SIZE);
-	to[k > 0 ? k : 0] = 0;
+		k = read(L.says, tail, SAY_SIZE);
+	tail[k > 0 ? k : 0] = 0;
+	loti_tell(to, tail, LOTI_TEXT);
 }
 
 void loti_lines(int y, const char *t)
 {
-	char line[GUI_COLS + 1];
+	char line[GUI_COLS + 1], told[GUI_COLS + 1];
 	int n;
 
 	while (*t) {
 		for (n = 0; *t && *t != '|'; t++) if (n < GUI_COLS) line[n++] = *t;
 		line[n] = 0;
 		if (*t) t++;
-		gui_text(4, y, line, 0);
+		loti_tell(told, line, sizeof told);
+		gui_text(4, y, told, 0);
 		y += 7;
 	}
 }
@@ -420,7 +452,7 @@ int loti_asks(const char *title, const char *text)
 				char said[LOTI_TEXT];
 
 				loti_say((k == KEY_LEFT ? SAY_CORP_YES_1 : SAY_CORP_NO_1) + (int) ((L.s.steps + L.s.place) % 3), said);
-				loti_popup("Loti", said);
+				loti_popup(loti_name(), said);
 			}
 			return k == KEY_LEFT ? 1 : 2;
 		}

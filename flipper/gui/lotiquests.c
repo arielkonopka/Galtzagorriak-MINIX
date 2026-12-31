@@ -146,7 +146,7 @@ static void aim(void)
 		line(L.s.follow - 1, title);
 		if (h.goal == CC_NONE && fresh) {
 			alone();
-			loti_popup(title, "Where that is, nobody has|told him yet.");
+			loti_popup(title, "Where that is, nobody has|told " LOTI_HIM " yet.");
 		}
 	}
 	h.follow = L.s.follow;
@@ -154,7 +154,8 @@ static void aim(void)
 	if (h.goal != CC_NONE && L.w.places <= sizeof dist && (fresh || !old || was.goal != h.goal || (was.how ^ h.how) & WAY_PAPERS)) {
 		gui_clear();
 		gui_title(title);
-		gui_center(28, "He looks for the way...", 0);
+		loti_tell(text, LOTI_CAP_HE " looks for the way...", sizeof text);
+		gui_center(28, text, 0);
 		gui_flush();
 		found = way_find(L.world, &L.w, h.goal, h.how & WAY_PAPERS, dist, next);
 		if (!found) h.goal = CC_NONE;
@@ -167,7 +168,7 @@ static void aim(void)
 		L.s.ask = 2;
 		if (L.s.follow) {
 			alone();
-			loti_popup("The card is full", "He cannot note the way down,|so no triangle leads him.");
+			loti_popup("The card is full", LOTI_CAP_HE " cannot note the way|down: no triangle to follow.");
 			L.s.follow = 0;
 		}
 	} else if (found && fresh) far();
@@ -193,7 +194,7 @@ static void news(void)
 		L.s.follow = 0;
 	}
 	if (fresh > 2) {			/* so many only in a game from before the list */
-		sprintf(text, "%d things that he has begun|are on the new page Quests,|among his things.", fresh);
+		sprintf(text, "%d things that " LOTI_HE " has begun|are on the new page Quests,|among " LOTI_HIS " things.", fresh);
 		alone();
 		loti_popup("Quests", text);
 	} else {
@@ -241,7 +242,7 @@ static void draw(int sel, int top)
 		if (top) gui_hline(123 - i, 123 + i, 10 + i, sel != top);
 	}
 	gui_hline(0, GUI_W - 1, 43, 1);
-	if (row[sel] == PERSON) strcpy(text, "Until he is there.");
+	if (row[sel] == PERSON) strcpy(text, "Until " LOTI_HE " is there.");
 	else hint(row[sel], text);
 	loti_lines(45, text);
 	gui_text(1, 59, keys(row[sel]), 0);

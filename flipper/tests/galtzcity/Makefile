@@ -12,7 +12,7 @@ MKPIECES = python3 -I $(TOOLS)/mkpieces.py
 PSRC	= $(CC_DIR)/pieces.txt $(CC_DIR)/pieces.c $(CC_DIR)/piece.h $(CC_DIR)/citycore.h $(TOOLS)/mkpieces.py
 FILES	= beings rats registry pins trades people folk
 
-test: test_city test_keys test_sync $(FILES) sprites
+test: test_city test_keys test_sync $(FILES) names sprites
 	@awk '/^#define CS_GAME/ { h = tolower($$3) } match($$0, /loti_[0-9]+\.[0-9]+/) && !v { v = substr($$0, RSTART + 5, RLENGTH - 5) } \
 	  END { split(v, n, "."); w = sprintf("0x%02x%02x", n[1], n[2]); if (h != w) { print "CS_GAME in sync.h is " h ", loti " v " needs " w; exit 1 } }' \
 	  $(CC_DIR)/sync.h ../../minix.mk
@@ -20,22 +20,25 @@ test: test_city test_keys test_sync $(FILES) sprites
 	./test_city $(CC_DIR)/warsaw.world $(FILES)
 	./test_keys $(CC_DIR)
 
+names: $(CC_DIR)/names.txt $(TOOLS)/mknames.py
+	python3 -I $(TOOLS)/mknames.py $(CC_DIR)/names.txt $@
+
 beings: $(CC_DIR)/beings.txt $(TOOLS)/mkbeings.py
 	python3 -I $(TOOLS)/mkbeings.py $(CC_DIR)/beings.txt $@
 
 rats: $(CC_DIR)/rats.txt $(TOOLS)/mkrats.py
 	python3 -I $(TOOLS)/mkrats.py $(CC_DIR)/rats.txt $@
 
-people: $(CC_DIR)/people.txt $(CC_DIR)/beings.txt $(CC_DIR)/sprites.txt $(CC_DIR)/citycore.h $(CC_DIR)/view.h $(TOOLS)/mkpeople.py
+people: $(CC_DIR)/people.txt $(CC_DIR)/beings.txt $(CC_DIR)/sprites.txt $(CC_DIR)/citycore.h $(CC_DIR)/view.h $(TOOLS)/mkpeople.py $(TOOLS)/telling.py
 	python3 -I $(TOOLS)/mkpeople.py $(CC_DIR) $@
 
 folk: $(CC_DIR)/folk.txt $(TOOLS)/mkfolk.py
 	python3 -I $(TOOLS)/mkfolk.py $(CC_DIR)/folk.txt $@
 
-says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(CC_DIR)/notices.txt $(TOOLS)/mkpieces.py
+says.h: $(CC_DIR)/says.txt $(CC_DIR)/cocoa.txt $(CC_DIR)/notices.txt $(TOOLS)/mkpieces.py $(TOOLS)/telling.py
 	$(MKPIECES) says $(CC_DIR) $@ says
 
-quests.h: $(CC_DIR)/quests.txt $(TOOLS)/mkquests.py
+quests.h: $(CC_DIR)/quests.txt $(TOOLS)/mkquests.py $(TOOLS)/telling.py
 	python3 -I $(TOOLS)/mkquests.py $(CC_DIR) $@ quests
 
 native.c: $(PSRC)
@@ -50,11 +53,11 @@ trades: $(CC_DIR)/trades.txt $(CC_DIR)/citycore.h $(CC_DIR)/warsaw.world says.h 
 registry: $(PSRC) says.h
 	$(MKPIECES) build "$(CROSS)" $(CC_DIR) . $@
 
-SRC	= test_city.c native.c test_pong.c $(CC_DIR)/citycore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
+SRC	= test_city.c native.c test_pong.c $(CC_DIR)/citycore.c $(CC_DIR)/namecore.c $(CC_DIR)/piece.c $(CC_DIR)/rats.c \
 	  $(CC_DIR)/discord.c $(CC_DIR)/view.c $(CC_DIR)/barcore.c $(CC_DIR)/roomcore.c $(CC_DIR)/hallcore.c \
 	  $(CC_DIR)/pincore.c $(CC_DIR)/pongcore.c $(CC_DIR)/arcadecore.c $(CC_DIR)/gongcore.c $(CC_DIR)/palcore.c $(CC_DIR)/cabcore.c $(CC_DIR)/labcore.c $(CC_DIR)/parlcore.c $(CC_DIR)/sphinxcore.c $(CC_DIR)/mallcore.c $(CC_DIR)/forkcore.c $(CC_DIR)/beltcore.c $(CC_DIR)/freecore.c $(CC_DIR)/questcore.c $(CC_DIR)/questsig.c $(CC_DIR)/waycore.c
 # Each file by itself: make -j compiles them side by side.
-CDEPS	= says.h quests.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/forkcore.h $(CC_DIR)/beltcore.h $(CC_DIR)/freecore.h $(CC_DIR)/questcore.h $(CC_DIR)/waycore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/mallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/pongcore.h $(CC_DIR)/arcadecore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
+CDEPS	= says.h quests.h $(PSRC) $(CC_DIR)/citycore.h $(CC_DIR)/namecore.h $(CC_DIR)/rats.h $(CC_DIR)/discord.h $(CC_DIR)/view.h $(CC_DIR)/barcore.h $(CC_DIR)/forkcore.h $(CC_DIR)/beltcore.h $(CC_DIR)/freecore.h $(CC_DIR)/questcore.h $(CC_DIR)/waycore.h $(CC_DIR)/roomcore.h $(CC_DIR)/hallcore.h $(CC_DIR)/mallcore.h $(CC_DIR)/pincore.h $(CC_DIR)/pongcore.h $(CC_DIR)/arcadecore.h $(CC_DIR)/gongcore.h $(CC_DIR)/palcore.h $(CC_DIR)/cabcore.h $(CC_DIR)/labcore.h $(CC_DIR)/parlcore.h $(CC_DIR)/sphinxcore.h
 COBJ	= $(addprefix city.o/,$(notdir $(SRC:.c=.o)))
 # test_city.c itself without optimising: that takes minutes, and its checks do not run faster
 city.o/test_city.o: test_city.c native.c $(CDEPS)
@@ -105,6 +108,6 @@ test_keys: test_keys.c $(KDEPS) $(KOBJ) $(filter-out city.o/test_%.o,$(COBJ))
 clean:
 	-rm -rf keys.o
 	-rm -rf city.o
-	-rm -f test_city test_keys test_sync native.c says.h quests.h quests says cocoa notices tiles sprites $(FILES)
+	-rm -f test_city test_keys test_sync native.c says.h quests.h quests says cocoa notices names tiles sprites $(FILES)
 
 .PHONY: test clean

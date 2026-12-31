@@ -125,7 +125,7 @@ static void counter(void)
 		cc_alfred(&L.s, CCA_FOUND);
 		say("The pot", SAY_ALFRED_POT);
 		inside();
-		say("Loti", SAY_ALFRED_CALL);
+		say(loti_name(), SAY_ALFRED_CALL);
 		inside();
 		say(b->host, SAY_ALFRED_STAYS);
 	}
@@ -180,7 +180,7 @@ int main(void)
 	inside();
 	if (!(L.s.spoon & b->knows)) {
 		L.s.spoon |= b->knows;
-		say("Loti", b->first);
+		say(loti_name(), b->first);
 	}
 	touch();
 	for (;;) {

@@ -12,6 +12,7 @@
 #include "gui.h"
 #include "citycore.h"
 #include "piece.h"
+#include "namecore.h"
 
 /* The files a scene wants open. */
 #define LF_BEINGS	0x01
@@ -43,6 +44,15 @@ int loti_start(int files);
 /* A new game.  The old one's files stay beside the new ones as *.old, in place
  * of what was put away there before. */
 void loti_new(void);
+/* What the player is called.  A text from the files or from here may say LOTI_HE and so on
+ * (namecore.h): loti_say, loti_lines and the popups put the words in, loti_tell for others. */
+const char *loti_name(void);
+void loti_tell(char *to, const char *from, int size);
+#define LOTI_HE		"\002"
+#define LOTI_HIM	"\003"
+#define LOTI_HIS	"\004"
+#define LOTI_CAP_HE	"\005"
+#define LOTI_CAP_HIS	"\006"
 void loti_paint(const char *name);	/* a raw PBM of 128 x 64 */
 void loti_place(void);			/* read the place Loti is in */
 void loti_scene(int scene);		/* save and become that scene */

@@ -14,9 +14,9 @@ PSRC	= $(GAME)/pieces.txt $(GAME)/pieces.c $(GAME)/piece.h $(TOOLS)/mkpieces.py
 SCENES	= title=title ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar \
 	  room=room janusz=janusz map=map pin=pin valutor=valutor \
 	  hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub quests=quests sign=sign arcade=arcade
-CORE	= citycore piece rats discord view barcore roomcore pincore pongcore arcadecore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore questcore questsig waycore
+CORE	= citycore namecore piece rats discord view barcore roomcore pincore pongcore arcadecore gongcore palcore cabcore labcore parlcore sphinxcore hallcore mallcore forkcore beltcore sync freecore questcore questsig waycore
 ALL	= -D_GNU_SOURCE -Iengine -I$(GAME) -I$(GUI) -I$(B)/gen
-FILES	= world beings rats people folk tiles sprites ctiles csprites says cocoa notices quests pins registry \
+FILES	= world names beings rats people folk tiles sprites ctiles csprites says cocoa notices quests pins registry \
 	  trades apple.pbm title.pbm map.pbm praga.pbm wilanow.pbm
 DATA	= $(FILES:%=$(B)/data/%)
 
@@ -51,11 +51,11 @@ $(B)/gen/native.c: $(PSRC)
 	@mkdir -p $(@D)
 	$(MKPIECES) native $(GAME) $@
 
-$(B)/gen/says.h: $(GAME)/says.txt $(GAME)/cocoa.txt $(GAME)/notices.txt $(TOOLS)/mkpieces.py
+$(B)/gen/says.h: $(GAME)/says.txt $(GAME)/cocoa.txt $(GAME)/notices.txt $(TOOLS)/mkpieces.py $(TOOLS)/telling.py
 	@mkdir -p $(@D) $(B)/data
 	$(MKPIECES) says $(GAME) $@ $(B)/data/says
 
-$(B)/gen/quests.h: $(GAME)/quests.txt $(TOOLS)/mkquests.py
+$(B)/gen/quests.h: $(GAME)/quests.txt $(TOOLS)/mkquests.py $(TOOLS)/telling.py
 	@mkdir -p $(@D) $(B)/data
 	python3 -I $(TOOLS)/mkquests.py $(GAME) $@ $(B)/data/quests
 $(B)/data/quests: $(B)/gen/quests.h ;
@@ -69,13 +69,16 @@ $(B)/data/apple.pbm $(B)/data/map.pbm $(B)/data/praga.pbm $(B)/data/wilanow.pbm:
 $(B)/data/title.pbm: $(TOOLS)/mktitle.py
 	@mkdir -p $(@D)
 	python3 -I $< $@
+$(B)/data/names: $(GAME)/names.txt $(TOOLS)/mknames.py
+	@mkdir -p $(@D)
+	python3 -I $(TOOLS)/mknames.py $< $@
 $(B)/data/beings: $(GAME)/beings.txt $(TOOLS)/mkbeings.py
 	@mkdir -p $(@D)
 	python3 -I $(TOOLS)/mkbeings.py $< $@
 $(B)/data/rats: $(GAME)/rats.txt $(TOOLS)/mkrats.py
 	@mkdir -p $(@D)
 	python3 -I $(TOOLS)/mkrats.py $< $@
-$(B)/data/people: $(GAME)/people.txt $(GAME)/beings.txt $(GAME)/sprites.txt $(GAME)/citycore.h $(GAME)/view.h $(TOOLS)/mkpeople.py
+$(B)/data/people: $(GAME)/people.txt $(GAME)/beings.txt $(GAME)/sprites.txt $(GAME)/citycore.h $(GAME)/view.h $(TOOLS)/mkpeople.py $(TOOLS)/telling.py
 	@mkdir -p $(@D)
 	python3 -I $(TOOLS)/mkpeople.py $(GAME) $@
 $(B)/data/folk: $(GAME)/folk.txt $(TOOLS)/mkfolk.py

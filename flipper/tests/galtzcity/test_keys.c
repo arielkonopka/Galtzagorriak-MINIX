@@ -203,6 +203,7 @@ static void state(CcState *s, int place, int hx, int hy, int now_playing)
 
 /* Play the saved scene with the script, as a program of its own; then the
  * script is empty again. */
+static void (*instead)(void);		/* not the scene that the state says */
 static const Run *play(CcState *s)
 {
 	char path[200];
@@ -217,7 +218,7 @@ static const Run *play(CcState *s)
 	fflush(stdout);
 	if (fork() == 0) {
 		now = START; got = 0;
-		scene[s->scene]();
+		if (instead) instead(); else scene[s->scene]();
 		over(98);
 	}
 	wait(&status);
@@ -3090,6 +3091,38 @@ static void arcade(void)
 	frame_ticks = 3;
 }
 
+/*---- what the player is called -------------------------------------------*/
+static void only_start(void) { (void) loti_start(0); CHECK(L.s.called ? strcmp(loti_name(), "Loti") : !strcmp(loti_name(), "Loti")); }
+static void again(void) { (void) loti_start(0); loti_new(); CHECK(strcmp(loti_name(), "Loti")); }
+
+static void called(void)
+{
+	static const int where[] = { CCS_BAG, CCS_MAP, CCS_QUESTS, CCS_PEOPLE };
+	CcState s;
+	Run loti;
+	const Run *r;
+	int i;
+
+	/* an old game goes on with Loti */
+	state(&s, 799, 8, 2, CCS_WALK); CHECK(!s.called);
+	instead = only_start; r = play(&s); CHECK(!r->s.called && r->s.place == 799);
+	s.called = 40; r = play(&s); CHECK(r->s.called == 40);
+	/* no game yet: somebody is drawn; and for another one somebody else */
+	s.seed = 0; s.called = 0; r = play(&s); CHECK(r->s.called && r->s.seed && r->s.steps == 0);
+	state(&s, 799, 8, 2, CCS_WALK); s.called = r->s.called; s.steps = 9;
+	instead = again; r = play(&s); CHECK(r->s.called && r->s.called != s.called && r->s.steps == 0);
+	s.called = 0; r = play(&s); CHECK(r->s.called);
+	instead = 0;
+	/* the name is on these pages; a number from a later game is Loti */
+	for (i = 0; i < 4; i++) {
+		state(&s, 799, 8, 2, where[i]); s.mapped = 1;
+		(void) play(&s); loti = *play(&s); CHECK(loti.end == WAITS);
+		s.called = 255; r = play(&s); CHECK(r->end == WAITS && !memcmp(r->lcd, loti.lcd, sizeof loti.lcd));
+		s.called = 146; r = play(&s); CHECK(r->end == WAITS);
+		if (i < 2) CHECK(memcmp(r->lcd, loti.lcd, sizeof loti.lcd));
+	}
+}
+
 int main(int argc, char **argv)
 {
 	char path[200];
@@ -3098,7 +3131,7 @@ int main(int argc, char **argv)
 	static void (*const part[])(void) = {
 		chase, below, questions, begins, ways_out, waiting, traffic, border, halls, cellar,
 		bar, milk, things, people, folk, posts, landmarks, columns, shut_in, tarasy, pubs,
-		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade };
+		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade, called };
 	int which = 0, parts = 1;	/* DIRECTORY [WHICH PARTS]: some of them, for side by side */
 
 	if (argc == 4) { which = atoi(argv[2]); parts = atoi(argv[3]); }

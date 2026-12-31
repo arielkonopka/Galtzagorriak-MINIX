@@ -33,7 +33,7 @@ Lost: the echo from our yard in Praga. We call it every evening. So far no answe
 Moth, come home. We have switched it off. You were right to ask. It was only a lamp.
 Wanted: lullabies for a worm. He is pure gold and will not sleep. Any language. Leave them at the forge.
 FOUND: a wet black hen, the Saxon Garden. We took her in to dry. We now have nine clocks, none of them ours.
-Missing: the fifth bison. Very small, red cap, says Topa. The other four are in the Saxon Garden and have kept him some mud.
+Missing: the fifth bison. Very small, red cap, says Topa. The other four are in the Saxon Garden and have kept ~him some mud.
 To those who feed the moose by Zieleniecka: greens only, please. We are down to our last screws. Train Bot.
 Whoever leaves lettuce for Franciszek on Plac Zamkowy: he wants dandelions. He is on his way to tell you. Allow two weeks.
 Found in the kitchen: Gulik. Found under the bath: Gulik. Would Gulik please come and collect Gulik.
@@ -182,7 +182,7 @@ Poet at the bus stop. One verse per bus. If the bus is late, you get a ballad.
 Exorcisms and renovations. If nothing haunts you, I paint the hall. No bill. Boneh, Brzeska.
 Ladders mended after tea. It is a large pot. Wes, Zabkowska.
 Sums explained in five lessons. The answer is five. We work on the rest. Dr Quint, Hoza.
-Magister Kreda gives one lesson. You cannot sign up, only give up. She will find you.
+Magister Kreda gives one lesson. You cannot sign up, only give up. He will find you.
 Ballroom dancing diplomas. Signed by hoof. The stamp is the other hoof.
 Pigeon for beginners. We start with "coo". The advanced group also says "coo", but means it.
 Cocoa advice, one hundred tips. Tip one: lend me a coin. Mirek Zacier, Bar Janusz.
@@ -225,7 +225,7 @@ We misunderstood the man on floor 7. He is not moving out. We would like our far
 There is no cake. - Floor 7
 The rats in our cellar have introduced themselves. Names are on the list by the door. Please say good morning.
 The cockroach in flat 8 says he is Gulik. So does the one in flat 9. The post is held until this is cleared up.
-A very small man in a red cap uses the lift at night. He cannot reach the button. Please leave a chair.
+Somebody very small in a red cap uses the lift at night and cannot reach the button. Please leave a chair.
 The courtyard cat has been given a vote. It abstains at every meeting, but in a way that hurts.
 For the last time: the echo in the stairwell is not a tenant and need not be answered.
 I am a tenant. Tenant. Ant. - The echo
@@ -363,7 +363,7 @@ Wanted: a house for a worm. Must be gold, preferably round. Quiet tenant, but do
 I am Gulik. I read this notice too. I also wrote it. Gulik
 Bat John appears tonight and does nothing. Free entry. Hanging room only.
 Stale bread wanted for a horse. Do not ask him why it must be stale. He will tell you.
-To the very small man who waves at taxis: this is taxi 77. I wave back now. Please look.
+To somebody very small who waves at taxis: this is taxi 77. I wave back now. Please look.
 Mole seeks contact in Buenos Aires. If you hear digging, please knock twice.
 The tortoise of Plac Zamkowy got your letter and is on his way with the answer. Please keep some dandelions.
 I buy stories about rain. Dry ones too, I can wet them here. The umbrella maker in Bracka

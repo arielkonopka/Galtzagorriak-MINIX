@@ -333,6 +333,11 @@ the city lies a golden apple, and the forge needs it before the morning shift. B
 you like: the centre of **Warsaw** is open, with its real streets, parks and metro stations, and
 with sewers and roofs that no map shows.
 
+**Every new game sends somebody else.** It draws one of 146 Basque names, of women and of men, and the game speaks of
+her or of him by that name; never the same one twice in a row. A game begun before 1.66 goes on with Loti, and so does
+this manual: read your own name for it. The names are in `src/lib/galtzcity/names.txt`, each one checked in the names list
+of Euskaltzaindia, the Academy of the Basque Language.
+
 The **Swietokrzyski Bridge** is one way from Zajecza to the river. Over the water Loti can only walk along the
 bridge. Just before it stairs lead down to the `Vistula Boulevards`, and from there he can go
 south to the siren or north along the river. The **Slasko-Dabrowski Bridge** goes on from Aleja Solidarnosci, and the **Poniatowski
@@ -348,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.65.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.66.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -428,7 +433,7 @@ or a passport, take no room and always fit. OK drinks or looks, **Left** leaves 
 **Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
 a park, and is so glad that a point of magic comes back. They are a row in his things.
 
-**People he has met** is the second row, under the map. It lists whom Loti has walked into and
+**People met** is the second row, under the map. It lists whom Loti has walked into and
 counts them, but does not tell how many are still to be met. OK opens a page with a picture, the place and a short story, **Left** and **Right** go to the next
 one. The stories tell who somebody is and what they want, not how it ends. People in the street also have their
 name above their words. A new game begins with an empty page, and so does a game saved before 1.25: walk into

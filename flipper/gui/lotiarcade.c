@@ -115,7 +115,7 @@ static void play(void)
 	L.in.down = L.in.spoilt = 0;
 	if (k == KEY_BACK) say("Pong", SAY_PONG_LEFT);
 	else if (pong.score[0] < PONG_WINS) say("Game over", SAY_PONG_LOST);
-	else say("Loti wins", arc_prize(&L.s) ? SAY_PONG_WON : SAY_PONG_AGAIN);
+	else say("You win", arc_prize(&L.s) ? SAY_PONG_WON : SAY_PONG_AGAIN);
 }
 
 /* An ordinary one: the booth that flies is two places to the east.  The middle of its

@@ -9,6 +9,8 @@
 #include <unistd.h>
 #include <stddef.h>
 #include "questcore.h"
+#include "quests.h"
+#include "namecore.h"
 #include "waycore.h"
 #include "barcore.h"
 #include "beltcore.h"
@@ -36,6 +38,84 @@ static int total, fails;
 
 static CcPlace pl[8000];
 static uint16_t dist[8000], queue[8000];
+
+/* A text of a file, told to everybody there is: no row is too wide, no mark is left. */
+static void told(const char *text, const char (*who)[NM_SIZE], int many, int wide, int rows, int room)
+{
+	char to[400], loti[400];
+	const char *c;
+	int i, n, row, ok, marks = 0;
+
+	for (c = text; *c; c++) marks += (unsigned char) *c < ' ';
+	nm_tell(loti, text, sizeof loti, "mLoti");
+	for (i = 0; i < (marks ? many : 1); i++) {
+		nm_tell(to, text, sizeof to, who[i]);
+		for (c = to, n = 0, row = 1, ok = 1; *c; c++) {
+			if (*c < ' ' || *c > '~') ok = 0;
+			if (*c == '|') { row++; n = 0; } else if (++n > wide) ok = 0;
+		}
+		if (!ok || row > rows || (int) strlen(to) >= room) printf("%s: %s\n", who[i] + 1, to);
+		CHECK(ok && row <= rows && (int) strlen(to) < room);
+		/* only a name or a word for her makes it another text than Loti's */
+		if (!strpbrk(text, "\7")) CHECK(!strcmp(to, loti) == !(i && (strpbrk(text, "\1\10") || (who[i][0] == 'f' && strpbrk(text, "\2\3\4\5\6")))));
+	}
+}
+
+static void names(void)
+{
+	static char who[256][NM_SIZE];
+	char text[256], to[64];
+	int fd = open("names", O_RDONLY), many, i, n, hers = 0, seen[256];
+	CcPerson p;
+
+	n = (int) read(fd, who, sizeof who);
+	close(fd);
+	many = n / NM_SIZE;
+	CHECK(n > 0 && n % NM_SIZE == 0 && many > 100 && !strcmp(who[0], "mLoti"));
+	/* saved games have these numbers: names are only ever added at the end */
+	CHECK(!strcmp(who[1], "fAiala") && !strcmp(who[2], "mAdur") && !strcmp(who[40], "mEki") && !strcmp(who[146], "fZiortza"));
+	for (i = 0; i < many; i++) {
+		CHECK((who[i][0] == 'f' || who[i][0] == 'm') && strlen(who[i] + 1) >= 3 && strlen(who[i] + 1) <= NM_LONGEST);
+		hers += who[i][0] == 'f';
+	}
+	CHECK(hers > many / 3 && hers < many * 2 / 3);
+	/* everybody is drawn by some second, Loti never, and nobody twice running */
+	memset(seen, 0, sizeof seen);
+	for (i = n = 0; i < 20000; i++) {
+		int was = n;
+
+		n = nm_draw(1798755000UL + (unsigned long) i, many, was);
+		CHECK(n > 0 && n < many && n != was);
+		seen[n]++;
+	}
+	for (i = 1; i < many; i++) CHECK(seen[i] > 20000 / many / 2);
+	CHECK(nm_draw(5, 1, 0) == 0 && nm_draw(5, 0, 0) == 0 && nm_draw(5, 2, 1) == 1);
+	/* the words */
+	nm_tell(to, "\5 took \4 cap; \3self, \1, \2.|\6 \7: \10", sizeof to, "fHaizea");
+	CHECK(!strcmp(to, "She took her cap; herself, Haizea, she.|Her six: _A_Z_A"));
+	nm_tell(to, "\5 took \4 cap; \3self, \1, \2.|\6 \7: \10", sizeof to, "mLoti");
+	CHECK(!strcmp(to, "He took his cap; himself, Loti, he.|His four: _O_I"));
+	nm_tell(to, "ab\1", 5, "mLoti"); CHECK(!strcmp(to, "abLo"));
+	nm_tell(to, "ab\1", 1, "mLoti"); CHECK(!to[0]);
+	/* every text there is */
+	fd = open("says", O_RDONLY);
+	for (n = 0; read(fd, text, SAY_SIZE) == SAY_SIZE; n++) { text[SAY_SIZE] = 0; told(text, who, many, 30, 3, 96); }
+	CHECK(n > SAY_CORP_NO_3 && lseek(fd, 0, SEEK_END) == (long) n * SAY_SIZE);
+	pread(fd, text, SAY_SIZE, (long) SAY_SIZE * SAY_EXCHANGE1); CHECK(text[0] == NM_NAME);
+	pread(fd, text, SAY_SIZE, (long) SAY_SIZE * SAY_HUSH_SAT); CHECK(text[0] == NM_CAP_HE);
+	pread(fd, text, SAY_SIZE, (long) SAY_SIZE * SAY_RADEK_ART2); CHECK(text[0] == 'H');	/* that is Radek */
+	close(fd);
+	fd = open("notices", O_RDONLY);
+	for (n = 0; read(fd, text, NOTICE_SIZE) == NOTICE_SIZE; n++) { text[NOTICE_SIZE] = 0; told(text, who, many, 30, 6, 200); }
+	CHECK(n == NOTICES); close(fd);
+	fd = open("quests", O_RDONLY);
+	for (n = 0; read(fd, text, QUEST_LINE) == QUEST_LINE; n++) { CHECK(!text[QUEST_LINE - 1]); told(text, who, many, 28, 2, 80); }
+	CHECK(n == QUEST_LINES); close(fd);
+	fd = open("people", O_RDONLY);
+	CHECK(lseek(fd, CC_PEOPLE_AT, SEEK_SET) == CC_PEOPLE_AT);
+	for (n = 0; read(fd, &p, sizeof p) == (int) sizeof p; n++) told(p.story, who, many, 31, 5, (int) sizeof p.story + 40);
+	CHECK(n > 100); close(fd);
+}
 
 static int temp(void)
 {
@@ -130,10 +210,12 @@ static void state(int wfd)
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
 	cc_new(&s, &w, 42);
+	CHECK(!s.called);		/* loti.c draws the name */
+	s.called = 40;
 	for (i = 0; i < 5; i++) {
 		s.steps = (uint32_t) i;
 		CHECK(cc_save(fd, &s));
-		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i);
+		CHECK(cc_load(fd, &t) && t.steps == (uint32_t) i && t.called == 40);
 	}
 	CHECK(lseek(fd, 0, SEEK_END) == 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + 2 * (CC_LATE + 4) + 2 * (CC_THEN + 4) + 2 * (CC_FIVE + 4) + 2 * (long) sizeof s);
 	/* power cut in the middle of the newest copy: the one before is used */
@@ -213,6 +295,7 @@ static void old_save(void)
 
 	CHECK(fd >= 0 && write(fd, saved, sizeof saved) == (int) sizeof saved);
 	CHECK(sizeof saved == 2 * (CC_OLD + 4) && cc_load(fd, &s));
+	CHECK(!s.called);		/* that is Loti */
 	CHECK(s.place == 1034 && s.from == 1104 && s.steps == 2254 && s.hp == 17 && s.mp == 5);
 	CHECK(s.quest == CCQ_APPLE && s.guliks == 6 && s.wins == 9 && s.ward == 1);
 	CHECK(cc_owns(&s, 4) && cc_owns(&s, 12) && cc_owns(&s, 41));
@@ -255,14 +338,14 @@ static void old_save(void)
 			long from = 2 * (CC_OLD + 4) + 2 * (CC_MID + 4) + half * (CC_LATE + 4);
 
 			s.turn += 9; s.steps = 5000 + (uint32_t) half; s.magic = CC_MAGIC3; s.posted = 9; s.hunt_at = 21;
-			memset(s.uses, 7, sizeof s.uses); memset(s.spare, 7, sizeof s.spare); s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.trucks = s.hot = s.pubs = 7; s.hits = s.learnt = 777;
+			memset(s.uses, 7, sizeof s.uses); s.called = 7; s.legs = s.flasks = s.attack = s.guard = s.sort = s.soy = s.dinners = s.spoon = s.trucks = s.hot = s.pubs = 7; s.hits = s.learnt = 777;
 			for (h = 2166136261UL, was[0] = 0; was[0] < CC_LATE; was[0]++) h = (h ^ ((uint8_t *) &s)[was[0]]) * 16777619UL;
 			CHECK(pwrite(fd, &s, CC_LATE, from) == CC_LATE && pwrite(fd, &h, 4, from + CC_LATE) == 4);
-			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
+			CHECK(cc_load(fd, &n) && n.steps == s.steps && n.posted == 9 && !n.called && CC_ON(&n) == 21 && n.sum == h && n.magic == CC_MAGIC);
 			CHECK(!memcmp((char *) &n + 4, (char *) &s + 4, CC_LATE - 4));
 			for (int i = 0; i < 16; i++) CHECK(!n.uses[i]);
 			CHECK(!n.hits && !n.legs && !n.flasks && !n.learnt && !n.attack && !n.guard && !n.sort && !n.soy && !n.dinners && !n.spoon && !n.trucks && !n.hot && !n.pubs);
-			for (unsigned i = 0; i < sizeof n.spare; i++) CHECK(!n.spare[i]);
+			CHECK(!n.called);
 			n.uses[3] = 40; s = n;
 			CHECK(cc_save(fd, &s) && cc_save(fd, &s) && cc_load(fd, &n) && n.uses[3] == 40 && n.steps == s.steps);
 			CHECK(pwrite(fd, "x", 1, from + 30) == 1 && cc_load(fd, &n) && n.uses[3] == 40);
@@ -5403,7 +5486,7 @@ static void notices(int fd)
 	for (i = 0; i < NOTICES; i++) {
 		for (k = col = 0, rows = 1; k < NOTICE_SIZE && note[i][k]; k++) {
 			if (note[i][k] == '|') { rows++; col = 0; continue; }
-			CHECK(note[i][k] >= ' ' && note[i][k] < 127 && ++col <= 30);
+			CHECK((note[i][k] >= ' ' || note[i][k] == NM_HIM) && note[i][k] < 127 && ++col <= 30);
 		}
 		CHECK(k > 0 && k < NOTICE_SIZE && rows <= 6);
 		for (k = 0; k < i; k++) CHECK(strcmp(note[i], note[k]) != 0);
@@ -5618,7 +5701,7 @@ int main(int argc, char **argv)
 	PART { trades(w, t); joyful(w, b, t); }
 	PART { crafts(w, b); fights(w, b); spells(w, b); practice(w, b); learning(w); }
 	PART { old_places(w, g, p); friends(w, b, r); pinball(); pong_tests(&total, &fails); planes(); }
-	PART { people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY)); notices(open("notices", O_RDONLY)); }
+	PART { names(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY)); notices(open("notices", O_RDONLY)); }
 	PART {
 		CcWorld city;
 
