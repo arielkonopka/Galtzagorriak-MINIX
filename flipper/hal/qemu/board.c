@@ -234,7 +234,12 @@ void hal_vol_default_set(int v) { vol_def = v < 0 ? 0 : v > 100 ? 100 : v; }
 void hal_ow_line(int low) { (void) low; }
 int hal_ow_read(void) { return 1; }	/* nobody pulls it down */
 void hal_ow_delay(unsigned us) { (void) us; }
-uint16_t hal_ow_now(void) { return 0; }
+uint16_t hal_ow_now(void)		/* 10 us on at each look: a wait ends */
+{
+	static uint16_t t;
+
+	return t += 10;
+}
 void hal_ib_emu(int on) { (void) on; }		/* no reader in QEMU */
 int hal_ib_edge(void) { return 0; }
 void hal_ib_clear(void) { }
