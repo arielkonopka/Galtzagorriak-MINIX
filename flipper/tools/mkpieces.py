@@ -80,7 +80,8 @@ SIRENS = {12: "Siren I", 13: "Siren II", 14: "Klobuk", 15: "Giewont",
           174: "Mariusz, plumber", 175: "Yellow Chomp", 176: "Goat Matolko", 177: "Agent J-24", 178: "Gerald of Zoliborz", 179: "Mr Zenon", 180: "Mr One More Hole", 181: "Mietek and Fiat", 182: "Woodchuck", 183: "The Sphinx",
          184: "The Late Judge", 185: "Counsel Later", 186: "Warder of Cell 5", 187: "Ghost on Page 412", 188: "The Sorry Thief", 189: "The Ghost Writer", 190: "Bong Bonifacy", 191: "Beekeeper Roman", 192: "The Quiet Keeper", 193: "Label Gardener", 194: "Daytime Stargazer", 195: "Hook in the tower", 196: "Doctor Maybe", 197: "Chemist Pelagia", 198: "Baker Bolek", 199: "The Soul Tailor", 200: "Night Nurse Wera", 201: "Robot of 1974", 202: "Mr One Plank", 203: "Keeper of 5 Clocks", 204: "Lost Shadow Office", 205: "The Loan Pike", 206: "Going Twice Gustaw", 207: "Detective Junior", 208: "The Last One", 209: "Neighbour", 214: "Letter box", 215: "The silent bench", 216: "Lemming Radek", 217: "Haunted house", 218: "Phone booth", 219: "Mrs. Pelagia", 220: "Milk bar", 221: "Vegan ramen", 222: "The Tipsy Cherry", 223: "Kebab kiosk", 224: "Ryszard, clochard",
          226: "Tuner Klemens", 227: "Timetable Teresa", 228: "Watchman Bogumil", 229: "Madame Releve",
-         230: "Mr Nearly", 231: "Lady of 12 Cats", 232: "Glassblower Szymon", 233: "The Understudy"}    # by the place's poi
+         230: "Mr Nearly", 231: "Lady of 12 Cats", 232: "Glassblower Szymon", 233: "The Understudy",
+         234: "Auntie Latch", 235: "Disco Danuta", 236: "Brewer Chmielek", 237: "Team Lead Slawek", 238: "Bazaar Hania", 239: "Celina, no crumbs", 240: "A lock"}    # by the place's poi
 PINNED = {0: [("Tram line", 5), ("Camera", 6), ("Vending machine", 3), ("Radio", 4)],
           1: [("Radio", 3)], 2: [("Vending machine", 60), ("Camera", 100)],
           3: [("Radio", 25), ("Warm vent", 15)], 4: [("Warm vent", 14), ("Radio", 5)],

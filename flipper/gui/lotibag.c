@@ -64,6 +64,49 @@ static void tell(const char *title, int n)
 
 #define USED(k)	((k) == CC_ATTACK(&L.s) || (k) == CC_GUARD(&L.s))
 /* A spell, its level, and how far it is to the next. */
+/* The pictures of the skills, 7 by 6. */
+enum { I_LOCK, I_BOLT, I_NUT, I_FIST, I_HEART, I_SHIELD, I_HAND, I_EYE, I_NOTE, I_ARM, I_CUP, I_DIE, I_AGAIN, I_HOME, I_BELL, I_GLASS, I_WING, I_CAT, I_BONE, I_GHOST, I_BALL, I_BEER, I_CASE, I_COINS, I_BREAD };
+static const unsigned char icons[][6] = {
+	{ 0x70, 0x50, 0xF8, 0xD8, 0xD8, 0xF8 },
+	{ 0x18, 0x30, 0x78, 0x18, 0x30, 0x60 },
+	{ 0x78, 0xCC, 0x84, 0x84, 0xCC, 0x78 },
+	{ 0x54, 0xFC, 0xFC, 0xFC, 0x78, 0x78 },
+	{ 0x50, 0xF8, 0xF8, 0x70, 0x20, 0x00 },
+	{ 0xFC, 0xFC, 0xFC, 0x78, 0x78, 0x30 },
+	{ 0xA8, 0xA8, 0xF8, 0xF8, 0x78, 0x30 },
+	{ 0x38, 0x44, 0x92, 0x44, 0x38, 0x00 },
+	{ 0x3C, 0x24, 0x24, 0xEC, 0xEC, 0x00 },
+	{ 0x60, 0x94, 0x1C, 0x3C, 0xFC, 0xF8 },
+	{ 0xF0, 0xF8, 0xF4, 0xFE, 0x70, 0x00 },
+	{ 0xFC, 0xB4, 0xFC, 0xCC, 0xB4, 0xFC },
+	{ 0x78, 0x84, 0x9C, 0x88, 0x84, 0x78 },
+	{ 0x20, 0x70, 0xF8, 0x70, 0x50, 0x50 },
+	{ 0x20, 0x70, 0x70, 0xF8, 0x20, 0x00 },
+	{ 0xFC, 0x48, 0x30, 0x30, 0x48, 0xFC },
+	{ 0xF0, 0x7C, 0x3C, 0x7C, 0xF0, 0x00 },
+	{ 0x88, 0xD8, 0xF8, 0xA8, 0xF8, 0x70 },
+	{ 0xC4, 0x6C, 0x38, 0x7C, 0xD8, 0x8C },
+	{ 0x78, 0xB4, 0xFC, 0xFC, 0xFC, 0xB4 },
+	{ 0x10, 0x38, 0x54, 0x6C, 0x54, 0x38 },
+	{ 0x50, 0xF8, 0xF8, 0xD4, 0xD8, 0xF0 },
+	{ 0x38, 0x28, 0xFE, 0xEE, 0xFE, 0xFE },
+	{ 0x70, 0x88, 0xAC, 0x8A, 0x72, 0x3C },
+	{ 0x84, 0x78, 0xFC, 0xDC, 0xBC, 0x02 } };
+static const unsigned char icon[CC_SKILLS] = { I_LOCK, I_LOCK, I_LOCK, I_BOLT, I_BOLT, I_BOLT, I_NUT, I_NUT, I_NUT, I_FIST, I_FIST, I_FIST, I_HEART, I_HEART, I_HEART, I_SHIELD, I_SHIELD, I_SHIELD, I_HAND, I_HAND, I_HAND, I_EYE, I_EYE, I_EYE, I_NOTE, I_ARM, I_CUP, I_DIE, I_AGAIN, I_HOME, I_BELL, I_GLASS, I_WING, I_CAT, I_BONE, I_GHOST, I_BALL, I_BEER, I_CASE, I_COINS };
+
+/* How far a skill has come, at the end of its line. */
+static void level(char *line, int k)
+{
+	char far[16];
+	int goal;
+
+	if (k < 0) return;
+	goal = cc_craft_goal(&L.s, k);
+	strcpy(far, loti_levels[cc_craft_level(&L.s, k)]);
+	if (goal) sprintf(far + strlen(far), " %d/%d", cc_craft_uses(&L.s, k), goal);
+	strcpy(line + 31 - strlen(far), far);
+}
+
 static void practice(char *line, int k)
 {
 	char far[16];
@@ -82,7 +125,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, SHOES, BEATS, FISTS = BEATS + 4, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, SHOES, BREW, BEATS, FISTS = BEATS + 4, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -100,7 +143,7 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Hour: the bell", "Hour: the bong", "Hour: a day star", "Hour: the flowers", "Hour: the hush",
 	"Cure: drops", "Cure: rolls", "Cure: let out", "Cure: taken in", "Cure: maybe", "A loan of five",
 	"Capital", "Laser pistol",
-	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Horseshoes",
+	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Horseshoes", "Own beer",
 	"Metronome", "The 7:23", "Dark lantern", "Stub of chalk", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 #define FIRST	3			/* the map, the people and the quests come before his things */
@@ -185,6 +228,7 @@ static int carries(void)
 	if (L.s.wares & CCW_BAJTEK) row[n++] = BAJTEK;
 	if (CC_TICK(&L.s) >= CCT_BEATS && CC_TICK(&L.s) <= CCT_CHALK) row[n++] = BEATS + CC_TICK(&L.s) - CCT_BEATS;
 	if (CC_SHOES(&L.s)) row[n++] = SHOES;
+	if (L.s.brew || CC_HAS_ON(&L.s, CC_CRAFT)) row[n++] = BREW;
 	if (L.s.flasks) row[n++] = FLASKS;
 	row[n++] = SPELLS + CC_BORN_A(&L.s);
 	row[n++] = SPELLS + CC_BORN_G(&L.s);
@@ -211,18 +255,47 @@ static void toggle(int n)
 		if (!end && L.s.round & CCO_CLINK) tell(WHAT(CAP), SAY_CAP_CLINK);
 		return;
 	}
-	end = n > CC_SKILLS ? CC_WORN : CC_USED;
-	for (i = n > CC_SKILLS ? CC_USED : 0; i < end; i++)
+	end = CC_CLOTHES(n) ? CC_WORN : CC_USED;
+	for (i = CC_CLOTHES(n) ? CC_USED : 0; i < end; i++)
 		if (L.s.worn[i] == 0) {
 			cc_wear(&L.s, i, n);
-			if (n >= CC_NOST && n <= CC_UNSEEN) {	/* what it does, each time */
-				loti_say(SAY_MOOD_1 + n - CC_NOST, text);
+			i = n >= CC_NOST && n <= CC_BARGAIN ? n - CC_NOST : n == CC_GLUTEN ? 9 : cc_craft(n) == CCP_LOCKS ? 10 : -1;
+			if (i >= 0) {			/* what it does, each time */
+				loti_say(SAY_MOOD_1 + i, text);
 				loti_popup("From now on", text);
 			}
 			return;
 		}
 	loti_say(SAY_FULL, text);
 	loti_popup("No room", text);
+}
+
+/* His own beer: a bottle to drink, or something edible to make one from. */
+static void brew(void)
+{
+	static const unsigned char of[CCF_ALL] = { CCI_BREAD, CCI_DANDELION, SOY, DINNERS };
+	char text[LOTI_TEXT];
+	int i, n = 0;
+
+	loti_say(SAY_BREW_DRINK, text);
+	if (L.s.brew) {
+		if ((i = loti_asks(WHAT(BREW), text)) == 1) { tell(WHAT(BREW), SAY_TASTE_1 + cc_taste(&L.s)); return; }
+		if (i == 0) return;
+	}
+	if (!CC_HAS_ON(&L.s, CC_CRAFT)) return;
+	for (i = 0; i < CCF_ALL; i++) {
+		if (!cc_can_brew(&L.s, i)) continue;
+		n++;
+		loti_say(SAY_BREW_FROM, text);
+		if (loti_asks(WHAT(of[i]), text) != 1) continue;
+		(void) cc_brew(&L.s, i);
+		tell(WHAT(BREW), SAY_BREW_MADE);
+		return;
+	}
+	if (!n) {
+		if (L.s.brew < CC_FEW) tell(WHAT(BREW), SAY_BREW_NOTHING);
+		else loti_popup(WHAT(BREW), "Five bottles. No more go in.");
+	}
 }
 
 /* The caretaker's stamp shuts a station to walkers and opens a corridor. */
@@ -402,6 +475,7 @@ static void use(int k)
 	}
 	else if (k >= BEATS && k < FISTS) tell(WHAT(k), SAY_TICK_HOLD_1 + k - BEATS);
 	else if (k == SHOES) shoe();
+	else if (k == BREW) brew();
 	else if (k == BAJTEK) tell(WHAT(k), SAY_BAJTEK_1 + (int) (L.s.steps % 3));
 	else if (k == SMOKES || k == LIGHTER) tell(WHAT(k), k == SMOKES ? SAY_SMOKES_HOLD : SAY_LIGHTER_HOLD);
 	else if (k == DINNERS) tell(WHAT(k), cc_eat(&L.s, &L.s.dinners) ? SAY_DINNER_EATS : SAY_NOT_HUNGRY);
@@ -499,7 +573,7 @@ int main(void)
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 16], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
 	char on[GUI_COLS + 1];
 	const char *hint;
-	int sel = 0, top = 0, things = 0, count, at, i, k, n;
+	int pic, sel = 0, top = 0, things = 0, count, at, i, k, n;
 
 	loti_start(LF_PIECES | LF_GRAPH);
 	discord(tm->tm_year + 1900, tm->tm_yday, &d);
@@ -525,6 +599,7 @@ int main(void)
 		if (count == FIRST) gui_center(43, "Nothing else yet. Ask a rat.", 0);
 		for (i = 0; i < ROWS && top + i < count; i++) {
 			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
+			pic = -1;
 			if (top + i == 0) strcpy(line, "  Map of Warsaw");
 			else if (top + i == 1) strcpy(line, "  People he has met");
 			else if (top + i == 2) strcpy(line, "  Quests");
@@ -552,6 +627,7 @@ int main(void)
 			} else if (at == LEGS) sprintf(line, "  %-14s+%d  %u/%u", WHAT(at), CC_LEGS_LIFE * L.s.legs,
 				(unsigned) L.s.steps, (unsigned) (CC_LEGS << L.s.legs));
 			else if (at == SHOES) sprintf(line, CC_LUCKY(&L.s) ? "  %-14s%d  luck +%d%%" : "  %-14s%d", WHAT(at), CC_SHOES(&L.s), 5 * CC_LUCKY(&L.s));
+			else if (at == BREW) sprintf(line, "  %-13s%d/%d", WHAT(at), L.s.brew, CC_FEW);
 			else if (at >= SPELLS) practice(line, at - SPELLS);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
 			else if (at == SPARKS) sprintf(line, "  %-10s%4d", WHAT(at),
@@ -574,21 +650,26 @@ int main(void)
 			else {
 				n = thing(top + i - FIRST);
 				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
-				sprintf(line, "%c %-20s%s", slot(n) >= 0 ? '*' : ' ', piece.h.name,
-					n > CC_SKILLS ? "clothes" : "skill");
+				if (CC_CLOTHES(n)) sprintf(line, "%c   %-18sclothes", slot(n) >= 0 ? '*' : ' ', piece.h.name);
+				else {
+					sprintf(line, "%c   %-27s", slot(n) >= 0 ? '*' : ' ', piece.h.name);
+					level(line, cc_craft(n));
+					pic = n == CC_GLUTEN ? I_BREAD : icon[n - 1];
+				}
 			}
 			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
 			gui_text(2, 21 + 7 * i, line, top + i == sel);
+			if (pic >= 0) gui_bits8(9, 21 + 7 * i, icons[pic], 6, top + i == sel);
 		}
 		at = sel >= FIRST + things ? row[sel - FIRST - things] : -1;
 		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel < FIRST ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
-			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == BREW ? "OK drink or brew   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
 		if (at < 0 && sel >= FIRST) {
 			for (i = n = 0; i < CC_USED; i++) n += L.s.worn[i] != 0;
-			if (thing(sel - FIRST) <= CC_SKILLS) { sprintf(on, "OK on/off   * %d of %d on   Back", n, CC_USED); hint = on; }
+			if (!CC_CLOTHES(thing(sel - FIRST))) { sprintf(on, "OK on/off   * %d of %d on   Back", n, CC_USED); hint = on; }
 		}
 		gui_text(1, 58, hint, 0);
 		gui_flush();

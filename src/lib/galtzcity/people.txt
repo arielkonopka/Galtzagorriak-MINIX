@@ -184,7 +184,7 @@ b:cyborg|s13|The cyborg|Stations and roofs|A rare guest. Whatever it looks like,
 b:passer-by|s5|The passer-by|Streets and stations|Nobody small can beat him, only run. He soon loses interest.
 b:Utopiec|s17|The utopiec|By the Vistula|It comes out of the river, wet and in a bad mood. It never goes far from the water, at least not on purpose.
 b:Lost_utopiec|s18|The lost utopiec|Far from any water|It looks for the Vistula in a timetable and is very sorry. There is nothing here to pull Loti under.
-m:WAMPIUR|s29|The Wampiurs|The sewers|Wampiurius patologicus monopedes, one leg and a big boot. They come in twos and threes, and they cannot be beaten.
+m:WAMPIUR|s29|The Wampiurs|The sewers|Wampiurius patologicus monopedes, one leg, a big boot and a blot for a face. They come in twos and threes, and they cannot be beaten.
 m:SPACE|s30|The Wampiur in space|Roofs|One leg, three feelers and a helmet. It is best met from the next roof.
 b:food_robot|s6|The food robot|The streets|It carries somebody's dinner and is in a hurry. It hears no trumpet, but it does hear Gulik.
 b:sweeper_robot|s9|The sweeper robot|Stations and tunnels|It sweeps the platforms, and somebody small in red looks to it like something to sweep up.
@@ -214,3 +214,9 @@ NEARLY|NEARLY|Mr Nearly|Tamka|He has been nearly there since May. He needs one m
 CATLADY|CATLADY|The Lady of Twelve Cats|Sienna|Eleven of them are on the bench. She speaks for them, and they correct her with their ears.
 GLASSMAN|GLASSMAN|Glassblower Szymon|Okopowa|Whatever he breathes out becomes a bowl. He melts odd things in, to hear what they say.
 STUDY|STUDY|The Understudy|Piekna|In costume, word perfect, never once needed. All the understudy wants is a mark to stand on.
+234|LATCH|Auntie Latch|Zelazna|Forty keys on her belt and not one of them fits. She says a lock is only shy. Three coins a lesson, and there are three.
+235|DANUTA|Disco Danuta|Targowa|Silver boots and a wig like a cloud. The dance floor closed in 1983, and she never stopped. Nobody has ever hit her.
+236|CHMIELEK|Brewer Chmielek|Stalowa|He brews whatever can be eaten, and drinks whatever comes of it. What it does he would rather not know.
+237|SLAWEK|Team Lead Slawek|Prosta|Suit, tie and briefcase. He comes from Mordor, where the offices are, and has sat through every meeting of it.
+238|HANIA|Bazaar Hania|Brzeska|Two coats, five watches and one voice. She has never paid the first price, nor the second.
+239|CELINA|Celina, no crumbs|Hoza|Mask, gloves and a small scale. She can hear a roll through a wall. People make room for her.

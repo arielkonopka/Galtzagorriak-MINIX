@@ -93,6 +93,7 @@ def main():
     # each program loti.c starts is known here: one that is not would show the title
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../flipper/gui/loti.c")) as f:
         names = re.findall(r'"/usr/bin/(loti\w+)"', f.read())
+    names.remove("lotihop")     # no scene: it makes room on the Flipper, the phone has enough
     check(len(names) > 20, "no list of scenes")
     for name in names:
         s = Game(prog, data, tempfile.mkdtemp(prefix="lotiphone"), name)
