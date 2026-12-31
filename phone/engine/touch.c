@@ -22,9 +22,12 @@ static int up_row;			/* the row of a third one, '^', or -1 */
 static int rows;
 
 static struct touch_list list;
+static const short *heads;		/* of its rows, or 0: all can be chosen */
 static int held, held_y, held_top;	/* a finger on the list, and where it came down */
 static int was;				/* 1: on the row that was lit; 2: it drags */
 static int want_row = -1, want_top = -1, want_ok;
+static int lit_at = -1, lit_row;		/* the last touch of a row: where, and which one of all */
+static int asked_top, want_dir;		/* the drag has asked for that top; the way there, -1 or 1 */
 
 static const int *pile;			/* TOUCH_CARDS */
 static int want_pile = -1;
@@ -113,10 +116,14 @@ void ph_touch_list(const struct touch_list *l)
 {
 	int same = means == TOUCH_LIST && list.sel == l->sel;
 
+	if (same && list.y != l->y) ph_touch_fresh();		/* another page of the same menu */
 	if (same && list.all != l->all) since = clock_ms();	/* other things in its rows */
 	list = *l;
+	heads = 0;
 	if (!same) ph_touch(TOUCH_LIST);	/* else it was only drawn again */
 }
+
+void ph_touch_heads(const short *row) { heads = row; }
 
 void ph_touch_cards(const int *sel)
 {
@@ -356,32 +363,43 @@ static int row_at(int y)
 	return r < 0 ? 0 : r >= n ? n - 1 : r;
 }
 
+/* The row of the whole list that a finger there means, or -1: none, or a head. */
+static int choice(int row)
+{
+	return row < 0 || (heads && heads[list.top + row] < 0) ? -1 : list.top + row;
+}
+
 static void rows_at(int what, int x, int y)
 {
-	int row = x > list.right ? -1 : row_at(y), most = list.all - list.shown;
+	int row = x > list.right ? -1 : row_at(y), most = list.all - list.shown, to;
 
+	/* the first row that is shown was touched, and the list went down by one, for the head
+	 * above it: the same place still means that row */
+	if (row >= 0 && row == lit_at && choice(row) < 0 && list.top + row + 1 == lit_row && lit_row == *list.sel) row++;
+	else if (what == FINGER_DOWN) { lit_at = row; lit_row = choice(row); }
 	if (what == FINGER_DOWN) {
 		if (list.hint && y >= 56) { hint(x); return; }
 		if (row < 0) return;
-		held = 1; held_y = y; held_top = list.top;
+		held = 1; held_y = y; held_top = list.top; asked_top = -1;
 		was = list.top + row == *list.sel;
-		want_row = list.top + row;
+		want_row = choice(row);
 	} else if (held && what == FINGER_UP) {
 		held = 0;
-		if (row < 0 || !(list.at_once || was == 1)) return;
-		if (list.at_once) want_row = list.top + row;
+		if (choice(row) < 0 || !(list.at_once || was == 1)) return;
+		if (list.at_once) want_row = choice(row);
 		want_ok = 1;
 	} else if (held && what == FINGER_GONE) {
 		forget();
 		held = 0;
 	} else if (held && list.at_once) {	/* it slides to another row */
-		want_row = row < 0 ? -1 : list.top + row;
+		want_row = choice(row);
 	} else if (held && (was == 2 || abs(y - held_y) >= list.step)) {
 		was = 2;			/* it drags the list along */
 		want_row = -1;
-		want_top = held_top + (held_y - y) / list.step;
-		if (want_top > most) want_top = most;
-		if (want_top < 0) want_top = 0;
+		to = held_top + (held_y - y) / list.step;
+		if (to > most) to = most;
+		if (to < 0) to = 0;
+		if (to != asked_top) { want_top = asked_top = to; want_dir = 0; }
 	}
 }
 
@@ -390,8 +408,11 @@ static void rows_at(int what, int x, int y)
 static int row_key(void)
 {
 	if (want_top > list.all - list.shown) want_top = -1;	/* it got shorter */
-	if (want_top >= 0 && want_top != list.top)
-		return want_top > list.top ? KEY_DOWN : KEY_UP;
+	/* over a head the list goes on by two rows: past the wanted one is near enough */
+	if (want_top >= 0 && want_top != list.top && want_dir != (want_top > list.top ? -1 : 1)) {
+		want_dir = want_top > list.top ? 1 : -1;
+		return want_dir > 0 ? KEY_DOWN : KEY_UP;
+	}
 	want_top = -1;
 	if (want_row >= 0 && want_row < list.all && want_row != *list.sel)
 		return want_row > *list.sel ? KEY_DOWN : KEY_UP;

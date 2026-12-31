@@ -48,6 +48,8 @@ struct touch_list {
 	const char *hint;		/* the line below it, "OK look   < leave one   Back" */
 };
 void ph_touch_list(const struct touch_list *l);
+/* Right after it: of these rows those less than 0 are heads, which the game steps over. */
+void ph_touch_heads(const short *row);
 
 /* Two rows of eight piles, the columns (0 to 7) under the cells and homes (8 to 15);
  * sel: the one he is at.  Up from a long column looks at its cards first. */

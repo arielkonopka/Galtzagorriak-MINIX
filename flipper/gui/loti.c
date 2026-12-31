@@ -533,8 +533,8 @@ void loti_given(int n)
 
 	if (!piece_head(L.f.reg, n, &piece)) return;
 	/* a sixth skill does not work until he makes room for it */
-	sprintf(text, n <= CC_SKILLS && !CC_HAS_ON(&L.s, n) ? "%s|Not in use: five are. OK in|the street opens your things." :
-		"%s|OK in the street opens|your things.", piece.h.name);
+	sprintf(text, n <= CC_SKILLS && !CC_HAS_ON(&L.s, n) ? "%s|Not in use: five are. OK in|the street, then Knowledge." :
+		"%s|OK in the street, then|%s.", piece.h.name, CC_CLOTHES(n) ? "Inventory" : "Knowledge");
 	loti_popup("A gift", text);
 }
 
