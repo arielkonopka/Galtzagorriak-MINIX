@@ -334,6 +334,7 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 {
 	static struct gzu_info info;
 	static gz_u8 hbuf[ATEA_SECTOR];
+	const char *now;
 	gz_u32 bkp = hw->bkp_get(hw->ctx), size, epoch, load, off, len, p;
 	gz_u8 hash[64], h2[64];
 	const struct gzu_sect *fs = 0;
@@ -466,12 +467,13 @@ int atea_step(struct atea_hw *hw, gz_u32 sys, gz_u32 sys_end,
 	}
 	/* The running system is saved first, unless it is itself an install
 	 * not yet committed (its copy is the last good one). */
+	now = ATEA_NOW_S "Writing the new one";
 	if (!dead && !(bkp & ATEA_BKP_ARMED)) {
 		hw->say(hw->ctx, ATEA_NOW_S "Saving the old system");
 		if (backup(&s, sys, sys_end) != 0)
-			fail(hw, "No rollback copy on this card");
+			now = ATEA_NOW_S "No rollback copy on this card";
 	}
-	hw->say(hw->ctx, ATEA_NOW_S "Writing the new one");
+	hw->say(hw->ctx, now);		/* it stays for the whole write */
 	s.cached = ~0u;
 	if ((r = write_image(&s, off, len, load)) != 0)
 		goto err;

@@ -355,12 +355,12 @@ static void install(void)
 	/* each line gzupdate prints ("gzupdate: Copying 40%") is the
 	 * screen's text; read to the end (SIGPIPE) */
 	if (pp[0] >= 0) {
-		char ch, ln[LW + 1];
+		char ch, ln[LW + 11];		/* with "gzupdate: " */
 		int ll = 0;
 
 		while (read(pp[0], &ch, 1) == 1) {
 			if (ch != '\n') {
-				if (ll < LW) ln[ll++] = ch;
+				if (ll < (int) sizeof ln - 1) ln[ll++] = ch;
 				continue;
 			}
 			ln[ll] = 0;
@@ -374,9 +374,18 @@ static void install(void)
 	/* 3: one typed on the console runs already (#715), and restarts */
 	if (WIFEXITED(st) && WEXITSTATUS(st) == 3) return;
 	if (st == 0) return;
-	/* the file was not checked again before (apply does it): why? */
-	installing("Not installed: looking why");
-	if ((st = check()) != 2) remember(0);
+	if (pid < 0 || (WIFEXITED(st) && WEXITSTATUS(st) == 127))
+		st = 2;			/* it never ran: no memory */
+	else {
+		/* the file was not checked again before (apply does it): why? */
+		installing("Not installed: looking why");
+		st = check();
+		if (st == 1 && strstr(line[0], "already installed")) {
+			unlink(path);
+			return;
+		}
+		if (st != 2) remember(0);
+	}
 	if (st == 1) {
 		(void) ask("Update refused", "OK", 0);
 		return;
@@ -547,8 +556,12 @@ static int ask_host(const char *addr, int why)
  * screen; updask -f is the "Update" row of Settings > System: the
  * foreground app, asks now whatever "later" said, and says when there is
  * no file or it is installed already.  OK restarts first; the install
- * itself is the next start's updask (.update-go), without a question. */
-static int update(int force)
+ * itself is the next start's updask (.update-go), without a question.
+ * updask -g (boot) is that one: it is in the launcher's place, and like the
+ * launcher it does not become the foreground app, or a long Back would kill
+ * it (flipdev.c fg_hold) and leave the Flipper without a launcher.  Any other
+ * question is devd's updask's, five seconds later. */
+static int update(int force, int boot)
 {
 	int fg = -1, r, go;
 	unsigned char under[1024];
@@ -560,6 +573,7 @@ static int update(int force)
 		return 0;
 	}
 	go = going();
+	if (boot && !go) return 0;
 	if (!alone(go)) return 0;
 	r = ours();
 	if (r == 2 && !force) return 0;	/* the next start removes it */
@@ -581,7 +595,7 @@ static int update(int force)
 		strcpy(line[nline++], "it now: OK restarts and");
 		strcpy(line[nline++], "installs it.");
 	}
-	if (!force) {
+	if (!force && !boot) {
 		if ((fg = take(under, &saved)) < 0)
 			return 1;	/* an alert shows: the next boot asks */
 	}
@@ -607,17 +621,18 @@ static int update(int force)
 
 int main(int argc, char **argv)
 {
-	int i, r;
+	int i, r, boot = argc > 1 && strcmp(argv[1], "-g") == 0;
 
 	if (argc == 4 && strcmp(argv[1], "-b") == 0)
 		return ask_host(argv[2], argv[3][0]);
-	r = geteuid() != 0 ? 0 : update(argc > 1 && strcmp(argv[1], "-f") == 0);
-	if (argc > 1 && strcmp(argv[1], "-g") == 0) {
-		/* the launcher made room for it; with arguments it does not
-		 * look for .update-go again */
-		for (i = 3; i < 20; i++) (void) close(i);	/* OPEN_MAX */
+	r = geteuid() != 0 ? 0 : update(argc > 1 && strcmp(argv[1], "-f") == 0, boot);
+	if (!boot) return r;
+	/* the launcher made room for it; with arguments it does not look for
+	 * .update-go again.  No memory for it: some program of the start still
+	 * runs, so again until there is. */
+	for (i = 3; i < 20; i++) (void) close(i);	/* OPEN_MAX */
+	for (;;) {
 		execl("/bin/launcher", "launcher", "-g", "", (char *) 0);
-		r = 1;
+		(void) poll((struct pollfd *) 0, 0, 1000);
 	}
-	return r;
 }

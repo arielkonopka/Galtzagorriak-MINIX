@@ -608,9 +608,12 @@ static int apply(const char *path, int yes, int restart, long epoch,
 	printf("gzupdate: staging\n");
 	if ((r = stage(fd)) != 0) goto out;
 	printf("gzupdate: unpacking the base files\n");
+	fflush(stdout);			/* into updask's pipe, or 95 % stays */
 	for (i = 0; i < (int) info.nsect; i++)
 		if (info.sect[i].type == GZU_ROOT
 		    && (r = unpack(fd, &info.sect[i])) != 0) goto out;
+	printf("gzupdate: keeping a copy\n");
+	fflush(stdout);
 	if ((r = keep_prev(fd)) != 0) goto out;
 	if ((i = open(TRIAL, O_WRONLY | O_CREAT | O_TRUNC, 0644)) < 0) {
 		r = fail("cannot write", TRIAL);	/* commit needs it */

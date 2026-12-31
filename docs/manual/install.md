@@ -567,8 +567,10 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    on now below (e.g. `Copying 40%`), and the launcher does not start: no program can take the
    memory that the update needs. After a few minutes it restarts once more and writes the flash
    (about 10 seconds for a full release). If the update cannot be installed, the screen says why
-   and OK opens the launcher. **Do not take the battery out while it says `updating...`.** If the power goes anyway, the next start carries on where it
-   stopped.
+   and OK opens the launcher. **Do not take the battery out from OK until the new system starts.** If
+   the power goes while the update is prepared, nothing is installed and you start it again
+   (*Settings > System > Update*); if it goes while the flash is written, the next start carries on. An
+   `atea` from an older `minix-base.bin` shows only `Saving the old system` while it writes.
 5. The new system starts. On its first start it switches the base programs on the card (one line
    `gztree: ...` per file on the console), installs the new version of every app package you had
    (from the same file; apps you never installed stay out) and starts as usual. Your files in `/home`, your
@@ -672,10 +674,12 @@ system is not there when `atea` runs, so it is a later step; for now flash the o
 `minix-base.bin` with DFU.
 
 **What `atea` shows.** Nothing, normally: it adds no time to a start (it reads one backup register
-and starts the system). When an update is waiting it shows the title `atea` and one line:
+and starts the system). While it installs an update it shows `Galtzagorria updating...`
+with `Saving the old system`, `Writing the new one` (or `No rollback copy on this card`) and
+`Starting the system`. When something is wrong it shows the title `atea` and one line:
 `Insert the SD card`, `Staged file changed`, `Update does not fit the flash`, the reason of a
 refused file (the same words as the table above), `Flash does not read back. Recovery: connect to a
-PC (DFU)`. After a good write it shows `Installed. Starting.` and restarts. A power cut in the
+PC (DFU)`. A power cut in the
 middle only repeats the step at the next start: the first flash page of the system is erased first
 and its vector written last, so a half-written system never starts.
 

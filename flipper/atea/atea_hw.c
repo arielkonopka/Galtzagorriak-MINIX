@@ -899,7 +899,7 @@ void atea_main(void)
 	if (r == ATEA_STOP)
 		stop();
 	if (r == ATEA_DONE) {
-		updating("Starting the new system");
+		updating("Starting the system");
 		delay_ms(300);
 		NVIC_SystemReset();
 	}
