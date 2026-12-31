@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.66.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.67.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -422,25 +422,37 @@ friends give more. When life runs out nothing is lost: a rat pulls Loti home by 
 The Flipper vibrates each time he loses life, the more the longer (half a second at most); `Game vibro` in
 Settings > Sound turns it off.
 
-**Loti's things** show the day (by the Discordian calendar), how far and which way the gold calls,
-and what he owns. OK puts a thing on or off: five skills and three pieces of clothing at once.
-Below them is what he **carries**. Of what he finds and buys again and again he can have **five of a
+**Loti's things** open on a short page: the day (by the Discordian calendar), how far and which way the gold calls,
+the gold coins, and five rows that **OK** opens. **Back** in one of them leads here again, and Back here to the street.
+
+| Row | What is in it |
+|---|---|
+| **Map of Warsaw** | the map of the centre and of Praga (below) |
+| **People met** | whom Loti has walked into (below) |
+| **Quests** | what he has begun (below) |
+| **Inventory** | **Clothes**, three on at once, and the **Things** he carries |
+| **Knowledge** | **Skills**, five on at once; **Magic**, his spells; and **Story**: how absurd, formal and curious he is, and how his stories ended. A group with nothing in it is not shown |
+
+The number after Inventory and Knowledge says how many rows wait there. In them OK puts clothes and skills on or off (`*` is on)
+and uses a thing or a spell; the line with the name of the group says how many are on.
+
+Of what he finds and buys again and again he can have **five of a
 kind** (`3/5`): amarena, beer, bread, dandelions, empties and cellar cider. With five he cannot buy or take
 another, and it stays where it is until he has room. Things that somebody waits for, such as a winch, a key
 or a passport, take no room and always fit. OK drinks or looks, **Left** leaves one behind for good. A game saved before
 1.41 keeps all it has, also more than five.
 
 **Pebbles** take no room: Loti may have any number of them. He finds one now and then, most often in
-a park, and is so glad that a point of magic comes back. They are a row in his things.
+a park, and is so glad that a point of magic comes back. They are a row in the inventory.
 
-**People met** is the second row, under the map. It lists whom Loti has walked into and
+**People met** lists whom Loti has walked into and
 counts them, but does not tell how many are still to be met. OK opens a page with a picture, the place and a short story, **Left** and **Right** go to the next
 one. The stories tell who somebody is and what they want, not how it ends. People in the street also have their
 name above their words. A new game begins with an empty page, and so does a game saved before 1.25: walk into
 somebody once more and they are there. **OK** on the page of somebody who lives in the city asks whether the triangle
 shall lead Loti to them.
 
-**Quests** is the third row. It lists the golden apple and every other thing that Loti has begun: by a talk, by something
+**Quests** lists the golden apple and every other thing that Loti has begun: by a talk, by something
 he has found or put on, or by a place where something has to be done later. What he has not begun is not there, and the
 page does not say how many are missing. Below the list is a hint for the chosen quest, about its next step. A tick marks
 what is over; those rows are at the end.
@@ -467,13 +479,13 @@ what is over; those rows are at the end.
 | his guard | the spell that saves him, also from birth: 3 points of magic, not the turn |
 
 **Born with two spells.** Each new game draws one spell that hurts and one that saves, sixty pairs in all, and Loti
-keeps them for the whole game. They are the last two rows of his things (`born`), and OK there tells what they do. In a game
+keeps them for the whole game. They are under **Magic** in his knowledge (`born`), and OK there tells what they do. In a game
 saved before 1.42 he finds out now what he has always had. The title of a fight shows what the other suffers from, and for
 how many turns more.
 
 **Practice.** A spell has five levels, I to V, and grows with use. A casting counts once, and only when it worked: a spell that
 landed, a guard that was of some help. The spells he was born with reach the next level at 4, 12 and 36 uses, and the
-fifth, which is perfection, takes a **thousand**. His things show the level and the way to the next one (`III 17/36`).
+fifth, which is perfection, takes a **thousand**. His knowledge shows the level and the way to the next one (`III 17/36`).
 At level V a spell that hurts does **ten times** what it did at level I (a learnt one five times). Up to there each level gives
 
 - a spell that hurts: one point more at once, whichever it is;
@@ -485,8 +497,8 @@ At level V a spell that hurts does **ten times** what it did at level I (a learn
 - `ADHD`: he counts pebbles less often: one time in 5, 7, 9, 11, 13.
 
 **A bright flask.** Rarely, where a bottle may lie there is a flask of something bright instead: one time in twelve.
-Loti takes it along, five at most, and drinks it from his things. It teaches him one of the spells he does not know, whichever
-it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his things; OK on another one
+Loti takes it along, five at most, and drinks it from his inventory. It teaches him one of the spells he does not know, whichever
+it is. Of the spells he knows one that hurts and one that saves are in use, marked with `*` in his knowledge; OK on another one
 puts that into use. A learnt spell is always weaker than an inborn one: it works as if it were two levels lower (a `Bolt` ends
 at a chimney and costs up to four points of life, never the last one), and it needs twice the uses for each level. When Loti
 knows all sixteen, a flask gives all his magic back.
@@ -574,7 +586,7 @@ passer-by out of the way. Without it he may attack. **Bottles lie about the city
 often in parks than in streets: walk over one and Loti has it. When he comes back later, it is gone, or another one lies
 elsewhere. Five places always have one, for example on Nowy Swiat and Plac Zamkowy; a new one stands there after 100 steps.
 
-He can also drink it himself: it is in a row below his skills and clothes. A bottle fills his **magic**, and so
+He can also drink it himself: it is a row in his inventory. A bottle fills his **magic**, and so
 does a second one. A third before those wear off (15 steps each) puts him to **sleep** for 23 steps:
 he wakes with a little more life, half his magic and no amarena left, and venom does not wait.
 
@@ -594,7 +606,7 @@ offers five coins for 25, though an imp carries no more than five.
 
 **Mr Anatol** and his horse walk about by Mariensztat: `Mariensztat`, `Bednarska`, `Zrodlowa`, some
 23 steps at each. He asks for stale bread. Five streets have a bag of it hanging out, one loaf at a
-time, and it is in a row of Loti's things. Walk into the two with a loaf, and Mr Anatol tells one
+time, and it is a row in Loti's inventory. Walk into the two with a loaf, and Mr Anatol tells one
 of five parables; none comes twice before all five are told.
 
 **Four bison** are stuck in a pit of mud in the `Saxon Garden` (by Aleksandra Fredry). It
@@ -843,7 +855,7 @@ gives the **Zogg Crystal**.
 
 Something round fills a **sewer** by the Palace of Culture. It has been there longer than Warsaw, and only its **remote**
 opens it. The remote lies in some sewer of the left bank, **another one in every game**. Once Loti has walked into the
-round thing, or Zogg has told him, Loti's things show a **blip**: how far it is, and which way. Walk into the remote to
+round thing, or Zogg has told him, Loti's inventory shows a **blip**: how far it is, and which way. Walk into the remote to
 take it.
 
 Inside sits a passenger who will not leave before he has paid; the meter takes a Canadian dollar. Then Zogg is
@@ -881,7 +893,7 @@ are. Which bolt moves when is known to the **Lockpicker** in `Wilcza`. He tells 
 Dancer** that he is forgiven. The Dancer is at `Plac Konstytucji` some of the time; a dance with him takes 23 steps and
 gives back all life and magic.
 
-Behind the door lie two things, used with **OK** among Loti's things:
+Behind the door lie two things, used with **OK** in Loti's inventory:
 
 - The **Funky Blaster**: whoever just waits in this place dances away, friends too. Then it rests for 23 steps.
 - The **Doomsday Device** wants the crystal, which is then not there for the cab. The end it brings is a small one: Loti
@@ -911,7 +923,7 @@ Hodge, Podge and so on. Each remembers whether it has seen Loti, and knows which
 
 The House has passed seven **acts** since 1928, and none is signed. With Animal speech Loti can carry them: from the
 clerk, Basia, to the **Crow President** in `Wronia`, who wants a pebble for the seal, and back onto the table. **OK**
-among Loti's things reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
+in Loti's inventory reads them. Once they are in force a crumb is not a loaf, and feeding a pigeon costs nothing.
 
 At `Plac Sokratesa Starynkiewicza` sits the **Asking Boar**. He has no answers, but while he thinks he digs, and what
 comes up is Loti's.
@@ -941,11 +953,11 @@ follows is a good night, a reward from the set with the empty armchair, and the 
 | | |
 |---|---|
 | **Rerun** | in a fight, for 2 magic: the last throw of the die counts once more, for the same choice |
-| **Homing** | on a roof, for 3 magic: press OK on it among Loti's things while it is on, and he is at home by the Vistula |
+| **Homing** | on a roof, for 3 magic: press OK on it in Loti's knowledge while it is on, and he is at home by the Vistula |
 
 Also about: the Pendulum Keeper at the Copernicus Centre, whose news a bronze Copernicus waits for; the Night
 Astronomer on a roof, and Lamp Lena, whose lamp hides a star; Stas, who stands in a queue for doughnuts (OK in the
-things eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
+inventory eats one: five life); Pigeon Pawel, who looks for a pigeon; and Krysia at her window in Wilcza, who knows
 what the weather woman on television cannot see.
 
 ### Mr. Angel's question, and who runs after Loti
@@ -956,12 +968,12 @@ It is asked once a game and the answer stays. Until then it is as if Loti had ov
 | Answer | What comes of it |
 |---|---|
 | I overslept | nothing at all: Loti walks as before, and cats and people run after him |
-| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. It is a skill as any other: it takes one of the five places and can be put off and on among his things. The answer itself stays, and the end of the game is another one too |
+| I miss my home in Lerga | the gift of **Nostalgia**: every step takes two presses, but nobody comes up to Loti; a fight begins only when he walks into somebody. It is a skill as any other: it takes one of the five places and can be put off and on in his knowledge. The answer itself stays, and the end of the game is another one too |
 
 ### Skills that change the rules
 
 These are among the five in use as well, and each gives something and takes something. His things tell what, each time
-one is put on. A skill that he gets while five are in use waits among his things: take another one off first. That holds
+one is put on. A skill that he gets while five are in use waits in his knowledge: take another one off first. That holds
 for the Nostalgia of an older saved game too.
 
 | Skill | For | Against |
@@ -1014,7 +1026,7 @@ after 8 times, III after 24, IV after 72, and V after about a thousand. A window
 that slips costs 1 magic. Behind a door there is a quiet room, which gives 5 life, and the door falls shut again. A chest
 and a safe have gold coins, once.
 
-**Own beer.** Among Loti's things, with Craft beer in use: a bottle from bread, a dandelion, a soy bar or a dinner in a
+**Own beer.** In Loti's inventory, with Craft beer in use: a bottle from bread, a dandelion, a soy bar or a dinner in a
 jar, five at most. What it does, nobody knows before. In a fight a bottle may open by itself. A Wampiur does not like it.
 
 ### They say
@@ -1032,8 +1044,8 @@ Loti becomes. Nothing can be taken back, and nobody sees more than one end in a 
 | a joke | the other side begins a fight by laughing; every squirrel wants it explained |
 | a secret | cats leave him alone, and so do pebbles |
 
-Who is about depends on the game, on Mr. Angel's question and on what Loti did. The word, and later what he has become, is a row
-in his things.
+Who is about depends on the game, on Mr. Angel's question and on what Loti did. The word is a row in his
+inventory; later what he has become is under **Story** in his knowledge.
 
 ### The metro runs
 
@@ -1323,7 +1335,7 @@ be. With less magic than that nobody asks.
 **Merry Romek** stands in `Nowowiejska`, at the corner with Marszalkowska, plays the
 ukulele and sings about his little house with power and gas. He is the one guest who does not wait: the first time he
 sings his whole song at once. Walk into him and he sings it one more time. Hear the whole song twice and Loti has the **Joy**: everything he does with
-magic costs half, rounded up (3 becomes 2). It shows among Loti's things.
+magic costs half, rounded up (3 becomes 2). It shows in Loti's inventory.
 
 **Swaps.** Nine guests and places take things from Loti and give others back, and the same thing leads
 somewhere else with everybody who takes it. Walk into one: the game names a thing he would take, **Left**
@@ -1412,7 +1424,7 @@ all work more often. A horseshoe can be given away: OK on their row, in the plac
 goes with it, and Loti can hold one point of magic more.
 
 **The map.** A new game shows once, on a schematic map of the centre, where Loti lives, where the gold
-calls from and where the forge waits. Later the map is the first line of Loti's things (**OK** in the
+calls from and where the forge waits. Later the map is the first row of Loti's things (**OK** in the
 street): he blinks on it, the big streets are dotted, and the ways he has walked are drawn in full. **Right** shows
 the sheet of Praga, **Left** the centre again.
 

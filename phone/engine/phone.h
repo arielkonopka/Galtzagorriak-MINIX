@@ -64,9 +64,10 @@ int ph_alone(void);		/* the app is gone: nobody can read a message */
 #define LOTI_TOUCH_ANSWER(text)	ph_touch_answer(text)
 #define LOTI_TOUCH_ANSWERED(k)	do if (k) ph_touch(TOUCH_BEFORE); while (0)
 #define LOTI_TOUCH_LIST(...)	do { \
-		struct touch_list rows = { __VA_ARGS__ }; \
-		ph_touch_list(&rows); \
+		struct touch_list list_now = { __VA_ARGS__ }; \
+		ph_touch_list(&list_now); \
 	} while (0)
+#define LOTI_TOUCH_HEADS(row)	ph_touch_heads(row)
 #define LOTI_TOUCH_CARDS(sel)	ph_touch_cards(sel)
 #define LOTI_TOUCH_STREET(...)	do { \
 		struct touch_street at = { __VA_ARGS__ }; \

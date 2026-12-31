@@ -52,6 +52,16 @@ static void event(long at, int key, int down)
 }
 
 static void tap(long at, int key) { event(at, key, 1); event(at + 6, key, 0); }
+/* His things: into the inventory, or into what he knows; the time after it. */
+static long into(int knows)
+{
+	long at = 20;
+	int i;
+
+	for (i = 0; i < 3 + knows; i++) tap(at += 10, KEY_DOWN);
+	tap(at += 10, KEY_OK);
+	return at;
+}
 /* An alert: the waiting read ends empty, and an empty event when it goes. */
 static void alert(long at) { event(at, NOTHING, 0); event(at + 300, 0, 0); }
 
@@ -492,14 +502,13 @@ static void begins(void)
 	/* the pita is eaten, the orange stays */
 	state(&s, 799, 8, 2, CCS_BAG); s.sphinx = 1 | CCR_OVER | CCR_ORANGE | CCR_PITA; s.hp = 1; s.joy = 0; s.euros = 0;
 	s.absurd = s.formal = s.curious = 0;
-	tap(50, KEY_UP); tap(75, KEY_UP); tap(100, KEY_UP); tap(125, KEY_UP); tap(150, KEY_UP); tap(175, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK);
+	(void) into(0); tap(150, KEY_UP); tap(175, KEY_UP); tap(250, KEY_OK); tap(350, KEY_OK); tap(450, KEY_BACK); tap(550, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.sphinx == (1 | CCR_OVER | CCR_ORANGE) && r->s.hp == r->s.hpmax);
 	/* the end of a world: only Left and then Right, and he keeps all but the crystal */
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.george = CCY_DEVICE; s.cab = i == 3 ? 0 : CCX_CRYSTAL | CCX_REMOTE;
 		s.joy = 0; s.hp = 7; s.coins = 9; s.immortal = 0; s.euros = 0;
-		for (n = 0; n < (i == 3 ? 3 : 5); n++) tap(100 + 30 * n, KEY_DOWN);
-		tap(300, KEY_OK);
+		(void) into(0); tap(200, KEY_UP); tap(300, KEY_OK);
 		if (i < 3) { tap(400, i ? KEY_LEFT : KEY_RIGHT); if (i) tap(500, i == 1 ? KEY_LEFT : KEY_RIGHT); }
 		for (n = 0; n < 5; n++) tap(700 + 100 * n, KEY_OK);
 		r = play(&s);
@@ -517,7 +526,7 @@ static void begins(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.school == CCN_DOWN);
 	/* a thing left behind is remembered */
 	state(&s, 799, 8, 2, CCS_BAG); s.left = 0; (void) CC_PUT(&s, CCI_CAMERA);
-	tap(80, KEY_DOWN); tap(100, KEY_DOWN); tap(120, KEY_DOWN); tap(200, KEY_LEFT); tap(300, KEY_BACK);
+	(void) into(0); tap(200, KEY_LEFT); tap(300, KEY_BACK); tap(400, KEY_BACK);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.packed == s.packed - 1 && r->s.left == CCI_CAMERA + 1);
 	/* the remote in the mud: walked into, and it is his */
 	state(&s, 388, 8, 1, CCS_WALK); s.remote = 388;
@@ -1342,8 +1351,8 @@ static void milk(void)
 	for (i = 0; i < 4; i++) {
 		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.hp = i & 1 ? 20 : 4;
 		if (i & 2) s.soy = 3; else s.dinners = 3;
-		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
-		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		(void) into(0); tap(300, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK); tap(700, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.hp == 20 && r->s.soy + r->s.dinners == (i & 1 ? 3 : 2));
 	}
 }
@@ -1809,8 +1818,8 @@ static void movers(void)
 		if (i == 1) s.venom = 5;
 		if (i == 2) s.trucks = CCV_DOG;
 		if (i == 3 || i == 4) { s.ward = 1; s.wares |= CCW_PAINTED; }
-		tap(60, KEY_DOWN); tap(90, KEY_DOWN); tap(120, KEY_DOWN); tap(180, KEY_OK);
-		tap(240, i == 3 ? KEY_LEFT : i == 4 ? KEY_RIGHT : KEY_OK); tap(300, KEY_OK); tap(360, KEY_BACK); tap(420, KEY_BACK);
+		(void) into(0); tap(180, KEY_OK);
+		tap(240, i == 3 ? KEY_LEFT : i == 4 ? KEY_RIGHT : KEY_OK); tap(300, KEY_OK); tap(360, KEY_BACK); tap(420, KEY_BACK); tap(480, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES);
 		CHECK(!r->s.venom && !r->s.trucks && r->s.ward == (i == 4) && r->s.wares == (i == 0 ? CCW_BIRCH : i == 4 ? CCW_BIRCH | CCW_PAINTED : i == 5 ? CCW_BAJTEK : 0));
 	}
@@ -2101,28 +2110,36 @@ static void born(void)
 		n += landed[1];
 	}
 	CHECK(n > 15);
-	/* the last four rows of his things: each has a window, at the start and at the end */
+	/* the four rows of what everybody knows: each has a window, at the start and at the end */
 	for (i = 0; i < 8; i++) {
+		static Run list;
+
 		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0;
 		if (i & 1) { memset(s.uses, 255, sizeof s.uses); s.hits = 0xFFFF; s.steps = 0xFFFFFFFFUL; s.legs = 24; }
-		for (k = 0; k <= i / 2; k++) tap(50 + 50 * k, KEY_UP);
-		tap(400, KEY_OK);
-		r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_BAG);
+		for (n = 0; n < 2; n++) {
+			(void) into(1);
+			for (k = 0; k <= i / 2; k++) tap(150 + 50 * k, KEY_UP);
+			if (n) tap(400, KEY_OK);
+			r = play(&s); CHECK(r->end == WAITS && r->s.scene == CCS_BAG);
+			if (!n) list = *r;
+		}
+		CHECK(memcmp(list.lcd, r->lcd, sizeof list.lcd));
 	}
 	/* he drinks a flask, and then takes what he has learnt into use, and the other back */
 	for (i = 1; i <= 20; i++) {
 		int learnt, attack;
 
 		state(&s, 799, 8, 2, CCS_BAG); s.joy = 0; s.flasks = 1; s.seed = (uint32_t) i * 7919;
-		for (k = 0; k < 5; k++) tap(50 + 50 * k, KEY_UP);
-		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		(void) into(0); tap(300, KEY_UP);
+		tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK); tap(700, KEY_BACK);
 		r = play(&s);
 		for (learnt = 0; learnt < SP_ALL && !(r->s.learnt >> learnt & 1); learnt++) ;
 		CHECK(r->end == BECOMES && !r->s.flasks && learnt < SP_ALL && r->s.learnt == 1U << learnt && !r->s.attack && !r->s.guard);
 		s = r->s; s.scene = CCS_BAG; attack = learnt < SP_ATTACKS;
-		for (n = 0; n < 2; n++) {		/* it is the third row from the end; what he is born with above it */
-			for (k = 0; k < (n ? attack ? 5 : 4 : 3); k++) tap(50 + 50 * k, KEY_UP);
-			tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK);
+		for (n = 0; n < 2; n++) {		/* it is the last row; what he is born with above it */
+			(void) into(1);
+			for (k = 0; k < (n ? attack ? 3 : 2 : 1); k++) tap(150 + 50 * k, KEY_UP);
+			tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK); tap(700, KEY_BACK);
 			r = play(&s);
 			CHECK(r->end == BECOMES && r->s.attack == (n || !attack ? 0 : learnt + 1) && r->s.guard == (n || attack ? 0 : learnt + 1));
 			s = r->s; s.scene = CCS_BAG;
@@ -2393,7 +2410,7 @@ static void things(void)
 	/* the longest names under review fit their row (the sanitizer looks) */
 	for (i = 0; i < CCI_KINDS; i++) {
 		state(&s, 799, 8, 2, CCS_BAG);
-		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1);
+		(void) CC_PUT(&s, i); s.frozen = (uint8_t) (i + 1); (void) into(0);
 		r = play(&s); CHECK(r->end == WAITS);
 	}
 	/* the prologue: two pages about the exchange, five days, then the map */
@@ -2675,13 +2692,14 @@ static void crafts(void)
 	}
 	/* gluten in what is his own too: the doughnut, the golden pierog, and the courier's box */
 	for (k = 0; k < 3; k++) {
-		for (n = seen = 0; n < 14; n++) {
+		for (n = seen = 0; n < 2; n++) {	/* that and the euros */
 			state(&s, 799, 8, 2, CCS_BAG); s.worn[0] = CC_GLUTEN; s.hp = 10; s.joy = 0;
 			if (k == 0) s.box |= CCB_NUT;
 			if (k == 1) s.pierog = 1;
 			if (k == 2) s.sphinx |= CCR_PITA;
-			for (i = 0; i < n; i++) tap(50 + 20 * i, KEY_UP);
-			tap(700, KEY_OK); tap(800, KEY_LEFT); tap(900, KEY_OK); tap(1000, KEY_OK); tap(1100, KEY_BACK); tap(1200, KEY_BACK);
+			(void) into(0);
+			for (i = 0; i < n; i++) tap(150 + 20 * i, KEY_UP);
+			tap(700, KEY_OK); tap(800, KEY_LEFT); tap(900, KEY_OK); tap(1000, KEY_OK); tap(1100, KEY_BACK); tap(1200, KEY_BACK); tap(1300, KEY_BACK);
 			r = play(&s);
 			if (r->s.box == s.box && r->s.pierog == s.pierog && r->s.sphinx == s.sphinx) continue;
 			seen++;
@@ -2691,11 +2709,12 @@ static void crafts(void)
 	}
 	/* in his things: he drinks one of his own, and makes one from the bread */
 	for (k = 0; k < 2; k++) {
-		for (n = seen = 0; n < 10; n++) {	/* its ten rows */
+		for (n = seen = 0; n < 3; n++) {	/* its three rows */
 			state(&s, 799, 8, 2, CCS_BAG); s.worn[0] = CC_CRAFT; s.brew = k ? 0 : 2; s.hp = 1; s.joy = 0;
 			(void) CC_PUT(&s, CCI_BREAD);
-			for (i = 0; i < n; i++) tap(50 + 20 * i, KEY_UP);
-			tap(700, KEY_OK); tap(800, KEY_LEFT); tap(900, KEY_OK); tap(1000, KEY_BACK); tap(1100, KEY_BACK);
+			(void) into(0);
+			for (i = 0; i < n; i++) tap(150 + 20 * i, KEY_UP);
+			tap(700, KEY_OK); tap(800, KEY_LEFT); tap(900, KEY_OK); tap(1000, KEY_BACK); tap(1100, KEY_BACK); tap(1200, KEY_BACK);
 			r = play(&s);
 			if (r->s.brew != s.brew) { seen++; CHECK(r->s.brew == 1 && r->s.pack[CCI_BREAD] == !k); }
 		}
@@ -2943,14 +2962,14 @@ static void quests(void)
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.foe_hp == 1);
 	s.hy = 5; tap(100, KEY_UP);
 	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && r->s.foe_hp == 0);
-	/* one of them to Mr. Angel, who lives here; none where nobody does.  The row is one of
-	 * the last, wherever it is, and there is only one of it */
+	/* one of them to Mr. Angel, who lives here; none where nobody does.  Of the two
+	 * rows (the euros are the other) only one is that */
 	for (i = 0; i < 2; i++) {
 		int gone = 0, magic = 0;
 
-		for (n = 1; n < 9; n++) {
+		for (n = 1; n < 3; n++) {
 			state(&s, i ? 799 : 394, 8, 2, CCS_BAG); s.shoes = CCK_SHOD << 4 | 3; s.mpmax = 12;
-			for (k = 100, fd = 0; fd < n; fd++) tap(k += 20, KEY_UP);
+			for (k = (int) into(0) + 20, fd = 0; fd < n; fd++) tap(k += 20, KEY_UP);
 			tap(k += 60, KEY_OK); tap(k += 60, KEY_LEFT);
 			for (fd = 0; fd < 4; fd++) tap(k += 60, KEY_OK);
 			r = play(&s);
@@ -3091,6 +3110,69 @@ static void arcade(void)
 	frame_ticks = 3;
 }
 
+/*---- the pages of his things ----------------------------------------------*/
+static void pages(void)
+{
+	static Run at[40], first;
+	CcState s, full;
+	const Run *r;
+	int i, k, n, clothes = 0;
+
+	for (i = 1; i <= CC_BAG && !clothes; i++) if (CC_CLOTHES(i)) clothes = i;
+	/* something in every group: down through all rows, and after the last the first
+	 * again; a head would be one key too many, for on it nothing is lit */
+	state(&full, 799, 8, 2, CCS_BAG);
+	cc_give(&full, 1); cc_give(&full, 2); cc_give(&full, clothes); cc_give(&full, clothes + 1);
+	for (i = 0; i < 6; i++) (void) CC_PUT(&full, i);
+	full.pebbles = 7; full.soy = 2; full.absurd = 3; full.formal = 1; full.curious = 2; full.joy = 0;
+	for (k = 0; k < 2; k++) {
+		static const int all[2] = { 2 + 6 + 3, 2 + 2 + 2 + 3 };	/* pebbles, euros, soy; fists, legs, two spells, three of the story */
+
+		for (n = 0; n <= all[k]; n++) {
+			s = full; (void) into(k);
+			for (i = 0; i < n; i++) tap(200 + 20 * i, KEY_DOWN);
+			at[n] = *play(&s);
+			CHECK(at[n].end == WAITS);
+			for (i = 0; i < n; i++) CHECK(!memcmp(at[n].lcd, at[i].lcd, sizeof first.lcd) == (n == all[k] && i == 0));
+		}
+		/* up is the way back: from the first row to the last one, and over the heads */
+		s = full; (void) into(k); tap(200, KEY_UP); tap(300, KEY_DOWN);
+		r = play(&s); CHECK(!memcmp(r->lcd, at[0].lcd, sizeof first.lcd));
+		s = full; (void) into(k);
+		for (i = 0; i < all[k]; i++) tap(200 + 20 * i, KEY_UP);
+		r = play(&s); CHECK(!memcmp(r->lcd, at[0].lcd, sizeof first.lcd));
+		/* Back: the first page, on the row he came from; once more, the street */
+		s = full;
+		for (i = 0; i < 3 + k; i++) tap(20 + 20 * i, KEY_DOWN);
+		first = *play(&s); CHECK(first.end == WAITS);
+		s = full; (void) into(k); tap(200, KEY_DOWN); tap(300, KEY_BACK);
+		r = play(&s); CHECK(r->end == WAITS && !memcmp(r->lcd, first.lcd, sizeof first.lcd));
+		s = full; (void) into(k); tap(200, KEY_DOWN); tap(300, KEY_BACK); tap(400, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && !memcmp(r->s.worn, full.worn, sizeof full.worn));
+	}
+	/* OK on the first row of each page: the piece that is on comes off */
+	s = full; (void) into(0); tap(200, KEY_OK); tap(300, KEY_BACK); tap(400, KEY_BACK); tap(500, KEY_BACK);
+	r = play(&s); CHECK(full.worn[CC_USED] == clothes && r->s.worn[CC_USED] == 0 && r->s.worn[0] == full.worn[0]);
+	s = full; (void) into(1); tap(200, KEY_OK); tap(300, KEY_BACK); tap(400, KEY_BACK); tap(500, KEY_BACK);
+	r = play(&s); CHECK(full.worn[0] == 1 && r->s.worn[0] == 0 && r->s.worn[CC_USED] == clothes);
+	/* nothing there: no key does anything, and he can go */
+	for (i = 0; i < 2; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.euros = 0; s.joy = 0; (void) into(0);
+		tap(200, KEY_OK); tap(220, KEY_LEFT); tap(240, KEY_UP); tap(260, KEY_DOWN); tap(280, KEY_OK);
+		if (i) { tap(300, KEY_BACK); tap(400, KEY_BACK); }
+		r = play(&s); CHECK(r->end == (i ? BECOMES : WAITS));
+		if (i) CHECK(r->s.scene == CCS_WALK && r->s.packed == s.packed && r->s.hp == s.hp);
+	}
+	/* the last thing is eaten, and its head goes too: the row above, if there is one, is lit */
+	for (i = 0; i < 2; i++) {
+		state(&s, 799, 8, 2, CCS_BAG); s.euros = 0; s.joy = 0; s.soy = 1; s.hp = 4;
+		if (i) cc_give(&s, clothes);
+		(void) into(0); tap(200, KEY_UP); tap(300, KEY_OK); tap(400, KEY_OK);	/* the window */
+		tap(500, KEY_OK); tap(700, KEY_BACK); tap(800, KEY_BACK); tap(900, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && !r->s.soy && r->s.hp == 20 && !r->s.worn[CC_USED]);
+	}
+}
+
 /*---- what the player is called -------------------------------------------*/
 static void only_start(void) { (void) loti_start(0); CHECK(L.s.called ? strcmp(loti_name(), "Loti") : !strcmp(loti_name(), "Loti")); }
 static void again(void) { (void) loti_start(0); loti_new(); CHECK(strcmp(loti_name(), "Loti")); }
@@ -3131,7 +3213,7 @@ int main(int argc, char **argv)
 	static void (*const part[])(void) = {
 		chase, below, questions, begins, ways_out, waiting, traffic, border, halls, cellar,
 		bar, milk, things, people, folk, posts, landmarks, columns, shut_in, tarasy, pubs,
-		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade, called };
+		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade, called, pages };
 	int which = 0, parts = 1;	/* DIRECTORY [WHICH PARTS]: some of them, for side by side */
 
 	if (argc == 4) { which = atoi(argv[2]); parts = atoi(argv[3]); }

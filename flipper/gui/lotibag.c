@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotibag - Galtzagorriak: Loti's things, the day and the pull of the gold
- * (scene of loti.h).  OK puts a skill or a piece of clothing on or off;
- * above them are the map, the people and the quests, below them what he carries, ten things at most: OK drinks the wine and
- * the beer, Left leaves one thing behind.
+ * (scene of loti.h).  The first page leads to the map, the people, the quests and two
+ * more pages: the inventory, with his clothes and what he carries, and the knowledge,
+ * with skills, magic and how his story has gone.  OK puts a skill or a piece of clothing
+ * on or off and uses a thing, Left leaves one thing behind.
  */
 #include <sys/types.h>
 #include <stdio.h>
@@ -13,17 +14,8 @@
 #include "loti.h"
 #include "says.h"
 
-#define ROWS	5
+enum { MENU_PAGE, INVENTORY, KNOWLEDGE };		/* the pages */
 static Piece piece;
-
-/* The n-th thing Loti has, from 0; 0: no such. */
-static int thing(int n)
-{
-	int i;
-
-	for (i = 1; i <= CC_BAG; i++) if (cc_owns(&L.s, i) && n-- == 0) return i;
-	return 0;
-}
 
 static int slot(int n)
 {
@@ -146,95 +138,150 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Horseshoes", "Own beer",
 	"Metronome", "The 7:23", "Dark lantern", "Stub of chalk", "Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
-#define FIRST	3			/* the map, the people and the quests come before his things */
-static int row[ROWS_MORE];
+/* The rows of a page: a kind from above, a piece of the registry (skills and clothes), a
+ * row of the first page, or, less than 0, the head of a group, which cannot be chosen. */
+enum { PIECE = ROWS_MORE, MENU = PIECE + CC_BAG + 1, TO_MAP = MENU, TO_PEOPLE, TO_QUESTS, TO_INVENTORY, TO_KNOWLEDGE, MENU_END };
+static const char *const menu[MENU_END - MENU] = { "Map of Warsaw", "People met", "Quests", "Inventory", "Knowledge" };
+enum { CLOTHES, THINGS, SKILLS, MAGIC, STORY, GROUPS };
+static const char *const head[GROUPS] = { "Clothes", "Things", "Skills", "Magic", "Story" };
+#define HEAD(g)	(-1 - (g))		/* and back */
+static short row[MENU + GROUPS];
+static int rows, wanted;		/* so many; the group that put() takes */
 static int dusty;			/* choosing: 1 what becomes a form, 2 what is reviewed */
 
-static int carries(void)
+static int group(int k)
+{
+	if (k >= PIECE) return CC_CLOTHES(k - PIECE) ? CLOTHES : SKILLS;
+	if (k >= SPELLS) return MAGIC;
+	if (k == FISTS || k == LEGS || k == SPEECH) return SKILLS;
+	return (k >= HOMED && k < WORD) || (k >= BECAME && k < JOY) || (k >= COURT_END && k <= LOANED) ||
+		k == ABSURD || k == FORMAL || k == CURIOUS || k == HOT ? STORY : THINGS;
+}
+
+static void put(int k)
+{
+	if (group(k) != wanted) return;
+	if (!rows || group(row[rows - 1]) != wanted) row[rows++] = (short) HEAD(wanted);
+	row[rows++] = (short) k;
+}
+
+static void carries(void)
+{
+	int i;
+
+	for (i = 1; i <= CC_BAG; i++) if (cc_owns(&L.s, i)) put(PIECE + i);
+	for (i = 0; i < CCI_KINDS; i++) if (L.s.pack[i]) put(i);
+	if (L.s.pebbles) put(PEBBLES);
+	if (L.s.dollars) put(DOLLARS);
+	if (L.s.euros) put(EUROS);
+	if (L.s.empties) put(EMPTIES);
+	if (L.s.cider) put(CIDER);
+	if (L.s.known & CCK_VALENTINE) put(VALENTINE);
+	if (L.s.quest & CCQ_DIPLOMA) put(DIPLOMA);
+	if (L.s.quest & CCQ_GUM) put(GUM);
+	if (L.s.comb && L.s.comb != CC_GIVEN) put(COMB);
+	if (L.s.torch & CC_TORCH) put(TORCH);
+	if (L.s.trumpet) put(TRUMPET);
+	if (L.s.flower) put(FLOWER);
+	if (L.s.lettuce) put(LETTUCE);
+	if (L.s.errand) put(LADDER + L.s.errand - 1);
+	if (L.s.tour & CCU_SPIKE) put(SPIKE);
+	if (L.s.tour & CCU_THORN) put(THORN);
+	if (L.s.tour & CCU_CARD) put(CARD);
+	if (L.s.zogg == CCO_INDEX || L.s.zogg == CCO_SIGNED) put(INDEX);
+	if (L.s.cab & CCX_CRYSTAL) put(CRYSTAL);
+	if (L.s.cab & CCX_REMOTE) put(REMOTE);
+	else if (L.s.cab & CCX_BLIP && L.s.remote) put(BLIP);
+	if (L.s.tickets) put(TICKET);
+	if (L.s.weather & CCW_EARS) put(EARS);
+	if (L.s.weather & CCW_HAS) put(UMBRELLA);
+	if (L.s.george & CCY_BLASTER) put(BLASTER);
+	if (L.s.george & CCY_DEVICE) put(DEVICE);
+	if ((L.s.house & CCP_STATE) == CCP_FLOOR) put(SPEECH);
+	if (L.s.acts & CCA_HAS) put(ACTS);
+	for (i = 0; i < 5; i++)			/* the box, and the four from CCB_NOTE on */
+		if (L.s.box & (i ? CCB_NOTE << (i - 1) : CCB_BOX)) put(BOX + i);
+	i = CC_HOMED(&L.s);
+	if (i == CCO_CASE || i == CCO_STILL) put(i == CCO_CASE ? CASE : STILL);
+	else if (i >= CCO_BARREL) put(HOMED + (i >= CCO_LETTER ? i - CCO_LETTER + 2 : i - CCO_BARREL));
+	i = CC_STAGE(&L.s);
+	if (i == 4) put(BECAME + CC_END(&L.s) - 1);
+	else if (i) put(WORD + (i == 1 ? CC_OPENER(&L.s) : 3 + CC_TOLD(&L.s)));
+	if (L.s.joy) put(JOY);
+	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) put(APPLE);
+	if (L.s.pierog == 1) put(PIEROG);
+	if (L.s.straw & CCZ_HAS) put(ZEAL);
+	if (L.s.list & CCL_STAMP) put(STAMP);
+	else if (L.s.list & CCL_HAS) put(LIST);
+	if (L.s.round & CCO_CAP) put(CAP);
+	if (L.s.round & CCO_MIRROR) put(MIRROR);
+	if (L.s.round & CCO_REVIEW) put(REVIEW);
+	if (L.s.round & CCO_METERS) put(METERS);
+	if ((L.s.sparks & 15) > L.s.sparks >> 4) put(SPARKS);
+	if (L.s.sphinx & CCR_PITA) put(PITA);
+	if (L.s.sphinx & CCR_ORANGE) put(ORANGE);
+	i = L.s.court;
+	if (i >= CCT_ADJOURNED) put(COURT_END + i - CCT_ADJOURNED);
+	else if (i && i != CCT_SIGNED) put(CARRIES + i - 1);
+	i = L.s.hour;
+	if (i >= CCH_HUNG) put(HOUR_END + i - CCH_HUNG - (i >= CCH_BED2));
+	else if (i) put(CARRIES + 3 + i - 1);
+	i = L.s.cure;
+	if (i >= CCX_OILED) put(CURE_END + i - CCX_OILED);
+	else if (i) put(CARRIES + 6 + i - 1);
+	if (L.s.loan & 0x80) put(LOANED);
+	if (L.s.haunt & CCG_BOOK) put(CAPITAL);
+	if (L.s.haunt & CCG_PISTOL) put(PISTOL);
+	if (L.s.absurd) put(ABSURD);
+	if (L.s.formal) put(FORMAL);
+	if (L.s.curious) put(CURIOUS);
+	if (L.s.soy) put(SOY);
+	if (L.s.dinners) put(DINNERS);
+	if (L.s.pubs & CCU_FLUID) put(FLUID);
+	if (L.s.smokes & CCZ_PACKET) put(SMOKES);
+	if (L.s.smokes & CCZ_LIGHTER) put(LIGHTER);
+	if (L.s.wares & CCW_BIRCH) put(BIRCH);
+	if (L.s.wares & CCW_BAJTEK) put(BAJTEK);
+	if (CC_TICK(&L.s) >= CCT_BEATS && CC_TICK(&L.s) <= CCT_CHALK) put(BEATS + CC_TICK(&L.s) - CCT_BEATS);
+	if (CC_SHOES(&L.s)) put(SHOES);
+	if (L.s.brew || CC_HAS_ON(&L.s, CC_CRAFT)) put(BREW);
+	if (L.s.flasks) put(FLASKS);
+	put(SPELLS + CC_BORN_A(&L.s));
+	put(SPELLS + CC_BORN_G(&L.s));
+	for (i = 0; i < SP_ALL; i++) if (L.s.learnt >> i & 1) put(SPELLS + i);
+	if (CC_HEAT(&L.s)) put(HOT);
+	put(FISTS); put(LEGS);
+}
+
+/* The rows of that page; how many there are to choose from. */
+static int fill(int page)
+{
+	int g, n = 0;
+
+	rows = 0;
+	if (page == MENU_PAGE) {
+		while (rows < MENU_END - MENU) { row[rows] = (short) (MENU + rows); rows++; }
+		return rows;
+	}
+	for (wanted = page == INVENTORY ? CLOTHES : SKILLS; wanted <= (page == INVENTORY ? THINGS : STORY); wanted++) carries();
+	for (g = 0; g < rows; g++) n += row[g] >= 0;
+	return n;
+}
+
+/* The next row that can be chosen. */
+static int step(int sel, int by)
+{
+	if (!rows) return 0;
+	do sel = (sel + by + rows) % rows; while (row[sel] < 0);
+	return sel;
+}
+
+/* Of the places for clothes or for skills: how many are in use. */
+static int worn(int clothes)
 {
 	int i, n = 0;
 
-	for (i = 0; i < CCI_KINDS; i++) if (L.s.pack[i]) row[n++] = i;
-	if (L.s.pebbles) row[n++] = PEBBLES;
-	if (L.s.dollars) row[n++] = DOLLARS;
-	if (L.s.euros) row[n++] = EUROS;
-	if (L.s.empties) row[n++] = EMPTIES;
-	if (L.s.cider) row[n++] = CIDER;
-	if (L.s.known & CCK_VALENTINE) row[n++] = VALENTINE;
-	if (L.s.quest & CCQ_DIPLOMA) row[n++] = DIPLOMA;
-	if (L.s.quest & CCQ_GUM) row[n++] = GUM;
-	if (L.s.comb && L.s.comb != CC_GIVEN) row[n++] = COMB;
-	if (L.s.torch & CC_TORCH) row[n++] = TORCH;
-	if (L.s.trumpet) row[n++] = TRUMPET;
-	if (L.s.flower) row[n++] = FLOWER;
-	if (L.s.lettuce) row[n++] = LETTUCE;
-	if (L.s.errand) row[n++] = LADDER + L.s.errand - 1;
-	if (L.s.tour & CCU_SPIKE) row[n++] = SPIKE;
-	if (L.s.tour & CCU_THORN) row[n++] = THORN;
-	if (L.s.tour & CCU_CARD) row[n++] = CARD;
-	if (L.s.zogg == CCO_INDEX || L.s.zogg == CCO_SIGNED) row[n++] = INDEX;
-	if (L.s.cab & CCX_CRYSTAL) row[n++] = CRYSTAL;
-	if (L.s.cab & CCX_REMOTE) row[n++] = REMOTE;
-	else if (L.s.cab & CCX_BLIP && L.s.remote) row[n++] = BLIP;
-	if (L.s.tickets) row[n++] = TICKET;
-	if (L.s.weather & CCW_EARS) row[n++] = EARS;
-	if (L.s.weather & CCW_HAS) row[n++] = UMBRELLA;
-	if (L.s.george & CCY_BLASTER) row[n++] = BLASTER;
-	if (L.s.george & CCY_DEVICE) row[n++] = DEVICE;
-	if ((L.s.house & CCP_STATE) == CCP_FLOOR) row[n++] = SPEECH;
-	if (L.s.acts & CCA_HAS) row[n++] = ACTS;
-	for (i = 0; i < 5; i++)			/* the box, and the four from CCB_NOTE on */
-		if (L.s.box & (i ? CCB_NOTE << (i - 1) : CCB_BOX)) row[n++] = BOX + i;
-	i = CC_HOMED(&L.s);
-	if (i == CCO_CASE || i == CCO_STILL) row[n++] = i == CCO_CASE ? CASE : STILL;
-	else if (i >= CCO_BARREL) row[n++] = HOMED + (i >= CCO_LETTER ? i - CCO_LETTER + 2 : i - CCO_BARREL);
-	i = CC_STAGE(&L.s);
-	if (i == 4) row[n++] = BECAME + CC_END(&L.s) - 1;
-	else if (i) row[n++] = WORD + (i == 1 ? CC_OPENER(&L.s) : 3 + CC_TOLD(&L.s));
-	if (L.s.joy) row[n++] = JOY;
-	if ((L.s.quest & (CCQ_APPLE | CCQ_DONE)) == CCQ_APPLE) row[n++] = APPLE;
-	if (L.s.pierog == 1) row[n++] = PIEROG;
-	if (L.s.straw & CCZ_HAS) row[n++] = ZEAL;
-	if (L.s.list & CCL_STAMP) row[n++] = STAMP;
-	else if (L.s.list & CCL_HAS) row[n++] = LIST;
-	if (L.s.round & CCO_CAP) row[n++] = CAP;
-	if (L.s.round & CCO_MIRROR) row[n++] = MIRROR;
-	if (L.s.round & CCO_REVIEW) row[n++] = REVIEW;
-	if (L.s.round & CCO_METERS) row[n++] = METERS;
-	if ((L.s.sparks & 15) > L.s.sparks >> 4) row[n++] = SPARKS;
-	if (L.s.sphinx & CCR_PITA) row[n++] = PITA;
-	if (L.s.sphinx & CCR_ORANGE) row[n++] = ORANGE;
-	i = L.s.court;
-	if (i >= CCT_ADJOURNED) row[n++] = COURT_END + i - CCT_ADJOURNED;
-	else if (i && i != CCT_SIGNED) row[n++] = CARRIES + i - 1;
-	i = L.s.hour;
-	if (i >= CCH_HUNG) row[n++] = HOUR_END + i - CCH_HUNG - (i >= CCH_BED2);
-	else if (i) row[n++] = CARRIES + 3 + i - 1;
-	i = L.s.cure;
-	if (i >= CCX_OILED) row[n++] = CURE_END + i - CCX_OILED;
-	else if (i) row[n++] = CARRIES + 6 + i - 1;
-	if (L.s.loan & 0x80) row[n++] = LOANED;
-	if (L.s.haunt & CCG_BOOK) row[n++] = CAPITAL;
-	if (L.s.haunt & CCG_PISTOL) row[n++] = PISTOL;
-	if (L.s.absurd) row[n++] = ABSURD;
-	if (L.s.formal) row[n++] = FORMAL;
-	if (L.s.curious) row[n++] = CURIOUS;
-	if (L.s.soy) row[n++] = SOY;
-	if (L.s.dinners) row[n++] = DINNERS;
-	if (L.s.pubs & CCU_FLUID) row[n++] = FLUID;
-	if (L.s.smokes & CCZ_PACKET) row[n++] = SMOKES;
-	if (L.s.smokes & CCZ_LIGHTER) row[n++] = LIGHTER;
-	if (L.s.wares & CCW_BIRCH) row[n++] = BIRCH;
-	if (L.s.wares & CCW_BAJTEK) row[n++] = BAJTEK;
-	if (CC_TICK(&L.s) >= CCT_BEATS && CC_TICK(&L.s) <= CCT_CHALK) row[n++] = BEATS + CC_TICK(&L.s) - CCT_BEATS;
-	if (CC_SHOES(&L.s)) row[n++] = SHOES;
-	if (L.s.brew || CC_HAS_ON(&L.s, CC_CRAFT)) row[n++] = BREW;
-	if (L.s.flasks) row[n++] = FLASKS;
-	row[n++] = SPELLS + CC_BORN_A(&L.s);
-	row[n++] = SPELLS + CC_BORN_G(&L.s);
-	for (i = 0; i < SP_ALL; i++) if (L.s.learnt >> i & 1) row[n++] = SPELLS + i;
-	if (CC_HEAT(&L.s)) row[n++] = HOT;
-	row[n++] = FISTS; row[n++] = LEGS;
+	for (i = clothes ? CC_USED : 0; i < (clothes ? CC_WORN : CC_USED); i++) n += L.s.worn[i] != 0;
 	return n;
 }
 
@@ -572,9 +619,8 @@ int main(void)
 	time_t now = time((time_t *) 0);
 	struct tm *tm = localtime(&now);
 	char all[DISCORD_TEXT], title[DISCORD_TEXT + 24], *date, gold[GUI_COLS + 1], line[GUI_COLS + 16];
-	char on[GUI_COLS + 1];
 	const char *hint;
-	int pic, sel = 0, top = 0, things = 0, count, at, i, k, n;
+	int page = MENU_PAGE, pic, sel = 0, top = 0, was = 0, shown, high, at, i, k, n, y, some[3];
 
 	loti_start(LF_PIECES | LF_GRAPH);
 	discord(tm->tm_year + 1900, tm->tm_yday, &d);
@@ -584,27 +630,55 @@ int main(void)
 	sprintf(title, "%s's things, %s", loti_name(), all);
 	if (strlen(title) > GUI_COLS - 1) sprintf(title, "%s's bag, %s", loti_name(), all);
 	pull(gold);
-	while (thing(things)) things++;
 	for (;;) {
-		count = FIRST + things + carries();
-		if (sel >= count) sel = count - 1;
 		gui_clear();
-		gui_title(title);
-		gui_text(1, 8, date, 0);
-		gui_text(1, 14, gold, 0);
-		if (L.s.coins) {
-			sprintf(line, "%d$", L.s.coins);
-			gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
-		}
+		if (page == MENU_PAGE) {
+			for (i = INVENTORY; i <= KNOWLEDGE; i++) some[i] = fill(i);
+			gui_title(title);
+			gui_text(1, 8, date, 0);
+			gui_text(1, 14, gold, 0);
+			if (L.s.coins) {
+				sprintf(line, "%d$", L.s.coins);
+				gui_text(GUI_W - 4 * (int) strlen(line) - 1, 8, line, 0);
+			}
+		} else gui_title(menu[TO_INVENTORY - MENU + page - INVENTORY]);
+		(void) fill(page);
+		high = page == MENU_PAGE ? 21 : 8;
+		shown = page == MENU_PAGE ? 5 : 7;
+		if (sel >= rows) sel = rows ? rows - 1 : 0;
+		if (rows && row[sel] < 0) sel = sel ? sel - 1 : 1;	/* the last one of its group is gone */
+		if (top > rows - shown) top = rows > shown ? rows - shown : 0;
 		if (sel < top) top = sel;
-		if (sel >= top + ROWS) top = sel - ROWS + 1;
-		if (count == FIRST) gui_center(43, "Nothing else yet. Ask a rat.", 0);
-		for (i = 0; i < ROWS && top + i < count; i++) {
-			at = top + i >= FIRST + things ? row[top + i - FIRST - things] : -1;
+		if (sel == top && top && row[top - 1] < 0) top--;	/* with its head */
+		if (sel >= top + shown) top = sel - shown + 1;
+		if (!rows) gui_center(30, "Nothing yet. Ask a rat.", 0);
+		for (i = 0; i < shown && top + i < rows; i++) {
+			at = row[top + i];
+			y = high + 7 * i;
 			pic = -1;
-			if (top + i == 0) strcpy(line, "  Map of Warsaw");
-			else if (top + i == 1) strcpy(line, "  People met");
-			else if (top + i == 2) strcpy(line, "  Quests");
+			if (at < 0) {
+				strcpy(line, head[HEAD(at)]);
+				n = 5 + 4 * (int) strlen(line);
+				gui_text(2, y, line, 0);
+				line[0] = 0;
+				if (HEAD(at) == CLOTHES || HEAD(at) == SKILLS)
+					sprintf(line, "%d of %d on", worn(HEAD(at) == CLOTHES), HEAD(at) == CLOTHES ? CC_WORN - CC_USED : CC_USED);
+				k = GUI_W - 4 * (int) strlen(line) - 2;
+				gui_text(k, y, line, 0);
+				gui_hline(n, line[0] ? k - 4 : GUI_W - 3, y + 3, 1);
+				continue;
+			}
+			if (at >= TO_INVENTORY) sprintf(line, "  %-24s%4d", menu[at - MENU], some[at - TO_INVENTORY + INVENTORY]);
+			else if (at >= MENU) sprintf(line, "  %s", menu[at - MENU]);
+			else if (at >= PIECE) {
+				n = at - PIECE;
+				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
+				sprintf(line, "%c   %-27s", slot(n) >= 0 ? '*' : ' ', piece.h.name);
+				if (!CC_CLOTHES(n)) {
+					level(line, cc_craft(n));
+					pic = n == CC_GLUTEN ? I_BREAD : icon[n - 1];
+				}
+			}
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
 				sprintf(line, "  %-12s%4u", WHAT(at), at == PEBBLES ?
 					(unsigned) L.s.pebbles : at == EUROS ? (unsigned) L.s.euros : (unsigned) L.s.dollars);
@@ -643,59 +717,52 @@ int main(void)
 				CCL_SIGNS(L.s.list), CCL_ENOUGH);
 			else if (at == COMB) sprintf(line, "  %-14s   life %d/%d", WHAT(at), L.s.hp, L.s.hpmax);
 			else if (at >= CCI_KINDS) sprintf(line, "  %s", WHAT(at));
-			else if (at >= 0) {
+			else {
 				n = sprintf(line, CC_PLAIN >> at & 1 ? "  %-13s%d/%d" : "  %-12s%2d", WHAT(at), L.s.pack[at], CC_FEW);
 				if (CC_FROZEN(&L.s, at)) strcpy(line + n, "   in review");
 				else if (at == CCI_WINE) sprintf(line + n, "  magic %d/%d", L.s.mp, L.s.mpmax);
 				else if (at == CCI_BEER) sprintf(line + n, "  life %d/%d", L.s.hp, L.s.hpmax);
 			}
-			else {
-				n = thing(top + i - FIRST);
-				if (!piece_head(L.f.reg, n, &piece)) piece.h.name[0] = 0;
-				if (CC_CLOTHES(n)) sprintf(line, "%c   %-18sclothes", slot(n) >= 0 ? '*' : ' ', piece.h.name);
-				else {
-					sprintf(line, "%c   %-27s", slot(n) >= 0 ? '*' : ' ', piece.h.name);
-					level(line, cc_craft(n));
-					pic = n == CC_GLUTEN ? I_BREAD : icon[n - 1];
-				}
-			}
-			if (top + i == sel) gui_fill(0, 21 + 7 * i, GUI_W - 1, 27 + 7 * i, 1);
-			gui_text(2, 21 + 7 * i, line, top + i == sel);
-			if (pic >= 0) gui_bits8(9, 21 + 7 * i, icons[pic], 6, top + i == sel);
+			if (top + i == sel) gui_fill(0, y, GUI_W - 1, y + 6, 1);
+			gui_text(2, y, line, top + i == sel);
+			if (pic >= 0) gui_bits8(9, y, icons[pic], 6, top + i == sel);
 		}
-		at = sel >= FIRST + things ? row[sel - FIRST - things] : -1;
-		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : sel < FIRST ? "OK open   Back" : at == CCI_WINE || at == CCI_BEER ?
+		at = rows ? row[sel] : MENU_END;
+		hint = dusty ? dusty == 2 ? "OK stamp it   Back" : "OK make it a form   Back" : at == MENU_END ? "Back" : at >= MENU ? "OK open   Back" :
+			at >= PIECE ? "OK on/off   * in use   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
 			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == BREW ? "OK drink or brew   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= CCI_KINDS ? "OK look   Back" :
-			at >= 0 ? "OK look   < leave one   Back" : "OK on/off   * in use   Back";
-		if (at < 0 && sel >= FIRST) {
-			for (i = n = 0; i < CC_USED; i++) n += L.s.worn[i] != 0;
-			if (!CC_CLOTHES(thing(sel - FIRST))) { sprintf(on, "OK on/off   * %d of %d on   Back", n, CC_USED); hint = on; }
-		}
+			"OK look   < leave one   Back";
 		gui_text(1, 58, hint, 0);
 		gui_flush();
-		LOTI_TOUCH_LIST(21, 7, ROWS, GUI_W, &sel, top, count, 0, hint);
+		LOTI_TOUCH_LIST(high, 7, shown, GUI_W, &sel, top, rows, 0, hint);
+		LOTI_TOUCH_HEADS(row);
 		k = loti_key(KEY_OK | KEY_BACK | KEY_LEFT, KEY_UP | KEY_DOWN);
 		if (dusty && (k == KEY_BACK || k == KEY_OK)) {
 			n = dusty;
 			dusty = 0;
-			if (k == KEY_OK && n == 2) tell(WHAT(REVIEW), at < 0 || !cc_review(&L.s, at) ?
+			if (k == KEY_OK && n == 2) tell(WHAT(REVIEW), at >= PIECE || !cc_review(&L.s, at) ?
 				SAY_REVIEW_NO : L.s.frozen ? SAY_REVIEW_DONE : SAY_REVIEW_FREE);
-			else if (k == KEY_OK) tell("Jar of dust", at >= 0 && at < CCI_KINDS && cc_dust(&L.s, at) ?
+			else if (k == KEY_OK) tell("Jar of dust", at < CCI_KINDS && cc_dust(&L.s, at) ?
 				SAY_DUST_DONE : SAY_DUST_NO);
 			continue;
 		}
 		if (dusty && k == KEY_LEFT) continue;
-		if (k == KEY_BACK) loti_scene(CCS_WALK);
-		if (k == KEY_UP) sel = (sel + count - 1) % count;
-		if (k == KEY_DOWN) sel = (sel + 1) % count;
-		if (k == KEY_LEFT && at >= 0 && at < CCI_KINDS && CC_TAKE(&L.s, at)) L.s.left = (uint8_t) (at + 1);
+		if (k == KEY_BACK && page == MENU_PAGE) loti_scene(CCS_WALK);
+		if (k == KEY_BACK) { page = MENU_PAGE; sel = was; top = 0; continue; }
+		if (k == KEY_UP) sel = step(sel, -1);
+		if (k == KEY_DOWN) sel = step(sel, 1);
+		if (k == KEY_LEFT && at < CCI_KINDS && CC_TAKE(&L.s, at)) L.s.left = (uint8_t) (at + 1);
 		if (k == KEY_LEFT && at == COMB) tell(WHAT(COMB), SAY_COMB_HAIR);
 		if (k == KEY_OK) {
-			if (sel < FIRST) loti_scene(sel == 2 ? CCS_QUESTS : sel ? CCS_PEOPLE : CCS_MAP);
-			if (at >= 0) use(at);
-			else toggle(thing(sel - FIRST));
+			if (at < PIECE) use(at);
+			else if (at < MENU) toggle(at - PIECE);
+			else if (at == TO_INVENTORY || at == TO_KNOWLEDGE) {
+				page = at == TO_INVENTORY ? INVENTORY : KNOWLEDGE;
+				was = sel;
+				sel = 1; top = 0;	/* below the first head */
+			} else if (at < MENU_END) loti_scene(at == TO_QUESTS ? CCS_QUESTS : at == TO_PEOPLE ? CCS_PEOPLE : CCS_MAP);
 		}
 	}
 }
