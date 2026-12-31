@@ -91,6 +91,8 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_COLUMN,			/* with notices on it (lotiui.c) */
 	V_NERD,				/* in the Bat Pit too */
 	V_MARKS, V_MARKS286 = V_MARKS + 285,	/* the monuments and buildings, view_mark() */
+	V_ARCADE, V_ARCADE6 = V_ARCADE + 5,	/* and those of CC_ARCADE: the museum, */
+	V_TELEPHONE, V_TELEPHONE2,	/* and its telephone */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -125,8 +127,9 @@ int view_top(int hy);
 int view_side(int hx);
 
 /* What one knows Warsaw by: a monument or a building of w by h tiles, its left top
- * one at col, row of the Street (V_WAITS there).  said: which SAY_MARK_1 names it and
- * which SAY_MARKED_1 tells of it, or 0 when somebody lives in it.  MARK_TARASY: one
+ * one at col, row of the Street (V_WAITS there).  said: which SAY_MARK_1 names it (from
+ * MARK_ARCADE on: which SAY_MUSEUM_1) and which SAY_MARKED_1 tells of it, or 0 when
+ * somebody lives in it.  MARK_TARASY: one
  * goes in (lotimall.c). */
 typedef struct {
 	uint16_t place, tile;
@@ -141,6 +144,9 @@ enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT
 	PUB_OLIVE, PUB_MILK, PUB_GILL, PUB_HOPER,
 	PUB_TOAST, PUB_CUTLET, PUB_BELT, PUB_PIZZA, PUB_PEA, PUB_HORSE, PUB_JUNK, PUB_STONE, PUB_DUTCH, PUB_KIOSK, PUBS };
 #define MARK_PUB	10
+/* After them: the Arcade Museum and the telephone beside it (lotiarcade.c). */
+#define MARK_ARCADE	(MARK_PUB + PUBS)
+#define MARK_PHONE	(MARK_ARCADE + 1)
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 /* The buildings that move: whoever shows a street says here where they are now
@@ -151,6 +157,8 @@ extern int view_shut;			/* the last kiosk has its shutter down */
 #define VIEW_KIOSK	(PUB_KIOSK - PUB_JUNK)	/* its number of CC_ROAM */
 int view_room(const CcPlace *p, unsigned n);	/* is there room for one? */
 void view_roams(CcState *s, int fd, const CcWorld *w, int i);
+/* The same for those of an older game that are nowhere yet, or where a museum is now. */
+void view_settles(CcState *s, int fd, const CcWorld *w);
 
 /* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */
 void view_make(const CcPlace *p, unsigned n, int below, Street v);

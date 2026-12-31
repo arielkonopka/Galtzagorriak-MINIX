@@ -421,7 +421,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SIGN, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SIGN, CCS_ARCADE, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -903,11 +903,13 @@ void cc_alfred(CcState *s, int stage);
 #define CC_FINDER	5		/* the reward, in gold coins */
 #define CC_HOPER	0x40		/* in nerd: he has been in Grasshoper, where there is always work */
 #define CC_GRASSHOPER	1773		/* its place */
+#define CC_ARCADE	1083		/* the Arcade Museum, and a telephone beside it (lotiarcade.c) */
 /* In once, for the quests: the thing itself may be used up or given away. */
 #define CC_ONCE_PASS	0x01		/* he has had the mossy passport */
 #define CC_ONCE_SHOT	0x02		/* and a battery in the pistol; */
 #define CC_ONCE_LEGEND	0x04		/* Ryszard has told him of the last kiosk, */
 #define CC_ONCE_RULE	0x08		/* and the old guard how the lock thinks */
+#define CC_ONCE_PONG	0x10		/* he has won at Pong (arcadecore.h) */
 /* The chess knight wants a horseshoe.  He gives Loti CC_SHOE_MONEY; the shop sells
  * four, a coin each; he has one foot.  Each of the others is for luck: whatever Loti
  * tries in a fight lands one face of the die sooner. */

@@ -4607,6 +4607,41 @@ def glass_shut():
     return c
 
 
+def arcade():
+    """The Arcade Museum: a flat roof with a game of Pong on it, larger than the door, and a row of
+    cabinets behind the glass."""
+    c = Canvas(3, 2)
+    c.fill(1, 0, 46, 13); c.line(9, 14, 9, 14); c.line(38, 14, 38, 14)   # the screen
+    for y in range(1, 13, 3):
+        c.fill(23, y, 24, y + 1, "o")                           # the net
+    c.fill(5, 3, 6, 7, "o"); c.fill(41, 6, 42, 10, "o"); c.fill(34, 8, 35, 9, "o")
+    c.rows(16, 2, ["  o", "  o", "  o", "  o", "  o"]); c.rows(28, 2, ["ooo", "o o", "o o", "o o", "ooo"])
+    c.fill(0, 15, 47, 16)                                       # the roof
+    c.box(1, 17, 46, 31, "#", "o"); c.fill(0, 31, 47, 31)
+    for x in (4, 12, 29, 37):                                   # the cabinets, from the front
+        c.fill(x, 19, x + 6, 29)
+        c.fill(x + 1, 21, x + 5, 23, "o")
+        c.dot(x + 2 + x % 3, 22); c.dot(x + 2, 26, "o"); c.dot(x + 4, 26, "o")
+    c.box(20, 19, 27, 31); c.line(23, 19, 23, 31); c.line(24, 19, 24, 31)   # a door with two wings
+    c.dot(22, 25); c.dot(25, 25)
+    return c
+
+
+def telephone():
+    """An ordinary booth of glass, with a telephone in it: it has never been to the stars."""
+    c = Canvas(1, 2)
+    c.fill(1, 0, 14, 7); c.fill(2, 1, 13, 6)
+    c.rows(2, 1, ["ooo oo  o  ", " o  o   o  ", " o  oo  o  ", " o  o   o  ", " o  oo  ooo"])
+    c.box(1, 7, 14, 31, "#", "o"); c.fill(0, 31, 15, 31)
+    c.fill(4, 9, 11, 10); c.fill(4, 11, 5, 12); c.fill(10, 11, 11, 12)      # the receiver, on its hook
+    c.fill(5, 12, 10, 18); c.fill(6, 11, 9, 11)
+    for y in (13, 15, 17):
+        c.dot(6, y, "o"); c.dot(8, y, "o")
+    c.line(11, 13, 11, 21); c.line(10, 22, 8, 21)               # its cord
+    c.line(1, 24, 14, 24); c.line(12, 26, 12, 28)               # the door below
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
@@ -4621,7 +4656,8 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("RED", "BROWN"), ("GREY", "BROWN"), ("BLUE", "RED"), ("GOLD", "RED"), ("GREEN", "GREEN"), ("BROWN", "BROWN"),
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
-         (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"))
+         (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"),
+         (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"))
 
 
 def marks():

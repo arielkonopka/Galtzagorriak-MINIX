@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-31) **Galtzagorriak 1.65: the Arcade Museum.** One place west of the Pinball Museum in Kolejowa
+  stands a second museum, with a screen on its roof. In it is a table of **Pong** that works as the board of 1972 did, counter
+  by counter, with its quirks: a paddle that never reaches the top, angles that depend on both paddles, and a ball that
+  is faster after four hits and after twelve. A game costs a gold coin and goes to 11 points; the first win brings five
+  coins. Beside the museum is a telephone that does not fly. Saved games are the same.
 - (the user's request 2026-12-31) **Galtzagorriak 1.64: a review of the whole game.** The streets take 3 KB less memory
   (47.7 KB): locks and advertising columns are a program of their own, and all scenes are optimised when they are linked.
   Fixed: after a save that failed, the next one could go over the only good copy; a thief that hit Loti as he fled let

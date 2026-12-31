@@ -198,6 +198,8 @@ static void after(int tell)
 	busy = 0;
 }
 
+void loti_paid(void) { after(0); }
+
 void loti_scene(int scene)
 {
 	static const char *const prog[CCS_SCENES] = { "/usr/bin/lotiwalk",
@@ -211,7 +213,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotipeople", "/usr/bin/lotiplan",
 		"/usr/bin/lotihaunt", "/usr/bin/lotibooth",
 		"/usr/bin/lotimilk", "/usr/bin/lotimall", "/usr/bin/lotipub",
-		"/usr/bin/lotiquests", "/usr/bin/lotisign" };
+		"/usr/bin/lotiquests", "/usr/bin/lotisign", "/usr/bin/lotiarcade" };
 	int fd;
 
 	/* his life ran out: he is half well at home by now, so say it here */

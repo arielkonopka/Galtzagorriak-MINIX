@@ -640,8 +640,7 @@ int main(void)
 
 	loti_start(LF_ART);
 	view_roaming = &L.s;
-	/* a game of 1.54 may go on in here, before a street has drawn the fourth */
-	for (k = 0; k < CC_ROAMS; k++) if (!CC_ROAM(&L.s, k)) view_roams(&L.s, L.world, &L.w, k);
+	view_settles(&L.s, L.world, &L.w);	/* an older game may go on in here */
 	m = L.s.foe_hp == 1 ? view_mark(&L.p, L.s.place, 1) : 0;	/* lotiui.c says which of two */
 	if (!m) m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_PUB || m->said >= MARK_PUB + PUBS) loti_scene(CCS_WALK);
