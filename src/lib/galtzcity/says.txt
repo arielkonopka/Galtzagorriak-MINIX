@@ -170,7 +170,7 @@ PEBBLE3      It has a white stripe. No|other pebble has this one.
 PEBBLE4      Still warm from the sun.|Straight into the pocket.
 PEBBLE5      It looks like a tiny bison.|Or a potato. Lovely.
 PEBBLE6      That makes five again!|Loti does a little dance.
-PEBBLE_HOLD  He counts them, and starts|over, for the joy of it.
+PEBBLE_HOLD  ~He counts them, and starts|over, for the joy of it.
 
 # The bat family photo, and what it is worth at the exchange.
 MATTI        "Bat Mateusz, Bat-Matti to|friends. Got the bat camera?|For a bat family bat photo."
@@ -218,7 +218,7 @@ TOILET_NO    "Then I will sit very still|and talk about dry things."
 TOILET_NONE  "No coin? You had me running|already."
 TOILET_GONE  Mirek runs to the kebab place|next door. The bar is quiet.
 KEBAB        He is back, with a kebab in|thin bread. "They were out of|mutton," he says.
-KEBAB_MAGIC  ~He eats it all. Loti has|room for two more points of|magic now.
+KEBAB_MAGIC  Mirek eats it all.|Loti has room for two|more points of magic now.
 
 # The last hipster and the way home.  HIP_CLIPS, PART_CLIPS, TAKE_CLIP and
 # HOLD_CLIP each start their lines in the order of CCI_CLIP.
@@ -310,7 +310,7 @@ ROMEK_JOY    You sing along to the end.|Now you have the Joy: all|magic costs ha
 JOY_HOLD     The Joy of Merry Romek. Magic|costs you half, and the odd|point is rounded up.
 
 # The map, shown with the way to the apple once a game.
-MAP_HOME     Before dawn.|Loti is at home|by the Vistula.
+MAP_HOME     Before dawn.|Loti's home|by the Vistula.
 MAP_APPLE    The gold calls|from under the|Zlote Tarasy.
 MAP_FORGE    The forge waits|for it in the|west. Run!
 
@@ -1286,7 +1286,7 @@ SPOKE_AFTER  "I deny that we spoke. I do|it warmly. You were very|good at not be
 ENGR         A workshop full of slabs. A|man with a chisel. "Teofil.|I only do the past tense."
 ENGR_ASKS    "Old, and it is you? Sit."|< give it to him|> not yet
 ENGR_1       He cuts for a long time and|blows off the dust. He never|asks how you are spelt.
-ENGR_2       HERE, THEY SAY, ONE IN RED|TROUSERS PASSED. HE WAS LATE|FOR WORK. IT WAS LONG AGO.
+ENGR_2       HERE, THEY SAY, ONE IN RED|TROUSERS PASSED, LATE FOR|WORK. IT WAS LONG AGO.
 ENGR_3       You are a legend: five more|magic. A slab draws people:|the kitchens ask one more.
 ENGR_AFTER   "You look well, for the past|tense. Do not stand by the|slab. It confuses them."
 GUC          A cellar, six chairs, a lamp.|"Gucio. Compere. The|programme is from 1987."
@@ -1308,10 +1308,10 @@ FAF_3        "Fafik will not pass the|slab. He sits. I have read|it to him four 
 FAF_4        "I told Fafik the one with|the lift. He did not laugh.|He went to find the lift."
 FAF_5        "Fafik knows something. He|will not say. He never did,|but now it is on purpose."
 KAZ_0        A man with a crossword. "Small|one, red trousers, ~letters|letters. I have ~gaps."
-KAZ_1        "LOTI. It fits. It was on a|notice. I do not like to|be helped. But it fits."
-KAZ_2        "Four letters: NONE. The|co-op says so. It fits. It|is a poor crossword."
-KAZ_3        "Four letters: MYTH. It is|on a slab. So I wrote it|in ink."
-KAZ_4        "Four letters: JOKE. From|the cellar. It fits, and|now 7 across is funny too."
+KAZ_1        "Loti. It fits. It was on|a notice. I do not like to|be helped. But it fits."
+KAZ_2        "I wrote NONE. The co-op|says so. I did not count. It|is a poor crossword."
+KAZ_3        "I wrote MYTH. It is|on a slab. So I wrote it|in ink."
+KAZ_4        "I wrote JOKE. From the|cellar. I did not count, and|now 7 across is funny too."
 KAZ_5        "Yes, ~letters letters. I have|them. I am not saying." He|lays a hand on the squares.
 WAY_GONE     Somebody waited here to be|told something. You told it|elsewhere. The spot is free.
 WAY_SLAB     Below, in pencil: "I saw|~him. ~He was not that late."|Nobody has signed it.
@@ -1535,7 +1535,7 @@ WALK_ASKS    "Do you know about it?"|< it was me|> say nothing
 WALK_TOLD    "For somebody going home?|Then it lights a road. That|is all a lamp wants."
 WALK_BELL    "Take the bell. It has|nothing to warn now. You|have. Ding." Bike bell!
 WALK_SILENT  "Somebody small, they say.|Small people need light|too."
-WALK_AFTER   "I heard a bell in Hoza and|thought: mine. Then: no,|his. It was nice."
+WALK_AFTER   "I heard a bell in Hoza and|thought: mine. Then: no,|yours. It was nice."
 BELL_HOLD    In a fight: Ding, for 1|magic. From habit they step|aside, and you walk on.
 BELL_USE     Ding! From habit it steps|aside, and you walk on.
 CARGO_AGAIN  You ride to the end of the|street. No pebble this time:|the pockets are empty.
@@ -2215,7 +2215,7 @@ BOOTH_14     Sieroszewskiego, Aleja Roz
 BOOTH_15     Wawelska, Ochota
 BOOTH_16     Plac Zofii Woycickiej
 # what Loti is born with, in the order of SP_ (citycore.h)
-SPELL_1      A spark from the beard. Up|to 8, at once. Cats have|heard of it.
+SPELL_1      A spark from the cap. Up|to 8, at once. Cats have|heard of it.
 SPELL_2      A small explosion. Up to 10,|but hard to aim. Sorry about|the window.
 SPELL_3      A green flash. It hurts now,|and for three turns after.
 SPELL_4      The sock of 1987. A point a|turn, for six turns. It is|never washed.
@@ -2485,7 +2485,7 @@ INN_PLATED   Three peas, a leaf and an|idea. It helps, ~he does not|know why.
 EDURNE_MET_1 "A red cap, here?! Aupa! I am|Edurne, from Donostia. On an|exchange, like you."
 EDURNE_MET_2 "Mine is the Forge of Talents.|There we hammer out what|people can."
 EDURNE_MET_3 "Today a plumber who whistles.|He took nine heats. Listen,|that is him, outside."
-EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|All of ~his magic is back.
+EDURNE_MET_4 They talk of the sea, and of|rain that falls sideways.|Loti has full magic again.
 EDURNE_1     "To make a talent is easy. To|make them notice it takes|the whole winter."
 EDURNE_2     "Edurne means snow. Here they|say it with a sigh, and put|on boots."
 EDURNE_3     "I forged perfect pitch once.|He drives a tram now. Have|you heard that bell?"
@@ -2682,7 +2682,7 @@ SKIM_POOR    "It is a coin, dear, not a|kingdom. Look in the other|pocket."
 SKIM_SOUP    Tomato soup, yesterday's|broth today. It is very good|at it. Five points of life.
 SKIM_DUMP    Nine dumplings, and a tenth|because ~he is small. All of|~his life is back.
 HOPER_POOR   "One coin. It cannot be|cheaper, we have tried."
-HOPER_SOLD   She has scanned and thrown|it before ~he can blink. "Do|you need a bag?"
+HOPER_SOLD   She has scanned and thrown|it before you can blink. "Do|you need a bag?"
 SHELF_1      The middle aisle: a drill, a|kayak, socks. Nobody knows|who needs the kayak.
 SHELF_2      Beans, beans, beans, and a|gap where the beans were.
 SHELF_3      Two for the price of three.|Somebody has already|complained. Politely.
@@ -2786,7 +2786,7 @@ NEARLY_TAKES He arrives. It is so quiet.|"So this is there," he says.|"I thought
 NEARLY_GIVES "Take my hurry, I am done with|it. It goes far in one step.|People do run after it."
 NEARLY_AFTER "I sit now. It is like running|for a bus, only the bench is|already here."
 CATLADY      A bench, a lady, eleven cats.|"Twelve. One is not here. It|told me so itself."
-CATLADY_ASKS Eleven cats look at ~his hand.|< give it to the cats|> keep it
+CATLADY_ASKS Eleven cats look at your hand.|< give it to the cats|> keep it
 CATLADY_TAKE The oldest one sits down on|it. That is how cats say|thanks, and everything else.
 CATLADY_GIVE "You have their manners now.|No beast will begin. People|will not leave it be."
 CATLADY_AFT  "They have talked about you.|One of them opened an eye.|Do not become vain."

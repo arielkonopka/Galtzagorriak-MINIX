@@ -10,6 +10,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
   name from a dictionary of 146 Basque names, 75 of women and 71 of men, each one checked in the names list of
   Euskaltzaindia, the Academy of the Basque Language. The texts say the name, and she or he, wherever they mean the player.
   Games begun before go on with Loti. The number of the name is in the saved game, so it goes with it to the phone and back.
+- (the user's report 2026-12-31) **The GPIO app opens again.** It said `bad window` since the pin scan came (base 10.1): the
+  texts of its first page were 5 bytes more than the desktop keeps for a window. Three labels are shorter, and a new test
+  puts all its fixed pages through the desktop's own parser. Base 10.7.
 - (the user's report 2026-12-31) **The desk clock sees the reminders.** Its lower circle was always an outline and its lower
   pie never came, although a reminder was armed: Ordua draws them, but a reminder's file can be read by Kanpaia only,
   because the text is in it. Now Kanpaia leaves a small public note next to each reminder that says when, but not

@@ -117,6 +117,9 @@ def says(src, header, out):
         text = marked(text, "says.txt:%d" % no)
         if len(packed(text)) > 84 or text.count("|") > 2 or max(map(len, text.split("|"))) > 30:
             sys.exit("says.txt:%d: too long, with a name of 8 letters and she for he" % no)
+        # lotimap.c has 15 letters beside the map
+        if name in ("MAP_HOME", "MAP_APPLE", "MAP_FORGE") and max(map(len, text.split("|"))) > 15:
+            sys.exit("says.txt:%d: too long beside the map" % no)
         names.append(name)
         radio += name.startswith("RADIO")
         advice += name.startswith("ADVICE")

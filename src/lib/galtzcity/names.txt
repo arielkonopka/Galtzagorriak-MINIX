@@ -35,7 +35,7 @@ m Aritz
 f Araitz
 m Asier
 f Arane
-m Baraxil
+m Hartz
 f Arantza
 m Burni
 f Argia
@@ -105,7 +105,7 @@ m Lizar
 f Izaskun
 m Nabar
 f Jaione
-m Oier
+m Azkar
 f Laida
 m Oihan
 f Leire
@@ -142,7 +142,7 @@ f Onintza
 m Urtzi
 f Orreaga
 m Zigor
-f Osane
+f Ederne
 m Zilar
 f Otsanda
 m Zorion
@@ -154,7 +154,7 @@ f Udane
 m Zumar
 f Udara
 m Zunbeltz
-f Usoa
+f Izarne
 f Uxue
 f Zaloa
 f Ziortza

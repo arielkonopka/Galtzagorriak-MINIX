@@ -14,7 +14,7 @@ B	:= build
 TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stocktest \
 	   spectest pmstattest tztest msctest
 
-all: $(TESTS:%=run-%) run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-jtag run-ir \
+all: $(TESTS:%=run-%) run-winfit run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-jtag run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
      run-music run-synth run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
@@ -321,6 +321,22 @@ $(B)/wintest: wintest.c $(MROOT)/flipper/gui/winrec.c $(MROOT)/flipper/gui/winre
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) wintest.c $(MROOT)/flipper/gui/winrec.c \
 	    $(MROOT)/src/lib/gm/gm.c -o $@
+
+# The GPIO app itself, with events on fd 3: every page must fit the desktop
+# (its first window grew past the string pool: "bad window").
+$(B)/winfit: winfit.c $(MROOT)/flipper/gui/winrec.c $(MROOT)/flipper/gui/winrec.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) winfit.c $(MROOT)/flipper/gui/winrec.c -o $@
+$(B)/gpioui: $(MROOT)/flipper/gui/gpioui.c $(MROOT)/flipper/gui/runwin.c \
+		$(MROOT)/src/lib/gm/gm.c $(MROOT)/src/lib/gm/gm.h
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -I$(MROOT)/src/lib/gm $(MROOT)/flipper/gui/gpioui.c \
+	    $(MROOT)/flipper/gui/runwin.c $(MROOT)/src/lib/gm/gm.c -o $@
+run-winfit: $(B)/winfit $(B)/gpioui
+	printf 'ok\tmain\tsens\nback\tsens\nok\tmain\tjtag\nback\tjt\nok\tmain\tv5\nback\tnote\nok\tmain\tuart\n' \
+	    >$(B)/gpio.ev
+	$(B)/gpioui 3<$(B)/gpio.ev 4>$(B)/gpio.rec
+	$(B)/winfit <$(B)/gpio.rec
 
 # desktop.c: the desktop's module records, /var/run/gui (spec K.3, K.6, T23a).
 $(B)/desktest: desktest.c $(MROOT)/flipper/gui/desktop.c $(MROOT)/flipper/gui/desktop.h

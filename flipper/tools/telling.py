@@ -16,8 +16,8 @@ def marked(text, where):
         n = MARK[m[0]]
         return chr(n) + PAD * (WIDE[n] - 1)
     text = re.sub(r"\bLoti\b|~letters\b|~gaps\b|~(?:he|him|his|He|His)(?=self\b|\b)", put, text)
-    if "~" in text:
-        sys.exit("%s: ~ and no word of namecore.h" % where)
+    if "~" in text or "LOTI" in text:
+        sys.exit("%s: ~ and no word of namecore.h, or the name in capitals" % where)
     return text
 
 

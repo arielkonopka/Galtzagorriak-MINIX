@@ -57,10 +57,10 @@ FARE m:FARE|FARE|The Passenger|A saucer in the sewers|He sits in a space cab tha
 GEORGE BEGS|GEORGE|Mad George|Hoza|Mad is his degree. He lives behind a door with five bolts and has inventions he is proud of.
 PICK|PICK|The Lockpicker|Wilcza|He guarded one lock of George's for so long that he learned it. Something weighs on him.
 DANCER|DANCER|The Funky Dancer|Plac Konstytucji|The first man hit by George's blaster, dancing ever since. He is not even angry.
-KREDA|KREDA|Magister Kreda|Loti's home in Solec|She teaches one lesson, the one after giving up. She comes when Loti was carried home.
+KREDA|KREDA|Magister Kreda|Home, in Solec|He teaches one lesson, the one after giving up. He comes when Loti was carried home.
 NIKE|NIKE|Nike|Plac Krasinskich|With her everybody wins, so she never has, and she is bored. She plays for a pebble.
 XMAS|XMAS|Xmas That Was Not|Krakowskie Przedmiescie|The ghost of a Christmas on which it only rained. It looks after things that were left behind.
-UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|He makes umbrellas out of stories about rain, and he makes only one. Three people could use it.
+UMBRELLAS|UMBRELLAS|The Umbrella Maker|Bracka|She makes umbrellas out of stories about rain, and she makes only one. Three people could use it.
 LITMUS|LITMUS|Mr Litmus|Zurawia|He stood in a rain of seven colours and now has stripes. Without an umbrella he stays in.
 m:GONG|s36|King Gong|The top of the Palace|He defends Jagna from small shiny planes and has only two paws for it. He could use some help.
 m:JAGNA|s37|Jagna|The top of the Palace|They drove her out of her village on a cart of dung, so planes do not scare her. She knows what they really are.

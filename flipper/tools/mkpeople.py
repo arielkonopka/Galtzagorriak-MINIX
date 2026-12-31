@@ -80,6 +80,8 @@ def main(src, out):
             else:
                 fail(at + "no picture " + p)
         story = textwrap.wrap(marked(f[4], at[:-2]), COLS)
+        if marked(f[2] + f[3], at[:-2]) != f[2] + f[3]:
+            fail(at + "only the story can say Loti")
         if len(story) > LINES or len(f[2]) >= NAME or len(f[3]) > 26:
             fail(at + "too long: %d lines, name %d, place %d" % (len(story), len(f[2]), len(f[3])))
         people.append(struct.pack("<2H%ds%ds200s" % (NAME, WHERE), *(pics + [0xFFFF])[:2],
