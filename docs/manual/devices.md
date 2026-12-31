@@ -512,6 +512,22 @@ beep -v 100 -c          # the attention call at full volume
 
 `alert` (reminders, alarms) uses it for the `Volume:` field and for the escalating ring.
 
+**Samples (WAV).** `beep -w FILE` plays a sound file through the piezo: plain PCM, 8 or 16 bit,
+mono or stereo, 1 to 96 kHz. `-v` works as above. Mono at 8 kHz is plenty and plays best: the
+piezo has no deep bass, it sounds quieter than a `beep` note, and a larger format may stutter,
+because reading it from the card takes longer. A *kaixo* or a rooster fits well.
+
+```
+beep -w /home/flipper/kaixo.wav
+beep -v 50 -w /home/flipper/kaixo.wav
+```
+
+For programs (`<minix/speaker.h>`): a write whose first note is `0xFFFD` carries unsigned 8-bit
+mono samples after it, at the rate given in the note's duration field (15625 Hz is exact; other
+rates play at the nearest 250000 / n). The write returns when the last sample has been taken, and
+a write that follows at once goes on without a gap. A tone written while the last samples still
+sound cuts them off.
+
 ## Random numbers (`/dev/random`)
 
 Everybody may read it: the STM32WB's true random number generator, with its seed and clock error

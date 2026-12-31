@@ -15,6 +15,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's report 2026-12-31) **Galtzagorriak 1.61: no more `Not enough memory` between two scenes.** The next scene
   had to fit next to the one that ends. With 50 KB free in two pieces it often did not, most of all since the streets grew
   past 48 KB in 1.60. Now a program of 4 KB takes the place of the old scene first, and the new one gets all the room.
+- (the user's request 2026-12-30) **Samples through the piezo, and `beep -w FILE` plays a WAV.** `/dev/speaker` takes unsigned 8-bit samples (`<minix/speaker.h>`): TIM16's PWM at 250 kHz, fed by DMA from a ring that lives in the notes' buffer. Notes play as before. This is the output a four-voice mixer needs next. System image 161896 of 176128 bytes. Not yet heard on a Flipper. Base 10.3.
 - (the user's request 2026-12-30) **Galtzagorriak 1.60: skills that change the rules.** **Nostalgia** is a skill as any
   other now: one of the five in use, and it can be put off (the answer to Mr. Angel stays, and so does the end). Four more
   give something and take something: **Hurry**, **Cat manners**, **Glass bones** and **Unnoticed**. They are the four ends of

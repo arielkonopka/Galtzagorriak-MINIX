@@ -487,6 +487,17 @@ void hal_halt(int status)
 void hal_wdt_start(void) { }
 void hal_wdt_kick(void) { }
 void hal_tone(unsigned hz, unsigned vol) { (void) hz; (void) vol; }
+/* No speaker: each clock tick plays half the ring (hal.h) into nothing. */
+static unsigned pcm_half, pcm_at;
+int hal_pcm_irq(void) { return -1; }
+void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate)
+{
+	(void) ring; (void) rate;
+	pcm_half = n / 2;
+	pcm_at = 0;
+}
+unsigned hal_pcm_pos(unsigned n) { (void) n; return pcm_at ^= pcm_half; }
+void hal_pcm_stop(void) { }
 void hal_vibro(int on) { (void) on; }
 /* GPIO: remembered levels only, so programs can be tried in QEMU. */
 static unsigned char gpio_level[HAL_GPIO_PINS];

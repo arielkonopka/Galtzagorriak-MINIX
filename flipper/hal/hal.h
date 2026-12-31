@@ -579,6 +579,16 @@ int hal_reset_bits(void);		/* RCC_CSR >> 24, 0x100: dev mode */
 /* Speaker: a square wave at hz (0 = off) at volume vol 0..100; the duty
  * is 50 % * (vol/100)^3, as stock furi_hal_speaker_start (100: full). */
 void hal_tone(unsigned hz, unsigned vol);
+/* Samples through the piezo: the n unsigned 8-bit values of ring (n even,
+ * a physical address) are played round and round, one every 1/rate s (a
+ * PWM duty each, 128 the middle), until hal_pcm_stop().  hal_pcm_irq()'s
+ * interrupt comes after each half; hal_pcm_pos() acknowledges it and gives
+ * the index being played.  A board without the interrupt (-1; QEMU) is
+ * asked every clock tick. */
+int hal_pcm_irq(void);
+void hal_pcm_start(uint32_t ring, unsigned n, unsigned rate);
+unsigned hal_pcm_pos(unsigned n);		/* n as started */
+void hal_pcm_stop(void);
 void hal_halt(int status) __attribute__((noreturn));
 /* Power off (T14c): the charger's ship mode, as stock furi_hal_power_off;
  * on VBUS it cannot cut the power and waits for the cable to go.  QEMU:

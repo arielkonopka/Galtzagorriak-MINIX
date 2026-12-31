@@ -27,6 +27,8 @@
  *				the device is closed, which sets 100 again
  *				(the full sound of programs that never set
  *				it).  The duty is 50 % * (vol/100)^3 (hal.h).
+ *				A write starting with SPK_PCM carries 8-bit
+ *				samples instead (<minix/speaker.h>).
  *	minor 6  /dev/gpio	the eight free header pins (hal.h), 0..7
  *				write: pairs of bytes, pin and operation:
  *				  0 low, 1 high (output), 2 input, 3 input
@@ -85,6 +87,7 @@
 #include <minix/subghz.h>
 #include <minix/nfc.h>
 #include <minix/gpio.h>
+#include <minix/speaker.h>
 #include <minix/spi.h>
 #include <signal.h>
 #include "ibemu.c"		/* the Dallas key's 1-Wire slave (R6.7) */
@@ -199,13 +202,29 @@ PRIVATE u8_t sp_quiet;		/* /dev/speaker: 100 - the volume (0: full);
  * memory holds the infrared transmit ring while a frame goes out (one or
  * the other: EBUSY), so it costs no RAM. */
 #define IR_TXQ		64		/* transmit ring (power of 2: u8 indices) */
+#define PCM_HALF	120		/* samples: 7.7 ms at SPK_PCM_RATE */
 PRIVATE union {
   struct { u16_t hz[NNOTES], ticks[NNOTES]; } sp;
+  struct {			/* or samples (<minix/speaker.h>) */
+	u8_t ring[2 * PCM_HALF];
+	phys_bytes src;		/* the writer's samples still to take */
+	unsigned left;
+	u16_t gain;		/* 0..256, from the volume's cube */
+	u8_t half, at;		/* the half being filled, and how far */
+	u8_t idle;		/* halves that got nothing, in a row */
+  } pcm;
   struct { u16_t txq[IR_TXQ]; } ir;
 } sbuf;
 #define note_hz		sbuf.sp.hz
 #define note_ticks	sbuf.sp.ticks
 #define ir_txq		sbuf.ir.txq
+#define pcm_ring	sbuf.pcm.ring
+#define pcm_src		sbuf.pcm.src
+#define pcm_left	sbuf.pcm.left
+#define pcm_gain	sbuf.pcm.gain
+#define pcm_half	sbuf.pcm.half
+#define pcm_at		sbuf.pcm.at
+#define pcm_idle	sbuf.pcm.idle
 PRIVATE volatile int note_n, note_i;	/* count, current; note_i == note_n:
 					 * done */
 PRIVATE volatile unsigned note_left;	/* ticks left of the current one;
@@ -218,6 +237,13 @@ PRIVATE int sp_waiting, sp_caller, sp_proc, sp_count;
 #define SPK_VOLDEF	0xFFFE		/* the same, and the system default
 					 * (K.7 Sound; kept in a backup
 					 * register by the HAL) */
+
+/* Samples (SPK_PCM): the ring is played by DMA half by half; while one
+ * half sounds the other is filled from the writer's memory, where it is
+ * pinned until the last sample is taken. */
+#define PCM_SILENCE	128
+#define PCM_END		3		/* halves without data, then stop */
+PRIVATE u8_t pcm_on;		/* the ring is playing: sbuf.pcm is valid */
 
 /* Infrared (/dev/ir).  Durations in the rings are 16 bits: microseconds
  * below 32768, else bit 15 and units of 64 us (up to 2 s). */
@@ -394,6 +420,10 @@ FORWARD _PROTOTYPE( void sp_play, (void)				);
 FORWARD _PROTOTYPE( void lc_newline, (void)				);
 FORWARD _PROTOTYPE( void lc_frame, (void)				);
 FORWARD _PROTOTYPE( int ir_tx_int, (int irq)				);
+FORWARD _PROTOTYPE( int pcm_write, (message *m_ptr, phys_bytes user,
+						int count, unsigned rate) );
+FORWARD _PROTOTYPE( void pcm_turn, (void)				);
+FORWARD _PROTOTYPE( void pcm_stop, (void)				);
 FORWARD _PROTOTYPE( int ir_write, (message *m_ptr, phys_bytes user, int count) );
 FORWARD _PROTOTYPE( void bl_apply, (void) );
 FORWARD _PROTOTYPE( int bl_want, (u32_t st, clock_t now) );
@@ -516,6 +546,10 @@ PUBLIC void flipdev_task()
 	put_irq_handler(r, ir_tx_int);	/* the pulse engine's handler: no
 					 * new slot (all NR_IRQ_HANDLERS used);
 					 * it passes this vector to rs_int */
+	enable_irq(r);
+  }
+  if ((r = hal_pcm_irq()) >= 0) {	/* samples, the same way */
+	put_irq_handler(r, ir_tx_int);
 	enable_irq(r);
   }
   if ((r = hal_gpio_edge_irq()) >= 0) {	/* R6.4: PA4's EXTI line */
@@ -646,6 +680,10 @@ PUBLIC void flipdev_task()
 		if (as_proc == fm.PROC_NR + 1) adcs_end(FALSE);	/* R4b.5 */
 		if (sp_waiting && sp_proc == fm.PROC_NR) {	/* stop it */
 			sp_waiting = FALSE;
+			if (pcm_on) {
+				pcm_stop();
+				proc_addr(sp_proc)->p_physio = FALSE;
+			}
 			note_i = note_n;
 			note_left = 0;
 			hal_tone(0, 0);
@@ -2183,9 +2221,14 @@ message *m_ptr;
 	u8_t nb[4 * NNOTES];
 	int i, n;
 
-	if (m_ptr->m_type != DEV_WRITE || count % 4 != 0) return(EINVAL);
+	if (m_ptr->m_type != DEV_WRITE || count < 4) return(EINVAL);
 	if (sp_waiting) return(EIO);		/* one tune at a time */
 	if (tx_on) return(EBUSY);		/* sbuf holds the IR ring */
+	phys_copy(user, vir2phys(nb), (phys_bytes) 4);
+	if ((nb[0] | nb[1] << 8) == SPK_PCM)
+		return(pcm_write(m_ptr, user, count, nb[2] | nb[3] << 8));
+	if (count % 4 != 0) return(EINVAL);
+	if (pcm_on) pcm_stop();		/* the last samples are cut */
 	if (count > (int) sizeof(nb)) count = sizeof(nb);
 	phys_copy(user, vir2phys(nb), (phys_bytes) count);
 	n = count / 4;
@@ -3036,8 +3079,9 @@ PRIVATE void do_hardint()
 	lc_dirty = FALSE;
 	if (hal_lcd_flush(fbuf) < 0) lc_dirty = TRUE;
   }
-  if (sp_waiting && note_i >= note_n) {		/* the tune is over */
+  if (sp_waiting && note_i >= note_n && !(pcm_on && pcm_left != 0)) {	/* over */
 	sp_waiting = FALSE;
+	proc_addr(sp_proc)->p_physio = FALSE;	/* samples were read */
 	reply(REVIVE, sp_caller, sp_proc, sp_count);
   }
   if (ir_rd && ir_done) ir_rx_end(OK);	/* a frame is in */
@@ -3095,6 +3139,113 @@ PRIVATE void sp_play()
 
 
 /*===========================================================================*
+ *				pcm_fill				     *
+ *===========================================================================*/
+PRIVATE void pcm_fill()
+{
+/* Take the writer's samples into the free half, at the volume.  Called with
+ * interrupts off, or from an interrupt.
+ */
+  u8_t *p = pcm_ring + pcm_half * PCM_HALF + pcm_at;
+  unsigned n = PCM_HALF - pcm_at, i;
+
+  if (n > pcm_left) n = pcm_left;
+  if (n == 0) return;
+  phys_copy(pcm_src, vir2phys(p), (phys_bytes) n);
+  for (i = 0; i < n; i++)
+	p[i] = PCM_SILENCE + ((((int) p[i] - PCM_SILENCE) * pcm_gain) >> 8);
+  pcm_src += n;
+  pcm_left -= n;
+  pcm_at += n;
+}
+
+
+/*===========================================================================*
+ *				pcm_turn				     *
+ *===========================================================================*/
+PRIVATE void pcm_turn()
+{
+/* A half of the ring has been played (the DMA's interrupt; the clock tick
+ * on a board without one): refill it, or stop when nothing has come.
+ */
+  unsigned done = hal_pcm_pos(sizeof(pcm_ring)) < PCM_HALF;	/* the half not playing */
+
+  if (done == pcm_half) return;
+  pcm_idle = pcm_at == 0 ? pcm_idle + 1 : 0;
+  if (pcm_idle >= PCM_END) {
+	pcm_stop();
+	return;
+  }
+  pcm_half = done;
+  pcm_at = 0;
+  memset(pcm_ring + done * PCM_HALF, PCM_SILENCE, PCM_HALF);
+  pcm_fill();
+  if (sp_waiting && pcm_left == 0) interrupt(PRINTER);	/* go on */
+}
+
+
+/*===========================================================================*
+ *				pcm_stop				     *
+ *===========================================================================*/
+PRIVATE void pcm_stop()
+{
+  hal_pcm_stop();
+  pcm_on = FALSE;
+}
+
+
+/*===========================================================================*
+ *				pcm_write				     *
+ *===========================================================================*/
+PRIVATE int pcm_write(m_ptr, user, count, rate)
+message *m_ptr;
+phys_bytes user;
+int count;
+unsigned rate;
+{
+/* A write of samples: it goes on where a playing ring is, or starts one
+ * (then at this write's rate).  It returns when the ring has taken them all.
+ */
+  unsigned v = 100 - sp_quiet;
+  int wait;
+
+  if (rate < SPK_PCM_MIN || rate > SPK_PCM_MAX) return(EINVAL);
+  lock();
+  if (!pcm_on) {
+	note_i = note_n;		/* a tune's tail is cut */
+	note_left = 0;
+  }
+  pcm_src = user + 4;
+  pcm_left = count - 4;
+  pcm_gain = v * v * v / 100 * 256 / 10000;
+  if (pcm_on) {
+	pcm_fill();
+  } else if (pcm_left != 0) {
+	memset(pcm_ring, PCM_SILENCE, sizeof(pcm_ring));
+	pcm_half = 0;
+	pcm_at = 0;
+	pcm_fill();
+	pcm_half = 1;
+	pcm_at = 0;
+	pcm_fill();
+	pcm_idle = 0;
+	pcm_on = TRUE;
+	hal_pcm_start((u32_t) vir2phys(pcm_ring), sizeof(pcm_ring), rate);
+  }
+  wait = pcm_left != 0;
+  if (wait) {
+	sp_waiting = TRUE;
+	sp_caller = m_ptr->m_source;
+	sp_proc = m_ptr->PROC_NR;
+	sp_count = count;
+	proc_addr(sp_proc)->p_physio = TRUE;	/* no shadow swap */
+  }
+  unlock();
+  return(wait ? SUSPEND : count);
+}
+
+
+/*===========================================================================*
  *				flipdev_tick				     *
  *===========================================================================*/
 PUBLIC void flipdev_tick()
@@ -3109,6 +3260,7 @@ PUBLIC void flipdev_tick()
 	lc_wait = 0;
 	interrupt(PRINTER);
   }
+  if (pcm_on && hal_pcm_irq() < 0) pcm_turn();	/* QEMU */
   if (note_i < note_n) {
 	if (--note_left == 0) {			/* the next note, or the tail */
 		note_i++;
@@ -3173,7 +3325,7 @@ clock_t now;
   u32_t st = hal_bl_state();
   clock_t t = (clock_t) HAL_BL_TIMEOUT(st) * HZ, idle = TDIFF(now, k_input), d;
 
-  if (lc_dirty || note_i < note_n || note_left || tx_on) return(0);
+  if (lc_dirty || note_i < note_n || note_left || pcm_on || tx_on) return(0);
   if (last_buttons & FG_KILL) return(HZ);	/* SIGKILL due soon */
   if (bl_want(st, now) != bl_state(st)) return(0);	/* bl_apply due */
   if (HAL_BL_MODE(st) == 2) return(LONG_MAX);		/* forced on */
@@ -4549,6 +4701,7 @@ int count;
 	return(EBUSY);				/* TIM2 takes a frame in */
   if (as_proc != 0 || rs_on) return(EBUSY);	/* TIM2: a stream's */
   if (sp_waiting) return(EBUSY);		/* sbuf: the speaker's */
+  if (pcm_on) pcm_stop();
   n = count / 4;
   if (n > IR_TX_MAX + 1) return(EINVAL);
   for (i = 0; i < n; i += 16) {			/* check everything first */
@@ -4644,6 +4797,10 @@ int irq;
 	return(1);
   }
   if (irq == hal_rfid_stream_irq()) return(rs_int(irq));
+  if (irq == hal_pcm_irq()) {
+	if (pcm_on) pcm_turn();
+	return(1);
+  }
   if (irq == hal_rfid_emu_irq() && tx_on && tx_rfid == 2) {
 	/* Sub-GHz by DMA: the last duration is in; its end is the next
 	 * update interrupt, which the code below takes as the frame's end */
