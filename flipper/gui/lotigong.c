@@ -214,7 +214,7 @@ static void gong(void)
 	say("King Gong", SAY_GONG_WIN);
 	for (n = 0; n < CC_USED && L.s.worn[n] != CC_STRENGTH; n++) ;
 	if (n < CC_USED) say("Super Strength", SAY_STRENGTH_HOLD);
-	else loti_popup("A gift", "Super Strength|OK in the street opens|your things.");	/* five are in use */
+	else loti_popup("A gift", "Super Strength|OK in the street, then|Knowledge.");	/* five are in use */
 }
 
 static void downstairs(void)

@@ -26,6 +26,7 @@ static const short *heads;		/* of its rows, or 0: all can be chosen */
 static int held, held_y, held_top;	/* a finger on the list, and where it came down */
 static int was;				/* 1: on the row that was lit; 2: it drags */
 static int want_row = -1, want_top = -1, want_ok;
+static int lit_at = -1, lit_row;		/* the last touch of a row: where, and which one of all */
 static int asked_top, want_dir;		/* the drag has asked for that top; the way there, -1 or 1 */
 
 static const int *pile;			/* TOUCH_CARDS */
@@ -115,6 +116,7 @@ void ph_touch_list(const struct touch_list *l)
 {
 	int same = means == TOUCH_LIST && list.sel == l->sel;
 
+	if (same && list.y != l->y) ph_touch_fresh();		/* another page of the same menu */
 	if (same && list.all != l->all) since = clock_ms();	/* other things in its rows */
 	list = *l;
 	heads = 0;
@@ -371,6 +373,10 @@ static void rows_at(int what, int x, int y)
 {
 	int row = x > list.right ? -1 : row_at(y), most = list.all - list.shown, to;
 
+	/* the first row that is shown was touched, and the list went down by one, for the head
+	 * above it: the same place still means that row */
+	if (row >= 0 && row == lit_at && choice(row) < 0 && list.top + row + 1 == lit_row && lit_row == *list.sel) row++;
+	else if (what == FINGER_DOWN) { lit_at = row; lit_row = choice(row); }
 	if (what == FINGER_DOWN) {
 		if (list.hint && y >= 56) { hint(x); return; }
 		if (row < 0) return;
