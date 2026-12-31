@@ -1,34 +1,94 @@
 /* synth.c - four voices of saw, sine, square and noise, mixed, with an
  * envelope, vibrato, a pitch drop and a second detuned oscillator per
- * instrument (synth.h).  Integer only: about 30 cycles a voice a sample.
+ * instrument (synth.h).  Integer only.
+ *
+ * The piezo is loudest at 2-4 kHz and weak below 1 kHz, so it lifts every
+ * fault of the sound above the notes themselves.  Hence: saw and square have
+ * their corners rounded over one sample (polyBLEP), or the folded harmonics
+ * hiss; the mix keeps 8 more bits than the output, whose rounding error goes
+ * into the next sample; and what is too loud is bent, not cut (loud()).
  */
 #include <string.h>
 #include "synth.h"
 
 #define WHOLE	192		/* ticks: 32nds, dots and triplets fit */
 
-/* Phase steps of C8..B8 at SYN_RATE: Hz * 2^32 / 15625. */
+/* Phase steps of C8..B8: worked out by the compiler, no floats at run time. */
+#define STEP(hz)	((uint32_t) ((hz) * 4294967296.0 / SYN_RATE))
 static const uint32_t top[12] = {
-	1150664000u, 1219086000u, 1291577000u, 1368378000u,
-	1449746000u, 1535952000u, 1627285000u, 1724048000u,
-	1826565000u, 1935178000u, 2050251000u, 2172165000u,
+	STEP(4186.009), STEP(4434.922), STEP(4698.636), STEP(4978.032),
+	STEP(5274.041), STEP(5587.652), STEP(5919.911), STEP(6271.927),
+	STEP(6644.875), STEP(7040.000), STEP(7458.620), STEP(7902.133),
 };
 
-/* A quarter of a sine, 0..127. */
-static const uint8_t quarter[65] = {
-	0, 3, 6, 9, 12, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 51,
-	54, 57, 60, 63, 65, 68, 71, 73, 76, 78, 81, 83, 85, 88, 90, 92, 94,
-	96, 98, 100, 102, 104, 106, 107, 109, 111, 112, 113, 115, 116, 117,
-	118, 120, 121, 122, 122, 123, 124, 125, 125, 126, 126, 126, 127, 127,
-	127, 127,
+/* A quarter of a sine, 0..2047; between two of them a straight line. */
+static const uint16_t quarter[66] = {
+	0, 50, 100, 151, 201, 251, 300, 350, 399, 449, 497,
+	546, 594, 642, 690, 737, 783, 830, 875, 920, 965, 1009,
+	1052, 1095, 1137, 1179, 1219, 1259, 1299, 1337, 1375, 1411, 1447,
+	1483, 1517, 1550, 1582, 1614, 1644, 1674, 1702, 1729, 1756, 1781,
+	1805, 1828, 1850, 1871, 1891, 1910, 1927, 1944, 1959, 1973, 1986,
+	1997, 2008, 2017, 2025, 2032, 2037, 2041, 2045, 2046, 2047, 2046,
 };
 
 static int sine(uint32_t ph)
 {
-	unsigned i = ph >> 24, k = i & 63;
-	int v = quarter[i & 64 ? 64 - k : k];
+	uint32_t p = ph & 0x7FFFFFFF;
+	unsigned k, f;
+	int v;
 
-	return i & 128 ? -v : v;
+	if (p >= 0x40000000) p = 0x80000000 - p;	/* down again */
+	k = p >> 24;
+	f = p >> 16 & 255;
+	v = quarter[k] + (((int) quarter[k + 1] - quarter[k]) * (int) f >> 8);
+	return ph >> 31 ? -v : v;
+}
+
+/* What rounds an upward step of 2 * 2048 at phase 0 over the sample before
+ * and the one after it: 0 anywhere else. */
+static int corner(uint32_t ph, uint32_t inc)
+{
+	uint32_t d = inc >> 16, x;
+
+	if (ph < inc) {
+		x = 256 - (ph >> 8) / d;
+		return (int32_t) x <= 0 ? 0 : -(int) (x * x >> 5);
+	}
+	ph = -ph;
+	if (ph < inc) {
+		x = 256 - (ph >> 8) / d;
+		return (int32_t) x <= 0 ? 0 : (int) (x * x >> 5);
+	}
+	return 0;
+}
+
+/* One oscillator's sample, -2048..2047 times the sum of the shares. */
+static int wave(const struct syn_inst *in, uint32_t ph, uint32_t inc, int held)
+{
+	int x = in->noise * held;
+
+	if (in->saw) x += in->saw * ((int) (ph >> 20) - 2048 - corner(ph, inc));
+	if (in->sine) x += in->sine * sine(ph);
+	if (in->square)
+		x += in->square * (((ph >> 31 ? -2048 : 2048) + corner(ph, inc)
+			- corner(ph + 0x80000000, inc)) * 25 / 32);
+	return x;
+}
+
+/* The mix's sample (1/256 of the output's steps) within its range: straight
+ * up to 3/4 of it, then bent towards the end, which it never passes. */
+#define FULL	(127 * 256)
+#define BEND	(FULL * 3 / 4)
+
+static int loud(int v)
+{
+	int a = v < 0 ? -v : v;
+
+	if (a <= BEND) return v;
+	a -= BEND;
+	if (a > 200000) a = 200000;
+	a = BEND + (FULL - BEND) * a / (a + FULL - BEND);
+	return v < 0 ? -a : a;
 }
 
 /* MIDI-like number (C0 = 0) to a phase step. */
@@ -317,7 +377,7 @@ int syn_open(struct syn *s, const char *text)
 		return -1;
 	}
 	/* samples a tick = SYN_RATE * 240 / (192 * tempo), 24.8 */
-	s->spt = 5000000u / s->tempo;
+	s->spt = SYN_RATE * 320u / s->tempo;
 	rewind_voices(s);
 	for (k = 0; k < SYN_VOICES; k++)
 		while ((r = next_note(s, k, &note, &t)) != 0)
@@ -398,14 +458,15 @@ static void block(const struct syn_inst *in, struct syn_voice *v, int *mix,
 	if (in->vib_cents != 0) {
 		/* one cent is inc * 38 / 65536 */
 		/* 2^32 / (SYN_RATE * 10) a sample and 0.1 Hz */
-		int w = sine(v->pos * in->vib_rate * 27488u);
+		int w = sine(v->pos * in->vib_rate *
+				(uint32_t) (4294967296.0 / SYN_RATE / 10));
 
-		inc += (int32_t) ((inc >> 16) * in->vib_cents * 38) / 127 * w;
+		inc += (int32_t) ((inc >> 16) * in->vib_cents * 38) / 2047 * w;
 	}
 	inc2 = inc + (inc >> 16) * in->detune * 38;
 	for (i = 0; i < n; i++) {
 		uint32_t old = v->ph;
-		int x, y = 0;
+		int x;
 
 		v->ph += inc;
 		/* noise at 16 steps a cycle of the note: its pitch colours it */
@@ -415,19 +476,13 @@ static void block(const struct syn_inst *in, struct syn_voice *v, int *mix,
 			v->noise ^= v->noise << 5;
 			v->held = (int8_t) (v->noise >> 24);
 		}
-		x = in->saw * ((int) (v->ph >> 24) - 128)
-		  + in->sine * sine(v->ph)
-		  + in->square * (v->ph >> 31 ? -100 : 100)
-		  + in->noise * v->held;
+		x = wave(in, v->ph, inc, v->held * 16);
 		if (in->detune != 0) {
 			v->ph2 += inc2;
-			y = in->saw * ((int) (v->ph2 >> 24) - 128)
-			  + in->sine * sine(v->ph2)
-			  + in->square * (v->ph2 >> 31 ? -100 : 100)
-			  + in->noise * v->held;
-			x = (x + y) / 2;
+			x = (x + wave(in, v->ph2, inc2, v->held * 16)) / 2;
 		}
-		mix[i] += x / sum * amp / 256;
+		/* 2048 at full level becomes 128 * 256 */
+		mix[i] += x / sum * amp >> 4;
 	}
 	v->pos += n;
 }
@@ -459,11 +514,12 @@ int syn_render(struct syn *s, unsigned char *out, int n)
 			}
 			if (at > most) most = at;
 		}
-		/* two voices at full level fill the range; more are clipped */
+		/* two voices at full level fill the range */
 		for (i = 0; i < most; i++) {
-			int x = 128 + mix[i] * s->gain / 200;
+			int x = loud(mix[i] * s->gain / 200) + s->rest;
 
-			out[done + i] = x < 0 ? 0 : x > 255 ? 255 : x;
+			s->rest = x & 255;	/* into the next sample */
+			out[done + i] = 128 + (x >> 8);
 		}
 		done += most;
 		if (most < m) break;

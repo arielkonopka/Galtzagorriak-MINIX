@@ -19,7 +19,9 @@
 #include "synth.h"
 
 #define TEXT_MAX	12288		/* the longest song file */
-#define CHUNK		512		/* samples a write: 33 ms */
+#define CHUNK		240		/* samples a write: 8 ms, the kernel's
+					 * ring; the next ones must be ready
+					 * while its last half (4 ms) sounds */
 
 static struct syn s;
 static unsigned char out[4 + CHUNK];

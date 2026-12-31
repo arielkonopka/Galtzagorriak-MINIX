@@ -90,6 +90,11 @@ int main(void)
 		"4: @a c4/2\n4: e4/2\n");
 	CHECK(n > SYN_RATE * 2 - 4, "four voices");
 
+	/* far too loud is bent, never wrapped: a sine's half stays on its side */
+	play("gain 400\ninst a sine 100 env 0 0 100 0\n1: a3/1\n2: a3/1\n3: a3/1\n4: a3/1\n");
+	CHECK(hertz(1000) >= 216 && hertz(1000) <= 224, "loud, and still a3");
+	CHECK(peak(1000, 5000) >= 115, "loud");
+
 	/* noise is noise: many crossings */
 	play("inst n noise 100\n1: a6/1\n");
 	CHECK(hertz(1000) > 2000, "noise");

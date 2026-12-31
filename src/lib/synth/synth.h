@@ -17,7 +17,10 @@
 
 #include <stdint.h>
 
-#define SYN_RATE	15625		/* SPK_PCM_RATE */
+#ifndef SYN_RATE
+#define SYN_RATE	31250		/* 250000 / 8, exact; at half of it
+					 * twice as much hisses */
+#endif
 #define SYN_VOICES	4
 #define SYN_INSTS	12
 #define SYN_NAME	12		/* an instrument's name, with the NUL */
@@ -53,7 +56,7 @@ struct syn {
 	uint32_t spt;			/* samples a tick, 24.8 */
 	uint16_t tempo, gain;
 	uint16_t buzz;			/* ms of motor due, set by render */
-	uint8_t ninst;
+	uint8_t ninst, rest;		/* rest: of the last output's rounding */
 	int line;			/* of an error */
 	const char *err;
 };

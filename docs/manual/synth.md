@@ -12,13 +12,17 @@ synth -n bolero               # without the vibration motor
 Long Back (or `^C` on a console) stops it. The piezo has no deep bass and is quieter here than
 with `beep`, so an instrument can also pulse the vibration motor at each of its notes.
 
+**To be heard:** the piezo is loudest at 2-4 kHz and gives almost nothing below 300 Hz. Take `saw`
+and `square` (a `sine` is about 15 dB quieter), write the melody in octaves 5 and 6 and the bass not
+below octave 3, and set `gain 400`: what is too loud is bent, not cut.
+
 ## The song file
 
 Plain text, at most 12 KB; `#` starts a comment.
 
 ```
 tempo 120                     # quarter notes a minute, 20-400
-gain 100                      # the whole mix, 1-400 % (louder ones are clipped)
+gain 100                      # the whole mix, 1-400 %
 
 inst violin saw 80 sine 20 env 60 80 80 120 vib 25 55
 inst kick   sine 100       env 1 120 0 20  drop 24 80  buzz 40
@@ -55,8 +59,7 @@ A mistake is reported with its line number and nothing is played. There is one t
 
 ## Limits
 
-- Volume: two voices at full level fill the range; four loud ones may be clipped. Lower `v` or
-  `gain`.
+- Volume: two voices at full level fill the range at `gain 100`; louder ones sound harder.
 - A very busy system may make the sound stutter.
 - On a PC, `make -C flipper/tests/synth render` builds `render SONG OUT.wav`, which writes what the
   Flipper would play (without the piezo's own colour).

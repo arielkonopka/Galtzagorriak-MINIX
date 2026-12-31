@@ -1,9 +1,10 @@
 # Ravel, Bolero (public domain): the theme with our own four voices:
 # melody, a harmony line, a plucked bass and the snare's two-bar ostinato.
 tempo 72
-inst flute sine 80 saw 20 env 30 80 80 40 vib 25 50
-inst soft sine 100 env 20 150 40 60
-inst bass saw 40 sine 60 env 5 220 0 20 buzz 35
+gain 400
+inst flute saw 60 square 40 env 25 80 80 40 vib 20 50
+inst soft saw 70 sine 30 env 20 150 40 60
+inst bass saw 60 square 40 env 5 220 0 20 buzz 35
 inst snare noise 100 env 1 60 0 5
 
 1: @flute v100
