@@ -6,6 +6,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2026-12-30) **`synth`: four voices on the piezo.** Saw, sine, square, noise and mixes of them, with an envelope, vibrato, a pitch drop and a detune per instrument, and the vibration motor for the bass. Songs are small text files ([the format](docs/manual/synth.md)); `synth bolero` plays our four-voice Boléro. Today's beeps and alarm tunes are unchanged. Card program 5.6 KB, integer only, no kernel change. Not yet heard on a Flipper. Base 10.4.
 - (the user's request 2026-12-30) **Galtzagorriak 1.62: six teachers.** **Lock picking** opens doors, chests and safes, eight
   for now. **Disco moves** dodge blows and make the way longer. **Craft beer** is brewed from anything edible, and nobody
   knows what it will do. **Mordor** bears half of each blow and turns the pages of long talks. **Good Bargain** makes all

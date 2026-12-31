@@ -1275,6 +1275,17 @@ def main():
 		if fails: print(out)
 		r.sh("rm -f /tmp/t.wav", 20)
 
+		# The synthesizer: a short song, then a bad one.
+		r.sh("echo 'inst a sine 100 buzz 30' >/tmp/t.syn; "
+		     "echo '1: c4/8 e4' >>/tmp/t.syn", 20)
+		out = r.output("synth /tmp/t.syn; echo st=$?; "
+			"echo nonsense >>/tmp/t.syn; synth /tmp/t.syn; "
+			"echo st=$?", 60)
+		check(out is not None and b"st=0" in out and b"line 3" in out,
+			"synth: plays, refuses")
+		if fails: print(out)
+		r.sh("rm -f /tmp/t.syn", 20)
+
 		# 7b.2: the next alarm; one that is off does not count.
 		now = int(time.time())
 		at1, at2 = now + 3 * 3600, now + 3600

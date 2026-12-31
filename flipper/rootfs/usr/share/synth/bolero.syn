@@ -1,0 +1,80 @@
+# Ravel, Bolero (public domain): the theme with our own four voices:
+# melody, a harmony line, a plucked bass and the snare's two-bar ostinato.
+tempo 72
+inst flute sine 80 saw 20 env 30 80 80 40 vib 25 50
+inst soft sine 100 env 20 150 40 60
+inst bass saw 40 sine 60 env 5 220 0 20 buzz 35
+inst snare noise 100 env 1 60 0 5
+
+1: @flute v100
+1: c5/4. b4/16 c5/16 d5/16 c5/16 b4/16 a4/16 c5/16. r/32 c5/16
+1: a4/16 c5/4. b4/16 c5/16 a4/16 g4/16 e4/16 f4/16 g4/2 g4/16
+1: f4/16 e4/16 d4/16 e4/16 f4/16 g4/16 a4/16 g4/4. g4/16. r/32
+1: g4/16 a4/16 b4/16 a4/16 g4/16 f4/16 e4/16 d4/16 e4/16 d4/16
+1: c4/8. r/16 c4/16 d4/16 e4/8 f4/8 d4/4 g4/1 r/4 d5/4.
+1: d5/16 c5/16 b4/16 a4/16 b4/16 c5/16 d5/16 c5/16 b4/8. c5/16
+1: b4/16 a4/16 c5/16 b4/16 a4/16 f4/8 f4/32 r/32 f4/32 r/32
+1: f4/32 r/32 f4/8 a4/8 c5/16 a4/16 b4/16 g4/16 f4/16. r/32
+1: f4/32 r/32 f4/32 r/32 f4/8 a4/8 b4/16 g4/16 a4/16 f4/16
+1: d4/16. r/32 d4/16 c4/16 d4/4 d4/16. r/32 d4/32 r/32 d4/32
+1: r/32 d4/8 f4/8 a4/16 f4/16 g4/16 e4/16 d4/16. r/32 d4/16
+1: c4/16 d4/4 d4/16. r/32 d4/16 c4/16 d4/8 e4/16 f4/16 g4/4.
+1: g4/16. r/32 g4/16 f4/16 e4/16 d4/16 c4/8 r/2 r/8
+
+# the harmony comes in with the melody
+2: @soft v45
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 f4/8 g4/8 d4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 f4/8 g4/8 d4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 f4/8 g4/8 d4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 f4/8 g4/8 d4/4
+2: r/4 e4/8 g4/8 e4/4
+2: r/4 e4/8 g4/8 e4/4
+
+3: @bass v80
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+3: c3/4 g2/8 g3/8 g2/4
+
+4: @snare v45
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/16t c4/16t c4/16t
+4: c4/8 c4/16t c4/16t c4/16t c4/8 c4/16t c4/16t c4/16t c4/8 c4/8
