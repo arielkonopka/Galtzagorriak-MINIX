@@ -9,6 +9,9 @@
 #include "view.h"
 
 #define STEP_MS		90		/* as a held arrow repeats (loti_rest) */
+#define FLICK_MS	250		/* the stick: from the first step to the next, so that a flick is one */
+#define LEANS		12		/* of STICK_FULL: so far from the middle it leans */
+#define RESTS		8		/* and so near it does not any more */
 #define ROW_MS		10		/* from row to row of a list */
 #define FRESH_MS	250		/* a finger that meant the picture before */
 #define CHOICE_MS	500		/* the same where a touch chooses: so long without one */
@@ -30,6 +33,17 @@ static int asked_top, want_dir;		/* the drag has asked for that top; the way the
 
 static const int *pile;			/* TOUCH_CARDS */
 static int want_pile = -1;
+
+static int tap, tap_x, tap_y;		/* a finger that has not moved away: for when it lifts */
+
+static int lean;			/* the arrows the stick leans to: none, one, or two on a slant */
+static int lead;			/* the one of them it leans to more */
+static int still;			/* it does nothing until it was in the middle */
+static int holds;			/* the arrow that is down for it */
+static int turn;			/* on a slant: the way of the last step */
+static int busy;			/* a real button is down */
+static long next_step;
+static int flicked;			/* the first step of this lean is done */
 
 static unsigned char queue[4];		/* buttons that wait */
 static int queued;
@@ -60,6 +74,7 @@ void touch_drop(void)
 {
 	forget();
 	held = 0;
+	tap = 0;
 }
 
 /* One button more; what does not fit is left out. */
@@ -71,15 +86,18 @@ static void press(int k)
 void ph_touch(int how)
 {
 	if (how == TOUCH_BEFORE) how = before;
+	if (lean && !(how == TOUCH_STREET && means == TOUCH_STREET)) still = 1;
 	before = means;
 	means = how;
 	since = clock_ms();
+	next_step = since + FRESH_MS;
 	touch_drop();
 }
 
 void ph_touch_fresh(void)
 {
 	since = clock_ms();
+	next_step = since + FRESH_MS;
 	touch_drop();
 }
 
@@ -372,11 +390,14 @@ static void rows_at(int what, int x, int y)
 	int row = x > list.right ? -1 : row_at(y), most = list.all - list.shown, to;
 
 	if (what == FINGER_DOWN) {
-		if (list.hint && y >= 56) { hint(x); return; }
+		if (list.hint && y >= 56) { tap = 1; tap_x = x; return; }
 		if (row < 0) return;
 		held = 1; held_y = y; held_top = list.top; asked_top = -1;
 		was = list.top + row == *list.sel;
 		want_row = choice(row);
+	} else if (tap) {
+		if (what == FINGER_UP) hint(tap_x);
+		if (what != FINGER_MOVED) tap = 0;
 	} else if (held && what == FINGER_UP) {
 		held = 0;
 		if (choice(row) < 0 || !(list.at_once || was == 1)) return;
@@ -416,6 +437,73 @@ static int row_key(void)
 	return KEY_OK;
 }
 
+/*---- the stick -------------------------------------------------------------*/
+static int stepping(void) { return lean && !still && !busy && means == TOUCH_STREET; }
+
+/* Can he go there, with nobody and nothing in the way? */
+static int open_way(int k)
+{
+	int a = *st.hx, b = *st.hy, d;
+
+	for (d = 0; button[d] != k; d++) ;
+	return view_step(st.place, VIEWS, &a, &b, d) == 1 && !car_at(a, b);
+}
+
+/* The next step.  On a slant he goes around a corner, along a wall and past people; where
+ * it goes on neither way, he does what the stick leans to more. */
+static int stick_step(void)
+{
+	int other = lean & ~lead, k;
+
+	if (!other) return turn = lead;
+	k = turn == lead ? other : lead;
+	if (!open_way(k)) k ^= lean;
+	if (!open_way(k)) k = lead;
+	return turn = k;
+}
+
+void touch_stick(int dx, int dy, int here, long ms)
+{
+	int ax = abs(dx), ay = abs(dy), h = dx < 0 ? KEY_LEFT : KEY_RIGHT, v = dy < 0 ? KEY_UP : KEY_DOWN;
+	int was = lean, slant = (lean & (lean - 1)) != 0, rest = lean ? RESTS : LEANS;
+
+	if (ax * ax + ay * ay < rest * rest) {
+		lean = lead = still = turn = 0;
+		return;
+	}
+	if (lead & (KEY_LEFT | KEY_RIGHT)) lead = 5 * ay > 6 * ax ? v : h;
+	else if (lead) lead = 5 * ax > 6 * ay ? h : v;
+	else lead = ax >= ay ? h : v;
+	/* a slant is what is nearer to one than to an arrow, and a little more to begin it */
+	lean = 100 * (ax < ay ? ax : ay) > (slant ? 36 : 47) * (ax < ay ? ay : ax) ? h | v : lead;
+	if (here) {
+		if (means == TOUCH_LIST && held) still = 1;	/* that finger moves the list */
+		else tap = 0;
+	}
+	if (was) return;
+	/* what he did before must not go on into a question or a list */
+	if ((means == TOUCH_LIST || means == TOUCH_ANSWER) && ms - since < CHOICE_MS) still = 1;
+	if (still) return;
+	if (means == TOUCH_STREET) forget();		/* no finger's way any more */
+	flicked = 0;
+	if (next_step < ms || ms - since >= FRESH_MS) next_step = ms;
+}
+
+int touch_held(void) { return holds; }
+int touch_leans(void) { return lean != 0; }
+int touch_both(void) { return means == TOUCH_BOTH; }
+void touch_real(int down) { busy = down != 0; }
+void touch_wait(void) { still = 1; lean = lead = KEY_UP; }	/* whichever: the next one tells */
+
+int touch_hold(long ms)
+{
+	(void) ms;
+	if (busy || !lean) return holds = 0;
+	if (holds && holds != lead) holds = 0;
+	if (!holds && !still && means != TOUCH_STREET && means != TOUCH_BOTH) holds = lead;
+	return holds;
+}
+
 void touch_at(int what, int x, int y, long ms)
 {
 	if (what == FINGER_DOWN) {
@@ -425,8 +513,14 @@ void touch_at(int what, int x, int y, long ms)
 		} else if (ms - since < FRESH_MS)
 			return;
 		touch_drop();
-	} else if (means != TOUCH_LIST)
-		return;				/* the others need only where it came down */
+		if (means == TOUCH_STREET && stepping()) return;	/* he is on his way */
+		if (means != TOUCH_LIST) { tap = 1; tap_x = x; tap_y = y; return; }
+	} else if (means != TOUCH_LIST) {		/* where it came down, when it lifts */
+		if (what == FINGER_MOVED || !tap) return;
+		tap = 0;
+		if (what == FINGER_GONE) return;
+		x = tap_x; y = tap_y;
+	}
 	switch (means) {
 	case TOUCH_LIST:
 		rows_at(what, x, y);
@@ -453,7 +547,10 @@ void touch_at(int what, int x, int y, long ms)
 
 int touch_due(long ms)
 {
-	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && want_pile < 0 && !want_ok) return -1;
+	if (!queued && goal == NOWHERE && want_row < 0 && want_top < 0 && want_pile < 0 && !want_ok) {
+		if (!stepping()) return -1;
+		return next_step > ms ? (int) (next_step - ms) : 0;
+	}
 	return due > ms ? (int) (due - ms) : 0;
 }
 
@@ -462,6 +559,11 @@ int touch_key(long ms)
 	int k = 0;
 
 	if (touch_due(ms) != 0) return 0;
+	if (!queued && goal == NOWHERE && stepping()) {
+		next_step = ms + (flicked ? STEP_MS : FLICK_MS);
+		flicked = 1;
+		return stick_step();
+	}
 	if (queued) {
 		k = queue[0];
 		memmove(queue, queue + 1, (size_t) --queued);

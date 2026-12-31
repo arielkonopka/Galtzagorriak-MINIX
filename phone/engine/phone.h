@@ -4,10 +4,11 @@
  * Flipper's paths become the app's folders, and a scene becomes the next one by
  * running this same program again (phone.c).
  *
- * To the app, on stdout, a frame: 'L' 'F', life, its most, magic, its most,
- * then 128 x 64 colour codes (hue << 4 | light).  From the app, on stdin, the
- * events of /dev/buttons: (key, down) pairs, and (0x80 | x, what | y) for a
- * finger on the picture (touch.h).
+ * To the app, on stdout, a frame: 'L' 'F', life, its most, magic, its most, 1 when
+ * it should show the arrows (TOUCH_BOTH), then 128 x 64 colour codes (hue << 4 | light).
+ * From the app, on stdin, the events of /dev/buttons: (key, down) pairs, (0x80 | x,
+ * what | y) for a finger on the picture, and (0x40 | dx + 32, here << 7 | dy + 32) for
+ * the stick (touch.h).
  */
 #ifndef PHONE_H
 #define PHONE_H

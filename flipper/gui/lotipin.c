@@ -112,7 +112,7 @@ static void play(void)
 
 	L.s.coins--;
 	L.s.seed += (uint32_t) now();
-	LOTI_TOUCH(TOUCH_NOTHING);
+	LOTI_TOUCH(TOUCH_BOTH);
 	pin_new(&pin, (uint32_t) cc_roll(&L.s, 30000) * 65537);
 	pin.balls = (uint8_t) (pin.balls + (CC_NERD(&L.s) == CCN_LOST));	/* the nerd's spare one */
 	L.in.rep = 0;

@@ -14,7 +14,8 @@ import tempfile
 import time
 
 UP, DOWN, LEFT, RIGHT, OK, BACK = 1, 2, 4, 8, 16, 32
-SIZE = 6 + 128 * 64
+HEAD = 7
+SIZE = HEAD + 128 * 64
 
 
 def check(ok, what):
@@ -77,7 +78,7 @@ def ppm(frame, name, k=6):
 
     out = bytearray()
     for y in range(64):
-        row = b"".join(rgb(c) * k for c in frame[6 + 128 * y:6 + 128 * (y + 1)])
+        row = b"".join(rgb(c) * k for c in frame[HEAD + 128 * y:HEAD + 128 * (y + 1)])
         out += row * k
     with open(name, "wb") as f:
         f.write(b"P6\n%d %d\n255\n" % (128 * k, 64 * k) + out)
@@ -104,14 +105,14 @@ def main():
         check(f.read().startswith("1."), "version file")
     for _ in range(20):                         # New game, prologue, map
         f = g.tap(OK) or g.tap(LEFT)            # Mr Angel's question takes no OK
-        if f and len(set(f[6:])) > 12:          # the street
+        if f and len(set(f[HEAD:])) > 12:          # the street
             break
     check(os.path.exists(os.path.join(home, "lock")), "no lock while playing")
     walk = None
     for key in (RIGHT, RIGHT, DOWN, LEFT):
         walk = g.tap(key) or walk
     check(walk is not None, "no walk screen")
-    check(len(set(walk[6:])) > 12, "the street has no colours: %s" % set(walk[6:]))
+    check(len(set(walk[HEAD:])) > 12, "the street has no colours: %s" % set(walk[HEAD:]))
     check(0 < walk[2] <= walk[3], "life in the header")
     if len(sys.argv) > 3:
         ppm(walk, sys.argv[3])
@@ -123,11 +124,11 @@ def main():
     check(g.frame() is not None, "no title the second time")
     # only with a finger: Continue, and out of the street at some edge
     street = g.touch(30, 52)
-    check(street and len(set(street[6:])) > 12, "Continue by a finger")
-    name = street[6:6 + 128 * 7]
+    check(street and len(set(street[HEAD:])) > 12, "Continue by a finger")
+    name = street[HEAD:HEAD + 128 * 7]
     for x, y in ((3, 31), (124, 31), (64, 10), (64, 51)) * 3:
         street = g.touch(x, y, 0.6) or street
-        if street[6:6 + 128 * 7] != name:
+        if street[HEAD:HEAD + 128 * 7] != name:
             break
     else:
         check(False, "no walk by a finger")
@@ -151,7 +152,7 @@ def main():
     g.frame()
     for _ in range(30):
         f = g.touch(100, 60)
-        if f and len(set(f[6:])) > 12 and os.path.exists(os.path.join(home, "graph")):
+        if f and len(set(f[HEAD:])) > 12 and os.path.exists(os.path.join(home, "graph")):
             break
     else:
         check(False, "no street by a finger")
@@ -169,10 +170,10 @@ def main():
             check(busy is None, "tapping on into the fight chose something")
 
         def said(f):                            # the two lines under the choices
-            return f[6 + 128 * 45:6 + 128 * 56]
+            return f[HEAD + 128 * 45:HEAD + 128 * 56]
 
         def lit(f):                             # the row in white on black
-            return [i for i in range(6) if f[6 + 128 * (8 + 6 * i) + 84] == 0]
+            return [i for i in range(6) if f[HEAD + 128 * (8 + 6 * i) + 84] == 0]
         check(before and lit(before) == [0], "no fight by a finger")
         side = g.slide(20, 11, (110, 11))       # off to the side, over the beast
         check(side is None or said(side) == said(before), "sliding aside chose something")
