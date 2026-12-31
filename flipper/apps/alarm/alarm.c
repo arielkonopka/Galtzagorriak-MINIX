@@ -680,7 +680,8 @@ static void lock_conf(int *dot)
 }
 
 /* When the next reminder of the Reminders app (remind-N, 1..32 as in
- * remind) is due, or 0 for none (r.t is the scratch). */
+ * remind) is due, or 0 for none (r.t is the scratch).  Its timer files are
+ * the user remind's alone: read the public notes it leaves next to them. */
 static time_t reminders_next(time_t now)
 {
 	char id[APP_ID_MAX + 1];
@@ -691,7 +692,7 @@ static time_t reminders_next(time_t now)
 		strcpy(id, "remind-");
 		nat_num(id + 7, (unsigned) i);
 		memset(&r.t, 0, sizeof r.t);
-		if (timer_read(id, &r.t) < 0) continue;
+		if (timer_public(id, &r.t) < 0) continue;
 		if ((w = timer_next(&r.t, now)) != 0 && (best == 0 || w < best))
 			best = w;
 	}
@@ -719,7 +720,8 @@ static void hex9(char *d, time_t when)
  * left of the time (filled when armed, an outline when not; bit 0 the alarms,
  * bit 1 the reminders) and the two 5 px pies right of it (the time left to
  * the next alarm and reminder, worked out by the desktop every minute);
- * Lock dots: off sends none. */
+ * Lock dots: off sends '/' as the digit: no circles and no pies, but the
+ * desktop still sees when the alarm is due and asks for the next one. */
 static void w_clock(void)
 {
 	char a[52], *l = a + 20, label[LABEL + 1];
@@ -730,7 +732,7 @@ static void w_clock(void)
 	on = next(now, &when, label) != 0;
 	a[0] = '\1';
 	rw = dot ? reminders_next(now) : 0;
-	a[1] = (char) ('0' + on + 2 * (rw != 0));
+	a[1] = (char) (dot ? '0' + on + 2 * (rw != 0) : '0' - 1);
 	hex9(a + 2, on ? when : 0);
 	hex9(a + 11, rw);
 	gm_win("clock", "clock", "Desk clock", 0, 0);
@@ -741,7 +743,7 @@ static void w_clock(void)
 		strcpy(l, "Next ");
 		(void) when_text(l + 5, when, now);
 	}
-	gm_line(dot ? a : l);
+	gm_line(a);
 	gm_line(label);
 	gm_show();
 	r.cur = W_CLOCK;

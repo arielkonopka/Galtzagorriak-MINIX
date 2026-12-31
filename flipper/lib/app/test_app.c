@@ -348,6 +348,39 @@ static void spool(void)
 	CHECK(timer_list(count_cb, &n) == 2 && n == 2, "timer_list");
 	CHECK(timer_remove("two") == 0 && timer_list(NULL, NULL) == 1,
 		"timer_remove");
+	/* The public note: when, and nothing else, for everybody. */
+	{
+		struct stat st;
+		char b[APP_FILE_MAX];
+		mode_t um = umask(077);
+		time_t at = utc(2026, 11, 16, 10, 5, 0), w;
+
+		CHECK(timer_public("water", &u) == -1, "no public note yet");
+		CHECK(timer_read("water", &t) == 0, "timer_read again");
+		w = timer_next(&t, at);
+		CHECK(timer_publish(&t) == 0 && w != 0, "timer_publish");
+		umask(um);
+		CHECK(stat(APP_TIMERS "/.water", &st) == 0
+			&& (st.st_mode & 0777) == 0644, "public note mode 0644");
+		CHECK(ff_load(APP_TIMERS "/.water", b, sizeof b) > 0
+			&& strstr(b, "Title: \nText: \n") != NULL
+			&& strstr(b, "Log:") == NULL && strstr(b, "Tone:") == NULL
+			&& strstr(b, "ater") == NULL, "public note: no text in it");
+		CHECK(timer_public("water", &u) == 0
+			&& timer_next(&u, at) == w, "public note: the same time");
+		CHECK(timer_read("water", &u) == 0 && u.text[0] != 0,
+			"the timer itself keeps its text");
+		CHECK(timer_list(NULL, NULL) == 1, "the note is not a timer");
+		CHECK(rename(APP_TIMERS "/water", APP_TIMERS "/w") == 0
+			&& timer_public("water", &u) == -1
+			&& rename(APP_TIMERS "/w", APP_TIMERS "/water") == 0
+			&& timer_public("water", &u) == 0,
+			"a note whose timer is gone does not count");
+		timer_unpublish("water");
+		CHECK(timer_public("water", &u) == -1, "timer_unpublish");
+		strcpy(u.id, "fourteen-chars");
+		CHECK(timer_publish(&u) == -1, "no room for the dot: refused");
+	}
 	strcpy(t.id, "../x");
 	CHECK(timer_add(&t) == -1, "timer_add: bad id refused");
 	CHECK(settings_set("remind", "Count", "3") == 0

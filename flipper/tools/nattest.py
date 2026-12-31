@@ -2,8 +2,9 @@
 """nattest - the native apps remind and alarm (spec 7b.1, 7b.2) in QEMU.
 
 Usage: nattest.py [badusb|jiggle|teklatua|password|subghz|notes|
-       launcher-style]  (only the AC11.3.1, AC11.3.3, AC11.3.2, #587,
-       Sub-GHz, T23c or T31 part)
+       launcher-style|clock]  (only the AC11.3.1, AC11.3.3, AC11.3.2,
+       #587, Sub-GHz, T23c or T31 part, or ACK8.1 and ACK8.2: Kanpaia,
+       Ordua and its desk clock)
 
 Boots a fresh copy of build/qemu/minix/disk.img (make minix disk, BOARD
 qemu, the real INIT) like tools/powercut.py, logs in as root, installs the
@@ -310,6 +311,13 @@ def kanpaia(r):
 		"ACK8.1: list -> form -> keyboard -> Save made remind-1 "
 		"(09:00-17:00 every 30, the text typed, the user remind's)")
 	if fails: print(out)
+	out = file_out(r, "cat /var/timers/.remind-1; ls -l /var/timers/.remind-1",
+		lambda o: b"Every: 30" in o and b"remind " in o)
+	check(out is not None and b"Start: 09:00" in out and b"glass" not in out
+		and b"Log:" not in out
+		and re.search(rb"-rw-r--r-- .*remind ", out) is not None,
+		"Kanpaia: Save leaves the public note .remind-1 (when, no text)")
+	if fails: print(out)
 	check(re.search(rb"gui> submit\tedit\ttext=Drink a glass of watera",
 		r.out[mark:]) is not None
 		and re.search(rb"gui> ok\tedit\tsave", r.out[mark:]) is not None,
@@ -366,8 +374,12 @@ def ordua(r):
 	      "ACK8.2: the launcher starts Ordua, its list window")
 	win_tap(r, "ok", rb"gui< win\tclock\t.*?gui< show")	# Desk clock
 	check(re.search(rb"gui< win\tclock\tclock\t", log()) is not None
-	      and b"gui< line\tNo alarm on" in log(),
+	      and re.search(rb"gui< line\t[^\n]*No alarm on", log()) is not None,
 	      "ACK8.2: the desk clock window (no alarm yet)")
+	# remind-1 of kanpaia() is armed: bit 1 of the digit, its due time
+	check(re.search(rb"gui< line\t\x01[23]0{9}(?!0{9})[0-9a-f]{9}No alarm",
+	      log()) is not None,
+	      "the desk clock knows that a reminder is armed, and when")
 	keys(r, ("back",))			# the list, kept by the desktop
 	keys(r, ("down", "ok@edit",		# + New alarm: the form
 		 "ok", "up", "ok",		# Time: 07 -> 08
@@ -377,10 +389,11 @@ def ordua(r):
 		 "down", "down", "down", "ok@ring",	# Ring settings
 		 "right",			# Mode: steady
 		 "down", "down", "left",	# Volume: 90
-		 "down", "down", "down", "right",	# Melody: chime
-		 "down", "left",		# Vibro: off
-		 "back",			# the form again (kept)
-		 "down", "ok@list"))		# Save: the list
+		 "down", "down", "down", "ok@tones",	# Melody: its list
+		 "down", "ok@tones", "back@ring",	# chime, back
+		 "down", "down", "left",	# (Own chirp) Vibro: off
+		 "back@edit",			# the form again, sent anew
+		 "up", "ok@list"))		# Save: the last row
 	r.sh("sleep 2", 20)
 	out = log()
 	check(b"gui< win\tedit\tlist\tNew alarm" in out
@@ -409,7 +422,7 @@ def ordua(r):
 						# (the list after Save starts
 						# at its first row)
 	out = r.out[mark2:].replace(b"\r", b"")
-	check(re.search(rb"gui< line\tNext (\w\w\w )?08:00", out) is not None
+	check(re.search(rb"gui< line\t[^\n]*Next (\w\w\w )?08:00", out) is not None
 	      and b"gui< line\tAlarm" in out,
 	      "ACK8.2: the desk clock shows the next alarm")
 	keys(r, ("back", "back!"))		# closes Ordua
@@ -429,7 +442,7 @@ def teklatua(r):
 	check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 120) == 0,
 		"install the usbrem package")
 	out = r.output("grep -c '^usbremote:.:24:12:' /etc/passwd; "
-		"grep -c '^Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
+		"grep -c '^Tools/Teklatua:usbremote:@usb:=/usr/bin/usbremote$' /etc/apps",
 		60)
 	check(out is not None and out.split()[:2] == [b"1", b"1"],
 		"F.4: user usbremote (uid 24, group usb), Teklatua on the launcher")
@@ -986,7 +999,7 @@ def notes(r):
 	tap(r, "right", lit=True)			# RUNNING
 	fb = lcd_frame(r)
 	check(text_in(fb, 1, "RUNNING", True)
-	      and text_in(fb, 24, "nothing running"),
+	      and text_in(fb, 30, "nothing running"),
 	      "T23c: RUNNING: nothing running (R12.20 not there yet)")
 	for _ in range(3):
 		tap(r, "left", lit=True)		# NOTES, HOME, APPS
@@ -1150,7 +1163,16 @@ def subghz(r):
 	r.sh("rm -f /tmp/p.sub /tmp/rx.out", 20)
 
 
-PARTS = {"badusb": badusb, "jiggle": jiggle, "teklatua": teklatua,
+def clock(r):
+	"""Kanpaia, then Ordua, whose desk clock shows its reminder."""
+	for p in ("timed_2.6", "remind_1.5", "alarm_2.5"):
+		check(r.sh("pkg install /lib/pkg/%s.tar" % p, 120) == 0,
+			"install the %s package" % p)
+	kanpaia(r)
+	ordua(r)
+
+
+PARTS = {"clock": clock, "badusb": badusb, "jiggle": jiggle, "teklatua": teklatua,
 	 "password": password, "subghz": subghz, "notes": notes, "launcher-style": launcher_style}
 
 
@@ -1173,7 +1195,7 @@ def main():
 					f.write(r.out)
 			print("%d failed" % fails)
 			return fails
-		for p in ("timed_2.6", "remind_1.4", "alarm_2.4"):
+		for p in ("timed_2.6", "remind_1.5", "alarm_2.5"):
 			check(r.sh("pkg install /lib/pkg/%s.tar" % p, 120) == 0,
 				"install the %s package" % p)
 		out = r.output("grep -c '^remind:.:21:11:' /etc/passwd; "
