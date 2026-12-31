@@ -124,6 +124,7 @@ static void cyclist(void)
 		if (!L.s.coins) { says(who, SAY_COUR_BROKE); break; }
 		L.s.coins--;
 		L.s.hp = L.s.hpmax;
+		L.s.ate = 1;
 		says(who, SAY_COUR_FOOD);
 		break;
 	case CC_CARGO:

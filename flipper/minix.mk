@@ -80,11 +80,13 @@ UCFLAGS	= $(LIBCFLAGS) $(PICFLAGS) $(LTOFLAG)
 # Link-time optimisation for the largest programs of the flash set (#494,
 # measured 2026-12-07): the program's own objects only, the libraries stay
 # as they are (the shared libc with LTO loses errno and environ).  Each of
-# these four drops below a 4 KB page boundary: subghz -5.1 KB, rfid -4.0,
+# the first four drops below a 4 KB page boundary: subghz -5.1 KB, rfid -4.0,
 # nfc -1.0, infrared -0.8 = 16 KB of the installed region.  Not alarm and
 # remind: their GOT (RAM) grows by 1.3 KB.  The objects are fat
-# (-ffat-lto-objects), so another program may link them without LTO.
-LTOPROGS := subghz rfid nfc infrared
+# (-ffat-lto-objects), so another program may link them without LTO.  The
+# scenes of Galtzagorriak run from the card: there it is RAM, 1 to 2 KB each
+# (2026-12-31), and the walk needs its 48 KB in one piece.
+LTOPROGS = subghz rfid nfc infrared $(LOTIPROGS)
 lto_ld	= $(if $(filter $(1),$(LTOPROGS)),-flto $(LIBCFLAGS) $(PICFLAGS))
 # R5.7: code that uses the FPU (float in hardware; double stays in software,
 # the FPU is single precision).  softfp keeps the soft-float calling
@@ -1860,12 +1862,12 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.62.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.64.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth lotimilk lotimall lotipub lotiquests
+	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth lotimilk lotimall lotipub lotiquests lotisign
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1892,6 +1894,7 @@ CHMEM_lotimilk := 4096
 CHMEM_lotimall := 4096
 CHMEM_lotipub := 4096
 CHMEM_lotiquests := 4096
+CHMEM_lotisign := 4096
 CHMEM_lotilocal := 4096
 CHMEM_lotihall := 4096	# as lotiui
 # lotihop: from scene to scene when the memory is in pieces; no picture, so it is small.
@@ -1901,6 +1904,9 @@ $(OBJS_lotihop): gui/lotihop.c
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -MMD -MP -c $< -o $@
 $(eval $(call user_prog,lotihop))
+# What makes the scenes smaller still (the walk by 0.7 KB, GCC 13).
+LOTI_CFLAGS := -fno-tree-loop-im -fno-jump-tables -fno-tree-forwprop \
+	-fno-schedule-insns2 -fno-move-loop-invariants
 LOTI_HDRS := gui/loti.h gui/gui.h $(wildcard $(LOTI_DIR)/*.h) $(LOTI_GEN)/says.h $(LOTI_GEN)/quests.h
 $(LOTI_GEN)/quests.h: $(LOTI_DIR)/quests.txt tools/mkquests.py
 	@mkdir -p $(@D)
@@ -1911,10 +1917,10 @@ $(LOTI_GEN)/says.h: $(LOTI_DIR)/says.txt $(LOTI_DIR)/cocoa.txt $(LOTI_DIR)/notic
 	python3 -I tools/mkpieces.py says $(LOTI_DIR) $@ $(LOTI_GEN)/says
 $(LOTIPROGS:%=$(MB)/cmd/loti/%.o) $(MB)/cmd/loti/loti.o $(MB)/cmd/loti/lotifree.o: $(MB)/cmd/loti/%.o: gui/%.c $(LOTI_HDRS)
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -Igui -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) $(LOTI_CFLAGS) -Igui -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
 $(LOTI_GEN)/%.o: $(LOTI_DIR)/%.c $(LOTI_HDRS)
 	@mkdir -p $(dir $@)
-	@$(CC) $(UCFLAGS) -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
+	@$(CC) $(UCFLAGS) $(LOTI_CFLAGS) -I$(LOTI_DIR) -I$(LOTI_GEN) -MMD -MP -c $< -o $@
 $(foreach p,$(LOTIPROGS),$(eval OBJS_$(p) = $(MB)/cmd/loti/$(p).o $(MB)/cmd/loti/loti.o \
 	$(LOTI_GEN)/citycore.o $(GUI_LINK)))
 OBJS_lotititle += $(LOTI_GEN)/sync.o
@@ -2003,7 +2009,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.62.tar
+	   $(PKGDIR)/loti_1.64.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2146,9 +2152,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.62.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.64.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.62 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.64 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui /usr/bin/lotihop=$(MB)/bin/lotihop \

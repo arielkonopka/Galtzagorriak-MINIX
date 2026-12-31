@@ -78,7 +78,7 @@ tiles: $(CC_DIR)/sprites.txt $(TOOLS)/mktiles.py
 sprites: tiles ;
 
 GUI	= ../../gui
-SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub quests=quests
+SCENES	= ui=walk fight=fight talk=talk bag=bag tale=tale bar=bar room=room janusz=janusz map=map pin=pin valutor=valutor hall=hall local=local gong=gong cab=cab lab=lab parl=parl sphinx=sphinx people=people plan=plan haunt=haunt booth=booth milk=milk mall=mall pub=pub quests=quests sign=sign
 KFLAGS	= $(CFLAGS) -D_GNU_SOURCE -I$(CC_DIR) -I$(GUI) -I.
 KDEPS	= fakedev.h says.h quests.h $(PSRC) $(wildcard $(GUI)/loti*.[ch] $(GUI)/gui.[ch] $(CC_DIR)/*.h)
 KNAMES	= $(foreach s,$(SCENES),$(lastword $(subst =, ,$(s))))

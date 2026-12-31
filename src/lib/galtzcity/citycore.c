@@ -196,8 +196,10 @@ int cc_save(int fd, CcState *s)
 {
 	s->turn++;			/* odd and even turns: the two copies */
 	s->sum = sum(s, SUMMED);
-	return lseek(fd, (off_t) COPY(s->turn & 1), SEEK_SET) >= 0 &&
-	       write(fd, (char *) s, sizeof *s) == (int) sizeof *s;
+	if (lseek(fd, (off_t) COPY(s->turn & 1), SEEK_SET) >= 0 &&
+	    write(fd, (char *) s, sizeof *s) == (int) sizeof *s) return 1;
+	s->turn--;			/* the next one goes here again, not over the good copy */
+	return 0;
 }
 
 void cc_hide(CcState *s, int fd, const CcWorld *w)
@@ -313,6 +315,7 @@ int cc_roll(CcState *s, int sides)
 {
 	uint32_t x = s->seed;
 
+	if (!x) x = 1;			/* what a scene adds to it can make 0, and that stays 0 */
 	x ^= x << 13; x ^= x >> 17; x ^= x << 5;	/* xorshift32 */
 	s->seed = x;
 	return 1 + (int) ((x >> 8) % (uint32_t) sides);
@@ -375,6 +378,13 @@ int cc_legs(CcState *s)
 	}
 	if (s->hp) s->hp = (uint8_t) (s->hp + got);
 	return got;
+}
+
+void cc_back(CcState *s)
+{
+	s->place = s->from;
+	cc_moved(s);
+	s->hx = CC_CENTRE;
 }
 
 void cc_home(CcState *s, const CcWorld *w)
@@ -480,6 +490,7 @@ int cc_pierog(CcState *s)
 {
 	if (s->pierog != 1) return 0;
 	s->pierog = 2;
+	s->ate = 1;
 	s->hpmax = (uint8_t) (s->hpmax > 127 ? 255 : 2 * s->hpmax);
 	s->hp = s->hpmax;
 	return 1;
@@ -622,8 +633,8 @@ int cc_kebab(CcState *s)
 	s->ate = 1;
 	if (s->kebab) return 1;
 	s->kebab = 1;
-	s->mpmax += 2;
-	s->mp += 2;
+	s->mpmax = (uint8_t) (s->mpmax > 253 ? 255 : s->mpmax + 2);
+	s->mp = (uint8_t) (s->mp > s->mpmax - 2 ? s->mpmax : s->mp + 2);
 	return 2;
 }
 

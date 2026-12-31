@@ -372,6 +372,7 @@ static void eat(void)
 	if (loti_ask(text) != 1) return;
 	L.s.box &= (uint8_t) ~CCB_NUT;
 	L.s.hp = (uint8_t) (L.s.hp + 5 > L.s.hpmax ? L.s.hpmax : L.s.hp + 5);
+	L.s.ate = 1;
 	tell(WHAT(NUT), SAY_NUT_EATS);
 }
 
@@ -534,7 +535,7 @@ static void use(int k)
 	else if (k == APPLE && cc_gaze(&L.s)) tell(WHAT(k), SAY_APPLE_MOSS);
 	else {
 		if (k == PIEROG) cc_pierog(&L.s);
-		if (k == PITA) { L.s.sphinx &= (uint8_t) ~CCR_PITA; L.s.hp = L.s.hpmax; }
+		if (k == PITA) { L.s.sphinx &= (uint8_t) ~CCR_PITA; L.s.hp = L.s.hpmax; L.s.ate = 1; }
 		tell(WHAT(k), say[k]);
 	}
 }
