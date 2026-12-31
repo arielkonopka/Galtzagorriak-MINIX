@@ -285,7 +285,7 @@ static void play(int action)
 	else if (r.craft) sprintf(said[1], "%s: -%d", skill[r.craft], r.taken);
 	draw();
 	better();
-	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end, 
+	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end,
 		/* a thief that hits him as he runs is gone, and he is still here */
 		r.craft == CCS_OFF ? 0 : r.foe_d20 ? -r.stolen : action == CCA_FLEE);
 	turn();

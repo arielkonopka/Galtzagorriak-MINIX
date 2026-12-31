@@ -421,7 +421,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SIGN, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -1339,6 +1339,7 @@ typedef struct { uint16_t place; uint8_t kind, grade; } CcLock;
 int cc_lock(unsigned place, CcLock *l);	/* its number, or -1 */
 int cc_hand(const CcState *s);		/* 0: no such skill in use */
 int cc_pick(CcState *s, unsigned place);	/* CCO_NOHAND and so on; coins at once */
+enum { CC_SIGN_LOCK, CC_SIGN_NOTES };	/* foe_hp: what CCS_SIGN shows */
 enum { CCO_NOHAND, CCO_HARD, CCO_SLIPS, CCO_OPENS, CCO_EMPTY };
 #define CC_IN_LOCK(l)	((l).kind == CCQ_SAFE ? 5 * (l).grade : 2 * (l).grade)	/* coins */
 int cc_refund(CcState *s, int paid);	/* Good Bargain: so many coins come back */
