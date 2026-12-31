@@ -11,6 +11,7 @@ import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.MotionEvent;
 import android.view.View;
+import java.util.Arrays;
 
 /**
  * The screen in the colours of an 8-bit Atari, a measuring cylinder for life
@@ -56,8 +57,12 @@ final class GameView extends View {
     private static final int GONE = 0xC0;
     private static final int RING_MS = 300;
     private static final int ARROWS = UP | DOWN | LEFT | RIGHT;
-    /** How far the stick goes from its middle, in arrow buttons. */
+    /** How far the stick goes from its middle: in arrow buttons, and at most in dp. */
     private static final float REACH = 1.1f;
+    private static final float REACH_DP = 56f;
+    /** At the sides Android's Back begins with a push inwards: not here (200 dp is the most it allows). */
+    private static final float EDGE_DP = 48f;
+    private static final float EDGE_HIGH_DP = 200f;
 
     /** Sideways: the room for the buttons at each side, in arrow buttons. */
     private static final float SIDE = 3.5f;
@@ -126,6 +131,8 @@ final class GameView extends View {
         if (arrows != withArrows) {
             arrows = withArrows;
             letGo();
+            // a finger that waits where an arrow comes up is on it now
+            elsewhere = finger >= 0 ? 1 << finger : 0;
             hold(arrows ? held : held & ~ARROWS);
         }
         for (int i = 0; i < argb.length; i++) {
@@ -150,6 +157,18 @@ final class GameView extends View {
         place(buttons[3], padX + unit, padY, unit);
         place(buttons[4], w - unit * 2.4f, padY, unit * 1.4f);
         place(buttons[5], w - unit * 0.9f, padY + unit * 1.2f, unit);
+        int wide = Math.round(dp(EDGE_DP));
+        int top = Math.max(0, h - Math.round(dp(EDGE_HIGH_DP)));
+        setSystemGestureExclusionRects(Arrays.asList(new Rect(0, top, wide, h),
+                new Rect(w - wide, top, w, h)));
+    }
+
+    private float dp(float n) {
+        return n * getResources().getDisplayMetrics().density;
+    }
+
+    private float reach() {
+        return Math.min(unit() * REACH, dp(REACH_DP));
     }
 
     /** The width of an arrow button. */
@@ -232,9 +251,9 @@ final class GameView extends View {
         paint.setAlpha(stick.held() ? 0x90 : 0xFF);
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(unit / 16);
-        canvas.drawCircle(x, y, unit * REACH, paint);
+        canvas.drawCircle(x, y, reach(), paint);
         paint.setStyle(Paint.Style.FILL);
-        canvas.drawCircle(knobX, knobY, unit * 0.45f, paint);
+        canvas.drawCircle(knobX, knobY, reach() * 0.4f, paint);
         paint.setAlpha(0xFF);
     }
 
@@ -299,23 +318,33 @@ final class GameView extends View {
         return true;
     }
 
-    /** The stick belongs to the first finger that comes down beside the buttons. */
+    /** The stick belongs to one finger that came down beside the buttons.  A new one takes it
+     * over from one that only rests, and when its own lifts, another one that is there. */
     private void lean(MotionEvent event) {
         int action = event.getActionMasked();
         int i = event.getActionIndex();
         int id = event.getPointerId(i);
         if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
-            if (arrows || stick.held() || onButton(event.getX(i), event.getY(i))) {
+            if (arrows || onButton(event.getX(i), event.getY(i))) {
                 return;
             }
             elsewhere |= 1 << id;
-            stick.down(id, event.getX(i), event.getY(i));
-        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
-                || action == MotionEvent.ACTION_POINTER_UP && stick.heldBy(id)) {
+            if (!stick.leans()) {
+                letGo();
+                stick.down(id, event.getX(i), event.getY(i));
+            }
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             letGo();
+        } else if (action == MotionEvent.ACTION_POINTER_UP && stick.heldBy(id)) {
+            letGo();
+            for (int j = event.getPointerCount() - 1; j >= 0 && !stick.held(); j--) {
+                if (j != i && (elsewhere >> event.getPointerId(j) & 1) != 0) {
+                    stick.down(event.getPointerId(j), event.getX(j), event.getY(j));
+                }
+            }
         } else if (stick.held()) {
             int at = event.findPointerIndex(stick.pointer());
-            if (at >= 0 && stick.move(event.getX(at), event.getY(at), unit() * REACH)) {
+            if (at >= 0 && stick.move(event.getX(at), event.getY(at), reach())) {
                 keys.stick(stick.dx(), stick.dy(), stick.heldBy(finger));
             }
         }

@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -60,6 +61,14 @@ public final class MainActivity extends Activity implements Engine.Listener {
                     | WindowInsets.Type.displayCutout());
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsets.CONSUMED;
+        });
+        // A finger beside the view, under a camera or a bar, is one for the stick as well.
+        room.setOnTouchListener((v, event) -> {
+            MotionEvent there = MotionEvent.obtain(event);
+            there.offsetLocation(-view.getLeft(), -view.getTop());
+            boolean taken = view.onTouchEvent(there);
+            there.recycle();
+            return taken;
         });
         setContentView(room);
     }

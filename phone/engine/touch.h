@@ -70,16 +70,20 @@ int touch_both(void);		/* TOUCH_BOTH: no stick now, but arrows */
 
 /* The stick: a finger comes down anywhere, that is the middle, and it leans to where the
  * finger goes from there: dx, dy, each from -STICK_FULL to STICK_FULL, 0 when it lifts.
- * here: this finger came down on the picture.  In a street Loti takes a step every STEP_MS,
- * and on a slant one this way and one that way; elsewhere the stick is an arrow that is
- * held.  When another picture comes it does nothing until it was in the middle again, so
- * that who walks into somebody does not choose what to say to him; but from street to
- * street he walks on. */
+ * here: this finger came down on the picture.
+ *	In a street Loti takes a step every STEP_MS, on a slant one this way and one that way.
+ *	In a list it goes up or down a row, and on while it leans; in a question, a message or
+ *	to the side of a list it presses an arrow once, and only when it leans far and clearly
+ *	one way: a thumb that goes round in an arc chooses nothing.
+ *	Elsewhere (TOUCH_NOTHING) it is an arrow that is held.
+ * When another picture comes, or a button or another finger does something, it does nothing
+ * until it was in the middle again, so that who walks into somebody does not choose what to
+ * say to him; but from street to street he walks on. */
 #define STICK_FULL	31
 void touch_stick(int dx, int dy, int here, long ms);
 int touch_held(void);		/* the arrow that is down for the stick, or 0 */
-int touch_hold(long ms);	/* the one that should be: phone.c lets go of the other first */
-void touch_real(int down);	/* real buttons are down: the stick waits */
+int touch_hold(void);	/* the one that should be: phone.c lets go of the other first */
+void touch_real(int down);	/* real buttons are down */
 int touch_leans(void);		/* it is not in the middle */
 void touch_wait(void);		/* a new program, and it leans since the one before */
 #endif

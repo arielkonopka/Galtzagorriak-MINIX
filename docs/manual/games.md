@@ -1303,7 +1303,7 @@ more at a time. It costs nothing to lose, and **Back** gives up.
 
 For the first win Gong gives **Super Strength**. It takes one of the five places for skills. In use, every blow does
 double damage, and Loti crosses a street in half the steps (one press, two steps; on the phone only with the
-buttons, not where a finger sends him).
+stick, not where a finger sends him).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
@@ -1445,7 +1445,8 @@ a **stick** that has no place of its own: put a finger down anywhere beside the 
 finger without lifting it, and the stick leans that way; lift it, and the stick is let go. A short push is one step. In the
 street Loti walks as long as the stick leans, also **on a slant**, and on into the next street; walls and people that
 are in the way on one side he goes past. When somebody speaks to him or another picture comes, he stops until the
-stick has been in the middle again. In a menu a push goes one row up or down, and holding it goes on.
+stick has been in the middle again; OK, Back or another finger stop it in the same way. In a menu a push goes one row up or
+down, and holding it goes on. A question wants a long push, clearly to one side.
 The pinball table needs two arrows at once, so there, and only there, the four arrows are on the screen.
 
 A short touch on the picture, without moving the finger away, means what is there:

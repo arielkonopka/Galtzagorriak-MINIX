@@ -194,7 +194,7 @@ static void press(int k)
 {
 	int i, other = down & KEY_OK ? KEY_BACK : KEY_OK;
 
-	if (stuck) give(stuck, 0);		/* the stick presses it again after this */
+	if (stuck) give(stuck, 0);		/* or it is no click */
 	stuck = 0;
 	if (down && !(down & other)) { give(other, 1); give(other, 0); }
 	for (i = 0; i < 6; i++) if (down >> i & 1) give(1 << i, 0);
@@ -217,7 +217,7 @@ static int button(int fd, int ms)
 
 	if (frame[0] && frame[6] != touch_both()) send_again();	/* the meaning came after the picture */
 	while (!have) {
-		if (!outs && stuck != (k = touch_hold(clock_ms()))) {
+		if (!outs && stuck != (k = touch_hold())) {
 			if (stuck) give(stuck, 0);
 			if (k) give(k, 1);
 			stuck = k;

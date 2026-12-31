@@ -26,6 +26,11 @@ final class Stick {
         return pointer >= 0 && pointer == id;
     }
 
+    /** So far that the engine may do something for it (engine/touch.c, RESTS). */
+    boolean leans() {
+        return pointer >= 0 && dx * dx + dy * dy >= 8 * 8;
+    }
+
     int pointer() {
         return pointer;
     }
