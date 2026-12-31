@@ -371,7 +371,7 @@ HOLD_PASS    The stamp is moss, and it|grows. A roof would be the|place for it.
 ZEAL_GET     You wave the passport at the|sky. The sky lets you in:|Straw Zeal!
 ZEAL_HOLD    On a roof it takes you in|through a skylight. For 2|magic. It burns out.
 ZEAL_JUMP    Whoosh, through the skylight!|Two scenes from now it will|cost a skill.
-ZEAL_OUT     The straw has burnt out. One|of your skills goes back into|the bag.
+ZEAL_OUT     The straw has burnt out. One|of your skills is off now:|see Knowledge.
 LIST_HOLD    The attendance list. Three|signatures, says|Mr. Angel.
 STAMP_HOLD   Mr. Angel's stamp. Use it|in a metro station.
 STAMP_ASKS   Closed to walkers! A service|corridor. < leave your Joy for|magic   > no
@@ -410,9 +410,9 @@ AUDIT_ASKS   He eyes the orangeade cap.|Give it away for nothing?|< yes   > no
 AUDIT        He files the cap. "A mock|audit of your mirror. It may|vouch for an apple."
 GHOST        A caretaker you can see|through. "No draft without a|key. No key without papers."
 GHOST_ASKS   "Papers! A stamp, a mirror,|anything that reflects on|you."
-GHOST_BAIL   "Joy? In MY tunnel? A bail|for the draft." A skill goes|to your bag. Ask again.
+GHOST_BAIL   "Joy? In MY tunnel? A bail|for the draft." One skill is|off now. Ask again.
 GHOST_KEY    "The key to the meters. Turn|it at a station and the|draft takes you."
-GHOST_AGAIN  "Still so joyful? Bail!" A|skill goes to your bag, a|spark to the forge.
+GHOST_AGAIN  "Still so joyful? Bail!" One|skill is off now, and a|spark goes to the forge.
 GHOST_AFTER  "The meters turn. So do we|all."
 CAP_CLINK    Clink! The next one in your|way will go and look what|that was.
 CAP_LURED    Clink! It goes to look what|that was.
@@ -2278,7 +2278,7 @@ MARKED_6     "Red brick and pickled|cucumbers. The twin next|door used to box."
 MARKED_7     "Boxers trained here, and|buses slept here. Now it|smells of lunch."
 MARKED_8     "A basket for fifty-eight|thousand people. It is|empty and hums a bit."
 FLASK_GET    A flask of something bright.|It hums. Who leaves such|things about?
-FLASK_LEARN  So that is how it goes!|Learnt is weaker than born.|OK on it puts it into use.
+FLASK_LEARN  So that is how it goes!|Weaker than born. Knowledge|is where you take it up.
 FLASK_OLD    Nothing new in it for ~him,|but all ~his magic is back.
 AMARENA_1    "Who must one be to leave a|bottle that is almost full?"
 AMARENA_2    "Fate is odd. One day all is|well, the next you forget|your amarena."
@@ -2853,7 +2853,7 @@ LOCK_COINS   It opens! In it are ## gold|coins, and a note: more is|still being 
 LOCK_EMPTY   Open, and empty. The note is|still in it.
 # what the skills do, each time that they come on; and what they say
 MOOD_6       Disco moves: blows miss you.|You dance where others walk,|less so with each level.
-MOOD_7       Craft beer: brew what can be|eaten, in your things. What|it does? Nobody knows.
+MOOD_7       Craft beer: brew what can be|eaten, in your inventory.|What it does? Nobody knows.
 MOOD_8       Mordor: blows hurt you half.|You talk like the office. Up|goes back in a long talk.
 MOOD_9       Good Bargain: a part of what|you pay comes back. A person|may let you talk him over.
 MOOD_10      Gluten allergy: fewer attack|you. Bread and the like cost|2 points of life.

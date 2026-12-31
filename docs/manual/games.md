@@ -411,8 +411,8 @@ both he walks up to the counter, as in the milk bar. The phone booth of that cor
 
 **Two kiosks** face each other in `Wolnosc`: a furiously hot kebab, and spring rolls with a sauce that is no milder. Each
 costs a gold coin and gives back half of his life. One of them makes Loti quick for 23 steps (each key is two steps), the
-other one slow (each step takes two keys). Which is which is drawn at the first bite and stays so for the whole game. His
-things show how long it burns; eating at the other one changes it at once.
+other one slow (each step takes two keys). Which is which is drawn at the first bite and stays so for the whole game. The row
+**Hot feet** in his knowledge shows how long it burns; eating at the other one changes it at once.
 
 **Euros** buy nothing in the streets. The **Cantore Valutor** in Chmielna changes them: five for a gold coin, twenty-five
 for five gold coins. A game saved before 1.18 has no grant.
@@ -431,10 +431,10 @@ the gold coins, and five rows that **OK** opens. **Back** in one of them leads h
 | **People met** | whom Loti has walked into (below) |
 | **Quests** | what he has begun (below) |
 | **Inventory** | **Clothes**, three on at once, and the **Things** he carries |
-| **Knowledge** | **Skills**, five on at once; **Magic**, his spells; and **Story**: how absurd, formal and curious he is, and how his stories ended. A group with nothing in it is not shown |
+| **Knowledge** | **Skills**, five on at once, and three that everybody can learn and that take no place: Sure fists, Strong legs and Animal speech; **Magic**, his spells; and **Story**: how absurd, formal and curious he is, what else is going on with him (hot feet, a loan), and how his stories ended |
 
 The number after Inventory and Knowledge says how many rows wait there. In them OK puts clothes and skills on or off (`*` is on)
-and uses a thing or a spell; the line with the name of the group says how many are on.
+and uses a thing or a spell. The lines `Clothes` and `Skills` say how many are on. A group with nothing in it is not shown.
 
 Of what he finds and buys again and again he can have **five of a
 kind** (`3/5`): amarena, beer, bread, dandelions, empties and cellar cider. With five he cannot buy or take
@@ -873,7 +873,7 @@ a passport. The booth there does the way back.
 
 ### The weather
 
-What Loti leaves behind (**Left** among his things) is not always gone. At the end of `Krakowskie Przedmiescie`, just
+What Loti leaves behind (**Left** in his inventory) is not always gone. At the end of `Krakowskie Przedmiescie`, just
 before the castle, stands the **Christmas That Was Not**. It gives back the last thing he left, once, and then tells how
 it rained. With his ears full of rain Loti can go to the **Umbrella Maker** in `Bracka`, who makes one umbrella of it,
 and only one. He can keep it: no gust then blows him off a roof. Or he gives it away:
@@ -912,7 +912,7 @@ In the green by the Zoo, `Ratuszowa` in Praga, stands a small house with a paw, 
 **Animal Parliament**, sitting since 1928. Walk up from the door to see the front of the chamber. Loti understands
 nobody there, but he can watch where they all look. It takes four of them and one more, a loaf of **stale bread**, and
 an answer to a question he cannot understand; both answers are right. Then he has the floor, and with it **Animal
-speech** for good. It takes none of the five places for skills.
+speech** for good. It is among the skills in his knowledge and takes none of the five places.
 
 From then on the seven animals of the chamber talk to him, and so does every **pigeon** in the city. Pigeons stand in
 150 streets and parks, and what they tell is gossip: most of it leads to somebody or something in the game. One that is
@@ -972,7 +972,7 @@ It is asked once a game and the answer stays. Until then it is as if Loti had ov
 
 ### Skills that change the rules
 
-These are among the five in use as well, and each gives something and takes something. His things tell what, each time
+These are among the five in use as well, and each gives something and takes something. The game tells what, each time
 one is put on. A skill that he gets while five are in use waits in his knowledge: take another one off first. That holds
 for the Nostalgia of an older saved game too.
 
@@ -1146,7 +1146,7 @@ In `Krucza`, next to `Plac Pieciu Rogow`, there is a restaurant one can walk int
 knows twenty riddles and asks one of them, once in a game; the game draws which. **Up/Down** choose one of three answers,
 **OK** says it, **Back** goes away to think: the riddle stays the same. There is no second try.
 
-Who is right gets a warm **pita bread** (eaten from Loti's things it gives back all life) and the **crystal orange**: an
+Who is right gets a warm **pita bread** (eaten from Loti's inventory it gives back all life) and the **crystal orange**: an
 ordinary orange of rock crystal, rough and see-through. Neither takes room in the bag. What the orange is for, a later
 version will tell.
 
@@ -1156,7 +1156,7 @@ In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. T
 and speaks; its speech runs along the bottom line. It does nothing else. When it has said all it draws a breath, and
 any step of Loti's wakes it again. Walk into the furniture, too.
 
-Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's things. The
+Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's inventory. The
 number is that of the inner door of the safe under the Palace of Culture, behind the five coins; each game has its own.
 **Left/Right** choose a wheel, **Up/Down** turn it, **OK** tries the door.
 
@@ -1213,8 +1213,8 @@ every ten steps, also with venom in him.
 ### The court, the hour and a prescription
 
 Three stories, each begun by one person who gives Loti one thing. He can give it away only once. Whoever does
-not get it is gone from this game, so one game shows only a part of them. What he carries, and later how each
-story ended, stands in the bag.
+not get it is gone from this game, so one game shows only a part of them. What he carries is in his
+inventory, and later how each story ended is under **Story** in his knowledge.
 
 **The court** has sat in a cellar in Kapitulna since 1931 and has nobody to accuse. The Late Judge gives Loti a
 blank summons. A ghost who reads in Dobra may get it, or a sorry thief in Plac Pilsudskiego, or Loti signs it
@@ -1359,7 +1359,7 @@ so no swap spoils the game. These work in his bag:
 - **Jar of dust:** OK, then choose an everyday thing and OK: it becomes a **form**.
 - **Mossy passport:** OK on a roof turns it into **Straw Zeal**. From then on Loti can go in through a skylight from any
   roof, down to the street under it, for 2 points of magic. Two scenes later the straw has burnt out and
-  one of the skills in use goes back into the bag; put it on again.
+  one of the skills in use is off; put it on again in his knowledge.
 - **Megaphone:** cracked. When Loti climbs onto a roof with it, it wastes the magic of one skill.
 - **Golden pierog**, with kutia and cheese, from Masda Gebbler: it doubles Loti's life for good, once in a game.
 
@@ -1388,7 +1388,7 @@ his Joy for all of his magic (Romek has more).
 - **Key to the meters:** at a station, in the metro tunnel or above the stairs, OK turns it. The draft carries Loti to
   the next station for 2 points of magic; **Right** names the other way.
 
-The ghost does not like Joy: he takes a bail first, one skill in use back into the bag, and gives the key when asked
+The ghost does not like Joy: he takes a bail first, he puts one skill in use off, and gives the key when asked
 again. Each bail is a **spark**, and at the forge a spark makes room for one more point of magic, five in a game. Furmanek
 also takes the orangeade cap, for nothing. It puts the mirror under a mock audit: in the place after the one where it
 was turned, if that is a tunnel or a station, the golden apple passes for an old core and nobody stops Loti. Miron has more caps.
@@ -1415,7 +1415,7 @@ turn, then he leaps to one of the small **frames**. Every fifth turn he leaps tw
 costs 4 points of life and starts the crossing again; the door is the gap on the right. Behind it is a
 **diploma** in ballroom dancing. It opens the dance in the `Presidential
 Palace` on Krakowskie Przedmiescie, where one of the five mannequins is worth walking into. What she gives you is for the
-**fox** on `Plac Pieciu Rogow`. Loti's things show what he carries. **Back** leaves a hall.
+**fox** on `Plac Pieciu Rogow`. Loti's inventory shows what he carries. **Back** leaves a hall.
 
 **The knight wants a horseshoe.** Whoever has the diploma is asked for one at the way out of the castle, also in a game where he has had it for long:
 walk into the gate again. He gives five gold coins, the Horse Shop sells four horseshoes for four, and he has one foot.

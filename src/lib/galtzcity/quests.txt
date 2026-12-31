@@ -506,7 +506,7 @@ done: s->zogg == CCO_GROWN
 known: s->cab & (CCX_BLIP | CCX_REMOTE)
 done: s->cab & CCX_FUEL || (s->fare == CC_PAID && s->george & CCY_DOOM)
 * !(s->cab & CCX_REMOTE)
-  Something blips in a drain.|Your things say how far.
+  Something blips in a drain.|Your inventory says how far.
   -> none
 * !(s->cab & CCX_OPEN)
   One button. It says: OPEN.|But open what?

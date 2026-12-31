@@ -192,7 +192,12 @@ static void heads(void)
 			finger(FINGER_DOWN, ROW(r), 0, 99); CHECK(touch_due(now) < 0);
 			finger(FINGER_UP, ROW(r), 0, 99); CHECK(touch_due(now) < 0);
 			if (kinds[t + r] < 0) CHECK(!pressed && sel == s);	/* a head: nothing */
-			else CHECK(sel == t + r && pressed == (s == t + r));
+			else {
+				CHECK(sel == t + r && pressed == (s == t + r));
+				/* the same place again chooses it, also when its head has come above it */
+				finger(FINGER_DOWN, ROW(r), 0, 99); finger(FINGER_UP, ROW(r), 0, 99);
+				CHECK(chosen == t + r && pressed == 1 + (s == t + r));
+			}
 		}
 		for (d = -80; d <= 80; d += 4) {	/* a drag ends, near the place it asked for */
 			a_list(many[g], 5, s, t); say_list(0);
@@ -204,6 +209,15 @@ static void heads(void)
 		}
 	}
 	kinds = 0;
+	/* another page of the same menu, with as many rows: what the finger asked of the one
+	 * before is over */
+	a_list(5, 5, 2, 0); say_list(0);
+	touch_at(FINGER_DOWN, 20, ROW(2), now); touch_at(FINGER_UP, 20, ROW(2), now); CHECK(touch_due(now) >= 0);
+	{
+		struct touch_list l = { 8, 7, 7, 100, &sel, 0, 5, 0, below };
+
+		ph_touch_list(&l); CHECK(touch_due(now) < 0);
+	}
 }
 
 static void lists(void)
