@@ -39,7 +39,6 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
-#include <limits.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -616,7 +615,7 @@ int main(int argc, char **argv)
 	if (argc > 1 && strcmp(argv[1], "-g") == 0) {
 		/* the launcher made room for it; with arguments it does not
 		 * look for .update-go again */
-		for (i = 3; i < OPEN_MAX; i++) (void) close(i);
+		for (i = 3; i < 20; i++) (void) close(i);	/* OPEN_MAX */
 		execl("/bin/launcher", "launcher", "-g", "", (char *) 0);
 		r = 1;
 	}
