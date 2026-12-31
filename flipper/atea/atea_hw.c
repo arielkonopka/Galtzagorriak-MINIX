@@ -705,6 +705,35 @@ static void put_char(unsigned x, unsigned y, char ch)
 					1 << ((y + r) & 7);
 }
 
+/* Twice the font's size, as the system's DFU screen (board.c dfu_text2). */
+static void put_big(unsigned x, unsigned y, const char *s)
+{
+	unsigned r, c;
+
+	for (; *s; s++, x += 8)
+		for (r = 0; r < 12; r++)
+			for (c = 0; c < 8; c++)
+				if (font_4x6[*s - 32][r >> 1] & (0x80 >> (c >> 1)))
+					fb[((y + r) >> 3) * 128 + x + c] |=
+						1 << ((y + r) & 7);
+}
+
+/* What goes on while an update is written (messages of atea.c that start
+ * with ATEA_NOW): the words of the DFU screen, and the message below. */
+static void updating(const char *msg)
+{
+	unsigned x = 0;
+
+	memset(fb, 0, sizeof fb);
+	put_big(16, 14, "Galtzagorria");
+	put_big(20, 30, "updating...");
+	while (msg[x])
+		x++;
+	for (x = (128 - 4 * x) / 2; *msg; msg++, x += 4)
+		put_char(x, 52, *msg);
+	lcd_flush();
+}
+
 /* A title bar and the message in lines of 30 columns, broken at spaces
  * and full stops where it can. */
 static void screen(const char *msg, const char *hint)
@@ -739,7 +768,10 @@ static void say(void *c, const char *msg)
 {
 	(void) c;
 	lcd_init();
-	screen(msg, "");
+	if (*msg == ATEA_NOW)
+		updating(msg + 1);
+	else
+		screen(msg, "");
 }
 
 /* OK within 30 s: 1. */
@@ -867,7 +899,7 @@ void atea_main(void)
 	if (r == ATEA_STOP)
 		stop();
 	if (r == ATEA_DONE) {
-		screen("Installed. Starting.", "");
+		updating("Starting the system");
 		delay_ms(300);
 		NVIC_SystemReset();
 	}
