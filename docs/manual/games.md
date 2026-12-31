@@ -346,9 +346,9 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 ![The prologue, a street, a fight, a rat, a tunnel and the golden apple](img/galtzagorriak-screens.png)
 
-It is a package of its own, about 950 KB on the card:
+It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.64.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.65.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -699,6 +699,7 @@ is on the screen; any key, and there is something to read.
 | Hala Mirowska and Hala Gwardii | `Plac Mirowski` |
 | The National Stadium | `Aleja Zieleniecka` in Praga |
 | Zlote Tarasy, and one can go in | `Zlota`, west of `Emilii Plater` |
+| The Arcade Museum, and one can go in | `Kolejowa`, one place west of the Pinball Museum |
 
 ### Zlote Tarasy
 
@@ -1182,6 +1183,9 @@ There are sixteen: `Plac Bankowy`; `Nowolipki` at `Jana Pawla II`; the north end
 Praga; Wilanow; the end of `Senatorska`; `Wybrzeze Gdanskie`; `Plac Starynkiewicza`; `Aleja Roz`; `Wawelska`; and
 `Plac Zofii Woycickiej`.
 
+The telephone beside the Arcade Museum, two places west of the booth in `Kolejowa`, is not one of them. It is an ordinary
+one: it has a dial tone, and somebody at the other end who wants somebody else.
+
 ### The Hudu doll
 
 A straw doll from a world that is no more. **Mrs. Pelagia** has it, at the last stall of the old bazaar in `Targowa`, Praga. She gives
@@ -1381,6 +1385,13 @@ to keep them up), **Up** nudges the table, three times a ball, **Back** walks of
 `E R I S !` 55 each, and all five of them 555 more. Every 2300 points earn a gold coin, five at most, and the best score is kept.
 A **nerd** at a table of the Bat Pit has something to do with this table, and may have a fourth ball for Loti.
 
+**The Arcade Museum** is one place west of it: leave the Pinball Museum's street by the left edge. It has a screen on its roof, with the
+game that stands inside: **Pong**, as the board of 1972 played it. A game costs one gold coin. **Up** and **Down**
+move the left paddle (hold them, and it goes faster), **Back** walks off, and who has 11 points first wins. Where the ball meets the
+paddle decides its angle, and so does, a little, where the other paddle is: two wires on the real board were crossed. The ball is faster
+after four hits and again after twelve, and no paddle reaches the top of the picture. The other side makes mistakes,
+more of them when the ball is fast, so it can be beaten. The first win brings five gold coins.
+
 **A side quest** begins in the `Royal Castle`. Walk into the gate: inside, the floor
 is a chessboard and a **mad chess knight** leaps at Loti. It is played in turns: arrows step, OK waits a
 turn, then he leaps to one of the small **frames**. Every fifth turn he leaps twice (`HE FOAMS`). A hoof
@@ -1429,7 +1440,7 @@ does a finger on the picture:
 | A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
 | `OK`, `<` or `Back` in the bottom line | that button |
 
-A button or another touch stops the walk. Pouring beer, the halls and the pinball table still need the
+A button or another touch stops the walk. Pouring beer, the halls, the pinball table and Pong still need the
 buttons. It
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 

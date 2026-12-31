@@ -90,6 +90,7 @@ const char *loti_met(int who);
 #define LOTI_WHOSE	25
 int loti_who(int who, char *to);	/* only the name, LOTI_WHOSE bytes; 0: a thing */
 int loti_fresh(int lo, int hi);		/* a piece he does not have yet, or 0 */
+void loti_paid(void);			/* Good Bargain looks at a price before something is won */
 void loti_given(int n);			/* tell of a gift */
 int loti_bits(int n, unsigned char *b);	/* a tile: 16 rows of 2 bytes */
 void loti_tile(int n, int x, int y);

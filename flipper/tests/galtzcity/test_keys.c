@@ -18,6 +18,7 @@
 #include "questcore.h"
 #include "waycore.h"
 #include "view.h"
+#include "arcadecore.h"
 
 static int total, fails;
 #define CHECK(c) do { total++; if (!(c)) { fails++; \
@@ -29,10 +30,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void), main_pub(void), main_quests(void), main_sign(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void), main_pub(void), main_quests(void), main_sign(void), main_arcade(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall, main_pub, main_quests, main_sign };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall, main_pub, main_quests, main_sign, main_arcade };
 int fake_quests;
 
 /*---- the script ----------------------------------------------------------*/
@@ -284,7 +285,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_PUB ? 1326 : n == CCS_SIGN ? 2473 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_PUB ? 1326 : n == CCS_SIGN ? 2473 : n == CCS_ARCADE ? CC_ARCADE : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -2969,6 +2970,126 @@ static void quests(void)
 	snprintf(path, sizeof path, "%s/rats", home); unlink(path);
 }
 
+/* A whole game of Pong that Loti wins: the table is played here first, with what the scene
+ * will do at each picture, and his keys are written down.  0: he does not win with it. */
+static int plays(const CcState *was, long at, int *score)
+{
+	CcState s = *was;
+	Pong g;
+	ArcPaddle p;
+	ArcRival r;
+	int i, f, x, y, last = -1, by, to, dir = 0, before, want = ARC_MIDDLE, seen = 0, left, right;
+
+	s.coins--;
+	s.seed += (uint32_t) (START + at);
+	arc_rival(&r, (uint32_t) cc_roll(&s, 30000) * 65537);
+	arc_paddle(&p);
+	pong_on(&g);
+	pong_coin(&g);
+	for (i = 0; !g.attract; i++) {
+		if (evs > (int) (sizeof ev / sizeof *ev) - 8) return 0;
+		before = dir;
+		dir = ARC_PART * want - p.at > 16 ? 1 : ARC_PART * want - p.at < -16 ? -1 : 0;
+		if (dir != before) {		/* between two pictures */
+			if (before) event(at + 2 * i + 1, before > 0 ? KEY_DOWN : KEY_UP, 0);
+			if (dir) event(at + 2 * i + 1, dir > 0 ? KEY_DOWN : KEY_UP, 1);
+		}
+		for (f = 0; f < 2 && !g.attract; f++) {
+			right = arc_rival_turn(&r, &g);
+			left = arc_turn(&p, dir);
+			(void) pong_field(&g, left, right);
+			if (!pong_ball(&g, &x, &y)) y = -1;
+			if (y < 0 || g.dir > 0) { seen = 0; want = ARC_MIDDLE; }
+			else if (last >= 0 && x < 230 && seen != 1 + g.flip && (by = y - last) >= -3 && by <= 3) {
+				to = y + by * (x > 50 ? (x - 50) / (g.hits < 4 ? 2 : g.hits < 12 ? 3 : 4) : 0);
+				while (to < 0 || to > 242) to = to < 0 ? -to : 484 - to;
+				if (!seen) want = i % 13 - 6;	/* another angle each time */
+				else want -= 10;
+				seen = 1 + g.flip;
+				want = to + 10 + (want < -6 || want > 6 ? 0 : want);
+			}
+			last = y;
+		}
+	}
+	if (dir) event(at + 2 * i + 1, dir > 0 ? KEY_DOWN : KEY_UP, 0);
+	score[0] = g.score[0]; score[1] = g.score[1];
+	return g.score[0] == PONG_WINS ? 2 * i + 2 : 0;
+}
+
+/* The Arcade Museum and the telephone beside it: each from the street, and back. */
+static void arcade(void)
+{
+	static const int at[2] = { 2, 10 };
+	CcState s;
+	Run a;
+	const Run *r;
+	int i, k, n, score[2];
+
+	for (i = 0; i < 2; i++) {
+		state(&s, CC_ARCADE, 0, 0, CCS_ARCADE); s.scene = CCS_WALK; s.hx = (uint8_t) at[i]; s.hy = 5;
+		tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_ARCADE && r->s.foe_hp == i && r->s.place == CC_ARCADE);
+		s = r->s; a = *play(&s);
+		CHECK(a.end == WAITS);
+		if (i) { tap(60, KEY_OK); tap(120, KEY_OK); } else tap(60, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.hx == at[i] && r->s.hy == 5 && r->s.coins == s.coins);
+		s = r->s; tap(60, KEY_BACK);		/* and he can stand there */
+		r = play(&s); CHECK(r->end == QUITS && r->s.hx == at[i] && r->s.hy == 5);
+	}
+	/* out of the Pinball Museum to the left: one step */
+	state(&s, 1014, 0, 2, CCS_WALK); tap(60, KEY_LEFT); tap(160, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && r->s.place == CC_ARCADE);
+	/* a building that moves is not there any more, also in an older game */
+	for (i = 0; i < CC_ROAMS; i++) {
+		state(&s, 1014, 8, 2, CCS_WALK); CC_ROAM(&s, i) = CC_ARCADE; tap(60, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && CC_ROAM(&r->s, i) != CC_ARCADE && CC_ROAM(&r->s, i));
+		/* also when that game goes on in a bar, where one hears of it, or in the building */
+		for (k = 0; k < 2; k++) {
+			state(&s, k ? CC_ARCADE : 1326, 2, 5, CCS_PUB); s.foe_hp = 0; CC_ROAM(&s, i) = CC_ARCADE; tap(60, KEY_BACK);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && CC_ROAM(&r->s, i) != CC_ARCADE && CC_ROAM(&r->s, i));
+		}
+	}
+	/* somebody's voice: four of them, by the clock */
+	for (n = i = 0; i < 4; i++) {
+		static unsigned char seen[4][sizeof run->lcd];
+
+		state(&s, CC_ARCADE, 10, 5, CCS_ARCADE); s.foe_hp = 1; tap(60 + i, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS);
+		memcpy(seen[i], r->lcd, sizeof r->lcd);
+		for (k = 0; k < i; k++) CHECK(memcmp(seen[i], seen[k], sizeof r->lcd));
+	}
+	/* a coin a game, also when he walks off; without one there is none, and the rules are free */
+	for (i = 0; i < 5; i++) {
+		state(&s, CC_ARCADE, 2, 5, CCS_ARCADE); s.foe_hp = 0; s.coins = 1; s.worn[0] = i == 4 ? CC_BARGAIN : 0; s.change = 95;
+		if (i == 1) tap(60, KEY_DOWN);
+		if (i == 2) s.coins = 0;
+		tap(100, KEY_OK);
+		if (i == 3) { event(161, KEY_UP, 1); event(183, 0, 0); }	/* an alert takes the release */
+		tap(400, KEY_BACK); tap(600, KEY_OK); tap(700, KEY_BACK);
+		if (i == 1 || i == 2) tap(800, KEY_BACK);	/* the message came twice */
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.coins == (i == 1 || i == 4) && !(r->s.once & CC_ONCE_PONG));
+	}
+	/* he does nothing: it is lost, and nothing is given */
+	state(&s, CC_ARCADE, 2, 5, CCS_ARCADE); s.foe_hp = 0; s.coins = 1; tap(100, KEY_OK);
+	r = play(&s); CHECK(r->end == WAITS && r->s.coins == 0 && !r->s.once);
+	/* he wins: five coins with the first game, and only the honour with the second */
+	frame_ticks = 0;
+	state(&s, CC_ARCADE, 2, 5, CCS_ARCADE); s.foe_hp = 0; s.coins = 1; s.worn[0] = CC_BARGAIN; s.change = 95;
+	for (k = 0; k < 2; k++) {
+		for (n = i = 0; i < 40 && !n; i++) {
+			evs = 0; s.seed = (uint32_t) i * 7919 + 3; tap(100, KEY_OK);
+			n = plays(&s, 106, score);
+		}
+		CHECK(n > 0 && score[0] == PONG_WINS && score[1] < PONG_WINS);
+		tap(106 + n + 100, KEY_OK); tap(106 + n + 200, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.once & CC_ONCE_PONG);
+		/* and what Good Bargain gives back of the price is not lost over it */
+		CHECK(r->s.coins == s.coins - 1 + (k ? 0 : 1 + ARC_PRIZE));
+		s = r->s; s.scene = CCS_ARCADE; s.foe_hp = 0; s.worn[0] = 0;
+	}
+	frame_ticks = 3;
+}
+
 int main(int argc, char **argv)
 {
 	char path[200];
@@ -2977,7 +3098,7 @@ int main(int argc, char **argv)
 	static void (*const part[])(void) = {
 		chase, below, questions, begins, ways_out, waiting, traffic, border, halls, cellar,
 		bar, milk, things, people, folk, posts, landmarks, columns, shut_in, tarasy, pubs,
-		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps };
+		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade };
 	int which = 0, parts = 1;	/* DIRECTORY [WHICH PARTS]: some of them, for side by side */
 
 	if (argc == 4) { which = atoi(argv[2]); parts = atoi(argv[3]); }

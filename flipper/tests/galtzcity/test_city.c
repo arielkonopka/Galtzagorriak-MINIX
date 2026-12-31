@@ -2689,6 +2689,8 @@ static void pieces(int wfd, int bfd, int real, int pins)
 		 * asks; who has found the kiosk hears that it is true */
 		FRESH(); CHECK(LIVES(CC_RYSZARD) == CC_RYSZARD && pl[189].poi == CC_RYSZARD);
 		s.smokes = 0;
+		/* a speech that was broken off in 1.64 goes on by these numbers: new texts go to the end of says.txt */
+		CHECK(SAY_RYS_1 == 2457 && SAY_CORP_NO_3 == 2760);
 		here(&f, &e, AT(RYSZARD), PE_ENTER, 0); CHECK(e.say == SAY_RYSZARD && !e.what);
 		here(&f, &e, AT(RYSZARD), PE_ENTER, 0); CHECK(!e.say && !e.what);
 		for (n = 0; n < 3; n++) {
@@ -3877,7 +3879,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 35 && tiles + 6 * (CC_ROAMS + 3) == V_TILES - V_MARKS);
+		CHECK(seen == 37 && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -5595,6 +5597,8 @@ static void quests(int fd, const CcWorld *w)
 	unlink(tmp); unlink(tmp2); unlink(tmp3);
 }
 
+void pong_tests(int *total, int *fails);	/* test_pong.c */
+
 int main(int argc, char **argv)
 {
 	int w, b, r, g, p, t, n = 0, which = 0, parts = 1;
@@ -5613,7 +5617,7 @@ int main(int argc, char **argv)
 	PART { views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); }
 	PART { trades(w, t); joyful(w, b, t); }
 	PART { crafts(w, b); fights(w, b); spells(w, b); practice(w, b); learning(w); }
-	PART { old_places(w, g, p); friends(w, b, r); pinball(); planes(); }
+	PART { old_places(w, g, p); friends(w, b, r); pinball(); pong_tests(&total, &fails); planes(); }
 	PART { people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY)); notices(open("notices", O_RDONLY)); }
 	PART {
 		CcWorld city;

@@ -2877,3 +2877,21 @@ CORP_YES_3   "Quick win. I will put it on|the roadmap."
 CORP_NO_1    "Great point. Let us park it|for now."
 CORP_NO_2    "I have no bandwidth for this|in the current quarter."
 CORP_NO_3    "Let us take it offline and|circle back."
+# New texts come from here on, at the end: a speech of more lines that was broken off lies
+# on the card with the number of its next line (TALK in pieces.c), and a new version goes on.
+
+# The Arcade Museum in Kolejowa, and the telephone beside it (lotiarcade.c).  The first two
+# are their names in the street, by MARK_ARCADE (lotiui.c).
+MUSEUM_1     The Arcade Museum
+MUSEUM_2     A telephone
+PONG_RULES   Up and Down move the left|paddle, hold them. 11 points|win. Back walks off.
+PONG_BROKE   One gold coin a game. The|slot is worn, but it can|count to one.
+PONG_WON     11 points! The coin box is|a milk carton, and it is|too full: five fall out.
+PONG_AGAIN   11 points! The carton is|empty now. The honour is|the same size as before.
+PONG_LOST    It has no brain, only some|counters. That does not make|it easier to lose.
+PONG_LEFT    The other paddle goes on|without you. It seems to|like it.
+TEL_TONE     A dial tone. It is an A, and|it has been one since 1972.|Nobody has told it to stop.
+TEL_1        "Is that the laundry?" No.|"Then why do you answer?"|He hangs up first.
+TEL_2        "Grazyna? Say something."|You say something. "That is|not Grazyna."
+TEL_3        "Hold the line, please." You|hold it. It is a little|sticky.
+TEL_4        "Wrong number," says a voice|before you have dialled.
