@@ -22,3 +22,6 @@ test -d /home/flipper/apps_data/remind || mkdir /home/flipper/apps_data/remind
 chown remind /home/flipper/apps_data/remind
 chgrp timers /home/flipper/apps_data/remind
 chmod 700 /home/flipper/apps_data/remind
+# 1.5: the public notes (when, no text) of the reminders that are there
+# already, for the desk clock; written as the user remind.
+/usr/bin/remind -p || echo "remind: no public notes"

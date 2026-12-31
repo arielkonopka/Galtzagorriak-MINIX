@@ -680,7 +680,8 @@ static void lock_conf(int *dot)
 }
 
 /* When the next reminder of the Reminders app (remind-N, 1..32 as in
- * remind) is due, or 0 for none (r.t is the scratch). */
+ * remind) is due, or 0 for none (r.t is the scratch).  Its timer files are
+ * the user remind's alone: read the public notes it leaves next to them. */
 static time_t reminders_next(time_t now)
 {
 	char id[APP_ID_MAX + 1];
@@ -691,7 +692,7 @@ static time_t reminders_next(time_t now)
 		strcpy(id, "remind-");
 		nat_num(id + 7, (unsigned) i);
 		memset(&r.t, 0, sizeof r.t);
-		if (timer_read(id, &r.t) < 0) continue;
+		if (timer_public(id, &r.t) < 0) continue;
 		if ((w = timer_next(&r.t, now)) != 0 && (best == 0 || w < best))
 			best = w;
 	}

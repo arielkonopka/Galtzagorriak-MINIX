@@ -9,8 +9,8 @@ done today, or use the desk clock.
 
 ```
 pkg install /lib/pkg/timed_2.6.tar     # needed by both
-pkg install /lib/pkg/remind_1.4.tar
-pkg install /lib/pkg/alarm_2.4.tar
+pkg install /lib/pkg/remind_1.5.tar
+pkg install /lib/pkg/alarm_2.5.tar
 ```
 
 Each package adds its own user (`remind`, uid 21; `alarm`, uid 22; both in group `timers`), a line
@@ -209,8 +209,13 @@ alarm -n         # alarm-1 1794985200 07:00 Wake up   (id, time in seconds, loca
   full-screen app), Ordua **4.3 KB** (it was 16.1 KB; ACK8.3: at most 4.5 KB): no GUI
   library, screen buffer or thread, only the form, the time-zone data of `localtime` and the
   stack. Both take nothing while closed.
-- The desk clock's "next alarm" line is the one from when it opened: an alarm that rings or is
-  snoozed meanwhile does not change it until you open the desk clock again.
+- The desk clock works out the next alarm and the next reminder when it opens, and again within a
+  minute after one of them was due. A snooze is not shown, and an alarm or a reminder that you add
+  or remove from the shell counts when the desk clock opens the next time.
+- The timer file of a reminder can be read by Kanpaia only, because your text is in it. Next to it
+  Kanpaia keeps a public note, `/var/timers/.remind-N`, that says when the reminder is due and
+  nothing else; the desk clock reads that. `remind -p` (as root) writes the notes again, for
+  example after you copied timer files back by hand.
 - The desk clock no longer sets the backlight itself (the old Left/Right `auto`/`dim`/`on`);
   a `Light:` line left in `apps_data/alarm/settings` is ignored.
 

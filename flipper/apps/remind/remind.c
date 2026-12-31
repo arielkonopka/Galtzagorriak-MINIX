@@ -5,6 +5,8 @@
  * Usage:	remind		the app (started by the launcher: "=" before
  *				the program in /etc/apps, fd 3 and 4)
  *		remind -s	today's count and the last 7 days, as text
+ *		remind -p	write the public notes of all reminders again
+ *				(the package's postinst)
  *
  * Any number of reminders (up to RMAX), each one timer in /var/timers
  * (libapp, category reminder, id remind-N, Log: remind): once at a date
@@ -12,6 +14,9 @@
  * on chosen weekdays; sound, vibro, LED, snooze.  Nothing of it is in RAM
  * while the app is closed: timed fires the timer and alert shows it; OK
  * on the alert ("done") appends "TIME remind-N" to APP_DATA/remind/log.
+ * The timer file is readable by this user only (it has the text).  Next to
+ * it Save leaves a public note, .remind-N, that says only when: the desk
+ * clock (Ordua) reads it for its circle and its pie.
  *
  * Windows: main (Today, Upcoming, History, + New reminder); Today and
  * Upcoming list the reminders by their next time, History the log newest
@@ -490,7 +495,16 @@ static int save(void)
 		warn = "Cannot save the timer";
 		return -1;
 	}
+	(void) timer_publish(&t);	/* wipes t: the lists' scratch now */
 	return 0;
+}
+
+/* ---- remind -p ---- */
+
+static void publish(int n, void *arg)
+{
+	(void) arg;
+	if (load(n) == 0) (void) timer_publish(&t);
 }
 
 /* ---- remind -s ---- */
@@ -522,8 +536,12 @@ int main(int argc, char **argv)
 		return 1;
 	}
 	if (argc == 2 && strcmp(argv[1], "-s") == 0) return summary();
+	if (argc == 2 && strcmp(argv[1], "-p") == 0) {
+		(void) each(publish, NULL);
+		return 0;
+	}
 	if (argc != 1) {
-		put(2, "usage: remind [-s]\n");
+		put(2, "usage: remind [-s|-p]\n");
 		return 2;
 	}
 	if (gm_init(buf, sizeof buf) < 0) {
@@ -549,9 +567,10 @@ int main(int argc, char **argv)
 					warn = "Cannot delete it";
 					w_form();
 				} else if (strcmp(f[2], "save") == 0
-					   || strcmp(f[2], "del") == 0)
+					   || strcmp(f[2], "del") == 0) {
+					if (f[2][0] == 'd') timer_unpublish(t.id);
 					w_list(par, par == 'm' ? 0 : lfirst);
-				else
+				} else
 					(void) gm_busy(0);
 			} else if ((n = idnum(f[2])) != 0 && load(n) == 0) {
 				edit(n);	/* a reminder in a list */

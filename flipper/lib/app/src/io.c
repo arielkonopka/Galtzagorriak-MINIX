@@ -141,6 +141,61 @@ int timer_remove(const char *id)
 	return unlink(path);		/* timed re-arms at the next alarm */
 }
 
+/* The public note of timer id (app.h): its name, ".ID", into b. */
+static int note_name(char *b, const char *id)
+{
+	if (!app_id_ok(id) || strlen(id) >= APP_ID_MAX) {
+		errno = EINVAL;
+		return -1;
+	}
+	b[0] = '.';
+	strcpy(b + 1, id);
+	return 0;
+}
+
+static int note_path(char *path, int size, const char *id)
+{
+	char name[APP_ID_MAX + 1];
+
+	return note_name(name, id) < 0
+		|| mkpath(path, size, APP_TIMERS, name, NULL) < 0 ? -1 : 0;
+}
+
+int timer_publish(struct app_timer *t)
+{
+	char buf[APP_FILE_MAX], name[APP_ID_MAX + 1], path[40];
+
+	if (note_name(name, t->id) < 0) return -1;
+	t->title[0] = t->text[0] = t->tone[0] = t->prog[0] = t->log[0] = 0;
+	t->action = TA_NOTIFY;
+	t->tries = 0;
+	t->retry = 0;
+	if (timer_format(t, buf, sizeof buf) < 0) {
+		errno = EINVAL;
+		return -1;
+	}
+	if (app_save(APP_TIMERS, name, buf, 0644) < 0
+	    || mkpath(path, sizeof path, APP_TIMERS, name, NULL) < 0) return -1;
+	return chmod(path, 0644);		/* whatever the umask */
+}
+
+void timer_unpublish(const char *id)
+{
+	char path[40];
+
+	if (note_path(path, sizeof path, id) == 0) (void) unlink(path);
+}
+
+int timer_public(const char *id, struct app_timer *t)
+{
+	char path[40], buf[APP_FILE_MAX];
+
+	if (note_path(path, sizeof path, id) < 0
+	    || ff_load(path, buf, sizeof buf) < 0) return -1;
+	strcpy(t->id, id);
+	return timer_parse(t, buf);
+}
+
 /* Call fn for every timer the caller can read; fn returns nonzero to
  * stop.  The number of timers seen, or -1. */
 int timer_list(int (*fn)(struct app_timer *t, void *arg), void *arg)

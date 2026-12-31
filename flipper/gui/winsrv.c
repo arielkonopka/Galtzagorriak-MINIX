@@ -66,6 +66,7 @@ static short llen;
 static char lskip;			/* the rest of an overlong record */
 static char kbt[WR_INMAX + 1];		/* the keyboard's text */
 static pid_t gone_pid;			/* a closed app not yet ended */
+static char pie_past;			/* clock: a due time has come */
 static char gone_term;			/* signals sent: 1 SIGTERM, 2 SIGKILL */
 static long gone_t;			/* ticks: look at it again then */
 static long gone_sig;			/* ticks: the next signal then */
@@ -927,6 +928,7 @@ static int pie_ch(const char *hex, time_t now)
 		when = when << 4 | d;
 	}
 	if (when == 0) return '-';
+	if (when <= now && pie_past == 0) pie_past = 1;
 	rem = when > now ? (when - now > 86400L ? 86400L : (long) (when - now)) : 0;
 	if (rem <= 12L * 3600) return 'a' + (int) ((rem + 900) / 1800);
 	return 'A' + (int) ((rem - 12L * 3600 + 900) / 1800);
@@ -1257,6 +1259,12 @@ static void draw(struct ses *s)
 				if (y++ == 0) l1 = l;
 				else l2 = l;
 			}
+		/* One of them has come: the app works out the next ones.
+		 * Asked once a minute (timed()), not at every drawing. */
+		if (pie_past == 1) {
+			pie_past = 2;
+			ev(s, "redraw", NULL, NULL);
+		}
 		if (clock_skin(tm, l1, l2, &sd)) break;
 		date_bar(tm);		/* in place of the window's title */
 		t[0] = (char) ('0' + tm->tm_hour / 10);
@@ -1333,7 +1341,10 @@ static void timed(struct ses *s)
 		s->note = NULL;
 		s->dirty = 1;
 	}
-	if (s->cur >= 0 && wins[s->cur].kind == WK_CLOCK) s->dirty = 1;
+	if (s->cur >= 0 && wins[s->cur].kind == WK_CLOCK) {
+		pie_past = 0;
+		s->dirty = 1;
+	}
 	if (s->rkey && ticks() - s->rep_t >= 0) {	/* a pad's repeat */
 		pad_ev(s, s->rkey, "repeat");
 		s->rep_t += s->rep_iv;
