@@ -4,8 +4,8 @@ Put a disk image or a CD image on the SD card, start **USB drive** on the Flippe
 on the cable sees an ordinary USB stick or a USB CD-ROM drive holding it. Nothing is installed on
 the computer, and its BIOS can boot from it (spec R10.3).
 
-It needs base 9.7 (a new `minix-base.bin`). Tested on the PC and in QEMU, **not yet on a Flipper**
-or against a real computer.
+It needs base 9.7 (a new `minix-base.bin`). Tried on a Flipper as a disk on a Linux computer;
+a CD-ROM, starting a PC from it and Windows were **not tried yet**.
 
 ## On the Flipper
 
@@ -27,8 +27,8 @@ The window says what happens: `Waiting for the computer`, `The computer reads it
   and game pad, and USB files are gone until it stops. That is what a BIOS wants.
 - Eject it on the computer before pulling the cable if it was writable.
 - The computer reads the *image*, never the card's own file systems. It cannot grow the image.
-- The speed is that of USB full speed and of the card: expect a few hundred kilobytes a second at
-  best (not measured yet). A small rescue or firmware image is comfortable; a DVD is not.
+- The speed is that of USB full speed and of the card: about 280 KB a second, measured on Linux
+  (2026-12-30). A small rescue or firmware image is comfortable; a DVD is not.
 
 ## Making an image
 
