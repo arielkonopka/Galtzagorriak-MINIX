@@ -25,3 +25,4 @@ flipper/tests/meatzari/test_meatzari
 flipper/tests/skin/test_skin
 flipper/tests/zarata/test_gatt
 flipper/tests/zarata/test_zarata
+flipper/tests/alert/test_alert
