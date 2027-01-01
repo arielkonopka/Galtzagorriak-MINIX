@@ -212,15 +212,15 @@ static int in_between(int cell, int x, int y, int dir)
 	return 0;
 }
 
-/* Or into anything else?  Between two things of a shop he touches both, and the
- * game takes the one it likes. */
+/* Or into anything else?  Between two things of a shop he touches both, also with
+ * his head in the row above, and the game takes the one it likes. */
 static int beside_it(int cell, int x, int y, int dir)
 {
 	int c;
 
 	for (c = 1; c <= view_w * view_h; c++)
 		if (c != cell && V_GUEST(VIEWS[(c - 1) / view_w][(c - 1) % view_w]) &&
-		    view_touch(c, x, y, dir)) return 1;
+		    (view_touch(c, x, y, dir) || (y && view_touch(c, x, y - 1, dir)))) return 1;
 	return 0;
 }
 

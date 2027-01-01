@@ -538,38 +538,59 @@ static void steering(void)
 	lean(0, 0, 0); touch_drop();
 }
 
-/* The shops (lotisnail.c): a finger on a thing opens that one, not the one beside it. */
+/* The shops (lotisnail.c, and Grasshoper in lotipub.c): a finger on a thing opens that
+ * one, not the one beside it or above it.  What opens: meets() there. */
+static const char letters[] = "KNEabSCTxtPpLFdDHhGQMRfA0123456789:";
+static const struct { const char *map, *first; } shop[] = {
+	{ "FfFfFfSA" "        " "Hh GH hG" "        " "RTC    a" "BKB     ", "aKTCRASFfHhG0123456789:" },
+	{ "01234567" "        " " 89  :  " "        " "CTC    a" "BKB     ", "aKTCRASFfHhG0123456789:" },
+	{ "HGhHHhGH" "        " "GhQ HhG " "    b   " " QHG hHQ" "        " "R    MK " "QQ    aH", "KNEabRMCTHhGQ" } };
+
+static int is(const char *map, int x, int y, int c)
+{
+	return x >= 0 && y >= 0 && x < view_w && y < view_h && map[y * view_w + x] == c;
+}
+
+static int opens(int k, int x, int y, int dir)
+{
+	const char *c, *m = shop[k].map;
+
+	x += (dir == CC_E) - (dir == CC_W); y += (dir == CC_S) - (dir == CC_N);
+	if (x < 0 || y < 0) return 0;
+	for (c = shop[k].first; *c; c++)
+		if (is(m, x / 2, (y + 1) / 2, *c) || is(m, (x + 1) / 2, (y + 1) / 2, *c) ||
+		    is(m, x / 2, y / 2, *c) || is(m, (x + 1) / 2, y / 2, *c)) return *c;
+	return 0;
+}
+
 static void shops(void)
 {
-	static const char letters[] = "FfSAHhGRCTKa0123456789:", *const map[] = {
-		"FfFfFfSA" "        " "Hh GH hG" "        " "RTC    a" "BKB     ",
-		"01234567" "        " " 89  :  " "        " "CTC    a" "BKB     " };
 	const char *c;
-	int i, n, k, d, x, y, how, steps, clean, other;
+	int i, n, k, d, x, y, how, steps, best;
 
 	memset(&p, 0, sizeof p);
 	for (i = 0; i <= CC_V; i++) p.out[i] = i == CC_S ? 0 : CC_NONE;
-	view_w = 8; view_h = 6; car = strong = 0;
-	for (k = 0; k < 2; k++) {
-		for (n = 0; n < 48; n++) {
-			c = strchr(letters, map[k][n]);
-			v[n / 8][n % 8] = (unsigned char) (c ? V_ZOGG + (c - letters) : map[k][n] == 'B' ? V_BRICK : V_FLOOR);
+	car = strong = 0;
+	for (k = 0; k < 3; k++) {
+		view_w = 8; view_h = (int) strlen(shop[k].map) / 8;
+		for (n = 0; n < view_w * view_h; n++) {
+			c = strchr(letters, shop[k].map[n]);
+			v[n / 8][n % 8] = (unsigned char) (c ? V_ZOGG + (c - letters) : shop[k].map[n] == 'B' ? V_BRICK : V_FLOOR);
 		}
-		for (fy = 0; fy < 11; fy++) for (fx = 0; fx < 15; fx++) {
+		for (fy = 0; fy < 2 * view_h - 1; fy++) for (fx = 0; fx < 15; fx++) {
 			if (!view_open(v, fx, fy)) continue;
 			spread();
-			for (n = 0; n < 48; n++) {
+			for (n = 0; n < view_w * view_h; n++) {
 				if (!V_GUEST(v[n / 8][n % 8]) || !seen(n / 8, n % 8)) continue;
-				for (clean = y = 0; y < 11; y++) for (x = 0; x < 15; x++) for (d = 0; d < 4; d++) {
-					if (far[y][x] < 0 || !view_touch(n + 1, x, y, d)) continue;
-					for (other = i = 0; i < 48; i++) other |= i != n && V_GUEST(v[i / 8][i % 8]) && view_touch(i + 1, x, y, d);
-					clean |= !other;
-				}
-				if (!clean) continue;
+				best = -1;	/* the fewest steps to where it opens */
+				for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++) for (d = 0; d < 4; d++)
+					if (far[y][x] >= 0 && view_touch(n + 1, x, y, d) && opens(k, x, y, d) == shop[k].map[n] &&
+					    (best < 0 || far[y][x] < best)) best = far[y][x];
+				if (best < 0) continue;
 				tx = n % 8 * 16 + 8; ty = 7 + n / 8 * 16 + 8 - view_top(fy);
-				i = go(&how, &steps);
-				CHECK(how == 0 && view_touch(n + 1, hx, hy, dir_of(i)));
-				for (i = dir_of(i), d = 0; d < 48; d++) CHECK(d == n || !V_GUEST(v[d / 8][d % 8]) || !view_touch(d + 1, hx, hy, i));
+				i = dir_of(go(&how, &steps));
+				CHECK(how == 0 && view_touch(n + 1, hx, hy, i) && opens(k, hx, hy, i) == shop[k].map[n]);
+				CHECK(steps <= best + 5);
 				things++;
 			}
 		}
