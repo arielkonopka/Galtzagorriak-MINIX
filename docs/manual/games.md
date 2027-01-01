@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.68.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.69.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -783,22 +783,22 @@ that one is never over.
 
 ### The Snail shops
 
-**Snail** is a chain of nine small shops, all alike and open at any hour. Walk into the building to go in; fridges line
-the wall, and the till is on the left of the door. A hot dog is 1 gold coin and gives back half of Loti's life, without
-gluten; beer and amarena to carry are 1 each. The till also buys empty bottles, five for a gold coin. On the stand in
-the far corner is a toy, another one in each shop, and there is only one of it:
+**Snail** is a chain of forty-five small shops on both banks, all alike and open at any hour. Walk into the building to
+go in; fridges line the wall, and the till is on the left of the door. A hot dog is 1 gold coin and gives back half of
+Loti's life, without gluten; beer and amarena to carry are 1 each. The till also buys empty bottles, five for a gold
+coin. On the stand in the far corner is a toy. There are nine toys, each in five shops, and Loti needs only one of each:
 
 | Where | The toy | Gold coins |
 |---|---|---|
-| `Grojecka` | a wind-up larva of a tsetse fly | 3 |
-| `Aleja Jana Pawla II` | an antlion for two R20 batteries | 4 |
-| `Tamka` | a bicycle pump for dark matter | 6 |
-| `Polna` | a talking vegetable: a green pepper | 5 |
-| `Smocza` | a talking vegetable: a carrot | 5 |
-| `Jagiellonska` | a talking vegetable: an onion | 5 |
-| `Saska` | a silent object: a megaphone | 7 |
-| `Rozbrat` | a clock that has stopped | 2 |
-| `Targowa` | a Hudo doll, which is not the Hudu doll of the bazaar | 1 |
+| `Grojecka`, `Trojanowska`, `Dluga`, `Wal Miedzeszynski`, `Bialostocka` | a wind-up larva of a tsetse fly | 3 |
+| `Aleja Jana Pawla II`, `Boruty`, `Wybrzeze Helskie`, `Wybrzeze Kosciuszkowski`, `Ossolinskich` | an antlion for two R20 batteries | 4 |
+| `Tamka`, `Pratulinska`, `Towarowa`, `Aleja Armii Ludowej`, `Grochowska` | a bicycle pump for dark matter | 6 |
+| `Polna`, `Karola Linneusza`, `Aleja Solidarnosci`, `Ryszarda Siwca`, `Kijowska` | a talking vegetable: a green pepper | 5 |
+| `Smocza`, `Minska`, `Aleja Chinska`, `Wybrzeze Szczecinskie`, `Krucza` | a talking vegetable: a carrot | 5 |
+| `Jagiellonska`, `Ondraszka`, `Radzilowska`, `Orla`, `Piekna` | a talking vegetable: an onion | 5 |
+| `Saska`, `Przyokopowa`, `Wybrzeze Gdanskie`, `Aleja Niepodleglosci`, `Strzelecka` | a silent object: a megaphone | 7 |
+| `Rozbrat`, `Karmelicka`, `Szwedzka`, `Ludwika Krzywickiego`, `Stanislawa Moniuszki` | a clock that has stopped | 2 |
+| `Targowa`, `Szymona Zimorowica`, `Ludwika Zamenhofa`, `Aleja Na Skarpie`, `Stanislawa Wernera` | a Hudo doll, which is not the Hudu doll of the bazaar | 1 |
 
 The toys are in Loti's inventory and take no room in the pack; **OK** plays with one. The clock is right twice a day, and
 for the one who looks at it in that minute, all life and magic come back. The Hudo doll does nothing. It can break.

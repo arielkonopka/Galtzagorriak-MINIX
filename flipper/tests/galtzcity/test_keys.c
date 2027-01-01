@@ -3114,13 +3114,19 @@ static void arcade(void)
  * the stand do to his coins; and the toys. */
 static void snails(void)
 {
-	static const int at[CC_TOYS] = { 900, 297, 1721, 311, 1628, 2485, 2186, 1296, 2317 };
+	static const int at[5 * CC_TOYS] = {
+		900, 297, 1721, 311, 1628, 2485, 2186, 1296, 2317,
+		2745, 2687, 2727, 2649, 2422, 312, 1414, 1799, 364,
+		1815, 2688, 628, 1261, 1603, 2193, 2132, 2633, 1684,
+		2283, 1819, 686, 2315, 2381, 1322, 98, 80, 1292,
+		2417, 1661, 2339, 2598, 511, 221, 2518, 1018, 1051,
+	};
 	static unsigned char seen[CC_TOYS][sizeof run->lcd];
 	CcState s;
 	const Run *r;
 	int i, k, n, broke;
 
-	for (i = 0; i < CC_TOYS; i++) {
+	for (i = 0; i < 5 * CC_TOYS; i++) {
 		state(&s, at[i], 2, 5, CCS_WALK);
 		tap(60, KEY_UP); tap(120, KEY_OK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SNAIL && r->s.place == at[i]);
@@ -3128,6 +3134,16 @@ static void snails(void)
 			state(&s, at[i], 2, 5, CCS_SNAIL);
 			tap(60, k ? KEY_BACK : KEY_DOWN);
 			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.hx == 2 && r->s.hy == 5);
+		}
+		if (i >= CC_TOYS) {	/* the further ones: the same toys in the same order */
+			state(&s, at[i], 2, 5, CCS_SNAIL);
+			for (k = 0; k < 4; k++) tap(60 + 20 * k, KEY_UP);
+			for (k = 0; k < 3; k++) tap(140 + 20 * k, KEY_RIGHT);
+			for (k = 0; k < 4; k++) tap(200 + 20 * k, KEY_UP);
+			for (k = 0; k < 4; k++) tap(280 + 20 * k, KEY_RIGHT);
+			tap(360, KEY_UP); tap(380, KEY_UP);
+			r = play(&s); CHECK(r->end == WAITS && !memcmp(seen[i % CC_TOYS], r->lcd, sizeof r->lcd));
+			continue;
 		}
 		/* up to the stand in the corner: what it is, its price, and the coins */
 		for (n = 0; n < 4; n++) {

@@ -2912,7 +2912,7 @@ SNAIL_FEW    "Five to a gold coin. You|have not got five. The snail|can wait."
 SNAIL_TOY    Beep. "No returns, and no|questions. It is yours now."
 SNAIL_EMPTY  Only a ring of dust. Each|Snail has one toy, and this|one is in your bag.
 SNAIL_GRILL  They have been turning since|this morning and are still|where they were.
-SNAIL_SIGN   Nine shops, one snail. It has|been on its way to the tenth|for years.
+SNAIL_SIGN   Forty-five shops, one snail.|It has been on its way to the|next one for years.
 SNAIL_F_1    Water, water, water, and one|with a taste of cucumber.
 SNAIL_F_2    It hums. If you hum along, it|stops, and looks at you.
 SNAIL_F_3    A sandwich, cut into a|triangle. The other triangle|is in another Snail.
