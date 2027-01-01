@@ -633,7 +633,10 @@ PUBLIC void flipdev_task()
 		if (fm.DEVICE == LAT_MINOR) r = OK;
 #endif
 		if (fm.DEVICE == LINE_MINOR) {
-			if (fm.m_type == DEV_OPEN) hal_line_open();
+			/* open()'s mode: a reader only asks for the state
+			 * (USBIOCGFILES), maybe in the middle of mtpd's frame */
+			if (fm.m_type == DEV_OPEN && (fm.COUNT & W_BIT))
+				hal_line_open();
 			r = OK;
 		}
 		break;

@@ -442,7 +442,7 @@ int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
  * as many of the n bytes as can go now (QEMU: all), -1 when the host has
  * gone and the hangup is still unread (Flipper); hal_line_room(): a
  * hal_line_write() takes bytes (the Flipper's packet buffer is free);
- * hal_line_open(): a new opener, forget a half written frame;
+ * hal_line_open(): a new writer, forget a half written frame;
  * line_event() (the kernel's, interrupt level): bytes have arrived, or
  * room for writing, or the host is gone. */
 /* "USB files" (#572): on 1 enumerates again with the MTP interface, 0

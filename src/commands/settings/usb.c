@@ -37,10 +37,11 @@ static int conf_always(void)
 	return strstr(b, "files=yes") != NULL;
 }
 
-/* The kernel's state, or a new one (v >= 0). */
+/* The kernel's state, or a new one (v >= 0).  Only asked: O_RDONLY, which
+ * leaves mtpd's frame on the line alone. */
 static int files(int v)
 {
-	int fd = open(LINE, O_RDWR), r = 0;
+	int fd = open(LINE, v >= 0 ? O_RDWR : O_RDONLY), r = 0;
 
 	if (fd < 0) return 0;
 	if (v >= 0) (void) ioctl(fd, USBIOCSFILES, &v);

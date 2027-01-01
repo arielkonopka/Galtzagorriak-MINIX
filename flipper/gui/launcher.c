@@ -1170,10 +1170,11 @@ static int alive(int pid)
 	return kill(pid, 0) == 0 || errno == EPERM;
 }
 
-/* "USB files" are on (Settings > USB, usbfiles on): the PC may have them. */
+/* "USB files" are on (Settings > USB, usbfiles on): the PC may have them.
+ * O_RDONLY: an open for writing would cut a file on its way to the PC. */
 static int files_on(void)
 {
-	int fd = open("/dev/mtpline", O_RDWR), v = 0;
+	int fd = open("/dev/mtpline", O_RDONLY), v = 0;
 
 	if (fd < 0) return 0;
 	if (ioctl(fd, USBIOCGFILES, &v) < 0) v = 0;
