@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotisnail - Galtzagorriak: a shop of the Snail chain (scene of loti.h).  There are
- * nine, all alike, and open at any hour: fridges along the wall, shelves, a grill
+ * forty-five, all alike, and open at any hour: fridges along the wall, shelves, a grill
  * with hot dogs, the till, and a stand with a toy, another one in each (CCT_).
  * Which shop it is, its building in the street says (view_mark).
  */

@@ -220,18 +220,27 @@ static const ViewMark marks[] = {
 	{ CC_SADDLER, V_MARKS + 238, 0, 6, 3, 2, MARK_PUB + PUB_HORSE },	/* on the other side */
 	{ CC_ARCADE, V_ARCADE, 0, 1, 3, 2, MARK_ARCADE },	/* in this order: lotiarcade.c */
 	{ CC_ARCADE, V_TELEPHONE, 5, 1, 1, 2, MARK_PHONE },
-	{ 900, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_LARVA },
-	{ 297, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_ANTLION },
-	{ 1721, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_PUMP },
-	{ 311, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_PEPPER },
-	{ 1628, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_CARROT },
-	{ 2485, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_ONION },
-	{ 2186, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_MEGAPHONE },
-	{ 1296, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_CLOCK },
-	{ 2317, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_HUDO },
+};
+/* The Snails: nine in a line, one for each toy in the order of CCT_, so that there are five
+ * of each.  Where they stand they stay. */
+static const uint16_t snails[5 * CC_TOYS] = {
+	900, 297, 1721, 311, 1628, 2485, 2186, 1296, 2317,
+	2745, 2687, 2727, 2649, 2422, 312, 1414, 1799, 364,
+	1815, 2688, 628, 1261, 1603, 2193, 2132, 2633, 1684,
+	2283, 1819, 686, 2315, 2381, 1322, 98, 80, 1292,
+	2417, 1661, 2339, 2598, 511, 221, 2518, 1018, 1051,
 };
 const CcState *view_roaming;
 int view_shut;
+
+/* Which Snail stands there, or -1. */
+static int snail(unsigned n)
+{
+	unsigned i;
+
+	for (i = 0; i < sizeof snails / sizeof snails[0]; i++) if (snails[i] == n) return (int) i;
+	return -1;
+}
 
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 {
@@ -241,6 +250,12 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 
 	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++)
 		if (m->place == n && (m->said || p->poi == CC_COP) && i-- == 0) return m;
+	if (i == 0 && (k = snail(n)) >= 0) {
+		moved.place = (uint16_t) n;
+		moved.tile = V_SNAIL;
+		moved.said = (uint8_t) (MARK_SNAIL + k % CC_TOYS);
+		return &moved;
+	}
 	for (k = 0; view_roaming && n && i == 0 && k < CC_ROAMS; k++)
 		if (CC_ROAM(view_roaming, k) == n) {
 			moved.place = (uint16_t) n;
@@ -257,7 +272,7 @@ static int fixed(unsigned n)
 	const ViewMark *m;
 
 	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++) if (m->place == n) return 1;
-	return 0;
+	return snail(n) >= 0;
 }
 
 int view_room(const CcPlace *p, unsigned n)
