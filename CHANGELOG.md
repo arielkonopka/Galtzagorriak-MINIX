@@ -6,6 +6,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's request 2027-01-01) **Holiday names in English.** `/usr/share/holidays` ships every name in English, like
+  the rest of the interface, the Basque days included. Name days stay as they are.
 - (the user's report 2026-12-31) **The right time after an alarm.** The alarm screen put the picture from before it
   back and nothing woke the desktop, so the old time stayed until the next minute; the kernel now wakes it.
 - (the user's request 2026-12-31) **A blinking colon.** The desk clock's colon blinks while something runs in the

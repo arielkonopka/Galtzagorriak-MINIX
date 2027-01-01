@@ -6,55 +6,55 @@
 # the base package replaces this file, so keep a copy of your lines.
 #
 # Poland: public holidays
-PL 01-01 Nowy Rok
-PL 01-06 Trzech Kroli
-PL E+0 Wielkanoc
-PL E+1 Poniedzialek Wielkanocny
-PL 05-01 Swieto Pracy
-PL 05-03 Swieto Konstytucji 3 Maja
-PL E+49 Zielone Swiatki
-PL E+60 Boze Cialo
-PL 08-15 Wniebowziecie NMP
-PL 11-01 Wszystkich Swietych
-PL 11-11 Narodowe Swieto Niepodleglosci
-PL 12-24 Wigilia Bozego Narodzenia
-PL 12-25 Boze Narodzenie
-PL 12-26 Drugi dzien Bozego Narodzenia
+PL 01-01 New Year's Day
+PL 01-06 Epiphany
+PL E+0 Easter Sunday
+PL E+1 Easter Monday
+PL 05-01 Labour Day
+PL 05-03 Constitution Day
+PL E+49 Pentecost
+PL E+60 Corpus Christi
+PL 08-15 Assumption Day
+PL 11-01 All Saints' Day
+PL 11-11 Independence Day
+PL 12-24 Christmas Eve
+PL 12-25 Christmas Day
+PL 12-26 Second Day of Christmas
 # Spain
-ES 01-01 Ano Nuevo
-ES 01-06 Reyes
-ES E-2 Viernes Santo
-ES 05-01 Dia del Trabajo
-ES 08-15 La Asuncion
-ES 10-12 Fiesta Nacional
-ES 11-01 Todos los Santos
-ES 12-06 Dia de la Constitucion
-ES 12-08 La Inmaculada
-ES 12-25 Navidad
+ES 01-01 New Year's Day
+ES 01-06 Epiphany
+ES E-2 Good Friday
+ES 05-01 Labour Day
+ES 08-15 Assumption Day
+ES 10-12 National Day
+ES 11-01 All Saints' Day
+ES 12-06 Constitution Day
+ES 12-08 Immaculate Conception
+ES 12-25 Christmas Day
 # Germany
-DE 01-01 Neujahr
-DE E-2 Karfreitag
-DE E+0 Ostersonntag
-DE E+1 Ostermontag
-DE 05-01 Tag der Arbeit
-DE E+39 Christi Himmelfahrt
-DE E+49 Pfingstsonntag
-DE E+50 Pfingstmontag
-DE 10-03 Tag der Deutschen Einheit
-DE 12-25 Erster Weihnachtstag
-DE 12-26 Zweiter Weihnachtstag
+DE 01-01 New Year's Day
+DE E-2 Good Friday
+DE E+0 Easter Sunday
+DE E+1 Easter Monday
+DE 05-01 Labour Day
+DE E+39 Ascension Day
+DE E+49 Pentecost
+DE E+50 Whit Monday
+DE 10-03 German Unity Day
+DE 12-25 Christmas Day
+DE 12-26 Second Day of Christmas
 # France
-FR 01-01 Jour de l'An
-FR E+1 Lundi de Paques
-FR 05-01 Fete du Travail
-FR 05-08 Victoire 1945
-FR E+39 Ascension
-FR E+50 Lundi de Pentecote
-FR 07-14 Fete nationale
-FR 08-15 Assomption
-FR 11-01 Toussaint
-FR 11-11 Armistice 1918
-FR 12-25 Noel
+FR 01-01 New Year's Day
+FR E+1 Easter Monday
+FR 05-01 Labour Day
+FR 05-08 Victory Day
+FR E+39 Ascension Day
+FR E+50 Whit Monday
+FR 07-14 Bastille Day
+FR 08-15 Assumption Day
+FR 11-01 All Saints' Day
+FR 11-11 Armistice Day
+FR 12-25 Christmas Day
 # United States (federal, fixed dates)
 US 01-01 New Year's Day
 US 06-19 Juneteenth
@@ -62,8 +62,8 @@ US 07-04 Independence Day
 US 11-11 Veterans Day
 US 12-25 Christmas Day
 # Everywhere: Basque days
-* E+0 Aberri Eguna
-* 07-31 San Inazio
-* 12-03 Euskararen Eguna
-* 12-21 Santo Tomas
+* E+0 Basque Homeland Day
+* 07-31 St. Ignatius Day
+* 12-03 Basque Language Day
+* 12-21 St. Thomas Day
 * 12-24 Olentzero
