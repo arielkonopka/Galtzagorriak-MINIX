@@ -484,7 +484,8 @@ and begin again at step 1.
 
 If you installed from the screen and it stopped with that error, nothing on the card is lost: go on
 with step 3. This way (error, DFU, restart) was tried on a Flipper; `/home` was as before. The way
-with `apply -n` was not tried yet.)
+with `apply -n`, and the way back after a left out step 2, were tried in QEMU with a real 0.1.6
+(2027-01-01; without app packages and without an encrypted `/home`), not yet on a Flipper.)
 
 (**ABI 6, 2026-12-03, the same single reload as ABI 5:** the libraries moved up again by 16 KB
 (libc at `0x0802B000`), because the updater atea needs 16 KB in front of the system image and
