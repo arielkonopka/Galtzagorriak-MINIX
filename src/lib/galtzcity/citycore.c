@@ -971,8 +971,13 @@ int cc_toy(CcState *s, int k)
 
 int cc_mask(CcState *s)
 {
+	uint8_t other = s->said;
+
 	if (!CC_HAS_ODD(s, CCL_MOUSTACHE)) return -1;
 	s->face ^= 1;
+	/* what he told the patrol is the stranger's own, too */
+	s->said = s->posted & (CCL_TOLD | CCL_LIED);
+	s->posted = (uint8_t) ((s->posted & ~(CCL_TOLD | CCL_LIED)) | other);
 	return CC_MASKED(s);
 }
 
