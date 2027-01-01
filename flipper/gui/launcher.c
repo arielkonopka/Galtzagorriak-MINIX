@@ -45,6 +45,7 @@
 #include <sys/stat.h>
 #include <sys/times.h>
 #include <minix/fg.h>
+#include <minix/usbfiles.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -1169,17 +1170,29 @@ static int alive(int pid)
 	return kill(pid, 0) == 0 || errno == EPERM;
 }
 
-/* A program of the RUNNING page is still there (the jiggler): the desk
- * clock's colon blinks (winsrv.c), while there is light to see it.  In ms:
- * how soon to look again; no key and no event says that the light is back. */
+/* "USB files" are on (Settings > USB, usbfiles on): the PC may have them. */
+static int files_on(void)
+{
+	int fd = open("/dev/mtpline", O_RDWR), v = 0;
+
+	if (fd < 0) return 0;
+	if (ioctl(fd, USBIOCGFILES, &v) < 0) v = 0;
+	close(fd);
+	return v;
+}
+
+/* A program of the RUNNING page is still there (the jiggler), or the USB
+ * files are on: the desk clock's colon blinks (winsrv.c), while there is
+ * light to see it.  In ms: how soon to look again; no key and no event
+ * says that the light is back. */
 int clock_blinks(void)
 {
 	int i;
 
 	for (i = 0; i < DK_NTILES; i++)
-		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid))
-			return screen_on() ? BLINK_MS : 3 * BLINK_MS;
-	return 0;
+		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid)) break;
+	if (i == DK_NTILES && !files_on()) return 0;
+	return screen_on() ? BLINK_MS : 3 * BLINK_MS;
 }
 
 /* Read the records waiting in the FIFO: what changed (DC_* bits).  A

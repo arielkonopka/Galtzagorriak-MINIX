@@ -524,7 +524,7 @@ The temperature on the right of the black bar comes from the first of these that
 
 The AM2301 read pulls pin 2 low for a moment and leaves it off, so the clock does it only while pin 2 is off (as after the start, or after `gpio 2 off`) and no ADC recording runs; the 1-Wire thermometer is asked only while no other program has the iButton contacts or the 125 kHz part. Otherwise the battery is shown. With something else wired to pin 2, choose `Lock temp: off` (Settings → Power-off), which reads none of the three and centres the date.
 
-The colon between the hours and minutes blinks (a second on, a second off) while a program of the RUNNING page, such as the jiggler, is running; otherwise, or with the backlight off, it stays lit and the screen is drawn once a minute. A skin draws its own time and does not blink.
+The colon between the hours and minutes blinks (a second on, a second off) while a program of the RUNNING page, such as the jiggler, is running, and while the USB files are on (Settings → USB, or `usbfiles on`), with or without a cable; otherwise, or with the backlight off, it stays lit and the screen is drawn once a minute. A skin draws its own time and does not blink.
 
 The holiday line is empty on a day without one. The alarm's label is not shown. A country without name days (only Poland has them so far) leaves the bottom line empty on the lock screen; opened from Ordua it says `Back`.
 

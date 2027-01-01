@@ -15,7 +15,8 @@ int launcher_rep_ms(void);	/* launcher.c: its Repeat period, ms (0 off) */
 int gui_gid(void);		/* launcher.c: the gid of group gui, or -1 */
 #define BLINK_MS	1000
 int clock_blinks(void);		/* launcher.c: BLINK_MS, a program of the RUNNING
-				 * page is there; more: it is, in the dark; 0 */
+				 * page is there or the USB files are on; more:
+				 * the same in the dark; 0 */
 char *win_run(const char *label, const char *cmd, struct passwd *pw,
 	      int log, char *extra);
 int win_next(char **label, char **file);
