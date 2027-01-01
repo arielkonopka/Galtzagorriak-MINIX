@@ -65,10 +65,10 @@ same files, without the directories):
 
 | File | Size (approx.) | What it is |
 |---|---|---|
-| `card.img` | 2 MB | SD card image: partition table + the 32 MB root file system |
-| `minix-base.bin` | 644 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ...), the radio's `subghz`, `rfid`, `nfc`, `alarm`, `remind` and `timed`, and the default settings (`/rom`) |
-| `minix.bin` | 210 KB | the kernel, the servers and the shared C library only, without the programs in flash and without `/rom`; for developers |
-| `pkgs/base_X.Y.tar` | 470 KB | the system programs as a package, for updating a card that is already in use (section 7) |
+| `card.img` | 7.3 MB | SD card image: partition table + the 32 MB root file system |
+| `minix-base.bin` | 696 KB | **the firmware to flash**: kernel and servers, the shared C library, the programs used at boot (shell, launcher, login, ...), the radio's `subghz`, `rfid`, `nfc`, `alarm`, `remind` and `timed`, and the default settings (`/rom`) |
+| `minix.bin` | 276 KB | the kernel, the servers and the shared C library only, without the programs in flash and without `/rom`; for developers |
+| `pkgs/base_X.Y.tar` | 1.3 MB | the system programs as a package, for updating a card that is already in use (section 7) |
 | `pkgs/hello_1.0.tar` | 10 KB | an example app package |
 
 The programs in `minix-base.bin` run in place from flash, found at boot by the hash of their text
@@ -385,7 +385,7 @@ packages come back from the copy in `/home` (*A copy of your settings in /home*,
 older made no such copy). `/etc/ble.conf`, `/etc/TZ` and your own changes to `/etc/apps` are not in
 it: copy them to `/home` first. A plain `/home` is erased. To keep your files without rewriting the card:
 
-(**From 0.1.4 to 0.1.6: DFU and a new card image, not the update file.** 0.1.4 cannot install any
+(**From 0.1.4 to 0.1.6 or later: DFU and a new card image, not the update file.** 0.1.4 cannot install any
 `.update` file: it writes the file over the table of the swap and Rescue partitions and then starts
 the old system again. If you tried it, the steps here repair the card. An encrypted `/home` is kept:
 
@@ -402,7 +402,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        halt
 
 4. Write the new `card.img` (section 4) and flash the new `minix-base.bin` (section 5), both from
-   0.1.6. The image covers only the start of the card; `/etc/setup` then makes the same partitions
+   the newest release (0.1.6 or later). The image covers only the start of the card; `/etc/setup` then makes the same partitions
    again, erases `/usr` and swap, and leaves `/home` and Rescue alone. It must say
    `setup: /home has its key: kept, with Rescue`.
 5. The console asks for a new password for root. Log in, put the settings back and install your
@@ -467,12 +467,20 @@ stage of 0.1.6 cannot write into pages that the DFU write of 0.1.6 left empty; i
 middle with `Flash write error. Recovery: connect to a PC (DFU)` (a Flipper, 2026-12-28). So:
 
 1. Copy the `.update` file to `/home/flipper`. On the screen's question press **Back**.
-2. In the console, as root: `gzupdate apply -n /home/flipper/Galtzagorriak-X.Y.Z.update`. It prepares
-   the card and does not restart.
+2. In the console, as root: `gzupdate apply -n /home/flipper/Galtzagorriak-X.Y.Z.update`. It shows
+   the first lines of the release notes and asks `Install? (y/N)`: type a small `y`. ("Press BACK"
+   in those lines is about the question on the screen, not about this one.) It prepares the card and
+   does not restart, although its last line is `gzupdate: X.Y.Z staged, restarting to install`.
+   **Go on only when you see that line.** With any other last line (`not installed`, no memory)
+   nothing is prepared: do not write the flash yet, restart the Flipper and do this step again.
 3. Write the `minix-base.bin` **of the same release** by DFU (section 5).
 4. When the Flipper has started, restart it once with Left + Back. Do not choose the format if a
    `/home locked` screen comes up before this restart: the restart opens `/home` again.
 5. The new system finishes the update by itself (a few minutes: base programs, app packages).
+
+If you wrote the new `minix-base.bin` without step 2, the Flipper starts without the launcher and
+the console, because the card still has the old programs. Write the `minix-base.bin` of 0.1.6 by DFU
+and begin again at step 1.
 
 If you installed from the screen and it stopped with that error, nothing on the card is lost: go on
 with step 3. This way (error, DFU, restart) was tried on a Flipper; `/home` was as before. The way
@@ -539,8 +547,8 @@ with a `.sha512` next to it. The file is signed with the project's release key (
 Flipper's flash, the base programs on the SD card, the official apps and the release notes.
 
 > **Not on 0.1.4.** That release cannot install an update file, and trying it breaks its swap and
-> Rescue table. Go from 0.1.4 to 0.1.6 with DFU and a new card image (*From 0.1.4 to 0.1.6*, above).
-> **Not alone from 0.1.6 to a release with ABI 7.** That step needs a DFU write as well, this once:
+> Rescue table. Go from 0.1.4 to the newest release with DFU and a new card image (*From 0.1.4 to 0.1.6 or later*, above).
+> **Not alone from 0.1.6 to 0.1.7 or later (ABI 7).** That step needs a DFU write as well, this once:
 > follow *One-time full reload (ABI 7)*, above, instead of the steps here.
 >
 > The step that writes the flash at the next start is `atea`, the boot stage in the first 16 KB of

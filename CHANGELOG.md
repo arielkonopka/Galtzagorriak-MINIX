@@ -6,6 +6,56 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+## 0.1.7 (2027-01-01): a U2F key, MIDI and a card reader over USB, a better desk clock, a much bigger city
+From 0.1.6: press BACK now.
+It needs a PC (DFU) this once.
+See install.md, ABI 7.
+
+**A patch release.** Many device checks (#109) are still open, so only the patch number goes up
+(spec J.1). It is for people who like to test: please report what breaks.
+
+**From 0.1.6 the update file alone is not enough, this once.** The boot stage of 0.1.6 cannot write
+two pages of the new layout (ABI 7): an update started from the screen stops in the middle with
+`Flash write error. Recovery: connect to a PC (DFU)`. So press **Back** on the question and follow
+*One-time full reload (ABI 7)* in `install.md`: `gzupdate apply -n` (answer `y`, and go on
+only when it says `staged`), one DFU write of `minix-base.bin` from this release, one restart. Your
+files stay. Who has already seen that error
+goes on with the DFU write; nothing on the card is lost. From 0.1.7 on the boot stage is repaired.
+
+**From 0.1.4:** DFU and a new card image (`install.md`, *From 0.1.4 to 0.1.6 or later*, with the files of
+this release). Never the update file there. The epoch goes from 53 to 64; the numbers between were test
+builds.
+
+What is new since 0.1.6, in short (the full list follows):
+- **The Flipper on a USB cable:** a U2F security key, a MIDI device, a reader of NFC, RFID and iButton
+  keys for a computer, a game pad, and a USB drive from an image file.
+- **Alarms are heard:** they cut music and samples, wait for a message that is on the screen, and ring
+  their full time. The screen shows the right time after an alarm.
+- **The desk clock** has a new layout with the date, holidays, the next alarm and the name day; its
+  circle and pie for reminders work now; it shows the temperature, and its colon blinks while
+  something runs.
+- **Sound:** `synth`, four voices on the piezo, and `beep -w` plays a WAV file.
+- **Galtzagorriak 1.71:** Praga and Wilanow, the Palace of Culture, two museums, bars, restaurants and
+  shops, dozens of characters, a register of quests, six teachers, new spells and skills, cars and
+  trams. The same game on the Android phone now walks to the place that is touched.
+- **Teklatua:** a page that makes passwords with the hardware random generator, and one for Bad USB
+  scripts.
+- **Pin scan** finds JTAG or SWD on unknown pads.
+- **Updates:** the screen says what happens during the whole update, and the last step tries twice.
+- **Safety:** an audit of the code before this release. Bluetooth programs take only root's `bleown`,
+  the checked copy of an update is the one that is installed, a U2F key of zeros is never kept.
+
+**Changed, look at these:** the Bad USB app is now the Scripts page of Teklatua (package `usbrem`:
+install it if you had only `badusb`). Pair Bluetooth computers and phones again. Rebuild your own
+programs (ABI 7) and repeat your `pkg flash`. The desk clock reads a thermometer on header pins 2 and
+17; `Lock temp: off` stops that.
+
+**Not tested on a real device:** MIDI, the card reader and the typing of iButton keys, the game pad,
+the Scripts page, Pin scan and `spiflash` (only on a PC or in QEMU); `gzupdate apply -n` before the
+DFU write; the login half of U2F in a browser (the registration worked); U2F and the USB drive on
+Windows; and the rows still open in #109.
+U2F is the older standard: a site that asks for a passkey (FIDO2) refuses this key.
+
 - (audit 2027-01-01) **An alarm is heard.** When music, the synth or a sample played at that moment, or an infrared frame
   was going out, the alarm stayed silent for its whole ring; now the alert takes the speaker and the player is cut. An
   open "System update" question, or a reminder, held the screen and the alarm waited in silence until its time was over;
@@ -210,7 +260,8 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-29, R17.1, #420) **The Flipper is a U2F security key.** While **Tools > U2F** is open it is a
   FIDO HID device and nothing else (0483:5741); Register and Log in are confirmed with OK. The app makes its own certificate at
   the first start, so nothing has to be copied to the card. Package `u2f` 1.1, needs the new kernel. Also fixes a USB drive fault:
-  `devd` opening the line could cut a frame `usbdrive` was sending. Tried in QEMU, not on a Flipper.
+  `devd` opening the line could cut a frame `usbdrive` was sending. Tried on a Flipper with a test program on
+  Linux (#109, 2026-12-30).
 - (the user's request 2026-12-29) **Galtzagorriak 1.37: blows are felt.** The Flipper vibrates each time Loti loses life, the more
   the longer, half a second at most. Settings > Sound has a new line, **Game vibro** (base 9.6), that turns it off; Vibro off does too.
 - (the user's request 2026-12-29) **Galtzagorriak 1.36: the map zooms.** Up on the map of Warsaw goes nearer to where Loti is, in
@@ -238,7 +289,7 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-29) **Galtzagorriak 1.25: Who was that?** Loti's things have a new row, **People he has met**: a page for each person, animal or vampire with a picture, a place and a short story, filled in as he walks into them. And whoever talks to Loti in the street now has their name above the words. Saved games go on; the page begins empty in them.
 - (the user's request 2026-12-29) **Teklatua runs the Bad USB scripts.** A new **Scripts** page picks a script, asks "Run?" and stops it on Back; the separate Bad USB app is gone, and `badusb` 1.2 takes its launcher line away. The layout is now one for the whole app: any `.kl` file, kept with the default delay in `/etc/flipper/badusb.conf`. Scripts also go over Bluetooth with Via. Teklatua takes about 1.5 KB more RAM while open. Packages `usbrem` 1.3 and `badusb` 1.2: install both. Tested in QEMU, not yet on a Flipper (#109).
 - (the user's request 2026-12-29) **A game pad (base 9.4).** The Flipper is also a plain HID game pad over USB and Bluetooth: `/dev/hidpad` and a **Game pad** page in Teklatua (`usbrem` 1.4). Arrows are the stick, OK is button 1, Back with OK is 2, Back with Left and Right are 3 and 4. It needs the new `minix-base.bin`; a Bluetooth host paired before must pair again. Tested in QEMU, not yet on a Flipper or against a real computer (#109).
-- (the user's request 2026-12-29) **A USB drive from an image file (base 9.7).** The new **USB drive** app (command `usbdrive`) shows a disk or CD image in `/home/flipper/images` to the computer as a USB stick or CD-ROM drive, which a BIOS can boot from. Read-only unless you turn that off. While it runs the Flipper is nothing but the drive: no USB console, keyboard or USB files. It needs the new `minix-base.bin`. Tested on the PC and in QEMU, not yet on a Flipper or a real computer (#109).
+- (the user's request 2026-12-29) **A USB drive from an image file (base 9.7).** The new **USB drive** app (command `usbdrive`) shows a disk or CD image in `/home/flipper/images` to the computer as a USB stick or CD-ROM drive, which a BIOS can boot from. Read-only unless you turn that off. While it runs the Flipper is nothing but the drive: no USB console, keyboard or USB files. It needs the new `minix-base.bin`. Tried on a Flipper as a disk on Linux, about 280 KB/s (#109, 2026-12-30); a CD-ROM, starting a PC from it and Windows not yet.
 - (the user's request 2026-12-29) **Galtzagorriak 1.24: Neighbours.** Ordinary people in 46 streets and parks, put together from parts: who they are, small talk that is for once quite sensible, a favour for a pebble, and twenty tips that lead to the other characters. Who stands where changes from game to game. With them 32% of all places have somebody or something in them. And Bierut's devil can be lured out of the palace cellar into the sun: tell him that the May Day march has begun. The pigeons are now 25 birds with names around Eris: they fly on, each remembers whether it has seen Loti, and knows who saw him last. New drawings: the courier on foot with his box, the path seeker on a whole bicycle, a squirrel with a proper tail, and Wampiurs with a boot. Saved games go on.
 - (the user's request 2026-12-29) **Galtzagorriak 1.23: The court, the hour and a prescription.** Twenty-four more characters in three stories with fifteen ends in all, of which a game has three. What Loti gives and to whom decides who is ever seen; the seed leaves out one reader of the prescription, and either the pike or the auctioneer. A man with one plank crosses the river. Saved games go on.
 - (the user's request 2026-12-29) **Galtzagorriak 1.22: The Sphinx.** A restaurant in Krucza that Loti can walk into, with a Sphinx who asks one of twenty riddles a game. The right answer brings a pita bread and a crystal orange for a later mission. The woodchuck is a woodchuck now, not a he. Saved games go on. Not yet tried on a Flipper.
