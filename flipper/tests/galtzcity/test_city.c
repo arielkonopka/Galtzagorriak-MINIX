@@ -206,6 +206,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
+	CHECK(offsetof(CcState, toys) == CC_FIVE + 14 && offsetof(CcState, spare2) == CC_FIVE + 16);
 	CHECK(sizeof(CcState) == 280 && offsetof(CcState, craft) == CC_FIVE && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, roams) == CC_THEN && offsetof(CcState, later) == CC_THEN + 10 && offsetof(CcState, sum) == 276);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
@@ -3962,7 +3963,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 37 && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
+		CHECK(seen == 37 + CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -5476,6 +5477,27 @@ static void folk(int w, int fd)
 	CHECK(border == 1);			/* one turn, and nobody is there */
 }
 
+/* The stopped clock of a Snail is right twice a day, and its toys cost what they say. */
+static void toys(void)
+{
+	CcState s;
+	int i, n = 0;
+
+	for (i = 0; i < 24 * 60; i++) {
+		n += !cc_clock(i / 60, i % 60);
+		CHECK(cc_clock((i + cc_clock(i / 60, i % 60)) / 60 % 24, (i + cc_clock(i / 60, i % 60)) % 60) == 0);
+	}
+	CHECK(n == 2);
+	memset(&s, 0, sizeof s);
+	for (i = 0; i < CC_TOYS; i++) {
+		s.coins = (uint8_t) (cc_toy_price(i) - 1); CHECK(cc_toy(&s, i) == CCY_POOR && !CC_HAS_TOY(&s, i));
+		s.coins++; CHECK(cc_toy(&s, i) == CCY_SOLD && CC_HAS_TOY(&s, i) && s.coins == 0);
+		s.coins = 9; CHECK(cc_toy(&s, i) == CCY_NEEDLESS && s.coins == 9);
+	}
+	CHECK(s.toys == (1 << CC_TOYS) - 1);
+	s.coins = 254; s.empties = 25; CHECK(!cc_empties(&s, 0) && !cc_empties(&s, 30) && cc_empties(&s, 25) && s.coins == 255 && !s.empties);
+}
+
 /* The notices of the advertising columns: each fits into the box, no two are the same. */
 static void notices(int fd)
 {
@@ -5701,7 +5723,7 @@ int main(int argc, char **argv)
 	PART { trades(w, t); joyful(w, b, t); }
 	PART { crafts(w, b); fights(w, b); spells(w, b); practice(w, b); learning(w); }
 	PART { old_places(w, g, p); friends(w, b, r); pinball(); pong_tests(&total, &fails); planes(); }
-	PART { names(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY)); notices(open("notices", O_RDONLY)); }
+	PART { names(); people(w, b, open(argv[7], O_RDONLY)); folk(w, open(argv[8], O_RDONLY)); notices(open("notices", O_RDONLY)); toys(); }
 	PART {
 		CcWorld city;
 

@@ -155,10 +155,7 @@ static void sell(void)
 	k = loti_ask(text);
 	if (!k) return;
 	n = k == 1 ? 5 : 25;
-	if (L.s.empties < n) { say("Bat Barbara", k == 1 ? SAY_BAR_FEW : SAY_BAR_MANY); return; }
-	L.s.empties = (uint8_t) (L.s.empties - n);
-	L.s.coins = (uint8_t) (L.s.coins + n / 5 > 255 ? 255 : L.s.coins + n / 5);
-	say("Bat Barbara", SAY_BAR_BOUGHT);
+	say("Bat Barbara", cc_empties(&L.s, n) ? SAY_BAR_BOUGHT : k == 1 ? SAY_BAR_FEW : SAY_BAR_MANY);
 }
 
 /* A finger on the floor walks there, as in the street. */

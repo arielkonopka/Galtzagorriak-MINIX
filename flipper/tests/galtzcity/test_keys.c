@@ -30,10 +30,10 @@ int piece_run(const Piece *g, PieceEnv *e) { return native[g->n](e); }
 int main_walk(void), main_fight(void), main_talk(void), main_bag(void),
 	main_tale(void), main_bar(void), main_room(void), main_janusz(void),
 	main_map(void), main_pin(void), main_valutor(void),
-	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void), main_pub(void), main_quests(void), main_sign(void), main_arcade(void);
+	main_hall(void), main_local(void), main_gong(void), main_cab(void), main_lab(void), main_parl(void), main_sphinx(void), main_people(void), main_plan(void), main_haunt(void), main_booth(void), main_milk(void), main_mall(void), main_pub(void), main_quests(void), main_sign(void), main_arcade(void), main_snail(void);
 static int (*const scene[CCS_SCENES])(void) = { main_walk, main_fight, main_talk,
 	main_bag, main_tale, main_bar, main_room, main_janusz, main_map, main_pin, main_valutor,
-	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall, main_pub, main_quests, main_sign, main_arcade };
+	main_hall, main_local, main_gong, main_cab, main_lab, main_parl, main_sphinx, main_people, main_plan, main_haunt, main_booth, main_milk, main_mall, main_pub, main_quests, main_sign, main_arcade, main_snail };
 int fake_quests;
 
 /*---- the script ----------------------------------------------------------*/
@@ -296,7 +296,7 @@ static void begins(void)
 	close(fd);
 	for (n = 0; n < CCS_SCENES + 1; n++) {
 		/* the last one is the dance; the knight's hall is CCS_ROOM */
-		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_PUB ? 1326 : n == CCS_SIGN ? 2473 : n == CCS_ARCADE ? CC_ARCADE : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
+		state(&s, n == CCS_SCENES ? 1779 : n == CCS_ROOM ? 2017 : n == CCS_HALL ? 18 : n == CCS_LOCAL ? local : n == CCS_CULTURE ? 520 : n == CCS_CAB ? 439 : n == CCS_LAB ? 366 : n == CCS_PARL ? 2516 : n == CCS_SPHINX ? 862 : n == CCS_HAUNT ? 998 : n == CCS_BOOTH ? 1252 : n == CCS_MILK ? 1256 : n == CCS_MALL ? CC_TARASY : n == CCS_PUB ? 1326 : n == CCS_SIGN ? 2473 : n == CCS_ARCADE ? CC_ARCADE : n == CCS_SNAIL ? 900 : n == CCS_BAR ? CC_BATPIT_AT : 799, 8, 2,
 		      n == CCS_SCENES ? CCS_ROOM : n);
 		s.being = n == CCS_TALK ? CC_GULIK : 0; s.foe_hp = 5;
 		s.coins = 3; s.quest = CCQ_DIPLOMA; s.mapped = 1; s.cab = CCX_REMOTE; s.george = CCY_OUT | CCY_LAB; s.booths[1] = 1;
@@ -1682,7 +1682,7 @@ static void movers(void)
 	}
 	for (i = 0; i < CC_ROAMS; i++) {
 		state(&s, 1306, 2, 5, CCS_WALK);
-		CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1024; CC_ROAM(&s, i) = 1306;
+		CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 630; CC_ROAM(&s, i) = 1306;
 		tap(60, KEY_UP); tap(120, KEY_OK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_PUB && CC_ROAM(&r->s, i) == 1306);
 		s = r->s; s.coins = 30; s.hp = 3; s.mp = 1;
@@ -1698,7 +1698,7 @@ static void movers(void)
 	}
 	/* news of them behind a bar: it costs nothing and moves nothing */
 	state(&s, 1326, 2, 5, CCS_PUB); s.coins = 3;
-	CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 1024;
+	CC_ROAM(&s, 0) = 2168; CC_ROAM(&s, 1) = 1458; CC_ROAM(&s, 2) = 942; CC_ROAM(&s, 3) = 630;
 	t = asks_for(60);
 	tap(t += 40, KEY_DOWN); tap(t += 40, KEY_DOWN);
 	for (i = 0; i < 6; i++) tap(t += 40, KEY_OK);
@@ -3110,6 +3110,80 @@ static void arcade(void)
 	frame_ticks = 3;
 }
 
+/* The Snails: into each from its street and out by the door and by Back; what the till and
+ * the stand do to his coins; and the toys. */
+static void snails(void)
+{
+	static const int at[CC_TOYS] = { 900, 297, 1721, 311, 1628, 2485, 2186, 1296, 2317 };
+	static unsigned char seen[CC_TOYS][sizeof run->lcd];
+	CcState s;
+	const Run *r;
+	int i, k, n, broke;
+
+	for (i = 0; i < CC_TOYS; i++) {
+		state(&s, at[i], 2, 5, CCS_WALK);
+		tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SNAIL && r->s.place == at[i]);
+		for (k = 0; k < 2; k++) {
+			state(&s, at[i], 2, 5, CCS_SNAIL);
+			tap(60, k ? KEY_BACK : KEY_DOWN);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.hx == 2 && r->s.hy == 5);
+		}
+		/* up to the stand in the corner: what it is, its price, and the coins */
+		for (n = 0; n < 4; n++) {
+			state(&s, at[i], 2, 5, CCS_SNAIL); s.coins = (uint8_t) (cc_toy_price(i) - (n == 1)); if (n == 3) s.toys = (uint16_t) (1 << i);
+			for (k = 0; k < 4; k++) tap(60 + 20 * k, KEY_UP);
+			for (k = 0; k < 3; k++) tap(140 + 20 * k, KEY_RIGHT);	/* between the shelves */
+			for (k = 0; k < 4; k++) tap(200 + 20 * k, KEY_UP);
+			for (k = 0; k < 4; k++) tap(280 + 20 * k, KEY_RIGHT);
+			tap(360, KEY_UP); tap(380, KEY_UP);
+			if (n == 0) { r = play(&s); CHECK(r->end == WAITS); memcpy(seen[i], r->lcd, sizeof r->lcd); for (k = 0; k < i; k++) CHECK(memcmp(seen[i], seen[k], sizeof r->lcd)); continue; }
+			tap(500, KEY_OK); if (n != 3) tap(600, KEY_LEFT); tap(700, KEY_OK); tap(800, KEY_BACK);
+			r = play(&s); CHECK(r->end == BECOMES && r->s.toys == (n == 1 ? 0 : 1 << i) && r->s.coins == (n == 2 ? 0 : s.coins));
+		}
+	}
+	/* the till: each row once, then once more with no coins */
+	for (i = 0; i < 12; i++) {
+		state(&s, 900, 2, 5, CCS_SNAIL); s.coins = i < 6 ? 9 : 0; s.hp = 1; s.empties = (uint8_t) (i == 10 ? 4 : 5);
+		for (k = 0; k < 2; k++) tap(60 + 20 * k, KEY_UP);
+		for (k = 0; k < 2; k++) tap(100 + 20 * k, KEY_LEFT);
+		tap(300, KEY_OK);
+		for (k = 0; k < i % 6; k++) tap(400 + 20 * k, KEY_DOWN);
+		tap(600, KEY_OK); tap(700, KEY_OK); if (i % 6 == 3) { tap(800, KEY_LEFT); tap(900, KEY_OK); }
+		r = play(&s);
+		CHECK(r->s.hp == (i == 0 ? 1 + (s.hpmax + 1) / 2 : 1));
+		CHECK(r->s.pack[CCI_BEER] == s.pack[CCI_BEER] + (i == 1) && r->s.pack[CCI_WINE] == s.pack[CCI_WINE] + (i == 2));
+		CHECK(r->s.toys == (i == 3) && r->s.empties == (i == 4 ? 0 : s.empties));
+		CHECK(r->s.coins == (i == 3 ? 6 : i == 4 ? 10 : i < 3 ? 8 : s.coins));
+	}
+	/* Good Bargain gives a part back, also when glass is sold for as much */
+	state(&s, 900, 2, 5, CCS_SNAIL); s.coins = 1; s.empties = 5; s.worn[0] = CC_BARGAIN; s.change = 95;
+	tap(60, KEY_UP); tap(80, KEY_UP); tap(100, KEY_LEFT); tap(120, KEY_LEFT); tap(300, KEY_OK);
+	tap(400, KEY_DOWN); tap(500, KEY_OK); tap(600, KEY_OK);
+	for (k = 0; k < 3; k++) tap(700 + 20 * k, KEY_DOWN);
+	for (k = 0; k < 4; k++) tap(800 + 100 * k, KEY_OK);
+	r = play(&s); CHECK(r->s.empties == 0 && r->s.pack[CCI_BEER] == s.pack[CCI_BEER] + 1 && r->s.coins == 2);
+	/* in his bag: each does something, and only the doll ever breaks */
+	for (broke = i = 0; i < CC_TOYS; i++) for (n = 0; n < (i == CCT_HUDO ? 20 : 1); n++) {
+		state(&s, 900, 8, 2, CCS_BAG); s.toys = (uint16_t) (1 << i); s.seed = (uint32_t) n * 7919 + 3;
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP);		/* the last of the things */
+		r = play(&s); CHECK(r->end == WAITS); memcpy(seen[0], r->lcd, sizeof r->lcd);
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP); tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS && memcmp(seen[0], r->lcd, sizeof r->lcd));
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP); tap(400, KEY_OK); tap(500, KEY_OK); tap(600, KEY_BACK); tap(700, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && (r->s.toys & ~CC_TOY_BROKEN) == s.toys);
+		CHECK(i == CCT_HUDO || r->s.toys == s.toys);
+		broke += r->s.toys != s.toys;
+	}
+	CHECK(broke > 0 && broke < 20);
+	/* a building that moves does not stand where a Snail is now, also in an older game */
+	state(&s, 900, 8, 2, CCS_WALK); CC_ROAM(&s, 1) = 900; tap(60, KEY_BACK);
+	r = play(&s); CHECK(r->end == QUITS && CC_ROAM(&r->s, 1) != 900 && CC_ROAM(&r->s, 1));
+}
+
 /*---- the pages of his things ----------------------------------------------*/
 static void pages(void)
 {
@@ -3213,7 +3287,7 @@ int main(int argc, char **argv)
 	static void (*const part[])(void) = {
 		chase, below, questions, begins, ways_out, waiting, traffic, border, halls, cellar,
 		bar, milk, things, people, folk, posts, landmarks, columns, shut_in, tarasy, pubs,
-		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade, called, pages };
+		movers, born, haunt, patience, booths, buzzes, quests, crafts, mishaps, arcade, snails, called, pages };
 	int which = 0, parts = 1;	/* DIRECTORY [WHICH PARTS]: some of them, for side by side */
 
 	if (argc == 4) { which = atoi(argv[2]); parts = atoi(argv[3]); }

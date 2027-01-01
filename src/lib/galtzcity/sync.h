@@ -17,7 +17,7 @@
 
 #include <stdint.h>
 
-#define CS_GAME		0x0143		/* this game: the first two numbers of the
+#define CS_GAME		0x0144		/* this game: the first two numbers of the
 				 * package in minix.mk */
 
 /* The files of a save.  The state comes last: it is what says that all of a

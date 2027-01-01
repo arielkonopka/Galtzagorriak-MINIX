@@ -421,7 +421,7 @@ typedef struct {
 enum { CCS_WALK, CCS_FIGHT, CCS_TALK, CCS_BAG, CCS_TALE, CCS_BAR,
 	CCS_ROOM, CCS_JANUSZ, CCS_MAP, CCS_PIN, CCS_VALUTOR, CCS_HALL,
 	CCS_LOCAL, CCS_CULTURE, CCS_CAB, CCS_LAB, CCS_PARL, CCS_SPHINX, CCS_PEOPLE,
-	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SIGN, CCS_ARCADE, CCS_SCENES };	/* the
+	CCS_PLAN, CCS_HAUNT, CCS_BOOTH, CCS_MILK, CCS_MALL, CCS_PUB, CCS_QUESTS, CCS_SIGN, CCS_ARCADE, CCS_SNAIL, CCS_SCENES };	/* the
 				 * next scene; each is a program of its own */
 enum { CCT_START, CCT_APPLE, CCT_END, CCT_DOWN, CCT_VENOM,	/* what CCS_TALE tells */
 	CCT_PARABLE };			/* and the next CC_PARABLES - 1 */
@@ -881,7 +881,8 @@ typedef struct {
 	uint8_t brew;			/* bottles of his own beer, CC_FEW at most */
 	uint8_t ate;			/* 1: something with gluten; loti.c deals with it at once */
 	uint8_t grown;			/* CCP_ and 1: it is at a new level, and he has not been told */
-	uint8_t spare2[10];		/* 0, as in room */
+	uint16_t toys;			/* a bit for each toy of Snail's, CCT_; CC_TOY_BROKEN */
+	uint8_t spare2[8];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1325,6 +1326,19 @@ enum { CCV_DOG = 1, CCV_BALLS, CCV_MET = 4 };	/* he ate that last; CCV_MET << wh
 int cc_snack(CcState *s, int falafel);
 /* He eats one of what he carries (soy or dinners); 0: he has none, or is not hungry. */
 int cc_eat(CcState *s, uint8_t *what);
+/* The Snail shops (lotisnail.c): nine of them, and in each another toy, in this order.
+ * A hot dog there gives back half of his life, and Frank does not hear of it. */
+enum { CCT_LARVA, CCT_ANTLION, CCT_PUMP, CCT_PEPPER, CCT_CARROT, CCT_ONION, CCT_MEGAPHONE, CCT_CLOCK, CCT_HUDO, CC_TOYS };
+#define CC_TOY_BROKEN	(1 << CC_TOYS)	/* the Hudo doll: a fake, and that is all that it can do */
+#define CC_HAS_TOY(s, k) ((s)->toys >> (k) & 1)
+int cc_toy_price(int k);
+int cc_toy(CcState *s, int k);		/* CCY_: he buys it */
+int cc_hudo(CcState *s);		/* he tries the doll; 1: now it has broken */
+int cc_hotdog(CcState *s);
+int cc_empties(CcState *s, int n);	/* he sells n of them, five for a coin; 0: he has fewer */
+/* The clock has stopped, so it is right twice a day.  The minutes until then, 0: now. */
+#define CC_STOPPED	(5 * 60 + 23)
+int cc_clock(int hour, int minute);
 /* The skills that grow with use.  Their practice is counted as that of a learnt spell:
  * 8, 24, 72 and CC_PERFECT good uses for the levels II to V, 0 to CC_TOP here. */
 enum { CCP_LOCKS, CCP_DISCO, CCP_CRAFT, CCP_MORDOR, CCP_BARGAIN, CCP_GLUTEN, CCP_ALL };

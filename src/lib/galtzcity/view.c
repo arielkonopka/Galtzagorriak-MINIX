@@ -220,6 +220,15 @@ static const ViewMark marks[] = {
 	{ CC_SADDLER, V_MARKS + 238, 0, 6, 3, 2, MARK_PUB + PUB_HORSE },	/* on the other side */
 	{ CC_ARCADE, V_ARCADE, 0, 1, 3, 2, MARK_ARCADE },	/* in this order: lotiarcade.c */
 	{ CC_ARCADE, V_TELEPHONE, 5, 1, 1, 2, MARK_PHONE },
+	{ 900, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_LARVA },
+	{ 297, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_ANTLION },
+	{ 1721, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_PUMP },
+	{ 311, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_PEPPER },
+	{ 1628, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_CARROT },
+	{ 2485, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_ONION },
+	{ 2186, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_MEGAPHONE },
+	{ 1296, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_CLOCK },
+	{ 2317, V_SNAIL, 0, 1, 3, 2, MARK_SNAIL + CCT_HUDO },
 };
 const CcState *view_roaming;
 int view_shut;
@@ -242,13 +251,19 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 	return 0;
 }
 
-int view_room(const CcPlace *p, unsigned n)
+/* Does a building stand there that stays? */
+static int fixed(unsigned n)
 {
 	const ViewMark *m;
 
+	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++) if (m->place == n) return 1;
+	return 0;
+}
+
+int view_room(const CcPlace *p, unsigned n)
+{
 	if (p->kind != CC_STREET || p->look || p->poi || p->size != CC_DEEP) return 0;
-	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++) if (m->place == n) return 0;
-	return 1;
+	return !fixed(n);
 }
 
 void view_roams(CcState *s, int fd, const CcWorld *w, int i)
@@ -275,7 +290,7 @@ void view_settles(CcState *s, int fd, const CcWorld *w)
 	int i;
 
 	for (i = 0; i < CC_ROAMS; i++)
-		if (!CC_ROAM(s, i) || CC_ROAM(s, i) == CC_ARCADE) view_roams(s, fd, w, i);
+		if (!CC_ROAM(s, i) || fixed(CC_ROAM(s, i))) view_roams(s, fd, w, i);
 }
 
 /* A cell of those that nothing else is in, in the middle of an open square: 1 of 6. */
