@@ -212,7 +212,20 @@ static int in_between(int cell, int x, int y, int dir)
 	return 0;
 }
 
-/* What the step the way dir from x, y does for the goal: 1 it ends there.
+/* Or into anything else?  Between two things of a shop he touches both, and the
+ * game takes the one it likes. */
+static int beside_it(int cell, int x, int y, int dir)
+{
+	int c;
+
+	for (c = 1; c <= view_w * view_h; c++)
+		if (c != cell && V_GUEST(VIEWS[(c - 1) / view_w][(c - 1) % view_w]) &&
+		    view_touch(c, x, y, dir)) return 1;
+	return 0;
+}
+
+/* What the step the way dir from x, y does for the goal: 1 it ends there, 2 and
+ * touches nothing else, which is worth a few steps more.
  * blind: as if no car was there. */
 static int ends(int x, int y, int dir, int blind)
 {
@@ -224,8 +237,9 @@ static int ends(int x, int y, int dir, int blind)
 	if (goal == TOUCH_CAR) return car;
 	car &= !blind;
 	if (goal == LEAVE) return !car && r == 2 && dir == goal_a;
-	return goal == TOUCH_CELL && !car && r == 0 && view_touch(goal_a, x, y, dir) &&
-	       !in_between(goal_a, x, y, dir);
+	if (goal != TOUCH_CELL || car || r != 0 || !view_touch(goal_a, x, y, dir) ||
+	    in_between(goal_a, x, y, dir)) return 0;
+	return 1 + !beside_it(goal_a, x, y, dir);
 }
 
 /* The shortest ways from Loti to everywhere: how many steps, or -1; first: the
@@ -254,19 +268,23 @@ static void ways(int blind, int dist[ROWS][COLS], int first[ROWS][COLS])
 static int walk(void)
 {
 	int dist[ROWS][COLS], first[ROWS][COLS];
-	int blind, x, y, d, best, how;
+	int blind, x, y, d, e, sure, best, how;
 
 	for (blind = 0; blind < 2; blind++) {
 		ways(blind, dist, first);
 		best = how = -1;
+		sure = 0;
 		for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) {
-			if (dist[y][x] < 0 || (best >= 0 && dist[y][x] >= best)) continue;
+			if (dist[y][x] < 0 || (best >= 0 && sure != 1 && dist[y][x] >= best)) continue;
 			if (goal == STAND ? x == goal_a && y == goal_b :
 			    goal == DOOR && view_door(st.place, x, y)) {
 				best = dist[y][x];
 				how = best ? button[first[y][x]] : goal == DOOR ? KEY_OK : 0;
 			}
-			for (d = 0; d < 4; d++) if (ends(x, y, d, blind)) {
+			for (d = 0; d < 4; d++) {
+				e = ends(x, y, d, blind);
+				if (e < sure || !e || (e == sure && dist[y][x] >= best)) continue;
+				sure = e;
 				best = dist[y][x];
 				how = button[best ? first[y][x] : d];
 			}

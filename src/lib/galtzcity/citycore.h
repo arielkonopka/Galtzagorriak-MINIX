@@ -884,7 +884,8 @@ typedef struct {
 	uint16_t toys;			/* a bit for each toy of Snail's, CCT_; CC_TOY_BROKEN */
 	uint16_t odd;			/* and for each thing of the Cheap Laugh, CCL_ */
 	uint8_t face;			/* the false moustache: CC_MASKED and who has met him in it */
-	uint8_t spare2[5];		/* 0, as in room */
+	uint8_t said;			/* CCL_TOLD or CCL_LIED of the other face: cc_mask() */
+	uint8_t spare2[4];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1352,7 +1353,7 @@ enum { CCL_MOUSTACHE, CCL_GLASSES, CCL_HEAD, CCL_HAND, CCL_PUMP, CCL_BLOWLAMP, C
 #define CC_HANDS	2
 #define CC_MASKED(s)	((s)->face & 1)
 #define CC_FACE_SEEN(k) (2 << (k))	/* 0 to 3: the cyclists, 4 and 5: the food trucks */
-#define CC_FACE_ASKED	0x80		/* the patrol has asked the stranger, too */
+/* 0x80 of face: 1.70 set it, nobody reads it */
 int cc_mask(CcState *s);		/* on or off; 1: now it is on, 0: off, -1: he has none */
 int cc_odd_price(int k);		/* in bottles */
 int cc_odd(CcState *s, int k);		/* CCY_: he buys it */

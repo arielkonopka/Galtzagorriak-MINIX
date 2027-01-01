@@ -3207,10 +3207,45 @@ static void snails(void)
 		}
 	}
 	CHECK(n > 0 && n * 10 < k * 9 && n * 10 > k * 4);
+	/* Super Strength doubles each of the strikes, also the one after the third hand's */
+	for (i = k = 0; i < 20; i++) {
+		int j;
+
+		state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 200; s.hp = s.hpmax = 200; s.joy = 0;
+		s.seed = (uint32_t) (i * 7919 + 1); s.odd = 1 << CCL_HAND; s.worn[0] = CC_STRENGTH;
+		for (j = 0; j < 8; j++) tap(100 + 100 * j, KEY_OK);
+		tap(1100, KEY_BACK);
+		r = play(&s); CHECK(r->end == QUITS && !(r->s.foe_hp & 1));
+		k += 200 - r->s.foe_hp;
+	}
+	CHECK(k > 0);
+	/* the third hand's trick: when it works, the next strike is not answered */
+	{
+		int j, hurt[2][2] = { { 0, 0 }, { 0, 0 } };
+
+		for (i = 0; i < 240; i++) {
+			state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 200; s.hp = s.hpmax = 200; s.joy = 0;
+			s.seed = (uint32_t) (i / 4 * 7919 + 1); s.odd = 1 << CCL_HAND;
+			tap(100, KEY_OK); tap(200, KEY_OK);
+			for (j = 0; i & 1 && j < CCA_TRICK; j++) tap(240 + 10 * j, KEY_DOWN);
+			tap(300, KEY_OK);
+			for (j = 0; i & 1 && j < CCA_TRICK; j++) tap(340 + 10 * j, KEY_UP);
+			if (i & 2) tap(400, KEY_OK);
+			tap(600, KEY_BACK);
+			r = play(&s); CHECK(r->end == QUITS);
+			hurt[i & 1][i >> 1 & 1] += 200 - r->s.hp;
+		}
+		n = hurt[1][1] - hurt[1][0]; k = hurt[0][1] - hurt[0][0];	/* by the fourth move alone */
+		if (!(n > 0 && n * 10 < k * 8)) printf("hurt after a trick %d, after a strike %d\n", n, k);
+		CHECK(n > 0 && n * 10 < k * 8);
+	}
 	/* a stranger again to a food truck, and to the patrol, who ask anew */
-	state(&s, 674, 8, 2, CCS_TALK); s.being = CC_PATROL; s.foe_hp = CC_E + 1; s.posted = CCL_TOLD; s.odd = 1 << CCL_MOUSTACHE; s.face = 1;
+	state(&s, 674, 8, 2, CCS_TALK); s.being = CC_PATROL; s.foe_hp = CC_E + 1; s.posted = CCL_TOLD; s.odd = 1 << CCL_MOUSTACHE;
+	CHECK(cc_mask(&s) == 1 && !(s.posted & (CCL_TOLD | CCL_LIED)));
 	tap(100, KEY_OK); tap(200, KEY_RIGHT); tap(300, KEY_OK);
-	r = play(&s); CHECK(r->end == BECOMES && r->s.posted == CCL_LIED && r->s.face == (1 | CC_FACE_ASKED) && r->s.place == 674);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.posted == CCL_LIED && r->s.face == 1 && r->s.place == 674);
+	s = r->s;		/* without it the patrol knows him as before */
+	CHECK(cc_mask(&s) == 0 && s.posted == CCL_TOLD && cc_mask(&s) == 1 && s.posted == CCL_LIED);
 	for (i = 0; i < 2; i++) {
 		state(&s, 674, 8, 2, CCS_TALK); s.being = (uint8_t) (i ? CC_FALAFEL : CC_COURIER); s.face = 1;
 		s.trucks = 3; s.bikes = CCJ_MET1;

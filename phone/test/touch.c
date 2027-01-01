@@ -19,7 +19,7 @@ static int total, fails;
 static CcPlace p;
 static Street v;
 static int place, fx, fy, tx, ty;
-static int hx, hy, car, cx, cy, strong, steered;
+static int hx, hy, car, cx, cy, strong, steered, things;
 static long now = 1L << 40;		/* ms: long after every picture came */
 
 static int hits(int vx, int vy, int x, int y)
@@ -538,6 +538,44 @@ static void steering(void)
 	lean(0, 0, 0); touch_drop();
 }
 
+/* The shops (lotisnail.c): a finger on a thing opens that one, not the one beside it. */
+static void shops(void)
+{
+	static const char letters[] = "FfSAHhGRCTKa0123456789:", *const map[] = {
+		"FfFfFfSA" "        " "Hh GH hG" "        " "RTC    a" "BKB     ",
+		"01234567" "        " " 89  :  " "        " "CTC    a" "BKB     " };
+	const char *c;
+	int i, n, k, d, x, y, how, steps, clean, other;
+
+	memset(&p, 0, sizeof p);
+	for (i = 0; i <= CC_V; i++) p.out[i] = i == CC_S ? 0 : CC_NONE;
+	view_w = 8; view_h = 6; car = strong = 0;
+	for (k = 0; k < 2; k++) {
+		for (n = 0; n < 48; n++) {
+			c = strchr(letters, map[k][n]);
+			v[n / 8][n % 8] = (unsigned char) (c ? V_ZOGG + (c - letters) : map[k][n] == 'B' ? V_BRICK : V_FLOOR);
+		}
+		for (fy = 0; fy < 11; fy++) for (fx = 0; fx < 15; fx++) {
+			if (!view_open(v, fx, fy)) continue;
+			spread();
+			for (n = 0; n < 48; n++) {
+				if (!V_GUEST(v[n / 8][n % 8]) || !seen(n / 8, n % 8)) continue;
+				for (clean = y = 0; y < 11; y++) for (x = 0; x < 15; x++) for (d = 0; d < 4; d++) {
+					if (far[y][x] < 0 || !view_touch(n + 1, x, y, d)) continue;
+					for (other = i = 0; i < 48; i++) other |= i != n && V_GUEST(v[i / 8][i % 8]) && view_touch(i + 1, x, y, d);
+					clean |= !other;
+				}
+				if (!clean) continue;
+				tx = n % 8 * 16 + 8; ty = 7 + n / 8 * 16 + 8 - view_top(fy);
+				i = go(&how, &steps);
+				CHECK(how == 0 && view_touch(n + 1, hx, hy, dir_of(i)));
+				for (i = dir_of(i), d = 0; d < 48; d++) CHECK(d == n || !V_GUEST(v[d / 8][d % 8]) || !view_touch(d + 1, hx, hy, i));
+				things++;
+			}
+		}
+	}
+}
+
 int main(int argc, char **argv)
 {
 	CcWorld w;
@@ -556,6 +594,7 @@ int main(int argc, char **argv)
 	if (argc > 3) saved(&w, argv[3], CCS_PIN);
 	if (argc > 4) saved(&w, argv[4], CCS_WALK);
 	ph_touch_street(&at);
+	shops();
 	srand(1);
 	for (place = 0; place < w.places; place++) {
 		if (!cc_place(fd, &w, (unsigned) place, &p)) return 2;
@@ -666,7 +705,7 @@ int main(int argc, char **argv)
 			CHECK(abs(8 * hx + 8 - tx - view_side(fx)) <= 8 * 15);
 		}
 	}
-	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits, %d steps by the stick\n",
-		total, fails, left, met, live, doors, stood, cars, waited, steered);
+	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits, %d steps by the stick, %d in the shops\n",
+		total, fails, left, met, live, doors, stood, cars, waited, steered, things);
 	return fails != 0;
 }

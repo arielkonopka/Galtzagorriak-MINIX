@@ -301,8 +301,10 @@ static void play(int action)
 		/* a thief that hits him as he runs is gone, and he is still here */
 		r.craft == CCS_OFF ? 0 : r.foe_d20 ? -r.stolen : action == CCA_FLEE);
 	if (!t.extra) { turn(); return; }
-	/* still the same turn, but what was ready for one blow is spent */
-	t.twice = t.fixed = t.rerun = t.denied = 0;
+	/* still the same turn, but what was ready for one blow is spent (not Super
+	 * Strength), and after a trick or Breaking the other does nothing in it */
+	t.fixed = t.rerun = t.denied = 0;
+	if (r.why == SP_BREAKING + 1 || (action == CCA_TRICK && r.d20 != 1 && r.d20 >= r.need)) t.stun = 1;
 	if (thrown) t.again = 0;
 }
 

@@ -9,7 +9,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (the user's request 2026-12-31) **The phone game has a stick wherever the finger comes down.** That place is its middle; the
   finger leans it up, down, left, right or on a slant, and lifting lets it go. Loti walks as long as it leans, and on a slant
   he goes past walls and people. It takes the place of the four arrows, which are on the screen only at the pinball table,
-  where two are needed at once. A short touch on the picture means what it did. The app is 1.70.0.
+  where two are needed at once. A short touch on the picture means what it did. The app is 1.71.0.
+- (review 2027-01-01) **Galtzagorriak 1.71: what a review of 1.68 to 1.70 found.** The Pendulum Keeper no longer pays the
+  stranger in the moustache for a second doughnut. What the stranger tells the patrol is his own, and the patrol knows Loti
+  again when the moustache is off. One sees it also at the Bat Pit, in the knight's chamber and in the flying booth. With
+  the rubber hand, a trick that works holds the other for the next move, Breaking too, and Super Strength doubles every
+  blow. Saved games go on.
 - (the user's request 2027-01-01) **Holiday names in English.** `/usr/share/holidays` ships every name in English, like
   the rest of the interface, the Basque days included. Name days stay as they are.
 - (the user's request 2027-01-01) **Galtzagorriak 1.70: The Cheap Laugh.** One shop in the whole city, in `Widok`, with eleven

@@ -563,9 +563,25 @@ void loti_tile(int n, int x, int y)
 #endif
 }
 
+/* His false moustache, and a chin under it: the rows 7 to 9 of his picture. */
+static const unsigned short stache[] = { 0x0808, 0x0770, 0x03E0 };
+#define STACHE(n)	((n) < SPRITE_BEINGS && CC_MASKED(&L.s))
+
 int loti_picture(int n, unsigned char *b)
 {
-	return pic(L.sprites, n, b, 64);
+	int i, j, at, bit;
+
+	if (!pic(L.sprites, n, b, 64)) return 0;
+	for (j = 0; STACHE(n) && j < 3; j++)
+		for (i = 0; i < 16; i++) {
+			if (!(stache[j] >> i & 1)) continue;
+			at = 2 * (7 + j) + (i >> 3);
+			bit = 0x80 >> (i & 7);
+			b[32 + at] |= (unsigned char) bit;
+			if (j < 2) b[at] |= (unsigned char) bit;
+			else b[at] &= (unsigned char) ~bit;
+		}
+	return 1;
 }
 
 void loti_figure(const unsigned char *b, int x, int y)
@@ -596,13 +612,9 @@ void loti_sprite(int n, int x, int y, int k, int flip)
 #ifdef LOTI_SPRITE_HOOK
 	LOTI_SPRITE_HOOK(n, x, y, k, flip);
 #endif
-	if (n < SPRITE_BEINGS && CC_MASKED(&L.s)) {	/* his false moustache, and a chin under it */
-		static const unsigned short row[] = { 0x0808, 0x0770, 0x03E0 };
-
-		for (j = 0; j < 3 * k; j++)
-			for (i = 0; i < 16 * k; i++)
-				if (row[j / k] >> (flip ? 15 - i / k : i / k) & 1) gui_pixel(x + i, y + 7 * k + j, j < 2 * k);
-	}
+	for (j = 0; STACHE(n) && j < 3 * k; j++)
+		for (i = 0; i < 16 * k; i++)
+			if (stache[j / k] >> (flip ? 15 - i / k : i / k) & 1) gui_pixel(x + i, y + 7 * k + j, j < 2 * k);
 }
 
 void loti_being(int being, int x, int y, int k, int flip)
