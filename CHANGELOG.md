@@ -6,6 +6,18 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's report 2026-12-31) **The right time after an alarm.** The alarm screen put the picture from before it
+  back and nothing woke the desktop, so the old time stayed until the next minute; the kernel now wakes it.
+- (the user's request 2026-12-31) **A blinking colon.** The desk clock's colon blinks while something runs in the
+  background (the RUNNING page, such as the jiggler), and while the USB files (MTP) are on.
+- **Asking whether the USB files are on no longer harms a copy.** Opening Settings → USB, or `usbfiles status`, while a
+  PC copied a file from the Flipper could drop a part of it: the kernel took the question for a new file server.
+- (the user's request 2026-12-31) **The temperature on the desk clock.** The black bar shows the date on the left and
+  on the right what an AM2301 on header pin 2 measures (`23.4C 45%`), else a 1-Wire thermometer on pin 17
+  (`23.4C`), else the battery's temperature (`BAT 27.5C`). Read once a minute; `Lock temp: off` turns it off. The kernel now refuses a `dht` read on a pin that
+  is an output or a peripheral's (base 10.8, a new kernel). The clock itself reads pin 2 only while it is off, and the
+  1-Wire line only while no other program uses it or the 125 kHz part, so an `ikey` write or a card being emulated is
+  not disturbed. Header pin 5 is off after a start, like the others.
 - (the user's request 2026-12-31) **Galtzagorriak 1.67: his things in order.** One long list had the map, spells, skills,
   clothes and things in it. Now the first page has five rows: the map, the people, the quests, **Inventory** with clothes and
   things, and **Knowledge** with skills, magic and how his story has gone. Each group has its name above it, and

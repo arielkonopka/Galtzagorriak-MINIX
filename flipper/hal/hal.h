@@ -275,6 +275,8 @@ enum { HAL_GPIO_LOW, HAL_GPIO_HIGH, HAL_GPIO_IN, HAL_GPIO_IN_UP,
        HAL_GPIO_IN_DOWN, HAL_GPIO_OFF };	/* OFF: analog, high impedance */
 int hal_gpio(unsigned pin, unsigned op);	/* 0, or -1: bad pin/op */
 int hal_gpio_read(unsigned pin);		/* level 0/1, or -1 */
+int hal_gpio_busy(unsigned pin);	/* 0: off; 1: an input; 2: an output, or a
+					 * peripheral's */
 /* R6.4: header pins whose edges interrupt (a mask of pins; the rest are
  * sampled), their extra vector (-1: none; one may share the buttons'),
  * switch one on/off (-1: cannot), and in an interrupt handler: which of
@@ -440,7 +442,7 @@ int hal_aes_kw_unwrap(const uint8_t *in, unsigned n, uint8_t *out);
  * as many of the n bytes as can go now (QEMU: all), -1 when the host has
  * gone and the hangup is still unread (Flipper); hal_line_room(): a
  * hal_line_write() takes bytes (the Flipper's packet buffer is free);
- * hal_line_open(): a new opener, forget a half written frame;
+ * hal_line_open(): a new writer, forget a half written frame;
  * line_event() (the kernel's, interrupt level): bytes have arrived, or
  * room for writing, or the host is gone. */
 /* "USB files" (#572): on 1 enumerates again with the MTP interface, 0

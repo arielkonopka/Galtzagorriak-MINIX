@@ -67,6 +67,9 @@ static char lskip;			/* the rest of an overlong record */
 static char kbt[WR_INMAX + 1];		/* the keyboard's text */
 static pid_t gone_pid;			/* a closed app not yet ended */
 static char pie_past;			/* clock: a due time has come */
+static time_t pie_min;			/* clock: the minute it was looked at */
+static char colon_off;			/* clock: the blinking colon is dark */
+static char clk_skin;			/* clock: a skin was drawn, no colon of ours */
 static char clk_ask;			/* clock: 1 a redraw is asked for, 2 and
 					 * Back came before the answer */
 static char gone_term;			/* signals sent: 1 SIGTERM, 2 SIGKILL */
@@ -988,8 +991,9 @@ static int clock_skin(struct tm *tm, const char *l1, const char *l2,
 	return skin_draw(path, sd, &skin_ops) > 0;
 }
 
-/* The desk clock's title bar: the date and the day of the week. */
-static void date_bar(const struct tm *tm)
+/* The desk clock's title bar: the date and the day of the week, centred; with
+ * a temperature, the date on the left and it on the right. */
+static void date_bar(const struct tm *tm, const char *temp)
 {
 	static const char *const wd[7] = { "SUNDAY", "MONDAY", "TUESDAY",
 		"WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY" };
@@ -1008,7 +1012,13 @@ static void date_bar(const struct tm *tm)
 	b[9] = (char) ('0' + d % 10);
 	b[10] = ' ';
 	strcpy(b + 11, wd[tm->tm_wday]);
-	gui_title(b);
+	if (*temp == 0) {
+		gui_title(b);
+		return;
+	}
+	gui_title("");
+	gui_text(1, 1, b, 1);
+	gui_text(GUI_W - (int) strlen(temp) * 4, 1, temp, 1);
 }
 
 static const unsigned char hourglass[5] = { 0xF8, 0x50, 0x20, 0x50, 0xF8 };
@@ -1274,11 +1284,12 @@ static void draw(struct ses *s)
 			clk_ask = 1;
 			ev(s, "redraw", NULL, NULL);
 		}
-		if (clock_skin(tm, l1, l2, &sd)) break;
-		date_bar(tm);		/* in place of the window's title */
+		clk_skin = (char) clock_skin(tm, l1, l2, &sd);
+		if (clk_skin) break;
+		date_bar(tm, temp_now(now));	/* not the window's title */
 		t[0] = (char) ('0' + tm->tm_hour / 10);
 		t[1] = (char) ('0' + tm->tm_hour % 10);
-		t[2] = ':';
+		t[2] = colon_off ? ' ' : ':';
 		t[3] = (char) ('0' + tm->tm_min / 10);
 		t[4] = (char) ('0' + tm->tm_min % 10);
 		t[5] = 0;
@@ -1327,7 +1338,13 @@ static int timeout(struct ses *s)
 		time_t now = time((time_t *) NULL);
 
 		m = (int) (60 - now % 60) * 1000;
+		/* the colon blinks; a dark one comes back even when what
+		 * it blinked for has ended */
 		if (t < 0 || m < t) t = m;
+		m = colon_off ? BLINK_MS : clk_skin ? 0 : clock_blinks();
+		if (m > 0 && m < t) t = m;
+		m = clk_skin ? -1 : temp_wait(now);	/* a 1-Wire conversion */
+		if (m >= 0 && m < t) t = m;
 	}
 	if (s->rkey) {		/* the next repeat: no +1 ms, so one
 				 * tick is one tick */
@@ -1351,7 +1368,11 @@ static void timed(struct ses *s)
 		s->dirty = 1;
 	}
 	if (s->cur >= 0 && wins[s->cur].kind == WK_CLOCK) {
-		pie_past = 0;
+		time_t min = time((time_t *) NULL) / 60;
+
+		if (min != pie_min) pie_past = 0;	/* asked once a minute */
+		pie_min = min;
+		colon_off = !colon_off && !clk_skin && clock_blinks() == BLINK_MS;
 		s->dirty = 1;
 	}
 	if (s->rkey && ticks() - s->rep_t >= 0) {	/* a pad's repeat */
@@ -1434,6 +1455,8 @@ char *win_run(const char *label, const char *cmd, struct passwd *pw, int log,
 	}
 	signal(SIGPIPE, SIG_IGN);	/* EPIPE from a dead app instead */
 	clk_ask = 0;
+	colon_off = clk_skin = 0;
+	temp_fresh();			/* "Lock temp" may have changed */
 	expect(&s);			/* its first window (the screen as it
 					 * was until it comes or 150 ms pass) */
 	memset(&in, 0, sizeof in);

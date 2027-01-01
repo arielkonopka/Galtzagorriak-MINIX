@@ -924,6 +924,9 @@ $(MB)/cmd/gui/holiday.o: $(MROOT)/src/lib/holiday/holiday.c $(MROOT)/src/lib/hol
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/holiday -MMD -MP -c $< -o $@
 $(MB)/cmd/gui/holidayui.o: UCFLAGS += -I$(MROOT)/src/lib/holiday
+# the desk clock's temperature: the AM2301 on pin 2, else the battery
+OBJS_launcher += $(MB)/cmd/gui/tempui.o $(MB)/dht/dht.o
+$(MB)/cmd/gui/tempui.o: UCFLAGS += -I$(MROOT)/src/lib/dht
 # the clock skins (the lock screen's layout files): src/lib/skin (tests/skin)
 OBJS_launcher += $(MB)/cmd/gui/skin.o
 $(MB)/cmd/gui/skin.o: $(MROOT)/src/lib/skin/skin.c $(MROOT)/src/lib/skin/skin.h
@@ -2179,7 +2182,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.7
+BASE_VER := 10.8
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

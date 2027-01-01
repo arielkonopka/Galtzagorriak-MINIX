@@ -184,12 +184,12 @@ never looks at it; switching it on moves it back to `/var/timers/alarm-N`. Ordua
 `alarm-1` to `alarm-14`.
 
 **Desk clock:** the launcher draws a large clock and keeps it to the minute, with the date and
-weekday in the title bar, today's holiday under the time and the name day on the bottom line; Ordua
+weekday (and the temperature) in the title bar, today's holiday under the time and the name day on the bottom line; Ordua
 gives the next alarm (`Next today 07:00`, or `Next Tue 07:00` when it is on another day;
 `No alarm on`). The alarm's label is shown only by a clock skin that asks for it. See *The desk
 clock* in the Launcher chapter. Ordua sleeps meanwhile (no wake-ups). Back returns to the
 list. The backlight follows the system setting (Settings → Display). When an alarm has rung
-over the desk clock, the clock is drawn again at once when the alarm screen goes (it used to
+over the desk clock, the lock screen or the launcher, it is drawn again at once when the alarm screen goes (it used to
 show the old time until the next minute).
 The time is in seven-segment digits. The desk clock can also be the launcher's lock screen
 (Settings → Auto off → `Lock clock: desk clock`): the launcher then opens Ordua at the desk clock

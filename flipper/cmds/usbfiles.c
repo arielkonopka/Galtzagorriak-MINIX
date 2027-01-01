@@ -49,7 +49,8 @@ int main(int argc, char **argv)
 		if (!conf_on()) return 0;
 		v = 1;
 	} else if (strcmp(argv[1], "status") != 0) goto usage;
-	if ((fd = open(LINE, O_RDWR)) < 0) {
+	/* only asked: O_RDONLY, which leaves mtpd's frame on the line alone */
+	if ((fd = open(LINE, v >= 0 ? O_RDWR : O_RDONLY)) < 0) {
 		say("usbfiles: cannot open " LINE " (root only)\n");
 		return 1;
 	}
