@@ -411,7 +411,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        cd /
        tar xf /home/root/settings.tar
        ls /lib/pkg
-       pkg install /lib/pkg/timed_2.6.tar
+       pkg install /lib/pkg/timed_2.7.tar
        reboot
 
 The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
