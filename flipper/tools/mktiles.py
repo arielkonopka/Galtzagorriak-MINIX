@@ -4229,7 +4229,8 @@ class Canvas:
 
     def text(self, x, y, s, c="#"):
         font = {"A": "25755", "R": "75755", "S": "74717", "J": "11157", "U": "55557",
-                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655", "T": "72222"}
+                "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655", "T": "72222", "L": "44447",
+                "C": "74447", "H": "55755", "E": "74647", "G": "74557"}
         for ch in s:
             if ch in "WM":                      # they need five
                 rows = ("#   #", "#   #", "# # #", "## ##", "#   #")
@@ -4513,6 +4514,52 @@ EDURNE_ = ("        ##      ", "       ###      ", "     #####      ", "    ####
            "    # ### #     ", "    #######     ", "   #########    ", "     ## ##      ")
 
 
+# A Snail (lotisnail.c): the one on its sign, two fridges, the grill, and the stand by the
+# door with the toy of that shop, in the order of CCT_.
+SNAIL_ = ("  ####   # # ", " #    #  # # ", "# ##  #  ### ", "# # # # ## # ", "#  #  ###  # ", " #        #  ", " #########   ")
+FRIDGE_ = ("################", "#      ##      #", "# # #  ## #  # #", "# # #  ## #  # #", "# ###  ## ## ###"[:16], "#      ##      #",
+           "################", "# ## # ## # ## #", "# ## # ## # ## #", "# ## # ## # ## #", "#      ##      #", "################",
+           "# #  # ## #  # #", "# ## # ## ## # #", "# ## # ## ## # #", "################")
+FRIDGE2_ = ("################", "#      ##      #", "# ## # ## ## # #", "# ## # ## ## # #", "# ## # ## ## # #", "#      ##      #",
+            "################", "# # #  ## # #  #", "# # #  ## # #  #", "# ###  ## ###  #", "#      ##      #", "################",
+            "# ##  ###  ##  #", "# ##  ###  ##  #", "# ##  ###  ##  #", "################")
+GRILL_ = ("   #   #   #    ", "    #   #   #   ", "   #   #   #    ", " ############## ", " #            # ", " # ########## # ",
+          " ##  #  #  # ## ", " # ########## # ", " #            # ", " # ########## # ", " ##  #  #  # ## ", " # ########## # ",
+          "################", "#              #", "# ## ## ## ##  #", "################")
+POSTER_ = ("################", "################", "#              #", "#   ####   # # #", "#  #    #  # # #", "# #  ##  # # # #",
+           "# # #  # # ### #", "# # # ## ## ## #", "# #  #   #   # #", "#  #    ##   # #", "# ##########   #", "##          ## #",
+           "# ###########  #", "#              #", "################", "################")
+TOYS = (
+    ("      ##        ", "     #  #       ", "      ##   ###  ", "      #   #   # ", "  ## ### ## # # ", " #  #  #  #   # ", " # ## # ## ###  ", "  ### ### ##    "),
+    ("  #        #    ", "   #      #     ", "   ##    ##     ", "    ##  ##      ", "    ######  ### ", "   ## ## ###  # ", "   ########## # ", "  # # # # ##### "),
+    ("  #######       ", "     #     ###  ", "    ###   #   # ", "    # #  # ### #", "    # #  ##### #", "    # #  # ### #", "    # ####   ## ", "   #####   ###  "),
+    ("        ##      ", "       #        ", "    ### ###     ", "   #########    ", "   # ### # #    ", "   #########    ", "    ##   ##     ", "     ## ##      "),
+    ("    # # #       ", "     ###  #     ", "      ####      ", "    ########    ", "     # ## #     ", "     ######     ", "      #  #      ", "       ##       "),
+    ("      # #       ", "       #        ", "      ###       ", "    ## # ##     ", "   # # # # #    ", "   ## ### ##    ", "   # #   # #    ", "    #######     "),
+    ("           ##   ", "        ### #   ", "  ######    #   ", "  #    #    #   ", "  ######    #   ", "   ##   ### #   ", "   ##      ##   ", "   ###          "),
+    ("   ##    ##     ", "    ######      ", "   #      #     ", "  #   #    #    ", "  #   ##   #    ", "  #        #    ", "   #      #     ", "    ######      "),
+    ("     ####       ", "    # # ##      ", "    ######      ", "  #  #  #  #    ", "   ########     ", "     ####       ", "     ####       ", "    ##  ##      "))
+
+# What the Cheap Laugh sells, in the order of CCL_; on the same stands.
+ODDS = (
+    ("", "", "   ##    ##     ", "  #### ####     ", " ###########    ", " ##  ###  ##    ", " #    #    #    ", "  #       #     "),
+    ("", " ####   ####    ", "#    # #    #   ", "# #  ### #  #   ", "#    # #    #   ", " ####   ####    ", "     ##         ", "     ###        "),
+    ("    ######      ", "   #      #     ", "   # #  # #     ", "   #  ##  #     ", "   # #### #     ", "    #    #      ", "     ####       ", "    ######      "),
+    ("   # # #        ", "   # # # #      ", "   # # # #      ", "   ####### #    ", "   #     # #    ", "   #      ##    ", "    #    #      ", "    ######      "),
+    ("  ######        ", " #      ###     ", " #         ##   ", " # ####      #  ", " ###   #  ## #  ", " ########  # #  ", " #      ##   #  ", "  ##   ##   ### "),
+    ("          #     ", "  ####   # #    ", " #    ### # #   ", "  ####   # #    ", "   ##     #     ", "  ####          ", "  #  #  #       ", "  ######        "),
+    ("           ##   ", "         ####   ", "        ####    ", "      ####      ", "     ###        ", "   ###          ", "  ##            ", " ##             "),
+    ("     ####       ", "   ##    ##     ", "  #   ##   #    ", " # #  ##  # #   ", " # #  ##  # #   ", " ###  ##  ###   ", "   #  ##  #     ", "   ########     "),
+    ("      ##        ", "     #  #       ", "    #    #      ", "   #  ##  #     ", "  #  ####  #    ", " #   ####   #   ", "#    ####    #  ", "############### "),
+    ("", "  ##      ##    ", "  # #     # #   ", "  #  #    #  #  ", "  #   ##  #   ##", "  #     # #     ", "  ####### ######", ""),
+    ("  ########      ", "  #      #      ", "  # #  # #      ", "  #  ##  #  ##  ", "  # #  # # #  # ", "  ######## #  # ", "     ##     ##  ", "  ########      "))
+
+
+def stand(toy):
+    return [(r + " " * 16)[:16] for r in ("",) + (toy or ("",) * 8)] + [
+        "################", "#              #", "################", " #            # ", " # #  ##  # # # ", " #            # ", " ############## "]
+
+
 def pub(n):
     def make():
         c = Canvas(3, 2)
@@ -4642,8 +4689,43 @@ def telephone():
     return c
 
 
+def snail():
+    """Every Snail: a striped band with the snail on it, all glass below, and light at any hour."""
+    c = Canvas(3, 2)
+    c.box(0, 2, 47, 13, "#", "o")                               # the band: stripes, and the name
+    c.fill(1, 4, 46, 5); c.fill(1, 10, 46, 11)
+    c.fill(13, 3, 47, 12, "o"); c.box(13, 2, 47, 13)
+    c.text(28, 5, "SNAIL")
+    c.rows(15, 4, SNAIL_)
+    c.box(1, 14, 46, 31, "#", "o"); c.fill(0, 30, 47, 31)
+    for x in (3, 32):                                           # posters, and shelves behind the glass
+        c.box(x, 16, x + 5, 22, "#", "#"); c.fill(x + 1, 18, x + 4, 19, "o")
+        for y in (19, 24, 28):
+            c.line(x + 7, y, x + 12, y)
+            for k in range(3):
+                c.fill(x + 7 + 2 * k, y - 2 - (k + y) % 2, x + 7 + 2 * k, y - 1)
+        c.line(x, 26, x + 5, 26)
+    c.box(18, 15, 29, 30, "#", "o"); c.line(23, 15, 23, 30); c.line(24, 15, 24, 30)   # doors that slide
+    c.line(21, 22, 21, 25); c.line(26, 22, 26, 25)
+    return c
+
+
 # In the order of V_MARKS in view.h.  Each: the picture, and what the phone's
 # colours are for its light, its dark and its ground (hues of mkcolour.py).
+def laugh():
+    """The Cheap Laugh: a false face as its sign, and a window full of bargains."""
+    c = Canvas(3, 2)
+    c.box(0, 2, 47, 13, "#", "o")
+    c.text(4, 5, "CHEAP"); c.text(4 + 24, 5, "LAUGH")
+    c.box(1, 14, 46, 31, "#", "o"); c.fill(0, 30, 47, 31)
+    c.box(4, 16, 27, 28, "#", "o")                              # the window: glasses, a nose, a moustache
+    c.box(7, 18, 13, 22); c.box(18, 18, 24, 22); c.line(13, 19, 18, 19)
+    c.line(10, 20, 10, 20); c.line(21, 20, 21, 20); c.line(15, 21, 16, 21)
+    c.fill(9, 25, 22, 25); c.line(11, 24, 14, 24); c.line(17, 24, 20, 24); c.line(8, 26, 10, 26); c.line(21, 26, 23, 26)
+    c.box(32, 16, 42, 30, "#", "o"); c.line(40, 23, 40, 24); c.line(34, 19, 38, 19); c.line(34, 21, 37, 21)
+    return c
+
+
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
          (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
@@ -4657,7 +4739,7 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"),
-         (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"))
+         (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"), (snail, "GREEN", "RED", "pave"), (laugh, "GOLD", "RED", "pave"))
 
 
 def marks():
@@ -4714,7 +4796,8 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(BLANK), art(BLANK),
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, RAMEN_, CHERRY_, KEBAB_, RYSZARD_, ROLLS_, TUNER_, TERESA_, BOGUMIL_, RELEVE_, NEARLY_, CATLADY_, GLASSMAN_, STUDY_, LATCH_, DANUTA_, CHMIELEK_, SLAWEK_, HANIA_, CELINA_, LOCKED_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
-         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + [art(COLUMN, "column"), art(NERD_)] + marks()
+         art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + [art(COLUMN, "column"), art(NERD_)] + \
+        [art(FRIDGE_, "wares"), art(FRIDGE2_, "wares"), art(GRILL_, "dish"), art(POSTER_, "wares")] + [art(stand(t), "dish") for t in ((),) + TOYS + ODDS] + marks()
 
 
 def pack(rows):

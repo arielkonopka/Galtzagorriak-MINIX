@@ -359,6 +359,9 @@ For other 1-Wire work (writing an RW1990 blank, talking to other 1-Wire parts) t
 bytes. Each bit slot masks interrupts for at most about 70 µs (the one measured exception to L4);
 pauses a part needs, such as EEPROM programming time, are yours, between calls. The `ikey`
 command (`flipper/cmds/ikey.c`: `ikey read`, `ikey write Dallas HEX`) is the worked example.
+A program that reads on its own, as the desk clock does once a minute, puts `IB_ALONE` first: the
+run is refused (`EBUSY`) while another program has the device open or the 125 kHz part works.
+`GPIO_DHT_FREE` (`<minix/gpio.h>`) is the same for a `GPIOCDHT` read: only a pin that is off.
 Emulating a key and the Cyfral and Metakom keys work too: `ikey emulate`, and `ikey write` for the TM01x blank (see the manual's [iButton keys](../../manual/ibutton.md)).
 
 ## 3.10a 125 kHz RFID: `/dev/rfid`

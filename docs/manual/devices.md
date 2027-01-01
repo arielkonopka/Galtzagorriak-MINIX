@@ -143,6 +143,8 @@ is tried again, up to three times, 2 s apart (the sensor needs 2 s between reads
 times the answer (`GPIOCDHT` on `/dev/gpio`, `<minix/gpio.h>`) with interrupts enabled; a read
 keeps the device task busy for about 7 ms.
 
+With the sensor on pin 2 the desk clock shows the temperature and humidity on its title bar (*The desk clock* in the [Launcher](launcher.md) chapter). A read is refused (`Device busy`) while the pin is an output or a peripheral's. The desk clock reads only a pin that is off (`gpio 2 off`): a pin you set as an input, or an ADC recording, is left alone.
+
 The sensor draws about 50 µA from pin 9 while idle, a few percent of what the Flipper uses
 asleep; leave it unplugged for battery measurements that are compared with older ones. The
 night test records it next to the battery and the clock: `tools/nightpower.py --ambient-cmd dht`.

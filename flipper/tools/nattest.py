@@ -357,6 +357,21 @@ def kanpaia(r):
 	win_restore(r)
 
 
+def clock_frames(r):
+	"""How many different pictures the desk clock's digits have in some
+	seconds (the blinking colon: 2); again when a minute turned.  The
+	light is kept on: in the dark the colon does not blink."""
+	for _ in range(3):
+		t = r.output("date +%M", 20)
+		seen = set()
+		for _ in range(7):
+			r.sh("cat /tmp/kbl >/dev/backlight", 20)
+			fb = lcd_frame(r)
+			if fb: seen.add(bytes(fb[256:640]))	# pages 2-4
+		if r.output("date +%M", 20) == t: break
+	return len(seen)
+
+
 def ordua(r):
 	"""ACK8.2, ACK8.3: Ordua through the launcher of /etc/rc."""
 	base = win_only(r, "alarm")
@@ -425,6 +440,16 @@ def ordua(r):
 	check(re.search(rb"gui< line\t[^\n]*Next (\w\w\w )?08:00", out) is not None
 	      and b"gui< line\tAlarm" in out,
 	      "ACK8.2: the desk clock shows the next alarm")
+	still = clock_frames(r)
+	r.sh("usbfiles on", 20)
+	tap(r, "back", lit=True)	# a clock already there looks when the
+	win_tap(r, "ok", rb"gui< win\tclock\t.*?gui< show")	# minute turns
+	on = clock_frames(r)
+	r.sh("usbfiles off; sleep 3", 20)
+	off = clock_frames(r)
+	check((still, on, off) == (1, 2, 1),
+	      "the desk clock's colon blinks while the USB files are on, and "
+	      "only then (pictures: %d, %d, %d)" % (still, on, off))
 	keys(r, ("back", "back!"))		# closes Ordua
 	check(b"gui> close" in r.out[mark2:],
 	      "ACK8.2: Back on the list closes Ordua")

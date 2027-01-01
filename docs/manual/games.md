@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.67.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.70.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -780,6 +780,57 @@ five stand on the marked one, the dark one, the pay is 25 gold coins. A pallet l
 in the aisle says that a customer is about to step out there: let them pass. Either accident ends the shift with no pay;
 so does Back. One may try again at once. After the first visit **A shift at Grasshoper** is on the page Quests, and it stays there:
 that one is never over.
+
+### The Snail shops
+
+**Snail** is a chain of forty-five small shops on both banks, all alike and open at any hour. Walk into the building to
+go in; fridges line the wall, and the till is on the left of the door. A hot dog is 1 gold coin and gives back half of
+Loti's life, without gluten; beer and amarena to carry are 1 each. The till also buys empty bottles, five for a gold
+coin. On the stand in the far corner is a toy. There are nine toys, each in five shops, and Loti needs only one of each:
+
+| Where | The toy | Gold coins |
+|---|---|---|
+| `Grojecka`, `Trojanowska`, `Dluga`, `Wal Miedzeszynski`, `Bialostocka` | a wind-up larva of a tsetse fly | 3 |
+| `Aleja Jana Pawla II`, `Boruty`, `Wybrzeze Helskie`, `Wybrzeze Kosciuszkowski`, `Ossolinskich` | an antlion for two R20 batteries | 4 |
+| `Tamka`, `Pratulinska`, `Towarowa`, `Aleja Armii Ludowej`, `Grochowska` | a bicycle pump for dark matter | 6 |
+| `Polna`, `Karola Linneusza`, `Aleja Solidarnosci`, `Ryszarda Siwca`, `Kijowska` | a talking vegetable: a green pepper | 5 |
+| `Smocza`, `Minska`, `Aleja Chinska`, `Wybrzeze Szczecinskie`, `Krucza` | a talking vegetable: a carrot | 5 |
+| `Jagiellonska`, `Ondraszka`, `Radzilowska`, `Orla`, `Piekna` | a talking vegetable: an onion | 5 |
+| `Saska`, `Przyokopowa`, `Wybrzeze Gdanskie`, `Aleja Niepodleglosci`, `Strzelecka` | a silent object: a megaphone | 7 |
+| `Rozbrat`, `Karmelicka`, `Szwedzka`, `Ludwika Krzywickiego`, `Stanislawa Moniuszki` | a clock that has stopped | 2 |
+| `Targowa`, `Szymona Zimorowica`, `Ludwika Zamenhofa`, `Aleja Na Skarpie`, `Stanislawa Wernera` | a Hudo doll, which is not the Hudu doll of the bazaar | 1 |
+
+The toys are in Loti's inventory and take no room in the pack; **OK** plays with one. The clock is right twice a day, and
+for the one who looks at it in that minute, all life and magic come back. The Hudo doll does nothing. It can break.
+
+### The Cheap Laugh
+
+There is one shop like this in the whole city, in `Widok`, and nobody has come out of it with anything sensible. Walk in,
+stand in front of a thing and press **OK**. Each costs a few empty bottles, or 1 gold coin for who has too few of them:
+
+| The thing | Empty bottles |
+|---|---|
+| a false moustache, false glasses | 2 each |
+| a false head | 4 |
+| a rubber hand | 3 |
+| a concrete pump | 5 |
+| a blowlamp | 4 |
+| a baseball bat | 3 |
+| a Relax raincoat | 4 |
+| a folding tent for a dog | 5 |
+| a pair of left shoes, in two sizes | 2 |
+| an office computer that does not work | 1 |
+
+They are in Loti's inventory and take no room in the pack; **OK** tries one. One can plug a mouse into the computer. It does
+not work either. Two of the things do:
+
+- **The false moustache** goes on and comes off with **OK**, and one sees it on Loti. While it is on, people who knew Loti
+  without it take him for a stranger: they introduce themselves again, and there is another first chance, also with the
+  patrol, which asks its question anew. Without it they know him again, and the next time it is on, those who have met the
+  stranger know the stranger. Nobody gives a second time what he gives once, a trader and a few others only say hello
+  again, and who goes by the smell is not fooled; nor is Bat John.
+- **The rubber hand** is a third hand in a fight. After each two moves (strikes, tricks, spells or skills) the next strike,
+  spell or trick is out of turn: a `+` stands before its chance, and the other does not answer it.
 
 ### Five more restaurants
 

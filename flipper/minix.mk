@@ -924,6 +924,9 @@ $(MB)/cmd/gui/holiday.o: $(MROOT)/src/lib/holiday/holiday.c $(MROOT)/src/lib/hol
 	@mkdir -p $(dir $@)
 	@$(CC) $(UCFLAGS) -I$(MROOT)/src/lib/holiday -MMD -MP -c $< -o $@
 $(MB)/cmd/gui/holidayui.o: UCFLAGS += -I$(MROOT)/src/lib/holiday
+# the desk clock's temperature: the AM2301 on pin 2, else the battery
+OBJS_launcher += $(MB)/cmd/gui/tempui.o $(MB)/dht/dht.o
+$(MB)/cmd/gui/tempui.o: UCFLAGS += -I$(MROOT)/src/lib/dht
 # the clock skins (the lock screen's layout files): src/lib/skin (tests/skin)
 OBJS_launcher += $(MB)/cmd/gui/skin.o
 $(MB)/cmd/gui/skin.o: $(MROOT)/src/lib/skin/skin.c $(MROOT)/src/lib/skin/skin.h
@@ -1862,12 +1865,12 @@ $(MB)/cmd/selftest/%.o: apps/selftest/%.c apps/selftest/st.h gui/gui.h
 $(foreach p,$(STPROGS),$(eval OBJS_$(p) = $(MB)/cmd/selftest/$(p).o $(MB)/cmd/selftest/st.o $(GUI_LINK)))
 # Galtzagorriak, the city game (src/lib/galtzcity): scenes, each a small
 # program, that take turns in memory, and the city as files on the card.  Its
-# own package (loti_1.67.tar) and never in flash: the scenes run pieces of code
+# own package (loti_1.70.tar) and never in flash: the scenes run pieces of code
 # from their own RAM, and the data of a flash program is not executable (R4a.2).
 LOTI_DIR := $(MROOT)/src/lib/galtzcity
 LOTI_GEN := $(MB)/galtzcity
 LOTIPROGS := lotititle lotiui lotifight lotitalk lotibag lotitale lotibar lotiroom \
-	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth lotimilk lotimall lotipub lotiquests lotisign lotiarcade
+	lotijanusz lotimap lotipin lotivalutor lotihall lotilocal lotigong loticab lotilab lotiparl lotisphinx lotipeople lotiplan lotihaunt lotibooth lotimilk lotimall lotipub lotiquests lotisign lotiarcade lotisnail
 CHMEM_lotiui := 4096	# the buffer for one piece (4.1 KB) and gui.c's frame
 			# buffer are .bss; the rest is the stack
 CHMEM_lotititle := 4096
@@ -1896,6 +1899,7 @@ CHMEM_lotipub := 4096
 CHMEM_lotiquests := 4096
 CHMEM_lotisign := 4096
 CHMEM_lotiarcade := 4096
+CHMEM_lotisnail := 4096
 CHMEM_lotilocal := 4096
 CHMEM_lotihall := 4096	# as lotiui
 # lotihop: from scene to scene when the memory is in pieces; no picture, so it is small.
@@ -1940,6 +1944,7 @@ OBJS_loticab += $(LOTI_GEN)/cabcore.o $(LOTI_GEN)/view.o
 OBJS_lotiparl += $(LOTI_GEN)/parlcore.o $(LOTI_GEN)/view.o
 OBJS_lotisphinx += $(LOTI_GEN)/sphinxcore.o $(LOTI_GEN)/view.o
 OBJS_lotihaunt += $(LOTI_GEN)/view.o
+OBJS_lotisnail += $(LOTI_GEN)/view.o
 OBJS_lotimilk += $(LOTI_GEN)/view.o
 OBJS_lotimall += $(LOTI_GEN)/mallcore.o $(LOTI_GEN)/view.o
 OBJS_lotipub += $(LOTI_GEN)/beltcore.o $(LOTI_GEN)/forkcore.o $(LOTI_GEN)/view.o
@@ -2014,7 +2019,7 @@ PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar 
 	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
 	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
-	   $(PKGDIR)/loti_1.67.tar
+	   $(PKGDIR)/loti_1.70.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
 BADPKGS	:= $(foreach b,dep long dotdot name abs link,$(PKGDIR)/bad/$(b).tar)
 $(BADPKGS) &: tools/mkbadpkg.py
@@ -2157,9 +2162,9 @@ $(PKGDIR)/gmdemo_1.1.tar: $(MB)/bin/gmdemo tools/mkpkg.py rootfs/gmdemo.postinst
 	   /usr/share/examples/gui/gm.h=$(GM_DIR)/gm.h \
 	   /usr/share/examples/gui/battile.sh=apps/battile.sh$(COMMA)644
 # Galtzagorriak, the city game: no --flash (see LOTIPROGS above).
-$(PKGDIR)/loti_1.67.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
+$(PKGDIR)/loti_1.70.tar: $(LOTIPROGS:%=$(MB)/bin/%) $(MB)/bin/lotihop $(LOTI_DATA:%=$(LOTI_GEN)/%) \
 		tools/mkpkg.py rootfs/loti.postinst rootfs/loti.prerm
-	python3 -I tools/mkpkg.py -n loti -v 1.67 -o $(PKGDIR) -i @game \
+	python3 -I tools/mkpkg.py -n loti -v 1.70 -o $(PKGDIR) -i @game \
 	   --postinst rootfs/loti.postinst --prerm rootfs/loti.prerm \
 	   -D "Galtzagorriak: Loti the imp wanders through Warsaw (map: OpenStreetMap contributors, ODbL)" \
 	   /usr/bin/loti=$(MB)/bin/lotititle /usr/bin/lotiwalk=$(MB)/bin/lotiui /usr/bin/lotihop=$(MB)/bin/lotihop \
@@ -2179,7 +2184,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.7
+BASE_VER := 10.9
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

@@ -243,7 +243,7 @@ void loti_scene(int scene)
 		"/usr/bin/lotipeople", "/usr/bin/lotiplan",
 		"/usr/bin/lotihaunt", "/usr/bin/lotibooth",
 		"/usr/bin/lotimilk", "/usr/bin/lotimall", "/usr/bin/lotipub",
-		"/usr/bin/lotiquests", "/usr/bin/lotisign", "/usr/bin/lotiarcade" };
+		"/usr/bin/lotiquests", "/usr/bin/lotisign", "/usr/bin/lotiarcade", "/usr/bin/lotisnail" };
 	int fd;
 
 	/* his life ran out: he is half well at home by now, so say it here */
@@ -596,6 +596,13 @@ void loti_sprite(int n, int x, int y, int k, int flip)
 #ifdef LOTI_SPRITE_HOOK
 	LOTI_SPRITE_HOOK(n, x, y, k, flip);
 #endif
+	if (n < SPRITE_BEINGS && CC_MASKED(&L.s)) {	/* his false moustache, and a chin under it */
+		static const unsigned short row[] = { 0x0808, 0x0770, 0x03E0 };
+
+		for (j = 0; j < 3 * k; j++)
+			for (i = 0; i < 16 * k; i++)
+				if (row[j / k] >> (flip ? 15 - i / k : i / k) & 1) gui_pixel(x + i, y + 7 * k + j, j < 2 * k);
+	}
 }
 
 void loti_being(int being, int x, int y, int k, int flip)

@@ -234,7 +234,12 @@ void hal_vol_default_set(int v) { vol_def = v < 0 ? 0 : v > 100 ? 100 : v; }
 void hal_ow_line(int low) { (void) low; }
 int hal_ow_read(void) { return 1; }	/* nobody pulls it down */
 void hal_ow_delay(unsigned us) { (void) us; }
-uint16_t hal_ow_now(void) { return 0; }
+uint16_t hal_ow_now(void)		/* 10 us on at each look: a wait ends */
+{
+	static uint16_t t;
+
+	return t += 10;
+}
 void hal_ib_emu(int on) { (void) on; }		/* no reader in QEMU */
 int hal_ib_edge(void) { return 0; }
 void hal_ib_clear(void) { }
@@ -501,11 +506,13 @@ void hal_pcm_stop(void) { }
 void hal_vibro(int on) { (void) on; }
 /* GPIO: remembered levels only, so programs can be tried in QEMU. */
 static unsigned char gpio_level[HAL_GPIO_PINS];
+static unsigned char gpio_mode[HAL_GPIO_PINS];	/* as hal_gpio_busy() says */
 static void fc_cs(int on);
 int hal_gpio(unsigned pin, unsigned op)
 {
 	if (pin >= HAL_GPIO_PINS || op > HAL_GPIO_OFF) return -1;
 	if (op <= HAL_GPIO_HIGH) gpio_level[pin] = op;
+	gpio_mode[pin] = op <= HAL_GPIO_HIGH ? 2 : op == HAL_GPIO_OFF ? 0 : 1;
 	if (pin == 2) fc_cs(op == HAL_GPIO_LOW);	/* the fake chip's CS */
 	return 0;
 }
@@ -514,6 +521,10 @@ unsigned hal_gpio_edge_pins(void) { return 0; }
 int hal_gpio_edge_irq(void) { return -1; }
 int hal_gpio_edge(unsigned pin, int on) { (void) pin; (void) on; return -1; }
 unsigned hal_gpio_edge_ack(void) { return 0; }
+int hal_gpio_busy(unsigned pin)
+{
+	return pin < HAL_GPIO_PINS ? gpio_mode[pin] : 0;
+}
 int hal_gpio_read(unsigned pin)
 {
 	return pin < HAL_GPIO_PINS ? gpio_level[pin] : -1;

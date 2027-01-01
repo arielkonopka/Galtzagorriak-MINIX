@@ -90,9 +90,14 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_BELT, V_BELT4 = V_BELT + 3,	/* plates of the Tired Belt: BP_RICE and so on */
 	V_COLUMN,			/* with notices on it (lotiui.c) */
 	V_NERD,				/* in the Bat Pit too */
+	V_FRIDGE, V_FRIDGE2, V_GRILL, V_POSTER, V_SOLD,	/* in a Snail (lotisnail.c): SOLD is a stand with nothing on it, */
+	V_TOY, V_TOY9 = V_TOY + 8,	/* and these have a toy, CCT_ */
+	V_ODD, V_ODD11 = V_ODD + 10,	/* in the Cheap Laugh, CCL_ */
 	V_MARKS, V_MARKS286 = V_MARKS + 285,	/* the monuments and buildings, view_mark() */
 	V_ARCADE, V_ARCADE6 = V_ARCADE + 5,	/* and those of CC_ARCADE: the museum, */
 	V_TELEPHONE, V_TELEPHONE2,	/* and its telephone */
+	V_SNAIL, V_SNAIL6 = V_SNAIL + 5,	/* every Snail looks the same */
+	V_LAUGH, V_LAUGH6 = V_LAUGH + 5,	/* the Cheap Laugh */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -147,6 +152,10 @@ enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT
 /* After them: the Arcade Museum and the telephone beside it (lotiarcade.c). */
 #define MARK_ARCADE	(MARK_PUB + PUBS)
 #define MARK_PHONE	(MARK_ARCADE + 1)
+/* And the Snails, by the toy that each of them sells (CCT_). */
+#define MARK_SNAIL	(MARK_PHONE + 1)
+/* And the shop of which there is only one, in the same scene. */
+#define MARK_LAUGH	(MARK_SNAIL + CC_TOYS)
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 /* The buildings that move: whoever shows a street says here where they are now
@@ -157,7 +166,7 @@ extern int view_shut;			/* the last kiosk has its shutter down */
 #define VIEW_KIOSK	(PUB_KIOSK - PUB_JUNK)	/* its number of CC_ROAM */
 int view_room(const CcPlace *p, unsigned n);	/* is there room for one? */
 void view_roams(CcState *s, int fd, const CcWorld *w, int i);
-/* The same for those of an older game that are nowhere yet, or where a museum is now. */
+/* The same for those of an older game that are nowhere yet, or where another one stays now. */
 void view_settles(CcState *s, int fd, const CcWorld *w);
 
 /* v: a Street.  n: the place's number; below: the kind of the place out[CC_V] leads to. */

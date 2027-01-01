@@ -327,7 +327,7 @@ static void title(void)
 		char t[LOTI_TEXT];
 
 		best -= MARK_NAME;
-		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : SAY_MUSEUM_1 + best - MARK_ARCADE, t);
+		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : best < MARK_SNAIL ? SAY_MUSEUM_1 + best - MARK_ARCADE : best < MARK_LAUGH ? SAY_SNAIL : SAY_LAUGH, t);
 		t[sizeof name - 1] = 0;
 		strcpy(name, t);
 	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
@@ -1120,7 +1120,7 @@ static int monument(int dir)
 					up = 0;
 					return 1;
 				}
-				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; L.s.foe_hp = (uint8_t) i; scene(m->said < MARK_ARCADE ? CCS_PUB : CCS_ARCADE); }
+				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; L.s.foe_hp = (uint8_t) i; scene(m->said < MARK_ARCADE ? CCS_PUB : m->said < MARK_SNAIL ? CCS_ARCADE : CCS_SNAIL); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
 				whom = (char *) 0;

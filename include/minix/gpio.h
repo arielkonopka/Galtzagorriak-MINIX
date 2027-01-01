@@ -16,9 +16,14 @@
  * microseconds each, alternating, the first at level first.  The capture
  * ends 200 us after the last change (the line idles high), or when us[] is
  * full.  Interrupts stay enabled; the device task is busy for about 7 ms.
- * EBUSY while the pin is watched for edges.  The sensor needs 2 s between
- * reads; the caller waits (no state in the kernel's RAM).  Decode with
- * src/lib/dht. */
+ * EBUSY while the pin is watched for edges, is an output or is a
+ * peripheral's.  With GPIO_DHT_FREE added to the pin also while it is an
+ * input or an ADC stream runs: for a reader nobody asked at that moment
+ * (the desk clock), which must not take away what another program set.
+ * The sensor needs 2 s between reads; the caller waits (no state in the
+ * kernel's RAM).  Decode with src/lib/dht. */
+#define GPIO_DHT_FREE	0x100
+
 struct gpio_dht {
 	int pin;			/* in: 0..7, the order of gpio(1) */
 	int n;				/* out: segments in us[] */

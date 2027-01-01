@@ -45,6 +45,7 @@
 #include <sys/stat.h>
 #include <sys/times.h>
 #include <minix/fg.h>
+#include <minix/usbfiles.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <poll.h>
@@ -1169,6 +1170,32 @@ static int alive(int pid)
 	return kill(pid, 0) == 0 || errno == EPERM;
 }
 
+/* "USB files" are on (Settings > USB, usbfiles on): the PC may have them.
+ * O_RDONLY: an open for writing would cut a file on its way to the PC. */
+static int files_on(void)
+{
+	int fd = open("/dev/mtpline", O_RDONLY), v = 0;
+
+	if (fd < 0) return 0;
+	if (ioctl(fd, USBIOCGFILES, &v) < 0) v = 0;
+	close(fd);
+	return v;
+}
+
+/* A program of the RUNNING page is still there (the jiggler), or the USB
+ * files are on: the desk clock's colon blinks (winsrv.c), while there is
+ * light to see it.  In ms: how soon to look again; no key and no event
+ * says that the light is back. */
+int clock_blinks(void)
+{
+	int i;
+
+	for (i = 0; i < DK_NTILES; i++)
+		if (desk.t[i].kind == DV_STATUS && alive(desk.t[i].pid)) break;
+	if (i == DK_NTILES && !files_on()) return 0;
+	return screen_on() ? BLINK_MS : 3 * BLINK_MS;
+}
+
 /* Read the records waiting in the FIFO: what changed (DC_* bits).  A
  * tile or status of a module that has exited is dropped (a notification
  * is not: it owns nothing, and its sender may be gone already).  A
@@ -1295,7 +1322,7 @@ int main(int argc, char **argv)
 	struct gui_in in;
 	int pg = PG_APPS, sel = 0, top = 0, k, n, vis, i, m, c;
 	int was = 0, was2 = 0, saved = 0, dirty = 1, entered;
-	long note_t = 0, lk_t = 0;
+	long note_t = 0, lk_t = 0, wait_t;
 	char *note = NULL;
 	char lk = 0;			/* hand lock: 1 after Back, 2 after OK */
 	char *conf_file = "/etc/launcher.conf";
@@ -1366,6 +1393,7 @@ int main(int argc, char **argv)
 		}
 		in.rep = rep_lvl ? KEY_UP | KEY_DOWN : 0;	/* hold = repeat (#361) */
 		in.rep_ms = rep_tab[rep_lvl];
+		wait_t = now_ticks();
 		k = gui_wait(&in, KEY_LEFT | KEY_RIGHT, i, dk_rfd);
 		if (k == GUI_FD) {		/* records from modules */
 			dk_new = 0;
@@ -1385,6 +1413,10 @@ int main(int argc, char **argv)
 			continue;
 		}
 		if (k == 0) {
+			/* before its time: an alert has gone (gui_wait), and
+			 * the picture it put back is from before it */
+			if (i < 0 || now_ticks() - wait_t
+					< (long) i * CLK_TCK / 1000) dirty = 1;
 			if (note != NULL && now_ticks() - note_t
 					>= (long) NOTE_MS * CLK_TCK / 1000) {
 				note = NULL;

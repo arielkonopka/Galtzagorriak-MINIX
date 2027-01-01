@@ -21,6 +21,7 @@
 #include <sys/times.h>
 #include <minix/fg.h>
 #include <minix/ibutton.h>
+#include <minix/gpio.h>
 #include <minix/hid.h>
 #include <minix/subghz.h>
 #include <minix/spi.h>
@@ -1993,8 +1994,9 @@ static void preempt_body(void)
 	while (read(nb, (char *) m, 2) == 2) ;
 	fflush(stdout);
 	if ((rd = fork()) == 0) {	/* a reader like the launcher */
-		for (n = 0; n < 3; n++) {
+		for (n = 0; n < 4; n++) {
 			r = read(b, (char *) m, 2);
+			if (r == 2 && m[0] == 0) continue;	/* the release's */
 			m[0] = '0' + (r < 0 ? 7 : r);
 			(void) write(pr[1], (char *) m, 1);
 			if (r == 2) break;
@@ -2032,6 +2034,15 @@ static void preempt_body(void)
 	r = ioctl(l, FGIOCPREEMPT, (void *) 0);
 	check(r == 0 && ioctl(l, FGIOCRELEASE, (void *) 0) == 0,
 		"preempt: its exit released the screen");
+
+	/* the desktop is never the foreground: its poll() is woken too, or
+	 * its clock keeps the time from before an alert */
+	while (read(nb, (char *) m, 2) == 2) ;
+	r = ioctl(l, FGIOCPREEMPT, (void *) 0) == 0
+		&& ioctl(l, FGIOCRELEASE, (void *) 0) == 0;
+	n = (int) read(nb, (char *) m, 2);
+	check(r && n == 2 && m[0] == 0 && m[1] == 0,
+		"preempt: the release wakes with no foreground too");
 
 	/* #503: the release leaves one empty event (key 0) for the foreground
 	 * that returns, so a poller wakes and draws again */
@@ -2542,6 +2553,48 @@ static void ibmisc_tests(void)
 	(void) unlink("/tmp/ikr.out");
 }
 
+/* The desk clock's reads step back when somebody else is at work: a second
+ * open of /dev/ibutton (fd is the first), header pin 2 set as an input. */
+static void polite_tests(int fd)
+{
+	struct ib_run q;
+	struct gpio_dht d;
+	char pin[2];
+	int g, fd2, r;
+
+	memset(&q, 0, sizeof q);
+	q.op[0] = IB_ALONE; q.op[1] = IB_RESET;
+	q.nop = 2;
+	r = ioctl(fd, IBIOCRUN, &q);
+	check(r == 0 && q.nout == 1, "ibutton: IB_ALONE, nobody else: it runs");
+	fd2 = open("/dev/ibutton", O_RDWR);
+	r = ioctl(fd, IBIOCRUN, &q) < 0 && errno == EBUSY;
+	check(fd2 >= 0 && r, "ibutton: IB_ALONE, open twice -> EBUSY");
+	close(fd2);
+	check(ioctl(fd, IBIOCRUN, &q) == 0, "ibutton: IB_ALONE, alone again");
+
+	if ((g = open("/dev/gpio", O_RDWR)) < 0) {
+		check(0, "dht: open /dev/gpio");
+		return;
+	}
+	pin[0] = 0; pin[1] = 2;		/* an input */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0 | GPIO_DHT_FREE;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) < 0 && errno == EBUSY;
+	check(r, "dht: GPIO_DHT_FREE, an input -> EBUSY");
+	pin[1] = 1;		/* high */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) < 0 && errno == EBUSY;
+	check(r, "dht: an output -> EBUSY");
+	pin[1] = 5;		/* off */
+	r = write(g, pin, 2) == 2;
+	d.pin = 0 | GPIO_DHT_FREE;
+	r = r && ioctl(g, GPIOCDHT, (void *) &d) == 0;
+	check(r, "dht: GPIO_DHT_FREE, a pin that is off: read");
+	close(g);
+}
+
 /* R6.7 part 2: IBIOCRUN, 1-Wire master steps (QEMU: nobody on the line,
  * it reads high). */
 static void ibutton_tests(void)
@@ -2569,6 +2622,7 @@ static void ibutton_tests(void)
 	q.nop = IB_MAXOP + 1;
 	check(ioctl(fd, IBIOCRUN, &q) < 0 && errno == EINVAL,
 		"ibutton: too many steps -> EINVAL");
+	polite_tests(fd);
 	close(fd);
 	ibemu_tests();
 	ibmisc_tests();

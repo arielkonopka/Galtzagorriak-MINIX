@@ -17,6 +17,8 @@ static PieceEnv e;
 static char said[2][2 * GUI_COLS];	/* what does not fit is cut off */
 static int sel, hidden, used;		/* used: a skill, this turn */
 static int thrown;			/* Nike's second throw is spent */
+static int moves;			/* strikes, tricks, spells and skills: what the third hand waits for */
+#define HAND	(CC_HAS_ODD(&L.s, CCL_HAND) && moves >= CC_HANDS)
 static int last, did;			/* the number Loti threw last, 0: none yet, and for what */
 static void play(int action);
 static void over(int end, int fled);		/* fled: Loti; else for CCR_AWAY what it stole, below 0 */
@@ -60,7 +62,7 @@ static void draw(void)
 			else sprintf(line, "%-9son", what);
 		} else if (i <= CCA_SPARK && b.flags & CCB_NOFIGHT) sprintf(line, "%-9sno use", what);
 		else {
-			sprintf(line, "%-9s%2d%%", what, i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 100 - 100 / cc_pebbled(&L.s) :
+			sprintf(line, "%-8s%c%2d%%", what, HAND && i != CCA_FLEE ? '+' : ' ', i == CCA_FLEE && guard == SP_ADHD && CC_ON(&L.s) ? 100 - 100 / cc_pebbled(&L.s) :
 				cc_odds(&L.s, &b, &t, i));
 			if (i == CCA_SPARK) sprintf(line + strlen(line), " -%d magic", CC_COST(&L.s, CC_SPARK_MP));
 		}
@@ -121,6 +123,7 @@ static void guard(void)
 		loti_scene(CCS_WALK);
 		return;			/* not reached: the walk takes over */
 	}
+	moves++;
 	loti_tell(said[0], now[n - SP_VANISH], sizeof said[0]);
 	said[1][0] = 0;
 }
@@ -170,6 +173,7 @@ static void skill(void)
 	} while (k != KEY_OK);
 	if (list[at] == PISTOL) {	/* one shot, and it does not miss */
 		used = 1;
+		moves++;
 		L.s.haunt -= 1 << 4;
 		L.s.foe_hp = (uint8_t) (L.s.foe_hp > CC_ZAP ? L.s.foe_hp - CC_ZAP : 0);
 		sprintf(said[0], "Zzap: hit for %d", CC_ZAP);
@@ -194,6 +198,7 @@ static void skill(void)
 	i = piece_use(&L.f, &piece, &e, list[at]);
 	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
 	used = 1;
+	moves++;
 	if (i > 0 && t.rerun) {		/* the same number, for the same choice */
 		t.fixed = (uint8_t) last;
 		play(did);
@@ -253,10 +258,16 @@ static void play(int action)
 		[SP_MUSIC + 1] = "It listens to the tune." };
 	static const char *const skill[] = { "", "You dance out of its way.", "Worse meetings hurt more", "",
 		"Beer foam softens it", "A sip: you feel better", "A sip: you feel magic", "It smells your beer. It goes." };
-	CcBlow r = cc_fight(&L.s, &b, &t, action);
-	int blow = r.dealt > r.ill;
+	CcBlow r;
+	int blow;
+
+	t.extra = HAND && action != CCA_FLEE;
+	r = cc_fight(&L.s, &b, &t, action);
+	blow = r.dealt > r.ill;
 
 	if (r.end == CCR_NOMAGIC) { loti_popup(loti_spells[CC_ATTACK(&L.s)], "Too little magic."); return; }
+	if (t.extra) moves = 0;
+	else if (action != CCA_FLEE) moves++;
 	last = r.d20;
 	did = action;
 	if (r.again) {
@@ -275,7 +286,8 @@ static void play(int action)
 		else if (blow) strcat(said[0], ", hit");
 	}
 	if (r.dealt) sprintf(said[0] + strlen(said[0]), " -%d", r.dealt);
-	if (r.foe_d20 == 0) strcpy(said[1], why[r.why]);
+	if (t.extra) strcpy(said[1], "The third hand! It stares.");
+	else if (r.foe_d20 == 0) strcpy(said[1], why[r.why]);
 	else if (r.held && !r.taken) sprintf(said[1], "It: %d of %d, the pants hold", r.foe_d20, r.foe_need);
 	else if (r.stolen) sprintf(said[1], "It: %d of %d, stole %d magic", r.foe_d20, r.foe_need, r.stolen);
 	else if (r.taken) sprintf(said[1], "It: %d of %d, hurt you for %d", r.foe_d20, r.foe_need, r.taken);
@@ -288,7 +300,10 @@ static void play(int action)
 	if (r.end != CCR_ON) over(r.craft == CCS_OFF && r.end == CCR_AWAY ? OFF : r.end,
 		/* a thief that hits him as he runs is gone, and he is still here */
 		r.craft == CCS_OFF ? 0 : r.foe_d20 ? -r.stolen : action == CCA_FLEE);
-	turn();
+	if (!t.extra) { turn(); return; }
+	/* still the same turn, but what was ready for one blow is spent */
+	t.twice = t.fixed = t.rerun = t.denied = 0;
+	if (thrown) t.again = 0;
 }
 
 int main(void)

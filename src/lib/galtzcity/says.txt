@@ -2840,7 +2840,7 @@ CELINA       A mask, gloves, a scale for|letters. "Is that a crumb?|Stand where 
 CELINA_ASKS  "A soy bar, and I explain it."|< give the bar|> keep it
 CELINA_GIVES You will not look at a roll|again. "Say it first thing.|People step back at once."
 CELINA_POOR  "Only a soy bar is safe. You|have none. Do not come any|nearer."
-CELINA_AFTER "Hot dogs, but only those of|Frank. And beer. Beer is a|matter of belief."
+CELINA_AFTER "Hot dogs of Frank and of the|Snail. And beer. Beer is a|matter of belief."
 # what is locked, and how it goes
 LOCK_DOOR    A locked door. Somebody has|written on it: later.
 LOCK_CHEST   A chest with a lock. It is|heavier than it looks.
@@ -2895,3 +2895,136 @@ TEL_1        "Is that the laundry?" No.|"Then why do you answer?"|He hangs up fi
 TEL_2        "Grazyna? Say something."|You say something. "That is|not Grazyna."
 TEL_3        "Hold the line, please." You|hold it. It is a little|sticky.
 TEL_4        "Wrong number," says a voice|before you have dialled.
+
+# The Snail shops (lotisnail.c): the name in the street; the till; G: a customer in each, and
+# TOY: what each sells, in the order of CCT_.
+SNAIL        Snail
+SNAIL_HI_1   "Welcome to Snail. Open 23|hours a day. Nobody has found|the other one."
+SNAIL_HI_2   "Welcome to Snail. Do you|collect points? There are|none, but people ask."
+SNAIL_HI_3   "Welcome to Snail. Take your|time. It is in our name."
+SNAIL_HI_4   "Welcome to Snail. If you|have been to one, you have|been here."
+SNAIL_HI_5   "Good evening." It is not.|"In here it always is. It is|the lamps."
+SNAIL_POOR   "You are short of coins. We|also take glass, five bottles|for one."
+SNAIL_SOLD   Beep. "Would you like a bag|for the bag?"
+SNAIL_DOG    Warm, and with too much|mustard. No dog, no pig: the|label says beans. Half a life.
+SNAIL_GLASS  Five bottles go into a hole|in the wall. Something in|there says thank you.
+SNAIL_FEW    "Five to a gold coin. You|have not got five. The snail|can wait."
+SNAIL_TOY    Beep. "No returns, and no|questions. It is yours now."
+SNAIL_EMPTY  Only a ring of dust. Each|Snail has one toy, and this|one is in your bag.
+SNAIL_GRILL  They have been turning since|this morning and are still|where they were.
+SNAIL_SIGN   Forty-five shops, one snail.|It has been on its way to the|next one for years.
+SNAIL_F_1    Water, water, water, and one|with a taste of cucumber.
+SNAIL_F_2    It hums. If you hum along, it|stops, and looks at you.
+SNAIL_F_3    A sandwich, cut into a|triangle. The other triangle|is in another Snail.
+SNAIL_F_4    Milk made of oats, of rice,|of peas. The cow on the sign|looks relieved.
+SNAIL_F_5    It is cold and bright in|there. You could live in it.|Somebody has: a slipper.
+SNAIL_S_1    Noodles in a cup. Just add|water, a table, and a better|evening.
+SNAIL_S_2    Umbrellas. They cost more|when it rains. The shelf has|a window.
+SNAIL_S_3    Socks, chargers, and a card|that says sorry. All that a|night needs.
+SNAIL_S_4    Crisps with a taste of other|crisps.
+SNAIL_S_5    Batteries of every size, but|no R20. "Sold out since the|antlion," says a note.
+SNAIL_G_1    "I came for milk in spring.|It is so bright in here that|I forgot to leave."
+SNAIL_G_2    "My son wants the one with|jaws. It takes two R20. He|has sold the torch for them."
+SNAIL_G_3    "I am a physicist. Put that|pump down. Or no: pump once,|and tell me."
+SNAIL_G_4    "The pepper by the door told|me to call my mother. It was|right."
+SNAIL_G_5    "I have been on my way home|for an hour. The hot dog is|only a stop."
+SNAIL_G_6    "Do not talk to the onion.|We spoke for a minute, and|look at me."
+SNAIL_G_7    "I work nights. This is my|breakfast, and your supper.|We could share a table."
+SNAIL_G_8    "My bus goes at five past.|That clock is no help, but|it is so calm."
+SNAIL_G_9    "A Hudu doll for one coin? In|the bazaar it is five. I am|no fool: I took two."
+TOY_1        A larva of a tsetse fly, of|tin, with a key in its back.|For children from three.
+TOY_2        An antlion. Takes two R20|batteries. They are not in|the box. They never are.
+TOY_3        A bicycle pump for dark|matter. Fits every valve|that cannot be seen.
+TOY_4        A green pepper that talks.|"At last. Somebody with|ears."
+TOY_5        A carrot that talks. "Good|evening. Mind the leaves,|they are new."
+TOY_6        An onion that talks. "You|will regret this," it says.|"Everybody does."
+TOY_7        A megaphone. On the box:|silent object. Keep away from|other silence.
+TOY_8        A clock. It shows the right|time twice a day. "More than|some," says the label.
+TOY_9        A Hudo doll. Almost like the|Hudu doll: the same straw, and|one letter off.
+# and what they do in his inventory
+LARVA_1      You wind it up. It crawls in|a circle, looks for a cow, and|runs down.
+LARVA_2      You wind it up. It walks|under the nearest thing, and|you lie down to get it.
+LARVA_3      Crrr, crrr. It does not bite.|It is not that kind of toy,|and not that kind of fly.
+ANTLION_1    It digs a small funnel, sits|down in it and waits. So do|you. This is the game.
+ANTLION_2    Its jaws go click. An ant|comes by, looks, and gives it|some advice.
+ANTLION_3    The batteries are low. It|still waits, but now with|less hope.
+PUMP_1       You pump. Nothing can be|seen. The universe is a|little wider now.
+PUMP_2       You pump. Something next to|you is heavier, and nobody|can say what.
+PUMP_3       It hisses from the other|end. You put a finger on it.|Which end is this?
+PEPPER_1     "I am not unripe. I am green.|It is a decision."
+PEPPER_2     "Have you eaten today?|Something with leaves, I|mean. Not me."
+PEPPER_3     "Call somebody who is not|expecting it. That is all|the advice I have."
+PEPPER_4     "Inside I am mostly room.|It is good for thinking, and|for the echo."
+CARROT_1     "I grew up under the ground.|It was quiet, and nobody|asked what I do."
+CARROT_2     "They say that I am good for|the eyes. I have never seen|any proof."
+CARROT_3     "You walk a lot. I stood in|one place for five months.|Both are fine."
+CARROT_4     "If a rabbit asks, I am a|parsnip."
+ONION_1      "Everybody cries when I open|up. So I have stopped."
+ONION_2      "You think that there is|something in the middle. It|is only more of me."
+ONION_3      "I had a good day once. I|took it off. Under it was|another day."
+ONION_4      "Do not be sad. That is my|work."
+MEGA_1       You press the button. It says|nothing, and very loudly.
+MEGA_2       You shout into it. Out comes|a silence, and it reaches the|other side of the street.
+STOPPED_NOW  5:23! It is right! For one|minute all is as it should|be: life and magic, too.
+HUDO_1       You hold it, as one holds the|real one. Nothing happens.|It does that very well.
+HUDO_2       You wait for magic. The doll|waits, too. On its foot: made|by a cousin.
+HUDO_3       You take ten steps with it.|Now you are ten steps from|where you were.
+HUDO_BREAKS  Crack. An arm comes off. It|is the first thing that it|has ever done.
+HUDO_BROKEN  A Hudo doll and its arm. It|works as well as before.
+
+# The Cheap Laugh (lotisnail.c): its name; the keeper; G: customers; the things as they stand
+# in the shop, in the order of CCL_; and then two of each for who tries them (lotibag.c), of
+# the computer five.
+LAUGH        The Cheap Laugh
+KEEP_1       "Everything here is cheap.|Some of it is a laugh. None|of it is both for long."
+KEEP_2       "We take empty bottles. They|are the only thing here that|once had something in it."
+KEEP_3       "There is one shop like this|in the city. The city asked|for it to stay one."
+KEEP_4       "A guarantee? Of course. I|guarantee that you will come|back to complain."
+KEEP_5       "Do not touch the computer.|Or do. It is the same to the|computer."
+KEEP_FACE    "Good day, sir! There was a|small one in red here. Left|without the moustache."
+KEEP_ALL     "You have bought the whole|shop. Nobody has done it|sober. Or at all."
+LAUGH_G_1    "I need a right shoe. They|say: try the shop across the|road. There is no shop."
+LAUGH_G_2    "I bought a false head here.|My boss has talked to it|since Tuesday."
+LAUGH_G_3    "I only came in from the|rain. Now I own a concrete|pump."
+ODD_SOLD     "Sold! No returns. I have|just got rid of it myself."
+ODD_POOR     "Not even that? Then look for|free. Looking is the best|thing we have."
+ODD_GONE     A ring of dust, and a note:|"Somebody did buy it. Five|to me, Zbych owes me."
+ODD_1        A false moustache. Real hair,|says the card. It does not|say whose.
+ODD_2        False glasses. The glass is|false, the frame is false,|the nose is extra.
+ODD_3        A false head, for who needs|another one. It nods if the|tram goes by.
+ODD_4        A false hand, of rubber. It|is the left one. Or the|right one, from below.
+ODD_5        A concrete pump, hardly used.|The concrete in it is from|the first time.
+ODD_6        A blowlamp. Lights stoves,|paint, and eyebrows. Comes|without eyebrows.
+ODD_7        A baseball bat. Nobody here|knows the rules. It has been|sold forty times.
+ODD_8        A raincoat of the firm Relax.|Keeps the rain out, and who|wears it in.
+ODD_9        A folding tent for a dog. It|folds by itself, mostly when|the dog is in.
+ODD_10       Pairs of left shoes. But each|pair in two sizes, so there|is a choice.
+ODD_11       An office computer. It does|not work. In an office that|may take years to show.
+ODD_USE_1    You stick it on. Now you are|a very small uncle.
+ODD_USE_2    It itches. In the mirror of a|window somebody lifts a hat|to you.
+ODD_USE_3    You see all just as before,|but now you look as if you|had read about it.
+ODD_USE_4    You take them off and wipe|them. It makes every|sentence sound better.
+ODD_USE_5    You carry it under your arm.|People greet it first.
+ODD_USE_6    You ask it for advice. Two|heads are better than one,|and this one is silent.
+ODD_USE_7    You shake hands with it. A|firm grip. It does not let|go at once.
+ODD_USE_8    In a fight, after two moves of|yours, the third hand makes|one. Nobody expects it.
+ODD_USE_9    You press the lever. Far|inside something says: glop.|It has all the time.
+ODD_USE_10   It weighs two tons. How it|got into your bag you would|rather not know.
+ODD_USE_11   Fsss. You warm your hands. A|pigeon comes to warm|itself, too.
+ODD_USE_12   You look for something to|solder. The city is holding|together, more or less.
+ODD_USE_13   You swing it. Somebody far|away shouts "strike!" and is|given a day off.
+ODD_USE_14   You lean on it and look as|if you were waiting for a|ball. None comes.
+ODD_USE_15   You put it on. At once the|sun comes out. It is the|best thing about it.
+ODD_USE_16   On the label: wash by hand,|dry in the rain, relax.
+ODD_USE_17   You put it up. In a minute a|dog is in it that you have|never seen.
+ODD_USE_18   You fold it. It folds you|back. After five rounds you|call it a draw.
+ODD_USE_19   You put on both. You walk in|a small circle, always to|the right. Odd.
+ODD_USE_20   One is a 38, one is a 44. On|average they fit.
+ODD_USE_21   You press the button. A fan|turns once, and thinks|better of it.
+ODD_USE_22   You plug in a mouse. It fits!|The computer does not work,|but now with a mouse.
+ODD_USE_23   You move the mouse. Nothing|moves on the screen, very|exactly.
+ODD_USE_24   You turn it off and on again.|It was not on. Now it has|been off twice.
+ODD_USE_25   You look at the dark screen|until five. It was a good|day at the office.
+FACE_ON      Put the moustache on? Then who|knows you takes you for|a stranger.  < on   > no
+FACE_OFF     Take the moustache off? Then|you are yourself again.|< off   > no
+FACE_WAS     You peel it off. Ouch. Now|everybody knows you again,|as ever.
