@@ -142,7 +142,7 @@ static void turn(void)
 
 static void skill(void)
 {
-	int list[CC_USED + 1], n = 0, i, k, at = 0;
+	int list[CC_USED + 1], n = 0, i, k, was, at = 0;
 	char line[GUI_COLS + 1];
 
 	if (CC_SHOTS(&L.s) && !(b.flags & CCB_NOFIGHT)) list[n++] = PISTOL;
@@ -195,6 +195,7 @@ static void skill(void)
 			return;
 		}
 	}
+	was = t.hidden;
 	i = piece_use(&L.f, &piece, &e, list[at]);
 	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
 	used = 1;
@@ -214,7 +215,7 @@ static void skill(void)
 		loti_scene(CCS_WALK);
 	}
 	if (t.hidden) hidden = t.hidden - 1;
-	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun ? "It stands still." : "You are hard to see.");
+	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun && t.hidden == was ? "It stands still." : "You are hard to see.");
 	said[1][0] = 0;
 }
 
