@@ -220,6 +220,7 @@ static const ViewMark marks[] = {
 	{ CC_SADDLER, V_MARKS + 238, 0, 6, 3, 2, MARK_PUB + PUB_HORSE },	/* on the other side */
 	{ CC_ARCADE, V_ARCADE, 0, 1, 3, 2, MARK_ARCADE },	/* in this order: lotiarcade.c */
 	{ CC_ARCADE, V_TELEPHONE, 5, 1, 1, 2, MARK_PHONE },
+	{ 631, V_LAUGH, 0, 1, 3, 2, MARK_LAUGH },	/* Widok */
 };
 /* The Snails: nine in a line, one for each toy in the order of CCT_, so that there are five
  * of each.  Where they stand they stay. */

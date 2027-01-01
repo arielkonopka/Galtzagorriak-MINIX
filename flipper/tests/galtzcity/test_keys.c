@@ -3158,6 +3158,65 @@ static void snails(void)
 			r = play(&s); CHECK(r->end == BECOMES && r->s.toys == (n == 1 ? 0 : 1 << i) && r->s.coins == (n == 2 ? 0 : s.coins));
 		}
 	}
+	/* the Cheap Laugh: in, and to each of its things; it goes for glass, for a coin, or not at all */
+	state(&s, 631, 2, 5, CCS_WALK);
+	tap(60, KEY_UP); tap(120, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SNAIL && r->s.place == 631);
+	for (i = 0; i < CC_ODDS; i++) for (n = 0; n < 3; n++) {
+		int col = i < 8 ? i : i == 8 ? 1 : i == 9 ? 2 : 5, up = i < 8 ? 8 : 4, x = 2 * col - 7;
+
+		state(&s, 631, 2, 5, CCS_SNAIL); s.empties = n ? 1 : 7; s.coins = n < 2;
+		if (n && cc_odd_price(i) == 1) s.empties = 0;
+		for (k = 0; k < up; k++) tap(60 + 20 * k, KEY_UP);
+		for (k = 0; k < (x < 0 ? -x : x); k++) tap(240 + 20 * k, x < 0 ? KEY_LEFT : KEY_RIGHT);
+		tap(440, KEY_UP); tap(460, KEY_UP); tap(600, KEY_OK); tap(700, KEY_LEFT); tap(800, KEY_OK); tap(900, KEY_BACK);
+		r = play(&s);
+		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.odd == (n < 2 ? 1 << i : 0));
+		CHECK(r->s.empties == (n ? s.empties : 7 - cc_odd_price(i)) && r->s.coins == (n == 0));
+	}
+	/* its keeper knows who has bought everything; in the bag each thing says something, and stays */
+	for (i = 0; i < CC_ODDS; i++) {
+		state(&s, 631, 8, 2, CCS_BAG); s.odd = (uint16_t) (1 << i);
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP);
+		r = play(&s); CHECK(r->end == WAITS); memcpy(seen[0], r->lcd, sizeof r->lcd);
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP);
+		for (k = 0; k < 13; k++) tap(400 + 60 * k, KEY_OK);
+		r = play(&s); CHECK(r->end == WAITS && memcmp(seen[0], r->lcd, sizeof r->lcd) && r->s.odd == s.odd);
+	}
+	/* the moustache goes on and off, and only when he says so */
+	for (i = 0; i < 4; i++) {
+		state(&s, 631, 8, 2, CCS_BAG); s.odd = 1 << CCL_MOUSTACHE; s.face = (uint8_t) (i >> 1);
+		for (k = 0; k < 3; k++) tap(60 + 20 * k, KEY_DOWN);
+		tap(200, KEY_OK); tap(300, KEY_UP); tap(400, KEY_OK); tap(500, i & 1 ? KEY_RIGHT : KEY_LEFT); tap(600, KEY_OK);
+		r = play(&s); CHECK(CC_MASKED(&r->s) == (i >> 1 ^ !(i & 1)) && r->s.odd == s.odd);
+	}
+	/* the third hand: of six strikes two are out of turn, so he is hurt less */
+	for (i = n = k = 0; i < 40; i++) {
+		int j, hand;
+
+		for (hand = 0; hand < 2; hand++) {
+			state(&s, 799, 8, 2, CCS_FIGHT); s.being = 0; s.foe_hp = 200; s.hp = s.hpmax = 200; s.joy = 0;
+			s.seed = (uint32_t) (i * 7919 + 1); s.odd = (uint16_t) (hand << CCL_HAND);
+			for (j = 0; j < 6; j++) tap(100 + 100 * j, KEY_OK);
+			tap(900, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == QUITS && r->s.scene == CCS_FIGHT);
+			if (hand) n += 200 - r->s.hp; else k += 200 - r->s.hp;
+		}
+	}
+	CHECK(n > 0 && n * 10 < k * 9 && n * 10 > k * 4);
+	/* a stranger again to a food truck, and to the patrol, who ask anew */
+	state(&s, 674, 8, 2, CCS_TALK); s.being = CC_PATROL; s.foe_hp = CC_E + 1; s.posted = CCL_TOLD; s.odd = 1 << CCL_MOUSTACHE; s.face = 1;
+	tap(100, KEY_OK); tap(200, KEY_RIGHT); tap(300, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.posted == CCL_LIED && r->s.face == (1 | CC_FACE_ASKED) && r->s.place == 674);
+	for (i = 0; i < 2; i++) {
+		state(&s, 674, 8, 2, CCS_TALK); s.being = (uint8_t) (i ? CC_FALAFEL : CC_COURIER); s.face = 1;
+		s.trucks = 3; s.bikes = CCJ_MET1;
+		for (k = 0; k < 16; k++) tap(100 + 60 * k, k & 1 ? KEY_RIGHT : KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.face == (1 | CC_FACE_SEEN(i ? 5 : 0)));
+	}
 	/* the till: each row once, then once more with no coins */
 	for (i = 0; i < 12; i++) {
 		state(&s, 900, 2, 5, CCS_SNAIL); s.coins = i < 6 ? 9 : 0; s.hp = 1; s.empties = (uint8_t) (i == 10 ? 4 : 5);

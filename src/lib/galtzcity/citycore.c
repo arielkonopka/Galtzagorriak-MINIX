@@ -969,6 +969,31 @@ int cc_toy(CcState *s, int k)
 	return CCY_SOLD;
 }
 
+int cc_mask(CcState *s)
+{
+	if (!CC_HAS_ODD(s, CCL_MOUSTACHE)) return -1;
+	s->face ^= 1;
+	return CC_MASKED(s);
+}
+
+int cc_odd_price(int k)
+{
+	static const uint8_t price[CC_ODDS] = { 2, 2, 4, 3, 5, 4, 3, 4, 5, 2, 1 };
+
+	return price[k];
+}
+
+int cc_odd(CcState *s, int k)
+{
+	int n = cc_odd_price(k);
+
+	if (CC_HAS_ODD(s, k)) return CCY_NEEDLESS;
+	if (s->empties >= n) s->empties = (uint8_t) (s->empties - n);
+	else if (!pays(s, 1)) return CCY_POOR;
+	s->odd |= (uint16_t) (1 << k);
+	return CCY_SOLD;
+}
+
 int cc_hudo(CcState *s)
 {
 	if (s->toys & CC_TOY_BROKEN || cc_roll(s, 5) != 1) return 0;
@@ -1673,7 +1698,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 			}
 		}
 	}
-	if (sick) {			/* what is in it goes on, whatever Loti does */
+	if (sick && !t->extra) {	/* what is in it goes on, whatever Loti does */
 		n = which == SP_INFERNO ? 2 : which == SP_FUNGUS && ill < 3 ? 4 - ill : 1;
 		if (which == SP_VISIONS) {	/* it fights a lamp post, or finds Loti */
 			n = cc_roll(s, 2) == 1 ? cc_roll(s, 4) : 0;
@@ -1691,6 +1716,7 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		s->foe_hp = (uint8_t) (s->foe_hp - all);
 		if (s->foe_hp == 0) { r.end = CCR_WON; return r; }
 	}
+	if (t->extra) return r;
 	if (s->immortal) s->immortal--;
 	n = s->hp + t->heal;
 	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);

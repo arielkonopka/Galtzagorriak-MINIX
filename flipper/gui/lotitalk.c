@@ -7,6 +7,16 @@
 #include "rats.h"
 #include "says.h"
 
+/* Has the one with this bit met Loti?  In a false moustache he is somebody else. */
+static int met(uint8_t *known, int bit, int k)
+{
+	uint8_t *who = CC_MASKED(&L.s) ? &L.s.face : known;
+	int b = CC_MASKED(&L.s) ? CC_FACE_SEEN(k) : bit, was = (*who & b) != 0;
+
+	*who |= (uint8_t) b;
+	return was;
+}
+
 static void tell(const char *who, const char *text)
 {
 	gui_clear();
@@ -113,13 +123,12 @@ static void ride(void)
 static void cyclist(void)
 {
 	static const char *const name[] = { "A courier", "A cargo bike", "The path seeker", "A bike walker" };
-	int k = L.s.being - CC_COURIER, met = L.s.bikes >> k & 1, n;
+	int k = L.s.being - CC_COURIER, again = met(&L.s.bikes, CCJ_MET1 << k, k), n;
 	const char *who = name[k];
 
-	L.s.bikes |= (uint8_t) (CCJ_MET1 << k);
 	switch (L.s.being) {
 	case CC_COURIER:
-		says(who, met ? SAY_COUR_AGAIN : SAY_COUR);
+		says(who, again ? SAY_COUR_AGAIN : SAY_COUR);
 		if (asks(who, SAY_COUR_ASKS) != 1) { says(who, SAY_COUR_NO); break; }
 		if (!L.s.coins) { says(who, SAY_COUR_BROKE); break; }
 		L.s.coins--;
@@ -143,7 +152,7 @@ static void cyclist(void)
 		says(who, SAY_CARGO_AFTER);
 		break;
 	case CC_SEEKER:
-		says(who, met ? SAY_PATH_1 + (int) (L.s.steps % 3) : SAY_PATH);
+		says(who, again ? SAY_PATH_1 + (int) (L.s.steps % 3) : SAY_PATH);
 		n = asks(who, SAY_PATH_ASKS);
 		if (n == 1) { L.s.bikes |= CCJ_BACK; says(who, SAY_PATH_WAY); }
 		else if (n == 2) says(who, pebble() ? SAY_PATH_NONE : SAY_PATH_TRUE);
@@ -154,7 +163,7 @@ static void cyclist(void)
 			L.s.bikes |= CCJ_RUNG;
 			break;
 		}
-		if (!CC_LAMPLESS(&L.s)) { says(who, met ? SAY_WALK_1 : SAY_WALK); break; }
+		if (!CC_LAMPLESS(&L.s)) { says(who, again ? SAY_WALK_1 : SAY_WALK); break; }
 		says(who, SAY_WALK_LAMP);
 		if (asks(who, SAY_WALK_ASKS) != 1) { says(who, SAY_WALK_SILENT); break; }
 		L.s.bikes |= CCJ_BELL;
@@ -166,21 +175,26 @@ static void cyclist(void)
 }
 
 /* The scooter gang and the patrol: what he tells the patrol, once a game, makes
- * friends of one of them.  The friend gives him a lift, the other one takes a
+ * friends of one of them; a stranger in a moustache is asked once more.  The friend gives him a lift, the other one takes a
  * little.  The policeman only is. */
 static void traffic(void)
 {
 	const char *who = L.s.being == CC_SCOOTER ? "A scooter brat" : L.s.being == CC_PATROL ? "A police patrol" : "A policeman";
 	int n = (int) (L.s.steps % 6), friend = L.s.being == CC_SCOOTER ? CCL_LIED : CCL_TOLD;
+	int stranger = CC_MASKED(&L.s) && !(L.s.face & CC_FACE_ASKED);
 
 	if (L.s.being == CC_OFFICER) {
 		says(who, SAY_OFFICER + n);
 		return;
 	}
-	if (!(L.s.posted & (CCL_TOLD | CCL_LIED))) {
+	if (stranger || !(L.s.posted & (CCL_TOLD | CCL_LIED))) {
 		if (L.s.being == CC_SCOOTER) { says(who, SAY_SCOOT + n); return; }
 		says(who, SAY_PATROL);
 		n = asks(who, SAY_PATROL_ASKS);
+		if (n && stranger) {
+			L.s.face |= CC_FACE_ASKED;
+			L.s.posted &= (uint8_t) ~(CCL_TOLD | CCL_LIED);
+		}
 		if (n == 1) { L.s.posted |= CCL_TOLD; says(who, SAY_PATROL_TRUE); }
 		else if (n == 2) { L.s.posted |= CCL_LIED; says(who, SAY_PATROL_LIE); }
 		else says(who, SAY_PATROL_LATER);
@@ -206,9 +220,8 @@ static void truck(void)
 	int k = L.s.being - CC_HOTDOG, r;
 	const char *who = k ? "Alfie, falafel" : "Frank, hot dogs";
 
-	if (!(L.s.trucks & CCV_MET << k)) says(who, k ? SAY_ALFIE : SAY_FRANK);
-	L.s.trucks |= (uint8_t) (CCV_MET << k);
-	if (L.s.trucks & (k ? CCV_DOG : CCV_BALLS)) {	/* he can smell it, once */
+	if (!met(&L.s.trucks, CCV_MET << k, 4 + k)) says(who, k ? SAY_ALFIE : SAY_FRANK);
+	if (!CC_MASKED(&L.s) && L.s.trucks & (k ? CCV_DOG : CCV_BALLS)) {	/* he can smell it, once */
 		L.s.trucks &= (uint8_t) ~(CCV_DOG | CCV_BALLS);
 		says(who, k ? SAY_ALFIE_SMELL : SAY_FRANK_SMELL);
 	} else says(who, (k ? SAY_ALFIE_1 : SAY_FRANK_1) + (int) (L.s.steps % 5));

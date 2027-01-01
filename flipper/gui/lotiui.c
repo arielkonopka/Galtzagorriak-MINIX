@@ -327,7 +327,7 @@ static void title(void)
 		char t[LOTI_TEXT];
 
 		best -= MARK_NAME;
-		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : best < MARK_SNAIL ? SAY_MUSEUM_1 + best - MARK_ARCADE : SAY_SNAIL, t);
+		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : best < MARK_SNAIL ? SAY_MUSEUM_1 + best - MARK_ARCADE : best < MARK_LAUGH ? SAY_SNAIL : SAY_LAUGH, t);
 		t[sizeof name - 1] = 0;
 		strcpy(name, t);
 	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);

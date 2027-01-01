@@ -3,6 +3,8 @@
  * forty-five, all alike, and open at any hour: fridges along the wall, shelves, a grill
  * with hot dogs, the till, and a stand with a toy, another one in each (CCT_).
  * Which shop it is, its building in the street says (view_mark).
+ * The one building with another name is the Cheap Laugh: the same room with other things,
+ * and each of them (CCL_) stands there to be bought.
  */
 #include <sys/types.h>
 #include <stdio.h>
@@ -16,13 +18,18 @@
  * counter, T: the till, K: who sells, a: a customer, B: a wall. */
 static const char shop[ROWS * VIEW_W + 1] =
 	"FfFfFfSA" "        " "Hh GH hG" "        " "RTC    a" "BKB     ";
+/* The Cheap Laugh: 0 to :, its things. */
+static const char laugh[ROWS * VIEW_W + 1] =
+	"01234567" "        " " 89  :  " "        " "CTC    a" "BKB     ";
 /* The codes from V_ZOGG on are something to walk into, for the phone's finger too. */
-static const char letters[] = "FfSAHhGRCTKa";
+static const char letters[] = "FfSAHhGRCTKa0123456789:";
 static Street room;
-static int toy, hx = 7, hy = 2 * ROWS - 2, left, step;
+static int odd, toy, hx = 7, hy = 2 * ROWS - 2, left, step;
 static char text[LOTI_TEXT];
 static const char *const toys[CC_TOYS] = { "Tsetse larva", "Antlion, 2 x R20", "Dark matter pump", "Talking pepper",
 	"Talking carrot", "Talking onion", "Silent megaphone", "Clock", "Hudo doll" };
+static const char *const odds[CC_ODDS] = { "False moustache", "False glasses", "False head", "Rubber hand", "Concrete pump",
+	"Blowlamp", "Baseball bat", "Relax raincoat", "Tent for a dog", "Left shoes", "Office computer" };
 
 static void tell(const char *title, int n)
 {
@@ -47,22 +54,24 @@ static int look(int x, int y)
 	case 0: return room[y][x];
 	case 'S': return V_POSTER;
 	case 'A': return CC_HAS_TOY(&L.s, toy) ? V_SOLD : V_TOY + toy;
-	case 'K': return V_FOLK + (toy * 7 + 3) % 20;
+	case 'K': return odd ? V_FOLK + 9 : V_FOLK + (toy * 7 + 3) % 20;
 	case 'a': return V_FOLK + (toy * 7 + 14) % 20;
 	}
+	if (c >= '0' && c <= ':') return CC_HAS_ODD(&L.s, c - '0') ? V_SOLD : V_ODD + c - '0';
 	return plain[strchr(letters, c) - letters];
 }
 
 static void enter(void)
 {
+	const char *map = odd ? laugh : shop;
 	const char *p;
 	int i;
 
 	view_w = VIEW_W;
 	view_h = ROWS;
 	for (i = 0; i < ROWS * VIEW_W; i++) {
-		p = strchr(letters, shop[i]);
-		room[i / VIEW_W][i % VIEW_W] = (unsigned char) (p ? V_ZOGG + (p - letters) : shop[i] == 'B' ? V_BRICK : V_FLOOR);
+		p = strchr(letters, map[i]);
+		room[i / VIEW_W][i % VIEW_W] = (unsigned char) (p ? V_ZOGG + (p - letters) : map[i] == 'B' ? V_BRICK : V_FLOOR);
 	}
 #ifdef LOTI_TOUCH_STREET
 	{
@@ -85,7 +94,7 @@ static void inside(void)
 	for (y = 0; y < ROWS; y++) for (x = 0; x < VIEW_W; x++)
 		if (16 * y > top - 16 && 16 * y < top + 16 * VIEW_H) loti_tile(look(x, y), 16 * x, 7 + 16 * y - top);
 	if (top) gui_fill(0, 0, GUI_W - 1, 6, 0);
-	gui_title("Snail, open 23 hours");
+	gui_title(odd ? "The Cheap Laugh" : "Snail, open 23 hours");
 	if (top == 16 * (ROWS - VIEW_H) && (hy < 2 * ROWS - 2 || hx < 6 || hx > 8))	/* the way out, as in the street */
 		for (y = 0; y < 5; y++) gui_hline(64 - y, 64 + y, 54 - y, 1);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy - top, 1, left);
@@ -106,6 +115,29 @@ static void stand(void)
 	if (loti_asks(toys[toy], asks) != 1) return;
 	k = cc_toy(&L.s, toy);
 	tell(toys[toy], k == CCY_SOLD ? SAY_SNAIL_TOY : SAY_SNAIL_POOR);
+}
+
+/* A thing of the Cheap Laugh, as at the stand. */
+static void thing(int k)
+{
+	char asks[LOTI_TEXT];
+	int n = cc_odd_price(k);
+
+	if (CC_HAS_ODD(&L.s, k)) { tell(odds[k], SAY_ODD_GONE); return; }
+	tell(odds[k], SAY_ODD_1 + k);
+	sprintf(asks, "%d empty bottle%s, or a coin.|< buy it|> no", n, n == 1 ? "" : "s");
+	if (loti_asks(odds[k], asks) != 1) return;
+	tell(odds[k], cc_odd(&L.s, k) == CCY_SOLD ? SAY_ODD_SOLD : SAY_ODD_POOR);
+}
+
+/* The keeper sees what Loti has on, and who has bought everything. */
+static void keeper(void)
+{
+	int all = (1 << CC_ODDS) - 1, n = (int) (L.s.steps / 5 % 6);
+	static int heard;
+
+	n = (n + heard++) % 6;
+	tell("The keeper", n == 0 && CC_MASKED(&L.s) ? SAY_KEEP_FACE : L.s.odd == all ? SAY_KEEP_ALL : SAY_KEEP_1 + n % 5);
 }
 
 enum { DOG, BEER, AMARENA, TOY, EMPTIES, LEAVE, ITEMS };
@@ -156,19 +188,21 @@ static void till(void)
 /* He walks into something: who can talk comes first. */
 static void meets(int x, int y)
 {
-	static const char first[] = "aKTCRASFfHhG";
+	static const char first[] = "aKTCRASFfHhG0123456789:";
 	int a, b, c, i;
 
 	for (i = 0; (c = first[i]) != 0; i++) {
 		a = letter(x / 2, (y + 1) / 2) == c || letter((x + 1) / 2, (y + 1) / 2) == c;
 		b = letter(x / 2, y / 2) == c || letter((x + 1) / 2, y / 2) == c;
 		if (!a && !b) continue;
-		if (c == 'a') tell("A customer", SAY_SNAIL_G_1 + toy);
+		if (c >= '0' && c <= ':') thing(c - '0');
+		else if (c == 'a') tell("A customer", odd ? SAY_LAUGH_G_1 + (int) (L.s.steps / 5 % 3) : SAY_SNAIL_G_1 + toy);
 		else if (c == 'A') stand();
 		else if (c == 'R') tell("The grill", SAY_SNAIL_GRILL);
 		else if (c == 'S') tell("The sign", SAY_SNAIL_SIGN);
 		else if (c == 'F' || c == 'f') tell("A fridge", SAY_SNAIL_F_1 + (x / 2 + toy) % (SAY_SNAIL_F_5 - SAY_SNAIL_F_1 + 1));
 		else if (strchr("HhG", c)) tell("A shelf", SAY_SNAIL_S_1 + (x / 2 + toy) % (SAY_SNAIL_S_5 - SAY_SNAIL_S_1 + 1));
+		else if (odd) keeper();
 		else till();
 		enter();
 		return;
@@ -183,7 +217,8 @@ int main(void)
 	loti_start(LF_ART);
 	m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_SNAIL) loti_scene(CCS_WALK);
-	toy = m->said - MARK_SNAIL;
+	odd = m->said == MARK_LAUGH;
+	toy = odd ? 4 : m->said - MARK_SNAIL;
 	enter();
 	for (;;) {
 		inside();

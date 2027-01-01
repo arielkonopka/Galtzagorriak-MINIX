@@ -117,7 +117,7 @@ enum { PEBBLES = CCI_KINDS, DOLLARS, EUROS, EMPTIES, CIDER, VALENTINE, DIPLOMA, 
 	BOX, NOTE, LODZ, FEATHER, NUT, CASE, STILL, HOMED, WORD = HOMED + 4, BECAME = WORD + 7, JOY = BECAME + 5,
 	APPLE, PIEROG, ZEAL, LIST, STAMP, CAP, MIRROR, REVIEW, METERS, SPARKS, PITA, ORANGE,
 	CARRIES, COURT_END = CARRIES + 8, HOUR_END = COURT_END + 5, CURE_END = HOUR_END + 5, LOANED = CURE_END + 5,
-	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, SHOES, BREW, BEATS, TOYS = BEATS + 4, FISTS = TOYS + CC_TOYS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
+	CAPITAL, PISTOL, ABSURD, FORMAL, CURIOUS, FLASKS, SOY, DINNERS, HOT, FLUID, SMOKES, LIGHTER, BIRCH, BAJTEK, SHOES, BREW, BEATS, TOYS = BEATS + 4, ODDS = TOYS + CC_TOYS, FISTS = ODDS + CC_ODDS, LEGS, SPELLS, ROWS_MORE = SPELLS + SP_ALL };
 static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "Euros", "Empties", "Cellar cider", "Valentine, 7 March", "Diploma", "Glowing gum",
 	"Comb", "Magic torch", "Magic trumpet", "Flower", "Lettuce",
 	"Mended ladder", "Jar of light", "Map of quiet", "Pot of tea", "Admiral's order",
@@ -138,6 +138,7 @@ static const char *const more[SPELLS - CCI_KINDS] = { "Pebbles", "Canadian $", "
 	"Absurd", "Formality", "Curiosity", "Bright flask", "Soy bar", "Dinner, jar", "Hot feet", "Bearing fluid", "Cigarettes", "Lighter", "Birch water", "Bajtek, 1987", "Horseshoes", "Own beer",
 	"Metronome", "The 7:23", "Dark lantern", "Stub of chalk",
 	"Tsetse larva", "Antlion", "Dark matter pump", "Talking pepper", "Talking carrot", "Talking onion", "Silent megaphone", "Stopped clock", "Hudo doll",
+	"False moustache", "False glasses", "False head", "Rubber hand", "Concrete pump", "Blowlamp", "Baseball bat", "Relax raincoat", "Tent for a dog", "Left shoes", "Office computer",
 	"Sure fists", "Strong legs" };	/* and the spells: loti_spells */
 #define WHAT(k)	((int) (k) < (int) CCI_KINDS ? loti_things[k] : more[(int) (k) - (int) CCI_KINDS])
 /* The rows of a page: a kind from above, a piece of the registry (skills and clothes), a
@@ -248,6 +249,7 @@ static void carries(void)
 	if (CC_SHOES(&L.s)) put(SHOES);
 	if (L.s.brew || CC_HAS_ON(&L.s, CC_CRAFT)) put(BREW);
 	for (i = 0; i < CC_TOYS; i++) if (CC_HAS_TOY(&L.s, i)) put(TOYS + i);
+	for (i = 0; i < CC_ODDS; i++) if (CC_HAS_ODD(&L.s, i)) put(ODDS + i);
 	if (L.s.flasks) put(FLASKS);
 	put(SPELLS + CC_BORN_A(&L.s));
 	put(SPELLS + CC_BORN_G(&L.s));
@@ -508,6 +510,24 @@ static void play(int k)
 	tell(WHAT(TOYS + k), n);
 }
 
+/* A thing from the Cheap Laugh: two things to say of each, and of the computer all
+ * that one tries before one believes it. */
+static void laugh(int k)
+{
+	static int turn, last = -1;
+	char text[LOTI_TEXT];
+
+	if (k == CCL_MOUSTACHE) {
+		loti_say(CC_MASKED(&L.s) ? SAY_FACE_OFF : SAY_FACE_ON, text);
+		if (loti_asks(WHAT(ODDS + k), text) != 1) return;
+		tell(WHAT(ODDS + k), cc_mask(&L.s) ? turn++ & 1 ? SAY_ODD_USE_2 : SAY_ODD_USE_1 : SAY_FACE_WAS);
+		return;
+	}
+	if (k != last) turn = 0;
+	last = k;
+	tell(WHAT(ODDS + k), SAY_ODD_USE_1 + 2 * k + turn++ % (k == CCL_COMPUTER ? 5 : 2));
+}
+
 static void use(int k)
 {
 	static const unsigned short say[ROWS_MORE] = { 0, 0, SAY_BREAD_BITE, SAY_WINCH_HOLD,
@@ -547,7 +567,8 @@ static void use(int k)
 		}
 		tell(WHAT(k), off[cc_wash(&L.s, 1)]);
 	}
-	else if (k >= TOYS && k < FISTS) play(k - TOYS);
+	else if (k >= ODDS && k < FISTS) laugh(k - ODDS);
+	else if (k >= TOYS && k < ODDS) play(k - TOYS);
 	else if (k >= BEATS && k < TOYS) tell(WHAT(k), SAY_TICK_HOLD_1 + k - BEATS);
 	else if (k == SHOES) shoe();
 	else if (k == BREW) brew();
@@ -730,6 +751,7 @@ int main(void)
 			} else if (at == LEGS) sprintf(line, "  %-14s+%d  %u/%u", WHAT(at), CC_LEGS_LIFE * L.s.legs,
 				(unsigned) L.s.steps, (unsigned) (CC_LEGS << L.s.legs));
 			else if (at == SHOES) sprintf(line, CC_LUCKY(&L.s) ? "  %-14s%d  luck +%d%%" : "  %-14s%d", WHAT(at), CC_SHOES(&L.s), 5 * CC_LUCKY(&L.s));
+			else if (at == ODDS && CC_MASKED(&L.s)) sprintf(line, "  %-17son", WHAT(at));
 			else if (at == BREW) sprintf(line, "  %-13s%d/%d", WHAT(at), L.s.brew, CC_FEW);
 			else if (at >= SPELLS) practice(line, at - SPELLS);
 			else if (at == JOY) sprintf(line, "  %-10s%d/%d", WHAT(at), L.s.joy, CC_JOY);
@@ -760,7 +782,7 @@ int main(void)
 			at >= PIECE ? "OK on/off   * in use   Back" : at == CCI_WINE || at == CCI_BEER ?
 			"OK drink   < leave one   Back" : at == COMB ?
 			"OK play   < comb hair   Back" : at == CIDER || at == FLASKS ? "OK drink   Back" : at >= SPELLS ? "OK use it   * in use   Back" : at == PIEROG || at == PITA || at == SOY || at == DINNERS ? "OK eat   Back" :
-			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == BREW ? "OK drink or brew   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= TOYS && at < FISTS ? "OK play   Back" : at >= CCI_KINDS ? "OK look   Back" :
+			at == BIRCH ? "OK wash   Back" : at == SHOES ? "OK give one   Back" : at == BREW ? "OK drink or brew   Back" : at == ZEAL || at == STAMP || at == BLASTER || at == NUT || (at >= MIRROR && at <= METERS) ? "OK use   Back" : at >= ODDS && at < FISTS ? "OK try it   Back" : at >= TOYS && at < ODDS ? "OK play   Back" : at >= CCI_KINDS ? "OK look   Back" :
 			"OK look   < leave one   Back";
 		gui_text(1, 58, hint, 0);
 		gui_flush();

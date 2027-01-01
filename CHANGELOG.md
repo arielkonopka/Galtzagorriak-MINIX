@@ -8,6 +8,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 - (the user's request 2027-01-01) **Holiday names in English.** `/usr/share/holidays` ships every name in English, like
   the rest of the interface, the Basque days included. Name days stay as they are.
+- (the user's request 2027-01-01) **Galtzagorriak 1.70: The Cheap Laugh.** One shop in the whole city, in `Widok`, with eleven
+  cheap and funny things, paid in empty bottles or a gold coin. In the false moustache Loti is a stranger to those who knew
+  him without it, so there is another first chance; nobody gives twice what he gives once. The rubber hand is a third hand
+  in a fight: after each two moves one more that is out of turn. Older saves load unchanged.
 - (the user's request 2027-01-01) **Galtzagorriak 1.69: forty-five Snail shops.** The chain is now all over the city, each
   shop in a place of its own that does not change; each of the nine toys is in five of them. Saved games go on.
 - (the user's request 2027-01-01) **Galtzagorriak 1.68: the Snail shops.** A chain of nine convenience stores on both banks, all

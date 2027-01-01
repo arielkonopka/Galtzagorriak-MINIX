@@ -68,6 +68,26 @@ static int one(const PieceFiles *f, Piece *g, PieceEnv *e, int n, uint8_t *own)
 	return 1;
 }
 
+/* A false moustache (CC_MASKED) gives Loti another first chance: a person keeps what he
+ * knows of the stranger in the bytes of the opposite pin, which no place has in use
+ * (test_city.c).  But nobody gives twice what he gives once. */
+enum { KNOWS,				/* a thing, or one that is not fooled: one memory */
+	GREETS,				/* says hello anew, and then remembers his accounts */
+	FOOLED };
+static int fooled(int n)
+{
+	static const uint16_t knows[] = { 95, 96, 103, 104, 111, 112, 115, 116, 117, 119, 120, 121, 123, 124, 125, 126, 127,
+		133, 143, 150, 158, 165, 166, 167, 169, 171, 172, 176, 184, 189, 224, 256, 270, 271, 272, 274, 275, 296 };
+	static const uint16_t greets[] = { 135, 137, 142, 152, 153, 154, 155, 186, 188, 197, 200, 202, 203, 207, 235, 236,
+		240, 242, 243, 263 };
+	unsigned i;
+
+	if (n < 95 || n > 296) return KNOWS;
+	for (i = 0; i < sizeof knows / sizeof knows[0]; i++) if (knows[i] == n) return KNOWS;
+	for (i = 0; i < sizeof greets / sizeof greets[0]; i++) if (greets[i] == n) return GREETS;
+	return FOOLED;
+}
+
 int piece_calm(const PieceFiles *f, unsigned place)
 {
 	Pin pin[PINS];
@@ -87,8 +107,8 @@ int piece_calm(const PieceFiles *f, unsigned place)
 int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place)
 {
 	Pin pin[PINS];
-	uint8_t own[PINS][PIECE_OWN], old[PIECE_OWN];
-	int i, ran = 0;
+	uint8_t own[PINS][PIECE_OWN], old[sizeof own];
+	int i, k, n, ran = 0;
 
 	if (!at(f->pins, (long) place * (long) sizeof pin, pin, sizeof pin)) return 0;
 	/* most places have nothing to say to most events: no more reads */
@@ -99,9 +119,15 @@ int piece_place(const PieceFiles *f, Piece *g, PieceEnv *e, unsigned place)
 		memset(own, 0, sizeof own);
 	for (; i < PINS; i++) {
 		if (!PIN_PIECE(pin[i]) || !(pin[i].events >> e->event & 1)) continue;
-		memcpy(old, own[i], PIECE_OWN);
-		ran += one(f, g, e, PIN_PIECE(pin[i]), own[i]);
-		if (memcmp(old, own[i], PIECE_OWN) == 0) continue;
+		memcpy(old, own, sizeof own);
+		n = PIN_PIECE(pin[i]);
+		k = CC_MASKED(e->s) ? fooled(n) : KNOWS;
+		if (k == GREETS && (e->event != PE_ENTER || own[i][3] == 0)) {
+			/* the letter in own[3]: the first hello was to the stranger */
+			ran += one(f, g, e, n, own[i]);
+			if (e->event == PE_ENTER) own[PINS - 1 - i][3] = own[i][3];
+		} else ran += one(f, g, e, n, own[k == KNOWS ? i : PINS - 1 - i]);
+		if (memcmp(old, own, sizeof own) == 0) continue;
 		/* a card that is full or pulled out: it is forgotten, that is all */
 		if (lseek(f->own, (off_t) ((long) place * (long) sizeof own), SEEK_SET) < 0 ||
 		    write(f->own, (char *) own, sizeof own) != (int) sizeof own) continue;

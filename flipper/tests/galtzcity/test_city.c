@@ -206,7 +206,7 @@ static void state(int wfd)
 	int fd = temp(), i;
 	char x = 0x55;
 
-	CHECK(offsetof(CcState, toys) == CC_FIVE + 14 && offsetof(CcState, spare2) == CC_FIVE + 16);
+	CHECK(offsetof(CcState, toys) == CC_FIVE + 14 && offsetof(CcState, odd) == CC_FIVE + 16 && offsetof(CcState, face) == CC_FIVE + 18);
 	CHECK(sizeof(CcState) == 280 && offsetof(CcState, craft) == CC_FIVE && offsetof(CcState, uses) == CC_LATE && offsetof(CcState, roams) == CC_THEN && offsetof(CcState, later) == CC_THEN + 10 && offsetof(CcState, sum) == 276);
 	CHECK(cc_world(wfd, &w));
 	CHECK(!cc_load(fd, &s));
@@ -510,6 +510,29 @@ static void crafts(int wfd, int bfd)
 	(void) coins;
 }
 
+static void third(const CcWorld *w, int bfd)		/* the hand's blow: no answer, no time */
+{
+	CcState s, was;
+	CcBeing b;
+	CcTurn t;
+	CcBlow r;
+	int i, hits = 0;
+
+	memset(&t, 0, sizeof t);
+	t.extra = 1; t.heal = 3;
+	CHECK(cc_being(bfd, 0, &b));
+	for (i = 0; i < 600; i++) {
+		cc_new(&s, w, (uint32_t) (i * 7919 + 1));
+		s.foe_hp = 50; s.immortal = 7; s.hp = 5; s.mp = 9; s.hunt_far |= 3;
+		was = s;
+		r = cc_fight(&s, &b, &t, i % 3);
+		CHECK(r.end == CCR_ON && !r.foe_d20 && !r.taken && !r.stolen && s.hp == 5 && s.immortal == 7 && !r.ill);
+		CHECK(CC_ILL(&s) >= CC_ILL(&was) && was.foe_hp - s.foe_hp == r.dealt);
+		hits += r.dealt > 0;
+	}
+	CHECK(hits > 100);
+}
+
 static void fights(int wfd, int bfd)
 {
 	static const char *const act[] = { "strike", "spark", "best" };
@@ -522,6 +545,7 @@ static void fights(int wfd, int bfd)
 	memset(&t0, 0, sizeof t0);
 	CHECK(sizeof(CcBeing) == 22);
 	CHECK(cc_world(wfd, &w));
+	third(&w, bfd);
 	for (n = 0; cc_being(bfd, n, &b); n++) {
 		seen |= b.where;
 		if (b.flags & CCB_FRIEND) continue;
@@ -3963,7 +3987,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 37 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
+		CHECK(seen == 38 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -5477,6 +5501,109 @@ static void folk(int w, int fd)
 	CHECK(border == 1);			/* one turn, and nobody is there */
 }
 
+/* The false moustache: who knew Loti greets him as a stranger, knows him again without it, and
+ * nobody gives a second time what he gives once.  One person for each of the three kinds, then
+ * all of them: played until they have no more to give, then played on by the stranger. */
+static unsigned dice = 77;
+static int some(int n) { dice = dice * 1664525U + 1013904223U; return (int) ((dice >> 12) % (unsigned) n); }
+
+static int chats(const PieceFiles *f, PieceEnv *e, int place, int k)
+{
+	int gifts = 0, n;
+
+	while (k--) {
+		if (some(6) == 0) { e->arg = e->thing = 0; here(f, e, place, PE_ENTER, 0); gifts += e->what & PW_GIFT; }
+		e->arg = e->thing = 0;
+		here(f, e, place, PE_THING, 0);
+		gifts += e->what & PW_GIFT;
+		if (!(e->what & PW_ASK)) continue;
+		n = e->thing;
+		e->arg = (uint8_t) (1 + some(2));
+		e->thing = (uint8_t) n;
+		here(f, e, place, PE_THING, 0);
+		gifts += e->what & PW_GIFT;
+	}
+	return gifts;
+}
+
+static int greets(const PieceFiles *f, PieceEnv *e, int place)
+{
+	e->arg = e->thing = 0;
+	here(f, e, place, PE_ENTER, 0);
+	return e->say;
+}
+
+static void masks(int wfd, int reg, int real)
+{
+	static uint32_t room[PIECE_MOST / 4];
+	static const struct { int piece, fooled; } who[] = { { 118, 1 }, { 200, 1 }, { 152, 1 }, { 95, 0 }, { 158, 0 } };
+	Piece g = { { 0, 0, 0, 0, 0, 0, "" }, (uint8_t *) room, sizeof room, 0 };
+	PieceFiles f;
+	PieceEnv e;
+	CcWorld w;
+	CcState s, a, b, c;
+	Pin pin[PINS];
+	uint8_t none[PINS * PIECE_OWN], mine[PINS * PIECE_OWN];
+	int i, k, n, all, hello, had;
+	unsigned o, was;
+
+	CHECK(cc_world(wfd, &w) && piece_head(reg, 1, &g));
+	for (n = 0; pread(real, pin, sizeof pin, (off_t) n * (off_t) sizeof pin) == (ssize_t) sizeof pin; n++)
+		for (i = 0; i < PINS; i++) if (PIN_PIECE(pin[i]) >= 95) CHECK(!PIN_PIECE(pin[PINS - 1 - i]));
+	CHECK(n >= (int) w.places);
+	f.reg = reg; f.pins = temp(); f.own = temp();
+	memset(none, 0, sizeof none);
+	memset(&e, 0, sizeof e);
+	e.s = &s; e.roll = cc_roll;
+	for (all = 95; piece_head(reg, all, &g); all++) {
+		memset(pin, 0, sizeof pin);
+		pin[0].piece = (uint8_t) all;
+		pin[0].events = (uint8_t) (g.h.events | all >> 8 << 7);
+		CHECK(pwrite(f.pins, pin, sizeof pin, (off_t) all * (off_t) sizeof pin) == (ssize_t) sizeof pin);
+	}
+	CHECK(all > 290);
+	for (i = 0; i < (int) (sizeof who / sizeof who[0]); i++) {
+		n = who[i].piece;
+		cc_new(&s, &w, 5);
+		CHECK(cc_mask(&s) == -1 && !CC_MASKED(&s));
+		s.odd = 1 << CCL_MOUSTACHE;
+		hello = greets(&f, &e, n);
+		CHECK(hello && greets(&f, &e, n) != hello);
+		CHECK(cc_mask(&s) == 1 && (greets(&f, &e, n) == hello) == who[i].fooled);
+		CHECK(greets(&f, &e, n) != hello);
+		CHECK(cc_mask(&s) == 0 && greets(&f, &e, n) != hello);
+	}
+	for (n = 95; n < all; n++) {
+		g.n = 0;
+		if (!piece_head(reg, n, &g) || !(g.h.events >> PE_THING & 1)) continue;
+		for (i = k = 0; i < 40; i++) {
+			cc_new(&s, &w, (uint32_t) (n * 41 + i));
+			for (o = 0; i % 3 && o < CCI_KINDS; o++) s.pack[o] = (uint8_t) some(3);
+			if (i & 1) { s.coins = 200; s.pebbles = 500; s.hp /= 2; s.mp /= 2; }
+			s.place = (uint16_t) n;
+			s.odd = 1 << CCL_MOUSTACHE;
+			CHECK(pwrite(f.own, none, sizeof none, (off_t) n * (off_t) sizeof none) == (ssize_t) sizeof none);
+			chats(&f, &e, n, 60);
+			a = s;
+			if (chats(&f, &e, n, 60)) continue;	/* gives for ever */
+			b = s;			/* and what goes round by itself is no gift to the stranger */
+			had = pread(f.own, mine, sizeof mine, (off_t) n * (off_t) sizeof mine) == (ssize_t) sizeof mine;
+			was = dice;
+			chats(&f, &e, n, 60);
+			c = s;
+			CHECK(had && pwrite(f.own, mine, sizeof mine, (off_t) n * (off_t) sizeof mine) == (ssize_t) sizeof mine);
+			dice = was; s = b;
+			s.face = 1;
+			k += chats(&f, &e, n, 60) != 0;
+			s.face = b.face; s.seed = a.seed = b.seed;
+			for (o = 0; o < sizeof s; o++)
+				k += ((uint8_t *) &a)[o] == ((uint8_t *) &b)[o] && ((uint8_t *) &b)[o] == ((uint8_t *) &c)[o] && ((uint8_t *) &b)[o] != ((uint8_t *) &s)[o];
+		}
+		if (k) printf("the stranger gets more of %d, %s: %d\n", n, g.h.name, k);
+		CHECK(!k);
+	}
+}
+
 /* The stopped clock of a Snail is right twice a day, and its toys cost what they say. */
 static void toys(void)
 {
@@ -5495,6 +5622,14 @@ static void toys(void)
 		s.coins = 9; CHECK(cc_toy(&s, i) == CCY_NEEDLESS && s.coins == 9);
 	}
 	CHECK(s.toys == (1 << CC_TOYS) - 1);
+	for (i = 0; i < CC_ODDS; i++) {	/* the Cheap Laugh: glass first, a coin for who has too little of it */
+		s.coins = 0; s.empties = (uint8_t) (cc_odd_price(i) - 1); CHECK(cc_odd(&s, i) == CCY_POOR && !CC_HAS_ODD(&s, i));
+		s.coins = 1; n = s.empties; CHECK(cc_odd(&s, i) == CCY_SOLD && CC_HAS_ODD(&s, i) && s.coins == 0 && s.empties == n);
+		CHECK(cc_odd(&s, i) == CCY_NEEDLESS);
+		s.odd &= (uint16_t) ~(1 << i); s.coins = 1; s.empties = (uint8_t) (cc_odd_price(i) + 1);
+		CHECK(cc_odd(&s, i) == CCY_SOLD && s.coins == 1 && s.empties == 1);
+	}
+	CHECK(s.odd == (1 << CC_ODDS) - 1 && s.toys == (1 << CC_TOYS) - 1);
 	s.coins = 254; s.empties = 25; CHECK(!cc_empties(&s, 0) && !cc_empties(&s, 30) && cc_empties(&s, 25) && s.coins == 255 && !s.empties);
 }
 
@@ -5729,6 +5864,7 @@ int main(int argc, char **argv)
 
 		CHECK(cc_world(w, &city));
 		quests(w, &city);
+		masks(w, g, p);
 	}
 #undef PART
 	printf("%d checks, %d failed\n", total, fails);
