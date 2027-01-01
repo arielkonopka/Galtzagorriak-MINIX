@@ -101,6 +101,14 @@ static int t_execl(const char *p, const char *a0, const char *a1,
 static int t_access(const char *p, int m) { return access(here(p), m); }
 static int t_unlink(const char *p) { return unlink(here(p)); }
 static int t_stat(const char *p, struct stat *st) { return stat(here(p), st); }
+static int not_root;			/* the mark is another user's */
+static int t_fstat(int fd, struct stat *st)
+{
+	int r = fstat(fd, st);
+
+	st->st_uid = (uid_t) not_root;
+	return r;
+}
 
 #include <dirent.h>
 #include <poll.h>
@@ -109,6 +117,7 @@ static int t_stat(const char *p, struct stat *st) { return stat(here(p), st); }
 #define access	t_access
 #define unlink	t_unlink
 #define stat(p, s)	t_stat(p, s)
+#define fstat(f, s)	t_fstat(f, s)
 #define ioctl	t_ioctl
 #define time(t)	t_time(t)
 #define poll	t_poll
@@ -125,6 +134,7 @@ static int t_stat(const char *p, struct stat *st) { return stat(here(p), st); }
 #undef access
 #undef unlink
 #undef stat
+#undef fstat
 #undef ioctl
 #undef open
 #undef time
@@ -371,6 +381,9 @@ int main(void)
 	CHECK(!boot(2, 0, 0, "") && strcmp(out, "launcher\n") == 0, "OK to another file: no install");
 	CHECK(boot(1, 0, 0, "") && strstr(out, "check") == 0 && !marked(), "OK: apply, without a check before");
 	CHECK(boot(1, 3, 0, "") && strstr(out, "check") == 0 && !marked(), "another install runs");
+	not_root = 1;
+	CHECK(!boot(1, 0, 0, "") && strcmp(out, "launcher\n") == 0, "a mark that is not root's: no install");
+	not_root = 0;
 	CHECK(boot(1, 1, 1, "gzupdate: bad signature\n") && marked() && there(), "refused: said once");
 	CHECK(boot(1, 1, 1, "gzupdate: already installed\n") && !marked() && !there(), "installed already: the file goes");
 	CHECK(boot(1, 127, 0, "") && strstr(out, "check") == 0 && !marked(), "no memory for apply: not the file's fault");

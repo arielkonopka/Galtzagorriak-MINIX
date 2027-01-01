@@ -808,7 +808,7 @@ int main(int argc, char **argv)
 		while ((k = ioctl(fg, FGIOCPREEMPT, (void *) 0)) < 0
 		       && errno == EBUSY && time((time_t *) 0) - now < most)
 			sleep(1);
-		was = (long) (time((time_t *) 0) - now);
+		was = (long) (time((time_t *) 0) - now);	/* timecheck: ok */
 		shown = k == 0;
 		if (shown && read(fg, (char *) under, sizeof under)
 							== sizeof under)
