@@ -106,6 +106,9 @@ static int ends = KEY_OK | KEY_BACK;	/* the keys that end it (+ snooze) */
 static const unsigned char rhythm[] = { 5, 5, 4, 4, 3, 3, 2, 2 };
 #define RHY_END		1000
 #define STEADY_MS(cat)	((cat) == TC_ALARM ? 1000L : 5000L)
+#define WAIT_S		150	/* an alarm waits this much longer for the
+				 * screen; more than updask.c's ASK_S */
+#define RING_BLIND	60000L	/* ms: an alarm that never got it */
 #define SCR_MS		300		/* screen flash: on per ring */
 /* An alarm's vibro (the user, 2026-12-07): its own rhythm from the first
  * ring, apart from the rings: VIB_ON0 ms on, VIB_OFF0 off, the pulse
@@ -424,7 +427,7 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 	unsigned vlen = 0, phz, sh;
 	int rhy, vhave, sync, on, k;
 	int spk = -1, vib = -1, key = 0, n = 0, st, other, led_on = 0;
-	int v, sv = -1, i, np, full, empty;
+	int v, i, full, empty;
 
 	if (snz) ends |= KEY_UP | KEY_DOWN;	/* other keys: ring on */
 	{
@@ -527,24 +530,25 @@ static int ring(int flags, int cat, int ramp, int single, long stage,
 					if (t < 1) t = 1;
 					if (t < q) q = t;
 				}
-				np = 0;
-				if (v != sv) {	/* a volume note first */
-					p[0] = p[1] = 0xFF;
-					p[2] = v; p[3] = 0;
-					np = 4;
-					sv = v;
-				}
-				p[np] = sh & 0xFF; p[np+1] = sh >> 8;
-				p[np+2] = q & 0xFF; p[np+3] = q >> 8;
-				np += 4;
+				/* the volume first, every time: another
+				 * program's close sets the default again */
+				p[0] = p[1] = 0xFF;
+				p[2] = v; p[3] = 0;
+				p[4] = sh & 0xFF; p[5] = sh >> 8;
+				p[6] = q & 0xFF; p[7] = q >> 8;
 				if (sh == 0) {		/* a rest: wait */
-					np -= 4;
-					if (np > 0) (void) write(spk, p, np);
 					key = wait_key((int) q);
-				} else if (write(spk, p, np) != np) {
+				} else if (write(spk, p, 8) == 8) {
+					if (shown) key = key_now(&empty);
+				} else if (errno == EIO || errno == EBUSY) {
+					/* somebody else's sound (EBUSY: an
+					 * infrared frame): the next piece
+					 * tries again */
+					key = wait_key((int) q);
+				} else {
 					close(spk);	/* gone: no sound */
 					spk = -1;
-				} else if (shown) key = key_now(&empty);
+				}
 				d -= q;
 				pos += q;
 				if (cat == TC_ALARM && !rhy) {
@@ -792,17 +796,26 @@ int main(int argc, char **argv)
 	 * another alert shows (EBUSY), wait for our turn, a second at a time,
 	 * within our ring time.  The picture under us is read now and put
 	 * back at the end, so the preempted app need not redraw.  No screen
-	 * (no /dev/lcd): ring only. */
+	 * (no /dev/lcd): ring only.
+	 * An alarm is never lost in that wait: it waits WAIT_S longer (a
+	 * reminder of a minute, updask's question), then rings its full time;
+	 * with the screen still taken it rings RING_BLIND without one, and
+	 * not longer, because then no button stops it. */
 	if ((fg = open("/dev/lcd", O_RDWR)) >= 0) {
+		long most = ring_ms / 1000 - 1, was;
+
+		if (cat == TC_ALARM) most += WAIT_S;
 		while ((k = ioctl(fg, FGIOCPREEMPT, (void *) 0)) < 0
-		       && errno == EBUSY && time((time_t *) 0) - now
-						< ring_ms / 1000 - 1)
+		       && errno == EBUSY && time((time_t *) 0) - now < most)
 			sleep(1);
+		was = (long) (time((time_t *) 0) - now);	/* timecheck: ok */
 		shown = k == 0;
 		if (shown && read(fg, (char *) under, sizeof under)
 							== sizeof under)
 			saved = 1;
-		ring_ms -= (time((time_t *) 0) - now) * 1000L;
+		if (cat != TC_ALARM) ring_ms -= was * 1000L;
+		else if (!shown && was > 1 && ring_ms > RING_BLIND)
+			ring_ms = RING_BLIND;
 	}
 	if (shown && gui_open() == 0) {
 		gui_title(title);

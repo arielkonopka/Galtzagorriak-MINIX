@@ -137,10 +137,11 @@ static void led(const char *pat)
 /* The epoch that was installed but did not start: never offered again. */
 #define FAILED	"/usr/.gzupdate/failed"
 
+static struct gzu_running run;		/* what check() checked against */
+
 static int check(const char *path, long epoch, const unsigned char *rel,
 		 int keep)
 {
-	struct gzu_running run;
 	const char *why;
 	off_t size;
 	int fd;
@@ -389,6 +390,27 @@ static int stage(int fd)
 	return 0;
 }
 
+/* The staged copy, checked as the file was: its descriptor, or -1 (said).
+ * All that follows is read from it: only root can write there, and the
+ * user's file may change while it is read. */
+static int staged(void)
+{
+	gz_u32 size = info.size;
+	const char *why = "cannot read back";
+	int dev;
+
+	printf("gzupdate: checking the copy\n");
+	fflush(stdout);
+	if ((dev = open(STAGE, O_RDONLY)) >= 0) {
+		why = gzu_check(rd, &dev, size, keys, GZ_NKEYS, &run, &info,
+				buf, BUFSZ);
+		if (!why) return dev;
+		close(dev);
+	}
+	(void) fail("the staged copy:", why);
+	return -1;
+}
+
 static void mkparents(char *p)
 {
 	char *s;
@@ -607,6 +629,11 @@ static int apply(const char *path, int yes, int restart, long epoch,
 	}
 	printf("gzupdate: staging\n");
 	if ((r = stage(fd)) != 0) goto out;
+	close(fd);
+	if ((fd = staged()) < 0) {
+		r = 2;
+		goto out;
+	}
 	printf("gzupdate: unpacking the base files\n");
 	fflush(stdout);			/* into updask's pipe, or 95 % stays */
 	for (i = 0; i < (int) info.nsect; i++)
@@ -634,7 +661,7 @@ static int apply(const char *path, int yes, int restart, long epoch,
 	if (restart) reboot(RBT_REBOOT);
 	return 0;
 out:
-	close(fd);
+	if (fd >= 0) close(fd);
 	led("off\n");
 	return r;
 }

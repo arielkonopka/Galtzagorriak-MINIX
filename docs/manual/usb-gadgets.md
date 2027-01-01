@@ -58,7 +58,7 @@ The tests (`M2`, and `nattest` for the apps to come) check these lines.
 ## Teklatua: the Flipper as keyboard and mouse
 
 **Teklatua** (Basque for keyboard) is on the launcher once the `usbrem` package is installed
-(`pkg install /lib/pkg/usbrem_1.5.tar`). It is a window app, so the desktop draws it and it
+(`pkg install /lib/pkg/usbrem_1.6.tar`). It is a window app, so the desktop draws it and it
 takes about 4.5 KB of RAM while open, nothing when closed. It runs as the user `usbremote`, the
 one user in group `usb` that may write the HID files.
 
@@ -130,7 +130,7 @@ Teklatua's **Scripts** page types a prepared script into the computer, as if som
 a keyboard. The stock firmware calls this Bad USB, and until base 9.1 it was an app of its own
 here too. **Run scripts only on computers you own or may use.** Install both packages:
 
-    pkg install /lib/pkg/usbrem_1.5.tar
+    pkg install /lib/pkg/usbrem_1.6.tar
     pkg install /lib/pkg/badusb_1.2.tar
 
 `badusb` brings the `badusb` command (which runs the scripts), the German layout and four example

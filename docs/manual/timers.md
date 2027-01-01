@@ -12,7 +12,7 @@ from the shell.
 ## Installing
 
 ```
-pkg install /lib/pkg/timed_2.6.tar
+pkg install /lib/pkg/timed_2.7.tar
 ```
 
 This puts `timed` and `alert` in `/usr/lib`, makes the spool `/var/timers` (owner root, group
@@ -109,7 +109,9 @@ the console log, for example `alert: 09:30 reminder: Water: Drink a glass of wat
 The alert comes **over any app** (spec R7b.2): it takes the screen and the buttons, and when it
 ends the picture of the app underneath comes back as it was; the app keeps running meanwhile.
 When another alert is already showing, it waits its turn (a second at a time) within its own ring
-time.
+time. An alarm waits up to 2.5 minutes longer, and then rings its full time; if the screen is still
+taken, it rings for a minute without it (no button stops that minute). A program that plays music or
+samples when an alert rings is cut: it says that the speaker is gone, or ends.
 
 ## Commands
 

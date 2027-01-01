@@ -243,7 +243,8 @@ PRIVATE int sp_waiting, sp_caller, sp_proc, sp_count;
  * pinned until the last sample is taken. */
 #define PCM_SILENCE	128
 #define PCM_END		3		/* halves without data, then stop */
-PRIVATE u8_t pcm_on;		/* the ring is playing: sbuf.pcm is valid */
+PUBLIC u8_t pcm_on;		/* the ring is playing: sbuf.pcm is valid
+				 * (bell() in klib.c looks at it) */
 
 /* Infrared (/dev/ir).  Durations in the rings are 16 bits: microseconds
  * below 32768, else bit 15 and units of 64 us (up to 2 s). */
@@ -425,6 +426,7 @@ FORWARD _PROTOTYPE( int pcm_write, (message *m_ptr, phys_bytes user,
 						int count, unsigned rate) );
 FORWARD _PROTOTYPE( void pcm_turn, (void)				);
 FORWARD _PROTOTYPE( void pcm_stop, (void)				);
+FORWARD _PROTOTYPE( void sp_stop, (void)				);
 FORWARD _PROTOTYPE( int ir_write, (message *m_ptr, phys_bytes user, int count) );
 FORWARD _PROTOTYPE( void bl_apply, (void) );
 FORWARD _PROTOTYPE( int bl_want, (u32_t st, clock_t now) );
@@ -664,9 +666,7 @@ PUBLIC void flipdev_task()
 		break;
 	case CANCEL:
 		if (rd_waiting && rd_proc == fm.PROC_NR) rd_waiting = FALSE;
-#ifdef BOARD_QEMU
-		if (ln_rd && ln_proc == fm.PROC_NR) ln_rd = FALSE;
-#endif
+		if (ln_proc == fm.PROC_NR) ln_rd = ln_wr = FALSE;
 		if (hid_rdp == fm.PROC_NR + 1) hid_rdp = 0;
 		if (pre_rd == fm.PROC_NR + 1) pre_rd = 0;	/* R7b.2 */
 		if (rs_wait && ir_proc == fm.PROC_NR) rs_wait = 0;	/* R9.0.5 */
@@ -686,16 +686,7 @@ PUBLIC void flipdev_task()
 		}
 		if (rf_emu == fm.PROC_NR + 1) rfid_emu_off();	/* R6.5 p4 */
 		if (as_proc == fm.PROC_NR + 1) adcs_end(FALSE);	/* R4b.5 */
-		if (sp_waiting && sp_proc == fm.PROC_NR) {	/* stop it */
-			sp_waiting = FALSE;
-			if (pcm_on) {
-				pcm_stop();
-				proc_addr(sp_proc)->p_physio = FALSE;
-			}
-			note_i = note_n;
-			note_left = 0;
-			hal_tone(0, 0);
-		}
+		if (sp_waiting && sp_proc == fm.PROC_NR) sp_stop();
 		r = EINTR;
 		break;
 	default:
@@ -733,6 +724,7 @@ int proc_nr;			/* the process that has exited */
   if (as_proc == proc_nr + 1) adcs_end(FALSE);	/* R4b.5: an ADC stream */
   if (gp_proc == proc_nr + 1) gp_stop();	/* R6.4: a watched pin */
   if (spi_proc == proc_nr + 1) spi_release();	/* the SPI pins, both devices */
+  if (ln_proc == proc_nr) ln_rd = ln_wr = FALSE;	/* /dev/mtpline */
 }
 
 
@@ -797,6 +789,7 @@ message *m_ptr;
   user = numap(m_ptr->PROC_NR, (vir_bytes) m_ptr->ADDRESS,
 						(vir_bytes) sizeof(d));
   if (user == 0) return(EFAULT);
+  memset(&d, 0, sizeof(d));		/* all of it goes back to the caller */
   phys_copy(user, vir2phys(&d.pin), (phys_bytes) sizeof(d.pin));
   polite = d.pin & GPIO_DHT_FREE;
   d.pin &= ~GPIO_DHT_FREE;
@@ -2239,7 +2232,15 @@ message *m_ptr;
 	int i, n;
 
 	if (m_ptr->m_type != DEV_WRITE || count < 4) return(EINVAL);
-	if (sp_waiting) return(EIO);		/* one tune at a time */
+	if (sp_waiting) {			/* one tune at a time */
+		/* ... but an alert that has the screen (FGIOCPREEMPT) is
+		 * heard: whoever plays is cut and gets EIO */
+		if (fg_pre == 0 || sp_proc == m_ptr->PROC_NR
+				|| FG_SLOT(last_buttons) != m_ptr->PROC_NR)
+			return(EIO);
+		sp_stop();
+		reply(REVIVE, sp_caller, sp_proc, EIO);
+	}
 	if (tx_on) return(EBUSY);		/* sbuf holds the IR ring */
 	phys_copy(user, vir2phys(nb), (phys_bytes) 4);
 	if ((nb[0] | nb[1] << 8) == SPK_PCM)
@@ -3212,6 +3213,23 @@ PRIVATE void pcm_stop()
 
 
 /*===========================================================================*
+ *				sp_stop					     *
+ *===========================================================================*/
+PRIVATE void sp_stop()
+{
+/* The waiting writer's sound ends now; the caller answers the writer. */
+  sp_waiting = FALSE;
+  if (pcm_on) {
+	pcm_stop();
+	proc_addr(sp_proc)->p_physio = FALSE;
+  }
+  note_i = note_n;
+  note_left = 0;
+  hal_tone(0, 0);
+}
+
+
+/*===========================================================================*
  *				pcm_write				     *
  *===========================================================================*/
 PRIVATE int pcm_write(m_ptr, user, count, rate)
@@ -3227,6 +3245,7 @@ unsigned rate;
   int wait;
 
   if (rate < SPK_PCM_MIN || rate > SPK_PCM_MAX) return(EINVAL);
+  if (count == 4) return(count);	/* no samples: a tune's tail stays */
   lock();
   if (!pcm_on) {
 	note_i = note_n;		/* a tune's tail is cut */

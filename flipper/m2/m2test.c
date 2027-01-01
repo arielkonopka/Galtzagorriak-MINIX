@@ -1979,8 +1979,8 @@ static void preempt_tests(void)
 
 static void preempt_body(void)
 {
-	unsigned char m[2];
-	int b, l, nb, pr[2], st, r, n;
+	unsigned char m[4];
+	int b, l, nb, pr[2], st, r, n, s;
 	pid_t rd, c;
 
 	b = open("/dev/buttons", O_RDWR);
@@ -2034,6 +2034,27 @@ static void preempt_body(void)
 	r = ioctl(l, FGIOCPREEMPT, (void *) 0);
 	check(r == 0 && ioctl(l, FGIOCRELEASE, (void *) 0) == 0,
 		"preempt: its exit released the screen");
+
+	/* an alert is heard while somebody plays: the player is cut (EIO);
+	 * without the screen the second writer gets EIO as before */
+	s = open("/dev/speaker", O_WRONLY);
+	m[0] = 440 & 0xFF; m[1] = 440 >> 8;
+	if ((c = fork()) == 0) {
+		m[2] = 5000 & 0xFF; m[3] = 5000 >> 8;
+		_exit(write(s, (char *) m, 4) < 0 && errno == EIO ? 0 : 1);
+	}
+	(void) poll((struct pollfd *) NULL, 0, 200);
+	m[2] = 50; m[3] = 0;
+	r = (int) write(s, (char *) m, 4) < 0 && errno == EIO;
+	check(r && ioctl(l, FGIOCPREEMPT, (void *) 0) == 0
+		&& write(s, (char *) m, 4) == 4,
+		"preempt: the alert has the speaker too");
+	check(c > 0 && waitpid(c, &st, 0) == c && WIFEXITED(st)
+		&& WEXITSTATUS(st) == 0, "preempt: who played got EIO");
+	check(write(s, (char *) m, 4) == 4
+		&& ioctl(l, FGIOCRELEASE, (void *) 0) == 0,
+		"preempt: the speaker works on");
+	close(s);
 
 	/* the desktop is never the foreground: its poll() is woken too, or
 	 * its clock keeps the time from before an alert */

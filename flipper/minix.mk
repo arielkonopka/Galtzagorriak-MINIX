@@ -2012,12 +2012,12 @@ $(MB)/cmd/app/%.o: apps/%.c
 
 # Packages (tools/mkpkg.py), shipped in /lib/pkg on the root file system.
 PKGDIR	:= $(MB)/pkgs
-PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.6.tar \
+PKGS	:= $(PKGDIR)/hello_1.0.tar $(PKGDIR)/tests_1.0.tar $(PKGDIR)/timed_2.7.tar \
 	   $(PKGDIR)/stest_1.0.tar $(PKGDIR)/gmdemo_1.1.tar \
 	   $(PKGDIR)/remind_1.5.tar $(PKGDIR)/alarm_2.5.tar \
 	   $(PKGDIR)/badusb_1.2.tar \
-	   $(PKGDIR)/usbrem_1.5.tar $(PKGDIR)/subghz_1.2.tar \
-	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.1.tar \
+	   $(PKGDIR)/usbrem_1.6.tar $(PKGDIR)/subghz_1.2.tar \
+	   $(PKGDIR)/music_1.0.tar $(PKGDIR)/utils_1.7.tar $(PKGDIR)/u2f_1.2.tar \
 	   $(PKGDIR)/tagcan_1.1.tar $(PKGDIR)/sbctl_1.1.tar $(PKGDIR)/hbscan_1.0.tar \
 	   $(PKGDIR)/loti_1.71.tar
 # Packages pkg must refuse (AC3.4, tests/pkgbad.c): data of the tests one.
@@ -2034,9 +2034,9 @@ $(PKGDIR)/hello_1.0.tar: $(MB)/bin/hello tools/mkpkg.py
 	python3 -I tools/mkpkg.py -n hello -v 1.0 -o $(PKGDIR) \
 	   -D "Kaixo! The first Galtzagorriak app" /usr/bin/hello=$<
 # Timers and alerts (spec F.2, R7b.4): INIT runs /usr/lib/timed.
-$(PKGDIR)/timed_2.6.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
+$(PKGDIR)/timed_2.7.tar: $(TIMEDPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 		rootfs/timed.postinst
-	python3 -I tools/mkpkg.py -n timed -v 2.6 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n timed -v 2.7 -o $(PKGDIR) \
 	   --postinst rootfs/timed.postinst \
 	   -D "Timers and alerts for apps (timed, alert)" \
 	   $(foreach p,$(TIMEDPROGS),/usr/lib/$(p)=$(MB)/bin/$(p)$(COMMA)755)
@@ -2060,9 +2060,9 @@ $(PKGDIR)/alarm_2.5.tar: $(MB)/bin/alarm tools/mkpkg.py rootfs/alarm.postinst \
 # characters): a window app as the user usbremote
 # (group usb), ended on Back; jiggle (R11.3.6) is its own command.  MIDI
 # (apps/midi, set-uid root for /dev/mtpline) runs as usbremote too.
-$(PKGDIR)/usbrem_1.5.tar: $(MB)/bin/usbremote $(MB)/bin/midi tools/mkpkg.py \
+$(PKGDIR)/usbrem_1.6.tar: $(MB)/bin/usbremote $(MB)/bin/midi tools/mkpkg.py \
 		rootfs/usbremote.postinst rootfs/usbremote.prerm
-	python3 -I tools/mkpkg.py -n usbrem -v 1.5 -o $(PKGDIR) \
+	python3 -I tools/mkpkg.py -n usbrem -v 1.6 -o $(PKGDIR) \
 	   --flash --window --background exit -i @usb \
 	   --postinst rootfs/usbremote.postinst --prerm rootfs/usbremote.prerm \
 	   -D "Teklatua: keyboard, mouse, media keys, game pad, scripts; MIDI (window apps)" \
@@ -2091,9 +2091,9 @@ $(PKGDIR)/subghz_1.2.tar: $(MB)/bin/subghz tools/mkpkg.py
 # U2F (issue #420): the app (set-uid root for /dev/mtpline, then the user
 # u2f, group usb), its folder
 # /ext/u2f/assets made by the postinst; no certificate or key shipped.
-$(PKGDIR)/u2f_1.1.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
+$(PKGDIR)/u2f_1.2.tar: $(MB)/bin/u2f tools/mkpkg.py rootfs/u2f.postinst \
 		rootfs/u2f.prerm
-	python3 -I tools/mkpkg.py -n u2f -v 1.1 -o $(PKGDIR) --flash \
+	python3 -I tools/mkpkg.py -n u2f -v 1.2 -o $(PKGDIR) --flash \
 	   --window --background exit -i @usb \
 	   --postinst rootfs/u2f.postinst --prerm rootfs/u2f.prerm \
 	   -D "U2F security key" \
@@ -2184,7 +2184,7 @@ $(PKGDIR)/stest_1.0.tar: $(STPROGS:%=$(MB)/bin/%) tools/mkpkg.py \
 # The system programs as a package, to update a running Flipper over the
 # cable (tools/flsend build/flipper/minix/pkgs/base_$(BASE_VER).tar) instead
 # of rewriting the card.  Raise BASE_VER for every update sent.
-BASE_VER := 10.9
+BASE_VER := 11.0
 BASEPKG	:= $(PKGDIR)/base_$(BASE_VER).tar
 # The nfc service scanner's example AID dictionary (#451): public AIDs
 # only (D.3); the user's own copy goes to /home/flipper/nfc/assets.

@@ -4,7 +4,7 @@ Start **Tools > MIDI**, plug the Flipper into a computer or a phone, and it is a
 controller. Synthesizers and music programs take it with their own driver: there is nothing to
 install. It comes with the package `usbrem` (version 1.5), the one with Teklatua:
 
-    pkg install /lib/pkg/usbrem_1.5.tar
+    pkg install /lib/pkg/usbrem_1.6.tar
 
 It needs a kernel with MIDI (a new `minix-base.bin`). Tested on the PC and in QEMU, **not yet on
 a Flipper** or against a real computer.

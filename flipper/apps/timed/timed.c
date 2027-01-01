@@ -206,7 +206,7 @@ int main(int argc, char **argv)
 	struct dirent *e;
 	DIR *d;
 	time_t now = 0, last, next = 0, n;
-	int i, due, fd, m, r = 0, go, had;
+	int i, due, fd, m, r = 0, go, had, noalarm;
 	static char next_id[APP_ID_MAX + 1];
 
 	for (i = 1; i < argc; i++) {
@@ -228,9 +228,11 @@ int main(int argc, char **argv)
 	if (last <= 0) last = now - APP_GRACE;	/* first run */
 	if (last > now) last = now;		/* the clock went back */
 
+	/* the old alarm goes before the scan: a timer that an app adds from here
+	 * on arms its own, and that one must stay */
+	noalarm = app_arm(0, 1) < 0;
 	if ((d = opendir(APP_TIMERS)) == NULL) {
 		say(APP_TIMERS ": ", strerror(errno), 0);
-		(void) app_arm(0, 1);
 		return 1;
 	}
 	while ((e = readdir(d)) != NULL) {
@@ -305,7 +307,8 @@ int main(int argc, char **argv)
 		if (app_save(APP_TIMERS, ".last", p, 0644) < 0)
 			say(APP_LAST ": ", strerror(errno), 0);
 	}
-	if (app_arm(next, 1) < 0) {
+	/* not exact: what is armed by now an app has set during this run */
+	if (app_arm(next, 0) < 0 || noalarm) {
 		say(next ? "no RTC alarm, next at" : "no RTC alarm, no timers",
 			NULL, next);
 	} else

@@ -59,8 +59,10 @@ static char evb[128];
 static long now_ms(void)
 {
 	struct tms t;
+	unsigned long n = (unsigned long) times(&t);
 
-	return (long) ((unsigned long) times(&t) * 1000UL / CLK_TCK);
+	/* n * 1000 alone is over 32 bits after 19.9 hours */
+	return (long) (n / CLK_TCK * 1000UL + n % CLK_TCK * 1000UL / CLK_TCK);
 }
 
 static void note_seen(const char *dir, const unsigned char *m)
@@ -359,7 +361,7 @@ int main(int argc, char **argv)
 			if (wait <= 0) {
 				step();
 				due += 15000 / bpm;
-				if (due < now_ms()) due = now_ms();
+				if (due - now_ms() < 0) due = now_ms();
 				if (cur == 'w' && gen.step % 4 == 0) w_watch();
 				wait = due - now_ms();
 				if (wait < 0) wait = 0;

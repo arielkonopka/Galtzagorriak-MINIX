@@ -26,8 +26,9 @@ change for the user to apply by hand. Nothing here contains a secret.
 
 Add this job to `.github/workflows/build.yml`, after `release`. It builds
 again from the tag instead of reusing the artifact, because `make update`
-needs the base package and the build directory. The output is reproducible
-(part 1), so the signed file matches the images `release` attached.
+needs the base package and the build directory. The two builds differ only in
+time stamps (96 bytes of the flash image in 0.1.6), so the flash section of the
+signed file is not byte for byte the `minix-base.bin` that `release` attached.
 
 ```yaml
   # RS.18: the signed update file Galtzagorriak-X.Y.Z.update + .sha512.

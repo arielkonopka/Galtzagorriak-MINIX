@@ -80,7 +80,7 @@ def main():
 			return 1
 		h = Host(sock)
 		nat.keyfiles(r)
-		check(r.sh("pkg install /lib/pkg/usbrem_1.5.tar", 300) == 0,
+		check(r.sh("pkg install /lib/pkg/usbrem_1.6.tar", 300) == 0,
 		      "install the usbrem package")
 		nat.win_only(r, "midi")
 		mark = len(r.out)

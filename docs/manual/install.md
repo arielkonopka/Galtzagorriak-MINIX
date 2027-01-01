@@ -411,7 +411,7 @@ the old system again. If you tried it, the steps here repair the card. An encryp
        cd /
        tar xf /home/root/settings.tar
        ls /lib/pkg
-       pkg install /lib/pkg/timed_2.6.tar
+       pkg install /lib/pkg/timed_2.7.tar
        reboot
 
 The key is in this Flipper, not on the card: in another Flipper `/home` comes up locked, and the
@@ -557,7 +557,9 @@ Flipper's flash, the base programs on the SD card, the official apps and the rel
    `0.9.0: alarm snooze, "Egun on!" on the welcome screen`), and `OK install  Back later`.
    Nothing is installed until you press **OK** on the Flipper. A file on its own, an MTP host or a
    remote shell cannot start an update. **Back** means later: the Flipper asks about that
-   same file again after a day (at a start, or when the PC lets go of the cable). A file it refuses (bad signature, older than
+   same file again after a day (at a start, or when the PC lets go of the cable). No answer for two
+   minutes means later too, so an open question does not stand in the way of an alarm (up to 0.1.6 it
+   stays open and the alarm is silent: answer it before the night). A file it refuses (bad signature, older than
    the running system, another board) is shown once, with the reason. When the Flipper has too
    little free memory even to check the file (after a long time on), the window says only that an
    update file is here; the check comes after the restart. Before base 7.78 such a file was shown
