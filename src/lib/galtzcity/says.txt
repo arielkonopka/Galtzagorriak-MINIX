@@ -2971,3 +2971,60 @@ HUDO_2       You wait for magic. The doll|waits, too. On its foot: made|by a cou
 HUDO_3       You take ten steps with it.|Now you are ten steps from|where you were.
 HUDO_BREAKS  Crack. An arm comes off. It|is the first thing that it|has ever done.
 HUDO_BROKEN  A Hudo doll and its arm. It|works as well as before.
+
+# The Cheap Laugh (lotisnail.c): its name; the keeper; G: customers; the things as they stand
+# in the shop, in the order of CCL_; and then two of each for who tries them (lotibag.c), of
+# the computer five.
+LAUGH        The Cheap Laugh
+KEEP_1       "Everything here is cheap.|Some of it is a laugh. None|of it is both for long."
+KEEP_2       "We take empty bottles. They|are the only thing here that|once had something in it."
+KEEP_3       "There is one shop like this|in the city. The city asked|for it to stay one."
+KEEP_4       "A guarantee? Of course. I|guarantee that you will come|back to complain."
+KEEP_5       "Do not touch the computer.|Or do. It is the same to the|computer."
+KEEP_FACE    "Good day, sir! There was a|small one in red here. Left|without the moustache."
+KEEP_ALL     "You have bought the whole|shop. Nobody has done it|sober. Or at all."
+LAUGH_G_1    "I need a right shoe. They|say: try the shop across the|road. There is no shop."
+LAUGH_G_2    "I bought a false head here.|My boss has talked to it|since Tuesday."
+LAUGH_G_3    "I only came in from the|rain. Now I own a concrete|pump."
+ODD_SOLD     "Sold! No returns. I have|just got rid of it myself."
+ODD_POOR     "Not even that? Then look for|free. Looking is the best|thing we have."
+ODD_GONE     A ring of dust, and a note:|"Somebody did buy it. Five|to me, Zbych owes me."
+ODD_1        A false moustache. Real hair,|says the card. It does not|say whose.
+ODD_2        False glasses. The glass is|false, the frame is false,|the nose is extra.
+ODD_3        A false head, for who needs|another one. It nods if the|tram goes by.
+ODD_4        A false hand, of rubber. It|is the left one. Or the|right one, from below.
+ODD_5        A concrete pump, hardly used.|The concrete in it is from|the first time.
+ODD_6        A blowlamp. Lights stoves,|paint, and eyebrows. Comes|without eyebrows.
+ODD_7        A baseball bat. Nobody here|knows the rules. It has been|sold forty times.
+ODD_8        A raincoat of the firm Relax.|Keeps the rain out, and who|wears it in.
+ODD_9        A folding tent for a dog. It|folds by itself, mostly when|the dog is in.
+ODD_10       Pairs of left shoes. But each|pair in two sizes, so there|is a choice.
+ODD_11       An office computer. It does|not work. In an office that|may take years to show.
+ODD_USE_1    You stick it on. Now you are|a very small uncle.
+ODD_USE_2    It itches. In the mirror of a|window somebody lifts a hat|to you.
+ODD_USE_3    You see all just as before,|but now you look as if you|had read about it.
+ODD_USE_4    You take them off and wipe|them. It makes every|sentence sound better.
+ODD_USE_5    You carry it under your arm.|People greet it first.
+ODD_USE_6    You ask it for advice. Two|heads are better than one,|and this one is silent.
+ODD_USE_7    You shake hands with it. A|firm grip. It does not let|go at once.
+ODD_USE_8    In a fight, after two moves of|yours, the third hand makes|one. Nobody expects it.
+ODD_USE_9    You press the lever. Far|inside something says: glop.|It has all the time.
+ODD_USE_10   It weighs two tons. How it|got into your bag you would|rather not know.
+ODD_USE_11   Fsss. You warm your hands. A|pigeon comes to warm|itself, too.
+ODD_USE_12   You look for something to|solder. The city is holding|together, more or less.
+ODD_USE_13   You swing it. Somebody far|away shouts "strike!" and is|given a day off.
+ODD_USE_14   You lean on it and look as|if you were waiting for a|ball. None comes.
+ODD_USE_15   You put it on. At once the|sun comes out. It is the|best thing about it.
+ODD_USE_16   On the label: wash by hand,|dry in the rain, relax.
+ODD_USE_17   You put it up. In a minute a|dog is in it that you have|never seen.
+ODD_USE_18   You fold it. It folds you|back. After five rounds you|call it a draw.
+ODD_USE_19   You put on both. You walk in|a small circle, always to|the right. Odd.
+ODD_USE_20   One is a 38, one is a 44. On|average they fit.
+ODD_USE_21   You press the button. A fan|turns once, and thinks|better of it.
+ODD_USE_22   You plug in a mouse. It fits!|The computer does not work,|but now with a mouse.
+ODD_USE_23   You move the mouse. Nothing|moves on the screen, very|exactly.
+ODD_USE_24   You turn it off and on again.|It was not on. Now it has|been off twice.
+ODD_USE_25   You look at the dark screen|until five. It was a good|day at the office.
+FACE_ON      Put the moustache on? Then who|knows you takes you for|a stranger.  < on   > no
+FACE_OFF     Take the moustache off? Then|you are yourself again.|< off   > no
+FACE_WAS     You peel it off. Ouch. Now|everybody knows you again,|as ever.

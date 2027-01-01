@@ -882,7 +882,9 @@ typedef struct {
 	uint8_t ate;			/* 1: something with gluten; loti.c deals with it at once */
 	uint8_t grown;			/* CCP_ and 1: it is at a new level, and he has not been told */
 	uint16_t toys;			/* a bit for each toy of Snail's, CCT_; CC_TOY_BROKEN */
-	uint8_t spare2[8];		/* 0, as in room */
+	uint16_t odd;			/* and for each thing of the Cheap Laugh, CCL_ */
+	uint8_t face;			/* the false moustache: CC_MASKED and who has met him in it */
+	uint8_t spare2[5];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1169,6 +1171,7 @@ typedef struct {
 	uint8_t rerun;			/* the last throw once more */
 	uint8_t fixed;			/* the number on the die; 0: it is thrown */
 	uint8_t denied;			/* this blow has never happened */
+	uint8_t extra;			/* the third hand's: no time goes by, and the being has no turn */
 } CcTurn;
 
 enum { CCA_STRIKE, CCA_SPARK, CCA_TRICK, CCA_FLEE };
@@ -1336,6 +1339,23 @@ int cc_toy(CcState *s, int k);		/* CCY_: he buys it */
 int cc_hudo(CcState *s);		/* he tries the doll; 1: now it has broken */
 int cc_hotdog(CcState *s);
 int cc_empties(CcState *s, int n);	/* he sells n of them, five for a coin; 0: he has fewer */
+/* The Cheap Laugh (lotisnail.c too), the only one in the city: what it sells, in this order.
+ * Each costs a few empty bottles or, for who has too few of them, a gold coin. */
+enum { CCL_MOUSTACHE, CCL_GLASSES, CCL_HEAD, CCL_HAND, CCL_PUMP, CCL_BLOWLAMP, CCL_BAT, CCL_COAT, CCL_TENT, CCL_SHOES,
+	CCL_COMPUTER, CC_ODDS };
+#define CC_HAS_ODD(s, k) ((s)->odd >> (k) & 1)
+/* The false moustache.  While it is on, who knew Loti without it takes him for a stranger:
+ * piece.c keeps another memory of him for most people, and these bits are for those who
+ * ride or sell in the street (lotitalk.c).  Animals with a nose, his friend Bat John and
+ * whoever still owes or is owed something are not fooled. */
+/* The rubber hand: in a fight, after each two moves of his, one more that is out of turn. */
+#define CC_HANDS	2
+#define CC_MASKED(s)	((s)->face & 1)
+#define CC_FACE_SEEN(k) (2 << (k))	/* 0 to 3: the cyclists, 4 and 5: the food trucks */
+#define CC_FACE_ASKED	0x80		/* the patrol has asked the stranger, too */
+int cc_mask(CcState *s);		/* on or off; 1: now it is on, 0: off, -1: he has none */
+int cc_odd_price(int k);		/* in bottles */
+int cc_odd(CcState *s, int k);		/* CCY_: he buys it */
 /* The clock has stopped, so it is right twice a day.  The minutes until then, 0: now. */
 #define CC_STOPPED	(5 * 60 + 23)
 int cc_clock(int hour, int minute);

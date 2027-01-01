@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.69.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.70.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -802,6 +802,35 @@ coin. On the stand in the far corner is a toy. There are nine toys, each in five
 
 The toys are in Loti's inventory and take no room in the pack; **OK** plays with one. The clock is right twice a day, and
 for the one who looks at it in that minute, all life and magic come back. The Hudo doll does nothing. It can break.
+
+### The Cheap Laugh
+
+There is one shop like this in the whole city, in `Widok`, and nobody has come out of it with anything sensible. Walk in,
+stand in front of a thing and press **OK**. Each costs a few empty bottles, or 1 gold coin for who has too few of them:
+
+| The thing | Empty bottles |
+|---|---|
+| a false moustache, false glasses | 2 each |
+| a false head | 4 |
+| a rubber hand | 3 |
+| a concrete pump | 5 |
+| a blowlamp | 4 |
+| a baseball bat | 3 |
+| a Relax raincoat | 4 |
+| a folding tent for a dog | 5 |
+| a pair of left shoes, in two sizes | 2 |
+| an office computer that does not work | 1 |
+
+They are in Loti's inventory and take no room in the pack; **OK** tries one. One can plug a mouse into the computer. It does
+not work either. Two of the things do:
+
+- **The false moustache** goes on and comes off with **OK**, and one sees it on Loti. While it is on, people who knew Loti
+  without it take him for a stranger: they introduce themselves again, and there is another first chance, also with the
+  patrol, which asks its question anew. Without it they know him again, and the next time it is on, those who have met the
+  stranger know the stranger. Nobody gives a second time what he gives once, a trader and a few others only say hello
+  again, and who goes by the smell is not fooled; nor is Bat John.
+- **The rubber hand** is a third hand in a fight. After each two moves (strikes, tricks, spells or skills) the next strike,
+  spell or trick is out of turn: a `+` stands before its chance, and the other does not answer it.
 
 ### Five more restaurants
 
