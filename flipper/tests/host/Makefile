@@ -16,7 +16,7 @@ TESTS	:= parttest usbtest ibemutest icontest wintest desktest settimetest stockt
 
 all: $(TESTS:%=run-%) run-winfit run-testcmd run-libfuri run-libapp run-native run-lfrfid run-modem run-hid run-subghz run-subghzsave run-subghzocode run-ibkey run-spiop run-hostask run-dht run-jtag run-ir \
      run-mtpd run-gzsig run-atea run-nfc run-radio run-flipperpb run-rpcd run-bled \
-     run-music run-synth run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
+     run-music run-synth run-alert run-u2f run-libblk run-blescan run-tagcan run-pgpenc run-canary run-sbctl run-hbscan run-wirefind run-t2tpwd \
      run-hegan run-zarata run-galtz run-chaos run-holiday run-kbd run-meatzari run-biltegia run-muinoa run-espaziontzi run-galtzcity run-xake run-gmdir run-tartest run-testtest run-diskcrypt run-mkpart
 
 # libfuri core (spec R5.1): its own host tests, run here so CI runs them.
@@ -30,6 +30,11 @@ run-libapp:
 # The synthesizer and its demo songs.
 run-synth:
 	$(MAKE) -C $(MROOT)/flipper/tests/synth test
+
+# The alert of alarms and reminders: heard although something else has the
+# screen or the speaker.
+run-alert:
+	$(MAKE) -C $(MROOT)/flipper/tests/alert test
 
 # Zarata's log format and delay portrait.
 run-zarata:

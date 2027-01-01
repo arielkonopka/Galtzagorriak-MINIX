@@ -276,6 +276,17 @@ static int cert_first(const char *dir, struct u2f *u, unsigned char *cert,
 	return U2FS_OK;
 }
 
+/* 32 zeros: what rnd() leaves when it has no randomness.  Never a device
+ * key: every site's key comes from it. */
+static int nokey(const unsigned char *k)
+{
+	unsigned char v = 0;
+	int i;
+
+	for (i = 0; i < 32; i++) v |= k[i];
+	return v == 0;
+}
+
 int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,
 	      void (*rnd)(unsigned char *b, unsigned n))
 {
@@ -308,11 +319,13 @@ int u2fs_load(const char *dir, struct u2f *u, unsigned char *cert,
 	n = slurp(p, t, sizeof t);
 	if (n == -1) {
 		rnd(u->device_key, 32);
+		if (nokey(u->device_key)) return U2FS_DEVKEY;
 		if (key_save(dir, "minix.key", "Filetype: " T_DEVKEY
 			     "\nVersion: 1\n", u->device_key) < 0)
 			return U2FS_WRITE;
 	} else if (n < 0 || header(t, T_DEVKEY) < 0
-		   || u2fs_hex(t, "Data", u->device_key, 32) < 0)
+		   || u2fs_hex(t, "Data", u->device_key, 32) < 0
+		   || nokey(u->device_key))
 		return U2FS_DEVKEY;
 
 	/* the counter: 0 only when there is no file */

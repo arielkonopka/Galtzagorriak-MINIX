@@ -6,6 +6,18 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (audit 2027-01-01) **An alarm is heard.** When music, the synth or a sample played at that moment, or an infrared frame
+  was going out, the alarm stayed silent for its whole ring; now the alert takes the speaker and the player is cut. An
+  open "System update" question, or a reminder, held the screen and the alarm waited in silence until its time was over;
+  now the question gives up after two minutes (*later*), and the alarm then rings its full time. Another program closing
+  the speaker no longer changes the alarm's volume. A timer saved in the same moment as another one fires is not late.
+- (audit 2027-01-01) **Safer.** U2F never keeps a device key of zeros when the chip gives no random numbers. The copy of
+  the settings in `/home` is made in root's own folder, not in `/tmp`. `gzupdate` checks the staged copy again and
+  installs from it. `updask` takes the mark to install only from root. The GPIO driver gives back no old kernel memory.
+- (audit 2027-01-01) **Small faults.** A program killed while it waits for the USB line (MTP, U2F, MIDI) is forgotten by
+  the kernel. A console beep no longer stops samples that play. U2F and MIDI keep their time after 19.9 hours. `pkg` says
+  when it cannot write a package's record. `blekbd -r` searches 10 s at a time, as the manual says, not 60 s.
+- (audit 2027-01-01) **A release starts as a draft** and is published when all its files are there.
 - (review 2027-01-01) **Galtzagorriak 1.71: what a review of 1.68 to 1.70 found.** The Pendulum Keeper no longer pays the
   stranger in the moustache for a second doughnut. What the stranger tells the patrol is his own, and the patrol knows Loti
   again when the moustache is off. One sees it also at the Bat Pit, in the knight's chamber and in the flying booth. With

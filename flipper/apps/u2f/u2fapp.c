@@ -59,19 +59,26 @@ static long ok_at, asked_at;
 static long now_ms(void)
 {
 	struct tms t;
+	unsigned long n = (unsigned long) times(&t);
 
-	return (long) ((unsigned long) times(&t) * 1000UL / CLK_TCK);
+	/* n * 1000 alone is over 32 bits after 19.9 hours */
+	return (long) (n / CLK_TCK * 1000UL + n % CLK_TCK * 1000UL / CLK_TCK);
 }
 
 static int fill(unsigned char *b, unsigned n)
 {
 	unsigned k = 0;
-	int r;
+	int r, tries = 10;
 
 	if (rfd < 0) return -1;
 	while (k < n) {
-		if ((r = (int) read(rfd, b + k, n - k)) <= 0) return -1;
-		k += (unsigned) r;
+		if ((r = (int) read(rfd, b + k, n - k)) > 0) {
+			k += (unsigned) r;
+			continue;
+		}
+		/* the radio's CPU may hold the generator for a moment */
+		if (tries-- == 0) return -1;
+		(void) poll((struct pollfd *) 0, 0, 20);
 	}
 	return 0;
 }
@@ -79,7 +86,7 @@ static int fill(unsigned char *b, unsigned n)
 static void h_random(void *ctx, unsigned char *b, unsigned n)
 {
 	(void) ctx;
-	if (fill(b, n) < 0) memset(b, 0, n);	/* then P-256 refuses 0 */
+	if (fill(b, n) < 0) memset(b, 0, n);	/* P-256 and u2fs_load() refuse 0 */
 }
 
 static void s_random(unsigned char *b, unsigned n)
@@ -248,7 +255,7 @@ int main(int argc, char **argv)
 	static const char use[] = "u2f: start U2F from the launcher\n";
 	struct pollfd p[2];
 	sigset_t block;
-	long last = 0;
+	long last = now_ms();
 
 	/* set-uid root for the line alone, and nothing before this */
 	if (getuid() == 0 || getgid() == GID_USB) line = open(LINE, O_RDWR);

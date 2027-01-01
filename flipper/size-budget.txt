@@ -147,4 +147,6 @@ gzupdate  19968
 # 2026-12-31 (the update has the screen from OK on): updask +0.8 KB, launcher, gzupdate; local gcc 14 total 958256, CI about 0.4 KB more: 958464 -> 959488.
 # 2026-12-31 (the desk clock's temperature, in the launcher): local gcc 13
 # total 960284, CI may be about 0.4 KB more: 959488 -> 961536.
-total      961536
+# 2027-01-01 (audit before 0.1.7: alarms, gzupdate, U2F key): most of it card programs; the sum is text + data of
+# all programs, not flash (the slots have 32 KB free): 961536 -> 963584.
+total      963584

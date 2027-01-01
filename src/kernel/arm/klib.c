@@ -638,10 +638,14 @@ unsigned irq;
  *				bell					     *
  *===========================================================================*/
 PUBLIC unsigned bell_ticks;	/* ticks until the speaker goes quiet */
+extern u8_t pcm_on;		/* flipdev.c: samples play */
 
 PUBLIC void bell()
 {
-/* ^G on the console: a short beep (stopped from the clock tick). */
+/* ^G on the console: a short beep (stopped from the clock tick).  Not while
+ * samples play: their DMA runs from the tone's timer, and a tone would stop
+ * it with the writer still waiting. */
+  if (pcm_on) return;
   hal_tone(2000, 100);
   bell_ticks = HZ / 6;
 }
@@ -657,7 +661,7 @@ unsigned exc;
   irq_handler_t handler;
 
   if (exc == EXC_SYSTICK) {		/* the watchdog: clock task */
-	if (bell_ticks != 0 && --bell_ticks == 0) hal_tone(0, 0);
+	if (bell_ticks != 0 && --bell_ticks == 0 && !pcm_on) hal_tone(0, 0);
   }
   if (exc == EXC_PENDSV) {	/* raised by the idle task or task_yield() */
 	struct proc *rp = rdy_head[TASK_Q];

@@ -109,7 +109,7 @@ static void save_keys(void)
 {
 	unsigned char c[64];
 	unsigned long h1, h2;
-	int m, k, o, n, same = 0;
+	int m, k, o = 0, n, same = 0;
 
 	if (!keys_ok) return;		/* the stack runs without the card's */
 	if ((m = open("/dev/mem", O_RDONLY)) < 0) return;

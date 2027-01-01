@@ -192,6 +192,7 @@ All in `/ext/u2f` (on MINIX `/home/flipper/u2f`, owned by `u2f`, mode 700):
 - The counter is saved before the signature leaves. If it cannot be saved, the site gets an
   error and nothing is signed, so no counter value is ever used twice. If `minix.cnt` (or
   `minix.key`) exists but cannot be read, the app stops and says so instead of starting again
-  from 0. Fix or remove the file by hand.
+  from 0. Fix or remove the file by hand. It says the same when it gets no random numbers for a new
+  `minix.key` (nothing is written: open the app again), and for a `minix.key` of zeros.
 - Anyone who can read the SD card can copy `minix.key`, so keep the card safe. On stock the key is
   encrypted by CPU2.

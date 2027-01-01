@@ -1002,6 +1002,9 @@ The system has changed enough to be its own system, so it gets its own name and 
   in one PR named `release: X.Y.Z`. After merge, the review side tags the merge commit
   **`vX.Y.Z`** (annotated tag, message = the changelog section). The base package's
   `BASE_VER` stays its own update counter; its control file gets `Os: X.Y.Z`.
+- The tag's jobs make a **draft** release and attach the images, the signed update file and the two
+  apps. When all of them are there and the notes are written (a warning first, if an older release
+  needs one), it is published by hand: `gh release edit vX.Y.Z --draft=false`.
 - `CHANGELOG.md` (repo root), newest first. One section per release: date, phases or tasks
   completed, user-visible changes, ABI change (if any), RAM and flash change, and the
   latency numbers that moved (from PORTING.md). It is written for the user, in short lines,

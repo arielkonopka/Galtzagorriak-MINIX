@@ -305,7 +305,9 @@ int main(int argc, char **argv)
 		if (app_save(APP_TIMERS, ".last", p, 0644) < 0)
 			say(APP_LAST ": ", strerror(errno), 0);
 	}
-	if (app_arm(next, 1) < 0) {
+	/* not exact: an app may have added an earlier timer since the scan, and
+	 * its alarm stays (a stale one costs one more run of timed) */
+	if (app_arm(next, next == 0) < 0) {
 		say(next ? "no RTC alarm, next at" : "no RTC alarm, no timers",
 			NULL, next);
 	} else

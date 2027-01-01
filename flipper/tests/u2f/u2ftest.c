@@ -561,6 +561,13 @@ static void rndfill(unsigned char *b, unsigned n)
 	f_random(NULL, b, n);
 }
 
+static int rndleft;
+static void rndfail(unsigned char *b, unsigned n)
+{
+	if (rndleft-- > 0) f_random(NULL, b, n);
+	else memset(b, 0, n);		/* as u2fapp.c's */
+}
+
 /* The pair made at the first start: openssl takes the certificate as a
  * self-signed one, and the key file is its key. */
 static void made(const char *dir)
@@ -675,6 +682,19 @@ static void store(void)
 	wfile(dir, "minix.key", "Filetype: Galtzagorriak U2F Device Key File\n"
 	      "Version: 1\nData: 00\n", 63);
 	CHECK(u2fs_load(dir, &u2, cb, rndfill) == U2FS_DEVKEY);
+	/* no randomness for the device key: no key of zeros, none kept */
+	snprintf(p, sizeof p, "%s/minix.key", dir);
+	CHECK(unlink(p) == 0);
+	rndleft = 0;
+	CHECK(u2fs_load(dir, &u2, cb, rndfail) == U2FS_DEVKEY
+	      && access(p, F_OK) != 0);
+	rndleft = 1;
+	CHECK(u2fs_load(dir, &u2, cb, rndfail) == U2FS_OK
+	      && access(p, F_OK) == 0);
+	wfile(dir, "minix.key", "Filetype: Galtzagorriak U2F Device Key File\n"
+	      "Version: 1\nData: 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00"
+	      " 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00\n", 157);
+	CHECK(u2fs_load(dir, &u2, cb, rndfail) == U2FS_DEVKEY);
 	/* a certificate too big */
 	{
 		static unsigned char big[U2F_MAXCERT + 1] = { 0x30 };
