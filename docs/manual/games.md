@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.70.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.71.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -806,7 +806,7 @@ for the one who looks at it in that minute, all life and magic come back. The Hu
 ### The Cheap Laugh
 
 There is one shop like this in the whole city, in `Widok`, and nobody has come out of it with anything sensible. Walk in,
-stand in front of a thing and press **OK**. Each costs a few empty bottles, or 1 gold coin for who has too few of them:
+and walk into a thing to look at it; **Left** buys it. Each costs a few empty bottles, or 1 gold coin for who has too few of them:
 
 | The thing | Empty bottles |
 |---|---|
@@ -830,7 +830,8 @@ not work either. Two of the things do:
   stranger know the stranger. Nobody gives a second time what he gives once, a trader and a few others only say hello
   again, and who goes by the smell is not fooled; nor is Bat John.
 - **The rubber hand** is a third hand in a fight. After each two moves (strikes, tricks, spells or skills) the next strike,
-  spell or trick is out of turn: a `+` stands before its chance, and the other does not answer it.
+  spell or trick is out of turn: a `+` stands before its chance, and the other does not answer it. After a trick that
+  works, he does not answer the next move either.
 
 ### Five more restaurants
 

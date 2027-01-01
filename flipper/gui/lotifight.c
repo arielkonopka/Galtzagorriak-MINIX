@@ -142,7 +142,7 @@ static void turn(void)
 
 static void skill(void)
 {
-	int list[CC_USED + 1], n = 0, i, k, at = 0;
+	int list[CC_USED + 1], n = 0, i, k, was, at = 0;
 	char line[GUI_COLS + 1];
 
 	if (CC_SHOTS(&L.s) && !(b.flags & CCB_NOFIGHT)) list[n++] = PISTOL;
@@ -195,6 +195,7 @@ static void skill(void)
 			return;
 		}
 	}
+	was = t.hidden;
 	i = piece_use(&L.f, &piece, &e, list[at]);
 	if (i == -2) { loti_popup("Skill", "Too little magic."); return; }
 	used = 1;
@@ -214,7 +215,7 @@ static void skill(void)
 		loti_scene(CCS_WALK);
 	}
 	if (t.hidden) hidden = t.hidden - 1;
-	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun ? "It stands still." : "You are hard to see.");
+	strcpy(said[0], i <= 0 ? "It does nothing." : t.stun && t.hidden == was ? "It stands still." : "You are hard to see.");
 	said[1][0] = 0;
 }
 
@@ -301,8 +302,10 @@ static void play(int action)
 		/* a thief that hits him as he runs is gone, and he is still here */
 		r.craft == CCS_OFF ? 0 : r.foe_d20 ? -r.stolen : action == CCA_FLEE);
 	if (!t.extra) { turn(); return; }
-	/* still the same turn, but what was ready for one blow is spent */
-	t.twice = t.fixed = t.rerun = t.denied = 0;
+	/* still the same turn, but what was ready for one blow is spent (not Super
+	 * Strength), and after a trick or Breaking the other does nothing in it */
+	t.fixed = t.rerun = t.denied = 0;
+	if (r.why == SP_BREAKING + 1 || (action == CCA_TRICK && r.d20 != 1 && r.d20 >= r.need)) t.stun = 1;
 	if (thrown) t.again = 0;
 }
 

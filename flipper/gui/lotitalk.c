@@ -175,26 +175,21 @@ static void cyclist(void)
 }
 
 /* The scooter gang and the patrol: what he tells the patrol, once a game, makes
- * friends of one of them; a stranger in a moustache is asked once more.  The friend gives him a lift, the other one takes a
- * little.  The policeman only is. */
+ * friends of one of them; the stranger in a moustache has an answer of his own (cc_mask()).
+ * The friend gives him a lift, the other one takes a little.  The policeman only is. */
 static void traffic(void)
 {
 	const char *who = L.s.being == CC_SCOOTER ? "A scooter brat" : L.s.being == CC_PATROL ? "A police patrol" : "A policeman";
 	int n = (int) (L.s.steps % 6), friend = L.s.being == CC_SCOOTER ? CCL_LIED : CCL_TOLD;
-	int stranger = CC_MASKED(&L.s) && !(L.s.face & CC_FACE_ASKED);
 
 	if (L.s.being == CC_OFFICER) {
 		says(who, SAY_OFFICER + n);
 		return;
 	}
-	if (stranger || !(L.s.posted & (CCL_TOLD | CCL_LIED))) {
+	if (!(L.s.posted & (CCL_TOLD | CCL_LIED))) {
 		if (L.s.being == CC_SCOOTER) { says(who, SAY_SCOOT + n); return; }
 		says(who, SAY_PATROL);
 		n = asks(who, SAY_PATROL_ASKS);
-		if (n && stranger) {
-			L.s.face |= CC_FACE_ASKED;
-			L.s.posted &= (uint8_t) ~(CCL_TOLD | CCL_LIED);
-		}
 		if (n == 1) { L.s.posted |= CCL_TOLD; says(who, SAY_PATROL_TRUE); }
 		else if (n == 2) { L.s.posted |= CCL_LIED; says(who, SAY_PATROL_LIE); }
 		else says(who, SAY_PATROL_LATER);

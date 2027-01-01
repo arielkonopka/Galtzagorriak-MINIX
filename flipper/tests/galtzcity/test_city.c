@@ -5579,12 +5579,14 @@ static void masks(int wfd, int reg, int real)
 		for (i = k = 0; i < 40; i++) {
 			cc_new(&s, &w, (uint32_t) (n * 41 + i));
 			for (o = 0; i % 3 && o < CCI_KINDS; o++) s.pack[o] = (uint8_t) some(3);
+			if (i & 2) s.box |= CCB_NUT;
 			if (i & 1) { s.coins = 200; s.pebbles = 500; s.hp /= 2; s.mp /= 2; }
 			s.place = (uint16_t) n;
 			s.odd = 1 << CCL_MOUSTACHE;
 			CHECK(pwrite(f.own, none, sizeof none, (off_t) n * (off_t) sizeof none) == (ssize_t) sizeof none);
 			chats(&f, &e, n, 60);
 			a = s;
+			if (i & 2) s.box |= CCB_NUT;	/* somebody gave him another one */
 			if (chats(&f, &e, n, 60)) continue;	/* gives for ever */
 			b = s;			/* and what goes round by itself is no gift to the stranger */
 			had = pread(f.own, mine, sizeof mine, (off_t) n * (off_t) sizeof mine) == (ssize_t) sizeof mine;
