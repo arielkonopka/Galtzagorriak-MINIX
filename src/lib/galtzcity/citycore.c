@@ -954,6 +954,52 @@ int cc_cool(CcState *s)
 	return !CC_HEAT(s);
 }
 
+int cc_toy_price(int k)
+{
+	static const uint8_t price[CC_TOYS] = { 3, 4, 6, 5, 5, 5, 7, 2, 1 };
+
+	return price[k];
+}
+
+int cc_toy(CcState *s, int k)
+{
+	if (CC_HAS_TOY(s, k)) return CCY_NEEDLESS;
+	if (!pays(s, cc_toy_price(k))) return CCY_POOR;
+	s->toys |= (uint16_t) (1 << k);
+	return CCY_SOLD;
+}
+
+int cc_hudo(CcState *s)
+{
+	if (s->toys & CC_TOY_BROKEN || cc_roll(s, 5) != 1) return 0;
+	s->toys |= CC_TOY_BROKEN;
+	return 1;
+}
+
+int cc_hotdog(CcState *s)
+{
+	int n = s->hp + (s->hpmax + 1) / 2;
+
+	if (s->coins < CC_SNACK) return CCY_POOR;
+	if (s->hp >= s->hpmax) return CCY_NEEDLESS;
+	s->coins = (uint8_t) (s->coins - CC_SNACK);
+	s->hp = (uint8_t) (n > s->hpmax ? s->hpmax : n);
+	return CCY_SOLD;
+}
+
+int cc_empties(CcState *s, int n)
+{
+	if (n < 5 || s->empties < n) return 0;
+	s->empties = (uint8_t) (s->empties - n);
+	s->coins = (uint8_t) (s->coins + n / 5 > 255 ? 255 : s->coins + n / 5);
+	return 1;
+}
+
+int cc_clock(int hour, int minute)
+{
+	return (CC_STOPPED + 12 * 60 - (hour % 12 * 60 + minute)) % (12 * 60);
+}
+
 int cc_snack(CcState *s, int falafel)
 {
 	uint8_t *has = falafel ? &s->mp : &s->hp, most = falafel ? s->mpmax : s->hpmax;
