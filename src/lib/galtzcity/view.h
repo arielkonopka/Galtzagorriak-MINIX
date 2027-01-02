@@ -93,11 +93,13 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_FRIDGE, V_FRIDGE2, V_GRILL, V_POSTER, V_SOLD,	/* in a Snail (lotisnail.c): SOLD is a stand with nothing on it, */
 	V_TOY, V_TOY9 = V_TOY + 8,	/* and these have a toy, CCT_ */
 	V_ODD, V_ODD11 = V_ODD + 10,	/* in the Cheap Laugh, CCL_ */
+	V_SENSEI, V_SENSEI2, V_PUPIL, V_PUPIL2, V_SCROLL, V_RACK, V_DUMMY,	/* in a dojo: the white ones, and the black */
 	V_MARKS, V_MARKS286 = V_MARKS + 285,	/* the monuments and buildings, view_mark() */
 	V_ARCADE, V_ARCADE6 = V_ARCADE + 5,	/* and those of CC_ARCADE: the museum, */
 	V_TELEPHONE, V_TELEPHONE2,	/* and its telephone */
 	V_SNAIL, V_SNAIL6 = V_SNAIL + 5,	/* every Snail looks the same */
 	V_LAUGH, V_LAUGH6 = V_LAUGH + 5,	/* the Cheap Laugh */
+	V_DOJO, V_DOJO12 = V_DOJO + 11,	/* the white dojo and the black one */
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -156,6 +158,8 @@ enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT
 #define MARK_SNAIL	(MARK_PHONE + 1)
 /* And the shop of which there is only one, in the same scene. */
 #define MARK_LAUGH	(MARK_SNAIL + CC_TOYS)
+/* And the dojos, white and black, there too. */
+#define MARK_DOJO	(MARK_LAUGH + 1)
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 /* The buildings that move: whoever shows a street says here where they are now

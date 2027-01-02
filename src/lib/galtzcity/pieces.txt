@@ -55,6 +55,7 @@ Felt boots             BOOTS      1     t      0
 Hudu doll              HUDU       1     t      0
 # a skill again: 37 to 40 were not enough (CC_CLOTHES)
 Gluten allergy         MOOD       10    f      0
+Judo                   MOOD       11    f      0
 # from 65: tempers of cats
 = 65
 Sleepy                 SLEEPY     1     m      0

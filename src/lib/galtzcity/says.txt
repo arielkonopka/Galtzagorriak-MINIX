@@ -3028,3 +3028,34 @@ ODD_USE_25   You look at the dark screen|until five. It was a good|day at the of
 FACE_ON      Put the moustache on? Then who|knows you takes you for|a stranger.  < on   > no
 FACE_OFF     Take the moustache off? Then|you are yourself again.|< off   > no
 FACE_WAS     You peel it off. Ouch. Now|everybody knows you again,|as ever.
+DOJO_1       The White Dojo
+DOJO_2       The Black Dojo
+JUDO_ON      Judo: who hits you, gets a|part of it back. You have to|be hit first. That is easy.
+SHIRO_ASK    The Master said: one lesson|in a life. Better aim, or a|harder blow? < aim  > blow
+SHIRO_AIM    The Master said: first look,|then strike. Your strikes|land more often by one face.
+SHIRO_FORCE  The Master said: strike from|the heel. Each strike now|hurts by one more.
+SHIRO_1      The Master said: who has|learnt one point, and keeps|it, has learnt.
+SHIRO_2      The Master said: the noble|one wins in the next street.|The small one in this one.
+SHIRO_3      The Master said: to hit, and|not to bow, that is half a|lesson. And the rude half.
+SHIRO_4      The Master said: a gnome who|sweeps his own doorstep need|not fear the broom.
+SHIRO_5      They asked of his brother.|The Master said: one washes,|the other hides it.
+KURO_ASK     To stand, first fall. It|costs 5 life. Who is it that|falls?  < fall   > no
+KURO_POOR    An empty cup can be filled.|A broken one can not. Come|back with more life.
+KURO_TAUGHT  You fall. The floor falls. He|nods. You have Judo: put it|in use in your inventory.
+KURO_1       What is the sound of one|hand? He shows you. It is|the sound of you, landing.
+KURO_2       Before the lesson: a floor.|In the lesson: no floor.|After the lesson: a floor.
+KURO_3       You ask what Judo is. He|says: the mop is in the|corner.
+KURO_4       The wind does not hit the|tree. The tree does not hit|the wind. You, though, duck.
+KURO_5       If you meet a sensei on the|road, step aside. He has a|bike and no brakes.
+PUPIL_1      "I am here for the belt. My|trousers fall down."
+PUPIL_2      "Three years I have swept|this floor. He says I am|nearly ready for the mop."
+PUPIL_3      "Bow to the door. No, the|other door. That one is the|broom cupboard."
+PUPIL_4      "He threw me so well that I|missed Tuesday."
+PUPIL_5      "I know 23 ways to fall. On|purpose, only five."
+PUPIL_6      "I fell for judo. Then I|fell again. It goes on like|that."
+SCROLL_1     It says: an empty hand has|room for a hot dog.
+SCROLL_2     It says: the floor always|wins. Make it your friend.
+RACK_1       Wooden swords. The label|says: for decoration, and|for rats.
+RACK_2       Belts in every colour, as|long as it is black.
+DUMMY_1      You strike the post. The|post has more experience.
+DUMMY_2      A dummy for throwing. You|bow. It does not. You lose|on points.

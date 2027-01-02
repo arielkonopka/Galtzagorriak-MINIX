@@ -401,8 +401,8 @@ static void crafts(int wfd, int bfd)
 	CHECK(cc_world(wfd, &w));
 	cc_new(&s, &w, 5);
 	CHECK(cc_craft(1) == CCP_LOCKS && cc_craft(3) == CCP_LOCKS && cc_craft(4) == -1 && cc_craft(36) == -1 && cc_craft(37) == CCP_DISCO &&
-	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(0) == -1);
-	CHECK(!CC_CLOTHES(40) && CC_CLOTHES(41) && CC_CLOTHES(44) && !CC_CLOTHES(45));
+	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(CC_JUDO) == CCP_JUDO && cc_craft(47) == -1 && cc_craft(0) == -1);
+	CHECK(!CC_CLOTHES(40) && CC_CLOTHES(41) && CC_CLOTHES(44) && !CC_CLOTHES(45) && !CC_CLOTHES(CC_JUDO));
 	for (i = 0; i < 20000 && cc_craft_level(&s, CCP_DISCO) < CC_TOP; i++) {
 		lv = cc_craft_level(&s, CCP_DISCO);
 		cc_practise(&s, CCP_DISCO);
@@ -502,6 +502,54 @@ static void crafts(int wfd, int bfd)
 		got[r.craft]++;
 	}
 	CHECK(got[CCS_FROTH] > 50 && got[CCS_FOAM] > 50 && got[CCS_LIFE] > 50 && got[CCS_MAGIC] > 50 && got[CCS_OFF] > 50 && !got[CCS_DODGED] && !got[CCS_BORED]);
+	/* the white dojo: one lesson.  The aim is a face of the die, the force a point of each blow */
+	{
+		static const CcBeing post = { .hp = 200, .def = 5, .hit = 0, .die = 1 };
+		int odds = 0, hits[3], hurt[3];
+
+		for (k = 0; k < 3; k++) {
+			cc_new(&s, &w, 5); memset(&t, 0, sizeof t); s.hits = 0; t.stun = 1;
+			if (k) CHECK(cc_lesson(&s, k) == CCY_SOLD && cc_lesson(&s, 3 - k) == CCY_NEEDLESS && s.dojo == k);
+			if (!k) odds = cc_odds(&s, &post, &t, CCA_STRIKE);
+			CHECK(cc_odds(&s, &post, &t, CCA_STRIKE) == odds + (k == CCJ_AIM ? 5 : 0));
+			for (i = hits[k] = hurt[k] = 0; i < 20000; i++) {
+				s.foe_hp = 200; s.hits = 0; r = cc_fight(&s, &post, &t, CCA_STRIKE);
+				if (r.dealt) { hits[k]++; hurt[k] += r.dealt; }
+			}
+		}
+		CHECK(hits[1] - hits[0] > 700 && hits[1] - hits[0] < 1300 && abs(hits[2] - hits[0]) < 300);
+		CHECK(abs(hurt[2] * 100 / hits[2] - hurt[0] * 100 / hits[0] - 100) < 8);
+	}
+	/* judo: to fall costs life; then part of each blow goes back, more with each level */
+	cc_new(&s, &w, 5);
+	s.hp = CC_FALLS; CHECK(cc_judo(&s) == CCY_POOR && !cc_owns(&s, CC_JUDO) && s.hp == CC_FALLS);
+	s.hp++; CHECK(cc_judo(&s) == CCY_SOLD && s.hp == 1 && cc_owns(&s, CC_JUDO) && cc_judo(&s) == CCY_NEEDLESS && s.hp == 1);
+	memset(s.worn, 0, sizeof s.worn); CHECK(!cc_wear(&s, CC_USED, CC_JUDO) && cc_wear(&s, 0, CC_JUDO));
+	{
+		static const CcBeing ox = { .hp = 200, .def = 30, .hit = 30, .die = 10 };
+		int back[6], took;
+
+		for (lv = 0; lv < 6; lv++) {
+			for (i = back[lv] = took = 0; i < 4000; i++) {
+				memset(&t, 0, sizeof t); s.worn[0] = lv < 5 ? CC_JUDO : 0;
+				s.craft[CCP_JUDO] = (uint8_t) goal[lv % 5]; s.hp = s.hpmax = 200; s.foe_hp = 200;
+				r = cc_fight(&s, &ox, &t, CCA_TRICK);
+				CHECK(r.judo <= 10 && r.judo <= r.taken && (lv == 5 || !r.taken || r.judo) && s.foe_hp == 200 - r.judo);
+				back[lv] += r.judo; took += r.taken;
+			}
+			CHECK(lv == 5 ? !back[5] : back[lv] * 5 >= took * (lv + 1) && back[lv] * 10 <= took * (2 * lv + 4));
+			if (lv && lv < 5) CHECK(back[lv] > back[lv - 1]);
+		}
+		/* the last point of the other is won with its own blow; but who falls has lost */
+		for (i = n = k = 0; i < 400; i++) {
+			memset(&t, 0, sizeof t); s.worn[0] = CC_JUDO; s.craft[CCP_JUDO] = CC_EXACT; s.foe_hp = 1; s.hp = (uint8_t) (i & 1 ? 200 : 1); s.immortal = 0;
+			r = cc_fight(&s, &ox, &t, CCA_TRICK);
+			if (!r.taken) continue;
+			CHECK(!s.foe_hp && r.end == (i & 1 ? CCR_WON : CCR_DOWN));
+			if (i & 1) n++; else k++;
+		}
+		CHECK(n && k);
+	}
 	/* gluten: bread and its kind, not the hot dogs and not the beer */
 	cc_new(&s, &w, 19); s.hp = 2; s.coins = 200;
 	CHECK(cc_snack(&s, 0) == CCY_SOLD && !s.ate); (void) cc_beer(&s); (void) cc_pint(&s); CHECK(!s.ate);
@@ -3987,7 +4035,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 38 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
+		CHECK(seen == 40 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };

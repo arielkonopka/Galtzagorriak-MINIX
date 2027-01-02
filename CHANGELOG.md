@@ -6,6 +6,11 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Galtzagorriak 1.72: two dojos. The White Dojo in Biala gives one point for the bare hand, once in a game: a better aim
+  or a harder blow, and its sensei talks as Confucius did. The Black Dojo in Stalowa, in Praga, teaches Judo: a part of
+  each blow that lands on Loti goes back to who gave it. Its sensei prefers Zen. The turtle gives clothes only, no longer
+  an allergy. Saved games load unchanged.
+
 ## 0.1.7 (2027-01-01): a U2F key, MIDI and a card reader over USB, a better desk clock, a much bigger city
 From 0.1.6: press BACK now.
 It needs a PC (DFU) this once.

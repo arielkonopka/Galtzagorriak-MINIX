@@ -221,6 +221,8 @@ static const ViewMark marks[] = {
 	{ CC_ARCADE, V_ARCADE, 0, 1, 3, 2, MARK_ARCADE },	/* in this order: lotiarcade.c */
 	{ CC_ARCADE, V_TELEPHONE, 5, 1, 1, 2, MARK_PHONE },
 	{ 631, V_LAUGH, 0, 1, 3, 2, MARK_LAUGH },	/* Widok */
+	{ 1188, V_DOJO, 0, 1, 3, 2, MARK_DOJO },	/* Biala, which is white */
+	{ 2537, V_DOJO + 6, 0, 1, 3, 2, MARK_DOJO + 1 },	/* Stalowa, over the river */
 };
 /* The Snails: nine in a line, one for each toy in the order of CCT_, so that there are five
  * of each.  Where they stand they stay. */

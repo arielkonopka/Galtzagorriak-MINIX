@@ -4555,6 +4555,30 @@ ODDS = (
     ("  ########      ", "  #      #      ", "  # #  # #      ", "  #  ##  #  ##  ", "  # #  # # #  # ", "  ######## #  # ", "     ##     ##  ", "  ########      "))
 
 
+# The two dojos: who teaches, in white and in black, a pupil of each, and what is there.
+SENSEI_ = ("     ######     ", "    #      #    ", "    ########    ", "    # #  # ##   ", "    #      # #  ", "    # #### #    ",
+           "     ######     ", "   ###    ###   ", "  #   #  #   #  ", "  #  # ## #  #  ", "  # #  #   # #  ", "   ##########   ",
+           "   # #### # #   ", "   #   #  # #   ", "   #   #   #    ", "   ### #####    ")
+SENSEI2_ = ("     ######     ", "    #      #    ", "    ########    ", "    # #  # ##   ", "    #      # #  ", "    # #### #    ",
+            "     ######     ", "   ###    ###   ", "  ##### #####   ", "  ##### ######  ", "  # ######## #  ", "   #        #   ",
+            "   ## #### ##   ", "   #########    ", "   #### #####   ", "   ###   ####   ")
+PUPIL_ = ("                ", "     #####      ", "    #######     ", "    # # # #     ", "    #     #     ", "     #####      ",
+          "   ###   ###    ", "  #   # #   #   ", " #  #  #  #  #  ", " # # #  # # # # ", "  ## ###### ##  ", "   #   ##   #   ",
+          "   #   ##   #   ", "   #  #  #  #   ", "   #  #  #  #   ", "   ####  ####   ")
+PUPIL2_ = ("                ", "     #####      ", "    #######     ", "    # # # #     ", "    #     #     ", "     #####      ",
+           "   ###   ###    ", "  ##### #####   ", " ####### #####  ", " # ######### ## ", "  ##       # #  ", "   ##########   ",
+           "   ##########   ", "   ####  ####   ", "   ####  ####   ", "   ####  ####   ")
+SCROLL_ = (" ############## ", "  #          #  ", "  #   ####   #  ", "  #     #    #  ", "  #  ######  #  ", "  #    ##    #  ",
+           "  #   # #    #  ", "  #  #  ###  #  ", "  #          #  ", "  #   #  #   #  ", "  #  ######  #  ", "  #   #  #   #  ",
+           "  #  #   ##  #  ", "  #          #  ", " ############## ", "                ")
+RACK_ = ("                ", " #            # ", " ##############", " #            # ", " # ########## # ", " ##          ## ",
+         " #            # ", " ############## ", " #            # ", " # ########## # ", " ##          ## ", " #            # ",
+         " ############## ", " #            # ", " #            # ", "###          ###")
+DUMMY_ = ("      ####      ", "     #    #     ", "     #    #     ", "      ####      ", "  ############  ", " #            # ",
+          "  #####  #####  ", "     #    #     ", "     ######     ", "     # ## #     ", "     ######     ", "     #    #     ",
+          "      #  #      ", "      #  #      ", "   ##########   ", "   ##########   ")
+
+
 def stand(toy):
     return [(r + " " * 16)[:16] for r in ("",) + (toy or ("",) * 8)] + [
         "################", "#              #", "################", " #            # ", " # #  ##  # # # ", " #            # ", " ############## "]
@@ -4726,6 +4750,29 @@ def laugh():
     return c
 
 
+def dojo(black):
+    """A dojo: a roof that turns up at its ends, paper doors, and a sign."""
+    def make():
+        c = Canvas(3, 2)
+        c.fill(4, 1, 43, 2); c.fill(2, 3, 45, 5); c.fill(0, 5, 47, 7); c.fill(0, 3, 1, 5); c.fill(46, 3, 47, 5)
+        c.dot(0, 2); c.dot(47, 2)
+        for x in range(5, 44, 4):
+            c.line(x, 2, x, 5, "o")
+        c.box(2, 8, 45, 31, "#", "#" if black else "o")
+        c.box(13, 9, 34, 16, "#", "o"); c.rows(16, 10, [
+            "##   ###   ## ###", "# #  # #    # # #", "# #  # #    # # #", "# #  # #  # # # #", "##   ###  ### ###"])
+        c.box(13, 18, 34, 31, "#", "o"); c.fill(23, 18, 24, 31)     # the paper doors
+        for x in (16, 20, 27, 31):
+            c.line(x, 18, x, 31)
+        c.line(13, 22, 34, 22); c.line(13, 27, 34, 27)
+        for x in (5, 38):                                           # a round window on each side
+            c.disc(x + 2, 20, 3.6, 3.6, "#", "o")
+            c.line(x + 2, 17, x + 2, 23); c.line(x - 1, 20, x + 5, 20)
+        c.fill(0, 30, 12, 31); c.fill(35, 30, 47, 31)
+        return c
+    return make
+
+
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
          (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
@@ -4739,7 +4786,8 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
             ("GOLD", "BLUE"), ("RED", "GREY"), ("BLUE", "GREEN")))) + \
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"),
-         (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"), (snail, "GREEN", "RED", "pave"), (laugh, "GOLD", "RED", "pave"))
+         (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"), (snail, "GREEN", "RED", "pave"), (laugh, "GOLD", "RED", "pave"),
+         (dojo(0), "RED", "BROWN", "pave"), (dojo(1), "RED", "GREY", "pave"))
 
 
 def marks():
@@ -4797,7 +4845,8 @@ TILES = [pave, pave2, road, zebra, grass, grass2, path, floor, rails, niche, wal
          art(SPHINX)] + [art(t) for t in (
          JUDGE_, LAWY_, JAIL_, LIBG_, THIEF_, WRIT_, BONG_, BEEK_, QGK_, LABEL_, GAZE_, HOOK_, DOC_, CHEM_, BAKER_, SOUL_, NURSE_, ROBOT_, BRIDGE_, CLOCK_, SHADOW_, LOAN_, AUCT_, DET_, LAST_, DOGLADY, BAGS, BROOM, KID, CART, POSTBOX, HUSH_, RADEK_, HAUNT_, BOOTH_, STALL_, MILKBAR, RAMEN_, CHERRY_, KEBAB_, RYSZARD_, ROLLS_, TUNER_, TERESA_, BOGUMIL_, RELEVE_, NEARLY_, CATLADY_, GLASSMAN_, STUDY_, LATCH_, DANUTA_, CHMIELEK_, SLAWEK_, HANIA_, CELINA_, LOCKED_, BEES_, BENCH_, LEMMINGS_)] + [art([r[16 * x:16 * x + 16] for r in LION[16 * y:16 * y + 16]]) for y in range(2) for x in range(3)] + [
          art(TABLE), art(PALM)] + [art(h + b) for h in FOLK_HEADS for b in FOLK_BODIES] + [art(POST_), road_n, road_s] + [ring(x, y) for y in range(4) for x in range(4)] + [ring12(x, y) for y in range(12) for x in range(12)] + [art(t) for t in (SPOOK_, SPOOK2_, BED_, BED2_, BARBARA, COUNTER, TAPS, CRATES, LADLE_, POTS_, MENU_, COOK_, BOWLS_, HOST_, JARS_)] + MALL_ART + [art(PIANO_), art(EDURNE_), art(SHARK_)] + [art(t, "wares") for t in SHELVES] + [art(PALLET_), art(TILL_), art(LIFT_)] + [art(t, n) for t, n in zip(PLATES, ("sushi", "maki", "wasabi", "plastic"))] + [art(COLUMN, "column"), art(NERD_)] + \
-        [art(FRIDGE_, "wares"), art(FRIDGE2_, "wares"), art(GRILL_, "dish"), art(POSTER_, "wares")] + [art(stand(t), "dish") for t in ((),) + TOYS + ODDS] + marks()
+        [art(FRIDGE_, "wares"), art(FRIDGE2_, "wares"), art(GRILL_, "dish"), art(POSTER_, "wares")] + [art(stand(t), "dish") for t in ((),) + TOYS + ODDS] + \
+        [art([(r + " " * 16)[:16] for r in t]) for t in (SENSEI_, SENSEI2_, PUPIL_, PUPIL2_, SCROLL_, RACK_, DUMMY_)] + marks()
 
 
 def pack(rows):

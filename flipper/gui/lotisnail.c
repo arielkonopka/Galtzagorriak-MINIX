@@ -5,6 +5,7 @@
  * Which shop it is, its building in the street says (view_mark).
  * The one building with another name is the Cheap Laugh: the same room with other things,
  * and each of them (CCL_) stands there to be bought.
+ * And two with a sensei in them, the white dojo and the black one.
  */
 #include <sys/types.h>
 #include <stdio.h>
@@ -21,10 +22,13 @@ static const char shop[ROWS * VIEW_W + 1] =
 /* The Cheap Laugh: 0 to :, its things. */
 static const char laugh[ROWS * VIEW_W + 1] =
 	"01234567" "        " " 89  :  " "        " "CTC    a" "BKB     ";
+/* A dojo: M, a scroll, W, a rack, K, the sensei, a, the pupils, D, what one trains on. */
+static const char hall[ROWS * VIEW_W + 1] =
+	"W  MM  W" "   K    " "        " "a      a" "        " "D      D";
 /* The codes from V_ZOGG on are something to walk into, for the phone's finger too. */
-static const char letters[] = "FfSAHhGRCTKa0123456789:";
+static const char letters[] = "FfSAHhGRCTKa0123456789:MWD";
 static Street room;
-static int odd, toy, hx = 7, hy = 2 * ROWS - 2, left, step;
+static int odd, dojo, toy, hx = 7, hy = 2 * ROWS - 2, left, step;
 static char text[LOTI_TEXT];
 static const char *const toys[CC_TOYS] = { "Tsetse larva", "Antlion, 2 x R20", "Dark matter pump", "Talking pepper",
 	"Talking carrot", "Talking onion", "Silent megaphone", "Clock", "Hudo doll" };
@@ -54,8 +58,11 @@ static int look(int x, int y)
 	case 0: return room[y][x];
 	case 'S': return V_POSTER;
 	case 'A': return CC_HAS_TOY(&L.s, toy) ? V_SOLD : V_TOY + toy;
-	case 'K': return odd ? V_FOLK + 9 : V_FOLK + (toy * 7 + 3) % 20;
-	case 'a': return V_FOLK + (toy * 7 + 14) % 20;
+	case 'M': return V_SCROLL;
+	case 'W': return V_RACK;
+	case 'D': return V_DUMMY;
+	case 'K': return dojo ? V_SENSEI + dojo - 1 : odd ? V_FOLK + 9 : V_FOLK + (toy * 7 + 3) % 20;
+	case 'a': return dojo ? V_PUPIL + dojo - 1 : V_FOLK + (toy * 7 + 14) % 20;
 	}
 	if (c >= '0' && c <= ':') return CC_HAS_ODD(&L.s, c - '0') ? V_SOLD : V_ODD + c - '0';
 	return plain[strchr(letters, c) - letters];
@@ -63,7 +70,7 @@ static int look(int x, int y)
 
 static void enter(void)
 {
-	const char *map = odd ? laugh : shop;
+	const char *map = dojo ? hall : odd ? laugh : shop;
 	const char *p;
 	int i;
 
@@ -94,7 +101,7 @@ static void inside(void)
 	for (y = 0; y < ROWS; y++) for (x = 0; x < VIEW_W; x++)
 		if (16 * y > top - 16 && 16 * y < top + 16 * VIEW_H) loti_tile(look(x, y), 16 * x, 7 + 16 * y - top);
 	if (top) gui_fill(0, 0, GUI_W - 1, 6, 0);
-	gui_title(odd ? "The Cheap Laugh" : "Snail, open 23 hours");
+	gui_title(dojo == 1 ? "The White Dojo" : dojo ? "The Black Dojo" : odd ? "The Cheap Laugh" : "Snail, open 23 hours");
 	if (top == 16 * (ROWS - VIEW_H) && (hy < 2 * ROWS - 2 || hx < 6 || hx > 8))	/* the way out, as in the street */
 		for (y = 0; y < 5; y++) gui_hline(64 - y, 64 + y, 54 - y, 1);
 	loti_sprite(step, 8 * hx, 7 + 8 * hy - top, 1, left);
@@ -138,6 +145,27 @@ static void keeper(void)
 
 	n = (n + heard++) % 6;
 	tell("The keeper", n == 0 && CC_MASKED(&L.s) ? SAY_KEEP_FACE : L.s.odd == all ? SAY_KEEP_ALL : SAY_KEEP_1 + n % 5);
+}
+
+/* Each of the two has one thing to teach, and after it only talks. */
+static void sensei(void)
+{
+	static const char *const who[] = { "Sensei Shiro", "Sensei Kuro" };
+	const char *name = who[dojo - 1];
+	static int heard;
+	int k;
+
+	if (dojo == 1 ? !L.s.dojo : !cc_owns(&L.s, CC_JUDO)) {
+		loti_say(dojo == 1 ? SAY_SHIRO_ASK : SAY_KURO_ASK, text);
+		k = loti_asks(name, text);
+		if (dojo == 1) {
+			if (k != 1 && k != 2) return;
+			cc_lesson(&L.s, k == 1 ? CCJ_AIM : CCJ_FORCE);
+			tell(name, k == 1 ? SAY_SHIRO_AIM : SAY_SHIRO_FORCE);
+		} else if (k == 1) tell(name, cc_judo(&L.s) == CCY_SOLD ? SAY_KURO_TAUGHT : SAY_KURO_POOR);
+		return;
+	}
+	tell(name, (dojo == 1 ? SAY_SHIRO_1 : SAY_KURO_1) + (int) ((L.s.steps / 5 + heard++) % 5));
 }
 
 enum { DOG, BEER, AMARENA, TOY, EMPTIES, LEAVE, ITEMS };
@@ -188,7 +216,7 @@ static void till(void)
 /* He walks into something: who can talk comes first. */
 static void meets(int x, int y)
 {
-	static const char first[] = "aKTCRASFfHhG0123456789:";
+	static const char first[] = "KaTCRASFfHhG0123456789:MWD";
 	int a, b, c, i;
 
 	for (i = 0; (c = first[i]) != 0; i++) {
@@ -196,12 +224,17 @@ static void meets(int x, int y)
 		b = letter(x / 2, y / 2) == c || letter((x + 1) / 2, y / 2) == c;
 		if (!a && !b) continue;
 		if (c >= '0' && c <= ':') thing(c - '0');
+		else if (c == 'M') tell("A scroll", SAY_SCROLL_1 + dojo - 1);
+		else if (c == 'W') tell("On the wall", SAY_RACK_1 + dojo - 1);
+		else if (c == 'D') tell("Training", SAY_DUMMY_1 + dojo - 1);
+		else if (c == 'a' && dojo) tell("A pupil", SAY_PUPIL_1 + 3 * (dojo - 1) + (int) ((L.s.steps / 5 + (x > 7)) % 3));
 		else if (c == 'a') tell("A customer", odd ? SAY_LAUGH_G_1 + (int) (L.s.steps / 5 % 3) : SAY_SNAIL_G_1 + toy);
 		else if (c == 'A') stand();
 		else if (c == 'R') tell("The grill", SAY_SNAIL_GRILL);
 		else if (c == 'S') tell("The sign", SAY_SNAIL_SIGN);
 		else if (c == 'F' || c == 'f') tell("A fridge", SAY_SNAIL_F_1 + (x / 2 + toy) % (SAY_SNAIL_F_5 - SAY_SNAIL_F_1 + 1));
 		else if (strchr("HhG", c)) tell("A shelf", SAY_SNAIL_S_1 + (x / 2 + toy) % (SAY_SNAIL_S_5 - SAY_SNAIL_S_1 + 1));
+		else if (dojo) sensei();
 		else if (odd) keeper();
 		else till();
 		enter();
@@ -218,7 +251,8 @@ int main(void)
 	m = view_mark(&L.p, L.s.place, 0);
 	if (!m || m->said < MARK_SNAIL) loti_scene(CCS_WALK);
 	odd = m->said == MARK_LAUGH;
-	toy = odd ? 4 : m->said - MARK_SNAIL;
+	dojo = m->said < MARK_DOJO ? 0 : m->said - MARK_DOJO + 1;
+	toy = odd || dojo ? 4 : m->said - MARK_SNAIL;
 	enter();
 	for (;;) {
 		inside();
