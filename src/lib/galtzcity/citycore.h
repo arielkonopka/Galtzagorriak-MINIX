@@ -346,7 +346,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_NERD, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_NERD, CCM_SCHLEYER, CCM_ZAMENHOF, CCM_GODE, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -887,7 +887,8 @@ typedef struct {
 	uint8_t face;			/* the false moustache: CC_MASKED and who has met him in it */
 	uint8_t said;			/* CCL_TOLD or CCL_LIED of the other face: cc_mask() */
 	uint8_t dojo;			/* the lesson of the white dojo, CCJ_ */
-	uint8_t spare2[3];		/* 0, as in room */
+	uint8_t duel;			/* of the languages, CCDU_ */
+	uint8_t spare2[2];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1378,7 +1379,17 @@ typedef struct { uint16_t place; uint8_t kind, grade; } CcLock;
 int cc_lock(unsigned place, CcLock *l);	/* its number, or -1 */
 int cc_hand(const CcState *s);		/* 0: no such skill in use */
 int cc_pick(CcState *s, unsigned place);	/* CCO_NOHAND and so on; coins at once */
-enum { CC_SIGN_LOCK, CC_SIGN_NOTES };	/* foe_hp: what CCS_SIGN shows */
+enum { CC_SIGN_LOCK, CC_SIGN_NOTES, CC_SIGN_DUEL, CC_SIGN_DUEL2, CC_SIGN_ARENA };	/* foe_hp: what CCS_SIGN shows */
+/* A duel of languages that nobody uses (lotisign.c): Schleyer, in Esperanto street, asks in
+ * Volapuek for Zamenhof.  Loti sends him there; Zamenhof sends both to the National
+ * Stadium, where Gode waits with Interlingua.  Loti judges: what he understands counts
+ * against it.  There are five ends, and no way back from any. */
+enum { CCDU_NONE, CCDU_SHRUG, CCDU_SENT, CCDU_STADIUM, CCDU_VOLAPUK, CCDU_ESPERANTO, CCDU_INTERLINGUA,
+	CCDU_BASQUE, CCDU_PEACE };
+#define CC_ESPERANTO	1808		/* his place, and that of */
+#define CC_ZAMENHOF	1742		/* Zamenhof, where both are then; */
+#define CC_STADIUM	2261		/* and here they fight */
+int cc_duel(CcState *s, int end);	/* CCDU_VOLAPUK and so on, with what it brings; 0: not now */
 enum { CCO_NOHAND, CCO_HARD, CCO_SLIPS, CCO_OPENS, CCO_EMPTY };
 #define CC_IN_LOCK(l)	((l).kind == CCQ_SAFE ? 5 * (l).grade : 2 * (l).grade)	/* coins */
 int cc_refund(CcState *s, int paid);	/* Good Bargain: so many coins come back */

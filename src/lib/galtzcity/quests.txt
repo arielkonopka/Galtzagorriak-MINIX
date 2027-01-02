@@ -640,3 +640,27 @@ end: The metronome beats 60, and|Loti is not the same.
 * 1
   Chalk, for glass in Okopowa|or somebody in Piekna.
   -> none
+
+= A duel of words
+known: s->duel
+done: s->duel > CCDU_STADIUM
+* s->duel == CCDU_STADIUM
+  The National Stadium. Three|languages, and no judge yet.
+  -> place CC_STADIUM
+* s->duel == CCDU_SENT
+  Ludwika Zamenhofa street. He|went there to fight.
+  -> place CC_ZAMENHOF
+* 1
+  A gentleman in Esperanto|street asks for something.
+  -> place CC_ESPERANTO
+
+= Two brothers
+known: s->dojo || cc_owns(s, CC_JUDO)
+done: s->dojo && cc_owns(s, CC_JUDO)
+end: White, black, and now and|then blue.
+* s->dojo
+  He has a brother in Stalowa,|who wears black.
+  -> place 2537
+* 1
+  He has a brother in Biala,|who wears white.
+  -> place 1188

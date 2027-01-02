@@ -3030,6 +3030,8 @@ FACE_OFF     Take the moustache off? Then|you are yourself again.|< off   > no
 FACE_WAS     You peel it off. Ouch. Now|everybody knows you again,|as ever.
 DOJO_1       The White Dojo
 DOJO_2       The Black Dojo
+DOJO_3       Johann Martin Schleyer
+DOJO_4       Ludwik Zamenhof
 JUDO_ON      Judo: who hits you, gets a|part of it back. You have to|be hit first. That is easy.
 SHIRO_ASK    The Master said: one lesson|in a life. Better aim, or a|harder blow? < aim  > blow
 SHIRO_AIM    The Master said: first look,|then strike. Your strikes|land more often by one face.
@@ -3059,3 +3061,80 @@ RACK_1       Wooden swords. The label|says: for decoration, and|for rats.
 RACK_2       Belts in every colour, as|long as it is black.
 DUMMY_1      You strike the post. The|post has more experience.
 DUMMY_2      A dummy for throwing. You|bow. It does not. You lose|on points.
+# The duel of languages (lotisign.c).  DOJO_3 and DOJO_4 are their names.
+SCH_ASK      "Glidis! Kioep binom soel|Zamenhof? Komob al komipoen!"|< point east   > shrug
+SCH_SHRUG    "KIOEP! BINOM! SOEL!" It is|the same again, but louder.|That does not help.
+SCH_PLAIN    "In plain words: where is Mr|Zamenhof? I have come for a|duel."  < east  > no idea
+SCH_GOES     "Danoe!" He bows, and off he|goes to Ludwika Zamenhofa.|It seemed obvious.
+SCH_PEACE    "Glidis, Loti! I ordered a|coffee today, and they|brought it. In one go."
+ZAM_1        "Saluton! The street has my|name. It is not my fault. I|only wanted people to talk."
+ZAM_2        "A Mr Schleyer writes to me.|Angry letters, I think. I|can not read a word."
+ZAM_SENT     "Not in the street, please.|There is Interlingua too, so|we need the big stadium."
+ZAM_GOES     They share a tram, and do not|speak on the way. The duel is|in the National Stadium.
+ARENA_1      58,000 seats, five people, one|of them asleep. Down on the|grass: three gentlemen.
+ARENA_2      "Bon die!" says the third,|Gode. "Interlingua." Nobody|uses it. All understand it.
+DUEL_LIGHTS  The lamps go on, and the grass|is a TV studio: a board, a|bell, and a band of five.
+DUEL_ASK     "They play for a language.|You play for yours. Ready?"|< play  > make peace
+DUEL_RULE    "All the questions are about|languages that none of you|made up. Ten, then we stop!"
+DUEL_RULE_2  Right: the points are yours.|Wrong: you lose them. Leave|it, and the others may try.
+DUEL_V_1     Volapuek wins! He wipes a|tear from his beard. Nobody|understands the speech.
+DUEL_V_2     2 points of magic for good.|The umlauts have used up all|the magic that you had.
+DUEL_E_1     Esperanto wins! Its maker|gives the cup to the band,|and hopes that they share it.
+DUEL_E_2     2 points of life for good.|And all sixteen rules, at|once. That took 115 steps.
+DUEL_I_1     Interlingua wins. The speech|is understood by all. So|nobody asks for it again.
+DUEL_I_2     A point of life and one of|magic, for good. The big|dictionary: 3 gold coins.
+DUEL_B_1     All turn to you: "And you?|What do they speak where|you come from?"
+DUEL_B_2     "Katua sofa azpian dago."|They look at each other. Not|a word. Not even a root.
+DUEL_B_3     "Basque wins! But it is in|use, even on Mondays, so it|is out." And 5 gold coins.
+DUEL_P_1     You say: you all three speak|German. It is quiet. Then|they begin, and do not stop.
+DUEL_P_2     They talk until the lamps go|out. You sleep on 5 seats:|all life and magic is back.
+ZAM_V        "He went home happy. A whole|language, and he need not|share it with anybody."
+ZAM_E        "I have won. Please tell|nobody. Or tell everybody,|but slowly."
+ZAM_I        "I understood Mr Gode, every|word. That is why I do not|understand how he won."
+ZAM_B        "Under the sofa, you said?"|He writes it down. "A good|language. It has a cat."
+ZAM_P        "We write to each other now.|In German. The umlauts are|free of charge."
+QUIZ_J_1A     Japanese: neko.|cat/dog/carrot
+QUIZ_J_1B     Japanese: arigato.|thank you/alligator/good day
+QUIZ_J_1C     Japanese: sayonara.|goodbye/hello/a soup
+QUIZ_J_2A     Japanese: mizu.|water/fire/mouse
+QUIZ_J_2B     Japanese: yama.|mountain/river/llama
+QUIZ_J_2C     Japanese: inu.|dog/cat/nothing
+QUIZ_J_3A     Ichi, ni, san in Japanese.|What comes next?|yon/go/roku
+QUIZ_J_3B     It is written in kanji, in|hiragana, and in this.|katakana/hangul/karaoke
+QUIZ_J_3C     In a Japanese sentence the|verb likes to stand here.|at the end/in front/outside
+QUIZ_J_4A     Karaoke: kara is empty. And|oke is short for this.|orchestra/okay/octopus
+QUIZ_J_4B     The little words wa, ga and o|of Japanese are these.|particles/numbers/ducks
+QUIZ_J_4C     Japanese counts by shape. One|small animal is this.|ippiki/ippon/ichimai
+QUIZ_J_5A     Tempura: the word came to|Japan from this language.|Portuguese/Korean/Basque
+QUIZ_J_5B     Kuchisabishii: this part of|you is lonely, so you eat.|mouth/knee/ear
+QUIZ_J_5C     Komorebi: sunlight that falls|through these.|leaves/curtains/beer
+QUIZ_B_1A     Basque: kaixo.|hello/cashew/goodbye
+QUIZ_B_1B     Basque: bai.|yes/goodbye/two
+QUIZ_B_1C     Basque: eskerrik asko.|thank you/a squirrel/good day
+QUIZ_B_2A     Basque: etxe.|house/itch/echo
+QUIZ_B_2B     Basque: ur.|water/bear/your
+QUIZ_B_2C     Basque: katu.|cat/cactus/cart
+QUIZ_B_3A     Bat, bi, hiru in Basque.|What comes next?|lau/bost/sei
+QUIZ_B_3B     This living language is a|near relative of Basque.|none/Spanish/Finnish
+QUIZ_B_3C     In Basque hogei is 20. So 40|is this.|berrogei/hirurogei/laurogei
+QUIZ_B_4A     Ardo beltza is red wine in|Basque. But beltz is this.|black/red/old
+QUIZ_B_4B     Ezker gave Spanish a word.|It means this.|left/stairs/soup
+QUIZ_B_4C     Euskaldun: in Basque it is|somebody who has this.|Basque/a beret/a boat
+QUIZ_B_5A     The doer of a deed gets a -k|in Basque. The case is this.|ergative/dative/suitcase
+QUIZ_B_5B     Basque: sagar is apple, ardo|is wine. And sagardo?|cider/orchard/apple pie
+QUIZ_B_5C     Tximeleta, pinpilinpauxa: two|Basque names for this.|butterfly/chimney/pepper
+QUIZ_K_1A     Korean: annyeong.|hello/onion/tomorrow
+QUIZ_K_1B     Korean: gamsahamnida.|thank you/ham/good day
+QUIZ_K_1C     Korean: ne. It means this.|yes/no/knee
+QUIZ_K_2A     Korean: mul.|water/mule/fire
+QUIZ_K_2B     Korean: goyangi.|cat/dog/orange
+QUIZ_K_2C     Korean: bap.|rice/bread/slap
+QUIZ_K_3A     Hana, dul, set in Korean.|What comes next?|net/daseot/yeol
+QUIZ_K_3B     The alphabet of Korean has|this name.|Hangul/Hanja/Hanbok
+QUIZ_K_3C     The king who gave Korean its|own alphabet, in 1443.|Sejong/Genghis Khan/Ubu
+QUIZ_K_4A     The first letters of Hangul|are drawn after this.|the mouth/the stars/cattle
+QUIZ_K_4B     Korean made it from English:|haendeupon. It is this.|mobile phone/headset/glove
+QUIZ_K_4C     Oppa: this person calls an|older brother so in Korean.|a sister/a brother/a dog
+QUIZ_K_5A     Korean has two sets of|numbers. One came from here.|China/Portugal/Bilbao
+QUIZ_K_5B     So many basic letters has|Hangul today.|24/12/2400
+QUIZ_K_5C     Nunchi, in Korean: the art to|read this without a word.|the room/the map/the menu

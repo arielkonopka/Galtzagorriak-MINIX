@@ -4773,6 +4773,26 @@ def dojo(black):
     return make
 
 
+def person(rows):
+    def make():
+        c = Canvas(1, 1)
+        c.rows(0, 0, rows)
+        return c
+    return make
+
+
+SCHLEYER_ = ("    ########    ", "   #oooooo##    ", "   #oooooooo#   ", "   ##oo#o#oo#   ", "   #oooooooo#   ", "   #oo####oo#   ",
+             "    #oooooo#    ", "   ##oooooo##   ", "  ###oooooo###  ", "  # ##oooo## #  ", "  # ###oo### ## ", " #o ######## o# ",
+             "    ########  # ", "    ########  # ", "    ###  ###  # ", "   ####  ####   ")
+ZAMENHOF_ = ("     ######     ", "    #oooooo#    ", "   #oooooooo#   ", "   #oooooooo#   ", "   ####o#####   ", "   ##o###o#o#   ",
+             "   ####o####    ", "    #o####o#    ", "    ########    ", "   ##o####o##   ", "  ####oooo####  ", "  #o##o##o##o#  ",
+             "  #o###oo###o#  ", "  ############  ", "    ###  ###    ", "   ####  ####   ")
+
+GODE_ = ("     ######     ", "    ########    ", "   ##oooooo#    ", "   #oooooooo#   ", "   #o##oo##o#   ", "   #o#ooo#oo#   ",
+         "   #oooooooo#   ", "    #oo###o#    ", "     ######     ", "   ###oo####    ", "  ####o##oo###  ", "  # ##o##o## #  ",
+         " ##o########o#  ", " # # ###### #   ", "    ###  ###    ", "   ####  ####   ")
+
+
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
          (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
@@ -4787,7 +4807,8 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"),
          (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"), (snail, "GREEN", "RED", "pave"), (laugh, "GOLD", "RED", "pave"),
-         (dojo(0), "RED", "BROWN", "pave"), (dojo(1), "RED", "GREY", "pave"))
+         (dojo(0), "RED", "BROWN", "pave"), (dojo(1), "RED", "GREY", "pave"),
+         (person(SCHLEYER_), "GREY", "BROWN", "pave"), (person(GODE_), "BLUE", "GREY", "pave"), (person(ZAMENHOF_), "GREEN", "GREY", "pave"))
 
 
 def marks():

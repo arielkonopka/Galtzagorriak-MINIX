@@ -3193,6 +3193,50 @@ static void snails(void)
 			else CHECK(cc_owns(&r->s, CC_JUDO) == (n == 0 || n == 4) && r->s.hp == (n == 0 ? 4 : s.hp));
 		}
 	}
+	/* Schleyer: up to him in the street; the way, or a shrug and then the way */
+	state(&s, CC_ESPERANTO, 10, 6, CCS_WALK); tap(60, KEY_UP); tap(120, KEY_UP); tap(200, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SIGN && r->s.foe_hp == CC_SIGN_DUEL);
+	for (i = 0; i < 6; i++) {
+		state(&s, CC_ESPERANTO, 10, 6, CCS_SIGN); s.foe_hp = CC_SIGN_DUEL; s.duel = i > 2;
+		tap(200, i % 3 == 0 ? KEY_LEFT : i % 3 == 1 ? KEY_RIGHT : KEY_BACK); tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.duel == (i % 3 == 0 ? CCDU_SENT : i > 2 ? CCDU_SHRUG : i == 1));
+	}
+	/* Zamenhof: before it he only talks, then he sends all to the stadium; whoever is asked */
+	for (i = 0; i < 3; i++) {
+		state(&s, CC_ZAMENHOF, 10, 6, CCS_SIGN); s.foe_hp = (uint8_t) (i < 2 ? CC_SIGN_DUEL2 : CC_SIGN_DUEL); s.duel = i ? CCDU_SENT : 0;
+		tap(300, KEY_OK); tap(400, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.duel == (i ? CCDU_STADIUM : 0));
+	}
+	/* the stadium opens for the duel only, and it goes to each of its ends; one can go away */
+	for (i = 0; i < 2; i++) {
+		state(&s, CC_STADIUM, 8, 5, CCS_WALK); s.duel = i ? CCDU_STADIUM : CCDU_PEACE;
+		for (k = 0; k < 2; k++) tap(60 + 60 * k, KEY_UP);
+		tap(200, KEY_OK);
+		r = play(&s); CHECK((r->end == BECOMES && r->s.scene == CCS_SIGN && r->s.foe_hp == CC_SIGN_ARENA) == i);
+	}
+	for (n = i = 0; i < 160; i++) {
+		int j;
+
+		state(&s, CC_STADIUM, 8, 5, CCS_SIGN); s.foe_hp = CC_SIGN_ARENA; s.duel = CCDU_STADIUM; s.seed = (uint32_t) (i / 4 + 1);
+		for (k = 0; k < 3; k++) tap(200 + 60 * k, KEY_OK);
+		tap(380, KEY_LEFT); tap(440, KEY_OK); tap(500, KEY_OK);
+		for (k = 0; k < 10; k++) {	/* a field that is there, an answer, what came of it */
+			tap(600 + 240 * k, KEY_OK);
+			for (j = 0; j < (i + (i % 4 == 3 ? 0 : k)) % 4; j++) tap(640 + 240 * k + 20 * j, KEY_DOWN);
+			tap(720 + 240 * k, KEY_OK); tap(780 + 240 * k, KEY_OK);
+		}
+		for (k = 0; k < 3; k++) tap(3100 + 100 * k, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.duel >= CCDU_VOLAPUK && r->s.duel <= CCDU_BASQUE);
+		n |= 1 << r->s.duel;
+	}
+	CHECK(n == (1 << CCDU_VOLAPUK | 1 << CCDU_ESPERANTO | 1 << CCDU_INTERLINGUA | 1 << CCDU_BASQUE));
+	for (i = 0; i < 3; i++) {	/* peace; away from the question, and from the board */
+		state(&s, CC_STADIUM, 8, 5, CCS_SIGN); s.foe_hp = CC_SIGN_ARENA; s.duel = CCDU_STADIUM;
+		for (k = 0; k < 3; k++) tap(200 + 60 * k, KEY_OK);
+		tap(380, i == 0 ? KEY_RIGHT : i == 1 ? KEY_BACK : KEY_LEFT); tap(440, KEY_OK); tap(500, KEY_OK);
+		if (i == 2) tap(600, KEY_BACK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.duel == (i ? CCDU_STADIUM : CCDU_PEACE));
+	}
 	/* its keeper knows who has bought everything; in the bag each thing says something, and stays */
 	for (i = 0; i < CC_ODDS; i++) {
 		state(&s, 631, 8, 2, CCS_BAG); s.odd = (uint16_t) (1 << i);

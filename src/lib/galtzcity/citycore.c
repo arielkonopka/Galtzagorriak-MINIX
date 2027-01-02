@@ -1642,6 +1642,22 @@ static int froth(CcState *s)
 	return CC_HAS_ON(s, CC_CRAFT) && s->brew && cc_roll(s, 3) == 1;
 }
 
+int cc_duel(CcState *s, int end)
+{
+	if (s->duel != CCDU_STADIUM || end <= CCDU_STADIUM || end > CCDU_PEACE) return 0;
+	s->duel = (uint8_t) end;
+	if (end == CCDU_VOLAPUK) { more(&s->mpmax, 2, 250); s->mp = 0; }
+	if (end == CCDU_ESPERANTO) { more(&s->hpmax, 2, 250); more(&s->hp, 2, s->hpmax); s->steps += 115; }
+	if (end == CCDU_INTERLINGUA) {	/* a little of each, and a dictionary */
+		more(&s->hpmax, 1, 250);
+		more(&s->mpmax, 1, 250);
+		s->coins = (uint8_t) (s->coins < 3 ? 0 : s->coins - 3);
+	}
+	if (end == CCDU_BASQUE) more(&s->coins, 5, 250);
+	if (end == CCDU_PEACE) { s->hp = s->hpmax; s->mp = s->mpmax; }
+	return 1;
+}
+
 int cc_lesson(CcState *s, int what)
 {
 	if (s->dojo) return CCY_NEEDLESS;

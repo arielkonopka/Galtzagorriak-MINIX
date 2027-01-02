@@ -220,3 +220,6 @@ STUDY|STUDY|The Understudy|Piekna|In costume, word perfect, never once needed. A
 237|SLAWEK|Team Lead Slawek|Prosta|Suit, tie and briefcase. He comes from Mordor, where the offices are, and has sat through every meeting of it.
 238|HANIA|Bazaar Hania|Brzeska|Two coats, five watches and one voice. She has never paid the first price, nor the second.
 239|CELINA|Celina, no crumbs|Hoza|Mask, gloves and a small scale. She can hear a roll through a wall. People make room for her.
+m:SCHLEYER|SCHLEYER|Johann Martin Schleyer|Esperanto|He made Volapuek in one night without sleep. He asks the way in it, and wonders why he is always late.
+m:ZAMENHOF|ZAMENHOF|Ludwik Zamenhof|Ludwika Zamenhofa|An eye doctor who wanted everybody to understand each other. He began with sixteen rules and a dictionary.
+m:GODE|GODE|Alexander Gode|National Stadium|He looked for the words that all languages have already, and found a dictionary of them. Nobody had to learn it, and nobody did.
