@@ -16,8 +16,9 @@ final class Engine {
     static final int H = 64;
 
     interface Listener {
-        /** A new picture: colour codes, and life and magic. */
-        void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost);
+        /** A new picture: colour codes, life and magic, and whether two arrows at once
+         * are wanted, which a stick cannot give. */
+        void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost, boolean arrows);
 
         /** The game ended: Back was pressed, or it could not go on. */
         void ended(Engine engine);
@@ -39,7 +40,7 @@ final class Engine {
 
     private void read(Listener to) {
         try (DataInputStream in = new DataInputStream(process.getInputStream())) {
-            byte[] head = new byte[6];
+            byte[] head = new byte[7];
             while (true) {
                 in.readFully(head);
                 if (head[0] != 'L' || head[1] != 'F') {
@@ -47,7 +48,8 @@ final class Engine {
                 }
                 byte[] pixels = new byte[W * H];
                 in.readFully(pixels);
-                to.frame(pixels, head[2] & 0xFF, head[3] & 0xFF, head[4] & 0xFF, head[5] & 0xFF);
+                to.frame(pixels, head[2] & 0xFF, head[3] & 0xFF, head[4] & 0xFF, head[5] & 0xFF,
+                        head[6] != 0);
             }
         } catch (IOException end) {
             // the program closed its output
@@ -57,18 +59,22 @@ final class Engine {
 
     /** A button of the Flipper (gui.h) went down or up. */
     void key(int code, boolean down) {
-        try {
-            keys.write(new byte[] {(byte) code, (byte) (down ? 1 : 0)});
-            keys.flush();
-        } catch (IOException gone) {
-            // the reader tells the listener
-        }
+        tell(code, down ? 1 : 0);
     }
 
     /** What a finger did on the picture, at the pixel x, y (engine/touch.h). */
     void touch(int what, int x, int y) {
+        tell(0x80 | x, what | y);
+    }
+
+    /** The stick leans so far (Stick.FULL is all the way); its finger came down on the picture. */
+    void stick(int dx, int dy, boolean onPicture) {
+        tell(0x40 | dx + 32, (onPicture ? 0x80 : 0) | dy + 32);
+    }
+
+    private void tell(int first, int second) {
         try {
-            keys.write(new byte[] {(byte) (0x80 | x), (byte) (what | y)});
+            keys.write(new byte[] {(byte) first, (byte) second});
             keys.flush();
         } catch (IOException gone) {
             // the reader tells the listener

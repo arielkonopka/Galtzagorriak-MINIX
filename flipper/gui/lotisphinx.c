@@ -87,6 +87,7 @@ static void talk(void)
 	n = sphinx_riddle(&L.s);
 	say(SAY_RIDDLE1 + 3 * n);
 	n = choose(n);
+	LOTI_TOUCH(TOUCH_NOTHING);		/* the answers are gone */
 	if (n < 0) say(SAY_SPHX_THINK);
 	else if (!sphinx_answer(&L.s, n)) say(SAY_SPHX_WRONG);
 	else { say(SAY_SPHX_RIGHT); say(SAY_SPHX_GIFT); say(SAY_SPHX_WEIGHT); }

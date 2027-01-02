@@ -148,15 +148,16 @@ static int lift(int floor)
 {
 	int k;
 
+	LOTI_TOUCH(TOUCH_OK);			/* until he gets out: a stick that leans goes on */
 	for (;;) {
 		draw(floor);
-		LOTI_TOUCH(TOUCH_OK);
 		k = loti_key(KEY_OK | KEY_BACK, KEY_UP | KEY_DOWN);
-		LOTI_TOUCH(TOUCH_NOTHING);
 		if (k == KEY_UP && floor < PAL_TOP) floor++;
 		if (k == KEY_DOWN && floor > 0) floor--;
-		if (k == KEY_OK || k == KEY_BACK) return floor;
+		if (k == KEY_OK || k == KEY_BACK) break;
 	}
+	LOTI_TOUCH(TOUCH_NOTHING);
+	return floor;
 }
 
 /*---- on foot -------------------------------------------------------------*/

@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
@@ -42,6 +43,13 @@ public final class MainActivity extends Activity implements Engine.Listener {
                     engine.touch(what, x, y);
                 }
             }
+
+            @Override
+            public void stick(int dx, int dy, boolean onPicture) {
+                if (engine != null) {
+                    engine.stick(dx, dy, onPicture);
+                }
+            }
         });
         // From Android 15 on the app draws under the system's bars as well:
         // keep the picture and the buttons out of there.
@@ -54,6 +62,15 @@ public final class MainActivity extends Activity implements Engine.Listener {
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
             return WindowInsets.CONSUMED;
         });
+        // A finger beside the view, under a camera or a bar, is one for the stick as well.
+        room.setOnTouchListener((v, event) -> {
+            MotionEvent there = MotionEvent.obtain(event);
+            there.offsetLocation(-view.getLeft(), -view.getTop());
+            boolean taken = view.onTouchEvent(there);
+            there.recycle();
+            return taken;
+        });
+        room.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> view.keepEdges(v));
         setContentView(room);
     }
 
@@ -106,8 +123,8 @@ public final class MainActivity extends Activity implements Engine.Listener {
     }
 
     @Override
-    public void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost) {
-        runOnUiThread(() -> view.show(pixels, hp, hpMost, mp, mpMost));
+    public void frame(byte[] pixels, int hp, int hpMost, int mp, int mpMost, boolean arrows) {
+        runOnUiThread(() -> view.show(pixels, hp, hpMost, mp, mpMost, arrows));
     }
 
     @Override
