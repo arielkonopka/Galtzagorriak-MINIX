@@ -6,6 +6,10 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Galtzagorriak 1.73: two dojos. The White Dojo in Biala gives one point for the bare hand, once in a game: a better aim
+  or a harder blow, and its sensei talks as Confucius did. The Black Dojo in Stalowa, in Praga, teaches Judo: a part of
+  each blow that lands on Loti goes back to who gave it. Its sensei prefers Zen. The turtle gives clothes only, no longer
+  an allergy. Saved games load unchanged.
 - (the user's request 2027-01-02) **Galtzagorriak 1.72: the Spirit of Enterprise.** Who floats about in the haunted house by the
   stock exchange is a spirit, as in the saying; it was called a ghost. Its speech no longer runs along the bottom line, where
   the Flipper's LCD left a trail and nobody could read it: each row stands still for one to two and a half seconds.

@@ -57,7 +57,7 @@ static void tell(const char *title, int n)
 #define USED(k)	((k) == CC_ATTACK(&L.s) || (k) == CC_GUARD(&L.s))
 /* A spell, its level, and how far it is to the next. */
 /* The pictures of the skills, 7 by 6. */
-enum { I_LOCK, I_BOLT, I_NUT, I_FIST, I_HEART, I_SHIELD, I_HAND, I_EYE, I_NOTE, I_ARM, I_CUP, I_DIE, I_AGAIN, I_HOME, I_BELL, I_GLASS, I_WING, I_CAT, I_BONE, I_GHOST, I_BALL, I_BEER, I_CASE, I_COINS, I_BREAD };
+enum { I_LOCK, I_BOLT, I_NUT, I_FIST, I_HEART, I_SHIELD, I_HAND, I_EYE, I_NOTE, I_ARM, I_CUP, I_DIE, I_AGAIN, I_HOME, I_BELL, I_GLASS, I_WING, I_CAT, I_BONE, I_GHOST, I_BALL, I_BEER, I_CASE, I_COINS, I_BREAD, I_THROW };
 static const unsigned char icons[][6] = {
 	{ 0x70, 0x50, 0xF8, 0xD8, 0xD8, 0xF8 },
 	{ 0x18, 0x30, 0x78, 0x18, 0x30, 0x60 },
@@ -83,7 +83,8 @@ static const unsigned char icons[][6] = {
 	{ 0x50, 0xF8, 0xF8, 0xD4, 0xD8, 0xF0 },
 	{ 0x38, 0x28, 0xFE, 0xEE, 0xFE, 0xFE },
 	{ 0x70, 0x88, 0xAC, 0x8A, 0x72, 0x3C },
-	{ 0x84, 0x78, 0xFC, 0xDC, 0xBC, 0x02 } };
+	{ 0x84, 0x78, 0xFC, 0xDC, 0xBC, 0x02 },
+	{ 0x46, 0x36, 0x78, 0xB0, 0x28, 0x6C } };
 static const unsigned char icon[CC_SKILLS] = { I_LOCK, I_LOCK, I_LOCK, I_BOLT, I_BOLT, I_BOLT, I_NUT, I_NUT, I_NUT, I_FIST, I_FIST, I_FIST, I_HEART, I_HEART, I_HEART, I_SHIELD, I_SHIELD, I_SHIELD, I_HAND, I_HAND, I_HAND, I_EYE, I_EYE, I_EYE, I_NOTE, I_ARM, I_CUP, I_DIE, I_AGAIN, I_HOME, I_BELL, I_GLASS, I_WING, I_CAT, I_BONE, I_GHOST, I_BALL, I_BEER, I_CASE, I_COINS };
 
 /* How far a skill has come, at the end of its line. */
@@ -311,7 +312,7 @@ static void toggle(int n)
 	for (i = CC_CLOTHES(n) ? CC_USED : 0; i < end; i++)
 		if (L.s.worn[i] == 0) {
 			cc_wear(&L.s, i, n);
-			i = n >= CC_NOST && n <= CC_BARGAIN ? n - CC_NOST : n == CC_GLUTEN ? 9 : cc_craft(n) == CCP_LOCKS ? 10 : -1;
+			i = n >= CC_NOST && n <= CC_BARGAIN ? n - CC_NOST : n == CC_GLUTEN ? 9 : n == CC_JUDO ? SAY_JUDO_ON - SAY_MOOD_1 : cc_craft(n) == CCP_LOCKS ? 10 : -1;
 			if (i >= 0) {			/* what it does, each time */
 				loti_say(SAY_MOOD_1 + i, text);
 				loti_popup("From now on", text);
@@ -724,7 +725,7 @@ int main(void)
 				sprintf(line, "%c   %-27s", slot(n) >= 0 ? '*' : ' ', piece.h.name);
 				if (!CC_CLOTHES(n)) {
 					level(line, cc_craft(n));
-					pic = n == CC_GLUTEN ? I_BREAD : icon[n - 1];
+					pic = n == CC_GLUTEN ? I_BREAD : n == CC_JUDO ? I_THROW : icon[n - 1];
 				}
 			}
 			else if (at == PEBBLES || at == DOLLARS || at == EUROS)
@@ -747,7 +748,8 @@ int main(void)
 			else if (at == TICKET) sprintf(line, "  %-12s%2d", WHAT(at), L.s.tickets);
 			else if (at == FISTS) {
 				n = cc_fists(&L.s);
-				sprintf(line, n < CC_SURE ? "  %-14s+%d%%  %u/%u" : "  %-14s+%d%%", WHAT(at), n, (unsigned) L.s.hits, CC_HITS << n);
+				k = L.s.dojo == CCJ_AIM ? n - 5 : n;	/* from his strikes alone */
+				sprintf(line, k < CC_SURE ? "  %-14s+%d%%  %u/%u" : "  %-14s+%d%%", WHAT(at), n, (unsigned) L.s.hits, CC_HITS << k);
 			} else if (at == LEGS) sprintf(line, "  %-14s+%d  %u/%u", WHAT(at), CC_LEGS_LIFE * L.s.legs,
 				(unsigned) L.s.steps, (unsigned) (CC_LEGS << L.s.legs));
 			else if (at == SHOES) sprintf(line, CC_LUCKY(&L.s) ? "  %-14s%d  luck +%d%%" : "  %-14s%d", WHAT(at), CC_SHOES(&L.s), 5 * CC_LUCKY(&L.s));

@@ -19,7 +19,7 @@ const char *const loti_things[CCI_KINDS] = { "Amarena", "Beer", "Stale bread", "
 	"Dandelions", "Mole's spade", "Jar of dust", "Form", "Toothless key",
 	"Megaphone", "Mossy passport" };
 const char *const loti_crafts[CCP_ALL] = { "Lock picking", "Disco moves", "Craft beer", "Mordor",
-	"Good Bargain", "Gluten allergy" };
+	"Good Bargain", "Gluten allergy", "Judo" };
 const char *const loti_levels[CC_TOP + 1] = { "I", "II", "III", "IV", "V" };
 const char *const loti_spells[SP_ALL] = { "Electric spark", "Small explosion", "Gamma flash", "Terrible smell",
 	"Smell of visions", "Fungal infection", "PhD in breakdance", "Disco inferno", "Kitchen revolution", "Demonic laughter",

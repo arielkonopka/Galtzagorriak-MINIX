@@ -295,6 +295,7 @@ static void play(int action)
 	else sprintf(said[1], "It: %d of %d, no harm", r.foe_d20, r.foe_need);
 	if (r.craft == CCS_FROTH) strcat(said[0], ", with beer");
 	else if (r.craft == CCS_DODGED || r.craft == CCS_OFF) strcpy(said[1], skill[r.craft]);
+	else if (r.judo) sprintf(said[1], "Hurt you for %d. Judo: -%d", r.taken, r.judo);
 	else if (r.craft) sprintf(said[1], "%s: -%d", skill[r.craft], r.taken);
 	draw();
 	better();

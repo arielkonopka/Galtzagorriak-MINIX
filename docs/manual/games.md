@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.72.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.73.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -833,6 +833,20 @@ not work either. Two of the things do:
   spell or trick is out of turn: a `+` stands before its chance, and the other does not answer it. After a trick that
   works, he does not answer the next move either.
 
+### Two dojos
+
+Two brothers teach, and do not talk to each other. Walk in, and up to the sensei.
+
+| Dojo | Where | What he teaches |
+|---|---|---|
+| **The White Dojo**, Sensei Shiro | `Biala` | one point for the bare hand, once in a game. **Left**: a better aim, so that a strike lands by one more face of the die. **Right**: a harder blow, so that each strike hurts by one point more. It stays, and cannot be changed |
+| **The Black Dojo**, Sensei Kuro | `Stalowa`, in Praga | **Judo**. First Loti learns to fall, which costs 5 life, and he must have more than that |
+
+Judo is a skill that takes one of the five places in use, with levels as those of the six teachers (below). When a blow
+lands on Loti, a part of its force goes back to the one who gave it: a fifth at level I, all of it at V, and at least 1
+point. It counts the whole blow, before coats and other skills make it softer. It hurts Loti all the same. A fight can be
+won that way, but not when the same blow is his last. It rises with each blow that he throws back.
+
 ### Five more restaurants
 
 | Where | What |
@@ -1072,6 +1086,7 @@ after 8 times, III after 24, IV after 72, and V after about a thousand. A window
 | **Craft beer** | see below | a beer that did something |
 | **Mordor** | he bears half of each blow at I, and less with each level. He speaks only corporate talk. In a talk of two parts Up and Down turn the pages | a blow he bore |
 | **Good Bargain** | a tenth of every price comes back at I, half at V. Small sums add up. A person who caught him is talked out of it, one time in two | a thing bought |
+| **Judo**, from the Black Dojo | a part of each blow goes back: a fifth at I, all of it at V | a blow thrown back |
 | **Gluten allergy** | who waits for Loti lets him be: 10 times in 100 at I, 41 at V. Bread and all else with gluten costs 2 life; hot dogs, nuts, water and beer do not | one who let him be |
 
 **Locks.** Eight doors, chests and safes in the city are locked, with locks from I to V. Up beside one is an attempt. One

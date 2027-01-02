@@ -3174,6 +3174,25 @@ static void snails(void)
 		CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.odd == (n < 2 ? 1 << i : 0));
 		CHECK(r->s.empties == (n ? s.empties : 7 - cc_odd_price(i)) && r->s.coins == (n == 0));
 	}
+	/* the dojos: in, to the sensei, and a lesson or not; after it there is none */
+	for (i = 0; i < 2; i++) {
+		int at = i ? 2537 : 1188;
+
+		state(&s, at, 2, 5, CCS_WALK); tap(60, KEY_UP); tap(120, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SNAIL && r->s.place == at);
+		for (n = 0; n < 5; n++) {	/* left, right, back; then too little life, or a second time */
+			state(&s, at, 2, 5, CCS_SNAIL); s.hp = (uint8_t) (i && n == 3 ? 5 : 9); s.hpmax = 20;
+			if (!i && n >= 3) s.dojo = CCJ_FORCE;
+			if (i && n == 4) s.bag[(CC_JUDO - 1) / 8] |= 1 << (CC_JUDO - 1) % 8;
+			for (k = 0; k < 8; k++) tap(60 + 20 * k, KEY_UP);
+			tap(300, n == 1 ? KEY_RIGHT : n == 2 ? KEY_BACK : KEY_LEFT);
+			tap(400, KEY_OK); tap(600, KEY_BACK);
+			r = play(&s);
+			CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+			if (!i) CHECK(r->s.dojo == (n == 0 ? CCJ_AIM : n == 1 ? CCJ_FORCE : n == 2 ? 0 : CCJ_FORCE) && r->s.hp == 9);
+			else CHECK(cc_owns(&r->s, CC_JUDO) == (n == 0 || n == 4) && r->s.hp == (n == 0 ? 4 : s.hp));
+		}
+	}
 	/* its keeper knows who has bought everything; in the bag each thing says something, and stays */
 	for (i = 0; i < CC_ODDS; i++) {
 		state(&s, 631, 8, 2, CCS_BAG); s.odd = (uint16_t) (1 << i);

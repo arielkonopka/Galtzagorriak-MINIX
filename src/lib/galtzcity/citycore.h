@@ -410,7 +410,8 @@ typedef struct {
 #define CC_MORDOR	39		/* Mordor: he has sat through worse meetings than this fight */
 #define CC_BARGAIN	40		/* Good Bargain: something comes back of whatever he pays */
 #define CC_GLUTEN	45		/* Gluten allergy: fewer attack him; bread hurts */
-#define CC_CLOTHES(n)	((n) > CC_SKILLS && (n) != CC_GLUTEN)
+#define CC_JUDO		46		/* Judo: a part of a blow goes back to who gave it */
+#define CC_CLOTHES(n)	((n) > CC_SKILLS && (n) != CC_GLUTEN && (n) != CC_JUDO)
 #define CC_HAS_ON(s, k)	((s)->worn[0] == (k) || (s)->worn[1] == (k) || (s)->worn[2] == (k) || \
 			 (s)->worn[3] == (k) || (s)->worn[4] == (k))
 #define CC_HUDU		44		/* the straw doll: while it is worn CC_DOLL more magic at
@@ -885,7 +886,8 @@ typedef struct {
 	uint16_t odd;			/* and for each thing of the Cheap Laugh, CCL_ */
 	uint8_t face;			/* the false moustache: CC_MASKED and who has met him in it */
 	uint8_t said;			/* CCL_TOLD or CCL_LIED of the other face: cc_mask() */
-	uint8_t spare2[4];		/* 0, as in room */
+	uint8_t dojo;			/* the lesson of the white dojo, CCJ_ */
+	uint8_t spare2[3];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1362,7 +1364,7 @@ int cc_odd(CcState *s, int k);		/* CCY_: he buys it */
 int cc_clock(int hour, int minute);
 /* The skills that grow with use.  Their practice is counted as that of a learnt spell:
  * 8, 24, 72 and CC_PERFECT good uses for the levels II to V, 0 to CC_TOP here. */
-enum { CCP_LOCKS, CCP_DISCO, CCP_CRAFT, CCP_MORDOR, CCP_BARGAIN, CCP_GLUTEN, CCP_ALL };
+enum { CCP_LOCKS, CCP_DISCO, CCP_CRAFT, CCP_MORDOR, CCP_BARGAIN, CCP_GLUTEN, CCP_JUDO, CCP_ALL };
 int cc_craft(int piece);		/* CCP_ of a skill, or -1 */
 int cc_craft_level(const CcState *s, int k);
 int cc_craft_uses(const CcState *s, int k);
@@ -1385,6 +1387,13 @@ enum { CCF_BREAD, CCF_LION, CCF_SOY, CCF_JAR, CCF_ALL };
 int cc_can_brew(const CcState *s, int from);
 int cc_brew(CcState *s, int from);
 int cc_taste(CcState *s);		/* 0 to 4: what it did */
+/* The two dojos (lotisnail.c).  The white one makes his fist one point better, once in a
+ * game: a face of the die, or a point of each blow.  The black one teaches CC_JUDO; he
+ * learns to fall first, and that costs CC_FALLS of life, which he must have and one more. */
+enum { CCJ_AIM = 1, CCJ_FORCE };
+#define CC_FALLS	5
+int cc_lesson(CcState *s, int what);	/* CCJ_; CCY_SOLD, or CCY_NEEDLESS */
+int cc_judo(CcState *s);		/* CCY_SOLD, CCY_POOR or CCY_NEEDLESS */
 /* Gluten allergy: does whoever would run at him leave it? */
 int cc_spared(CcState *s);
 /* Good Bargain: he talks his way out of a person's attack, one time in two. */
@@ -1440,6 +1449,7 @@ typedef struct {
 	uint8_t held;			/* what the steel pants took */
 	uint8_t why;			/* the spell, + 1, for which it did nothing */
 	uint8_t craft;			/* what a skill did, CCS_DODGED and so on */
+	uint8_t judo;			/* what of its blow went back to it; not in dealt */
 } CcBlow;
 
 /* The chance in percent that a roll of d20 + bonus reaches need. */

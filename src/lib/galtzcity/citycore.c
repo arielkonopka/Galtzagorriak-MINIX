@@ -1331,7 +1331,7 @@ int cc_fists(const CcState *s)
 	int n = 0;
 
 	while (n < CC_SURE && s->hits >= CC_HITS << n) n++;
-	return n;
+	return s->dojo == CCJ_AIM ? n + 5 : n;	/* a face of the die more */
 }
 
 int cc_odds(const CcState *s, const CcBeing *b, const CcTurn *t, int action)
@@ -1477,6 +1477,7 @@ static int blow(CcState *s, const CcTurn *t, int which, int best)
 	if (which == SP_LAUGHTER) n++;
 	if (which == SP_KITCHEN) for (i = cc_roll(s, 3); i > 1; i--) n += cc_roll(s, die);	/* the other plates */
 	if (die && best) n += cc_roll(s, die);
+	if (which < 0 && s->dojo == CCJ_FORCE) n++;
 	n += t->dmg;
 	if (n < 1) n = die != 0;
 	return t->twice ? 2 * n : n;
@@ -1488,7 +1489,7 @@ static int blow(CcState *s, const CcTurn *t, int which, int best)
 /* Written down as the practice of a learnt spell is. */
 int cc_craft(int piece)
 {
-	return piece >= CC_PICKS && piece < CC_PICKS + 3 ? CCP_LOCKS : piece == CC_GLUTEN ? CCP_GLUTEN :
+	return piece >= CC_PICKS && piece < CC_PICKS + 3 ? CCP_LOCKS : piece == CC_GLUTEN ? CCP_GLUTEN : piece == CC_JUDO ? CCP_JUDO :
 		piece >= CC_DISCO && piece <= CC_BARGAIN ? CCP_DISCO + piece - CC_DISCO : -1;
 }
 
@@ -1641,10 +1642,26 @@ static int froth(CcState *s)
 	return CC_HAS_ON(s, CC_CRAFT) && s->brew && cc_roll(s, 3) == 1;
 }
 
+int cc_lesson(CcState *s, int what)
+{
+	if (s->dojo) return CCY_NEEDLESS;
+	s->dojo = (uint8_t) what;
+	return CCY_SOLD;
+}
+
+int cc_judo(CcState *s)
+{
+	if (cc_owns(s, CC_JUDO)) return CCY_NEEDLESS;
+	if (s->hp <= CC_FALLS) return CCY_POOR;
+	s->hp -= CC_FALLS;
+	cc_give(s, CC_JUDO);
+	return CCY_SOLD;
+}
+
 CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 {
 	CcBlow r;
-	int done, n, stun = t->stun, never = s->immortal > 0;
+	int done, n, raw, stun = t->stun, never = s->immortal > 0;
 	int times = 1, which = CC_ATTACK(s), guard = CC_ON(s) ? CC_GUARD(s) : -1, ill = CC_ILL(s), sick = ill, all = 0;
 	int level = guard < 0 ? 0 : cc_power(s, guard), power = cc_power(s, which);
 
@@ -1755,7 +1772,8 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 		r.end = CCR_AWAY;	/* it runs with it */
 		return r;
 	}
-	n = cc_roll(s, b->die) - t->armor;
+	raw = cc_roll(s, b->die);
+	n = raw - t->armor;
 	if (n < 0) n = 0;
 	if (guard == SP_FALLS && n) {	/* half of it, and a twentieth less with each level */
 		n = (n * (10 - level) + cc_roll(s, 20) - 1) / 20;
@@ -1788,6 +1806,15 @@ CcBlow cc_fight(CcState *s, const CcBeing *b, const CcTurn *t, int action)
 	if (never && n == s->hp) n--;	/* nothing can end him */
 	r.taken = (uint8_t) n;
 	s->hp = (uint8_t) (s->hp - n);
+	if (CC_HAS_ON(s, CC_JUDO) && r.craft != CCS_OFF && !(b->flags & CCB_NOFIGHT)) {	/* a fifth of its own force with each level */
+		n = (raw * (cc_craft_level(s, CCP_JUDO) + 1) + 4) / 5;
+		if (n > raw) n = raw;
+		if (n > s->foe_hp) n = s->foe_hp;
+		r.judo = (uint8_t) n;
+		s->foe_hp = (uint8_t) (s->foe_hp - n);
+		cc_practise(s, CCP_JUDO);
+		if (s->foe_hp == 0) r.end = CCR_WON;
+	}
 	if (s->hp == 0) r.end = CCR_DOWN;
 	return r;
 }
