@@ -24,7 +24,7 @@ unsigned quest_sig(const CcState *s)
 		ALL(known), ALL(quest), ALL(tour), ALL(letter), ALL(posted), ALL(school), ALL(home), ALL(way), ALL(bear),
 		ALL(box), ALL(sphinx), ALL(comb), ALL(torch), ALL(told), ALL(yard), ALL(hour), ALL(weather), ALL(list),
 		ALL(george), ALL(zogg), ALL(court), ALL(house), ALL(acts), ALL(ring), ALL(errand), ALL(hipster), ALL(calm),
-		ALL(cure), ALL(cab), ALL(fare), ALL(trumpet), ALL(haunt), ALL(nerd), ALL(cast), ALL(once), ALL(tick),
+		ALL(cure), ALL(cab), ALL(fare), ALL(trumpet), ALL(haunt), ALL(nerd), ALL(cast), ALL(once), ALL(tick), ALL(dojo), ALL(duel), ALL(film),
 		BITS(shoes, 0x30), BITS(smokes, ~CCZ_PASSED), BITS(round, ~(CCO_CLINK | CCO_TURNED | CCO_CORE)) };
 	/* and those that only have to be there */
 	static const uint16_t some[] = { offsetof(CcState, joy), offsetof(CcState, dollars), offsetof(CcState, lettuce),
@@ -38,6 +38,7 @@ unsigned quest_sig(const CcState *s)
 	for (i = 0; i < CCI_KINDS; i++) MIX(i == CCI_CLIP && s->pack[i] > 1 ? 2 : i != CCI_WINE && s->pack[i]);
 	MIX(s->pebbles >= 5 ? 2 : s->pebbles > 0);
 	MIX(cc_owns(s, CC_SILENCE) + 2 * cc_owns(s, CC_STRENGTH) + 4 * cc_owns(s, CC_BREAK));
+	MIX(cc_owns(s, CC_JUDO));
 	for (i = 0; i < CC_USED; i++) if (s->worn[i] == CC_BREAK) MIX(CC_BREAK);
 	MIX(s->place >= CC_WILANOW);
 	if (QUEST_GOES(s->follow) || s->follow >= CC_TOWARDS) MIX(CC_ROUND(s->steps));

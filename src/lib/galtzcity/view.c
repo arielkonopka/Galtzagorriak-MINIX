@@ -191,7 +191,7 @@ static const ViewMark marks[] = {
 	{ 567, V_MARKS + 28, 9, 0, 7, 3, 5 },		/* Wars, Sawa and Junior */
 	{ 792, V_MARKS + 49, 1, 0, 5, 3, 6 },		/* Hala Mirowska, and its twin */
 	{ 792, V_MARKS + 49, 10, 0, 5, 3, 7 },
-	{ 2261, V_MARKS + 64, 0, 0, 7, 3, 8 },		/* the National Stadium */
+	{ CC_STADIUM, V_MARKS + 64, 0, 0, 7, 3, MARK_STADIUM },		/* the National Stadium */
 	{ CC_TARASY, V_MARKS + 85, 0, 0, 3, 3, MARK_TARASY },
 	{ 1326, V_MARKS + 94, 0, 1, 3, 2, MARK_PUB + PUB_MAGNETIC },
 	{ 322, V_MARKS + 100, 0, 1, 3, 2, MARK_PUB + PUB_ROMANTIC },
@@ -223,6 +223,12 @@ static const ViewMark marks[] = {
 	{ 631, V_LAUGH, 0, 1, 3, 2, MARK_LAUGH },	/* Widok */
 	{ 1188, V_DOJO, 0, 1, 3, 2, MARK_DOJO },	/* Biala, which is white */
 	{ 2537, V_DOJO + 6, 0, 1, 3, 2, MARK_DOJO + 1 },	/* Stalowa, over the river */
+	{ CC_ESPERANTO, V_SCHLEYER, 5, 2, 1, 1, MARK_DUEL },
+	{ CC_ZAMENHOF, V_ZAMENHOF, 5, 2, 1, 1, MARK_DUEL + 1 },
+	{ CC_ZAMENHOF, V_SCHLEYER, 2, 2, 1, 1, MARK_DUEL },
+	{ CC_SENATORSKA, V_DIRECTOR, 5, 2, 1, 1, MARK_FILM },
+	{ CC_SENATORSKA, V_FILMCAM, 6, 2, 2, 1, MARK_FILM + 1 },
+	{ CC_SENATORSKA, V_FILMTRUCK, 0, 1, 3, 2, MARK_FILM + 2 },
 };
 /* The Snails: nine in a line, one for each toy in the order of CCT_, so that there are five
  * of each.  Where they stand they stay. */
@@ -245,6 +251,17 @@ static int snail(unsigned n)
 	return -1;
 }
 
+/* Schleyer: first here, then there, then in the stadium, and after the duel only in peace.
+ * Zamenhof is not in his street while they fight. */
+static int away(const ViewMark *m)
+{
+	int n = view_roaming ? view_roaming->duel : CCDU_NONE;
+
+	if (m->said == MARK_DUEL + 1) return n == CCDU_STADIUM;
+	if (m->said != MARK_DUEL) return 0;
+	return m->place == CC_ESPERANTO ? n >= CCDU_SENT : n != CCDU_SENT && n != CCDU_PEACE;
+}
+
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 {
 	static ViewMark moved = { 0, 0, 0, 1, 3, 2, 0 };
@@ -252,7 +269,7 @@ const ViewMark *view_mark(const CcPlace *p, unsigned n, int i)
 	int k;
 
 	for (m = marks; m < marks + sizeof marks / sizeof marks[0]; m++)
-		if (m->place == n && (m->said || p->poi == CC_COP) && i-- == 0) return m;
+		if (m->place == n && (m->said || p->poi == CC_COP) && !away(m) && i-- == 0) return m;
 	if (i == 0 && (k = snail(n)) >= 0) {
 		moved.place = (uint16_t) n;
 		moved.tile = V_SNAIL;

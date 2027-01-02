@@ -346,7 +346,7 @@ int cc_being(int fd, unsigned n, CcBeing *b);		/* 0: no such one */
 enum { CCM_KNIGHT = 384, CCM_DUMMY, CCM_VALUTOR, CCM_MIREK, CCM_SPHINX, CCM_ALIEN,
 	CCM_ZOGG, CCM_FARE, CCM_GONG, CCM_JAGNA, CCM_DEVIL, CCM_TUPTUS, CCM_SLOTH,
 	CCM_BASIA, CCM_BOAR, CCM_CROW, CCM_BEAVER, CCM_HIPPO,	/* these as PR_TUPTUS on */
-	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_NERD, CCM_END };
+	CCM_WAMPIUR, CCM_SPACE, CCM_FOLK, CCM_HAUNT, CCM_LADLE, CCM_COOK, CCM_HOST, CCM_GRILL, CCM_WOK, CCM_EDURNE, CCM_NERD, CCM_SCHLEYER, CCM_ZAMENHOF, CCM_GODE, CCM_DIRECTOR, CCM_CAMERAMAN, CCM_END };
 #define CC_NOBODY	255
 #define CC_PEOPLE_AT	512		/* the first record; before it who is which */
 /* The bits of those he has met, in the file of what the rats remember, far
@@ -411,6 +411,10 @@ typedef struct {
 #define CC_BARGAIN	40		/* Good Bargain: something comes back of whatever he pays */
 #define CC_GLUTEN	45		/* Gluten allergy: fewer attack him; bread hurts */
 #define CC_JUDO		46		/* Judo: a part of a blow goes back to who gave it */
+#define CC_BOARMAN	47		/* the costume of a film, half man and half boar: his fist hurts by CC_TUSKS
+				 * more, and a word of magic out of a snout costs one point more */
+#define CC_TUSKS	2
+#define CC_TUSKED(s)	((s)->worn[CC_USED] == CC_BOARMAN || (s)->worn[CC_USED + 1] == CC_BOARMAN || (s)->worn[CC_USED + 2] == CC_BOARMAN)
 #define CC_CLOTHES(n)	((n) > CC_SKILLS && (n) != CC_GLUTEN && (n) != CC_JUDO)
 #define CC_HAS_ON(s, k)	((s)->worn[0] == (k) || (s)->worn[1] == (k) || (s)->worn[2] == (k) || \
 			 (s)->worn[3] == (k) || (s)->worn[4] == (k))
@@ -887,7 +891,9 @@ typedef struct {
 	uint8_t face;			/* the false moustache: CC_MASKED and who has met him in it */
 	uint8_t said;			/* CCL_TOLD or CCL_LIED of the other face: cc_mask() */
 	uint8_t dojo;			/* the lesson of the white dojo, CCJ_ */
-	uint8_t spare2[3];		/* 0, as in room */
+	uint8_t duel;			/* of the languages, CCDU_ */
+	uint8_t film;			/* BoarMan, CCFM_ */
+	uint8_t spare2[1];		/* 0, as in room */
 	uint32_t sum;			/* of everything above */
 } CcState;
 
@@ -1074,7 +1080,7 @@ int cc_beer(CcState *s);
 /* What n points of magic cost Loti: n through his points of Joy, rounded
  * up, so nothing is ever free.  Everything he pays for goes through this. */
 #define CC_JOY		2		/* for Romek's song, heard twice */
-#define CC_COST(s, n)	(CC_HAS_ON(s, CC_GLASS) ? (CC_JOYED(s, n) + 1) / 2 : CC_JOYED(s, n))
+#define CC_COST(s, n)	((CC_HAS_ON(s, CC_GLASS) ? (CC_JOYED(s, n) + 1) / 2 : CC_JOYED(s, n)) + CC_TUSKED(s))
 #define CC_JOYED(s, n)	((s)->joy > 1 && (s)->formal < CC_STIFF ? ((n) + (s)->joy - 1) / (s)->joy : (n))
 /* The magic trumpet makes a person throw a gold coin and go in peace, for
  * CC_TOOT magic.  1: it would play now; cc_trumpet plays it. */
@@ -1378,7 +1384,25 @@ typedef struct { uint16_t place; uint8_t kind, grade; } CcLock;
 int cc_lock(unsigned place, CcLock *l);	/* its number, or -1 */
 int cc_hand(const CcState *s);		/* 0: no such skill in use */
 int cc_pick(CcState *s, unsigned place);	/* CCO_NOHAND and so on; coins at once */
-enum { CC_SIGN_LOCK, CC_SIGN_NOTES };	/* foe_hp: what CCS_SIGN shows */
+enum { CC_SIGN_LOCK, CC_SIGN_NOTES, CC_SIGN_DUEL, CC_SIGN_DUEL2, CC_SIGN_FILM, CC_SIGN_CAMERA, CC_SIGN_TRUCK, CC_SIGN_ARENA };	/* foe_hp: what CCS_SIGN shows */
+/* A duel of languages that nobody uses (lotisign.c): Schleyer, in Esperanto street, asks in
+ * Volapuek for Zamenhof.  Loti sends him there; Zamenhof sends both to the National
+ * Stadium, where Gode waits with Interlingua.  Loti judges: what he understands counts
+ * against it.  There are five ends, and no way back from any. */
+enum { CCDU_NONE, CCDU_SHRUG, CCDU_SENT, CCDU_STADIUM, CCDU_VOLAPUK, CCDU_ESPERANTO, CCDU_INTERLINGUA,
+	CCDU_BASQUE, CCDU_PEACE };
+#define CC_ESPERANTO	1808		/* his place, and that of */
+#define CC_ZAMENHOF	1742		/* Zamenhof, where both are then; */
+#define CC_STADIUM	2261		/* and here they fight */
+/* In Senatorska they shoot BoarMan, a film about a hero who is half man, half boar, and the
+ * director takes Loti for the late actor.  CCFM_ON: he is in the costume and before the
+ * camera; he may still walk away.  Then three takes, in each of which he is more of the one
+ * or of the other, and the film that comes of it: once, and no way back. */
+enum { CCFM_NONE, CCFM_ON, CCFM_MAN, CCFM_HERO, CCFM_BOAR };
+#define CC_SENATORSKA	1568
+#define CC_TAKES	3
+int cc_film(CcState *s, int boar);	/* in how many of the takes he was the boar; CCFM_, or 0 */
+int cc_duel(CcState *s, int end);	/* CCDU_VOLAPUK and so on, with what it brings; 0: not now */
 enum { CCO_NOHAND, CCO_HARD, CCO_SLIPS, CCO_OPENS, CCO_EMPTY };
 #define CC_IN_LOCK(l)	((l).kind == CCQ_SAFE ? 5 * (l).grade : 2 * (l).grade)	/* coins */
 int cc_refund(CcState *s, int paid);	/* Good Bargain: so many coins come back */

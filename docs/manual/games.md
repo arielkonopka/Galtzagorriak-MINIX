@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.73.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.75.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -846,6 +846,53 @@ Judo is a skill that takes one of the five places in use, with levels as those o
 lands on Loti, a part of its force goes back to the one who gave it: a fifth at level I, all of it at V, and at least 1
 point. It counts the whole blow, before coats and other skills make it softer. It hurts Loti all the same. A fight can be
 won that way, but not when the same blow is his last. It rises with each blow that he throws back.
+
+### The duel of languages
+
+In `Esperanto` street a bearded gentleman, Johann Martin Schleyer, asks for something in Volapük: he has come to fight a
+duel with Ludwik Zamenhof. Show him the way, and he goes to `Ludwika Zamenhofa`. Zamenhof does not want to fight in the
+street, and Alexander Gode with his Interlingua has come as well, so all of them go to the **National Stadium**. Walk up to
+it there.
+
+The stadium turns into the studio of a television quiz. They play for their languages, Loti plays for his, and all the
+questions are about languages that none of them made up: Japanese, Basque and Korean. (**Right** at the first question
+makes peace instead: see the table.)
+
+| On the board | |
+|---|---|
+| arrows, **OK** | take a field: 10 points is easy, 50 is not. Each game has other questions |
+| an answer | right: the points, and the next field is yours. Wrong: that many points less, and the others may try |
+| **(leave it to the others)**, or **Back** | nothing is lost, and the others may try |
+| **Back** on the board | go away. The quiz begins again when you come back |
+
+Who was right last takes the next field, and after ten fields the best one wins. Each of the three knows one of the
+languages well, so with what you leave to them you may decide who wins when it is not you. It happens once in a game:
+
+| The winner | What it brings |
+|---|---|
+| Volapük | 2 points of magic for good, but no magic is left now |
+| Esperanto | 2 points of life for good, and 115 steps have gone by |
+| Interlingua | 1 point of each for good, and up to 3 gold coins gone |
+| Loti, or a draw at the top | 5 gold coins |
+| nobody: they make peace | all of his life and magic |
+
+### BoarMan
+
+In `Senatorska` a crew shoots *BoarMan*, a film about a hero who is half man and half boar: the director Quentin Truffelin,
+the cameraman Lens Larsen with his camera, and the film truck. Walk up to the director, and he takes Loti for the actor who
+is late. Nobody listens to what an imp has to say, and then he is in the costume.
+
+There are three takes. In each of them BoarMan is more of a man (**Left**) or more of a boar (**Right**), and that makes the
+film. It is shot once in a game. **Back** in a take walks away, and next time Loti is late again.
+
+| The takes | The film | What it brings |
+|---|---|---|
+| all three the man | THE MAN | 15 gold coins |
+| some of each | BOARMAN | 5 gold coins and 1 point of life for good |
+| all three the boar | THE BOAR | **BoarMan's costume**, and no pay |
+
+The costume is among the clothes in the Inventory. While Loti has it on, he looks like BoarMan, and his bare hand hurts by 2
+points more, but everything that takes magic takes 1 point more: words of power are hard to say with a snout.
 
 ### Five more restaurants
 

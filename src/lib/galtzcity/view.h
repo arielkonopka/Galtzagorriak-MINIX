@@ -100,6 +100,9 @@ enum { V_PAVE, V_PAVE2, V_ROAD, V_ZEBRA, V_GRASS, V_GRASS2, V_PATH, V_FLOOR,
 	V_SNAIL, V_SNAIL6 = V_SNAIL + 5,	/* every Snail looks the same */
 	V_LAUGH, V_LAUGH6 = V_LAUGH + 5,	/* the Cheap Laugh */
 	V_DOJO, V_DOJO12 = V_DOJO + 11,	/* the white dojo and the black one */
+	V_SCHLEYER, V_GODE, V_ZAMENHOF,	/* people who are marks: there is no CC_ number left (not Gode) */
+	V_DIRECTOR, V_FILMCAM, V_CAMERAMAN,	/* and those of the film */
+	V_FILMTRUCK, V_FILMTRUCK6 = V_FILMTRUCK + 5,
 	V_TILES };
 #define V_FAR(poi)	(V_SPHINX + (poi) - CC_SPHINX)
 
@@ -143,6 +146,7 @@ typedef struct {
 	uint8_t col, row, w, h, said;
 } ViewMark;
 #define MARK_TARASY	9
+#define MARK_STADIUM	8		/* lotisign.c, when there is a duel */
 /* From MARK_PUB on: the bars and, from PUB_PARLOR, the restaurants; then
  * those of Solec, two drink bars, a milk bar and a shop; five more restaurants; the shop for horses; and
  * from PUB_JUNK on the CC_ROAMS that move (lotipub.c), in this order. */
@@ -160,6 +164,10 @@ enum { PUB_MAGNETIC, PUB_ROMANTIC, PUB_BILBAO, PUB_BUTTON, PUB_CORPSE, PUB_ROBOT
 #define MARK_LAUGH	(MARK_SNAIL + CC_TOYS)
 /* And the dojos, white and black, there too. */
 #define MARK_DOJO	(MARK_LAUGH + 1)
+/* And Schleyer and Zamenhof (lotisign.c).  Where the first is depends on CcState.duel. */
+#define MARK_DUEL	(MARK_DOJO + 2)
+/* And in Senatorska the director, the cameraman with his camera, and the truck. */
+#define MARK_FILM	(MARK_DUEL + 2)
 /* The one number i (0, 1) of place n, or 0. */
 const ViewMark *view_mark(const CcPlace *p, unsigned n, int i);
 /* The buildings that move: whoever shows a street says here where they are now

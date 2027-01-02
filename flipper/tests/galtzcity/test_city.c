@@ -16,6 +16,7 @@
 #include "beltcore.h"
 #include "freecore.h"
 #include "forkcore.h"
+#include "quizcore.h"
 #include "discord.h"
 #include "piece.h"
 #include "pincore.h"
@@ -401,7 +402,7 @@ static void crafts(int wfd, int bfd)
 	CHECK(cc_world(wfd, &w));
 	cc_new(&s, &w, 5);
 	CHECK(cc_craft(1) == CCP_LOCKS && cc_craft(3) == CCP_LOCKS && cc_craft(4) == -1 && cc_craft(36) == -1 && cc_craft(37) == CCP_DISCO &&
-	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(CC_JUDO) == CCP_JUDO && cc_craft(47) == -1 && cc_craft(0) == -1);
+	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(CC_JUDO) == CCP_JUDO && cc_craft(CC_BOARMAN) == -1 && CC_CLOTHES(CC_BOARMAN) && cc_craft(0) == -1);
 	CHECK(!CC_CLOTHES(40) && CC_CLOTHES(41) && CC_CLOTHES(44) && !CC_CLOTHES(45) && !CC_CLOTHES(CC_JUDO));
 	for (i = 0; i < 20000 && cc_craft_level(&s, CCP_DISCO) < CC_TOP; i++) {
 		lv = cc_craft_level(&s, CCP_DISCO);
@@ -519,6 +520,68 @@ static void crafts(int wfd, int bfd)
 		}
 		CHECK(hits[1] - hits[0] > 700 && hits[1] - hits[0] < 1300 && abs(hits[2] - hits[0]) < 300);
 		CHECK(abs(hurt[2] * 100 / hits[2] - hurt[0] * 100 / hits[0] - 100) < 8);
+	}
+	/* BoarMan: one film, once; what each brings, and the costume: a harder fist, dearer magic */
+	for (k = -1; k <= CC_TAKES + 1; k++) {
+		int end = k < 0 || k > CC_TAKES ? 0 : k == 0 ? CCFM_MAN : k == CC_TAKES ? CCFM_BOAR : CCFM_HERO, plain;
+		long fists = 0, plain_fist = 0;
+		int m;
+		CcBeing post;
+		CcTurn t;
+
+		memset(&post, 0, sizeof post); post.hp = 200; post.def = 5; post.die = 1;
+
+		cc_new(&s, &w, 5); s.coins = 1; s.hp = 3; n = s.hpmax;
+		CHECK(!cc_film(&s, k) && !s.film); s.film = CCFM_ON;
+		CHECK(cc_film(&s, k) == end && s.film == (end ? end : CCFM_ON));
+		CHECK(s.coins == 1 + 15 * (end == CCFM_MAN) + 5 * (end == CCFM_HERO) && s.hpmax == n + (end == CCFM_HERO) && s.hp == 3 + (end == CCFM_HERO));
+		CHECK(cc_owns(&s, CC_BOARMAN) == (end == CCFM_BOAR) && CC_TUSKED(&s) == (end == CCFM_BOAR));
+		if (end != CCFM_BOAR) continue;
+		CHECK(!cc_film(&s, 0) && CC_COST(&s, 2) == 3);
+		for (i = 0; i < CC_WORN; i++) if (s.worn[i] == CC_BOARMAN) CHECK(cc_wear(&s, i, 0));
+		CHECK(CC_COST(&s, 2) == 2);
+		for (plain = 1; plain >= 0; plain--) {
+			CHECK(plain || cc_wear(&s, CC_USED, CC_BOARMAN));
+			memset(&t, 0, sizeof t);
+			for (i = m = 0, fists = 0; i < 20000; i++) {
+				CcBlow r;
+
+				s.foe_hp = 200; s.hp = s.hpmax; s.hits = 0; r = cc_fight(&s, &post, &t, CCA_STRIKE);
+				if (r.dealt) { m++; fists += r.dealt * 100L; }
+			}
+			fists /= m ? m : 1;
+			if (plain) plain_fist = fists;
+		}
+		CHECK(labs(fists - plain_fist - 100 * CC_TUSKS) < 10);
+	}
+	/* the duel of languages: one end, once, and what each brings; Schleyer walks over */
+	for (k = CCDU_NONE; k <= CCDU_PEACE + 1; k++) {
+		CcState o;
+		CcPlace here, there;
+
+		cc_new(&s, &w, 5); s.hp = 3; s.mp = 2; s.coins = 1;
+		CHECK(!cc_duel(&s, k) && !s.duel); s.duel = CCDU_STADIUM; o = s;
+		CHECK(cc_duel(&s, k) == (k > CCDU_STADIUM && k <= CCDU_PEACE) && s.duel == (k > CCDU_STADIUM && k <= CCDU_PEACE ? k : CCDU_STADIUM));
+		CHECK(s.mpmax == o.mpmax + 2 * (k == CCDU_VOLAPUK) + (k == CCDU_INTERLINGUA) && s.hpmax == o.hpmax + 2 * (k == CCDU_ESPERANTO) + (k == CCDU_INTERLINGUA));
+		CHECK(s.hp == (k == CCDU_PEACE ? s.hpmax : k == CCDU_ESPERANTO ? 5 : 3) && s.mp == (k == CCDU_PEACE ? s.mpmax : k == CCDU_VOLAPUK ? 0 : 2));
+		CHECK(s.coins == (k == CCDU_INTERLINGUA ? 0 : 1 + 5 * (k == CCDU_BASQUE)) && s.steps == o.steps + 115 * (k == CCDU_ESPERANTO));
+		if (k > CCDU_STADIUM) CHECK(!cc_duel(&s, CCDU_BASQUE) || k > CCDU_PEACE);
+		if (k > CCDU_PEACE) continue;
+		s.duel = (uint8_t) k; view_roaming = &s;
+		CHECK(cc_place(wfd, &w, CC_ESPERANTO, &here) && cc_place(wfd, &w, CC_ZAMENHOF, &there));
+		CHECK(!view_mark(&here, CC_ESPERANTO, 0) == (k >= CCDU_SENT) && !view_mark(&there, CC_ZAMENHOF, 0) == (k == CCDU_STADIUM));
+		CHECK(!view_mark(&there, CC_ZAMENHOF, 1) == (k != CCDU_SENT && k != CCDU_PEACE));
+		if (view_mark(&there, CC_ZAMENHOF, 1)) {
+			const ViewMark *m = view_mark(&there, CC_ZAMENHOF, 1);
+			Street v;
+			int a, c, near = 0;
+
+			view_make(&there, CC_ZAMENHOF, 0, v);
+			CHECK(m->said == MARK_DUEL && v[m->row][m->col] == V_WAITS);
+			for (a = 0; a < 2 * view_w - 1; a++) for (c = 0; c < 2 * view_h - 1; c++) near |= view_open(v, a, c) && view_touch(1 + m->col + view_w * m->row, a, c, CC_N);
+			CHECK(near);
+		}
+		view_roaming = 0;
 	}
 	/* judo: to fall costs life; then part of each blow goes back, more with each level */
 	cc_new(&s, &w, 5);
@@ -4035,7 +4098,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 40 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
+		CHECK(seen == 45 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };
@@ -4374,6 +4437,38 @@ static int moved(Fork *f, uint32_t seed, int hurry)
 		else CHECK(fork_take(f));
 	}
 	return f->end;
+}
+
+/* The quiz: who answers all wins; who leaves all to the others sees each of them win; the
+ * points add up, and no field comes twice. */
+static void quizzes(void)
+{
+	static int ends[CCDU_PEACE + 1];
+	Quiz q;
+	CcState s;
+	int i, k, f, by, sum, was;
+
+	memset(&s, 0, sizeof s);
+	for (i = 0; i < 2000; i++) {
+		quiz_new(&q); s.seed = (uint32_t) i + 1;
+		for (sum = k = 0; q.done < QUIZ_LONG; k++) {
+			f = q.turn == QUIZ_LOTI ? cc_roll(&s, QUIZ_FIELDS) - 1 : quiz_takes(&q, &s);
+			was = q.gone >> f & 1;
+			by = quiz_asked(&q, &s, f);
+			CHECK((by < 0) == was && by < QUIZ_FIELDS * QUIZ_EACH && (was || by / QUIZ_EACH == f));
+			if (was) { CHECK(q.turn == QUIZ_LOTI); continue; }
+			by = quiz_answer(&q, &s, f, i % 3);
+			if (by >= 0) { sum += QUIZ_POINTS(f); CHECK(q.turn == by); }
+			if (i % 3 == QUIZ_WRONG) sum -= QUIZ_POINTS(f);
+			CHECK((by == QUIZ_LOTI) == (i % 3 == QUIZ_RIGHT));
+		}
+		CHECK(q.score[0] + q.score[1] + q.score[2] + q.score[3] == sum);
+		k = quiz_end(&q);
+		CHECK(k > CCDU_STADIUM && k < CCDU_PEACE && (i % 3 != QUIZ_RIGHT || k == CCDU_BASQUE));
+		if (i % 3 == QUIZ_LEFT) ends[k]++;
+	}
+	CHECK(ends[CCDU_VOLAPUK] > 99 && ends[CCDU_ESPERANTO] > 99 && ends[CCDU_INTERLINGUA] > 99);
+	CHECK(SAY_QUIZ_K_5C - SAY_QUIZ_J_1A == QUIZ_FIELDS * QUIZ_EACH - 1);
 }
 
 static void forklift(void)
@@ -5903,7 +5998,7 @@ int main(int argc, char **argv)
 #define PART	if (n++ % parts == which)
 	world(w);		/* fills pl[], which the others read */
 	PART pieces(w, b, g, p);
-	PART { calendar(); beer(); forklift(); belts(); meals(); kiosk(); freecell(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); }
+	PART { calendar(); beer(); forklift(); quizzes(); belts(); meals(); kiosk(); freecell(); roams(w); halls(); hall(); palace(); cab(); lab(); parliament(); }
 	PART { views(w); stretches(w); posts(w); bridge(w); state(w); old_save(); }
 	PART { trades(w, t); joyful(w, b, t); }
 	PART { crafts(w, b); fights(w, b); spells(w, b); practice(w, b); learning(w); }

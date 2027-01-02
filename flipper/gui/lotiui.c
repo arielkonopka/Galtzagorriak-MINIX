@@ -327,7 +327,7 @@ static void title(void)
 		char t[LOTI_TEXT];
 
 		best -= MARK_NAME;
-		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : best < MARK_SNAIL ? SAY_MUSEUM_1 + best - MARK_ARCADE : best < MARK_LAUGH ? SAY_SNAIL : best < MARK_DOJO ? SAY_LAUGH : SAY_DOJO_1 + best - MARK_DOJO, t);
+		loti_say(best < MARK_ARCADE ? SAY_MARK_1 + best - 1 : best < MARK_SNAIL ? SAY_MUSEUM_1 + best - MARK_ARCADE : best < MARK_LAUGH ? SAY_SNAIL : best < MARK_DOJO ? SAY_LAUGH : SAY_DOJO_1 + best - MARK_DOJO, t);	/* and the two after them */
 		t[sizeof name - 1] = 0;
 		strcpy(name, t);
 	} else if (best >= FOLK_NAME) strcpy(name, folk.name[best - FOLK_NAME]);
@@ -1111,6 +1111,7 @@ static int monument(int dir)
 					(void) loti_key(KEY_OK | KEY_BACK | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT, 0);
 					LOTI_TOUCH(TOUCH_BEFORE);
 				}
+				if (m->said == MARK_STADIUM && L.s.duel == CCDU_STADIUM) { L.s.stands = L.s.lies = 0; L.s.foe_hp = CC_SIGN_ARENA; scene(CCS_SIGN); }
 				if (m->said == MARK_TARASY) { L.s.stands = L.s.lies = 0; scene(CCS_MALL); }
 				if (m->said == MARK_PUB + PUB_KIOSK) cc_looked(&L.s);
 				if (m->said == MARK_PUB + PUB_KIOSK && view_shut) {	/* he can wait for it */
@@ -1120,7 +1121,7 @@ static int monument(int dir)
 					up = 0;
 					return 1;
 				}
-				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; L.s.foe_hp = (uint8_t) i; scene(m->said < MARK_ARCADE ? CCS_PUB : m->said < MARK_SNAIL ? CCS_ARCADE : CCS_SNAIL); }
+				if (m->said >= MARK_PUB) { L.s.stands = L.s.lies = 0; L.s.foe_hp = (uint8_t) (m->said < MARK_DUEL ? i : CC_SIGN_DUEL + m->said - MARK_DUEL); scene(m->said < MARK_ARCADE ? CCS_PUB : m->said < MARK_SNAIL ? CCS_ARCADE : m->said < MARK_DUEL ? CCS_SNAIL : CCS_SIGN); }
 				whom = name;
 				say(SAY_MARKED_1 + m->said - 1, -1);
 				whom = (char *) 0;

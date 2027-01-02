@@ -4230,7 +4230,7 @@ class Canvas:
     def text(self, x, y, s, c="#"):
         font = {"A": "25755", "R": "75755", "S": "74717", "J": "11157", "U": "55557",
                 "N": "75555", "I": "22222", "O": "75557", "P": "75744", "K": "55655", "T": "72222", "L": "44447",
-                "C": "74447", "H": "55755", "E": "74647", "G": "74557"}
+                "C": "74447", "H": "55755", "E": "74647", "G": "74557", "B": "65656"}
         for ch in s:
             if ch in "WM":                      # they need five
                 rows = ("#   #", "#   #", "# # #", "## ##", "#   #")
@@ -4773,6 +4773,90 @@ def dojo(black):
     return make
 
 
+def person(rows):
+    def make():
+        c = Canvas(1, 1)
+        c.rows(0, 0, rows)
+        return c
+    return make
+
+
+SCHLEYER_ = ("    ########    ", "   #oooooo##    ", "   #oooooooo#   ", "   ##oo#o#oo#   ", "   #oooooooo#   ", "   #oo####oo#   ",
+             "    #oooooo#    ", "   ##oooooo##   ", "  ###oooooo###  ", "  # ##oooo## #  ", "  # ###oo### ## ", " #o ######## o# ",
+             "    ########  # ", "    ########  # ", "    ###  ###  # ", "   ####  ####   ")
+ZAMENHOF_ = ("     ######     ", "    #oooooo#    ", "   #oooooooo#   ", "   #oooooooo#   ", "   ####o#####   ", "   ##o###o#o#   ",
+             "   ####o####    ", "    #o####o#    ", "    ########    ", "   ##o####o##   ", "  ####oooo####  ", "  #o##o##o##o#  ",
+             "  #o###oo###o#  ", "  ############  ", "    ###  ###    ", "   ####  ####   ")
+
+GODE_ = ("     ######     ", "    ########    ", "   ##oooooo#    ", "   #oooooooo#   ", "   #o##oo##o#   ", "   #o#ooo#oo#   ",
+         "   #oooooooo#   ", "    #oo###o#    ", "     ######     ", "   ###oo####    ", "  ####o##oo###  ", "  # ##o##o## #  ",
+         " ##o########o#  ", " # # ###### #   ", "    ###  ###    ", "   ####  ####   ")
+
+
+FILMCAM_ = ("                ",
+         "                ",
+         "     ####  #### ",
+         "    #oooo##oooo#",
+         "    #o##o##o##o#",
+         "    #oooo##oooo#",
+         "     ########## ",
+         "##  ############",
+         "#o###oooooooooo#",
+         "#oo##o########o#",
+         "#o###oooooooooo#",
+         "##  ############",
+         "       ####     ",
+         "      ##o##     ",
+         "     ## # ##    ",
+         "    ##  #  ##   ")
+CAMERAMAN_ = ("     ######     ",
+         "    ########    ",
+         "   ##########   ",
+         "   #oooooo####  ",
+         "   #o#oo#oo#    ",
+         "   #oooooooo#   ",
+         "   #oo###ooo#   ",
+         "    ########    ",
+         "     ######     ",
+         "   ##oo##oo##   ",
+         "  #o#oo##oo#o#  ",
+         " #oo##oooo##oo# ",
+         "  #o########o#  ",
+         "    ###  ###    ",
+         "    ###  ###    ",
+         "   ####  ####   ")
+DIRECTOR_ = ("       ##       ",
+         "    #######     ",
+         "  ###########   ",
+         "  ############  ",
+         "   #oooooooo#  #",
+         "   #o##oo##o# ##",
+         "   #oooooooo##o#",
+         "   #ooo###ooooo#",
+         "    #o###o###oo#",
+         "     ######  ## ",
+         "  ###oo##oo## # ",
+         " #o##oo##oo#o#  ",
+         " #o########oo#  ",
+         "  ## ###### #   ",
+         "    ###  ###    ",
+         "   ####  ####   ")
+
+
+def film_truck():
+    """The truck of the film: its name in large letters, a cab on the right, and lamps on the roof."""
+    c = Canvas(3, 2)
+    c.fill(4, 1, 8, 4); c.fill(20, 1, 24, 4); c.line(6, 5, 6, 6); c.line(22, 5, 22, 6)
+    c.box(0, 6, 34, 25, "#", "o")
+    c.text(3, 9, "BOARMAN"); c.line(4, 16, 30, 16)
+    c.disc(10, 20, 2.6, 2.6, "#", "o"); c.disc(18, 20, 2.6, 2.6, "#", "o"); c.fill(23, 18, 29, 22)
+    c.box(35, 11, 46, 25, "#", "o"); c.box(38, 13, 45, 18, "#", "o"); c.line(44, 21, 46, 21)
+    c.fill(0, 25, 47, 26)
+    for x in (8, 26, 40):
+        c.disc(x, 27, 3.6, 3.6, "#", "#"); c.disc(x, 27, 1.2, 1.2, "o", "o")
+    return c
+
+
 MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pave"), (palm, "BROWN", "GREEN", "lawn"),
          (chopin, "GREY", "GREEN", "lawn"), (rotunda, "BLUE", "GREY", "pave"), (stores, "GREY", "BLUE", "pave"),
          (hall, "RED", "BROWN", "pave"), (stadium, "GREY", "RED", "grass"),
@@ -4787,7 +4871,10 @@ MARKS = ((copernicus, "GREEN", "GREEN", "pave"), (sigismund, "GREY", "GREY", "pa
         ((modern, "GREEN", "GREY", "pave"), (modern_shut, "GREEN", "GREY", "pave"),
          (glass, "GREEN", "GREEN", "pave"), (glass_shut, "GREEN", "GREEN", "pave"),
          (arcade, "GOLD", "GREY", "pave"), (telephone, "GOLD", "RED", "pave"), (snail, "GREEN", "RED", "pave"), (laugh, "GOLD", "RED", "pave"),
-         (dojo(0), "RED", "BROWN", "pave"), (dojo(1), "RED", "GREY", "pave"))
+         (dojo(0), "RED", "BROWN", "pave"), (dojo(1), "RED", "GREY", "pave"),
+         (person(SCHLEYER_), "GREY", "BROWN", "pave"), (person(GODE_), "BLUE", "GREY", "pave"), (person(ZAMENHOF_), "GREEN", "GREY", "pave"),
+         (person(DIRECTOR_), "RED", "GREY", "pave"), (person(FILMCAM_), "GREY", "GREY", "pave"),
+         (person(CAMERAMAN_), "BLUE", "BROWN", "pave"), (film_truck, "GREY", "RED", "pave"))
 
 
 def marks():
