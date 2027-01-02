@@ -67,6 +67,7 @@ static int find(void)
 {
 	DIR *d;
 	struct dirent *e;
+	struct stat st;
 	int n, found = 0;
 
 	if (!(d = opendir(DIR_))) return 0;
@@ -76,6 +77,7 @@ static int find(void)
 		    || strcmp(e->d_name + n - 7, ".update") != 0)
 			continue;
 		sprintf(path, DIR_ "/%s", e->d_name);
+		if (stat(path, &st) < 0 || !S_ISREG(st.st_mode)) continue;
 		found = 1;
 		break;
 	}
@@ -218,9 +220,17 @@ static void show(const char *title, const char *hint, int from)
 	gui_flush();
 }
 
+/* While the question holds the screen (take()) no alert can show: after this
+ * many seconds without an answer it lets go.  alert.c's WAIT_S is longer. */
+#define ASK_S	120
+
+static int held;		/* the screen is taken from somebody */
+
+/* KEY_OK, KEY_BACK, or 0: nobody answered (only when held). */
 static int ask(const char *title, const char *hint, int from)
 {
 	struct gui_in in;
+	time_t t0 = time((time_t *) 0);
 	int k;
 
 	memset(&in, 0, sizeof in);
@@ -228,9 +238,11 @@ static int ask(const char *title, const char *hint, int from)
 	/* OK too as a click, on its release: OK is the chip's BOOT0 pin, and
 	 * a restart while it is held starts ST's ROM loader (DFU, a dark
 	 * screen; seen on the device 2026-12-13) */
-	do k = gui_input(&in, KEY_BACK | KEY_OK, -1) & ~KEY_LONG;
-	while (k != KEY_OK && k != KEY_BACK);
-	return k;
+	do {
+		k = gui_input(&in, KEY_BACK | KEY_OK, held ? 1000 : -1) & ~KEY_LONG;
+		if (k == KEY_OK || k == KEY_BACK) return k;
+	} while (!held || time((time_t *) 0) - t0 < ASK_S);
+	return 0;
 }
 
 /* The screen from the start until the new system is there: the words of the
@@ -284,12 +296,15 @@ static void notify(const char *name, const char *text)
 static int going(void)
 {
 	char b[40];
+	struct stat st;
 	int fd, n;
 
-	if ((fd = open(GO, O_RDONLY)) < 0) return 0;
-	n = read(fd, b, sizeof b - 1);
-	close(fd);
+	/* only what restart_to_install() wrote: root's, a plain file */
+	if ((fd = open(GO, O_RDONLY | O_NONBLOCK)) < 0) return 0;
 	unlink(GO);
+	n = fstat(fd, &st) == 0 && S_ISREG(st.st_mode) && st.st_uid == 0
+		? read(fd, b, sizeof b - 1) : 0;
+	close(fd);
 	if (n <= 0) return 0;
 	b[n] = 0;
 	return strcmp(b, key) == 0;
@@ -318,7 +333,8 @@ static void restart_to_install(void)
 {
 	int fd;
 
-	if ((fd = open(GO, O_WRONLY | O_CREAT | O_TRUNC, 0600)) >= 0) {
+	unlink(GO);			/* never somebody's file: going() */
+	if ((fd = open(GO, O_WRONLY | O_CREAT | O_EXCL, 0600)) >= 0) {
 		(void) write(fd, key, strlen(key));
 		close(fd);
 	}
@@ -598,6 +614,7 @@ static int update(int force, int boot)
 	if (!force && !boot) {
 		if ((fg = take(under, &saved)) < 0)
 			return 1;	/* an alert shows: the next boot asks */
+		held = 1;
 	}
 	if (gui_open() == 0) {
 		if (go) {
@@ -605,7 +622,8 @@ static int update(int force, int boot)
 		} else if (r == 3) {
 			/* "gzupdate: why": one line, shown once */
 			remember(0);
-			ask("Update refused", "OK", 0);
+			if (ask("Update refused", "OK", 0) == 0)
+				notify("update", "Update refused: gzupdate check says why");
 		} else if (ask("System update", "OK:install  Back:later",
 			       r == 2 ? 0 : 1) == KEY_OK) {
 			restart_to_install();

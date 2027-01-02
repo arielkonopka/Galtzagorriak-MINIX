@@ -126,8 +126,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
         run: |
+          # a draft: nobody sees it until the user has the notes, the update
+          # file and the apps in it and publishes it (spec J.4)
           gh release view "$TAG" >/dev/null 2>&1 ||
-            gh release create "$TAG" --verify-tag --title "$TAG" \
+            gh release create "$TAG" --draft --verify-tag --title "$TAG" \
               --notes "See CHANGELOG.md."
           gh release upload "$TAG" out/* --clobber
 

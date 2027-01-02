@@ -453,7 +453,7 @@ int main(int argc, char **argv)
 {
 	unsigned char addr[7];
 	char layout[HID_KL_NAME];
-	int i = 1, w = 60, secs = 20, again = 0;
+	int i = 1, w = 0, secs = 20, again = 0;
 	const char *l = "en-US";
 
 	if (argc > 1 && strcmp(argv[1], "pair") == 0) {

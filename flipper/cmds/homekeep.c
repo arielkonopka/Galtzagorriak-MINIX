@@ -38,8 +38,9 @@
 #define PKGS	KEEP "/packages"
 #define MISS	KEEP "/missing"
 #define FLAG	"/etc/.restore"
-#define TMPT	"/tmp/keep.tar"
-#define TMPP	"/tmp/keep.pkg"
+/* in root's own folder: in /tmp another user could make them first */
+#define TMPT	KEEP "/new.tar"
+#define TMPP	KEEP "/new.pkg"
 
 static const char *const files[] = {
 	"etc/flipper", "etc/notify.conf", "etc/launcher.conf", "etc/rc.conf",
@@ -80,14 +81,13 @@ static int list_pkgs(void)
 	return fclose(f);
 }
 
-/* Copies from to to unless they are the same; 0, or not when it failed. */
+/* from takes to's place unless they are the same; 0, or not when it failed. */
 static int update(const char *from, const char *to)
 {
 	char *cmp[] = { "/bin/cmp", "-s", (char *) from, (char *) to, NULL };
-	char *cp[] = { "/bin/cp", (char *) from, (char *) to, NULL };
 	int r;
 
-	if ((r = run(cmp)) != 0) r = run(cp);
+	if ((r = run(cmp)) != 0 && (r = rename(from, to)) == 0) return 0;
 	unlink(from);
 	return r;
 }
@@ -147,6 +147,7 @@ static int save(void)
 		return 0;			/* /home is not there */
 	if (stat(KEEP, &st) < 0 && mkdir(KEEP, 0700) < 0) return 1;
 	chmod(KEEP, 0700);
+	(void) umask(077);		/* root's password hash is in it */
 	argv[n++] = tar;
 	argv[n++] = "cf";
 	argv[n++] = TMPT;

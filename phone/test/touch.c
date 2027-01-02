@@ -491,7 +491,7 @@ static void steering(void)
 		lean(dx[way], dy[way], 0);
 		CHECK(touch_due(now) == 0 && !touch_hold());
 		for (n = 0, last = -1; n < 70; n++) {
-			CHECK(touch_due(now) == (n == 0 ? 0 : n == 1 ? 250 : 90));
+			CHECK(touch_due(now) == (n == 0 ? 0 : n == 1 ? 250 : 105));
 			CHECK(!n || !touch_key(now));
 			now += touch_due(now);
 			k = touch_key(now); d = dir_of(k);

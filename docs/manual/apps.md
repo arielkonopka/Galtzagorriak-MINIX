@@ -13,7 +13,7 @@ They come in three packages, so you only install what you want:
 
     pkg install /lib/pkg/music_1.0.tar     # Music Player
     pkg install /lib/pkg/utils_1.7.tar     # Clock, Dice, Passport
-    pkg install /lib/pkg/u2f_1.0.tar       # U2F (below)
+    pkg install /lib/pkg/u2f_1.2.tar       # U2F (below)
 
 Installing adds the launcher lines (`/etc/apps`), and `pkg remove` takes them away again. The apps
 run as `nobody` in group `gui`, except U2F, which runs as `u2f`.
@@ -132,7 +132,7 @@ Install the package again (`utils_1.7.tar`) to get the pet and its job list.
 
 U2F makes the Flipper a two-factor security key for websites, as on stock.
 
-    pkg install /lib/pkg/u2f_1.1.tar
+    pkg install /lib/pkg/u2f_1.2.tar
 
 It needs a system of the same release (a new kernel, not only the packages).
 
@@ -192,6 +192,7 @@ All in `/ext/u2f` (on MINIX `/home/flipper/u2f`, owned by `u2f`, mode 700):
 - The counter is saved before the signature leaves. If it cannot be saved, the site gets an
   error and nothing is signed, so no counter value is ever used twice. If `minix.cnt` (or
   `minix.key`) exists but cannot be read, the app stops and says so instead of starting again
-  from 0. Fix or remove the file by hand.
+  from 0. Fix or remove the file by hand. It says the same when it gets no random numbers for a new
+  `minix.key` (nothing is written: open the app again), and for a `minix.key` of zeros.
 - Anyone who can read the SD card can copy `minix.key`, so keep the card safe. On stock the key is
   encrypted by CPU2.

@@ -934,7 +934,7 @@ static int install(const char *file)
 	if (place_files(buf) < 0) die("installing the files failed", NULL);
 
 	dbpath(buf, ctl_name, "control");
-	copy(path, buf);
+	if (copy(path, buf) < 0) die("cannot write", buf);
 	dbpath(buf, ctl_name, "postinst"); unlink(buf);
 	dbpath(buf, ctl_name, "prerm"); unlink(buf);
 	fmt(path, sizeof path, "%s/CONTROL/postinst", tmp);

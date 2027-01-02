@@ -9,6 +9,7 @@
 #include "view.h"
 
 #define STEP_MS		90		/* as a held arrow repeats (loti_rest) */
+#define WALK_MS		105		/* the stick's steps: a little slower (the user's wish 2027-01-02) */
 #define FLICK_MS	250		/* the stick: from the first step to the next, so that a flick is one */
 #define LIST_FIRST_MS	400		/* the same in a list, and from there on */
 #define LIST_MS		150
@@ -642,7 +643,7 @@ int touch_key(long ms)
 	if (touch_due(ms) != 0) return 0;
 	if (!wishes() && stepping()) {
 		if (means == TOUCH_STREET) {
-			next_step = ms + (flicked ? STEP_MS : FLICK_MS);
+			next_step = ms + (flicked ? WALK_MS : FLICK_MS);
 			flicked = 1;
 			return stick_step();
 		}

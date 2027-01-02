@@ -131,7 +131,7 @@ def main():
 			return 1
 		h = Host(sock)
 		nat.keyfiles(r)
-		check(r.sh("pkg install /lib/pkg/u2f_1.1.tar", 300) == 0,
+		check(r.sh("pkg install /lib/pkg/u2f_1.2.tar", 300) == 0,
 		      "install the u2f package")
 		out = r.output("ls -l /usr/bin/u2f", 60)
 		check(out is not None and out.startswith(b"-rws"),
