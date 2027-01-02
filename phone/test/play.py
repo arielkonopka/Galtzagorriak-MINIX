@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""play.py program data-folder [shot.ppm [fight]] - play the phone's engine a little
+"""play.py program data-folder [shot.ppm [fight pinball street]] - play the phone's engine a little
 through its pipes: the title, a new game, a few steps, and the game is kept
 when the app goes away.  The saved game stays in a new folder under /tmp."""
 import colorsys
@@ -14,7 +14,8 @@ import tempfile
 import time
 
 UP, DOWN, LEFT, RIGHT, OK, BACK = 1, 2, 4, 8, 16, 32
-SIZE = 6 + 128 * 64
+HEAD = 7
+SIZE = HEAD + 128 * 64
 
 
 def check(ok, what):
@@ -43,6 +44,18 @@ class Game:
                 break
         return last
 
+    def moving(self, ms):
+        """The newest frame after that time, of a game that is never quiet."""
+        end, got, last = time.time() + ms, b"", None
+        while time.time() < end or len(got) % SIZE:
+            if not select.select([self.p.stdout], [], [], 0.05)[0]:
+                continue
+            got += os.read(self.p.stdout.fileno(), 65536)
+        for i in range(0, len(got), SIZE):
+            last = got[i:i + SIZE]
+            check(last[:2] == b"LF", "frame header")
+        return last
+
     def touch(self, x, y, wait=1.0, pause=0.3):
         """A finger on the picture; not sooner than it can mean this one."""
         time.sleep(pause)
@@ -59,6 +72,11 @@ class Game:
             time.sleep(0.03)
         self.p.stdin.write(bytes([0x80 | x, 0x80 | y]))
         return self.frame(1.0)
+
+    def stick(self, dx, dy, wait=1.0, here=0):
+        """The stick leans there and stays."""
+        self.p.stdin.write(bytes([0x40 | dx + 32, here << 7 | dy + 32]))
+        return self.frame(wait)
 
     def tap(self, key):
         self.p.stdin.write(bytes([key, 1, key, 0]))
@@ -77,7 +95,7 @@ def ppm(frame, name, k=6):
 
     out = bytearray()
     for y in range(64):
-        row = b"".join(rgb(c) * k for c in frame[6 + 128 * y:6 + 128 * (y + 1)])
+        row = b"".join(rgb(c) * k for c in frame[HEAD + 128 * y:HEAD + 128 * (y + 1)])
         out += row * k
     with open(name, "wb") as f:
         f.write(b"P6\n%d %d\n255\n" % (128 * k, 64 * k) + out)
@@ -104,14 +122,14 @@ def main():
         check(f.read().startswith("1."), "version file")
     for _ in range(20):                         # New game, prologue, map
         f = g.tap(OK) or g.tap(LEFT)            # Mr Angel's question takes no OK
-        if f and len(set(f[6:])) > 12:          # the street
+        if f and len(set(f[HEAD:])) > 12:          # the street
             break
     check(os.path.exists(os.path.join(home, "lock")), "no lock while playing")
     walk = None
     for key in (RIGHT, RIGHT, DOWN, LEFT):
         walk = g.tap(key) or walk
     check(walk is not None, "no walk screen")
-    check(len(set(walk[6:])) > 12, "the street has no colours: %s" % set(walk[6:]))
+    check(len(set(walk[HEAD:])) > 12, "the street has no colours: %s" % set(walk[HEAD:]))
     check(0 < walk[2] <= walk[3], "life in the header")
     if len(sys.argv) > 3:
         ppm(walk, sys.argv[3])
@@ -123,11 +141,11 @@ def main():
     check(g.frame() is not None, "no title the second time")
     # only with a finger: Continue, and out of the street at some edge
     street = g.touch(30, 52)
-    check(street and len(set(street[6:])) > 12, "Continue by a finger")
-    name = street[6:6 + 128 * 7]
+    check(street and len(set(street[HEAD:])) > 12, "Continue by a finger")
+    name = street[HEAD:HEAD + 128 * 7]
     for x, y in ((3, 31), (124, 31), (64, 10), (64, 51)) * 3:
         street = g.touch(x, y, 0.6) or street
-        if street[6:6 + 128 * 7] != name:
+        if street[HEAD:HEAD + 128 * 7] != name:
             break
     else:
         check(False, "no walk by a finger")
@@ -151,7 +169,7 @@ def main():
     g.frame()
     for _ in range(30):
         f = g.touch(100, 60)
-        if f and len(set(f[6:])) > 12 and os.path.exists(os.path.join(home, "graph")):
+        if f and len(set(f[HEAD:])) > 12 and os.path.exists(os.path.join(home, "graph")):
             break
     else:
         check(False, "no street by a finger")
@@ -169,10 +187,10 @@ def main():
             check(busy is None, "tapping on into the fight chose something")
 
         def said(f):                            # the two lines under the choices
-            return f[6 + 128 * 45:6 + 128 * 56]
+            return f[HEAD + 128 * 45:HEAD + 128 * 56]
 
         def lit(f):                             # the row in white on black
-            return [i for i in range(6) if f[6 + 128 * (8 + 6 * i) + 84] == 0]
+            return [i for i in range(6) if f[HEAD + 128 * (8 + 6 * i) + 84] == 0]
         check(before and lit(before) == [0], "no fight by a finger")
         side = g.slide(20, 11, (110, 11))       # off to the side, over the beast
         check(side is None or said(side) == said(before), "sliding aside chose something")
@@ -188,6 +206,57 @@ def main():
         ppm(hit, sys.argv[3].replace(".ppm", "-fight.ppm"))
         g.p.stdin.close()
         check(g.p.wait(timeout=10) == 0, "exit code after the fight")
+    if len(sys.argv) > 6:
+        home = tempfile.mkdtemp(prefix="lotiphone")     # the stick: he walks until it is let go
+        shutil.copy(sys.argv[6], os.path.join(home, "state"))
+        g = Game(prog, data, home)
+        g.frame()
+        street = g.tap(OK)
+        check(street and len(set(street[HEAD:])) > 12, "no street for the stick")
+        check(street[6] == 0, "arrows are wanted in the street")
+        seen = {bytes(street[HEAD:])}
+        g.stick(31, 0, 0)
+        for _ in range(12):
+            f = g.moving(0.1)
+            if f:
+                seen.add(bytes(f[HEAD:]))
+        check(len(seen) > 5, "the stick moves nobody: %d pictures" % len(seen))
+        g.stick(0, 0, 0)
+        g.moving(0.3)
+        f = g.stick(3, -3, 1.0)                  # near the middle: nobody walks
+        check(f is None, "he walks on without the stick")
+        check(g.p.poll() is None, "the stick ended the game")
+        g.p.stdin.close()
+        g.p.wait(timeout=10)
+
+        home = tempfile.mkdtemp(prefix="lotiphone")     # pinball: two arrows, no stick
+        shutil.copy(sys.argv[5], os.path.join(home, "state"))
+        g = Game(prog, data, home)
+        g.frame()
+        menu = g.tap(OK)
+        check(menu and menu[6] == 0, "arrows are wanted in a menu")
+        time.sleep(0.6)
+        lit = g.stick(0, 31, 0.5)                # the stick chooses in a menu, a row for a flick
+        check(lit and lit[HEAD:] != menu[HEAD:], "the stick chooses nothing")
+        g.stick(0, 0, 0.1)
+        back = g.stick(0, -31, 0.5)
+        check(back and back[HEAD:] == menu[HEAD:], "and not back")
+        g.stick(0, 0, 0.1)
+        g.stick(0, 31, 0.5)
+        g.stick(0, 0, 0.1)
+        # a push up and OK, all at once: OK is for the row that the push went to
+        g.p.stdin.write(bytes([0x60, 0x01, 0x60, 0x20, OK, 1, OK, 0]))
+        table = g.moving(1.0)
+        check(table and table[6] == 1, "no arrows for the flippers")
+        g.p.stdin.write(bytes([BACK, 1, BACK, 0]))
+        for _ in range(12):
+            f = g.touch(60, 30, 0.5) or table
+            if f[6] == 0:
+                break
+        else:
+            check(False, "the arrows stay after the game")
+        g.p.stdin.close()
+        g.p.wait(timeout=10)
     print("play: all passed")
 
 

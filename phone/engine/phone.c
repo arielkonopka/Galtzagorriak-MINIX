@@ -100,23 +100,33 @@ void ph_sprite(int n, int x, int y, int k, int flip)
 }
 
 /*---- the screen ------------------------------------------------------------*/
-static void send(const unsigned char *fb)
-{
-	static unsigned char out[6 + GUI_W * GUI_H];
-	int x, y, n, done;
+#define HEAD	7
+static unsigned char frame[HEAD + GUI_W * GUI_H];
 
-	out[0] = 'L'; out[1] = 'F';
-	out[2] = (unsigned char) L.s.hp; out[3] = (unsigned char) L.s.hpmax;
-	out[4] = (unsigned char) L.s.mp; out[5] = (unsigned char) L.s.mpmax;
-	for (y = 0; y < GUI_H; y++)
-		for (x = 0; x < GUI_W; x++)
-			out[6 + y * GUI_W + x] = coloured[y][x] ? colour[y][x] :
-				(fb[(y >> 3) * GUI_W + x] >> (y & 7) & 1) ? 0x00 : 0x0F;
-	for (done = 0; done < (int) sizeof out; done += n)
-		if ((n = (int) write(1, out + done, sizeof out - (size_t) done)) <= 0) {
+static void send_again(void)
+{
+	int n, done;
+
+	frame[6] = (unsigned char) touch_both();
+	for (done = 0; done < (int) sizeof frame; done += n)
+		if ((n = (int) write(1, frame + done, sizeof frame - (size_t) done)) <= 0) {
 			if (n < 0 && errno == EINTR) { n = 0; continue; }
 			return;
 		}
+}
+
+static void send(const unsigned char *fb)
+{
+	int x, y;
+
+	frame[0] = 'L'; frame[1] = 'F';
+	frame[2] = (unsigned char) L.s.hp; frame[3] = (unsigned char) L.s.hpmax;
+	frame[4] = (unsigned char) L.s.mp; frame[5] = (unsigned char) L.s.mpmax;
+	for (y = 0; y < GUI_H; y++)
+		for (x = 0; x < GUI_W; x++)
+			frame[HEAD + y * GUI_W + x] = coloured[y][x] ? colour[y][x] :
+				(fb[(y >> 3) * GUI_W + x] >> (y & 7) & 1) ? 0x00 : 0x0F;
+	send_again();
 }
 
 /*---- files and buttons -----------------------------------------------------*/
@@ -162,6 +172,7 @@ static void gone(void)
 static unsigned char out[20][2];
 static int outs;
 static int down, taken;			/* real buttons: down, and let go for a finger */
+static int stuck;			/* the arrow that is down for the stick */
 
 static long clock_ms(void)
 {
@@ -183,6 +194,8 @@ static void press(int k)
 {
 	int i, other = down & KEY_OK ? KEY_BACK : KEY_OK;
 
+	if (stuck) give(stuck, 0);		/* or it is no click */
+	stuck = 0;
 	if (down && !(down & other)) { give(other, 1); give(other, 0); }
 	for (i = 0; i < 6; i++) if (down >> i & 1) give(1 << i, 0);
 	taken |= down;
@@ -202,7 +215,13 @@ static int button(int fd, int ms)
 	long end = clock_ms() + ms;
 	int due, left, got, k;
 
+	if (frame[0] && frame[6] != touch_both()) send_again();	/* the meaning came after the picture */
 	while (!have) {
+		if (!outs && stuck != (k = touch_hold())) {
+			if (stuck) give(stuck, 0);
+			if (k) give(k, 1);
+			stuck = k;
+		}
 		if (outs) {
 			memcpy(event, out[0], 2);
 			memmove(out, out + 1, (size_t) --outs * sizeof out[0]);
@@ -220,11 +239,20 @@ static int button(int fd, int ms)
 				touch_at(event[1] & 0xC0, event[0] & 0x7F, event[1] & 0x3F, clock_ms());
 				continue;
 			}
+			if (event[0] & 0x40) {
+				touch_stick((event[0] & 0x3F) - 32, (event[1] & 0x3F) - 32, event[1] >> 7, clock_ms());
+				/* at once: what comes after it is for what this key has done */
+				if ((k = touch_pushed()) != 0) press(k);
+				continue;
+			}
 			k = event[0];
-			if (event[1]) { touch_drop(); down |= k; taken &= ~k; }
-			else if (taken & k) { taken &= ~k; continue; }	/* it is up */
+			if (event[1]) {
+				touch_drop(); down |= k; taken &= ~k;
+				if (stuck) { give(stuck, 0); stuck = 0; }	/* or it is no click */
+			} else if (taken & k) { taken &= ~k; touch_real(down); continue; }	/* it is up */
 			else down &= ~k;
-			have = 1;
+			touch_real(down);
+			give(k, event[1]);
 		} else if (due >= 0 && touch_due(clock_ms()) == 0) {
 			if ((k = touch_key(clock_ms())) != 0) press(k);
 		} else if (left == 0)
@@ -292,6 +320,7 @@ int ph_exec(const char *name)
 {
 	const char *base = strrchr(name, '/');
 
+	(void) setenv("LOTI_LEANS", touch_leans() ? "1" : "0", 1);
 	return execl("/proc/self/exe", base ? base + 1 : name, (char *) 0);
 }
 
@@ -301,6 +330,7 @@ int main(int argc, char **argv)
 	int i;
 
 	signal(SIGPIPE, SIG_IGN);	/* the app gone: the save still happens */
+	if (getenv("LOTI_LEANS") && !strcmp(getenv("LOTI_LEANS"), "1")) touch_wait();
 	name = name ? name + 1 : argc > 0 ? argv[0] : "";
 	for (i = 1; i < (int) (sizeof scene / sizeof scene[0]); i++)
 		if (!strcmp(name, scene[i].name)) return scene[i].run();

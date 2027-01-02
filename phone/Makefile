@@ -21,8 +21,8 @@ FILES	= world names beings rats people folk tiles sprites ctiles csprites says c
 DATA	= $(FILES:%=$(B)/data/%)
 
 test: $(B)/loti $(B)/touch data
-	$(B)/touch $(B)/data/world $(B)/fight.state
-	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm $(B)/fight.state
+	$(B)/touch $(B)/data/world $(B)/fight.state $(B)/pin.state $(B)/street.state
+	python3 -I test/play.py $(B)/loti $(B)/data $(B)/shot.ppm $(B)/fight.state $(B)/pin.state $(B)/street.state
 
 data: $(DATA)
 
