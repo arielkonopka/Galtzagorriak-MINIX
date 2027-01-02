@@ -599,18 +599,24 @@ gzupdate check /home/flipper/Galtzagorriak.update    # only check, change nothin
 gzupdate apply /home/flipper/Galtzagorriak.update    # check, ask, prepare, restart
 ```
 
-**A copy of your settings in /home.** At every start `homekeep save` puts a copy of your settings
-(`/etc/flipper`, notifications, launcher and `rc.conf` settings, hostname), the timers of the alarm
-and reminders with their owners and modes, root's password hash and the names of your installed
-packages into `/home/root/.keep` (mode 700; as safe as `/home`, which may be encrypted). When the
-card is written again over a `/home` that kept its key, the first start puts the settings, timers
-and root's password back (`homekeep restore`) and installs your packages again from an `.update`
-file that is in `/home/flipper`, if there is one: copy the update file there before you rewrite the
-card (the one of the build you write). Packages that did not come back (no file, or not in it) stay
+**A copy of your settings in /home.** When the Flipper goes off in order, `homekeep save` puts a copy
+of your settings (`/etc/flipper`, notifications, launcher and `rc.conf` settings, hostname), the timers
+of the alarm and reminders with their owners and modes, root's password hash and the names of your
+installed packages into `/home/root/.keep` (mode 700; as safe as `/home`, which may be encrypted). That
+is at a power off with Back and Right, at a low battery, at `halt` and `reboot`, and before an update
+restarts it. It takes about a second. Left + Back, which only resets the processor, and a battery that
+is pulled make no copy: then the one from before stays. To make one now, run `homekeep save` as root.
+
+When the card is written again over a `/home` that kept its key, the first start puts the settings,
+timers and root's password back (`homekeep restore`) and installs your packages again from an `.update`
+file of the same build. You need not do anything for that after an update: the file you installed goes
+from `/home/flipper` into `/home/root/.keep`. After an installation by DFU, or when you write the card
+of another release, copy the `.update` file of that release to `/home/flipper` before you rewrite the
+card (answer **Back** to its question). Packages that did not come back (no file, or not in it) stay
 out, the console says so, and their names stay in `/home/root/.keep/missing`. This is tried once, not
 at every start. Install them from the new card (`pkg install /lib/pkg/NAME_VERSION.tar`), or copy the
 update file to `/home/flipper` and run, as root,
-`gzupdate restore /home/flipper/FILE.update /home/root/.keep/missing`. At the next start a name goes
+`gzupdate restore /home/flipper/FILE.update /home/root/.keep/missing`. At the next copy a name goes
 from the list when its package is installed; the next card rewrite tries the rest again. To forget
 them, delete the file.
 

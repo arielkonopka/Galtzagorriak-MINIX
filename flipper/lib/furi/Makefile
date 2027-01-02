@@ -5,6 +5,9 @@
 # The MINIX build (libfuri.a, /bin/furitest, /bin/furihello) is in ../../minix.mk.
 CC	?= cc
 SAN	:= -fsanitize=undefined -fno-sanitize-recover=undefined
+# the PC's loader binds a function at its first call, on the caller's stack: too
+# much for a test thread of 2 KB, seen now and then on a busy PC
+NOW	:= -Wl,-z,now
 CFLAGS	?= -O1 -g -Wall -Wextra -Wno-unused-parameter -std=gnu11 $(SAN)
 INC	:= -Iinclude -Iinclude/gui -Iinclude/gui/modules -Iu8g2 -Isrc/gui
 SRC	:= src/thread.c src/sync.c src/timer.c src/record.c src/string.c \
@@ -24,11 +27,11 @@ gui-ref: $(B)/test_gui
 
 $(B)/test_furi: test_furi.c $(SRC) $(HDR)
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) -DFURI_HOST $(INC) -o $@ test_furi.c $(SRC)
+	$(CC) $(CFLAGS) -DFURI_HOST $(INC) -o $@ test_furi.c $(SRC) $(NOW)
 
 $(B)/test_gui: test_gui.c $(SRC) $(GUI_SRC) $(HDR)
 	@mkdir -p $(B)
-	$(CC) $(CFLAGS) -DFURI_HOST $(INC) -o $@ test_gui.c $(SRC) $(GUI_SRC)
+	$(CC) $(CFLAGS) -DFURI_HOST $(INC) -o $@ test_gui.c $(SRC) $(GUI_SRC) $(NOW)
 
 icons:
 	python3 -I tools/icons.py assets/icons src/gui/assets_icons.c include/assets_icons.h

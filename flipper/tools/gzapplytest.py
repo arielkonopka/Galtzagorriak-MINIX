@@ -6,7 +6,7 @@ does), logs in as root and runs `gzupdate apply -y -n /lib/gzu/apply.upd`
 (a real update file of this build, its own epoch, with -e one lower, signed with the
 throw-away key of tools/updatetest.py; minix.mk).  Then it checks:
 
-  - apply exits 0 and says "staged";
+  - apply exits 0 and says "is ready, restarting";
   - /.gzupdate/<epoch>/MANIFEST lists the base files, and each listed
     file is in /.gzupdate/<epoch>/ or /usr/.gzupdate/<epoch>/ (spot check:
     /bin/sh and its SHA-512 prefix);
@@ -115,7 +115,8 @@ def main():
 		m = r.wait(rb"@@(\d+)@@", 300)
 		out = r.out[-2000:].decode("latin-1")
 		check(m is not None and m.group(1) == b"0"
-		      and "staged" in out, "gzupdate apply exits 0, staged")
+		      and "is ready, restarting" in out,
+		      "gzupdate apply exits 0, the new system is ready")
 		n = r.output("wc -l < /.gzupdate/%d/MANIFEST" % ep)
 		check(n is not None and n.strip().isdigit()
 		      and int(n.strip()) > 20,

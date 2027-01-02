@@ -108,9 +108,8 @@ pkg flashset
 test -f /etc/radio.todo && radio resume
 # After an update (spec RS.15): the staged copies left over by gztree go.
 test -f /etc/gz-tree && gzupdate finish
-# #627: settings back after a card rewrite; a copy goes to /home/root/.keep
-test -f /etc/.restore && homekeep restore && rm -f /etc/.restore
-homekeep save
+# #627: settings back after a card rewrite (halt and reboot keep the copy)
+test -f /etc/.restore && homekeep restore && rm -f /etc/.restore && homekeep save
 
 # Local settings (sh variables), e.g. swap=plain.  The card's
 # /etc/rc.conf first, else the default in /rom.

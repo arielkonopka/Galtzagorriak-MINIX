@@ -6,6 +6,13 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's decision 2026-12-10, #627) **The copy of the settings is made when the Flipper goes off,** not at every start: at the
+  power off with the buttons, at a low battery, at `halt` and `reboot`, and before an update restarts it (about a second). Until
+  now a setting changed since the last start was not in it. No copy is made between a card rewrite and the restore, so the new
+  card's settings cannot take the place of yours (base 11.1).
+- (found by the test, #627) **Your packages come back after a card rewrite by themselves.** An update file that was installed is not
+  deleted any more, it goes into `/home/root/.keep`, and the first start of a rewritten card takes the packages from it. The
+  manual told you to copy that file to `/home/flipper` first, but the Flipper removed it there after some seconds.
 - (the user's request 2027-01-02) **Galtzagorriak 1.72: the Spirit of Enterprise.** Who floats about in the haunted house by the
   stock exchange is a spirit, as in the saying; it was called a ghost. Its speech no longer runs along the bottom line, where
   the Flipper's LCD left a trail and nobody could read it: each row stands still for one to two and a half seconds.

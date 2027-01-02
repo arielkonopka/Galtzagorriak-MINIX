@@ -16,16 +16,20 @@ Usage: homerewrite.py
     "setup: /home has its key: kept, with Rescue";
     /etc/.setup-done is made, /home is mounted and the file is there;
     /rescue/home.gzkey is still the key file (dckey check);
-    homekeep brings back the package that the update file in /home/flipper
-    holds (hello), and keeps the name of the one it does not (music) in
+    homekeep brings back the package that the update file of the system
+    (put into /home/root/.keep by updask) holds (hello), and keeps the name of the one it does not (music) in
     /home/root/.keep/missing, also over the next rewrite,
     until it is installed again.
+  Before the first rewrite it also looks who makes that copy (#627): not
+  /etc/rc at a start, but reboot, halt and INIT's power off (SIGPWR, the
+  low battery and the buttons); and never while /etc/.restore is there.
   Before the fix the new key was refused (EEXIST), /etc/.setup-done was not
   made, and Rescue was made again, without its key file.
 Exit status: the number of failures.
 """
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -71,6 +75,24 @@ def again(r):
 	return n
 
 
+def goes_off(r, how, name):
+	"""A new setting, then how ends the system; is the setting in the copy
+	after the next start?  The Run of that start."""
+	r.output("test -d /etc/flipper || mkdir /etc/flipper; echo x >/etc/flipper/%s; sync" % name)
+	r.seen = len(r.out)
+	r.send(how)
+	r.wait(rb"halted|login: ", 60) if "reboot" in how else r.wait(rb"halted", 20)
+	r.p.kill()
+	r.p.wait()
+	n = powercut.Run(0, 0, reuse=r.dir)
+	n.pw = r.pw
+	check(n.login(), "%s: the next start" % how, n)
+	o = (n.output("tar tf /home/root/.keep/state.tar 2>&1 | grep %s; echo end" % name, 60)
+	     or b"").decode(errors="replace")
+	check(name in o, "%s: the setting is in the copy (%r)" % (how, o), n)
+	return n
+
+
 KEPT = ("echo p:`cat /home/root/.keep/packages`; "
 	"echo m:`cat /home/root/.keep/missing 2>/dev/null`; "
 	"ls /etc/.restore /usr/var/pkg/info/hello.control 2>&1")
@@ -90,8 +112,26 @@ def main():
 		out(r, "echo keepme >/home/root/marker; sync")
 		o = out(r, "cat /home/root/marker; dckey check /rescue/home.gzkey; echo check=$?")
 		check("keepme" in o and "check=0" in o, "before: a file in /home, the key file in Rescue", r)
+		out(r, "homekeep save; cp /lib/gzu/apply.upd /home/flipper/t.update; sync", 90)
+		r = goes_off(r, "reboot", "k1")
+		r = goes_off(r, "halt", "k2")
+		r = goes_off(r, "kill -16 1", "k3")
+		out(r, "echo x >/etc/flipper/k4; sync")
+		r = goes_off(r, "sync; exit", "k3")	# no orderly end: no new copy
+		o = out(r, "tar tf /home/root/.keep/state.tar 2>&1 | grep -c k4; "
+			   ">/etc/.restore; homekeep save; echo rc=$?; "
+			   "tar tf /home/root/.keep/state.tar 2>&1 | grep -c k4; rm /etc/.restore")
+		check(o.split() == ["0", "rc=0", "0"], "a start makes no copy, nor "
+		      "homekeep save before a restore (%r)" % o, r)
 		out(r, "pkg install /lib/pkg/hello_1.0.tar; pkg install /lib/pkg/music_1.0.tar; "
-		    "cp /lib/gzu/apply.upd /home/flipper/t.update; homekeep save", 180)
+		    "homekeep save", 180)
+		for _ in range(12):	# the file of this very system: updask puts it away
+			o = out(r, "ls /home/flipper/*.update /home/root/.keep/*.update 2>&1")
+			if ".keep/system.update" in o:
+				break
+			time.sleep(4)
+		check(".keep/system.update" in o and "flipper/t.update" not in o,
+		      "the installed update file went to homekeep's copy (%r)" % o, r)
 		o = out(r, KEPT)
 		check("hello" in o and "music" in o and "m:\n" in o,
 		      "before: hello and music in the kept list, none missing (%r)" % o, r)
@@ -119,7 +159,7 @@ def main():
 		      "hello is installed again, music is kept as missing (%r)" % o, r)
 
 		# a second rewrite, without the update file: nothing is lost
-		out(r, "rm /home/flipper/t.update; sync; sync")
+		out(r, "rm /home/root/.keep/system.update; sync; sync")
 		r = again(r)
 		check(r.login(), "login after the second rewrite", r)
 		o = out(r, KEPT)

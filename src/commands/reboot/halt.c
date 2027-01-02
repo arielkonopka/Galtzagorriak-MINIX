@@ -12,6 +12,7 @@
 
 #define _POSIX_SOURCE	1
 #include <sys/types.h>
+#include <sys/wait.h>
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -24,6 +25,28 @@ void write_log _ARGS(( void ));
 int main _ARGS(( int argc, char *argv[] ));
 
 char *prog;
+
+/* The card's settings into /home, for a card rewrite (#627), as INIT does
+ * before the other ways to switch off.  About a second, 10 at most. */
+static void onalrm(sig)
+int sig;
+{
+}
+
+static void homekeep()
+{
+  pid_t pid;
+
+  if (geteuid() != 0) return;
+  signal(SIGALRM, onalrm);
+  if ((pid = fork()) == 0) {
+    execl("/bin/homekeep", "homekeep", "save", (char *) 0);
+    _exit(127);
+  }
+  alarm(10);
+  if (pid > 0) (void) waitpid(pid, (int *) 0, 0);
+  alarm(0);
+}
 
 int
 main(argc,argv)
@@ -94,6 +117,7 @@ char **argv;
     /* Give everybody a chance to die peacefully. */
     kill(-1, SIGTERM);
     sleep(2);
+    homekeep();
   }
 
   if (strcmp(prog,"reboot"))
