@@ -196,7 +196,7 @@ b:hot_dog_truck|s26|Frank's hot dogs|The streets|Buns, sausages and one sauce, o
 b:falafel_truck|s27|Alfie's falafel|The streets|Falafel, tahini and parsley, on wheels. Alfie has waved at Frank for nine years, and he has complained for as long.
 m:FOLK|FOLK:16+FOLK:9|The market crowd|Plac Mirowski|Sellers, customers, brothers who do not talk to each other. They stand in threes, they have an opinion each, and they never stay on one corner for long.
 RADEK|RADEK|Lemming Radek|Wilanow|He moved here because all did, and now all are here. He wants to know nothing of the others again. A tram is unthinkable.
-m:HAUNT|SPOOK2|The Ghost of Enterprise|Ksiazeca|It once had a firm. It speaks of Adam Smith and Friedman, gets up at five, and knows that all is in your own hands. It has none.
+m:HAUNT|SPOOK2|Spirit of Enterprise|Ksiazeca|It once had a firm. It speaks of Adam Smith and Friedman, gets up at five, and knows that all is in your own hands. It has none.
 STALL|STALL|Mrs. Pelagia|Targowa, Praga|She keeps the last stall of the old bazaar: buttons, a scale, and until lately a straw doll from a world that is no more.
 m:LADLE|LADLE|The lady with the ladle|Aleja Solidarnosci|She serves dinner at any hour, two gold coins, as at home. She has never asked anybody why they are hungry at three in the morning.
 m:COOK|COOK|Kombu, the cook|Nowolipki|The broth has been on since yesterday, and no animal was asked to help. Kombu says it can hear who has walked far.

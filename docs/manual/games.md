@@ -1248,8 +1248,8 @@ version will tell.
 
 ### The haunted house
 
-In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Ghost of Enterprise** floats about in it
-and speaks; its speech runs along the bottom line. It does nothing else. When it has said all it draws a breath, and
+In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Spirit of Enterprise** floats about in it
+and speaks; its words stand on the bottom line, a row after the other. It does nothing else. When it has said all it draws a breath, and
 any step of Loti's wakes it again. Walk into the furniture, too.
 
 Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's inventory. The
