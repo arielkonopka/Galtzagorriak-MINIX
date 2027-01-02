@@ -80,6 +80,7 @@ void onrtc(int sig);
 void onpwr(int sig);
 void onalrm(int sig);
 void power_off(void);
+void homekeep(void);
 void timed(void);
 void gztree(void);
 
@@ -316,17 +317,42 @@ void onalrm(int sig)
   gotalrm = 1;
 }
 
+void homekeep(void)
+{
+/* The card's settings into /home, for a card rewrite (#627): about a second
+ * on the Flipper, and never longer than 10 (a bad card must not keep a low
+ * battery from its power off).  A copy that was cut short is not used.
+ */
+  char *cmd[3], *env[1];
+  pid_t pid;
+
+  cmd[0] = "/bin/homekeep";
+  cmd[1] = "save";
+  cmd[2] = NULL;
+  env[0] = NULL;
+  gotalrm = 0;
+  if ((pid = vfork()) == 0) {
+	execve(cmd[0], cmd, env);
+	_exit(127);
+  }
+  alarm(10);
+  while (pid > 0 && !gotalrm && waitpid(pid, NULL, 0) < 0
+	 && errno == EINTR) {}
+}
+
 void power_off(void)
 {
 /* Spec N.5: like the power menu's power off.  SIGTERM to every process, up
  * to 2 s for them to end, then reboot(RBT_HALT): MM kills the rest, FS
- * syncs and marks every file system CLEAN (N.2), then ship mode.
+ * syncs and marks every file system CLEAN (N.2), then ship mode.  Before
+ * that the settings are copied to /home (#627).
  */
   spawn = 0;
   tell(2, "init: powering off\n");
   kill(-1, SIGTERM);
   alarm(2);
   while (!gotalrm && (waitpid(-1, NULL, 0) > 0 || errno == EINTR)) {}
+  homekeep();
   reboot(RBT_HALT);
   _exit(1);	/* not reached */
 }

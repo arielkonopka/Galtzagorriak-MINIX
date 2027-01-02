@@ -129,6 +129,16 @@ static int mykey(void)
  * failed: not asked again for this file). */
 #define DAY	86400L
 
+/* The file of the system that runs: out of the user's folder, into the copy
+ * that homekeep restore reads after a card rewrite, for the packages (#627).
+ * Without that folder (or not root) it just goes. */
+#define KEPT	"/home/root/.keep/system.update"
+
+static void put_away(const char *f)
+{
+	if (rename(f, KEPT) < 0) unlink(f);
+}
+
 static int was_asked(void)
 {
 	char b[64];
@@ -397,7 +407,7 @@ static void install(void)
 		installing("Not installed: looking why");
 		st = check();
 		if (st == 1 && strstr(line[0], "already installed")) {
-			unlink(path);
+			put_away(path);
 			return;
 		}
 		if (st != 2) remember(0);
@@ -599,7 +609,7 @@ static int update(int force, int boot)
 		if (r == 1 && !strstr(line[0], "already installed")) r = 3;
 	}
 	if (r == 1) {
-		unlink(path);		/* the update came: the file goes (#627) */
+		put_away(path);		/* the update came: the file goes (#627) */
 		if (force) say3("System update", "Up to date.", NULL);
 		return 0;
 	}

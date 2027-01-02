@@ -598,6 +598,8 @@ static int lock_apply(void)
 	return BUSY;
 }
 
+static int spawn(const char *prg, const char *a1, const char *a2);
+
 static int apply(const char *path, int yes, int restart, long epoch,
 		 const unsigned char *rel)
 {
@@ -621,6 +623,8 @@ static int apply(const char *path, int yes, int restart, long epoch,
 		return r;
 	}
 	led("rainbow\n");
+	/* The restart below is not halt's: the settings' copy (#627) now. */
+	(void) spawn("/bin/homekeep", "save", NULL);
 	/* 1: swap off; nothing on it must survive a restart (S.1). */
 	if (mmcall(MI_SWAPON, 0, SW_OFF, NULL) < 0 && errno != EINVAL) {
 		close(fd);

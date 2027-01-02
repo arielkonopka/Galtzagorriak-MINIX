@@ -54,7 +54,7 @@ pkg        14080
 m2test     15360
 # #627 part 2: pkgs() installs the file's app packages: 15104 -> 16384.
 # #627: progress lines in stage(): 16384 -> 16640.
-gzupdate  19968
+gzupdate  20032
 # 2026-12-02: 738560 -> 740096 (now 740012): several PRs landed on main since
 # the last bump (Kaosa, Leizea, ed's 20 KB fix, sh's ':' fix, info's "Zer
 # egin?") plus this PR's subghz ocode; no single program crossed its own

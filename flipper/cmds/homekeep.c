@@ -6,13 +6,18 @@
  *				(/etc/shadow) and the timers (/var/timers, with
  *				their owners and modes), and packages: the names
  *				of the installed packages.  Written only when
- *				something changed.
+ *				something changed.  halt, reboot, INIT's power off
+ *				and gzupdate apply run it (the user's decision
+ *				2026-12-10: when it goes off, not at every start).
+ *				Nothing is written while /etc/.restore is there:
+ *				the card has the image's settings then.
  *	homekeep restore	the other way, after the card was written again over
  *				a /home that kept its key (/etc/setup leaves
  *				/etc/.restore; /etc/rc runs this and removes
  *				the flag when it exits 0; 3: /home is not open).  Then the packages of the list are
- *				installed from an .update file in /home/flipper
- *				(gzupdate restore), when there is one.
+ *				installed from an .update file in /home/flipper,
+ *				or the one that updask put into .keep when it was
+ *				installed (gzupdate restore), when there is one.
  *
  * missing: the kept packages that the restore did not bring back (no .update
  * file, or not in it).  They are tried once per card rewrite, not at every
@@ -38,6 +43,8 @@
 #define PKGS	KEEP "/packages"
 #define MISS	KEEP "/missing"
 #define FLAG	"/etc/.restore"
+/* the running system's own update file, put there by updask */
+#define KEPT	KEEP "/system.update"
 /* in root's own folder: in /tmp another user could make them first */
 #define TMPT	KEEP "/new.tar"
 #define TMPP	KEEP "/new.pkg"
@@ -143,6 +150,9 @@ static int save(void)
 	char *tar = "/bin/tar";
 	struct stat st;
 
+	/* a card written again, not restored yet: its settings are not the
+	 * user's, and they must not take the place of the kept ones */
+	if (access(FLAG, F_OK) == 0) return 0;
 	if (stat("/home/root", &st) < 0 || access("/home/root", W_OK) != 0)
 		return 0;			/* /home is not there */
 	if (stat(KEEP, &st) < 0 && mkdir(KEEP, 0700) < 0) return 1;
@@ -157,8 +167,7 @@ static int save(void)
 	argv[n] = NULL;
 	if (run(argv) != 0) { unlink(TMPT); return 1; }
 	update(TMPT, STATE);
-	/* not while a restore still has to read it */
-	if (access(FLAG, F_OK) != 0 && list_pkgs() == 0) update(TMPP, PKGS);
+	if (list_pkgs() == 0) update(TMPP, PKGS);
 	(void) missing(0);
 	chmod(STATE, 0600);
 	chmod(PKGS, 0600);
@@ -194,6 +203,7 @@ static int restore(void)
 		}
 		closedir(d);
 	}
+	if (left > 0 && !upd[0] && access(KEPT, R_OK) == 0) strcpy(upd, KEPT);
 	if (upd[0]) {
 		(void) run(gz);
 		left = missing(0);

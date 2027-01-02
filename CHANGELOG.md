@@ -6,6 +6,13 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- (the user's decision 2026-12-10, #627) **The copy of the settings is made when the Flipper goes off,** not at every start: at the
+  power off with the buttons, at a low battery, at `halt` and `reboot`, and before an update restarts it (about a second). Until
+  now a setting changed since the last start was not in it. No copy is made between a card rewrite and the restore, so the new
+  card's settings cannot take the place of yours (base 11.1).
+- (found by the test, #627) **Your packages come back after a card rewrite by themselves.** An update file that was installed is not
+  deleted any more, it goes into `/home/root/.keep`, and the first start of a rewritten card takes the packages from it. The
+  manual told you to copy that file to `/home/flipper` first, but the Flipper removed it there after some seconds.
 ## 0.1.7 (2027-01-01): a U2F key, MIDI and a card reader over USB, a better desk clock, a much bigger city
 From 0.1.6: press BACK now.
 It needs a PC (DFU) this once.
