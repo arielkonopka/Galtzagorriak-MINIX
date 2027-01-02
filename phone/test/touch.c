@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * touch world [state] - fingers on every street of the city: the buttons they
+ * touch world [fight [pinball [street]]] - fingers on every street of the city: the buttons they
  * become have to take Loti there, by the shortest way, and never into a car; and
- * fingers on lists.  state: a game in the middle of a fight is written there.
+ * fingers on lists, and the stick.  The others: saved games in the middle of those are written there.
  */
 #include <fcntl.h>
 #include <stdio.h>
@@ -19,7 +19,7 @@ static int total, fails;
 static CcPlace p;
 static Street v;
 static int place, fx, fy, tx, ty;
-static int hx, hy, car, cx, cy, strong;
+static int hx, hy, car, cx, cy, strong, steered, things;
 static long now = 1L << 40;		/* ms: long after every picture came */
 
 static int hits(int vx, int vy, int x, int y)
@@ -33,6 +33,8 @@ static int dir_of(int k)
 	       k == KEY_LEFT ? CC_W : -1;
 }
 
+static void poke(int x, int y) { touch_at(FINGER_DOWN, x, y, now); touch_at(FINGER_UP, x, y, now); }
+
 /* Touch tx, ty and press what comes of it, as the game does.  Returns the last
  * button (two steps for one when he is strong, as in lotiui.c); *how: what view_step said to it (3: into the car). */
 static int go(int *how, int *steps)
@@ -41,7 +43,7 @@ static int go(int *how, int *steps)
 
 	*how = -1; *steps = 0;
 	hx = fx; hy = fy;
-	touch_at(FINGER_DOWN, tx, ty, now);
+	poke(tx, ty);
 	while (touch_due(now) >= 0 && idle < 60) {
 		now += touch_due(now);
 		if ((k = touch_key(now)) == 0) { idle++; continue; }
@@ -103,28 +105,31 @@ static void answers(void)
 	int k;
 
 	ph_touch_answer("A?|< yes   > no");	/* tapping on, whatever comes up */
-	touch_at(FINGER_DOWN, 8, 57, now = 0);
-	for (i = 0; i < 9; i++) { touch_at(FINGER_DOWN, 8, 57, now += 400); CHECK(touch_due(now) < 0); }
-	touch_at(FINGER_DOWN, 8, 57, now += 500); CHECK(touch_due(now) >= 0);	/* a pause: he means it */
+	now = 0; poke(8, 57);
+	for (i = 0; i < 9; i++) { now += 400; poke(8, 57); CHECK(touch_due(now) < 0); }
+	now += 500; poke(8, 57); CHECK(touch_due(now) >= 0);	/* a pause: he means it */
 	touch_drop();
 	now = 1L << 40;
 	for (i = 0; i < sizeof on / sizeof on[0]; i++) {
 		ph_touch_answer(on[i].text);
 		now += 1000;
 		tx = on[i].x; ty = on[i].y;
-		touch_at(FINGER_DOWN, tx, ty, now);
+		poke(tx, ty);
 		k = touch_due(now) >= 0 ? touch_key(now + 100) : 0;
 		CHECK(k == on[i].k);
 	}
 	ph_touch(TOUCH_OK);
-	touch_at(FINGER_DOWN, 1, 1, now = 0);		/* too early: it meant the one before */
+	now = 0; poke(1, 1);			/* too early: it meant the one before */
 	CHECK(touch_due(now) < 0);
 	now = 1L << 41;
-	touch_at(FINGER_DOWN, 1, 1, now); CHECK(touch_key(now) == KEY_OK);
+	touch_at(FINGER_DOWN, 1, 1, now); CHECK(touch_due(now) < 0);	/* it may become a stick */
+	touch_at(FINGER_UP, 1, 1, now); CHECK(touch_key(now) == KEY_OK);
+	touch_at(FINGER_DOWN, 1, 1, now += 1000); touch_at(FINGER_GONE, 1, 1, now); CHECK(touch_due(now) < 0);
+	touch_at(FINGER_DOWN, 1, 1, now += 1000); touch_drop(); touch_at(FINGER_UP, 1, 1, now); CHECK(touch_due(now) < 0);
 	ph_touch(TOUCH_TITLE);
-	touch_at(FINGER_DOWN, 100, 52, now += 1000); CHECK(touch_key(now += 100) == KEY_RIGHT);
+	now += 1000; poke(100, 52); CHECK(touch_key(now += 100) == KEY_RIGHT);
 	CHECK(touch_key(now) == 0); CHECK(touch_key(now += 100) == KEY_OK);
-	touch_at(FINGER_DOWN, 100, 52, now); touch_drop(); CHECK(touch_due(now) < 0);
+	poke(100, 52); touch_drop(); CHECK(touch_due(now) < 0);
 }
 
 /*---- lists ---------------------------------------------------------------*/
@@ -268,7 +273,7 @@ static void lists(void)
 	}
 	for (i = 0; i < 31; i++) {			/* the line below the list */
 		a_list(8, 5, 2, 0); say_list(0);
-		touch_at(FINGER_DOWN, 1 + 4 * i + 2, 60, now); list_runs(0, 99);
+		poke(1 + 4 * i + 2, 60); list_runs(0, 99);
 		CHECK(i < 10 ? pressed == 1 && !other :
 		      other == (i < 24 ? KEY_LEFT : i < 29 ? KEY_BACK : 0) && !pressed);
 	}
@@ -292,13 +297,14 @@ static void lists(void)
 }
 
 /* A saved game in the middle of a fight, for play.py. */
-static void fight(const CcWorld *w, const char *name)
+static void saved(const CcWorld *w, const char *name, int scene)
 {
 	CcState s;
 	int fd = open(name, O_RDWR | O_CREAT | O_TRUNC, 0644);
 
 	cc_new(&s, w, 9);
-	s.scene = CCS_FIGHT;
+	s.scene = (uint8_t) scene;
+	s.coins = 5;
 	s.being = 1;
 	s.foe_hp = 5;
 	cc_ready(&s);
@@ -315,6 +321,7 @@ static void cards(void)
 		sel = from; up = high;
 		ph_touch_cards(&sel);
 		touch_at(FINGER_DOWN, 16 * (to & 7) + (row ? 15 : 0), to & 8 ? row * 9 : 10 + row * 53, now += 1000);
+		touch_at(FINGER_UP, 0, 0, now);
 		for (n = 0; n < 12; n++) {
 			CHECK(touch_due(now) >= 0);
 			k = touch_key(now += 100);
@@ -330,6 +337,266 @@ static void cards(void)
 	ph_touch(TOUCH_NOTHING);
 }
 
+/*---- the stick -----------------------------------------------------------*/
+static void lean(int dx, int dy, int here) { touch_stick(dx, dy, here, now); }
+
+/* What the stick presses in so many ms, one digit for each: 1 up, 2 right, 3 down, 4 left. */
+static const char *presses(int ms)
+{
+	static char did[40];
+	long end = now + ms;
+	int n = 0, k;
+
+	while (touch_due(now) >= 0 && now + touch_due(now) < end && n < 39) {
+		now += touch_due(now);
+		if ((k = touch_key(now)) != 0) did[n++] = (char) (dir_of(k) < 0 ? 'o' : '1' + (dir_of(k) == CC_N ? 0 : dir_of(k) == CC_E ? 1 : dir_of(k) == CC_S ? 2 : 3));
+	}
+	did[n] = 0;
+	if (now < end) now = end;
+	return did;
+}
+#define PRESSES(ms, what)	CHECK(!strcmp(presses(ms), what))
+
+/* A thumb that goes this way, a point every 20 ms, stays, and lifts. */
+static void thumb(const char *what, int n, const int (*way)[2], int ms)
+{
+	char did[80] = "";
+	int i;
+
+	for (i = 0; i < n; i++) { lean(way[i][0], way[i][1], 0); strcat(did, presses(20)); }
+	strcat(did, presses(ms));
+	lean(0, 0, 0); CHECK(touch_due(now) < 0 && !touch_hold());
+	CHECK(!strcmp(did, what));
+	if (strcmp(did, what)) printf("\"%s\" and not \"%s\"\n", did, what);
+}
+
+/* In a game of its own the stick is an arrow that is held. */
+static void holding(void)
+{
+	static const struct { int dx, dy, k; } to[] = {
+		{ 31, 0, KEY_RIGHT }, { -31, 0, KEY_LEFT }, { 0, 31, KEY_DOWN }, { 0, -31, KEY_UP },
+		{ 12, 0, KEY_RIGHT }, { 11, 0, 0 }, { 0, 0, 0 }, { 5, -9, 0 }, { 28, -10, KEY_RIGHT }, { -10, 28, KEY_DOWN },
+		{ 25, -18, KEY_RIGHT }, { -18, -25, KEY_UP }, { 9, -9, 0 }, { -11, 14, 0 } };
+	unsigned i;
+
+	for (i = 0; i < sizeof to / sizeof to[0]; i++) {
+		ph_touch(TOUCH_NOTHING); now = (1L << 52) + 10000L * i;
+		lean(to[i].dx, to[i].dy, 0);
+		CHECK(touch_hold() == to[i].k && touch_due(now) < 0);
+		if (!to[i].k) { lean(0, 0, 0); continue; }
+		lean(to[i].dx / 2, to[i].dy / 2, 0);		/* half way back it still leans, if it was far out */
+		CHECK(touch_hold() == (abs(to[i].dx) + abs(to[i].dy) > 20 ? to[i].k : 0));
+		lean(0, 0, 0); CHECK(!touch_hold() && !touch_leans());
+	}
+	/* round and round: one arrow at a time, and near a slant it does not jump about */
+	ph_touch(TOUCH_NOTHING);
+	lean(22, -22, 0); CHECK(touch_hold() == KEY_RIGHT);
+	lean(21, -23, 0); CHECK(touch_hold() == KEY_RIGHT);
+	lean(19, -25, 0); CHECK(touch_hold() == KEY_UP);
+	lean(23, -21, 0); CHECK(touch_hold() == KEY_UP);
+	/* a real button, another picture: it lets go, and nothing before it was in the middle */
+	touch_real(1); CHECK(!touch_hold()); touch_real(0); CHECK(!touch_hold());
+	lean(-31, 0, 0); CHECK(!touch_hold()); lean(2, 3, 0); lean(-20, 3, 0); CHECK(touch_hold() == KEY_LEFT);
+	/* a touch means nothing here, so another finger does not take the arrow away */
+	now += 1000; poke(9, 9); CHECK(touch_hold() == KEY_LEFT);
+	ph_touch(TOUCH_OK); CHECK(!touch_hold()); PRESSES(2000, ""); ph_touch(TOUCH_BEFORE); CHECK(!touch_hold());
+	lean(0, 0, 0); lean(-20, 3, 0); CHECK(touch_hold() == KEY_LEFT); lean(0, 0, 0); (void) touch_hold();
+	/* two arrows at once are not for a stick */
+	ph_touch(TOUCH_BOTH); CHECK(touch_both()); lean(31, 0, 0); CHECK(!touch_hold()); PRESSES(2000, ""); lean(0, 0, 0);
+	ph_touch(TOUCH_OK); CHECK(!touch_both());
+	/* it leant before this program began */
+	ph_touch(TOUCH_NOTHING);
+	touch_wait(); lean(31, 0, 0); CHECK(!touch_hold()); lean(0, 0, 0); lean(31, 0, 0); CHECK(touch_hold() == KEY_RIGHT);
+	lean(0, 0, 0); (void) touch_hold();
+}
+
+/* In menus, questions and messages it presses an arrow, and only one that is clearly meant. */
+static void choosing(void)
+{
+	static const int down[][2] = { { 0, 8 }, { 0, 16 }, { 0, 31 } }, arc[][2] = { { -9, 9 }, { -11, 14 }, { -10, 20 }, { -5, 31 } },
+		left[][2] = { { -10, 0 }, { -22, 4 }, { -31, 5 } }, bent[][2] = { { -6, -7 }, { -9, -11 }, { -15, -14 }, { -22, -16 }, { -29, -13 } },
+		slant[][2] = { { 12, 12 }, { 22, -22 } }, near[][2] = { { -14, 0 }, { -18, 2 } }, round[][2] = { { 0, 31 }, { -20, 24 }, { -31, 0 } };
+	static int pile;
+	int i;
+
+	now = 1L << 53;
+	for (i = 0; i < 2; i++) {			/* a list, with one touch or two */
+		a_list(8, 5, 2, 0); say_list(i);
+		thumb("3", 3, down, 200); thumb("333333", 3, down, 1000);
+		thumb("3", 4, arc, 200);		/* not Left first: that would leave a thing behind */
+		thumb("4", 3, left, 2000);		/* once, however long */
+		thumb("", 2, near, 1000);
+		thumb("3", 3, round, 300);		/* down, and then Left does not come after it */
+	}
+	ph_touch_answer("A?|< yes|^ deal|> no"); now += 5000;
+	thumb("4", 3, left, 2000); thumb("4", 5, bent, 2000); thumb("", 2, slant, 1000); thumb("", 2, near, 1000);
+	/* too soon after it came: that was for the street */
+	ph_touch_answer("A?|< yes   > no"); touch_stick(31, 0, 0, 0); PRESSES(3000, ""); lean(0, 0, 0);
+	lean(31, 0, 0); PRESSES(3000, "2"); lean(0, 0, 0);
+	ph_touch(TOUCH_OK); now += 1000; thumb("4", 3, left, 2000); thumb("333333", 3, down, 1000);	/* the map; the lift */
+	/* the finger that leans it is no tap, but one that hardly moves is */
+	touch_at(FINGER_DOWN, 9, 9, now); lean(12, 0, 1); touch_at(FINGER_UP, 9, 9, now); lean(0, 0, 0); CHECK(touch_due(now) < 0);
+	touch_at(FINGER_DOWN, 9, 9, now); lean(6, 0, 1); touch_at(FINGER_UP, 9, 9, now); lean(0, 0, 0); PRESSES(1000, "o");
+	/* another finger taps while it leans: that counts, and the stick rests */
+	lean(5, 31, 0); poke(9, 9); PRESSES(2000, "o"); lean(0, 0, 0);
+	a_list(8, 5, 4, 0); say_list(1); lean(0, 31, 0);
+	touch_at(FINGER_DOWN, 20, ROW(0), now); list_runs(1, 99); touch_at(FINGER_UP, 20, ROW(0), now); list_runs(1, 99);
+	CHECK(chosen == 0 && pressed == 1); PRESSES(2000, ""); lean(0, 0, 0);
+	/* a finger that was on a row before another one leant: its row counts, once, and the stick rests */
+	for (i = 0; i < 2; i++) {
+		a_list(8, 5, 4, 0); say_list(1); now += 5000;
+		touch_at(FINGER_DOWN, 20, ROW(1), now); lean(0, 31, 0);
+		if (i) { touch_at(FINGER_MOVED, 20, ROW(2), now); touch_at(FINGER_MOVED, 20, ROW(1), now); }
+		touch_at(FINGER_UP, 20, ROW(1), now); list_runs(1, 99); CHECK(chosen == 1);
+		PRESSES(2000, ""); lean(0, 0, 0);
+	}
+	pile = 1; ph_touch_cards(&pile); now += 5000;
+	touch_at(FINGER_DOWN, 20, 30, now); lean(-31, 0, 0); touch_at(FINGER_UP, 20, 30, now);
+	PRESSES(1000, "o"); lean(0, 0, 0); touch_drop();
+	/* pushes while the game is busy wait, as those of a button do */
+	a_list(8, 5, 2, 0); say_list(0); now += 5000;
+	for (i = 0; i < 3; i++) { lean(0, 16, 0); lean(0, 31, 0); CHECK(!touch_pushed()); lean(0, 0, 0); CHECK(touch_pushed() == KEY_DOWN && !touch_pushed()); }
+	PRESSES(2000, "");
+	lean(0, 31, 0); PRESSES(100, "3"); lean(0, 0, 0); CHECK(!touch_pushed());	/* it was asked for in time */
+	ph_touch_cards(&pile); now += 5000;
+	for (i = 0; i < 2; i++) { lean(31, 0, 0); lean(0, 0, 0); CHECK(touch_pushed() == KEY_RIGHT); }
+	lean(12, 12, 0); lean(0, 0, 0); CHECK(!touch_pushed());
+	ph_touch_answer("A?|< yes   > no"); touch_stick(31, 0, 0, 0); touch_stick(0, 0, 0, 0); CHECK(!touch_pushed()); PRESSES(2000, "");	/* too soon after it came */
+	/* the finger on the rows moves them, beside them it is a stick */
+	a_list(8, 5, 2, 0); say_list(0);
+	touch_at(FINGER_DOWN, 20, ROW(3), now); list_runs(0, 99); lean(0, 31, 1); CHECK(sel == 3); PRESSES(1000, "");
+	touch_at(FINGER_UP, 20, ROW(3), now); lean(0, 0, 0);
+	touch_at(FINGER_DOWN, 120, ROW(3), now); lean(0, 31, 1); PRESSES(100, "3");
+	touch_at(FINGER_UP, 120, ROW(3), now); lean(0, 0, 0); CHECK(!touch_hold() && touch_due(now) < 0);
+}
+
+static int open_to(int d)
+{
+	int a = hx, b = hy;
+
+	return view_step(&p, v, &a, &b, d) == 1 && !(car && hits(cx, cy, a, b));
+}
+
+/* In a street: one step at once, the next after a while, then as fast as a held arrow. */
+static void steering(void)
+{
+	static const int dx[8] = { 0, 22, 31, 22, 0, -22, -31, -22 }, dy[8] = { -31, -22, 0, 22, 31, 22, 0, -22 };
+	int way, n, k, d, h, u, last;
+
+	for (way = 0; way < 8; way++) {
+		hx = fx; hy = fy; now += 5000;
+		car = way & 1 && rand() & 1;
+		do { cx = 8 * (rand() % (2 * view_w - 1)); cy = 16 * (rand() % view_h); } while (car && hits(cx, cy, fx, fy));
+		h = dx[way] < 0 ? CC_W : CC_E; u = dy[way] < 0 ? CC_N : CC_S;
+		lean(dx[way], dy[way], 0);
+		CHECK(touch_due(now) == 0 && !touch_hold());
+		for (n = 0, last = -1; n < 70; n++) {
+			CHECK(touch_due(now) == (n == 0 ? 0 : n == 1 ? 250 : 105));
+			CHECK(!n || !touch_key(now));
+			now += touch_due(now);
+			k = touch_key(now); d = dir_of(k);
+			if (!(way & 1)) CHECK(d == (dx[way] ? h : u));
+			else {
+				CHECK(d == h || d == u);
+				CHECK(open_to(d) || (!open_to(h) && !open_to(u)));	/* past what is in the way */
+				CHECK(last < 0 || d != last || !open_to(d == h ? u : h));	/* in turns */
+			}
+			last = d;
+			if (!open_to(d)) break;
+			(void) view_step(&p, v, &hx, &hy, d);
+			steered++;
+		}
+		CHECK(n < 70);
+		lean(0, 0, 0); CHECK(touch_due(now) < 0);
+	}
+	car = 0; hx = fx; hy = fy;
+	/* a finger that is there when another one leans the stick begins no way when it lifts */
+	now += 5000; touch_at(FINGER_DOWN, rand() % 128, rand() % 64, now); lean(-31, 0, 0); touch_at(FINGER_UP, 1, 1, now);
+	CHECK(!ph_touch_walks() && touch_key(now) == KEY_LEFT); lean(0, 0, 0); CHECK(touch_due(now) < 0);
+	/* each step takes two presses, or up to ten: on a slant he still goes both ways */
+	for (k = 2; k <= 10; k++) {
+		now += 5000; hx = fx; hy = fy; lean(22, 22, 0);
+		for (n = 0; n < 8 * k; n++) {
+			now += touch_due(now); d = dir_of(touch_key(now));
+			if (!open_to(d)) break;
+			if (n % k) CHECK(d == last);
+			else CHECK(!n || d != last || !open_to(d == CC_E ? CC_S : CC_E));
+			if (n % k == k - 1) (void) view_step(&p, v, &hx, &hy, d);
+			last = d;
+		}
+		lean(0, 0, 0);
+	}
+	hx = fx; hy = fy;
+	/* a finger's way ends when it leans, and a touch meanwhile is none */
+	now += 5000; poke(rand() % 128, rand() % 64); lean(31, 0, 0); CHECK(touch_key(now) == KEY_RIGHT);
+	poke(rand() % 128, rand() % 64); CHECK(!ph_touch_walks()); lean(0, 0, 0); CHECK(touch_due(now) < 0);
+	/* he met somebody: what is said waits for a finger, and he does not walk on by himself */
+	lean(31, 0, 0); (void) touch_key(now); ph_touch(TOUCH_OK); CHECK(touch_due(now) < 0 && !touch_hold());
+	ph_touch(TOUCH_BEFORE); CHECK(touch_due(now) < 0 && !touch_hold());
+	lean(0, 0, 0); now += 1000; lean(31, 0, 0); CHECK(touch_due(now) == 0); (void) touch_key(now);
+	ph_touch_fresh(); CHECK(touch_due(now) >= 0);			/* but into the next street he does */
+	lean(0, 0, 0); touch_drop();
+}
+
+/* The shops (lotisnail.c, and Grasshoper in lotipub.c): a finger on a thing opens that
+ * one, not the one beside it or above it.  What opens: meets() there. */
+static const char letters[] = "KNEabSCTxtPpLFdDHhGQMRfA0123456789:";
+static const struct { const char *map, *first; } shop[] = {
+	{ "FfFfFfSA" "        " "Hh GH hG" "        " "RTC    a" "BKB     ", "aKTCRASFfHhG0123456789:" },
+	{ "01234567" "        " " 89  :  " "        " "CTC    a" "BKB     ", "aKTCRASFfHhG0123456789:" },
+	{ "HGhHHhGH" "        " "GhQ HhG " "    b   " " QHG hHQ" "        " "R    MK " "QQ    aH", "KNEabRMCTHhGQ" } };
+
+static int is(const char *map, int x, int y, int c)
+{
+	return x >= 0 && y >= 0 && x < view_w && y < view_h && map[y * view_w + x] == c;
+}
+
+static int opens(int k, int x, int y, int dir)
+{
+	const char *c, *m = shop[k].map;
+
+	x += (dir == CC_E) - (dir == CC_W); y += (dir == CC_S) - (dir == CC_N);
+	if (x < 0 || y < 0) return 0;
+	for (c = shop[k].first; *c; c++)
+		if (is(m, x / 2, (y + 1) / 2, *c) || is(m, (x + 1) / 2, (y + 1) / 2, *c) ||
+		    is(m, x / 2, y / 2, *c) || is(m, (x + 1) / 2, y / 2, *c)) return *c;
+	return 0;
+}
+
+static void shops(void)
+{
+	const char *c;
+	int i, n, k, d, x, y, how, steps, best;
+
+	memset(&p, 0, sizeof p);
+	for (i = 0; i <= CC_V; i++) p.out[i] = i == CC_S ? 0 : CC_NONE;
+	car = strong = 0;
+	for (k = 0; k < 3; k++) {
+		view_w = 8; view_h = (int) strlen(shop[k].map) / 8;
+		for (n = 0; n < view_w * view_h; n++) {
+			c = strchr(letters, shop[k].map[n]);
+			v[n / 8][n % 8] = (unsigned char) (c ? V_ZOGG + (c - letters) : shop[k].map[n] == 'B' ? V_BRICK : V_FLOOR);
+		}
+		for (fy = 0; fy < 2 * view_h - 1; fy++) for (fx = 0; fx < 15; fx++) {
+			if (!view_open(v, fx, fy)) continue;
+			spread();
+			for (n = 0; n < view_w * view_h; n++) {
+				if (!V_GUEST(v[n / 8][n % 8]) || !seen(n / 8, n % 8)) continue;
+				best = -1;	/* the fewest steps to where it opens */
+				for (y = 0; y < 2 * view_h - 1; y++) for (x = 0; x < 15; x++) for (d = 0; d < 4; d++)
+					if (far[y][x] >= 0 && view_touch(n + 1, x, y, d) && opens(k, x, y, d) == shop[k].map[n] &&
+					    (best < 0 || far[y][x] < best)) best = far[y][x];
+				if (best < 0) continue;
+				tx = n % 8 * 16 + 8; ty = 7 + n / 8 * 16 + 8 - view_top(fy);
+				i = dir_of(go(&how, &steps));
+				CHECK(how == 0 && view_touch(n + 1, hx, hy, i) && opens(k, hx, hy, i) == shop[k].map[n]);
+				CHECK(steps <= best + 5);
+				things++;
+			}
+		}
+	}
+}
+
 int main(int argc, char **argv)
 {
 	CcWorld w;
@@ -342,8 +609,13 @@ int main(int argc, char **argv)
 	lists();
 	heads();
 	cards();
-	if (argc > 2) fight(&w, argv[2]);
+	holding();
+	choosing();
+	if (argc > 2) saved(&w, argv[2], CCS_FIGHT);
+	if (argc > 3) saved(&w, argv[3], CCS_PIN);
+	if (argc > 4) saved(&w, argv[4], CCS_WALK);
 	ph_touch_street(&at);
+	shops();
 	srand(1);
 	for (place = 0; place < w.places; place++) {
 		if (!cc_place(fd, &w, (unsigned) place, &p)) return 2;
@@ -357,6 +629,7 @@ int main(int argc, char **argv)
 		cell = view_spot(&p, v, fx, fy, (unsigned) rand());
 		if (cell) v[(cell - 1) / view_w][(cell - 1) % view_w] = V_WAITS;
 		spread();
+		steering();
 		/* the triangles */
 		for (d = 0; d < 4; d++) {
 			if (p.out[d] == CC_NONE) continue;
@@ -386,7 +659,7 @@ int main(int argc, char **argv)
 			fx = VIEW_MIDX; fy = 3; tx = 8 * VIEW_MIDX + 8 - view_side(fx); ty = 9;
 			hx = fx; hy = fy;
 			car = 1; cx = 8 * VIEW_MIDX; cy = -4;
-			touch_at(FINGER_DOWN, tx, ty, now);
+			poke(tx, ty);
 			for (moves = 0, how = 1; moves < 40 && touch_due(now) >= 0; moves++) {
 				now += 100;
 				if (moves > 3) car = 0;
@@ -453,7 +726,7 @@ int main(int argc, char **argv)
 			CHECK(abs(8 * hx + 8 - tx - view_side(fx)) <= 8 * 15);
 		}
 	}
-	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits\n",
-		total, fails, left, met, live, doors, stood, cars, waited);
+	printf("touch: %d checks, %d failed: %d ways out, %d met, %d at home, %d doors, %d walks, %d cars, %d waits, %d steps by the stick, %d in the shops\n",
+		total, fails, left, met, live, doors, stood, cars, waited, steered, things);
 	return fails != 0;
 }

@@ -1355,7 +1355,7 @@ more at a time. It costs nothing to lose, and **Back** gives up.
 
 For the first win Gong gives **Super Strength**. It takes one of the five places for skills. In use, every blow does
 double damage, and Loti crosses a street in half the steps (one press, two steps; on the phone only with the
-buttons, not where a finger sends him).
+stick, not where a finger sends him).
 
 **Franciszek the tortoise** sits on `Plac Zamkowy` with a comb he has no use for. He gives it for
 dandelion flowers, which grow in three parks (and grow back after 50 steps). In the bag, **Left**
@@ -1492,8 +1492,16 @@ that gives way is kept as `*.old` (or the one from the phone as `inbox.old`). Wh
 the file `.loti/lock`, so that the phone waits; a lock left by a crash goes when the game is next quit.
 
 The phone version (`phone/`, Android 13 or newer, arm64) is the same game with the street in colour.
-The two cylinders beside the picture show life and magic. The six buttons work as on the Flipper, and so
-does a finger on the picture:
+The two cylinders beside the picture show life and magic. **OK** and **Back** are buttons, and instead of the arrows there is
+a **stick** that has no place of its own: put a finger down anywhere beside the two buttons, and that is its middle. Move the
+finger without lifting it, and the stick leans that way; lift it, and the stick is let go. A short push is one step. In the
+street Loti walks as long as the stick leans, also **on a slant**, and on into the next street; walls and people that
+are in the way on one side he goes past. When somebody speaks to him or another picture comes, he stops until the
+stick has been in the middle again; OK and Back stop him in the same way. In a menu a push goes one row up or
+down, and holding it goes on. A question wants a long push, clearly to one side.
+The pinball table needs two arrows at once, so there, and only there, the four arrows are on the screen.
+
+A short touch on the picture, without moving the finger away, means what is there:
 
 | Touch | Does |
 |---|---|
@@ -1509,8 +1517,8 @@ does a finger on the picture:
 | A row of Loti's things | the first touch lights it, the second does what the bottom line says. Drag the list to scroll |
 | `OK`, `<` or `Back` in the bottom line | that button |
 
-A button or another touch stops the walk. Pouring beer, the halls, the pinball table and Pong still need the
-buttons. It
+A button, the stick or another touch stops the walk. On the rows of a list the finger moves the list, not the stick; beside
+the list and below the picture it is a stick there too. Pouring beer, the halls and Pong need the stick. The app
 keeps its own saved game; moving it to the Flipper over Bluetooth is not there yet.
 
 The map is made from OpenStreetMap data, © OpenStreetMap contributors (the right bank by way of Overture Maps), under the

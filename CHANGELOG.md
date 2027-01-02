@@ -13,6 +13,12 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 - (found by the test, #627) **Your packages come back after a card rewrite by themselves.** An update file that was installed is not
   deleted any more, it goes into `/home/root/.keep`, and the first start of a rewritten card takes the packages from it. The
   manual told you to copy that file to `/home/flipper` first, but the Flipper removed it there after some seconds.
+- (the user's request 2026-12-31) **The phone game has a stick wherever the finger comes down.** That place is its middle; the
+  finger leans it up, down, left, right or on a slant, and lifting lets it go. Loti walks as long as it leans, and on a slant
+  he goes past walls and people. It takes the place of the four arrows, which are on the screen only at the pinball table,
+  where two are needed at once. A short touch on the picture means what it did. Tried on a phone (2027-01-02); the
+  steps are a little slower since then. The app is 1.71.1.
+
 ## 0.1.7 (2027-01-01): a U2F key, MIDI and a card reader over USB, a better desk clock, a much bigger city
 From 0.1.6: press BACK now.
 It needs a PC (DFU) this once.
