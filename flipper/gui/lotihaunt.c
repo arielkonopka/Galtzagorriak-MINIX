@@ -1,21 +1,23 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotihaunt - Galtzagorriak: an empty house by the stock exchange (scene of
- * loti.h).  The Ghost of Enterprise floats about and speaks; it does nothing
- * else, and its words run along the bottom line.  Under the bed lies a book.
+ * loti.h).  The Spirit of Enterprise floats about and speaks; it does nothing
+ * else.  Its words stand on the bottom line, a row after the other: text that
+ * runs leaves a trail on the Flipper's LCD and cannot be read (the user's
+ * device test 2027-01-02).  Under the bed lies a book.
  */
 #include <string.h>
 #include "loti.h"
 #include "says.h"
 #include "view.h"
 
-#define TICK		50		/* ms; the words go WALKS pixels in it */
-#define WALKS		2
+#define TICK		50		/* ms */
+#define READ(n)		(14 + (n) * 6 / 5)	/* ticks a row of n letters stands */
+#define BREAK		3		/* ticks the line is empty, so that the old row is gone */
+#define BREATH		14		/* the same after a whole saying */
 #define FLOATS		12		/* ticks to its next half tile */
 #define LEFTMOST	4		/* between the bed and the desk */
 #define RIGHTMOST	10
 #define SPEECH		(SAY_HAUNT_LAST - SAY_HAUNT_1 + 1)
-#define LETTER		4		/* pixels */
-#define GAP		"   *   "
 
 /* In this View from OWN on: V_SPOOK and the tiles after it. */
 #define OWN		0xF0
@@ -27,56 +29,49 @@ static View room = {
 	{ V_BRICK, F, F, F, F, F, F, V_BRICK } };	/* the way out is below */
 
 static int hx = 11, hy = 2 * VIEW_H - 2, left, step;
-static int gx = 6, goes = 1;		/* the ghost */
+static int gx = 6, goes = 1;		/* the spirit */
 static int line, spoken;		/* the line that comes after those in words */
-static char words[2 * LOTI_TEXT + 2 * sizeof GAP];
-static int first, shift;		/* letters of the first line there, and how far it is */
-
-/* Put one more line behind the others. */
-static void more(void)
-{
-	char text[LOTI_TEXT], *t;
-	int n;
-
-	if (L.s.haunt & CCG_BOOK && spoken < 2) n = SAY_HAUNT_GONE + spoken;
-	else { n = SAY_HAUNT_1 + line; line = (line + 1) % SPEECH; }
-	spoken++;
-	loti_say(n, text);
-	for (t = text; *t; t++) if (*t == '|') *t = ' ';
-	strcat(strcat(words, text), GAP);
-}
+static char words[LOTI_TEXT];
+static char *row, *next = words;	/* the row on the line (0: none), and the one after it */
+static int hold;			/* ticks until that */
 
 static void speak(int again)
 {
+	spoken = !again && L.s.haunt & CCG_BOOK ? 0 : 2;
 	words[0] = 0;
-	spoken = again ? 2 : 0;
-	more();
-	first = (int) strlen(words);
-	more();
-	shift = -GUI_W / 3;
+	next = words;
+	row = 0;
+	hold = BREAK;
 }
 
-/* The words go on; 0: it has said all it has, and draws a breath. */
+/* A tick goes by; 0: it has said all it has, and draws a breath, 1: nothing
+ * to draw, 2: another line. */
 static int run(void)
 {
-	shift += WALKS;
-	if (shift >= first * LETTER) {
-		if (spoken > SPEECH + 2) return 0;
-		shift -= first * LETTER;
-		memmove(words, words + first, strlen(words + first) + 1);
-		first = (int) strlen(words);
-		more();
+	if (--hold > 0) return 1;
+	if (row) {
+		row = 0;
+		hold = *next ? BREAK : BREATH;
+		return 2;
 	}
-	return 1;
+	if (!*next) {
+		if (spoken >= SPEECH + 2) return 0;
+		if (spoken < 2) loti_say(SAY_HAUNT_GONE + spoken, words);
+		else { loti_say(SAY_HAUNT_1 + line, words); line = (line + 1) % SPEECH; }
+		spoken++;
+		next = words;
+	}
+	for (row = next; *next && *next != '|'; next++) ;
+	hold = READ((int) (next - row));
+	if (*next) *next++ = 0;
+	return 2;
 }
 
 static void below(int speaks)
 {
-	int skip = shift > 0 ? shift / LETTER : 0;
-
 	if (!speaks) { loti_status(); return; }
 	gui_fill(0, 56, GUI_W - 1, GUI_H - 1, 0);
-	gui_text(skip * LETTER - shift, 57, words + skip, 0);
+	if (row) gui_center(57, row, 0);
 }
 
 static void draw(int speaks)
@@ -84,7 +79,7 @@ static void draw(int speaks)
 	int x, y, t;
 
 	gui_clear();
-	gui_title("The Ghost of Enterprise");
+	gui_title("The Spirit of Enterprise");
 	for (y = 0; y < VIEW_H; y++) for (x = 0; x < VIEW_W; x++) {
 		t = room[y][x];
 		loti_tile(t >= OWN ? V_SPOOK + t - OWN : t, 16 * x, 7 + 16 * y);
@@ -150,6 +145,7 @@ int main(void)
 				draw(speaks);
 				continue;
 			}
+			if (speaks == 1) continue;
 			below(speaks);
 			gui_flush();
 			continue;

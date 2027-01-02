@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.71.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.72.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -1204,8 +1204,8 @@ version will tell.
 
 ### The haunted house
 
-In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Ghost of Enterprise** floats about in it
-and speaks; its speech runs along the bottom line. It does nothing else. When it has said all it draws a breath, and
+In `Ksiazeca`, by the stock exchange, stands an empty house one can walk into. The **Spirit of Enterprise** floats about in it
+and speaks; its words stand on the bottom line, a row after the other. It does nothing else. When it has said all it draws a breath, and
 any step of Loti's wakes it again. Walk into the furniture, too.
 
 Under the bed lies Karl Marx's **Capital** (**Left** takes it). One page is folded: look at the book in Loti's inventory. The
