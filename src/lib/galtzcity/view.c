@@ -226,6 +226,9 @@ static const ViewMark marks[] = {
 	{ CC_ESPERANTO, V_SCHLEYER, 5, 2, 1, 1, MARK_DUEL },
 	{ CC_ZAMENHOF, V_ZAMENHOF, 5, 2, 1, 1, MARK_DUEL + 1 },
 	{ CC_ZAMENHOF, V_SCHLEYER, 2, 2, 1, 1, MARK_DUEL },
+	{ CC_SENATORSKA, V_DIRECTOR, 5, 2, 1, 1, MARK_FILM },
+	{ CC_SENATORSKA, V_FILMCAM, 6, 2, 2, 1, MARK_FILM + 1 },
+	{ CC_SENATORSKA, V_FILMTRUCK, 0, 1, 3, 2, MARK_FILM + 2 },
 };
 /* The Snails: nine in a line, one for each toy in the order of CCT_, so that there are five
  * of each.  Where they stand they stay. */

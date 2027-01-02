@@ -1478,6 +1478,7 @@ static int blow(CcState *s, const CcTurn *t, int which, int best)
 	if (which == SP_KITCHEN) for (i = cc_roll(s, 3); i > 1; i--) n += cc_roll(s, die);	/* the other plates */
 	if (die && best) n += cc_roll(s, die);
 	if (which < 0 && s->dojo == CCJ_FORCE) n++;
+	if (which < 0 && CC_TUSKED(s)) n += CC_TUSKS;
 	n += t->dmg;
 	if (n < 1) n = die != 0;
 	return t->twice ? 2 * n : n;
@@ -1656,6 +1657,20 @@ int cc_duel(CcState *s, int end)
 	if (end == CCDU_BASQUE) more(&s->coins, 5, 250);
 	if (end == CCDU_PEACE) { s->hp = s->hpmax; s->mp = s->mpmax; }
 	return 1;
+}
+
+int cc_film(CcState *s, int boar)
+{
+	if (s->film != CCFM_ON || boar < 0 || boar > CC_TAKES) return 0;
+	s->film = boar == 0 ? CCFM_MAN : boar == CC_TAKES ? CCFM_BOAR : CCFM_HERO;
+	if (s->film == CCFM_MAN) more(&s->coins, 15, 250);	/* an actor's pay */
+	else if (s->film == CCFM_BOAR) cc_give(s, CC_BOARMAN);	/* they can not get it off him */
+	else {
+		more(&s->coins, 5, 250);
+		more(&s->hpmax, 1, 250);
+		more(&s->hp, 1, s->hpmax);
+	}
+	return s->film;
 }
 
 int cc_lesson(CcState *s, int what)

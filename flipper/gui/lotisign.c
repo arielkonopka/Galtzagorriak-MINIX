@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
  * lotisign - Galtzagorriak: what stands in the street and has more to it than
- * one line (scene of loti.h): locks, the notices on advertising columns, and the
- * gentlemen with their duel.
+ * one line (scene of loti.h): locks, the notices on advertising columns, the
+ * gentlemen with their duel, and the film that is shot in Senatorska.
  *
  * The street (lotiui.c) is the largest program of the game and needs its memory
  * in one piece, so what one looks at on purpose is here.  CcState.foe_hp says
  * which: CC_SIGN_LOCK, CC_SIGN_NOTES, CC_SIGN_DUEL for Schleyer and the next for
- * Zamenhof, or CC_SIGN_ARENA for all three.
+ * Zamenhof, CC_SIGN_FILM and the next two for the film, or CC_SIGN_ARENA for all
+ * three gentlemen.
  */
 #include <sys/types.h>
 #include <sys/times.h>
@@ -36,7 +37,8 @@ static void draw(int tile)
 	gui_flush();
 }
 
-static const unsigned short face[] = { V_SCHLEYER, V_ZAMENHOF, V_GODE };
+static const unsigned short face[] = { V_SCHLEYER, V_ZAMENHOF, V_GODE };	/* three players */
+static const unsigned short crew[] = { V_DIRECTOR, V_CAMERAMAN };
 
 static Quiz quiz;
 static int studio;			/* the lamps are on */
@@ -64,14 +66,49 @@ static void arena(void)
 	gui_flush();
 }
 
+/* Before the camera: Loti in the costume, two lamps on him, and who films it. */
+static void set(void)
+{
+	unsigned char b[32];
+	int i, x, y;
+
+	gui_clear();
+	for (i = 0; i < 2; i++) if (loti_bits(V_FILMCAM + i, b))
+		for (y = 0; y < 16; y++) for (x = 0; x < 16; x++)
+			if (b[2 * y + x / 8] & 0x80 >> x % 8) gui_fill(64 + 32 * i + 2 * x, 2 * y, 65 + 32 * i + 2 * x, 2 * y + 1, 1);
+	for (i = 0; i < 24; i++) {		/* the light, in dots */
+		gui_fill(2 + i / 2, i + 2, 2 + i / 2, i + 2, 1);
+		gui_fill(61 - i / 2, i + 2, 61 - i / 2, i + 2, 1);
+	}
+	gui_fill(0, 0, 5, 2, 1);
+	gui_fill(58, 0, 63, 2, 1);
+	loti_sprite(0, 16, 0, 2, 0);
+	loti_status();
+	gui_flush();
+}
+
+/* All of the truck. */
+static void truck(void)
+{
+	int i;
+
+	gui_clear();
+	for (i = 0; i < 6; i++) loti_tile(V_FILMTRUCK + i, GUI_W / 2 - 24 + 16 * (i % 3), 16 * (i / 3));
+	loti_status();
+	gui_flush();
+}
+
 static void say(const char *title, int n)
 {
 	char text[LOTI_TEXT];
 
 	loti_say(n, text);
 	loti_popup(title, text);
-	if (L.s.foe_hp == CC_SIGN_ARENA) arena();
-	else draw(L.s.foe_hp == CC_SIGN_NOTES ? V_COLUMN : L.s.foe_hp >= CC_SIGN_DUEL ? face[L.s.foe_hp - CC_SIGN_DUEL] : V_LOCKED);
+	if (L.s.film == CCFM_ON && L.s.foe_hp == CC_SIGN_FILM) set();
+	else if (L.s.foe_hp == CC_SIGN_ARENA) arena();
+	else if (L.s.foe_hp == CC_SIGN_TRUCK) truck();
+	else draw(L.s.foe_hp == CC_SIGN_NOTES ? V_COLUMN : L.s.foe_hp >= CC_SIGN_FILM ? crew[L.s.foe_hp - CC_SIGN_FILM] :
+		L.s.foe_hp >= CC_SIGN_DUEL ? face[L.s.foe_hp - CC_SIGN_DUEL] : V_LOCKED);
 }
 
 static void lock(void)
@@ -299,11 +336,50 @@ static void gentleman(int k)
 	}
 }
 
+/* The director: he waits for an actor.  Back in a take: Loti walks away without the costume, and is late again. */
+static void film(void)
+{
+	static const char boss[] = "Quentin Truffelin";
+	static const unsigned short after[] = { SAY_FILM_AFTER_M, SAY_FILM_AFTER_H, SAY_FILM_AFTER_B };
+	char text[LOTI_TEXT], title[GUI_COLS];
+	int i, k, n = 0, again = L.s.film == CCFM_ON;
+
+	(void) loti_met(CCM_DIRECTOR);
+	if (L.s.film > CCFM_ON) { say(boss, after[L.s.film - CCFM_MAN]); return; }
+	L.s.film = CCFM_NONE;
+	say(boss, again ? SAY_FILM_AGAIN : SAY_FILM_LATE);
+	if (!again) say(boss, SAY_FILM_WHO);
+	L.s.film = CCFM_ON;
+	set();
+	say("The costume", SAY_FILM_SUIT);
+	for (i = 0; i < CC_TAKES; i++) {
+		sprintf(title, "BoarMan, take %d", 9 * i + 5);
+		loti_say(SAY_FILM_T_1 + i, text);
+		k = loti_asks(title, text);
+		if (k != 1 && k != 2) return;
+		set();
+		n += k == 2;
+		say(boss, (k == 2 ? SAY_FILM_B_1 : SAY_FILM_M_1) + i);
+	}
+	k = cc_film(&L.s, n);
+	n = SAY_FILM_MAN_1 + 2 * (k - CCFM_MAN);
+	draw(V_DIRECTOR);
+	say("The film", n);
+	say("The film", n + 1);
+}
+
 int main(void)
 {
 	loti_start(LF_ART);
 	if (L.s.foe_hp == CC_SIGN_NOTES) notices();
 	else if (L.s.foe_hp == CC_SIGN_ARENA) { if (L.s.duel == CCDU_STADIUM) duel(); }
+	else if (L.s.foe_hp >= CC_SIGN_FILM) {
+		if (L.s.foe_hp == CC_SIGN_TRUCK) truck();
+		else draw(crew[L.s.foe_hp - CC_SIGN_FILM]);
+		if (L.s.foe_hp == CC_SIGN_FILM) film();
+		else if (L.s.foe_hp == CC_SIGN_TRUCK) say("The film truck", SAY_TRUCK_1);
+		else { (void) loti_met(CCM_CAMERAMAN); say("Lens Larsen", SAY_CAMERA_1 + (int) (L.s.steps / 5 & 1)); }
+	}
 	else if (L.s.foe_hp == CC_SIGN_DUEL || L.s.foe_hp == CC_SIGN_DUEL2) gentleman(L.s.foe_hp - CC_SIGN_DUEL);
 	else if (L.p.poi == CC_LOCKED) lock();
 	loti_scene(CCS_WALK);

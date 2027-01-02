@@ -3237,6 +3237,27 @@ static void snails(void)
 		if (i == 2) tap(600, KEY_BACK);
 		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.duel == (i ? CCDU_STADIUM : CCDU_PEACE));
 	}
+	/* the film: up to the director in the street; then each of the eight ways, and away from a take */
+	state(&s, CC_SENATORSKA, 10, 6, CCS_WALK); tap(60, KEY_UP); tap(120, KEY_UP); tap(200, KEY_OK);
+	r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_SIGN && r->s.foe_hp == CC_SIGN_FILM);
+	for (i = 0; i < 10; i++) {
+		state(&s, CC_SENATORSKA, 10, 6, CCS_SIGN); s.foe_hp = CC_SIGN_FILM; s.coins = 1; s.film = i == 9;
+		for (k = 0; k < 3; k++) tap(200 + 60 * k, KEY_OK);
+		if (i == 9) { tap(320, KEY_BACK); }
+		else for (k = n = 0; k < 3; k++) {
+			if (i == 8 && k == 2) { tap(400 + 140 * k, KEY_BACK); break; }
+			tap(400 + 140 * k, i >> k & 1 ? KEY_RIGHT : KEY_LEFT); n += i >> k & 1;
+			tap(470 + 140 * k, KEY_OK);
+		}
+		if (i < 8) { tap(840, KEY_OK); tap(900, KEY_OK); }
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK);
+		CHECK(r->s.film == (i > 7 ? CCFM_ON : n == 0 ? CCFM_MAN : n == 3 ? CCFM_BOAR : CCFM_HERO) && cc_owns(&r->s, CC_BOARMAN) == (i == 7));
+	}
+	for (i = 0; i < 6; i++) {	/* after it they only talk, and so do the others */
+		state(&s, CC_SENATORSKA, 10, 6, CCS_SIGN); s.foe_hp = (uint8_t) (i < 4 ? CC_SIGN_FILM : CC_SIGN_CAMERA + i - 4); s.film = (uint8_t) (i < 4 ? CCFM_MAN + i % 3 : 0); s.coins = 1;
+		tap(300, KEY_OK);
+		r = play(&s); CHECK(r->end == BECOMES && r->s.scene == CCS_WALK && r->s.film == s.film && r->s.coins == 1);
+	}
 	/* its keeper knows who has bought everything; in the bag each thing says something, and stays */
 	for (i = 0; i < CC_ODDS; i++) {
 		state(&s, 631, 8, 2, CCS_BAG); s.odd = (uint16_t) (1 << i);

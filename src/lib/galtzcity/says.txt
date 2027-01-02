@@ -3032,6 +3032,9 @@ DOJO_1       The White Dojo
 DOJO_2       The Black Dojo
 DOJO_3       Johann Martin Schleyer
 DOJO_4       Ludwik Zamenhof
+DOJO_5       Quentin Truffelin
+DOJO_6       Lens Larsen
+DOJO_7       The film truck
 JUDO_ON      Judo: who hits you, gets a|part of it back. You have to|be hit first. That is easy.
 SHIRO_ASK    The Master said: one lesson|in a life. Better aim, or a|harder blow? < aim  > blow
 SHIRO_AIM    The Master said: first look,|then strike. Your strikes|land more often by one face.
@@ -3138,3 +3141,29 @@ QUIZ_K_4C     Oppa: this person calls an|older brother so in Korean.|a sister/a 
 QUIZ_K_5A     Korean has two sets of|numbers. One came from here.|China/Portugal/Bilbao
 QUIZ_K_5B     So many basic letters has|Hangul today.|24/12/2400
 QUIZ_K_5C     Nunchi, in Korean: the art to|read this without a word.|the room/the map/the menu
+FILM_LATE    "High time! It is not nice to|be late! Five hours! Give him|the costume!"
+FILM_AGAIN   "Late again! The costume is|still warm! Put it on him,|and then: cameras!"
+FILM_WHO     You are not an actor, you|begin. "He is in the role|already! Marvellous!"
+FILM_SUIT    Ears, a snout, two tusks, a|cape. It is warm inside. It|smells of the last BoarMan.
+FILM_T_1     A robber runs off with a|bag. BoarMan comes! And he|< stops him  > sniffs the bag
+FILM_T_2     Night, rain from a hose. On|a roof, alone, BoarMan|< speaks  > grunts
+FILM_T_3     Dr Chestnut has a button:|one push, and no more city!|< talk to him  > eat it
+FILM_M_1     "Cut! A hero! The robber is|in tears, and he has asked|for your autograph."
+FILM_M_2     "Cut! That was deep. What|did it mean? No, do not say|it. Nobody must know."
+FILM_M_3     "Cut! He gives up, he goes|home, he calls his mother!|That is not in the script!"
+FILM_B_1     "Cut! Sandwiches, in a bag|of loot! And you have eaten|them. That is true cinema."
+FILM_B_2     "Cut! What a grunt! The man|with the hose is crying. Or|that is the hose."
+FILM_B_3     "Cut! That was the real|button! We had only one!|Keep it in the film."
+FILM_MAN_1   The film is called THE MAN.|It is long, it is grey, and|the boar was cut out.
+FILM_MAN_2   An actor's pay: 15 gold|coins. The costume goes back|into its bag.
+FILM_HERO_1  BOARMAN is a success. One|half likes the man, one half|the boar. They do not talk.
+FILM_HERO_2  5 gold coins, and a point of|life for good: you did all|the falls yourself.
+FILM_BOAR_1  THE BOAR wins a prize for the|best animal. You may not go|up to get it. No dogs.
+FILM_BOAR_2  They can not get the costume|off you. It is yours now.|There is no pay for boars.
+FILM_AFTER_M "The man who was the man! A|sequel? We have no money.|You have it."
+FILM_AFTER_H "BoarMan 2! You will be both|halves again. In 5 years. Do|not be late!"
+FILM_AFTER_B "Keep off! Good boar! Sit! We|have no more sandwiches!"
+CAMERA_1     "Do not look into the lens.|Now you have. Take 23."
+CAMERA_2     "I have you in the picture.|Your left half. It is the|better one."
+TRUCK_1      Cables, lamps, a wind in a|box, and 200 sandwiches. No,|199. No. Who was that?
+BOAR_ON      BoarMan! Your fist hurts by 2|more. But a snout makes magic|dearer, by 1 point.

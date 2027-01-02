@@ -402,7 +402,7 @@ static void crafts(int wfd, int bfd)
 	CHECK(cc_world(wfd, &w));
 	cc_new(&s, &w, 5);
 	CHECK(cc_craft(1) == CCP_LOCKS && cc_craft(3) == CCP_LOCKS && cc_craft(4) == -1 && cc_craft(36) == -1 && cc_craft(37) == CCP_DISCO &&
-	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(CC_JUDO) == CCP_JUDO && cc_craft(47) == -1 && cc_craft(0) == -1);
+	      cc_craft(40) == CCP_BARGAIN && cc_craft(41) == -1 && cc_craft(45) == CCP_GLUTEN && cc_craft(CC_JUDO) == CCP_JUDO && cc_craft(CC_BOARMAN) == -1 && CC_CLOTHES(CC_BOARMAN) && cc_craft(0) == -1);
 	CHECK(!CC_CLOTHES(40) && CC_CLOTHES(41) && CC_CLOTHES(44) && !CC_CLOTHES(45) && !CC_CLOTHES(CC_JUDO));
 	for (i = 0; i < 20000 && cc_craft_level(&s, CCP_DISCO) < CC_TOP; i++) {
 		lv = cc_craft_level(&s, CCP_DISCO);
@@ -520,6 +520,39 @@ static void crafts(int wfd, int bfd)
 		}
 		CHECK(hits[1] - hits[0] > 700 && hits[1] - hits[0] < 1300 && abs(hits[2] - hits[0]) < 300);
 		CHECK(abs(hurt[2] * 100 / hits[2] - hurt[0] * 100 / hits[0] - 100) < 8);
+	}
+	/* BoarMan: one film, once; what each brings, and the costume: a harder fist, dearer magic */
+	for (k = -1; k <= CC_TAKES + 1; k++) {
+		int end = k < 0 || k > CC_TAKES ? 0 : k == 0 ? CCFM_MAN : k == CC_TAKES ? CCFM_BOAR : CCFM_HERO, plain;
+		long fists = 0, plain_fist = 0;
+		int m;
+		CcBeing post;
+		CcTurn t;
+
+		memset(&post, 0, sizeof post); post.hp = 200; post.def = 5; post.die = 1;
+
+		cc_new(&s, &w, 5); s.coins = 1; s.hp = 3; n = s.hpmax;
+		CHECK(!cc_film(&s, k) && !s.film); s.film = CCFM_ON;
+		CHECK(cc_film(&s, k) == end && s.film == (end ? end : CCFM_ON));
+		CHECK(s.coins == 1 + 15 * (end == CCFM_MAN) + 5 * (end == CCFM_HERO) && s.hpmax == n + (end == CCFM_HERO) && s.hp == 3 + (end == CCFM_HERO));
+		CHECK(cc_owns(&s, CC_BOARMAN) == (end == CCFM_BOAR) && CC_TUSKED(&s) == (end == CCFM_BOAR));
+		if (end != CCFM_BOAR) continue;
+		CHECK(!cc_film(&s, 0) && CC_COST(&s, 2) == 3);
+		for (i = 0; i < CC_WORN; i++) if (s.worn[i] == CC_BOARMAN) CHECK(cc_wear(&s, i, 0));
+		CHECK(CC_COST(&s, 2) == 2);
+		for (plain = 1; plain >= 0; plain--) {
+			CHECK(plain || cc_wear(&s, CC_USED, CC_BOARMAN));
+			memset(&t, 0, sizeof t);
+			for (i = m = 0, fists = 0; i < 20000; i++) {
+				CcBlow r;
+
+				s.foe_hp = 200; s.hp = s.hpmax; s.hits = 0; r = cc_fight(&s, &post, &t, CCA_STRIKE);
+				if (r.dealt) { m++; fists += r.dealt * 100L; }
+			}
+			fists /= m ? m : 1;
+			if (plain) plain_fist = fists;
+		}
+		CHECK(labs(fists - plain_fist - 100 * CC_TUSKS) < 10);
 	}
 	/* the duel of languages: one end, once, and what each brings; Schleyer walks over */
 	for (k = CCDU_NONE; k <= CCDU_PEACE + 1; k++) {
@@ -4065,7 +4098,7 @@ static void views(int wfd)
 						view_touch(1 + x + view_w * (m->row + m->h - 1), a, b, CC_N));
 			CHECK(near);
 		}
-		CHECK(seen == 42 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
+		CHECK(seen == 45 + 5 * CC_TOYS && tiles == V_TILES - V_MARKS);	/* the last ones are fixed */
 	}
 	{	/* Zlote Tarasy: on every floor he gets to all doors, counters, people and stairs */
 		static const uint8_t doors[] = { 0, 0, 5, 5, 5, 5, 0, 0 }, counters[] = { 0, 0, 5, 5, 5, 5, 7, 1 };

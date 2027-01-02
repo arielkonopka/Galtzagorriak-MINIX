@@ -353,7 +353,7 @@ under the river to `National Stadium`, `Wilenski Station` and `Szwedzka`. A game
 
 It is a package of its own, about 980 KB on the card:
 
-    pkg install /lib/pkg/loti_1.74.tar      # or send it with flipper/tools/flsend
+    pkg install /lib/pkg/loti_1.75.tar      # or send it with flipper/tools/flsend
 
 (Not in `/lib/pkg`? See *A new app on an updated card* in
 [Installing](install.md#updating-with-the-update-file).)
@@ -875,6 +875,24 @@ languages well, so with what you leave to them you may decide who wins when it i
 | Interlingua | 1 point of each for good, and up to 3 gold coins gone |
 | Loti, or a draw at the top | 5 gold coins |
 | nobody: they make peace | all of his life and magic |
+
+### BoarMan
+
+In `Senatorska` a crew shoots *BoarMan*, a film about a hero who is half man and half boar: the director Quentin Truffelin,
+the cameraman Lens Larsen with his camera, and the film truck. Walk up to the director, and he takes Loti for the actor who
+is late. Nobody listens to what an imp has to say, and then he is in the costume.
+
+There are three takes. In each of them BoarMan is more of a man (**Left**) or more of a boar (**Right**), and that makes the
+film. It is shot once in a game. **Back** in a take walks away, and next time Loti is late again.
+
+| The takes | The film | What it brings |
+|---|---|---|
+| all three the man | THE MAN | 15 gold coins |
+| some of each | BOARMAN | 5 gold coins and 1 point of life for good |
+| all three the boar | THE BOAR | **BoarMan's costume**, and no pay |
+
+The costume is among the clothes in the Inventory. While Loti has it on, he looks like BoarMan, and his bare hand hurts by 2
+points more, but everything that takes magic takes 1 point more: words of power are hard to say with a snout.
 
 ### Five more restaurants
 

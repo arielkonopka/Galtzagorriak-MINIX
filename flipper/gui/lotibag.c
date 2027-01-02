@@ -312,7 +312,7 @@ static void toggle(int n)
 	for (i = CC_CLOTHES(n) ? CC_USED : 0; i < end; i++)
 		if (L.s.worn[i] == 0) {
 			cc_wear(&L.s, i, n);
-			i = n >= CC_NOST && n <= CC_BARGAIN ? n - CC_NOST : n == CC_GLUTEN ? 9 : n == CC_JUDO ? SAY_JUDO_ON - SAY_MOOD_1 : cc_craft(n) == CCP_LOCKS ? 10 : -1;
+			i = n >= CC_NOST && n <= CC_BARGAIN ? n - CC_NOST : n == CC_GLUTEN ? 9 : n == CC_JUDO ? SAY_JUDO_ON - SAY_MOOD_1 : n == CC_BOARMAN ? SAY_BOAR_ON - SAY_MOOD_1 : cc_craft(n) == CCP_LOCKS ? 10 : -1;
 			if (i >= 0) {			/* what it does, each time */
 				loti_say(SAY_MOOD_1 + i, text);
 				loti_popup("From now on", text);

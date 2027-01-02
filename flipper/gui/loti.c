@@ -563,15 +563,30 @@ void loti_tile(int n, int x, int y)
 #endif
 }
 
+/* The head of BoarMan, over his own: ears, a snout, tusks, and his hair between them.  Rows
+ * of ink, then of cover. */
+static const unsigned short boar[2][9] = {
+	{ 0x3018, 0x2828, 0x3FF8, 0x1FF0, 0x1390, 0x17D0, 0x1830, 0x0540, 0x2828 },
+	{ 0x783C, 0x7FFC, 0x7FFC, 0x3FF8, 0x3FF8, 0x3FF8, 0x3FF8, 0x3FF8, 0x7FFC } };
+
 /* His false moustache, and a chin under it: the rows 7 to 9 of his picture. */
 static const unsigned short stache[] = { 0x0808, 0x0770, 0x03E0 };
-#define STACHE(n)	((n) < SPRITE_BEINGS && CC_MASKED(&L.s))
+#define STACHE(n)	((n) < SPRITE_BEINGS && CC_MASKED(&L.s) && !BOARMAN(n))
+#define BOARMAN(n)	((n) < SPRITE_BEINGS && ((L.s.scene == CCS_SIGN && L.s.film == CCFM_ON) || CC_TUSKED(&L.s)))
 
 int loti_picture(int n, unsigned char *b)
 {
 	int i, j, at, bit;
 
 	if (!pic(L.sprites, n, b, 64)) return 0;
+	if (BOARMAN(n)) {
+		for (j = 0; j < 18; j++) {
+			i = 8 * !(j & 1);
+			b[j] = (unsigned char) ((b[j] & ~(boar[1][j / 2] >> i)) | boar[0][j / 2] >> i);
+			b[32 + j] |= (unsigned char) (boar[1][j / 2] >> i);
+		}
+		return 1;
+	}
 	for (j = 0; STACHE(n) && j < 3; j++)
 		for (i = 0; i < 16; i++) {
 			if (!(stache[j] >> i & 1)) continue;
@@ -612,6 +627,11 @@ void loti_sprite(int n, int x, int y, int k, int flip)
 #ifdef LOTI_SPRITE_HOOK
 	LOTI_SPRITE_HOOK(n, x, y, k, flip);
 #endif
+	for (j = 0; BOARMAN(n) && j < 9 * k; j++)
+		for (i = 0; i < 16 * k; i++) {
+			bit = 0x8000 >> (flip ? 15 - i / k : i / k);
+			if (boar[1][j / k] & bit) gui_pixel(x + i, y + j, (boar[0][j / k] & bit) != 0);
+		}
 	for (j = 0; STACHE(n) && j < 3 * k; j++)
 		for (i = 0; i < 16 * k; i++)
 			if (stache[j / k] >> (flip ? 15 - i / k : i / k) & 1) gui_pixel(x + i, y + 7 * k + j, j < 2 * k);

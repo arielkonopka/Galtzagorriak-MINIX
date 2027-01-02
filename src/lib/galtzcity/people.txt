@@ -223,3 +223,5 @@ STUDY|STUDY|The Understudy|Piekna|In costume, word perfect, never once needed. A
 m:SCHLEYER|SCHLEYER|Johann Martin Schleyer|Esperanto|He made Volapuek in one night without sleep. He asks the way in it, and wonders why he is always late.
 m:ZAMENHOF|ZAMENHOF|Ludwik Zamenhof|Ludwika Zamenhofa|An eye doctor who wanted everybody to understand each other. He began with sixteen rules and a dictionary.
 m:GODE|GODE|Alexander Gode|National Stadium|He looked for the words that all languages have already, and found a dictionary of them. Nobody had to learn it, and nobody did.
+m:DIRECTOR|DIRECTOR|Quentin Truffelin|Senatorska|He has made five films, and nobody has come on time for one of them. He shouts at those who have come.
+m:CAMERAMAN|FILMCAM|Lens Larsen|Senatorska|He sees the world in a small window and says that it is out of focus. He has filmed his own thumb for 23 years.

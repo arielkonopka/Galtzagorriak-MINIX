@@ -6,6 +6,9 @@ Galtzagorriak, a MINIX 2.0.0 port for the Flipper Zero. Versioning rules: spec s
 
 ## Unreleased
 
+- Galtzagorriak 1.75: BoarMan. In Senatorska a crew shoots a film about a hero who is half man, half boar, and the director
+  takes Loti for the late actor. Three takes, three films that can come of them, and a costume to wear: a harder fist, and
+  dearer magic. Saved games load unchanged.
 - Galtzagorriak 1.74: a duel of languages. In Esperanto street Johann Martin Schleyer asks in Volapük for Mr Zamenhof, and it
   ends in the National Stadium, which turns into the studio of a television quiz: Volapük, Esperanto, Interlingua and Loti,
   a board of fifteen fields, and questions about Japanese, Basque and Korean. Five ends. Saved games load unchanged.
